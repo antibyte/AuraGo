@@ -40,6 +40,37 @@ after the beep</pre>
 <h4 id="ref-beep--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-sound" data-anchor="ref-sound">Sound</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-bfxr">
+<h2 id="ref-bfxr">Bfxr</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Bfxr(preset As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Creates a reusable arcade effect from a preset name.</p>
+<h4 id="ref-bfxr--parameters">Parameters</h4>
+<ul>
+<li><em>preset</em> — case-insensitive effect name.</li>
+</ul>
+<h4 id="ref-bfxr--returns">Returns</h4>
+<p>An <code>Integer</code> sound handle.</p>
+<h4 id="ref-bfxr--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> for an unknown name or an argument outside its range.</p>
+<h4 id="ref-bfxr--remarks">Remarks</h4>
+<p>Choose coin, jump, powerup, laser, boom, hurt, select, drop, spark, bounce, warp or chime. Reuse the handle whenever the event occurs.</p>
+<h4 id="ref-bfxr--example">Example</h4>
+<figure class="wbm-example" data-example="reference-b-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> pickup <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Bfxr</span>(<span class="hl-str">&quot;coin&quot;</span>)
+<span class="hl-fn">PlaySound</span> pickup, <span class="hl-num">0.75</span>, <span class="hl-op">-</span><span class="hl-num">0.3</span>, <span class="hl-num">1.2</span></code></pre>
+</figure>
+<h4 id="ref-bfxr--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-loadbfxr" data-anchor="ref-loadbfxr">LoadBfxr</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-bodydamping">
 <h2 id="ref-bodydamping">BodyDamping</h2>
 <div class="wbm-sig">
@@ -69,8 +100,8 @@ after the beep</pre>
 <li>The interpreter and the Node model mode check the values but do not simulate.</li>
 </ul>
 <h4 id="ref-bodydamping--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-2" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A crate in water: it slows down fast and hardly spins</span>
 <span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">AddBody</span> crate, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>, <span class="hl-num">5</span>
@@ -78,8 +109,8 @@ after the beep</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;crate &quot;</span> <span class="hl-op">&amp;</span> crate <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is damped&quot;</span></code></pre>
 <pre class="wbm-output">crate 1 is damped</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-b-3" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Damping cannot be negative</span>
 <span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">AddBody</span> crate, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
@@ -121,8 +152,8 @@ back with half its speed.</li>
 <li>The interpreter and the Node model mode check the values but do not simulate.</li>
 </ul>
 <h4 id="ref-bodymaterial--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A rubber ball on an icy floor</span>
 <span class="hl-kw">Dim</span> ice <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">ScaleEntity</span> ice, <span class="hl-num">10</span>, <span class="hl-num">0.2</span>, <span class="hl-num">10</span>
@@ -168,8 +199,8 @@ builtin, a new gravity or a collision wakes it.</li>
 <li>The interpreter and the Node model mode always return <code>False</code>.</li>
 </ul>
 <h4 id="ref-bodysleeping--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A new dynamic body is awake</span>
 <span class="hl-kw">Dim</span> dice <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">AddBody</span> dice, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
@@ -198,8 +229,8 @@ compile error (<a class="wbm-xref" href="#wb-2106" data-anchor="wb-2106">WB2106<
 zero.</li>
 </ul>
 <h4 id="ref-boolean--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Boolean holds True or False; as a number, False is 0 and True is -1</span>
 <span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
 <span class="hl-kw">Dim</span> done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
@@ -249,8 +280,8 @@ chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedur
 <li><code>ByRef</code> is the default in QBasic. In WasBas, <code>ByVal</code> is the default, as in <a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a>.</li>
 </ul>
 <h4 id="ref-byref--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ByRef lets a Sub change the caller's variables</span>
 <span class="hl-kw">Sub</span> Swap(<span class="hl-kw">ByRef</span> first <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">ByRef</span> second <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     <span class="hl-kw">Dim</span> temp <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -265,8 +296,8 @@ Swap x, y
 <pre class="wbm-output">x: 2, y: 1</pre>
 </figure>
 <p>Passing a <code>Double</code> to an <code>Integer</code> <code>ByRef</code> parameter does not compile, because the copy back needs the exact type:</p>
-<figure class="wbm-example" data-example="reference-b-8" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The ByRef parameter is an Integer, and the argument is a Double</span>
 <span class="hl-kw">Sub</span> Bump(<span class="hl-kw">ByRef</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     n <span class="hl-op">+=</span> <span class="hl-num">1</span>
@@ -301,8 +332,8 @@ without it the compiler reports <a class="wbm-xref" href="#wb-2105" data-anchor=
 <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</li>
 </ul>
 <h4 id="ref-byte--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Byte arithmetic wraps around at 0 and 255; an Integer on one side gives an Integer</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Byte</span> <span class="hl-op">=</span> <span class="hl-num">200</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Byte</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
@@ -338,8 +369,8 @@ show for the caller. Assigning a new object to the parameter does not change the
 <li>Lambda parameters are always <code>ByVal</code>. See <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a>.</li>
 </ul>
 <h4 id="ref-byval--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ByVal passes a copy: the Sub changes its own number, and the caller keeps the original</span>
 <span class="hl-kw">Sub</span> AddTen(<span class="hl-kw">ByVal</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     n <span class="hl-op">+=</span> <span class="hl-num">10</span>

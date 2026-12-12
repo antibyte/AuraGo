@@ -1,6 +1,6 @@
 {
   "frames": 600,
-  "counts": {"wb_gfx.circle":10059,"wb_gfx.clear":601,"wb_gfx.draw_text":1207,"wb_gfx.flip":601,"wb_gfx.line":3728,"wb_gfx.millisecs":1,"wb_gfx.pset":36060,"wb_gfx.rect":1202,"wb_gfx.screen":1,"wb_gfx.set_alpha":2660,"wb_in.key_down":1190,"wb_in.key_hit":1202,"wb_snd.tone":19},
+  "counts": {"wb_gfx.circle":10059,"wb_gfx.clear":601,"wb_gfx.draw_text":1207,"wb_gfx.flip":601,"wb_gfx.line":3728,"wb_gfx.millisecs":1,"wb_gfx.pset":36060,"wb_gfx.rect":1202,"wb_gfx.screen":1,"wb_gfx.set_alpha":2660,"wb_in.key_down":1190,"wb_in.key_hit":1202,"wb_synth.synth_effect":1,"wb_synth.synth_note":19,"wb_synth.synth_patch":2},
   "last": [
     {"name":"wb_gfx.pset","args":[164,52,13161215]},
     {"name":"wb_gfx.pset","args":[561,263,13161215]},

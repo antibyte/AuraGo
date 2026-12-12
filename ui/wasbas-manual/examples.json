@@ -10658,7 +10658,7 @@
       "id": "sound-1",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 44,
+      "line": 42,
       "title": "A short melody of tones",
       "files": [
         {
@@ -10680,7 +10680,7 @@
       "id": "sound-2",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 62,
+      "line": 60,
       "title": "A ball that makes a sound at every wall",
       "files": [
         {
@@ -10702,7 +10702,7 @@
       "id": "sound-3",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 121,
+      "line": 119,
       "title": "Loading and playing an effect",
       "files": [
         {
@@ -10724,7 +10724,7 @@
       "id": "sound-4",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 155,
+      "line": 153,
       "title": "Stopping and freeing an effect",
       "files": [
         {
@@ -10746,7 +10746,139 @@
       "id": "sound-5",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 202,
+      "line": 179,
+      "title": "Strum a chord",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthPatch 1, \"epiano\"\nSynthEnvelope 1, 8, 320, 0.4, 500\nSynthFilter 1, \"lowpass\", 3600, 0.8\nSynthEffect 1, \"delay\", 0.32, 270\nSynthNote 1, 60, 810, 0.8, -0.5\nSynthNote 1, 63, 720, 0.7, 0, 90\nSynthNote 1, 67, 630, 0.7, 0.5, 180\nPrint \"C minor\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "C minor\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-6",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 227,
+      "title": "Bass and drums",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthPatch 1, \"bass\"\nSynthPatch 2, \"kick\"\nSynthEffect 1, \"drive\", 0.18\nSynthEffect 0, \"reverb\", 0.12\nDim stepNo As Integer\nFor stepNo = 0 To 3\n    SynthNote 2, 35, 200, 0.7, 0, stepNo * 500\n    SynthNote 1, 36 + (stepNo Mod 2) * 7, 210, 0.6, 0, stepNo * 500 + 250\nNext\nPrint \"four beats\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "four beats\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-7",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 250,
+      "title": "Electric piano by MIDI",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MidiMessage &HC0, 4\nMidiMessage &H90, 60, 100\nSleep 400\nMidiMessage &H80, 60, 0\nPrint \"note off\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "note off\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-8",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 265,
+      "title": "Follow the tracker in Copper Tide",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim song As Integer = LoadMod(\"assets/copper-bars.mod\")\nLoopSound song, 0.6\nDim i As Integer\nFor i = 1 To 20\n    Print ModOrder(song), ModRow(song)\n    Sleep 100\nNext\nFreeSound song\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-9",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 290,
+      "title": "Two pickups with one handle",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pickup As Integer = Bfxr(\"coin\")\nPlaySound pickup, 0.6, -0.6\nSleep 150\nPlaySound pickup, 0.6, 0.6, 1.5\nPrint \"two pickups\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "two pickups\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-10",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 310,
+      "title": "A bilingual announcement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Willkommen an Bord!\"\nSpeak \"Willkommen an Bord!\", \"de-DE\", 0.95, 1.1, 0.85\nSpeak \"Welcome aboard!\", \"en-US\"\nDo While Speaking()\n    Sleep 50\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-11",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 356,
       "title": "A voice or music drives a ring",
       "files": [
         {
@@ -10765,10 +10897,10 @@
       "image": ""
     },
     {
-      "id": "sound-6",
+      "id": "sound-12",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 238,
+      "line": 392,
       "title": "A pitch too low to hear",
       "files": [
         {
@@ -10787,10 +10919,10 @@
       "image": ""
     },
     {
-      "id": "sound-7",
+      "id": "sound-13",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 250,
+      "line": 404,
       "title": "A tone with no length",
       "files": [
         {
@@ -10809,10 +10941,10 @@
       "image": ""
     },
     {
-      "id": "sound-8",
+      "id": "sound-14",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 261,
+      "line": 415,
       "title": "A sound path outside the assets folder",
       "files": [
         {
@@ -10831,10 +10963,10 @@
       "image": ""
     },
     {
-      "id": "sound-9",
+      "id": "sound-15",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 273,
+      "line": 427,
       "title": "A sound that is not in the project",
       "files": [
         {
@@ -10853,10 +10985,10 @@
       "image": ""
     },
     {
-      "id": "sound-10",
+      "id": "sound-16",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 287,
+      "line": 441,
       "title": "A handle that names no sound",
       "files": [
         {
@@ -10875,10 +11007,10 @@
       "image": ""
     },
     {
-      "id": "sound-11",
+      "id": "sound-17",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 319,
+      "line": 473,
       "title": "Solution 1: a scale of tones",
       "files": [
         {
@@ -10897,10 +11029,10 @@
       "image": ""
     },
     {
-      "id": "sound-12",
+      "id": "sound-18",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 338,
+      "line": 492,
       "title": "Solution 2: a bar that sounds at its turns",
       "files": [
         {
@@ -10919,10 +11051,10 @@
       "image": "img/ex-4f9f57e7653f2be1.png"
     },
     {
-      "id": "sound-13",
+      "id": "sound-19",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 360,
+      "line": 514,
       "title": "Solution 3: an alarm",
       "files": [
         {
@@ -10941,10 +11073,10 @@
       "image": ""
     },
     {
-      "id": "sound-14",
+      "id": "sound-20",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 381,
+      "line": 535,
       "title": "Solution 4: the range of pitches",
       "files": [
         {
@@ -17503,8 +17635,30 @@
       "id": "reference-b-2",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 65,
+      "line": 64,
       "title": "Example B.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pickup As Integer = Bfxr(\"coin\")\nPlaySound pickup, 0.75, -0.3, 1.2\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-3",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 92,
+      "title": "Example B.3",
       "files": [
         {
           "name": "main.bas",
@@ -17522,11 +17676,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-3",
+      "id": "reference-b-4",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 76,
-      "title": "Example B.3",
+      "line": 103,
+      "title": "Example B.4",
       "files": [
         {
           "name": "main.bas",
@@ -17544,11 +17698,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-4",
+      "id": "reference-b-5",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 109,
-      "title": "Example B.4",
+      "line": 136,
+      "title": "Example B.5",
       "files": [
         {
           "name": "main.bas",
@@ -17566,11 +17720,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-5",
+      "id": "reference-b-6",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 150,
-      "title": "Example B.5",
+      "line": 177,
+      "title": "Example B.6",
       "files": [
         {
           "name": "main.bas",
@@ -17588,11 +17742,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-6",
+      "id": "reference-b-7",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 186,
-      "title": "Example B.6",
+      "line": 213,
+      "title": "Example B.7",
       "files": [
         {
           "name": "main.bas",
@@ -17610,11 +17764,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-7",
+      "id": "reference-b-8",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 241,
-      "title": "Example B.7",
+      "line": 268,
+      "title": "Example B.8",
       "files": [
         {
           "name": "main.bas",
@@ -17632,11 +17786,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-8",
+      "id": "reference-b-9",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 260,
-      "title": "Example B.8",
+      "line": 287,
+      "title": "Example B.9",
       "files": [
         {
           "name": "main.bas",
@@ -17654,11 +17808,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-9",
+      "id": "reference-b-10",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 298,
-      "title": "Example B.9",
+      "line": 325,
+      "title": "Example B.10",
       "files": [
         {
           "name": "main.bas",
@@ -17676,11 +17830,11 @@
       "image": ""
     },
     {
-      "id": "reference-b-10",
+      "id": "reference-b-11",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 341,
-      "title": "Example B.10",
+      "line": 368,
+      "title": "Example B.11",
       "files": [
         {
           "name": "main.bas",
@@ -23861,8 +24015,30 @@
       "id": "reference-l-40",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1213,
+      "line": 1211,
       "title": "Example L.40",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim fx As Integer = LoadBfxr(\"assets/comet.bfxr\")\nPlaySound fx\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-41",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1240,
+      "title": "Example L.41",
       "files": [
         {
           "name": "main.bas",
@@ -23880,11 +24056,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-41",
+      "id": "reference-l-42",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1253,
-      "title": "Example L.41",
+      "line": 1280,
+      "title": "Example L.42",
       "files": [
         {
           "name": "main.bas",
@@ -23902,11 +24078,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-42",
+      "id": "reference-l-43",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1261,
-      "title": "Example L.42",
+      "line": 1288,
+      "title": "Example L.43",
       "files": [
         {
           "name": "main.bas",
@@ -23924,11 +24100,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-43",
+      "id": "reference-l-44",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1307,
-      "title": "Example L.43",
+      "line": 1334,
+      "title": "Example L.44",
       "files": [
         {
           "name": "main.bas",
@@ -23946,11 +24122,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-44",
+      "id": "reference-l-45",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1315,
-      "title": "Example L.44",
+      "line": 1342,
+      "title": "Example L.45",
       "files": [
         {
           "name": "main.bas",
@@ -23968,11 +24144,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-45",
+      "id": "reference-l-46",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1320,
-      "title": "Example L.45",
+      "line": 1347,
+      "title": "Example L.46",
       "files": [
         {
           "name": "main.bas",
@@ -23990,11 +24166,55 @@
       "image": ""
     },
     {
-      "id": "reference-l-46",
+      "id": "reference-l-47",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1353,
-      "title": "Example L.46",
+      "line": 1374,
+      "title": "Example L.47",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim song As Integer = LoadMidi(\"assets/night-train.mid\")\nLoopSound song, 0.7\nSleep 5000\nFreeSound song\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-48",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1403,
+      "title": "Example L.48",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim song As Integer = LoadMod(\"assets/copper-bars.mod\")\nPlaySound song, 0.6\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-49",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1436,
+      "title": "Example L.49",
       "files": [
         {
           "name": "main.bas",
@@ -24012,11 +24232,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-47",
+      "id": "reference-l-50",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1392,
-      "title": "Example L.47",
+      "line": 1475,
+      "title": "Example L.50",
       "files": [
         {
           "name": "main.bas",
@@ -24034,11 +24254,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-48",
+      "id": "reference-l-51",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1397,
-      "title": "Example L.48",
+      "line": 1480,
+      "title": "Example L.51",
       "files": [
         {
           "name": "main.bas",
@@ -24056,11 +24276,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-49",
+      "id": "reference-l-52",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1431,
-      "title": "Example L.49",
+      "line": 1514,
+      "title": "Example L.52",
       "files": [
         {
           "name": "main.bas",
@@ -24078,11 +24298,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-50",
+      "id": "reference-l-53",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1442,
-      "title": "Example L.50",
+      "line": 1525,
+      "title": "Example L.53",
       "files": [
         {
           "name": "main.bas",
@@ -24100,11 +24320,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-51",
+      "id": "reference-l-54",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1474,
-      "title": "Example L.51",
+      "line": 1557,
+      "title": "Example L.54",
       "files": [
         {
           "name": "main.bas",
@@ -24122,11 +24342,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-52",
+      "id": "reference-l-55",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1510,
-      "title": "Example L.52",
+      "line": 1593,
+      "title": "Example L.55",
       "files": [
         {
           "name": "main.bas",
@@ -24144,11 +24364,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-53",
+      "id": "reference-l-56",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1524,
-      "title": "Example L.53",
+      "line": 1607,
+      "title": "Example L.56",
       "files": [
         {
           "name": "main.bas",
@@ -24166,11 +24386,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-54",
+      "id": "reference-l-57",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1551,
-      "title": "Example L.54",
+      "line": 1634,
+      "title": "Example L.57",
       "files": [
         {
           "name": "main.bas",
@@ -24188,11 +24408,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-55",
+      "id": "reference-l-58",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1589,
-      "title": "Example L.55",
+      "line": 1672,
+      "title": "Example L.58",
       "files": [
         {
           "name": "main.bas",
@@ -24210,11 +24430,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-56",
+      "id": "reference-l-59",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1633,
-      "title": "Example L.56",
+      "line": 1716,
+      "title": "Example L.59",
       "files": [
         {
           "name": "main.bas",
@@ -24232,11 +24452,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-57",
+      "id": "reference-l-60",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1670,
-      "title": "Example L.57",
+      "line": 1753,
+      "title": "Example L.60",
       "files": [
         {
           "name": "main.bas",
@@ -24254,11 +24474,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-58",
+      "id": "reference-l-61",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1701,
-      "title": "Example L.58",
+      "line": 1784,
+      "title": "Example L.61",
       "files": [
         {
           "name": "main.bas",
@@ -24741,8 +24961,30 @@
       "id": "reference-m-22",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1047,
+      "line": 1046,
       "title": "Example M.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MidiMessage &HC0, 4\nMidiMessage &H90, 60, 100\nSleep 300\nMidiMessage &H80, 60, 0\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-23",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 1078,
+      "title": "Example M.23",
       "files": [
         {
           "name": "main.bas",
@@ -24760,11 +25002,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-23",
+      "id": "reference-m-24",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1084,
-      "title": "Example M.23",
+      "line": 1115,
+      "title": "Example M.24",
       "files": [
         {
           "name": "main.bas",
@@ -24782,11 +25024,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-24",
+      "id": "reference-m-25",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1129,
-      "title": "Example M.24",
+      "line": 1160,
+      "title": "Example M.25",
       "files": [
         {
           "name": "main.bas",
@@ -24804,11 +25046,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-25",
+      "id": "reference-m-26",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1143,
-      "title": "Example M.25",
+      "line": 1174,
+      "title": "Example M.26",
       "files": [
         {
           "name": "main.bas",
@@ -24826,11 +25068,55 @@
       "image": ""
     },
     {
-      "id": "reference-m-26",
+      "id": "reference-m-27",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1175,
-      "title": "Example M.26",
+      "line": 1203,
+      "title": "Example M.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim song As Integer = LoadMod(\"assets/copper-bars.mod\")\nPlaySound song\nSleep 500\nPrint ModOrder(song)\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-28",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 1232,
+      "title": "Example M.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim song As Integer = LoadMod(\"assets/copper-bars.mod\")\nPlaySound song\nSleep 500\nPrint ModRow(song)\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-29",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 1264,
+      "title": "Example M.29",
       "files": [
         {
           "name": "main.bas",
@@ -24848,11 +25134,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-27",
+      "id": "reference-m-30",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1215,
-      "title": "Example M.27",
+      "line": 1304,
+      "title": "Example M.30",
       "files": [
         {
           "name": "main.bas",
@@ -24870,11 +25156,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-28",
+      "id": "reference-m-31",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1248,
-      "title": "Example M.28",
+      "line": 1337,
+      "title": "Example M.31",
       "files": [
         {
           "name": "main.bas",
@@ -24892,11 +25178,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-29",
+      "id": "reference-m-32",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1281,
-      "title": "Example M.29",
+      "line": 1370,
+      "title": "Example M.32",
       "files": [
         {
           "name": "main.bas",
@@ -24914,11 +25200,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-30",
+      "id": "reference-m-33",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1316,
-      "title": "Example M.30",
+      "line": 1405,
+      "title": "Example M.33",
       "files": [
         {
           "name": "main.bas",
@@ -24936,11 +25222,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-31",
+      "id": "reference-m-34",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1350,
-      "title": "Example M.31",
+      "line": 1439,
+      "title": "Example M.34",
       "files": [
         {
           "name": "main.bas",
@@ -24958,11 +25244,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-32",
+      "id": "reference-m-35",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1393,
-      "title": "Example M.32",
+      "line": 1482,
+      "title": "Example M.35",
       "files": [
         {
           "name": "main.bas",
@@ -28019,8 +28305,30 @@
       "id": "reference-s-49",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1517,
+      "line": 1515,
       "title": "Example S.49",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim fx As Integer = Bfxr(\"jump\")\nPrint SoundDuration(fx)\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-50",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1544,
+      "title": "Example S.50",
       "files": [
         {
           "name": "main.bas",
@@ -28038,11 +28346,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-50",
+      "id": "reference-s-51",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1550,
-      "title": "Example S.50",
+      "line": 1577,
+      "title": "Example S.51",
       "files": [
         {
           "name": "main.bas",
@@ -28060,11 +28368,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-51",
+      "id": "reference-s-52",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1563,
-      "title": "Example S.51",
+      "line": 1590,
+      "title": "Example S.52",
       "files": [
         {
           "name": "main.bas",
@@ -28082,11 +28390,55 @@
       "image": ""
     },
     {
-      "id": "reference-s-52",
+      "id": "reference-s-53",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1593,
-      "title": "Example S.52",
+      "line": 1618,
+      "title": "Example S.53",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim fx As Integer = Bfxr(\"chime\")\nPlaySound fx\nDo While SoundPlaying(fx)\n    Sleep 20\nLoop\nFreeSound fx\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-54",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1649,
+      "title": "Example S.54",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim song As Integer = LoadMidi(\"assets/night-train.mid\")\nPlaySound song\nSleep 1000\nPrint SoundPosition(song)\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-55",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1680,
+      "title": "Example S.55",
       "files": [
         {
           "name": "main.bas",
@@ -28104,11 +28456,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-53",
+      "id": "reference-s-56",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1604,
-      "title": "Example S.53",
+      "line": 1691,
+      "title": "Example S.56",
       "files": [
         {
           "name": "main.bas",
@@ -28126,11 +28478,77 @@
       "image": ""
     },
     {
-      "id": "reference-s-54",
+      "id": "reference-s-57",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2095,
-      "title": "Example S.54",
+      "line": 1727,
+      "title": "Example S.57",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Speak \"Guten Morgen!\", \"de-DE\", 0.95, 1.1, 0.8\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-58",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1753,
+      "title": "Example S.58",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Speak \"Ready\", \"en-US\"\nDo While Speaking()\n    Sleep 50\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-59",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1782,
+      "title": "Example S.59",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim voiceName As String = SpeechVoice(0)\nIf voiceName <> \"\" Then Speak \"Welcome\", voiceName\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-60",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 2268,
+      "title": "Example S.60",
       "files": [
         {
           "name": "main.bas",
@@ -28148,11 +28566,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-55",
+      "id": "reference-s-61",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2105,
-      "title": "Example S.55",
+      "line": 2278,
+      "title": "Example S.61",
       "files": [
         {
           "name": "main.bas",
@@ -28170,11 +28588,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-56",
+      "id": "reference-s-62",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2139,
-      "title": "Example S.56",
+      "line": 2312,
+      "title": "Example S.62",
       "files": [
         {
           "name": "main.bas",
@@ -28192,11 +28610,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-57",
+      "id": "reference-s-63",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2181,
-      "title": "Example S.57",
+      "line": 2354,
+      "title": "Example S.63",
       "files": [
         {
           "name": "main.bas",
@@ -28214,11 +28632,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-58",
+      "id": "reference-s-64",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2214,
-      "title": "Example S.58",
+      "line": 2387,
+      "title": "Example S.64",
       "files": [
         {
           "name": "main.bas",
@@ -28236,11 +28654,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-59",
+      "id": "reference-s-65",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2248,
-      "title": "Example S.59",
+      "line": 2421,
+      "title": "Example S.65",
       "files": [
         {
           "name": "main.bas",
@@ -28258,11 +28676,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-60",
+      "id": "reference-s-66",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2282,
-      "title": "Example S.60",
+      "line": 2455,
+      "title": "Example S.66",
       "files": [
         {
           "name": "main.bas",
@@ -28280,11 +28698,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-61",
+      "id": "reference-s-67",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2319,
-      "title": "Example S.61",
+      "line": 2492,
+      "title": "Example S.67",
       "files": [
         {
           "name": "main.bas",
@@ -28302,11 +28720,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-62",
+      "id": "reference-s-68",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2331,
-      "title": "Example S.62",
+      "line": 2504,
+      "title": "Example S.68",
       "files": [
         {
           "name": "main.bas",
@@ -28324,11 +28742,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-63",
+      "id": "reference-s-69",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2365,
-      "title": "Example S.63",
+      "line": 2538,
+      "title": "Example S.69",
       "files": [
         {
           "name": "main.bas",
@@ -28346,11 +28764,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-64",
+      "id": "reference-s-70",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2406,
-      "title": "Example S.64",
+      "line": 2579,
+      "title": "Example S.70",
       "files": [
         {
           "name": "main.bas",
@@ -28368,11 +28786,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-65",
+      "id": "reference-s-71",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2459,
-      "title": "Example S.65",
+      "line": 2632,
+      "title": "Example S.71",
       "files": [
         {
           "name": "main.bas",
@@ -28390,11 +28808,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-66",
+      "id": "reference-s-72",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2502,
-      "title": "Example S.66",
+      "line": 2675,
+      "title": "Example S.72",
       "files": [
         {
           "name": "main.bas",
@@ -28412,11 +28830,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-67",
+      "id": "reference-s-73",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2539,
-      "title": "Example S.67",
+      "line": 2712,
+      "title": "Example S.73",
       "files": [
         {
           "name": "main.bas",
@@ -28434,11 +28852,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-68",
+      "id": "reference-s-74",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2550,
-      "title": "Example S.68",
+      "line": 2723,
+      "title": "Example S.74",
       "files": [
         {
           "name": "main.bas",
@@ -28456,11 +28874,33 @@
       "image": ""
     },
     {
-      "id": "reference-s-69",
+      "id": "reference-s-75",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2587,
-      "title": "Example S.69",
+      "line": 2754,
+      "title": "Example S.75",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Speak \"Stand by\", \"en-GB\"\nStopSpeech\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-76",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 2787,
+      "title": "Example S.76",
       "files": [
         {
           "name": "main.bas",
@@ -28478,11 +28918,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-70",
+      "id": "reference-s-77",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2602,
-      "title": "Example S.70",
+      "line": 2802,
+      "title": "Example S.77",
       "files": [
         {
           "name": "main.bas",
@@ -28500,11 +28940,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-71",
+      "id": "reference-s-78",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2648,
-      "title": "Example S.71",
+      "line": 2848,
+      "title": "Example S.78",
       "files": [
         {
           "name": "main.bas",
@@ -28522,11 +28962,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-72",
+      "id": "reference-s-79",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2697,
-      "title": "Example S.72",
+      "line": 2897,
+      "title": "Example S.79",
       "files": [
         {
           "name": "main.bas",
@@ -28544,11 +28984,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-73",
+      "id": "reference-s-80",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2738,
-      "title": "Example S.73",
+      "line": 2938,
+      "title": "Example S.80",
       "files": [
         {
           "name": "main.bas",
@@ -28566,11 +29006,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-74",
+      "id": "reference-s-81",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2753,
-      "title": "Example S.74",
+      "line": 2953,
+      "title": "Example S.81",
       "files": [
         {
           "name": "main.bas",
@@ -28588,11 +29028,143 @@
       "image": ""
     },
     {
-      "id": "reference-s-75",
+      "id": "reference-s-82",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2777,
-      "title": "Example S.75",
+      "line": 2985,
+      "title": "Example S.82",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthEffect 1, \"delay\", 0.36, 250\nSynthEffect 1, \"reverb\", 0.2\nSynthNote 1, 72\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-83",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3017,
+      "title": "Example S.83",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthPatch 1, \"strings\"\nSynthEnvelope 1, 180, 400, 0.6, 750\nSynthNote 1, 62, 1200\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-84",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3048,
+      "title": "Example S.84",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthPatch 2, \"saw\"\nSynthFilter 2, \"lowpass\", 1400, 3\nSynthNote 2, 45, 600\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-85",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3081,
+      "title": "Example S.85",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthNote 1, 60, 700\nSynthNote 1, 64, 600, 0.7, -0.5, 100\nSynthNote 1, 67, 500, 0.7, 0.5, 200\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-86",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3110,
+      "title": "Example S.86",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthPatch 3, \"glass\"\nSynthNote 3, 79, 340\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-87",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3138,
+      "title": "Example S.87",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "SynthNote 2, 48, 0\nSleep 300\nSynthStop 2, 48\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-88",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3161,
+      "title": "Example S.88",
       "files": [
         {
           "name": "main.bas",

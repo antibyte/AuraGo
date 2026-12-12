@@ -22,9 +22,9 @@
     const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/;
     const SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9 _.-]{0,63}$/;
     const BAS_RE = /\.bas$/i;
-    // The assets of a 3D demo (P6-15): assets/<lowercase name>.glb or .wav, 1 byte to 512 KiB each, together at most
+    // Gallery models, sound files and music: 1 byte to 512 KiB each, together at most
     // 1 MiB and 32 files. The server's examples package enforces the same limits.
-    const ASSET_RE = /^assets\/[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav)$/;
+    const ASSET_RE = /^assets\/[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr)$/;
     const BASE64_RE = /^[A-Za-z0-9+\/]*={0,2}$/;
     const MAX_ASSET_BYTES = 512 * 1024;
     const MAX_DEMO_ASSET_BYTES = 1024 * 1024;

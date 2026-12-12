@@ -120,14 +120,14 @@ variable that holds it:</p>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
-<span class="hl-kw">Sub</span> Speak(a <span class="hl-kw">As</span> Animal)
+<span class="hl-kw">Sub</span> <span class="hl-fn">Speak</span>(a <span class="hl-kw">As</span> Animal)
     <span class="hl-kw">Print</span> a.Noise()
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 
-Speak(<span class="hl-kw">New</span> Animal())
-Speak(<span class="hl-kw">New</span> Dog())
-Speak(<span class="hl-kw">New</span> Puppy())
-Speak(<span class="hl-kw">New</span> Bird())
+<span class="hl-fn">Speak</span>(<span class="hl-kw">New</span> Animal())
+<span class="hl-fn">Speak</span>(<span class="hl-kw">New</span> Dog())
+<span class="hl-fn">Speak</span>(<span class="hl-kw">New</span> Puppy())
+<span class="hl-fn">Speak</span>(<span class="hl-kw">New</span> Bird())
 <span class="hl-kw">Dim</span> pet <span class="hl-kw">As</span> Animal <span class="hl-op">=</span> <span class="hl-kw">New</span> Puppy()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pet says &quot;</span> <span class="hl-op">&amp;</span> pet.Noise()</code></pre>
 <pre class="wbm-output">...

@@ -1,6 +1,6 @@
 {
   "frames": 360,
-  "counts": {"wb_gfx.clear":361,"wb_gfx.create_image":4,"wb_gfx.draw_image":722,"wb_gfx.draw_sprite":1057,"wb_gfx.draw_text":752,"wb_gfx.flip":361,"wb_gfx.millisecs":1,"wb_gfx.screen":1,"wb_gfx.set_pixel":12825,"wb_gfx.text_size":20,"wb_in.key_down":700,"wb_in.key_hit":1083,"wb_in.mouse_hit":361,"wb_in.mouse_x":350,"wb_snd.tone":4},
+  "counts": {"wb_bfxr.bfxr":1,"wb_gfx.clear":361,"wb_gfx.create_image":4,"wb_gfx.draw_image":722,"wb_gfx.draw_sprite":1057,"wb_gfx.draw_text":752,"wb_gfx.flip":361,"wb_gfx.millisecs":1,"wb_gfx.screen":1,"wb_gfx.set_pixel":12825,"wb_gfx.text_size":20,"wb_in.key_down":700,"wb_in.key_hit":1083,"wb_in.mouse_hit":361,"wb_in.mouse_x":350,"wb_synth.synth_effect":1,"wb_synth.synth_note":4,"wb_synth.synth_patch":1},
   "last": [
     {"name":"wb_gfx.draw_text","args":[548,8,"LIVES 3",16745070]},
     {"name":"wb_gfx.flip","args":[]},

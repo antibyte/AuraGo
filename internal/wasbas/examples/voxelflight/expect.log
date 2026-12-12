@@ -1,6 +1,6 @@
 {
   "frames": 1,
-  "counts": {"wb_gfx.create_image":2,"wb_gfx.draw_sprite":2,"wb_gfx.draw_text":14,"wb_gfx.flip":2,"wb_gfx.millisecs":3,"wb_gfx.rect":4,"wb_gfx.screen":1,"wb_gfx.set_alpha":4,"wb_gfx.set_pixel":128000,"wb_in.key_down":12,"wb_in.key_hit":6},
+  "counts": {"wb_gfx.create_image":2,"wb_gfx.draw_sprite":2,"wb_gfx.draw_text":14,"wb_gfx.flip":2,"wb_gfx.millisecs":3,"wb_gfx.rect":4,"wb_gfx.screen":1,"wb_gfx.set_alpha":4,"wb_gfx.set_pixel":128000,"wb_in.key_down":12,"wb_in.key_hit":8,"wb_synth.synth_effect":1,"wb_synth.synth_envelope":2,"wb_synth.synth_filter":2,"wb_synth.synth_note":2,"wb_synth.synth_patch":2,"wb_synth.synth_stop":1},
   "last": [
     {"name":"wb_gfx.set_pixel","args":[1,319,48,6786502]},
     {"name":"wb_gfx.set_pixel","args":[1,319,49,6852295]},
@@ -64,7 +64,7 @@
     {"name":"wb_gfx.draw_text","args":[450,6,"agl 53 m",14477045]},
     {"name":"wb_gfx.draw_text","args":[540,6,"60 fps",9240480]},
     {"name":"wb_gfx.draw_text","args":[560,383,"320x200",16769686]},
-    {"name":"wb_gfx.draw_text","args":[12,383,"Arrows fly  W/S speed  1/2 resolution  Esc quit",11188690]},
+    {"name":"wb_gfx.draw_text","args":[12,383,"Arrows fly  W/S speed  M sound  1/2 res  Esc quit",11188690]},
     {"name":"wb_gfx.flip","args":[]}
   ]
 }

@@ -445,9 +445,14 @@ func (md *Media) LoadSound(path string) (int32, int32) {
 	if _, ok := md.asset(path); !ok {
 		return 0, 53
 	}
+	return md.NewSound(), 0
+}
+
+// NewSound reserves a silent handle for a file or a generated effect.
+func (md *Media) NewSound() int32 {
 	md.lastSound++
 	md.sounds[md.lastSound] = true
-	return md.lastSound, 0
+	return md.lastSound
 }
 
 // PlaySound plays a sound; an invalid handle gives 5. Volume, pan and pitch are

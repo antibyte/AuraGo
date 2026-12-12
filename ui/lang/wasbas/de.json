@@ -363,6 +363,7 @@
   "wasbas.diag.WB9002": "Interner Compilerfehler: IR-Prüfung nach {pass} fehlgeschlagen: {detail}. Bitte melde diesen Fehler.",
   "wasbas.diag.WB9003": "Interner Compilerfehler: Wasm-Validierung fehlgeschlagen: {detail}. Bitte melde diesen Fehler.",
   "wasbas.group.gui": "GUI & Formulare",
+  "wasbas.group.music": "Musik & Sprache",
   "wasbas.group.performance": "Tempo & Klang",
   "wasbas.group.games": "Spiele",
   "wasbas.group.world": "3D-Welten",

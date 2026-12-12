@@ -33,6 +33,8 @@ const BUDGET_FILES = [
   path.join(RUNTIME_DIR, 'gfx3d-fx.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs'),
+  ...['synth', 'synth-dsp', 'midi', 'mod', 'bfxr', 'speech'].map(name => path.join(RUNTIME_DIR, name + '.js')),
 ];
 
 function hexBytes(hex) {
@@ -516,6 +518,7 @@ async function main() {
   }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: g3d unit tests failed'); process.exit(1); }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: studio tests failed'); process.exit(1); }
   const editorUnit = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs')], { cwd: ROOT, stdio: 'inherit' });
   if (editorUnit.status !== 0) {
     console.error('wasbas: editor unit tests failed');

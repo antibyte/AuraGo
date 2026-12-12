@@ -506,24 +506,19 @@ Print "last frame took"; DeltaTime(); " s"
 	{
 		ID:       "sound",
 		Title:    "Sound",
-		Keywords: []string{"Sound", "Beep", "LoadSound", "PlaySound", "LoopSound", "SoundLevel", "MicLevel", "StopSound", "FreeSound"},
-		Body: "Sound freq, ms, wave queues a tone: freq is 20 to 20000 Hz (0 is a rest), ms is 1 to 10000, and wave is 0 square, 1 triangle, 2 sine or 3 sawtooth. Tones play one after another and never make the program wait. Beep queues 800 Hz for 250 ms.\n" +
-			"LoadSound(\"assets/hit.wav\") loads a sound effect from the project's assets folder and returns a handle. PlaySound snd, volume, pan, pitch plays it with volume 0 to 4, pan -1 to 1 and pitch 0.25 to 4; up to 32 effects sound at once. StopSound stops it, and FreeSound releases it.\n" +
-			"LoopSound repeats the file until stopped or the run ends. SoundLevel() measures output, MicLevel() measures the optional microphone. Pass 1 for bass, 2 for mids or 3 for treble. MicLevel returns -1 until you enable it in the toolbar.\n" +
-			"A browser starts sound only after a click or key press inside the program, so the first sounds of a run may stay silent.",
-		Example: `' Queue a little tune; Sound never waits.
-Dim notes(3) As Double
-notes(0) = 262
-notes(1) = 330
-notes(2) = 392
-notes(3) = 523
-Dim i As Integer
-For i = 0 To UBound(notes)
-    Sound notes(i), 150, 2
-Next
-Sound 0, 100
-Beep
-Print "queued"; UBound(notes) + 2; " tones"
+		Keywords: []string{"Sound", "Beep", "LoadSound", "PlaySound", "LoopSound", "SoundLevel", "MicLevel", "StopSound", "FreeSound", "SynthPatch", "SynthEnvelope", "SynthFilter", "SynthEffect", "SynthNote", "SynthStop", "MidiMessage", "LoadMidi", "LoadMod", "ModRow", "ModOrder", "LoadBfxr", "Bfxr", "SoundPlaying", "SoundPosition", "SoundDuration", "Speak", "Speaking", "StopSpeech", "SpeechVoice"},
+		Body: "Click inside the running program to enable audio. Sound freq, ms, wave queues tones (20–20000 Hz, 0 for rest, 1–10000 ms). Waves 0–3 are square, triangle, sine and saw. Beep plays 800 Hz for 250 ms.\n" +
+			"LoadSound, LoadMidi, LoadMod and LoadBfxr read assets/. Bfxr creates game effects. PlaySound or LoopSound takes a handle, volume 0–4, pan -1 to 1 and pitch 0.25–4. StopSound stops it. FreeSound releases it.\n" +
+			"Check SoundPlaying, SoundPosition and SoundDuration or ModOrder and ModRow. SoundLevel and MicLevel measure output and optional input (bands 1–3, bass to treble). MicLevel is -1 until enabled.\n" +
+			"SynthPatch selects an instrument on channels 1–16. SynthNote plays a MIDI pitch for a duration in ms (0 holds until SynthStop). Shape it with SynthEnvelope, SynthFilter and SynthEffect. Effect channel 0 changes the mix. MidiMessage drives the synth.\n" +
+			"Speak queues local browser speech. SpeechVoice lists names from 0. Speaking checks for pending lines. StopSpeech cancels them. Provide captions if needed.",
+		Example: `' Roll a chord and let the echo fade.
+SynthPatch 1, "epiano"
+SynthEffect 1, "delay", 0.3, 250
+SynthNote 1, 60, 700
+SynthNote 1, 64, 600, 0.7, -0.5, 100
+SynthNote 1, 67, 500, 0.7, 0.5, 200
+Print "C major"
 `,
 	},
 }

@@ -1,5 +1,5 @@
 // WasBas sound (P3 Part 0 §7.3, §7.9). Classic script loaded after core.js, console.js, gfx2d.js and input.js:
-// the sound handles, the checks and the 8 imports of module "wb_snd", plus the runner's Web Audio device.
+// the shared sound handles, validation and imports of "wb_snd", plus the runner's Web Audio device.
 // DOM-free at load time, so Node loads it through vm. Without options.audioDevice (Node) the imports keep
 // handles and validation only. With the device, effects play on up to 32 voices (a new one stops the oldest)
 // and tones queue behind each other without blocking (P3-17). P6 (Part 0 §8.2): an EmitSound voice goes through
@@ -68,6 +68,21 @@
       s.used = true;
       if (dev) dev.start();
     }
+    s.wake = wake;
+    // Keep every decoder behind the same project asset request and error path.
+    // A headless run validates paths and existence without decoding media.
+    s.loader = function (type, decode) {
+      host.assetPerformers[type] = request => host.assetPerformers.sound(request);
+      host.assetKinds[type] = {
+        decode: bytes => dev ? decode(bytes, dev.graph().ctx) : null,
+        add: buffer => s.addSound(buffer),
+      };
+      return function (path, stmt) {
+        if (!R.validAssetPath(path)) throw new R.WasBasRuntimeError(52, stmt);
+        host.pending = { kind: 'asset', type, path, stmt };
+        return 1;
+      };
+    };
 
     // addSound registers a decoded sound for the runner's LoadSound and returns the new handle (null buffer:
     // the runner has no audio device, so the sound is silent).
@@ -111,6 +126,9 @@
     def('mic_level', 'i', function (band) {
       return s.mic && band >= 0 && band < 4 ? s.mic[band] : -1;
     });
+    def('sound_playing', 'i', snd => dev?.voice?.(snd) ? -1 : 0);
+    def('sound_position', 'i', snd => dev?.voice?.(snd)?.position() || 0);
+    def('sound_duration', 'i', snd => sounds.get(snd)?.buffer?.duration || 0);
     def('stop_sound', 'i', function (snd) {
       if (!sounds.has(snd)) return 5;
       if (dev) dev.stopOwner(snd);
@@ -172,6 +190,8 @@
     if (typeof Ctx !== 'function') return null;
     let ctx = null;
     let master = null;
+    let bus = null;
+    const sessions = new Set();
     let meter = null;
     let waveform, bins;
     let lastRead = -1;
@@ -184,7 +204,17 @@
     function ensure() {
       if (ctx) return;
       ctx = new Ctx();
-      master = ctx.createGain();
+      master = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : ctx.createGain();
+      if (master.threshold) {
+        // Leave quiet signals alone and control peaks when chords, samples and drums coincide.
+        master.threshold.value = -6;
+        master.knee.value = 6;
+        master.ratio.value = 16;
+        master.attack.value = 0.002;
+        master.release.value = 0.12;
+      }
+      bus = ctx.createGain();
+      bus.connect(master);
       master.connect(ctx.destination);
       createdAt = performance.now();
     }
@@ -311,6 +341,19 @@
     }
 
     return {
+      graph() {
+        ensure();
+        return { ctx, bus, master };
+      },
+      session(owner) {
+        sessions.add(owner);
+      },
+      voice(owner) {
+        for (let i = voices.length - 1; i >= 0; i--) {
+          if (voices[i].owner === owner) return voices[i];
+        }
+        return null;
+      },
       start: function () {
         ensure();
         resumeContext();
@@ -333,28 +376,40 @@
         if (!buffer) return;
         ensure();
         if (voices.length >= VOICES_MAX) stopVoice(voices[0]);
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
+        // A sequencer is a bounded, stoppable source with the same routing and
+        // ownership rules as a buffer. Limit simultaneous full song players.
+        if (buffer.source) {
+          const songs = voices.filter(v => v.song);
+          if (songs.length >= 4) stopVoice(songs[0]);
+        }
+        const src = buffer.source ? buffer.source(ctx) : ctx.createBufferSource();
+        if (!buffer.source) src.buffer = buffer;
         src.loop = !!looped;
         src.playbackRate.value = pitch;
         const gain = ctx.createGain();
         gain.gain.value = volume;
         src.connect(gain);
         const voice = { src: src, gain: gain, owner: owner, entity: 0, panner: null, flat: null };
+        voice.song = !!buffer.source;
+        const started = ctx.currentTime;
+        voice.position = () => {
+          const t = Math.max(0, ctx.currentTime - started) * pitch;
+          return src.loop ? t % buffer.duration : Math.min(t, buffer.duration);
+        };
         if (spatial) {
           src.loop = !!spatial.loop;
           voice.entity = spatial.entity;
           voice.panner = spatialNode(spatial.position);
           gain.connect(voice.panner);
-          voice.panner.connect(master);
+          voice.panner.connect(bus);
         } else if (typeof ctx.createStereoPanner === 'function') {
           const panner = ctx.createStereoPanner();
           panner.pan.value = pan;
           voice.flat = panner;
           gain.connect(panner);
-          panner.connect(master);
+          panner.connect(bus);
         } else {
-          gain.connect(master);
+          gain.connect(bus);
         }
         voices.push(voice);
         src.onended = function () {
@@ -374,6 +429,7 @@
       // normally, so a looped EmitSound does not outlive its program while one-shot voices and tones play out.
       stopLooped: function () {
         for (const voice of voices.slice()) if (voice.src.loop) stopVoice(voice);
+        for (const owner of sessions) owner.finish?.();
       },
       // place moves every positional voice to posOf(entity) (null: the entity was freed and the voice keeps its last
       // position) and the listener to pose (null: unchanged). host.snd.spatial calls it in every RenderWorld.
@@ -403,7 +459,7 @@
         gain.gain.setValueAtTime(TONE_GAIN, t1 - ramp);
         gain.gain.linearRampToValueAtTime(0, t1);
         osc.connect(gain);
-        gain.connect(master);
+        gain.connect(bus);
         tones.push(osc);
         osc.onended = function () {
           remove(tones, osc);
@@ -412,6 +468,8 @@
         osc.stop(t1);
       },
       reset: function () {
+        for (const owner of sessions) owner.dispose();
+        sessions.clear();
         if (meter) {
           master.disconnect(meter);
           meter = waveform = bins = null;

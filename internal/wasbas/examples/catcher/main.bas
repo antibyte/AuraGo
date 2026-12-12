@@ -2,7 +2,7 @@
 ' ----------------------------------------------------------------------------
 ' Shows: a graphics screen, sprites painted pixel by pixel with CreateImage
 ' and SetPixel, a frame loop with Flip, keyboard and mouse input, tones with
-' Sound and a home-made random generator.
+' Stereo bells, Bfxr and a home-made random generator.
 '
 ' Stars and comets fall from the night sky. Move the woven basket with the
 ' arrow keys or the mouse: a caught star is worth 10 points, a caught comet
@@ -21,6 +21,9 @@ Const BASKETY = 328
 Const SPEED = 6
 
 Screen SW, SH
+Dim cometFX As Integer = Bfxr("boom")
+SynthPatch 1, "bell"
+SynthEffect 1, "reverb", 0.26
 
 ' The falling objects live in parallel arrays. objKind is 0 for a free
 ' slot, 1 for a star and 2 for a comet.
@@ -130,8 +133,8 @@ Sub StartGame()
     spawnWait = 20
     first = True
     mode = 1
-    Sound 523, 70, 1
-    Sound 784, 120, 1
+    SynthNote 1, 72, 170, 0.48, -0.3
+    SynthNote 1, 79, 230, 0.45, 0.3, 95
 End Sub
 
 ' Spawn drops a new object from the top into a free slot. The first one of
@@ -157,15 +160,15 @@ Sub Spawn()
 End Sub
 
 ' Collect handles a caught object: a star scores with a rising chime, a
-' comet costs a life with a low buzz. The last life ends the game.
+' comet costs a life with a burst of noise. The last life ends the game.
 Sub Collect(n As Integer)
     If objKind(n) = 1 Then
         score += 10
-        Sound 880, 50, 2
-        Sound 1320, 90, 2
+        SynthNote 1, 76 + (score \ 10 Mod 5), 120, 0.43, basketX / 320 - 1
+        SynthNote 1, 83 + (score \ 10 Mod 5), 160, 0.29, basketX / 320 - 1, 62
     Else
         lives -= 1
-        Sound 150, 220, 3
+        PlaySound cometFX, 0.48, basketX / 320 - 1
         If lives = 0 Then mode = 2
     End If
     objKind(n) = 0

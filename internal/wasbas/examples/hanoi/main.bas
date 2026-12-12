@@ -21,6 +21,7 @@ Dim stack(1 To 3, 1 To DISCS) As Integer
 Dim height(1 To 3) As Integer
 Dim moves As Integer = 0
 Dim totalMoves As Integer = CInt(2 ^ DISCS) - 1
+Dim pitches() As Integer = {79, 76, 72, 69, 67, 60}
 
 ' DiscInk gives every disc size its own colour.
 Function DiscInk(size As Integer) As Integer
@@ -103,6 +104,8 @@ Sub MoveDisc(fromPeg As Integer, toPeg As Integer)
     Loop
     height(toPeg) += 1
     stack(toPeg, height(toPeg)) = size
+    ' Each disc has a pitch. The stereo position tells you which peg received it.
+    SynthNote 1, pitches((size - 1) Mod 6), 130, 0.42, (toPeg - 2) * 0.72
 End Sub
 
 ' Solve moves n discs from fromPeg to toPeg and uses viaPeg as the spare.
@@ -153,7 +156,12 @@ For s = DISCS To 1 Step -1
 Next
 Sleep 400
 
+SynthPatch 1, "mallet"
+SynthEffect 1, "reverb", 0.24
 Solve DISCS, 1, 3, 2
+SynthNote 1, 72, 225, 0.4, -0.72, 120
+SynthNote 1, 76, 225, 0.4, 0, 240
+SynthNote 1, 84, 300, 0.4, 0.72, 360
 
 Locate BASEROW + 7, 9
 Color 14

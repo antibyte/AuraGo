@@ -1,0 +1,16 @@
+{
+  "id": "coppertide",
+  "order": 43,
+  "tags": [
+    "mod",
+    "music"
+  ],
+  "title": {
+    "en": "Copper Tide",
+    "de": "Copper Tide"
+  },
+  "description": {
+    "en": "Watch a four-channel Amiga MOD drive a copper sunrise. Follow the actual order and row.",
+    "de": "Ein Amiga-MOD mit vier Kanälen steuert den Sonnenaufgang. Verfolge Position und Zeile im Tracker."
+  }
+}

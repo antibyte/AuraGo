@@ -3,9 +3,17 @@
   "rapier": "0.21.0",
   "esbuild": "0.28.2",
   "files": {
+    "bfxr.iife.js": {
+      "bytes": 35129,
+      "sha256": "e36e69246fe8a7b3404799f2454a15b1f45a42ef5fe12928af14a486b59956f2"
+    },
     "LICENSES.txt": {
-      "bytes": 14079,
-      "sha256": "59e4498a079ffaf382176ea8db19202a874db03530640954a7634a7bfab7cec8"
+      "bytes": 28638,
+      "sha256": "b5f27eae9b6820e1b3c4e3a9aed10ea86c351d12821398b5289ff0a88175b9e2"
+    },
+    "openmpt.iife.js": {
+      "bytes": 2092122,
+      "sha256": "5d1e48e813beaf5b99e44710ead63b51ef6973ab56d30f87516e1c2a9105d548"
     },
     "rapier.iife.js": {
       "bytes": 4337504,

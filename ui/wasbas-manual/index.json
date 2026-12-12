@@ -2269,6 +2269,26 @@
       "chapter": "sound",
       "title": "Playing and stopping sound effects"
     },
+    "sound--build-a-playable-instrument": {
+      "chapter": "sound",
+      "title": "Build a playable instrument"
+    },
+    "sound--mix-effects": {
+      "chapter": "sound",
+      "title": "Mix effects"
+    },
+    "sound--play-midi-and-amiga-music": {
+      "chapter": "sound",
+      "title": "Play MIDI and Amiga music"
+    },
+    "sound--make-game-effects-with-bfxr": {
+      "chapter": "sound",
+      "title": "Make game effects with Bfxr"
+    },
+    "sound--give-characters-a-voice": {
+      "chapter": "sound",
+      "title": "Give characters a voice"
+    },
     "sound--make-light-move-with-sound": {
       "chapter": "sound",
       "title": "Make light move with sound"
@@ -4094,6 +4114,34 @@
       "title": "Example"
     },
     "ref-beep--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-bfxr": {
+      "chapter": "reference-b",
+      "title": "Bfxr"
+    },
+    "ref-bfxr--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-bfxr--returns": {
+      "chapter": "reference-b",
+      "title": "Returns"
+    },
+    "ref-bfxr--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-bfxr--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-bfxr--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-bfxr--see-also": {
       "chapter": "reference-b",
       "title": "See also"
     },
@@ -9965,6 +10013,34 @@
       "chapter": "reference-l",
       "title": "See also"
     },
+    "ref-loadbfxr": {
+      "chapter": "reference-l",
+      "title": "LoadBfxr"
+    },
+    "ref-loadbfxr--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loadbfxr--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-loadbfxr--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loadbfxr--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loadbfxr--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loadbfxr--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
     "ref-loaddata": {
       "chapter": "reference-l",
       "title": "LoadData"
@@ -10046,6 +10122,62 @@
       "title": "Example"
     },
     "ref-loadmesh--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-loadmidi": {
+      "chapter": "reference-l",
+      "title": "LoadMidi"
+    },
+    "ref-loadmidi--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loadmidi--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-loadmidi--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loadmidi--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loadmidi--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loadmidi--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-loadmod": {
+      "chapter": "reference-l",
+      "title": "LoadMod"
+    },
+    "ref-loadmod--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loadmod--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-loadmod--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loadmod--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loadmod--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loadmod--see-also": {
       "chapter": "reference-l",
       "title": "See also"
     },
@@ -10949,6 +11081,34 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "ref-midimessage": {
+      "chapter": "reference-m",
+      "title": "MidiMessage"
+    },
+    "ref-midimessage--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-midimessage--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-midimessage--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-midimessage--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-midimessage--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-midimessage--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
     "ref-millisecs": {
       "chapter": "reference-m",
       "title": "Millisecs"
@@ -11030,6 +11190,62 @@
       "title": "Example"
     },
     "ref-mod--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-modorder": {
+      "chapter": "reference-m",
+      "title": "ModOrder"
+    },
+    "ref-modorder--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-modorder--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-modorder--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-modorder--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-modorder--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-modorder--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-modrow": {
+      "chapter": "reference-m",
+      "title": "ModRow"
+    },
+    "ref-modrow--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-modrow--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-modrow--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-modrow--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-modrow--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-modrow--see-also": {
       "chapter": "reference-m",
       "title": "See also"
     },
@@ -13621,6 +13837,34 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-soundduration": {
+      "chapter": "reference-s",
+      "title": "SoundDuration"
+    },
+    "ref-soundduration--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-soundduration--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-soundduration--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-soundduration--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-soundduration--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-soundduration--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-soundlevel": {
       "chapter": "reference-s",
       "title": "SoundLevel"
@@ -13673,6 +13917,62 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-soundplaying": {
+      "chapter": "reference-s",
+      "title": "SoundPlaying"
+    },
+    "ref-soundplaying--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-soundplaying--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-soundplaying--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-soundplaying--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-soundplaying--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-soundplaying--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-soundposition": {
+      "chapter": "reference-s",
+      "title": "SoundPosition"
+    },
+    "ref-soundposition--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-soundposition--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-soundposition--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-soundposition--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-soundposition--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-soundposition--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-space": {
       "chapter": "reference-s",
       "title": "Space"
@@ -13698,6 +13998,90 @@
       "title": "Example"
     },
     "ref-space--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-speak": {
+      "chapter": "reference-s",
+      "title": "Speak"
+    },
+    "ref-speak--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-speak--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-speak--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-speak--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-speak--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-speak--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-speaking": {
+      "chapter": "reference-s",
+      "title": "Speaking"
+    },
+    "ref-speaking--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-speaking--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-speaking--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-speaking--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-speaking--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-speaking--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-speechvoice": {
+      "chapter": "reference-s",
+      "title": "SpeechVoice"
+    },
+    "ref-speechvoice--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-speechvoice--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-speechvoice--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-speechvoice--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-speechvoice--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-speechvoice--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -14213,6 +14597,34 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-stopspeech": {
+      "chapter": "reference-s",
+      "title": "StopSpeech"
+    },
+    "ref-stopspeech--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-stopspeech--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-stopspeech--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-stopspeech--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-stopspeech--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-stopspeech--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-str": {
       "chapter": "reference-s",
       "title": "Str"
@@ -14318,6 +14730,174 @@
       "title": "Example"
     },
     "ref-swap--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-syntheffect": {
+      "chapter": "reference-s",
+      "title": "SynthEffect"
+    },
+    "ref-syntheffect--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-syntheffect--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-syntheffect--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-syntheffect--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-syntheffect--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-syntheffect--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-synthenvelope": {
+      "chapter": "reference-s",
+      "title": "SynthEnvelope"
+    },
+    "ref-synthenvelope--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-synthenvelope--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-synthenvelope--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-synthenvelope--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-synthenvelope--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-synthenvelope--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-synthfilter": {
+      "chapter": "reference-s",
+      "title": "SynthFilter"
+    },
+    "ref-synthfilter--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-synthfilter--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-synthfilter--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-synthfilter--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-synthfilter--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-synthfilter--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-synthnote": {
+      "chapter": "reference-s",
+      "title": "SynthNote"
+    },
+    "ref-synthnote--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-synthnote--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-synthnote--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-synthnote--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-synthnote--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-synthnote--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-synthpatch": {
+      "chapter": "reference-s",
+      "title": "SynthPatch"
+    },
+    "ref-synthpatch--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-synthpatch--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-synthpatch--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-synthpatch--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-synthpatch--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-synthpatch--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-synthstop": {
+      "chapter": "reference-s",
+      "title": "SynthStop"
+    },
+    "ref-synthstop--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-synthstop--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-synthstop--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-synthstop--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-synthstop--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-synthstop--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -18514,6 +19094,7 @@
     "asc": "ref-asc",
     "atn": "ref-atn",
     "beep": "ref-beep",
+    "bfxr": "ref-bfxr",
     "bodydamping": "ref-bodydamping",
     "bodymaterial": "ref-bodymaterial",
     "bodysleeping": "ref-bodysleeping",
@@ -18859,9 +19440,12 @@
     "list.removeat": "cls-list-removeat",
     "list.sort": "cls-list-sort",
     "list.toarray": "cls-list-toarray",
+    "loadbfxr": "ref-loadbfxr",
     "loaddata": "ref-loaddata",
     "loadimage": "ref-loadimage",
     "loadmesh": "ref-loadmesh",
+    "loadmidi": "ref-loadmidi",
+    "loadmod": "ref-loadmod",
     "loadsound": "ref-loadsound",
     "loadtexture": "ref-loadtexture",
     "locate": "ref-locate",
@@ -18912,9 +19496,12 @@
     "miclevel": "ref-miclevel",
     "mid": "ref-mid",
     "mid$": "ref-mid",
+    "midimessage": "ref-midimessage",
     "millisecs": "ref-millisecs",
     "min": "ref-min",
     "mod": "ref-mod",
+    "modorder": "ref-modorder",
+    "modrow": "ref-modrow",
     "mousedown": "ref-mousedown",
     "mousehit": "ref-mousehit",
     "mousex": "ref-mousex",
@@ -19041,10 +19628,16 @@
     "socketreceive": "ref-socketreceive",
     "socketsend": "ref-socketsend",
     "sound": "ref-sound",
+    "soundduration": "ref-soundduration",
     "soundlevel": "ref-soundlevel",
     "soundlistener": "ref-soundlistener",
+    "soundplaying": "ref-soundplaying",
+    "soundposition": "ref-soundposition",
     "space": "ref-space",
     "space$": "ref-space",
+    "speak": "ref-speak",
+    "speaking": "ref-speaking",
+    "speechvoice": "ref-speechvoice",
     "sprite2d": "cls-sprite2d",
     "sprite2d.angle": "cls-sprite2d-angle",
     "sprite2d.bump": "cls-sprite2d-bump",
@@ -19104,12 +19697,19 @@
     "step": "ref-step",
     "stop": "ref-stop",
     "stopsound": "ref-stopsound",
+    "stopspeech": "ref-stopspeech",
     "str": "ref-str",
     "str$": "ref-str",
     "string": "ref-string",
     "string$": "ref-string",
     "sub": "ref-sub",
     "swap": "ref-swap",
+    "syntheffect": "ref-syntheffect",
+    "synthenvelope": "ref-synthenvelope",
+    "synthfilter": "ref-synthfilter",
+    "synthnote": "ref-synthnote",
+    "synthpatch": "ref-synthpatch",
+    "synthstop": "ref-synthstop",
     "system": "ref-system",
     "tab": "ref-tab",
     "tan": "ref-tan",

@@ -42,6 +42,33 @@ after the beep
 #### See also
 [[Sound]] · [[PlaySound]] · [[sound]]
 
+## Bfxr {#ref-bfxr}
+
+{{signatures Bfxr}}
+
+Creates a reusable arcade effect from a preset name.
+
+#### Parameters
+- *preset* — case-insensitive effect name.
+
+#### Returns
+An `Integer` sound handle.
+
+#### Errors
+Runtime error [[rt5]] for an unknown name or an argument outside its range.
+
+#### Remarks
+Choose coin, jump, powerup, laser, boom, hurt, select, drop, spark, bounce, warp or chime. Reuse the handle whenever the event occurs.
+
+#### Example
+```basic no-run
+Dim pickup As Integer = Bfxr("coin")
+PlaySound pickup, 0.75, -0.3, 1.2
+```
+
+#### See also
+[[LoadBfxr]] · [[PlaySound]] · [[FreeSound]] · [[sound]]
+
 ## BodyDamping {#ref-bodydamping}
 
 {{signatures BodyDamping}}

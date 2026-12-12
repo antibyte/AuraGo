@@ -38,9 +38,14 @@ Dim things(1 To THINGCOUNT) As Thing
 Dim here As Integer = 1
 Dim turns As Integer, carrying As Integer
 Dim doorOpen As Boolean, finished As Boolean
+Dim narrator As Boolean
 
 ' Wrap prints text in lines of at most WRAPAT characters, broken at spaces.
 Sub Wrap(text As String)
+    If narrator Then
+        StopSpeech
+        Speak text, "en-GB", 0.94, 0.88, 0.9
+    End If
     Dim rest As String = text
     Dim cut As Integer
     Do While Len(rest) > WRAPAT
@@ -89,6 +94,8 @@ Sub Describe()
     Color 14
     Print rooms(here).title
     Color 7
+    If here = 1 Then SynthNote 1, 46, 1350, 0.21, -0.5
+    If here = 4 Then SynthNote 2, 72, 170, 0.28, 0.7
     Wrap rooms(here).text
     If here = DOORROOM AndAlso doorOpen Then Print "The iron door stands open."
     If here = DOORROOM AndAlso (Not doorOpen) Then Print "The iron door is shut and locked."
@@ -130,6 +137,8 @@ Sub TakeThing(word As String)
     Else
         things(t).place = CARRIED
         carrying += 1
+        SynthNote 2, 72 + t, 100, 0.38, -0.25
+        SynthNote 2, 79 + t, 120, 0.23, 0.25, 82
         Print "Taken: "; things(t).label; "."
     End If
 End Sub
@@ -139,6 +148,7 @@ Sub DropThing(word As String)
     If Has(t) Then
         things(t).place = here
         carrying -= 1
+        SynthNote 2, 52 + t, 165, 0.38
         Print "Dropped: "; things(t).label; "."
     Else
         Print "You don't have that."
@@ -163,6 +173,9 @@ Sub OpenDoor()
         Print "The door is locked. You need a key."
     Else
         doorOpen = True
+        SynthNote 2, 88, 70, 0.45
+        SynthNote 3, 37, 540, 0.23, -0.4, 95
+        SynthNote 3, 34, 300, 0.2, 0.4, 650
         Print "The brass key turns with a screech, and the iron door swings open."
     End If
 End Sub
@@ -194,6 +207,9 @@ Sub LightLamp()
         Wrap "You pour the oil into the lamp and strike a match. The wick catches, the great lens begins to turn, and a beam of light sweeps across the water. Far out, the ship sounds its horn and turns away from the rocks."
         Color 10
         Print "*** You saved the ship in " & turns & " turns! ***"
+        SynthNote 3, 41, 1420, 0.27, -0.33, 470
+        SynthNote 3, 48, 1320, 0.18, 0.28, 555
+        SynthNote 2, 77, 310, 0.31, 0, 1980
         Color 7
         finished = True
     End If
@@ -202,6 +218,7 @@ End Sub
 Sub ShowHelp()
     Print "Walk with N, S, E, W, U, D or GO NORTH. Verbs: LOOK, TAKE, DROP,"
     Print "INVENTORY (I), EXAMINE (X), READ, OPEN, LIGHT, HELP and QUIT."
+    Print "Type VOICE to toggle the storyteller. Room text is always visible."
 End Sub
 
 Dim i As Integer, dirNo As Integer, way As Integer, gap As Integer
@@ -234,8 +251,17 @@ Cls
 Color 14
 Print "THE LIGHTHOUSE"
 Color 8
-Print "A storm is coming in. Type HELP for the commands."
+Print "A storm is coming in. Type HELP for commands or VOICE for narration."
 Color 7
+SynthPatch 1, "noise"
+SynthFilter 1, "lowpass", 920, 0.65
+SynthEnvelope 1, 630, 400, 0.65, 1100
+SynthPatch 2, "mallet"
+SynthEffect 2, "reverb", 0.45
+SynthPatch 3, "brass"
+SynthFilter 3, "lowpass", 810, 0.72
+SynthEnvelope 3, 135, 250, 0.7, 480
+SynthEffect 3, "reverb", 0.6
 Describe
 Do While Not finished
     Line Input "> "; cmd
@@ -258,6 +284,16 @@ Do While Not finished
             Walk DirIndex(verb)
         Else
             Select Case verb
+                Case "VOICE"
+                    turns -= 1
+                    narrator = Not narrator
+                    StopSpeech
+                    If narrator Then
+                        Print "Narration on when a local voice is available."
+                        Describe
+                    Else
+                        Print "Narration off."
+                    End If
                 Case "LOOK", "L"
                     Describe
                 Case "TAKE", "GET"
@@ -275,6 +311,7 @@ Do While Not finished
                 Case "HELP"
                     ShowHelp
                 Case "QUIT"
+                    StopSpeech
                     Print "You turn your back on the storm and go home."
                     finished = True
                 Case Else

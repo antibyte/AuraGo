@@ -290,6 +290,27 @@ var Registry = []Import{
 	{Module: "wb_gfx", Name: "frame_height", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Returns the height of one sprite frame in pixels."},
 	{Module: "wb_gfx", Name: "frame_count", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Counts complete frames of a sprite sheet."},
 	{Module: "wb_gfx", Name: "draw_sprite_quad", Params: []ValType{VI32, VF64, VF64, VF64, VF64, VF64, VF64, VF64, VF64, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Maps a frame to four world corners in top-left, top-right, bottom-right, bottom-left order."},
+	// Synthesis, sequenced music and speech, indexes 245..264.
+	{Module: "wb_synth", Name: "synth_patch", Params: []ValType{VI32, VStr}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Selects a voice on channel 1–16 and resets its envelope and filter."},
+	{Module: "wb_synth", Name: "synth_envelope", Params: []ValType{VI32, VI32, VI32, VF64, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Sets attack, decay and release in ms and sustain from 0 to 1."},
+	{Module: "wb_synth", Name: "synth_filter", Params: []ValType{VI32, VStr, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Sets the voice filter, cutoff in Hz and resonance (Q)."},
+	{Module: "wb_synth", Name: "synth_effect", Params: []ValType{VI32, VStr, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Sets an effect on a channel or the master (0). Zero amount bypasses the effect."},
+	{Module: "wb_synth", Name: "synth_note", Params: []ValType{VI32, VF64, VI32, VF64, VF64, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Plays a MIDI pitch (60 = middle C) with optional delay in ms. Duration 0 holds the note."},
+	{Module: "wb_synth", Name: "synth_stop", Params: []ValType{VI32, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Releases a pitch, a channel or all synth notes."},
+	{Module: "wb_synth", Name: "midi_message", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "synth.js", Phase: 7, Doc: "Sends a MIDI channel message to the internal synthesizer."},
+	{Module: "wb_midi", Name: "load_midi", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "midi.js", Phase: 7, Doc: "Loads a Standard MIDI File (0 or 1) as a sound handle."},
+	{Module: "wb_mod", Name: "load_mod", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "mod.js", Phase: 7, Doc: "Loads an Amiga tracker module as a sound handle."},
+	{Module: "wb_mod", Name: "mod_row", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "mod.js", Phase: 7, Doc: "Returns the current tracker row or -1 when stopped."},
+	{Module: "wb_mod", Name: "mod_order", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "mod.js", Phase: 7, Doc: "Returns the current order list index or -1 when stopped."},
+	{Module: "wb_bfxr", Name: "load_bfxr", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "bfxr.js", Phase: 7, Doc: "Loads an exported Bfxr patch as a sound handle."},
+	{Module: "wb_bfxr", Name: "bfxr", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "bfxr.js", Phase: 7, Doc: "Creates a reusable arcade effect from a preset name."},
+	{Module: "wb_snd", Name: "sound_playing", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "audio.js", Phase: 7, Doc: "True while a voice of this sound is playing."},
+	{Module: "wb_snd", Name: "sound_position", Params: []ValType{VI32}, Results: []ValType{VF64}, JSFile: "audio.js", Phase: 7, Doc: "Playback position of the newest voice in seconds, or 0."},
+	{Module: "wb_snd", Name: "sound_duration", Params: []ValType{VI32}, Results: []ValType{VF64}, JSFile: "audio.js", Phase: 7, Doc: "Returns the length of the sound at normal speed in seconds."},
+	{Module: "wb_speech", Name: "speak", Params: []ValType{VStr, VStr, VF64, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "speech.js", Phase: 7, Doc: "Queues speech with a local browser voice by language or name."},
+	{Module: "wb_speech", Name: "speaking", Results: []ValType{VI32}, JSFile: "speech.js", Phase: 7, Doc: "True while a spoken line is queued or playing."},
+	{Module: "wb_speech", Name: "stop_speech", JSFile: "speech.js", Phase: 7, Doc: "Stops speech and clears the queue."},
+	{Module: "wb_speech", Name: "speech_voice", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "speech.js", Phase: 7, Doc: "Returns a local voice name by zero-based index or an empty string."},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -562,6 +583,26 @@ const (
 	IdxGfxFrameHeight
 	IdxGfxFrameCount
 	IdxGfxDrawSpriteQuad
+	IdxSynthPatch
+	IdxSynthEnvelope
+	IdxSynthFilter
+	IdxSynthEffect
+	IdxSynthNote
+	IdxSynthStop
+	IdxMidiMessage
+	IdxLoadMidi
+	IdxLoadMod
+	IdxModRow
+	IdxModOrder
+	IdxLoadBfxr
+	IdxBfxr
+	IdxSoundPlaying
+	IdxSoundPosition
+	IdxSoundDuration
+	IdxSpeak
+	IdxSpeaking
+	IdxStopSpeech
+	IdxSpeechVoice
 )
 
 var index = func() map[string]int {

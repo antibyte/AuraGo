@@ -32,6 +32,22 @@ Koi Garden (38) animates a school of fish along a Bézier route. Prism Pass (39)
 
 The compiler includes `sprites.bas` when a program names `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
 
+## Synthesizer, scores, game sounds and speech
+
+Open the **Music** group in the gallery and click inside the running program to enable audio. See [Sound](wasbas-manual/en/28-sound.md) for patches, ranges, effects, and code. The same programs run in an exported HTML file.
+
+| Demo | Try it | Implementation |
+|---|---|---|
+| 41 Velvet Keys | Hold A, D and G together. Switch patches with 1 to 4. | 16 channels, 48 live voices, 25 patches, ADSR, per-note filters and 12 stackable channel or master effects. |
+| 42 Night Train | Play over a six-track score. Space stops or restarts it. | Format 0 and 1 Standard MIDI Files with tempo changes, running status and SMPTE timing. MIDI programs select synth families. Channel 10 plays percussion. |
+| 43 Copper Tide | Toggle the master effects with Space. | Streaming stereo Amiga MOD through the bundled libopenmpt engine. Order and row follow the audible block. |
+| 44 Arcade FX | Click either side of a pad to change pitch. | Twelve named Bfxr presets plus single-sound [Bfxr](https://www.bfxr.net/) JSON or compact share strings in a local file. No network request. |
+| 45 Voice Link | Space plays a line, L changes language, V chooses a voice, X cancels. | Local browser speech with captions. Speech is separate from the Web Audio mix. |
+
+The compiler emits host rows 245–264. The runner loads only the required modules. `MidiMessage` plays channel messages on the internal synth without opening a device. Each score has an independent bank or tracker player. Four concurrent song players share the 32 sample playback slots. MIDI input is limited to 8 MiB, 256 tracks and 200,000 events. A MOD may occupy 16 MiB. Both formats have a two-hour duration limit. Each Bfxr file is limited to 64 KiB. Project and gallery size limits still apply.
+
+`Speak` accepts up to 2048 UTF-16 code units per line. Only browser voices marked local are eligible. Up to 16 lines can wait behind the active line. The player waits up to 2.5 seconds for the initial voice list. Stop and restart cancel pending speech. The interpreter and Node test host check arguments and asset availability without decoding or speaking. They never record speech commands.
+
 ## Internals
 
 ### Pipeline
@@ -473,9 +489,9 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - `LoadMesh` reads `.glb`, a self-contained `.gltf` (only `data:` URIs), `.obj` (MTL lines are ignored) and `.stl` (binary or ASCII). Meshopt compression works.
   - Any other extension raises error 52. A literal path with another extension is WB6006 at compile time.
 - **Demo assets** (P6-15).
-  - A gallery demo may have an `assets/` folder of `.glb` and `.wav` files. A name matches `^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav)$`. A file holds at most 512 KiB, and a demo at most 1 MiB in at most 32 files.
+  - A gallery demo may have an `assets/` folder. A name matches `^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr)$`. A file holds at most 512 KiB, and a demo at most 1 MiB in at most 32 files.
   - `internal/wasbas/examples/examples.go` embeds them, and the example detail JSON carries them as base64.
-  - Opening a demo copies it to a new project, and the IDE writes the assets through `POST /api/desktop/upload`.
+  - Opening a demo keeps the project in memory. An explicit save writes its assets through `POST /api/desktop/upload`.
   - `TestDemos` and the Node demo stage pass the same files as assets.
   - `node scripts/wasbas/make-g3d-assets.mjs --fixtures` writes the test fixtures `internal/wasbas/testdata/g3d/lit-cube.glb` and `draco-required.glb`, and `--demos` writes the demo assets.
   - The script uses only our own code: a GLB writer, a PNG encoder, glTF animation channels and a WAV synthesizer.

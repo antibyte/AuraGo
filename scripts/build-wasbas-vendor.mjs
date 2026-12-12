@@ -1,4 +1,4 @@
-// WasBas vendor bundles (P6 Part 0 §4.1, P6-4). Builds three classic-script IIFEs into ui/js/vendor/wasbas/:
+// WasBas vendor bundles. Rebuilds 3D and tracker scripts, and checks the source-pinned Bfxr DSP.
 // - three-core.iife.js (global WasBasThree): every export of three plus Sky, OutputShader, UnrealBloomPass and
 //   FullScreenQuad;
 // - three-loaders.iife.js (global WasBasThreeLoaders): GLTFLoader, MeshoptDecoder, OBJLoader, MTLLoader and STLLoader,
@@ -128,10 +128,31 @@ if (!rapier.data.includes('AGFzbQ')) fail('rapier.iife.js does not embed its was
 const meshopt = (await packageText('three/examples/jsm/libs/meshopt_decoder.module.js')).split('\n');
 const meshoptCopyright = meshopt[1].replace(/^\/\/\s*/, '');
 if (!meshopt[0].includes('MIT License') || !meshoptCopyright.startsWith('Copyright')) fail('meshopt_decoder.module.js has no MIT notice in its first two lines');
+// The sandbox cannot fetch a Wasm binary. Pack the existing Tracker ABI and
+// engine together as one on-demand classic script, including offline exports.
+const localText = async file => (await readFile(path.join(ROOT, file), 'utf8')).replaceAll('\r\n', '\n').trim();
+const tracker = 'ui/js/vendor/tracker/';
+const trackerABI = await localText('ui/js/desktop/apps/synth-studio-tracker-abi.js');
+const engine = await readFile(path.join(ROOT, tracker, 'openmpt.wasm'));
+const openmpt = Buffer.from(trackerABI + '\nglobalThis.WasBasOpenMPT = "' + engine.toString('base64') + '";\n');
+const trackerNotices = await Promise.all(['libopenmpt-BSD-3-Clause', 'miniz-MIT', 'minimp3-CC0-1.0', 'stb_vorbis-MIT-or-Unlicense']
+  .map(name => localText(tracker + 'licenses/' + name + '.txt')));
+const bfxr = await localText('ui/js/vendor/wasbas/bfxr.iife.js');
 const licenses = [
   '# WasBas vendor licenses',
   '',
-  'Built by `scripts/build-wasbas-vendor.mjs` (`npm run build:wasbas-vendor`) from the pinned npm packages; nothing is downloaded.',
+  'Built offline by `scripts/build-wasbas-vendor.mjs` from pinned packages and repository sources.',
+  '',
+  '## Bfxr 1.0.4 (MIT with Apache-2.0 SfxrSynth portions)',
+  '',
+  bfxr.slice(0, bfxr.indexOf('(function')).trim(),
+  'SfxrSynth Copyright 2010 Thomas Vian. Apache-2.0 text below.',
+  '',
+  '## libopenmpt and bundled codecs in openmpt.iife.js',
+  ...trackerNotices,
+  '',
+  'AuraGo tracker glue and JavaScript ABI (MIT)',
+  await localText('LICENSE'),
   '',
   `## three ${PINS.three} (MIT)`,
   '',
@@ -164,12 +185,13 @@ const licenses = [
 ].join('\n');
 
 const outputs = new Map([
+  ['openmpt.iife.js', openmpt],
   ['three-core.iife.js', core.data],
   ['three-loaders.iife.js', loaders.data],
   ['rapier.iife.js', rapier.data],
   ['LICENSES.txt', Buffer.from(licenses)],
 ]);
-const files = {};
+const files = { 'bfxr.iife.js': { bytes: Buffer.byteLength(bfxr + '\n'), sha256: createHash('sha256').update(bfxr + '\n').digest('hex') } };
 for (const name of [...outputs.keys()].sort()) {
   const data = outputs.get(name);
   files[name] = { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') };

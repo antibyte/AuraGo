@@ -261,6 +261,9 @@ func TestP3StatementsCompile(t *testing.T) {
 		imports []string
 		modules []string
 	}{
+		{"SynthNote 1, 60\nSpeak \"Hello\"\nPlaySound LoadMidi(\"assets/a.mid\")\nPlaySound LoadMod(\"assets/a.mod\")\nPlaySound Bfxr(\"coin\")\n",
+			[]string{"wb_synth.synth_note", "wb_speech.speak", "wb_midi.load_midi", "wb_mod.load_mod", "wb_bfxr.bfxr"},
+			[]string{"core", "audio", "synth", "midi", "mod", "bfxr", "speech"}},
 		{"Dim s As String\nLine Input s\nLine 1, 2, 3, 4, 5\nPrint s\n", []string{"wb.input_line", "wb_gfx.line"}, []string{"core", "console", "gfx2d"}},
 		{"Dim img As Integer = LoadImage(\"assets/a.png\")\nIf KeyDown(KEY_SPACE) Then Flip\nPrint ImageWidth(img)\n", []string{"wb_gfx.load_image", "wb.res_i32", "wb_in.key_down", "wb_gfx.flip"}, []string{"core", "console", "gfx2d", "input"}},
 	}

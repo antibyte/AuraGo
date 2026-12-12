@@ -1,6 +1,10 @@
 ' Koi Garden   /   paths, sheet animation, point masks and spring motion
 Screen 800,450
 SetFPS 60
+Dim dropFX As Integer=Bfxr("drop")
+SynthPatch 1,"mallet"
+SynthEffect 1,"reverb",0.48
+SynthEffect 1,"delay",0.22,215
 Dim lake As New SpritePath(94,206)
 lake.CurveTo(90,35,361,72,506,160)
 lake.CurveTo(653,249,752,152,701,299)
@@ -54,8 +58,11 @@ Do
             If shoal(i).Contains(rx,ry) Then selected=i
         Next
         If selected>=0 Then
+            SynthNote 1,65+selected*2,155,0.44,rx/400-1
+            SynthNote 1,77+selected*2,120,0.22,rx/400-1,86
             shoal(selected).Bump(0.65,0.52)
         Else
+            PlaySound dropFX,0.29,rx/400-1,0.8+ry/800
             feast=2.6
             For i=0 To 7
                 angle=i*0.785398

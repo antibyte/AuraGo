@@ -1,0 +1,16 @@
+{
+  "id": "voicelink",
+  "order": 45,
+  "tags": [
+    "speech",
+    "sound"
+  ],
+  "title": {
+    "en": "Voice Link",
+    "de": "Voice Link"
+  },
+  "description": {
+    "en": "Direct an orbital radio play with local browser voices, subtitles and synthesized cues.",
+    "de": "Inszeniere ein Funkhörspiel im All mit lokalen Browserstimmen, Untertiteln und synthetischen Klängen."
+  }
+}

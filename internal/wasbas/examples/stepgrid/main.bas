@@ -48,9 +48,14 @@ Loop
 ' </WasBas-Form>
 
 Sub Form1_Load()
+    SynthPatch 1, "epiano"
+    SynthEffect 1, "delay", 0.24, 268
+    SynthEffect 1, "chorus", 0.2
+    SynthPatch 2, "kick"
+    SynthPatch 3, "hat"
     Dim row As Integer
     For row = 0 To 7
-        pitch(row) = CInt(220 * 2 ^ ((7 - row) * 2 / 12))
+        pitch(row) = 55 + (7 - row) * 2
     Next row
     Combo1_Change
 End Sub
@@ -67,6 +72,9 @@ Sub Combo1_Change()
     Command1_Click
     beat = 0
     pattern = CInt(Val(GuiGet("Combo1", "Value")))
+    If pattern = 0 Then SynthPatch 1, "epiano"
+    If pattern = 1 Then SynthPatch 1, "glass"
+    If pattern = 2 Then SynthPatch 1, "pluck"
     For i = 0 To 15
         row = 2 + ((i * 3) Mod 5)
         If pattern = 1 Then row = (i * 5 + i \ 4) Mod 7
@@ -99,7 +107,11 @@ Sub Timer1_Timer()
     beat = (beat + 1) Mod 16
     If GuiGet("Check2", "Value") = "1" Then
         For row = 0 To 7
-            If notes(row * 16 + beat) = 1 Then Sound pitch(row), 85, 1
+            If notes(row * 16 + beat) = 1 Then
+                If row = 7 Then SynthNote 2, 35, 205, 0.88
+                If row = 0 Then SynthNote 3, 86, 70, 0.38, 0.3
+                If row > 0 And row < 7 Then SynthNote 1, pitch(row), 175, 0.61, (row - 3) / 7
+            End If
         Next row
     End If
 End Sub

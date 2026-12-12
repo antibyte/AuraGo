@@ -1,6 +1,6 @@
 {
   "frames": 20,
-  "counts": {"wb_gfx.clear":21,"wb_gfx.create_image":4,"wb_gfx.draw_sprite":103500,"wb_gfx.draw_text":63,"wb_gfx.flip":21,"wb_gfx.millisecs":21,"wb_gfx.rect":21,"wb_gfx.screen":1,"wb_gfx.set_alpha":42,"wb_gfx.set_pixel":152,"wb_in.key_hit":105},
+  "counts": {"wb_gfx.clear":21,"wb_gfx.create_image":4,"wb_gfx.draw_sprite":103500,"wb_gfx.draw_text":63,"wb_gfx.flip":21,"wb_gfx.millisecs":21,"wb_gfx.rect":21,"wb_gfx.screen":1,"wb_gfx.set_alpha":42,"wb_gfx.set_pixel":152,"wb_in.key_hit":105,"wb_synth.synth_effect":1,"wb_synth.synth_note":3,"wb_synth.synth_patch":1},
   "last": [
     {"name":"wb_gfx.draw_sprite","args":[2,179.65000000000012,198.15000000000012,0,1,0]},
     {"name":"wb_gfx.draw_sprite","args":[3,189.84999999999988,159.44999999999976,0,1,0]},

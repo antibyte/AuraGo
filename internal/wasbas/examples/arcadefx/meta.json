@@ -1,0 +1,16 @@
+{
+  "id": "arcadefx",
+  "order": 44,
+  "tags": [
+    "bfxr",
+    "sound"
+  ],
+  "title": {
+    "en": "Arcade FX",
+    "de": "Arcade FX"
+  },
+  "description": {
+    "en": "Trigger twelve Bfxr pads, pitch them with the pointer and hear a patch imported from bfxr.net.",
+    "de": "Spiele zwölf Bfxr-Pads, ändere die Tonhöhe mit der Maus und höre einen importierten Klang von bfxr.net."
+  }
+}

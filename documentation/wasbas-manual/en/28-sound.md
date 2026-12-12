@@ -1,14 +1,12 @@
 ---
 id: sound
 title: Sound
-summary: Queue tones, loop music, measure sound and animate a picture with an optional microphone.
+summary: Play synth notes, shape effects, load MIDI, MOD and Bfxr, speak with browser voices and animate a picture with sound.
 ---
 
-A program that only shows pictures feels silent. A beep when a ball hits a wall, a rising tone when the player scores and a short
-effect when the game ends tell the player what happened before the player reads the screen. WasBas gives you two ways to make
-sound. *Tones* are made by the program itself: `Beep` and `Sound` play a note of a given pitch for a given time. *Sound effects*
-are sound files that the project keeps in its assets folder. You load one with `LoadSound`, play it with `PlaySound`, and free it
-when the program no longer needs it. This chapter describes every sound command, its limits and its runtime errors.
+Give each event a sound the player can recognize. A bouncing ball can strike a drum, a pickup can ring like a
+bell and a pilot can speak a line of dialogue. Start with `Beep` or `Sound` for a simple tone. Use the synthesizer
+for chords and instruments, or load a recording, game effect or complete score from the project.
 
 Sound does not change the picture, so the examples here show their effect in two ways. Some draw while they play, and some print
 the number of tones they queue. The handbook runs its examples without a speaker, and it has no sound files of its own, so the
@@ -93,7 +91,7 @@ the tones play while the ball bounces.
 
 > [!WARNING]
 > `Beep` and `Sound` are not the same as `PlaySound`. A tone is made from a pitch and a time, so it needs no handle and no
-> `FreeSound`. A sound effect is a file that you load first, as the next sections explain.
+> `FreeSound`. Use a handle for recorded sounds, Bfxr effects and songs.
 
 ## Sound effects from the project
 
@@ -168,6 +166,162 @@ Print "engine freed"
 > [!QBASIC]
 > QBasic has `SOUND freq, duration` and `BEEP`. WasBas has the same two ideas as `Sound` and `Beep`, but a tone is queued, and
 > the program goes on at once. `LoadSound` and `PlaySound` have no QBasic counterpart.
+
+## Build a playable instrument
+
+Open *Velvet Keys*. Hold A, D and G together, then press 2 and play the chord again. Press E to remove the
+echo. The bright trails you hear come from an effect on channel 1. The accompaniment uses its own channels.
+
+[[SynthPatch]] chooses an instrument on one of 16 channels. [[SynthNote]] starts a note without waiting for
+the previous note. Pitch 60 is middle C, 69 is concert A at 440 Hz, and a difference of 12 is an octave.
+The next example plays three notes 90 milliseconds apart. Listen for the last echo after the chord ends.
+
+```basic title="Strum a chord"
+SynthPatch 1, "epiano"
+SynthEnvelope 1, 8, 320, 0.4, 500
+SynthFilter 1, "lowpass", 3600, 0.8
+SynthEffect 1, "delay", 0.32, 270
+SynthNote 1, 60, 810, 0.8, -0.5
+SynthNote 1, 63, 720, 0.7, 0, 90
+SynthNote 1, 67, 630, 0.7, 0.5, 180
+Print "C minor"
+```
+```output
+C minor
+```
+
+Try a different instrument. The patch also chooses a starting envelope and filter, so change it first.
+
+| Family | Patch names |
+|---|---|
+| Oscillators | sine, triangle, saw, square, noise |
+| Keys and percussion | piano, epiano, organ, pluck, bell, mallet, glass |
+| Sustained instruments | bass, lead, brass, strings, pad, choir, flute |
+| Drums | kick, snare, hat, clap, tom, cymbal |
+
+[[SynthEnvelope]] sets the attack time, decay time, sustain level and release time. All times are in
+milliseconds. Only the sustain level is a fraction from 0 to 1. For a held key use a duration of 0.
+Call [[SynthStop]] on key release. It accepts a channel and pitch, just a channel, or no arguments to
+release every live note. A drum always ends by itself. A 49th live voice replaces the oldest.
+
+[[SynthFilter]] changes the tone of new notes. Choose lowpass, highpass, bandpass, notch, allpass or off.
+Set the cutoff in Hz and optionally the resonance. For a soft bass, try a saw with a lowpass at 700 Hz.
+
+## Mix effects
+
+[[SynthEffect]] takes a channel, effect name, amount from 0 to 1 and an optional rate. Set several
+effects in order. Change an existing effect by using its name again or remove it with amount 0.
+Use channel 0 for the master mix. It includes samples, songs, game sounds and the live synth.
+Start with a small amount and raise it slowly. A rate of 0 selects the effect's default.
+
+| Effect | What to listen for | Rate |
+|---|---|---|
+| delay | Repeating echoes | Delay in ms, up to 2000 |
+| reverb | Room reflections | Pre-delay in ms, up to 1000 |
+| chorus, flanger, phaser | A moving layer or sweeping notches | Speed in Hz, up to 20 |
+| tremolo, autopan | Pulsing volume or movement between speakers | Speed in Hz |
+| ring | Metallic side tones | Oscillator frequency in Hz |
+| drive, crush | Distortion or stepped amplitude | Amount only |
+| lowpass, highpass | Less treble or less bass | Cutoff in Hz, or derive it from amount |
+
+```basic title="Bass and drums"
+SynthPatch 1, "bass"
+SynthPatch 2, "kick"
+SynthEffect 1, "drive", 0.18
+SynthEffect 0, "reverb", 0.12
+Dim stepNo As Integer
+For stepNo = 0 To 3
+    SynthNote 2, 35, 200, 0.7, 0, stepNo * 500
+    SynthNote 1, 36 + (stepNo Mod 2) * 7, 210, 0.6, 0, stepNo * 500 + 250
+Next
+Print "four beats"
+```
+```output
+four beats
+```
+
+## Play MIDI and Amiga music
+
+Open *Night Train* and play along with A to K. [[LoadMidi]] reads Standard MIDI Files of type 0 or 1
+with one or several tracks. The player follows tempo changes and maps program numbers to families of
+synth sounds. Each song has its own instruments. Channel 10 plays percussion. To play a MIDI message
+on the live synth yourself, use [[MidiMessage]]. It sends no data to physical devices.
+
+```basic title="Electric piano by MIDI"
+MidiMessage &HC0, 4
+MidiMessage &H90, 60, 100
+Sleep 400
+MidiMessage &H80, 60, 0
+Print "note off"
+```
+```output
+note off
+```
+
+Open *Copper Tide*. [[LoadMod]] plays the samples and patterns in an Amiga MOD. [[ModOrder]] counts
+positions in the song's pattern list, and [[ModRow]] counts rows within the current pattern. Both start
+at zero and return -1 while stopped. Watch the moving bar or press Space to change the master effects.
+
+```basic no-run title="Follow the tracker in Copper Tide"
+Dim song As Integer = LoadMod("assets/copper-bars.mod")
+LoopSound song, 0.6
+Dim i As Integer
+For i = 1 To 20
+    Print ModOrder(song), ModRow(song)
+    Sleep 100
+Next
+FreeSound song
+```
+
+Try replacing the first line with `Dim song As Integer = LoadMidi("assets/night-train.mid")` in
+*Night Train*. In place of the two tracker queries, print [[SoundPosition]] and [[SoundDuration]] with
+`song` as their argument. Both measure seconds. Pitch doubles as playback speed. [[SoundPlaying]]
+tells you whether a voice is still active. At most four MIDI or MOD players can share the 32 playback
+slots. Starting a fifth song stops the oldest song.
+
+## Make game effects with Bfxr
+
+In *Arcade FX*, click the left and right ends of a pad to change its pitch. The first eleven pads use
+[[Bfxr]] presets. The last uses [[LoadBfxr]] with a single patch. Save the Bfxr synth's JSON export from
+bfxr.net as `assets/comet.bfxr`. You can also save a compact `Bfxr` string or a complete `?sfx=` share
+link as the file's contents. WasBas reads the parameters locally. It never follows the link.
+For a mix of several sounds, export a WAV and use [[LoadSound]].
+
+```basic title="Two pickups with one handle"
+Dim pickup As Integer = Bfxr("coin")
+PlaySound pickup, 0.6, -0.6
+Sleep 150
+PlaySound pickup, 0.6, 0.6, 1.5
+Print "two pickups"
+```
+```output
+two pickups
+```
+
+Choose coin, jump, powerup, laser, boom, hurt, select, drop, spark, bounce, warp or chime.
+Keep the handle for the level and call [[FreeSound]] after the final sound has finished.
+
+## Give characters a voice
+
+Open *Voice Link*. Press Space to hear a transmission, L to switch between German and English, V to
+cycle through local voices and X to stop. Use the captions if the browser has no local speech service.
+Click inside the running program before triggering speech. A browser may block automatic speech.
+
+```basic no-run title="A bilingual announcement"
+Print "Willkommen an Bord!"
+Speak "Willkommen an Bord!", "de-DE", 0.95, 1.1, 0.85
+Speak "Welcome aboard!", "en-US"
+Do While Speaking()
+    Sleep 50
+Loop
+```
+
+[[Speak]] accepts text, a language or voice name, speed, pitch and volume. It returns immediately.
+[[Speaking]] stays true while a line is playing or waiting. [[StopSpeech]] interrupts the speaker and
+clears the queue. [[SpeechVoice]] lists local voice names starting at 0. An empty string marks the end
+or a list that has yet to load. If a language is unavailable, the browser may use another local voice.
+Keep subtitles visible. Speech plays separately from the Web Audio mix, so effects and SoundLevel do
+not affect or measure it. The headless interpreter and test player remain silent.
 
 ## Make light move with sound
 
@@ -281,7 +435,7 @@ Check the spelling of the file name, including upper and lower case, against the
 
 ### Playing a handle that was never loaded
 
-A handle names a sound only when `LoadSound` has returned it. The number 0 never names a sound, so `PlaySound` with a handle of 0
+A sound handle must come from a successful sound load or a Bfxr preset. The number 0 never names a sound, so `PlaySound` with a handle of 0
 raises runtime error 5:
 
 ```basic runtime-error=5 title="A handle that names no sound"

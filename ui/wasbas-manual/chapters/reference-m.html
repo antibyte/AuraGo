@@ -932,6 +932,41 @@ aXYdLO</pre>
 <h4 id="ref-mid--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> · <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> · <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-midimessage">
+<h2 id="ref-midimessage">MidiMessage</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MidiMessage status As Integer, data1 As Integer, data2 As Integer = 0</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sends a MIDI channel message to the internal synthesizer.</p>
+<h4 id="ref-midimessage--parameters">Parameters</h4>
+<ul>
+<li><em>status</em> — channel status byte from 128 to 239.</li>
+<li><em>data1</em> — first data byte from 0 to 127.</li>
+<li><em>data2</em> — second data byte from 0 to 127. Defaults to 0.</li>
+</ul>
+<h4 id="ref-midimessage--returns">Returns</h4>
+<p>None.</p>
+<h4 id="ref-midimessage--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> for an argument outside its range.</p>
+<h4 id="ref-midimessage--remarks">Remarks</h4>
+<p>The low four status bits select channels 1 to 16. The synth handles notes, velocity, program families, pitch bend, volume, pan, expression, sustain and reset controls. Channel 10 plays drums. No MIDI device is required.</p>
+<h4 id="ref-midimessage--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-22" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">MidiMessage</span> <span class="hl-num">&amp;HC0</span>, <span class="hl-num">4</span>
+<span class="hl-fn">MidiMessage</span> <span class="hl-num">&amp;H90</span>, <span class="hl-num">60</span>, <span class="hl-num">100</span>
+<span class="hl-fn">Sleep</span> <span class="hl-num">300</span>
+<span class="hl-fn">MidiMessage</span> <span class="hl-num">&amp;H80</span>, <span class="hl-num">60</span>, <span class="hl-num">0</span></code></pre>
+</figure>
+<h4 id="ref-midimessage--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-loadmidi" data-anchor="ref-loadmidi">LoadMidi</a> · <a class="wbm-xref" href="#ref-synthnote" data-anchor="ref-synthnote">SynthNote</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-millisecs">
 <h2 id="ref-millisecs">Millisecs</h2>
 <div class="wbm-sig">
@@ -958,8 +993,8 @@ aXYdLO</pre>
 elapsed time within one run.</li>
 </ul>
 <h4 id="ref-millisecs--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-22" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The clock is never negative, and each reading is in milliseconds</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;clock is not negative: &quot;</span> <span class="hl-op">&amp;</span> (start <span class="hl-op">&gt;=</span> <span class="hl-num">0</span>)
@@ -1002,8 +1037,8 @@ accepts it.</p>
 <li><code>Min</code> compares the values and does not change them.</li>
 </ul>
 <h4 id="ref-min--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Min picks the smaller price of two shops</span>
 <span class="hl-kw">Dim</span> shopA <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">4.5</span>
 <span class="hl-kw">Dim</span> shopB <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3.75</span>
@@ -1042,8 +1077,8 @@ first, and the result is a <code>Long</code>.</p>
 <li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the precedence of all operators.</li>
 </ul>
 <h4 id="ref-mod--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mod gives the remainder; its sign follows the first operand</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;-17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-op">-</span><span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
@@ -1054,8 +1089,8 @@ first, and the result is a <code>Long</code>.</p>
 17 Mod -5 = 2
 17 \ 5 = 3</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-m-25" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-26" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A zero divisor is a division by zero, also for Long numbers</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
@@ -1064,6 +1099,72 @@ first, and the result is a <code>Long</code>.</p>
 </figure>
 <h4 id="ref-mod--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-operator" data-anchor="ref-operator">Operator</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-modorder">
+<h2 id="ref-modorder">ModOrder</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ModOrder(snd As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the current order list index or -1 when stopped.</p>
+<h4 id="ref-modorder--parameters">Parameters</h4>
+<ul>
+<li><em>snd</em> — sound handle to inspect.</li>
+</ul>
+<h4 id="ref-modorder--returns">Returns</h4>
+<p>A zero-based <code>Integer</code>, or -1 without an active MOD.</p>
+<h4 id="ref-modorder--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-modorder--remarks">Remarks</h4>
+<p>An order identifies a position in the song. Several positions can refer to the same pattern.</p>
+<h4 id="ref-modorder--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-27" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMod</span>(<span class="hl-str">&quot;assets/copper-bars.mod&quot;</span>)
+<span class="hl-fn">PlaySound</span> song
+<span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">ModOrder</span>(song)</code></pre>
+</figure>
+<h4 id="ref-modorder--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-modrow" data-anchor="ref-modrow">ModRow</a> · <a class="wbm-xref" href="#ref-loadmod" data-anchor="ref-loadmod">LoadMod</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-modrow">
+<h2 id="ref-modrow">ModRow</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ModRow(snd As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the current tracker row or -1 when stopped.</p>
+<h4 id="ref-modrow--parameters">Parameters</h4>
+<ul>
+<li><em>snd</em> — sound handle to inspect.</li>
+</ul>
+<h4 id="ref-modrow--returns">Returns</h4>
+<p>A zero-based <code>Integer</code>, or -1 without an active MOD.</p>
+<h4 id="ref-modrow--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-modrow--remarks">Remarks</h4>
+<p>Read the newest voice. A pattern can jump or loop, so check both its order and its row to detect a transition.</p>
+<h4 id="ref-modrow--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-28" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMod</span>(<span class="hl-str">&quot;assets/copper-bars.mod&quot;</span>)
+<span class="hl-fn">PlaySound</span> song
+<span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">ModRow</span>(song)</code></pre>
+</figure>
+<h4 id="ref-modrow--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-modorder" data-anchor="ref-modorder">ModOrder</a> · <a class="wbm-xref" href="#ref-loadmod" data-anchor="ref-loadmod">LoadMod</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-mousedown">
 <h2 id="ref-mousedown">MouseDown</h2>
@@ -1093,8 +1194,8 @@ outside 1 to 3 gives <code>False</code>.</li>
 <li>The mouse and the keyboard are described in <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a>, with <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> for the keys.</li>
 </ul>
 <h4 id="ref-mousedown--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-26" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-29" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A headless run has no pointer, so no button is held</span>
 <span class="hl-kw">If</span> <span class="hl-fn">MouseDown</span>(<span class="hl-num">1</span>) <span class="hl-kw">Then</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;left button down&quot;</span>
@@ -1137,8 +1238,8 @@ button is held.</li>
 <li>In a run without a pointer, <code>MouseHit</code> always gives <code>False</code>.</li>
 </ul>
 <h4 id="ref-mousehit--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-27" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' No press happens in a headless run, so MouseHit stays False</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;press seen: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>)</code></pre>
 <pre class="wbm-output">press seen: False</pre>
@@ -1172,8 +1273,8 @@ can be passed to them as it is.</li>
 <li><a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> gives the y position. The two are read together to find where the pointer is.</li>
 </ul>
 <h4 id="ref-mousex--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-28" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The pointer position in a run without a pointer</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseX</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseY</span>()</code></pre>
@@ -1207,8 +1308,8 @@ pointer y: 0</pre>
 <li>In a run without a pointer, such as the handbook's checks, <code>MouseY()</code> is 0.</li>
 </ul>
 <h4 id="ref-mousey--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-29" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-32" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A position is one x and one y value, both in pixels</span>
 <span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseX</span>()
 <span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseY</span>()
@@ -1244,8 +1345,8 @@ subtracts it from the new one.</li>
 <li>In a run without a wheel, such as the handbook's checks, the value stays at 0.</li>
 </ul>
 <h4 id="ref-mousez--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-30" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Keep the last reading to get the change since the last frame</span>
 <span class="hl-kw">Dim</span> last <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Dim</span> now <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseZ</span>()
@@ -1285,8 +1386,8 @@ moves forward, since every entity faces -Z.</li>
 <li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
 </ul>
 <h4 id="ref-moveentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-31" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, moving along -Z goes along -X in the world</span>
 <span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -1324,8 +1425,8 @@ is how a replaced method can still use the original result.</li>
 <li><a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes classes that inherit from other classes, and <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> names the current object.</li>
 </ul>
 <h4 id="ref-mybase--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-32" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The derived class calls the base constructor and the base method</span>
 <span class="hl-kw">Class</span> Animal
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>

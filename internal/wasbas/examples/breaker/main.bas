@@ -2,7 +2,7 @@
 ' ----------------------------------------------------------------------------
 ' Shows: a wall painted once into an image and erased pixel by pixel, ball
 ' physics, mouse, touch and keyboard control, additive light with SetBlend,
-' sparks as particles, Sound effects and a home-made random generator.
+' sparks, stereo glass and mallet voices and a home-made random generator.
 '
 ' Bounce the ball into the wall of glass prisms. Steer the paddle with the
 ' mouse, a finger or the arrow keys; Space or a click launches the ball.
@@ -29,6 +29,11 @@ Const BALLSPEED = 4.5
 Const SPARKS = 24
 
 Screen SW, SH
+Dim bounceFX As Integer = Bfxr("bounce")
+Dim lostFX As Integer = Bfxr("hurt")
+SynthPatch 1, "glass"
+SynthEffect 1, "delay", 0.22, 126
+SynthPatch 2, "mallet"
 
 ' Prism state and row colours, spark directions and the spark ring buffer.
 Dim alive(ROWS - 1, COLS - 1) As Boolean
@@ -116,7 +121,7 @@ Sub Launch()
     vx = (NextRandom(7) - 3) / 2
     vy = -BALLSPEED
     mode = 2
-    Sound 520, 40, 0
+    PlaySound bounceFX, 0.55
 End Sub
 
 ' StartGame seeds the random generator on the first press, mends the wall
@@ -144,7 +149,8 @@ Sub Smash(r As Integer, c As Integer)
             SetPixel wall, c * CELLW + x, r * CELLH + y, -1
         Next
     Next
-    Sound 520 + (ROWS - r) * 110, 60, 2
+    SynthNote 1, 68 + (ROWS - r) * 3, 125, 0.48, (c - 4.5) / 5
+    SynthNote 1, 75 + (ROWS - r) * 3, 80, 0.23, (c - 4.5) / 5, 37
     For k = 0 To 7
         sparkX(nextSpark) = WALLX + c * CELLW + CELLW \ 2
         sparkY(nextSpark) = WALLY + r * CELLH + CELLH \ 2
@@ -160,7 +166,7 @@ End Sub
 ' LoseBall counts a ball that fell past the paddle; the next one waits on it.
 Sub LoseBall()
     balls -= 1
-    Sound 160, 300, 3
+    PlaySound lostFX, 0.72, 0, 0.66
     If balls = 0 Then mode = 3 Else mode = 1
 End Sub
 
@@ -173,18 +179,18 @@ Sub MoveBall()
     If ballX < 6 Or ballX > SW - 6 Then
         vx = -vx
         ballX += vx
-        Sound 300, 20, 0
+        SynthNote 2, 55, 60, 0.43, Max(-1.0, Min(1.0, ballX / 320 - 1))
     End If
     If ballY < 6 Then
         vy = -vy
         ballY += vy
-        Sound 300, 20, 0
+        SynthNote 2, 67, 55, 0.42
     End If
     ' The further from the paddle's centre the ball lands, the flatter it leaves.
     If vy > 0 And ballY >= PADY - 10 And ballY <= PADY + 2 And Abs(ballX - padX) < PADW / 2 + 5 Then
         vy = -BALLSPEED
         vx = (ballX - padX) / 12
-        Sound 440, 30, 1
+        PlaySound bounceFX, 0.52, 0, 0.92 + Abs(vx) * 0.09
     End If
     ' A prism under the ball centre that still stands breaks and bounces it.
     If ballY >= WALLY And ballY < WALLY + ROWS * CELLH And ballX >= WALLX And ballX < WALLX + COLS * CELLW Then

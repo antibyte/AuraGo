@@ -37,6 +37,18 @@
         const geometry = physics || imports.some(name => name.startsWith('wb_g3d.'));
         const vendor = geometry ? ['three-core.iife', 'three-loaders.iife'] : [];
         const extra = geometry ? ['gfx3d-scene', 'gfx3d', 'gfx3d-render', 'gfx3d-assets', 'gfx3d-fx'] : [];
+        const uses = module => imports.some(name => name.startsWith(module + '.'));
+        if (uses('wb_synth') || uses('wb_midi')) extra.push('synth-dsp', 'synth');
+        if (uses('wb_midi')) extra.push('midi');
+        if (uses('wb_speech')) extra.push('speech');
+        if (uses('wb_mod')) {
+            vendor.push('openmpt.iife');
+            extra.push('mod');
+        }
+        if (uses('wb_bfxr')) {
+            vendor.push('bfxr.iife');
+            extra.push('bfxr');
+        }
         if (physics) {
             vendor.push('rapier.iife');
             extra.push('physics');
@@ -67,7 +79,7 @@
             source('/js/desktop/apps/wasbas/wasbas-run.js'),
             source('/js/wasbas/standalone.js'),
             source('/css/wasbas-standalone.css'),
-            geometry ? source(VENDOR + 'LICENSES.txt') : '',
+            vendor.length ? source(VENDOR + 'LICENSES.txt') : '',
             net ? script('transport', 'runtime') : ''
         ]);
         const doc = '<!doctype html><html data-wb-parent="*"><head><meta charset="utf-8">' +

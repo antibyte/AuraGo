@@ -1022,6 +1022,37 @@ aXYdLO
 #### See also
 [[Right]] · [[Left]] · [[InStr]] · [[Len]] · [[strings]]
 
+## MidiMessage {#ref-midimessage}
+
+{{signatures MidiMessage}}
+
+Sends a MIDI channel message to the internal synthesizer.
+
+#### Parameters
+- *status* — channel status byte from 128 to 239.
+- *data1* — first data byte from 0 to 127.
+- *data2* — second data byte from 0 to 127. Defaults to 0.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an argument outside its range.
+
+#### Remarks
+The low four status bits select channels 1 to 16. The synth handles notes, velocity, program families, pitch bend, volume, pan, expression, sustain and reset controls. Channel 10 plays drums. No MIDI device is required.
+
+#### Example
+```basic no-run
+MidiMessage &HC0, 4
+MidiMessage &H90, 60, 100
+Sleep 300
+MidiMessage &H80, 60, 0
+```
+
+#### See also
+[[LoadMidi]] · [[SynthNote]] · [[sound]]
+
 ## Millisecs {#ref-millisecs}
 
 {{signatures Millisecs}}
@@ -1149,6 +1180,64 @@ Print a Mod b
 
 #### See also
 [[Operator]] · [[Fix]] · [[Int]] · [[operators]] · [[WB2102]]
+
+## ModOrder {#ref-modorder}
+
+{{signatures ModOrder}}
+
+Returns the current order list index or -1 when stopped.
+
+#### Parameters
+- *snd* — sound handle to inspect.
+
+#### Returns
+A zero-based `Integer`, or -1 without an active MOD.
+
+#### Errors
+None.
+
+#### Remarks
+An order identifies a position in the song. Several positions can refer to the same pattern.
+
+#### Example
+```basic no-run
+Dim song As Integer = LoadMod("assets/copper-bars.mod")
+PlaySound song
+Sleep 500
+Print ModOrder(song)
+```
+
+#### See also
+[[ModRow]] · [[LoadMod]] · [[sound]]
+
+## ModRow {#ref-modrow}
+
+{{signatures ModRow}}
+
+Returns the current tracker row or -1 when stopped.
+
+#### Parameters
+- *snd* — sound handle to inspect.
+
+#### Returns
+A zero-based `Integer`, or -1 without an active MOD.
+
+#### Errors
+None.
+
+#### Remarks
+Read the newest voice. A pattern can jump or loop, so check both its order and its row to detect a transition.
+
+#### Example
+```basic no-run
+Dim song As Integer = LoadMod("assets/copper-bars.mod")
+PlaySound song
+Sleep 500
+Print ModRow(song)
+```
+
+#### See also
+[[ModOrder]] · [[LoadMod]] · [[sound]]
 
 ## MouseDown {#ref-mousedown}
 

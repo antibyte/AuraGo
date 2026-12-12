@@ -1208,6 +1208,37 @@ list still holds 4</pre>
 <p><a class="wbm-xref" href="#cls-list-sort" data-anchor="cls-list-sort">List.Sort</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
 </section>
 </section>
+<section class="wbm-entry" data-anchor="ref-loadbfxr">
+<h2 id="ref-loadbfxr">LoadBfxr</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LoadBfxr(path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Loads an exported Bfxr patch as a sound handle.</p>
+<h4 id="ref-loadbfxr--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — project path starting with <code>assets/</code>.</li>
+</ul>
+<h4 id="ref-loadbfxr--returns">Returns</h4>
+<p>An <code>Integer</code> handle for PlaySound or LoopSound.</p>
+<h4 id="ref-loadbfxr--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a> for an invalid path or <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a> for a missing, invalid or oversized file.</p>
+<h4 id="ref-loadbfxr--remarks">Remarks</h4>
+<p>Use one Bfxr patch per file. Save the JSON export, compact Bfxr string or complete bfxr.net share link as text. The player renders it locally once on load.</p>
+<h4 id="ref-loadbfxr--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-40" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> fx <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadBfxr</span>(<span class="hl-str">&quot;assets/comet.bfxr&quot;</span>)
+<span class="hl-fn">PlaySound</span> fx</code></pre>
+</figure>
+<h4 id="ref-loadbfxr--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-bfxr" data-anchor="ref-bfxr">Bfxr</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-loaddata">
 <h2 id="ref-loaddata">LoadData</h2>
 <div class="wbm-sig">
@@ -1237,8 +1268,8 @@ the agent's <code>run</code>, starts with an empty store.</li>
 <li><a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> describes the store and its limit.</li>
 </ul>
 <h4 id="ref-loaddata--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-40" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-41" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Count the runs; in the IDE the count goes up from run to run</span>
 <span class="hl-kw">Dim</span> runs <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Val</span>(<span class="hl-fn">LoadData</span>(<span class="hl-str">&quot;runs&quot;</span>))) <span class="hl-op">+</span> <span class="hl-num">1</span>
 <span class="hl-fn">SaveData</span> <span class="hl-str">&quot;runs&quot;</span>, <span class="hl-fn">Str</span>(runs)
@@ -1283,16 +1314,16 @@ a dot or ends with a dot or a space.</li>
 <li>The images are described in <a class="wbm-xref" href="#images" data-anchor="images">images</a>.</li>
 </ul>
 <h4 id="ref-loadimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-41" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-42" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A missing file gives runtime error 53</span>
 <span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/no-such-picture.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hero</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
 <p>A path that does not start with <code>assets/</code> gives runtime error 52:</p>
-<figure class="wbm-example" data-example="reference-l-42" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-43" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;hero.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hero</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
@@ -1349,28 +1380,92 @@ runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> there.
 parts or clips. The handbook's checker has no asset files, so every load stops with 53 there.</li>
 </ul>
 <h4 id="ref-loadmesh--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-43" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-44" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Load a ship, turn its front to -Z and play its first clip</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)
 <span class="hl-fn">TurnEntity</span> ship, <span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">0</span>
 <span class="hl-kw">If</span> <span class="hl-fn">AnimationCount</span>(ship) <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-fn">Animate</span> ship, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ship &quot;</span> <span class="hl-op">&amp;</span> ship <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(ship) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; clips&quot;</span></code></pre>
 </figure>
-<figure class="wbm-example" data-example="reference-l-44" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-45" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-l-45" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-46" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An asset name starts with assets/</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;ship.glb&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
 </figure>
 <h4 id="ref-loadmesh--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> · <a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a> · <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> · <a class="wbm-xref" href="#cls-mesh-load" data-anchor="cls-mesh-load">Mesh.Load</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-loadmidi">
+<h2 id="ref-loadmidi">LoadMidi</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LoadMidi(path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Loads a Standard MIDI File (0 or 1) as a sound handle.</p>
+<h4 id="ref-loadmidi--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — project path starting with <code>assets/</code>.</li>
+</ul>
+<h4 id="ref-loadmidi--returns">Returns</h4>
+<p>An <code>Integer</code> handle for PlaySound or LoopSound.</p>
+<h4 id="ref-loadmidi--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a> for an invalid path or <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a> for a missing, invalid or oversized file.</p>
+<h4 id="ref-loadmidi--remarks">Remarks</h4>
+<p>Night Train includes a multitrack score. The player follows tempo changes and uses its own synth bank. A pitch change also changes playback speed.</p>
+<h4 id="ref-loadmidi--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-47" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMidi</span>(<span class="hl-str">&quot;assets/night-train.mid&quot;</span>)
+<span class="hl-fn">LoopSound</span> song, <span class="hl-num">0.7</span>
+<span class="hl-fn">Sleep</span> <span class="hl-num">5000</span>
+<span class="hl-fn">FreeSound</span> song</code></pre>
+</figure>
+<h4 id="ref-loadmidi--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-midimessage" data-anchor="ref-midimessage">MidiMessage</a> · <a class="wbm-xref" href="#ref-loopsound" data-anchor="ref-loopsound">LoopSound</a> · <a class="wbm-xref" href="#ref-soundposition" data-anchor="ref-soundposition">SoundPosition</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-loadmod">
+<h2 id="ref-loadmod">LoadMod</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LoadMod(path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Loads an Amiga tracker module as a sound handle.</p>
+<h4 id="ref-loadmod--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — project path starting with <code>assets/</code>.</li>
+</ul>
+<h4 id="ref-loadmod--returns">Returns</h4>
+<p>An <code>Integer</code> handle for PlaySound or LoopSound.</p>
+<h4 id="ref-loadmod--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a> for an invalid path or <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a> for a missing, invalid or oversized file.</p>
+<h4 id="ref-loadmod--remarks">Remarks</h4>
+<p>Try the file in Copper Tide. The player renders patterns and samples as it goes. Query the order and row for visual cues.</p>
+<h4 id="ref-loadmod--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-48" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMod</span>(<span class="hl-str">&quot;assets/copper-bars.mod&quot;</span>)
+<span class="hl-fn">PlaySound</span> song, <span class="hl-num">0.6</span></code></pre>
+</figure>
+<h4 id="ref-loadmod--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-modorder" data-anchor="ref-modorder">ModOrder</a> · <a class="wbm-xref" href="#ref-modrow" data-anchor="ref-modrow">ModRow</a> · <a class="wbm-xref" href="#ref-loopsound" data-anchor="ref-loopsound">LoopSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-loadsound">
 <h2 id="ref-loadsound">LoadSound</h2>
@@ -1405,8 +1500,8 @@ a dot or ends with a dot or a space.</li>
 <li>The sound system is described in <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
 </ul>
 <h4 id="ref-loadsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-46" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-49" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A missing file gives runtime error 53</span>
 <span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/no-such-sound.wav&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hit</code></pre>
@@ -1453,14 +1548,14 @@ surface.</li>
 handbook's checker has no asset files, so every load stops with 53 there.</li>
 </ul>
 <h4 id="ref-loadtexture--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-47" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-50" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
 <span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadTexture</span>(<span class="hl-str">&quot;assets/wood.png&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-l-48" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-51" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A wooden floor, its texture repeated 10 times each way</span>
 <span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadTexture</span>(<span class="hl-str">&quot;assets/wood.png&quot;</span>)
 <span class="hl-fn">TextureRepeat</span> wood, <span class="hl-num">10</span>, <span class="hl-num">10</span>
@@ -1500,16 +1595,16 @@ cursor is.</li>
 <li>The screen is described in <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a>.</li>
 </ul>
 <h4 id="ref-locate--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-49" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-52" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Locate moves the cursor; the text is printed where the cursor is</span>
 <span class="hl-fn">Locate</span> <span class="hl-num">3</span>, <span class="hl-num">10</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;here&quot;</span></code></pre>
 <pre class="wbm-output">here</pre>
 </figure>
 <p>A row outside the screen raises runtime error 5:</p>
-<figure class="wbm-example" data-example="reference-l-50" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-53" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Locate</span> <span class="hl-num">0</span>, <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -1538,8 +1633,8 @@ the length includes the text written so far.</p>
 <li><code>PRINT #</code> ends a line with one character, LF. QBasic writes CR and LF, so its lengths are larger by one per line.</li>
 </ul>
 <h4 id="ref-lof--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-51" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-54" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Two lines of 3 characters plus their line ends make 8</span>
 OPEN <span class="hl-str">&quot;n.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
@@ -1578,8 +1673,8 @@ CLOSE #<span class="hl-num">1</span></code></pre>
 <li>For a logarithm to another base, divide by the logarithm of that base: <code>Log(x) / Log(10)</code> is the base-10 logarithm.</li>
 </ul>
 <h4 id="ref-log--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-52" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-55" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Log is the natural logarithm; Log(1) is 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(1) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Log</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(10) to three places: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Log</span>(<span class="hl-num">10</span>) <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">/</span> <span class="hl-num">1000</span>
@@ -1589,8 +1684,8 @@ Log(10) to three places: 2.302
 Log(Exp(3)) rounds to 3</pre>
 </figure>
 <p>A value of zero has no logarithm:</p>
-<figure class="wbm-example" data-example="reference-l-53" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-56" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">Log</span>(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
@@ -1613,8 +1708,8 @@ other form.</li>
 6 (Overflow).</li>
 </ul>
 <h4 id="ref-long--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-54" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-57" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Long holds values beyond the Integer range</span>
 <span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;double: &quot;</span> <span class="hl-op">&amp;</span> big <span class="hl-op">*</span> <span class="hl-num">2</span>
@@ -1658,8 +1753,8 @@ entity.</li>
 <li>The interpreter and the Node model mode compute the rotation exactly as the browser does.</li>
 </ul>
 <h4 id="ref-lookat--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-55" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-58" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A camera up and in front of the origin looks down at it</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">5</span>
@@ -1697,8 +1792,8 @@ before each pass, so it may not run at all.</li>
 <li>Compile error WB1014 when a <code>Loop</code> has no open <code>Do</code>.</li>
 </ul>
 <h4 id="ref-loop--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-56" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-59" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.59</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The test after Loop runs at the bottom, so the body always runs once</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Do</span>
@@ -1737,8 +1832,8 @@ pass 3</pre>
 <p>Each call starts a voice in the shared pool of 32. The oldest voice can be displaced.
 <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a>, <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> and the end of the run stop loops. Use a file with matching ends.</p>
 <h4 id="ref-loopsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-57" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-60" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.60</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Use the file in the PULSE 128 example.</span>
 <span class="hl-kw">Dim</span> track <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/halo.wav&quot;</span>)
 <span class="hl-fn">LoopSound</span> track, <span class="hl-num">0.7</span>
@@ -1774,8 +1869,8 @@ pass 3</pre>
 <li>The trailing spaces at the end stay. <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> removes them, and <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> removes both kinds.</li>
 </ul>
 <h4 id="ref-ltrim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-58" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-61" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.61</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' LTrim removes the spaces at the start only</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   WasBas   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>

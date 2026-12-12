@@ -1,7 +1,7 @@
 ' main.bas - Voxel Flight: loop, keys, flight model and HUD
 ' Shows: a procedurally built landscape rendered column by column with a y-buffer,
 ' about 64,000 SetPixel calls per frame, integer fixed-point sampling and four modules.
-' Controls: LEFT/RIGHT turn, UP/DOWN climb or descend, W/S speed, 1/2 resolution, Esc quits.
+' Controls: LEFT/RIGHT turn, UP/DOWN climb or descend, W/S speed, M engine sound, 1/2 resolution, Esc quits.
 Import trig
 Import terrain
 Import colours
@@ -26,6 +26,8 @@ Dim lastZ As Double
 Dim vzSm As Double
 Dim travel As Double
 Dim frame As Integer
+Dim quiet As Boolean
+Dim enginePitch As Integer = -1
 Dim lastTick As Integer
 Dim fps As Double = 60
 Dim fx, fy As Double
@@ -98,10 +100,17 @@ Sub Hud()
     DrawText 450, 6, "agl " & CInt(camZ - GroundAt(camX, camY)) & " m", RGB(220, 230, 245)
     DrawText 540, 6, CInt(fps) & " fps", RGB(140, 255, 160)
     DrawText 560, 383, resW & "x" & resH, RGB(255, 226, 150)
-    DrawText 12, 383, "Arrows fly  W/S speed  1/2 resolution  Esc quit", RGB(170, 185, 210)
+    DrawText 12, 383, "Arrows fly  W/S speed  M sound  1/2 res  Esc quit", RGB(170, 185, 210)
 End Sub
 
 Screen 640, 400
+SynthPatch 1, "saw"
+SynthFilter 1, "lowpass", 280, 1.9
+SynthEnvelope 1, 220, 340, 0.68, 310
+SynthEffect 1, "tremolo", 0.38, 22
+SynthPatch 2, "noise"
+SynthFilter 2, "bandpass", 760, 1.3
+SynthEnvelope 2, 250, 340, 0.67, 350
 InitRender
 BuildTerrain
 BuildColours
@@ -115,6 +124,17 @@ Do
     If KeyHit(KEY_1) Then SetResolution 0
     If KeyHit(KEY_2) Then SetResolution 1
     Fly
+    If KeyHit(KEY_M) Then
+        quiet = Not quiet
+        SynthStop
+        enginePitch = -1
+    End If
+    If Not quiet AndAlso enginePitch <> CInt(speed * 4) Then
+        enginePitch = CInt(speed * 4)
+        SynthStop
+        SynthNote 1, 30 + enginePitch, 0, 0.24
+        SynthNote 2, 45, 0, 0.24 + speed / 10
+    End If
     DrawView camX, camY, camZ, heading, horizon, travel, frame
     DrawSprite view, 320, 200, 0, viewScale
     Hud

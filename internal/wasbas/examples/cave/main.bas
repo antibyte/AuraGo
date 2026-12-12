@@ -25,6 +25,12 @@ Const STARTX = 320
 Const STARTY = 170
 
 Screen SW, SH
+Dim crashFX As Integer = Bfxr("boom")
+Dim startFX As Integer = Bfxr("warp")
+SynthPatch 1, "noise"
+SynthFilter 1, "lowpass", 430, 4
+SynthEnvelope 1, 55, 125, 0.74, 145
+SynthPatch 2, "bass"
 
 ' capTop and capBot hold the rock edges of the segments in the ring.
 Dim capTop(RING - 1) As Integer, capBot(RING - 1) As Integer
@@ -109,8 +115,7 @@ Sub StartGame()
     center = 180
     FillCave
     mode = 1
-    Sound 330, 80, 1
-    Sound 660, 120, 1
+    PlaySound startFX, 0.37, 0, 1.6
 End Sub
 
 ' Crash ends the flight; the best distance stays for the next one.
@@ -118,8 +123,9 @@ Sub Crash()
     mode = 2
     thrust = False
     best = Max(best, Distance())
-    Sound 120, 250, 3
-    Sound 70, 450, 3
+    SynthStop 1
+    PlaySound crashFX, 0.62, 0, 0.79
+    SynthNote 2, 34, 400, 0.55
 End Sub
 
 ' StepShip advances the ship by one fixed step of 1/60 s and checks it
@@ -127,7 +133,10 @@ End Sub
 Sub StepShip()
     Dim j, k, k1 As Integer
     Dim f, top, bot As Double
+    Dim wasOn As Boolean = thrust
     thrust = KeyDown(KEY_SPACE) Or KeyDown(KEY_UP) Or MouseDown(1) Or JoyDown(0)
+    If thrust And Not wasOn Then SynthNote 1, 40, 0, 0.54
+    If wasOn And Not thrust Then SynthStop 1
     If thrust Then vy -= PULL Else vy += PULL
     If vy < -4 Then vy = -4
     If vy > 4 Then vy = 4

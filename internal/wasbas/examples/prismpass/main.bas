@@ -1,6 +1,9 @@
 ' Prism Pass   /   rotating alpha masks, substeps and contact feedback
 Screen 800,450
 SetFPS 60
+Dim bumpFX As Integer=Bfxr("hurt")
+SynthPatch 1,"pluck"
+SynthEffect 1,"delay",0.3,145
 Dim rim As Integer = MakeGate()
 Dim pilot As New Sprite2D(Glider(),190,231)
 Dim ring(3) As Sprite2D
@@ -55,13 +58,17 @@ Do
                 lap+=1
                 ring(i).X+=1096
                 ring(i).Y=226+Sin(lap*1.89)*115
-                If Not hit(i) Then passed+=1
+                If Not hit(i) Then
+                    passed+=1
+                    SynthNote 1,67+2*i,140,0.51
+                End If
                 hit(i)=False
             End If
             If Not hit(i) AndAlso Abs(ring(i).X-pilot.X)<138 Then
                 If pilot.Hits(ring(i)) Then
                     hit(i)=True
                     bumps+=1
+                    PlaySound bumpFX,0.45,-0.36,0.87+i*0.14
                     pilot.Bump(0.45,0.42)
                     ring(i).Bump(0.28,0.5)
                     Burst(pilot.X+12,pilot.Y)

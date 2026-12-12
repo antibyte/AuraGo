@@ -1493,6 +1493,33 @@ waited 1000 ms
 #### See also
 [[Beep]] · [[PlaySound]] · [[LoadSound]] · [[sound]]
 
+## SoundDuration {#ref-soundduration}
+
+{{signatures SoundDuration}}
+
+Returns the length of the sound at normal speed in seconds.
+
+#### Parameters
+- *snd* — sound handle to inspect.
+
+#### Returns
+A `Double` in seconds, or 0 if unavailable.
+
+#### Errors
+None.
+
+#### Remarks
+Divide by the playback pitch for the expected time of one pass. Stopping a voice keeps its duration available until FreeSound.
+
+#### Example
+```basic no-run
+Dim fx As Integer = Bfxr("jump")
+Print SoundDuration(fx)
+```
+
+#### See also
+[[SoundPosition]] · [[SoundPlaying]] · [[sound]]
+
 ## SoundLevel {#ref-soundlevel}
 
 {{signatures SoundLevel}}
@@ -1569,6 +1596,66 @@ SoundListener 7
 #### See also
 [[EmitSound]] · [[Camera3D.Listen]] · [[3d-sound]]
 
+## SoundPlaying {#ref-soundplaying}
+
+{{signatures SoundPlaying}}
+
+True while a voice of this sound is playing.
+
+#### Parameters
+- *snd* — sound handle to inspect.
+
+#### Returns
+A `Boolean`. Returns False in a headless run.
+
+#### Errors
+None.
+
+#### Remarks
+LoopSound stays active until stopped. Include a way out of a loop waiting for audio if playback may be blocked.
+
+#### Example
+```basic no-run
+Dim fx As Integer = Bfxr("chime")
+PlaySound fx
+Do While SoundPlaying(fx)
+    Sleep 20
+Loop
+FreeSound fx
+```
+
+#### See also
+[[SoundPosition]] · [[StopSound]] · [[sound]]
+
+## SoundPosition {#ref-soundposition}
+
+{{signatures SoundPosition}}
+
+Playback position of the newest voice in seconds, or 0.
+
+#### Parameters
+- *snd* — sound handle to inspect.
+
+#### Returns
+A `Double` in seconds, or 0 if unavailable.
+
+#### Errors
+None.
+
+#### Remarks
+The playhead follows playback speed and wraps at the start of each loop. A stopped voice has position zero.
+
+#### Example
+```basic no-run
+Dim song As Integer = LoadMidi("assets/night-train.mid")
+PlaySound song
+Sleep 1000
+Print SoundPosition(song)
+```
+
+#### See also
+[[SoundPlaying]] · [[SoundDuration]] · [[sound]]
+
 ## Space {#ref-space}
 
 {{signatures Space}}
@@ -1613,6 +1700,92 @@ before
 
 #### See also
 [[String]] · [[Len]] · [[Str]] · [[strings]]
+
+## Speak {#ref-speak}
+
+{{signatures Speak}}
+
+Queues speech with a local browser voice by language or name.
+
+#### Parameters
+- *text* — up to 2048 UTF-16 code units.
+- *voice* — optional name or language code, up to 128 UTF-16 code units.
+- *rate* — speed from 0.1 to 10. Defaults to 1.
+- *pitch* — pitch from 0 to 2. Defaults to 1.
+- *volume* — loudness from 0 to 1. Defaults to 1.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an argument outside its range.
+
+#### Remarks
+A browser may require a click first. Only local voices qualify. The browser tries the name, language, default local voice, then any local voice. Show captions if none is available. Up to 16 lines can wait behind the active line. Further calls are ignored while the queue is full.
+
+#### Example
+```basic no-run
+Speak "Guten Morgen!", "de-DE", 0.95, 1.1, 0.8
+```
+
+#### See also
+[[SpeechVoice]] · [[Speaking]] · [[StopSpeech]] · [[sound]]
+
+## Speaking {#ref-speaking}
+
+{{signatures Speaking}}
+
+True while a spoken line is queued or playing.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. Returns False in a headless run.
+
+#### Errors
+None.
+
+#### Remarks
+Includes time waiting for the local voice list. A missing speech engine or an empty queue returns False.
+
+#### Example
+```basic no-run
+Speak "Ready", "en-US"
+Do While Speaking()
+    Sleep 50
+Loop
+```
+
+#### See also
+[[Speak]] · [[StopSpeech]] · [[sound]]
+
+## SpeechVoice {#ref-speechvoice}
+
+{{signatures SpeechVoice}}
+
+Returns a local voice name by zero-based index or an empty string.
+
+#### Parameters
+- *index* — position in the local voice list, starting at 0.
+
+#### Returns
+A `String`, empty when no such local voice exists.
+
+#### Errors
+None.
+
+#### Remarks
+The list may arrive after startup. Check again on a later frame and offer a language code or captions as a fallback.
+
+#### Example
+```basic no-run
+Dim voiceName As String = SpeechVoice(0)
+If voiceName <> "" Then Speak "Welcome", voiceName
+```
+
+#### See also
+[[Speak]] · [[Speaking]] · [[sound]]
 
 ## Sprite2D {#cls-sprite2d}
 
@@ -2559,6 +2732,33 @@ Print "stopped; the sound is still loaded"
 #### See also
 [[PlaySound]] · [[LoadSound]] · [[FreeSound]] · [[Sound]]
 
+## StopSpeech {#ref-stopspeech}
+
+{{signatures StopSpeech}}
+
+Stops speech and clears the queue.
+
+#### Parameters
+None.
+
+#### Returns
+None.
+
+#### Errors
+None.
+
+#### Remarks
+Use this before replacing a narration or skipping a scene. Music and synth notes continue.
+
+#### Example
+```basic no-run
+Speak "Stand by", "en-GB"
+StopSpeech
+```
+
+#### See also
+[[Speak]] · [[Speaking]] · [[sound]]
+
 ## Str {#ref-str}
 
 {{signatures Str}}
@@ -2759,6 +2959,190 @@ SWAP a%, b&
 
 #### See also
 [[Dim]] · [[Short]] · [[WB2135]]
+
+## SynthEffect {#ref-syntheffect}
+
+{{signatures SynthEffect}}
+
+Sets an effect on a channel or the master (0). Zero amount bypasses the effect.
+
+#### Parameters
+- *channel* — 1 to 16 for a synth channel or 0 for the master.
+- *effect* — case-insensitive effect name.
+- *amount* — strength from 0 to 1. Zero removes the effect.
+- *rate* — 0 for the default, up to 20000. Milliseconds for delay and reverb pre-delay, Hz for modulation and filters. Drive and crush use amount alone.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an unknown name or an argument outside its range.
+
+#### Remarks
+Use reverb, delay, chorus, flanger, phaser, tremolo, autopan, drive, crush, ring, lowpass or highpass. Effects stack in insertion order. The master includes songs and samples. Speech uses a separate output.
+
+#### Example
+```basic no-run
+SynthEffect 1, "delay", 0.36, 250
+SynthEffect 1, "reverb", 0.2
+SynthNote 1, 72
+```
+
+#### See also
+[[SynthFilter]] · [[SoundLevel]] · [[sound]]
+
+## SynthEnvelope {#ref-synthenvelope}
+
+{{signatures SynthEnvelope}}
+
+Sets attack, decay and release in ms and sustain from 0 to 1.
+
+#### Parameters
+- *channel* — synth channel from 1 to 16.
+- *attack* — time to reach full level, 0 to 10000 ms.
+- *decay* — time to reach the sustain level, 0 to 10000 ms.
+- *sustain* — level while held, 0 to 1.
+- *release* — fade time after release, 0 to 10000 ms.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an argument outside its range.
+
+#### Remarks
+A note first rises to full level, drops to the sustain level, then fades after the key is released. Select the patch first.
+
+#### Example
+```basic no-run
+SynthPatch 1, "strings"
+SynthEnvelope 1, 180, 400, 0.6, 750
+SynthNote 1, 62, 1200
+```
+
+#### See also
+[[SynthPatch]] · [[SynthNote]] · [[SynthStop]] · [[sound]]
+
+## SynthFilter {#ref-synthfilter}
+
+{{signatures SynthFilter}}
+
+Sets the voice filter, cutoff in Hz and resonance (Q).
+
+#### Parameters
+- *channel* — synth channel from 1 to 16.
+- *kind* — off, lowpass, highpass, bandpass, notch or allpass.
+- *cutoff* — frequency from 20 to 20000 Hz.
+- *resonance* — filter Q from 0.01 to 30. Defaults to 1.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an unknown name or an argument outside its range.
+
+#### Remarks
+A low-pass filter softens bright tones. A high-pass filter removes bass. Changes apply to the next notes.
+
+#### Example
+```basic no-run
+SynthPatch 2, "saw"
+SynthFilter 2, "lowpass", 1400, 3
+SynthNote 2, 45, 600
+```
+
+#### See also
+[[SynthPatch]] · [[SynthEffect]] · [[sound]]
+
+## SynthNote {#ref-synthnote}
+
+{{signatures SynthNote}}
+
+Plays a MIDI pitch (60 = middle C) with optional delay in ms. Duration 0 holds the note.
+
+#### Parameters
+- *channel* — synth channel from 1 to 16.
+- *note* — pitch from 0 to 127. Fractions give microtones.
+- *ms* — duration from 0 to 60000 ms. Defaults to 250. Zero holds a key.
+- *velocity* — strength from 0 to 1. Defaults to 1.
+- *pan* — stereo position from -1 (left) to 1 (right). Defaults to 0.
+- *delay* — start offset from 0 to 10000 ms. Defaults to 0.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an argument outside its range.
+
+#### Remarks
+Notes overlap. Use a short delay to strum a chord without blocking the drawing loop. Up to 48 voices share the live instrument. Drum patches end automatically.
+
+#### Example
+```basic no-run
+SynthNote 1, 60, 700
+SynthNote 1, 64, 600, 0.7, -0.5, 100
+SynthNote 1, 67, 500, 0.7, 0.5, 200
+```
+
+#### See also
+[[SynthPatch]] · [[SynthStop]] · [[MidiMessage]] · [[sound]]
+
+## SynthPatch {#ref-synthpatch}
+
+{{signatures SynthPatch}}
+
+Selects a voice on channel 1–16 and resets its envelope and filter.
+
+#### Parameters
+- *channel* — synth channel from 1 to 16.
+- *preset* — case-insensitive instrument name.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an unknown name or an argument outside its range.
+
+#### Remarks
+Choose sine, triangle, saw, square, noise, piano, epiano, organ, pluck, bell, mallet, bass, lead, brass, strings, pad, choir, flute, glass, kick, snare, hat, clap, tom or cymbal. Existing notes keep their sound.
+
+#### Example
+```basic no-run
+SynthPatch 3, "glass"
+SynthNote 3, 79, 340
+```
+
+#### See also
+[[SynthEnvelope]] · [[SynthFilter]] · [[SynthNote]] · [[sound]]
+
+## SynthStop {#ref-synthstop}
+
+{{signatures SynthStop}}
+
+Releases a pitch, a channel or all synth notes.
+
+#### Parameters
+- *channel* — 1 to 16, or 0 for all channels (default).
+- *note* — 0 to 127, or -1 for all notes (default).
+
+#### Returns
+None.
+
+#### Errors
+Runtime error [[rt5]] for an argument outside its range.
+
+#### Remarks
+Held notes use the release time set by SynthEnvelope. A scheduled note that has yet to start is cancelled. Use StopSound for music files.
+
+#### Example
+```basic no-run
+SynthNote 2, 48, 0
+Sleep 300
+SynthStop 2, 48
+```
+
+#### See also
+[[SynthEnvelope]] · [[SynthNote]] · [[StopSound]] · [[sound]]
 
 ## System {#ref-system}
 

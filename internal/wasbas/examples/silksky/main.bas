@@ -1,6 +1,11 @@
 ' Silk Sky   /   a stitched cloth mesh, wind and two independent tweens
 Screen 800,450
 SetFPS 60
+SynthPatch 1,"flute"
+SynthPatch 2,"noise"
+SynthFilter 2,"bandpass",650,2
+SynthEnvelope 2,370,230,0.48,840
+SynthEffect 1,"reverb",0.53
 Dim sunrise As Integer=Halo(&HFFB44A)
 Dim ember As Integer=Halo(&HFFCE63)
 Dim silk As Integer=Ribbon()
@@ -26,11 +31,14 @@ Do
     wind+=(breeze-wind)*dt*2
     If KeyHit(KEY_SPACE) Then
         breeze=2.9-breeze
+        SynthNote 2,50,680,0.5
         hero.Bump(0.19,0.75)
     End If
     delay-=dt
     If MouseHit(1) Then
         hand=True
+        SynthNote 1,67+7*Int(MouseY()/155),400,0.28,MouseX()/400-1
+        SynthNote 1,74,340,0.21,0,180
         hero.TweenTo(Max(108.0,Min(717.0,CDbl(MouseX()))),Max(101.0,Min(309.0,CDbl(MouseY()))),1.45,3)
         hero.TweenLook(1.55,1.55,Sin(t*2)*10,1.1,4)
         hero.Bump(0.26,0.61)

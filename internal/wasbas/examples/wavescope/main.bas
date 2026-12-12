@@ -1,5 +1,8 @@
 ' WaveScope / Layer 31 waves, freeze the curves and switch live between all seven theme variants.
 Dim phase As Double
+Dim lastSpeed As Double = 34
+Dim audible As Boolean
+Dim scale() As Integer = {48, 55, 62, 63, 67, 70, 74, 79}
 
 ' <WasBas-Form d2f96206>
 GuiAdd "Form", "Form1", "WaveScope", 0, 0, 616, 346
@@ -66,6 +69,9 @@ End Sub
 
 Sub Command1_Click()
     phase = 0
+    lastSpeed = 34
+    audible = False
+    SynthStop
     GuiSet "Slider1", "Value", "34"
     GuiSet "Check1", "Value", "1"
     GuiSet "Check2", "Value", "1"
@@ -74,8 +80,28 @@ End Sub
 Sub Canvas1_Paint()
     Dim x, y, i, prevY, shade As Integer
     Dim a, v, power, u As Double
+    Dim speed As Double = Val(GuiGet("Slider1", "Value"))
+    Dim previous As Integer = CInt(Int(phase * 2))
+    ' Start playing only after a gesture on the slider. Reset silences it.
+    If speed <> lastSpeed Then
+        If Not audible Then
+            SynthPatch 1, "glass"
+            SynthPatch 2, "pad"
+            SynthEffect 1, "delay", 0.28, 235
+            SynthEffect 2, "chorus", 0.35
+            SynthEffect 0, "reverb", 0.31
+        End If
+        lastSpeed = speed
+        audible = True
+        SynthFilter 1, "lowpass", 550 + speed * 77, 1.2
+    End If
     If GuiGet("Check1", "Value") = "1" Then
-        phase = phase + Val(GuiGet("Slider1", "Value")) * 0.001
+        phase = phase + speed * 0.001
+        Dim pulse As Integer = CInt(Int(phase * 2))
+        If audible AndAlso pulse <> previous Then
+            SynthNote 1, scale(pulse Mod 8), 185, 0.3, Sin(phase)
+            If pulse Mod 4 = 0 Then SynthNote 2, 43 + (pulse Mod 8), 980, 0.24, -Sin(phase)
+        End If
     End If
     Cls RGB(8, 17, 38)
     For y = 0 To 223
@@ -103,5 +129,9 @@ Sub Canvas1_Paint()
         Next x
     Next i
     GuiSet "Progress1", "Value", Str(Int(power * 100))
-    GuiSet "Status1", "Caption", "WasBas    /    " & GuiGet("Form1", "Theme")
+    If audible Then
+        GuiSet "Status1", "Caption", "RESET TO MUTE   /   " & GuiGet("Form1", "Theme")
+    Else
+        GuiSet "Status1", "Caption", "MOVE SPEED FOR SOUND   /   " & GuiGet("Form1", "Theme")
+    End If
 End Sub

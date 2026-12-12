@@ -119,6 +119,8 @@ orb(1) = MakeOrb(110, 200, 255)
 orb(2) = MakeOrb(150, 255, 120)
 orb(3) = MakeOrb(255, 210, 90)
 count = FIRST
+SynthPatch 1, "pluck"
+SynthEffect 1, "autopan", 0.8, 0.74
 AddOrbs 0, count
 Do
     If KeyHit(KEY_ESCAPE) Then End
@@ -129,6 +131,7 @@ Do
         count = Min(count + CHANGE, MAXORBS)
     End If
     If minus Then count = Max(count - CHANGE, FEWEST)
+    If plus Or minus Then SynthNote 1, 48 + 32 * count / MAXORBS, 140, 0.48
     MoveAndDraw
     ShowRate
     Flip

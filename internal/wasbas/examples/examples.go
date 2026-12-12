@@ -1,7 +1,7 @@
 // Package examples is the WasBas demo gallery (Part 0 sections 4.5 and 9):
 // console and graphics programs that show what WasBas can do, one folder <id>/ each with
 // main.bas, optional module files <name>.bas (Import, spec section 3.9),
-// meta.json and, for a 3D demo, an assets/ folder of .glb and .wav files
+// meta.json and an optional assets/ folder of model, music and sound files
 // (P6-15). The test files next to them (expect.out, expect.screen,
 // expect.json) are not embedded.
 package examples
@@ -22,10 +22,9 @@ import (
 	"aurago/internal/wasbas/project"
 )
 
-// The assets/ patterns embed the .glb and .wav files of the 3D demos (P6-15);
-// loadAssets checks them.
+// loadAssets enforces the same extension and size limits as the IDE.
 //
-//go:embed */*.bas */meta.json */assets/*.glb */assets/*.wav
+//go:embed */*.bas */meta.json */assets/*
 var demoFS embed.FS
 
 // modulePattern matches the file name of a demo module.
@@ -63,7 +62,7 @@ type Asset struct {
 
 // The asset limits of P6-15: the folder name, the size caps per file and per
 // demo, and the number of files per demo. assetPattern is the file name: a
-// lowercase name of up to 64 characters with the extension .glb or .wav. The
+// lowercase name of up to 64 characters with an allowed extension. The
 // IDE checks the same limits again before it writes (wasbas-project.js).
 const (
 	assetDir          = "assets"
@@ -72,7 +71,7 @@ const (
 	maxDemoAssets     = 32
 )
 
-var assetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav)$`)
+var assetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav|mid|midi|mod|bfxr)$`)
 
 // meta is the decoded meta.json of a demo.
 type meta struct {

@@ -73,6 +73,15 @@ recrypted standard mod, SHA-256 6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fd
 It is shipped by the project owner's decision of 2026-11-20, with provenance as
 documented in OpenRB-338 `assets/README.md`. The panel images are not displayed.
 
+## WasBas music and sound
+
+WasBas packages the same libopenmpt engine listed below for MOD playback.
+Its Bfxr synthesizer uses Stephen Lavelle's MIT-licensed [Bfxr DSP](https://github.com/increpare/bfxr2)
+(Git blob `7cd1fd914186244305e13507028c3feaac3e66a1`, version 1.0.4),
+including Apache-2.0 portions of SfxrSynth by Thomas Vian. The scoped wrapper
+and upstream notices travel in `ui/js/vendor/wasbas/bfxr.iife.js`.
+`ui/js/vendor/wasbas/LICENSES.txt` carries the terms into offline players.
+
 ## Synth Studio — Tracker engines (libopenmpt, HivelyTracker)
 
 The Tracker mode plays and edits modules with two WebAssembly engines that

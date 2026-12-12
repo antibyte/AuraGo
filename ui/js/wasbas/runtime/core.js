@@ -327,7 +327,7 @@
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     // Never copy document contents, URLs, request headers or messages into the command trace.
-    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net';
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech';
     if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;
@@ -395,6 +395,26 @@
   // real runtime (the browser, and Node with g3dModel false). These fixed names are the only scripts the runner adds
   // to its page.
   const ON_DEMAND = deepFreeze({
+    wb_synth: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'synth-dsp.js', realOnly: true }, { file: 'synth.js', realOnly: false }],
+    },
+    wb_midi: {
+      requires: ['wb_synth'], vendor: [],
+      runtime: [{ file: 'midi.js', realOnly: false }],
+    },
+    wb_mod: {
+      requires: [], vendor: [{ file: 'openmpt.iife.js', realOnly: true }],
+      runtime: [{ file: 'mod.js', realOnly: false }],
+    },
+    wb_bfxr: {
+      requires: [], vendor: [{ file: 'bfxr.iife.js', realOnly: true }],
+      runtime: [{ file: 'bfxr.js', realOnly: false }],
+    },
+    wb_speech: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'speech.js', realOnly: false }],
+    },
     wb_g3d: {
       requires: [],
       vendor: [

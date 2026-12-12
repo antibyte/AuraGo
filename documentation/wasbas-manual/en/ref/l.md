@@ -1189,6 +1189,33 @@ list still holds 4
 #### See also
 [[List.Sort]] · [[arrays]] · [[List]]
 
+## LoadBfxr {#ref-loadbfxr}
+
+{{signatures LoadBfxr}}
+
+Loads an exported Bfxr patch as a sound handle.
+
+#### Parameters
+- *path* — project path starting with `assets/`.
+
+#### Returns
+An `Integer` handle for PlaySound or LoopSound.
+
+#### Errors
+Runtime error [[rt52]] for an invalid path or [[rt53]] for a missing, invalid or oversized file.
+
+#### Remarks
+Use one Bfxr patch per file. Save the JSON export, compact Bfxr string or complete bfxr.net share link as text. The player renders it locally once on load.
+
+#### Example
+```basic no-run
+Dim fx As Integer = LoadBfxr("assets/comet.bfxr")
+PlaySound fx
+```
+
+#### See also
+[[Bfxr]] · [[PlaySound]] · [[FreeSound]] · [[sound]]
+
 ## LoadData {#ref-loaddata}
 
 {{signatures LoadData}}
@@ -1324,6 +1351,62 @@ Dim ship As Integer = LoadMesh("ship.glb")
 
 #### See also
 [[FindChild]] · [[Animate]] · [[CopyEntity]] · [[Mesh.Load]] · [[3d-look]]
+
+## LoadMidi {#ref-loadmidi}
+
+{{signatures LoadMidi}}
+
+Loads a Standard MIDI File (0 or 1) as a sound handle.
+
+#### Parameters
+- *path* — project path starting with `assets/`.
+
+#### Returns
+An `Integer` handle for PlaySound or LoopSound.
+
+#### Errors
+Runtime error [[rt52]] for an invalid path or [[rt53]] for a missing, invalid or oversized file.
+
+#### Remarks
+Night Train includes a multitrack score. The player follows tempo changes and uses its own synth bank. A pitch change also changes playback speed.
+
+#### Example
+```basic no-run
+Dim song As Integer = LoadMidi("assets/night-train.mid")
+LoopSound song, 0.7
+Sleep 5000
+FreeSound song
+```
+
+#### See also
+[[MidiMessage]] · [[LoopSound]] · [[SoundPosition]] · [[sound]]
+
+## LoadMod {#ref-loadmod}
+
+{{signatures LoadMod}}
+
+Loads an Amiga tracker module as a sound handle.
+
+#### Parameters
+- *path* — project path starting with `assets/`.
+
+#### Returns
+An `Integer` handle for PlaySound or LoopSound.
+
+#### Errors
+Runtime error [[rt52]] for an invalid path or [[rt53]] for a missing, invalid or oversized file.
+
+#### Remarks
+Try the file in Copper Tide. The player renders patterns and samples as it goes. Query the order and row for visual cues.
+
+#### Example
+```basic no-run
+Dim song As Integer = LoadMod("assets/copper-bars.mod")
+PlaySound song, 0.6
+```
+
+#### See also
+[[ModOrder]] · [[ModRow]] · [[LoopSound]] · [[sound]]
 
 ## LoadSound {#ref-loadsound}
 

@@ -1,0 +1,16 @@
+{
+  "id": "velvetkeys",
+  "order": 41,
+  "tags": [
+    "synth",
+    "music"
+  ],
+  "title": {
+    "en": "Velvet Keys",
+    "de": "Velvet Keys"
+  },
+  "description": {
+    "en": "Play the illuminated keys over a live groove. Switch instruments and shape the echo.",
+    "de": "Spiele auf den leuchtenden Tasten zum laufenden Beat. Wechsle Instrumente und forme das Echo."
+  }
+}

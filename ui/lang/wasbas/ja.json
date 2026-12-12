@@ -363,6 +363,7 @@
   "wasbas.diag.WB9002": "Internal compiler error: IR verification failed after {pass}: {detail}. Please report this bug.",
   "wasbas.diag.WB9003": "Internal compiler error: wasm validation failed: {detail}. Please report this bug.",
   "wasbas.group.gui": "GUI とフォーム",
+  "wasbas.group.music": "音楽と音声",
   "wasbas.group.performance": "速度とサウンド",
   "wasbas.group.games": "ゲーム",
   "wasbas.group.world": "3D ワールド",

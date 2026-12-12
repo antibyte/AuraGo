@@ -2954,7 +2954,7 @@
           "id": "sound",
           "label": "28",
           "title": "Sound",
-          "summary": "Queue tones, loop music, measure sound and animate a picture with an optional microphone.",
+          "summary": "Play synth notes, shape effects, load MIDI, MOD and Bfxr, speak with browser voices and animate a picture with sound.",
           "file": "chapters/sound.html",
           "sections": [
             {
@@ -2970,6 +2970,31 @@
             {
               "id": "sound--playing-and-stopping-sound-effects",
               "title": "Playing and stopping sound effects",
+              "level": 2
+            },
+            {
+              "id": "sound--build-a-playable-instrument",
+              "title": "Build a playable instrument",
+              "level": 2
+            },
+            {
+              "id": "sound--mix-effects",
+              "title": "Mix effects",
+              "level": 2
+            },
+            {
+              "id": "sound--play-midi-and-amiga-music",
+              "title": "Play MIDI and Amiga music",
+              "level": 2
+            },
+            {
+              "id": "sound--make-game-effects-with-bfxr",
+              "title": "Make game effects with Bfxr",
+              "level": 2
+            },
+            {
+              "id": "sound--give-characters-a-voice",
+              "title": "Give characters a voice",
               "level": 2
             },
             {
@@ -4969,6 +4994,11 @@
               "level": 2
             },
             {
+              "id": "ref-bfxr",
+              "title": "Bfxr",
+              "level": 2
+            },
+            {
               "id": "ref-bodydamping",
               "title": "BodyDamping",
               "level": 2
@@ -6334,6 +6364,11 @@
               "level": 3
             },
             {
+              "id": "ref-loadbfxr",
+              "title": "LoadBfxr",
+              "level": 2
+            },
+            {
               "id": "ref-loaddata",
               "title": "LoadData",
               "level": 2
@@ -6346,6 +6381,16 @@
             {
               "id": "ref-loadmesh",
               "title": "LoadMesh",
+              "level": 2
+            },
+            {
+              "id": "ref-loadmidi",
+              "title": "LoadMidi",
+              "level": 2
+            },
+            {
+              "id": "ref-loadmod",
+              "title": "LoadMod",
               "level": 2
             },
             {
@@ -6598,6 +6643,11 @@
               "level": 2
             },
             {
+              "id": "ref-midimessage",
+              "title": "MidiMessage",
+              "level": 2
+            },
+            {
               "id": "ref-millisecs",
               "title": "Millisecs",
               "level": 2
@@ -6610,6 +6660,16 @@
             {
               "id": "ref-mod",
               "title": "Mod",
+              "level": 2
+            },
+            {
+              "id": "ref-modorder",
+              "title": "ModOrder",
+              "level": 2
+            },
+            {
+              "id": "ref-modrow",
+              "title": "ModRow",
               "level": 2
             },
             {
@@ -7182,6 +7242,11 @@
               "level": 2
             },
             {
+              "id": "ref-soundduration",
+              "title": "SoundDuration",
+              "level": 2
+            },
+            {
               "id": "ref-soundlevel",
               "title": "SoundLevel",
               "level": 2
@@ -7192,8 +7257,33 @@
               "level": 2
             },
             {
+              "id": "ref-soundplaying",
+              "title": "SoundPlaying",
+              "level": 2
+            },
+            {
+              "id": "ref-soundposition",
+              "title": "SoundPosition",
+              "level": 2
+            },
+            {
               "id": "ref-space",
               "title": "Space",
+              "level": 2
+            },
+            {
+              "id": "ref-speak",
+              "title": "Speak",
+              "level": 2
+            },
+            {
+              "id": "ref-speaking",
+              "title": "Speaking",
+              "level": 2
+            },
+            {
+              "id": "ref-speechvoice",
+              "title": "SpeechVoice",
               "level": 2
             },
             {
@@ -7492,6 +7582,11 @@
               "level": 2
             },
             {
+              "id": "ref-stopspeech",
+              "title": "StopSpeech",
+              "level": 2
+            },
+            {
               "id": "ref-str",
               "title": "Str",
               "level": 2
@@ -7509,6 +7604,36 @@
             {
               "id": "ref-swap",
               "title": "Swap",
+              "level": 2
+            },
+            {
+              "id": "ref-syntheffect",
+              "title": "SynthEffect",
+              "level": 2
+            },
+            {
+              "id": "ref-synthenvelope",
+              "title": "SynthEnvelope",
+              "level": 2
+            },
+            {
+              "id": "ref-synthfilter",
+              "title": "SynthFilter",
+              "level": 2
+            },
+            {
+              "id": "ref-synthnote",
+              "title": "SynthNote",
+              "level": 2
+            },
+            {
+              "id": "ref-synthpatch",
+              "title": "SynthPatch",
+              "level": 2
+            },
+            {
+              "id": "ref-synthstop",
+              "title": "SynthStop",
               "level": 2
             },
             {

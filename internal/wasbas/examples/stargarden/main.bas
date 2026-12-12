@@ -191,9 +191,9 @@ End Sub
 Sub TryPlant(b As Integer)
     Try
         Plant b
-        Sound 660, 60, 1
+        SynthNote 1, 67 + b Mod 8, 130, 0.46
     Catch taken As BedTaken
-        Sound 110, 90, 3
+        SynthNote 2, 45, 80, 0.45
         Burst Vec2(BedX(taken.Bed), GROUND - 10), RGB(140, 140, 150), 6
     End Try
 End Sub
@@ -206,11 +206,11 @@ Sub Land(m As Mote)
         TryPlant b
     ElseIf Abs(m.Pos.X - player.X) < 22 Then
         lanterns -= 1
-        Sound 150, 220, 3
+        SynthNote 2, 35, 270, 0.7
         Burst m.Pos, RGB(255, 170, 90), 10
         If lanterns = 0 Then mode = 2
     Else
-        Sound 90, 160, 3
+        SynthNote 2, 41, 120, 0.48
         Burst m.Pos, RGB(255, 110, 60), 8
         If hit IsNot Nothing Then hit.Phase = Stage.Wilted
     End If
@@ -224,7 +224,7 @@ Sub Tend()
     ElseIf garden.Remove(b) Then
         score += 25
         Burst Vec2(BedX(b), GROUND - 30), RGB(255, 230, 140), 12
-        Sound 1320, 90, 2
+        SynthNote 1, 86, 280, 0.5
     End If
 End Sub
 ' UpdateWorld plays one frame; the lambda given to RemoveAll drops spent motes.
@@ -254,8 +254,8 @@ Sub StartGame()
     lanterns = 3
     tick = 0
     mode = 1
-    Sound 523, 80, 2
-    Sound 784, 120, 2
+    SynthNote 1, 72, 230, 0.5
+    SynthNote 1, 79, 250, 0.4, 0.3, 110
 End Sub
 ' DrawScene paints stars, ground, flowers, the IDrawable scenery, motes, texts.
 Sub DrawScene()
@@ -284,6 +284,9 @@ End Sub
 decor.Add(New Moon())
 decor.Add(player)
 Screen SW, SH
+SynthPatch 1, "glass"
+SynthEffect 1, "reverb", 0.42
+SynthPatch 2, "tom"
 Do
     If KeyHit(KEY_ESCAPE) Then End
     If mode = 1 Then

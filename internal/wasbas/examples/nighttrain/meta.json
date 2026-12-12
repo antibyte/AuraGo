@@ -1,0 +1,16 @@
+{
+  "id": "nighttrain",
+  "order": 42,
+  "tags": [
+    "midi",
+    "music"
+  ],
+  "title": {
+    "en": "Night Train",
+    "de": "Night Train"
+  },
+  "description": {
+    "en": "Ride through the city to an original multitrack MIDI score. Play along on the keyboard.",
+    "de": "Fahre zur mehrspurigen MIDI-Musik durch die Stadt und begleite sie auf der Tastatur."
+  }
+}

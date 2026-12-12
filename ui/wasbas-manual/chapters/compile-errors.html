@@ -2809,11 +2809,11 @@ describes interfaces.</p>
 <figure class="wbm-example" data-example="compile-errors-176" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.176</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Interface</span> ISpeak
-    <span class="hl-kw">Function</span> Speak() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Function</span> <span class="hl-fn">Speak</span>() <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
 <span class="hl-kw">Class</span> Dog
     <span class="hl-kw">Implements</span> ISpeak
-    <span class="hl-kw">Function</span> Speak() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Function</span> <span class="hl-fn">Speak</span>() <span class="hl-kw">As</span> <span class="hl-type">String</span>
         <span class="hl-kw">Return</span> <span class="hl-str">&quot;woof&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -2975,13 +2975,13 @@ base class, and that promise cannot be kept here. Mark the base member <code>Ove
 <figure class="wbm-example" data-example="compile-errors-184" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.184</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
-    Overridable <span class="hl-kw">Sub</span> Speak()
+    Overridable <span class="hl-kw">Sub</span> <span class="hl-fn">Speak</span>()
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;...&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 <span class="hl-kw">Class</span> Cat
     <span class="hl-kw">Inherits</span> Animal
-    Overrides <span class="hl-kw">Sub</span> Speak()
+    Overrides <span class="hl-kw">Sub</span> <span class="hl-fn">Speak</span>()
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;meow&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -3121,7 +3121,7 @@ not a constructor. Chapter <a class="wbm-xref" href="#inheritance" data-anchor="
         <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(<span class="hl-str">&quot;rex&quot;</span>)
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;dog created&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
-    <span class="hl-kw">Function</span> Speak() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Function</span> <span class="hl-fn">Speak</span>() <span class="hl-kw">As</span> <span class="hl-type">String</span>
         <span class="hl-kw">Return</span> <span class="hl-str">&quot;woof&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -3175,7 +3175,7 @@ when its base class has only constructors with parameters.</p>
         <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(<span class="hl-str">&quot;rex&quot;</span>)
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;dog created&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
-    <span class="hl-kw">Function</span> Speak() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Function</span> <span class="hl-fn">Speak</span>() <span class="hl-kw">As</span> <span class="hl-type">String</span>
         <span class="hl-kw">Return</span> <span class="hl-str">&quot;woof&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>

@@ -25,6 +25,8 @@ Dim dy As Integer = 0
 Dim foodX As Integer
 Dim foodY As Integer
 Dim score As Integer = 0
+Dim fruitFX As Integer = Bfxr("coin")
+Dim wallFX As Integer = Bfxr("hurt")
 Dim delay As Integer = 120
 Dim seed As Integer = 2026
 Dim wantQuit As Boolean = False
@@ -144,6 +146,7 @@ Function StepSnake() As Boolean
     Plot nx, ny, 14, "@"
     If eating Then
         score += 10
+        PlaySound fruitFX, 0.57, foodX / 30 - 1, 1 + (score Mod 60) / 150
         If delay > 60 Then delay -= 5
         ShowScore
         PlaceFood
@@ -168,6 +171,7 @@ Do
 Loop
 
 ' The game-over box in the middle of the field.
+If Not wantQuit Then PlaySound wallFX, 0.68, 0, 0.72
 Color 15, 4
 Locate FY + 7, FX + 18
 Print Space(24);
