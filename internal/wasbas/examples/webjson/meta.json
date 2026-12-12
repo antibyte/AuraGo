@@ -1,0 +1,17 @@
+{
+  "id": "webjson",
+  "order": 35,
+  "tags": [
+    "network",
+    "json",
+    "gui"
+  ],
+  "title": {
+    "en": "JSON Explorer",
+    "de": "JSON Explorer"
+  },
+  "description": {
+    "en": "Inspect a local JSON sample or fetch an API response and explore it with JSON Pointers.",
+    "de": "Lies ein JSON-Beispiel oder lade eine API-Antwort und erkunde sie mit JSON-Pointern."
+  }
+}

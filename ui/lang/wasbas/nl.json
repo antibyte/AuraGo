@@ -401,5 +401,11 @@
   "wasbas.search.go": "Ga",
   "wasbas.form.windows": "Venster kiezen",
   "wasbas.form.addWindow": "Venster toevoegen",
-  "wasbas.form.removeWindow": "Venster met alle besturingselementen verwijderen"
+  "wasbas.form.removeWindow": "Venster met alle besturingselementen verwijderen",
+  "wasbas.group.network": "Netwerk en gegevens",
+  "wasbas.network.title": "Netwerktoegang toestaan?",
+  "wasbas.network.scope": "Het programma kan met deze methode op dit adres gegevens verzenden en lezen totdat het stopt. Weigeren blokkeert verdere verzoeken.",
+  "wasbas.network.cookies": "Bij WebSocket kan de browser cookies voor dit adres meesturen.",
+  "wasbas.network.deny": "Weigeren",
+  "wasbas.network.allow": "Toestaan"
 }

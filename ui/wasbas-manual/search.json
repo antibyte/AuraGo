@@ -258,6 +258,38 @@
       "words": "checkboxes for private or unused can be up 16 mib selection total 64 download html compiler builds release version even if you are testing in another profile build fails check problems correct code try again downloaded with webassembly garbage collection wasmgc starts on its own see sound hint inside use restart stop full screen top bar microphone button appears only programs read levels one includes runtime offline share without installing aurago compatible choose simd automatically when receiving supports contains compiled keep basic future anyone embedded constants existing saved games stay each empty store settings may limit local storage access opened from disk"
     },
     {
+      "id": "ide--using-http-websockets-and-structured-data",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Using HTTP, WebSockets and structured data",
+      "text": "Open Network & data in the example library. JSON Explorer and XML Navigator start with editable samples. Change a value, click Inspect, then try another path. To read a live response, check the URL and click GET. The public demo services may be unavailable or reject requests from a browser. Use you…",
+      "words": "your own compatible endpoint that case echo terminal connects only after connect wait for send short message compare two lines returned by an service"
+    },
+    {
+      "id": "ide--read-a-json-or-xml-document-locally",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Read a JSON or XML document locally",
+      "text": "JSON Pointers use zero-based array positions. An element path such as /cities/city[2] selects the second matching child. These operations are available offline, including in exported programs.",
+      "words": ""
+    },
+    {
+      "id": "ide--request-data-without-blocking-the-interface",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Request data without blocking the interface",
+      "text": "A network call returns a number identifying the request. Let the browser process events while you wait. In a form, check the state in a Timer handler instead of waiting inside a button handler. Read the body before releasing the handle. The output shown is from the offline interpreter.",
+      "words": ""
+    },
+    {
+      "id": "ide--control-what-leaves-the-program",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Control what leaves the program",
+      "text": "The IDE and the exported player show the method and destination before granting access for this run. Permission covers all paths on that origin. Denying a request blocks further requests in the run. Stop the program to end existing connections. Only allow destinations you trust with the program’s d…",
+      "words": "data use https or secure websockets two loopback names localhost 127 0 1 also support http unencrypted testing browser still applies network policy servers must anonymous cross reads from sandbox example public websocket accept opaque may send cookies handshake omits credentials rejects redirects avoid putting secrets code files see httprequest custom headers timeouts socketopen text streams netclose cancellation"
+    },
+    {
       "id": "ide--running-a-program",
       "chapter": "ide",
       "kind": "section",
@@ -8973,8 +9005,8 @@
       "id": "reference-h",
       "chapter": "reference-h",
       "kind": "chapter",
-      "title": "HideEntity",
-      "text": "The builtin HideEntity, with its form, rules and examples.",
+      "title": "HideEntity to HttpStatus",
+      "text": "Hide 3D entities or work with asynchronous HTTP requests.",
       "words": ""
     },
     {
@@ -8984,6 +9016,54 @@
       "title": "HideEntity",
       "text": "Hides an entity and everything below it. A hidden entity is not drawn, and CameraPick does not hit it. entity — the handle of an entity. Runtime error rt5 (Illegal function call) when the entity does not exist. ShowEntity shows the entity again. The handle stays valid all the time. Hiding stops onl…",
       "words": "only drawing body still moves collides sound from emitsound plays transform builtins work light gives no particles emitter are children stay even one them interpreter node model mode record visibility entityalpha freeentity 3d scenes"
+    },
+    {
+      "id": "ref-httpbody",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HttpBody",
+      "text": "Reads the response body as UTF-8 text, including HTTP error responses. handle — the integer returned when starting the operation. A String. Read NetError for transport or permission failures. HTTP status codes are separate. The example output is for the offline interpreter. In the browser yield wit…",
+      "words": "with sleep flip and check netstate before reading results httprequest netclose socketopen"
+    },
+    {
+      "id": "ref-httpget",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HttpGet",
+      "text": "Starts a GET and returns a request handle. url — an absolute URL with no embedded credentials. A positive integer handle or 0 if unavailable. Read NetError for transport or permission failures. HTTP status codes are separate. The browser requires approval and a server that allows cross-origin reads…",
+      "words": "post time out after 15 seconds example runs offline httprequest netstate netclose socketopen"
+    },
+    {
+      "id": "ref-httpheader",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HttpHeader",
+      "text": "Reads a browser-visible response header by name. handle — the integer returned when starting the operation. name — the exact name to look up or set. A String. Read NetError for transport or permission failures. HTTP status codes are separate. The example output is for the offline interpreter. In th…",
+      "words": "yield with sleep flip and check netstate before reading results httprequest netclose socketopen"
+    },
+    {
+      "id": "ref-httppost",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HttpPost",
+      "text": "Posts UTF-8 text and returns a request handle. url — an absolute URL with no embedded credentials. body — UTF-8 request text, empty for GET and HEAD. A positive integer handle or 0 if unavailable. Read NetError for transport or permission failures. HTTP status codes are separate. For JSON, set Cont…",
+      "words": "content type to application using httprequest the example runs offline netstate netclose socketopen"
+    },
+    {
+      "id": "ref-httprequest",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HttpRequest",
+      "text": "Starts a custom HTTP request with JSON headers and a timeout in milliseconds. method — GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. url — an absolute URL with no embedded credentials. headers — a JSON object of string headers, for example {\"Accept\":\"application/json\"}. body — UTF-8 request text,…",
+      "words": "empty the time limit from 1 to 120000 after approval positive integer handle 0 if unavailable read neterror transport permission failures status codes are separate use https cors allowing opaque origin loopback hosts localhost 127 also host is blocked redirects browser referrer sent allowed include language content type none match modified since authorization x except overrides never embed secrets source exports decoded response bounded mib each runs offline netstate netclose socketopen"
+    },
+    {
+      "id": "ref-httpstatus",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HttpStatus",
+      "text": "Reads the HTTP status code or 0 before completion. handle — the integer returned when starting the operation. An Integer. Read NetError for transport or permission failures. HTTP status codes are separate. The example output is for the offline interpreter. In the browser yield with Sleep or Flip an…",
+      "words": "and check netstate reading results httprequest netclose socketopen"
     },
     {
       "id": "reference-i",
@@ -9117,8 +9197,8 @@
       "id": "reference-j",
       "chapter": "reference-j",
       "kind": "chapter",
-      "title": "JoyAxis to JoyDown",
-      "text": "The gamepad builtins JoyAxis, JoyCount and JoyDown, with their forms, rules and examples.",
+      "title": "JoyAxis to JsonValue",
+      "text": "Read gamepads and work with JSON documents.",
       "words": ""
     },
     {
@@ -9144,6 +9224,110 @@
       "title": "JoyDown",
       "text": "Returns True while a button of a gamepad is held down. button — the number of the button, from 0 to 16. The meaning of each number follows the order in which the browser's Gamepad API reports the buttons of the pad. pad — the number of the gamepad, from 1 to 4, in the order in which the gamepads ar…",
       "words": "are connected without it first read boolean false otherwise none outside or that not gives for as long so frame loop reads sees on every an action must happen once per press program remembers earlier reading and reacts only when value changes run such handbook examples keyboard equivalents keydown keyhit joyaxis joycount mousedown input devices"
+    },
+    {
+      "id": "ref-jsoncompact",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonCompact",
+      "text": "Serializes JSON without indentation or extra spaces. document — the document as a string. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonValid · JsonGet · JsonSet · JsonQuote",
+      "words": ""
+    },
+    {
+      "id": "ref-jsoncount",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonCount",
+      "text": "Counts array elements or object keys, returning 0 for other values. document — the document as a string. path — a JSON Pointer or an empty string for the root. An Integer. Invalid input returns 0. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonValid ·…",
+      "words": "jsonget jsonset jsonquote"
+    },
+    {
+      "id": "ref-jsonerror",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonError",
+      "text": "Returns a diagnostic for invalid JSON or an empty string on success. document — the document as a string. A String. The diagnostic is returned as text. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonValid · JsonGet · JsonSet · JsonQuote",
+      "words": ""
+    },
+    {
+      "id": "ref-jsonget",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonGet",
+      "text": "Reads text without quotes or returns other values as compact JSON. document — the document as a string. path — a JSON Pointer or an empty string for the root. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edit…",
+      "words": "edits return new jsonvalid jsonset jsonquote"
+    },
+    {
+      "id": "ref-jsonhas",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonHas",
+      "text": "Returns 1 if the pointer exists, even for null, or 0 if missing. document — the document as a string. path — a JSON Pointer or an empty string for the root. An Integer. Invalid input returns 0. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonValid · Js…",
+      "words": "jsonget jsonset jsonquote"
+    },
+    {
+      "id": "ref-jsonkey",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonKey",
+      "text": "Reads a zero-based object key in Unicode code point order. document — the document as a string. path — a JSON Pointer or an empty string for the root. index — a zero-based integer. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from…",
+      "words": "edits return new jsonvalid jsonget jsonset jsonquote"
+    },
+    {
+      "id": "ref-jsonpretty",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonPretty",
+      "text": "Formats JSON with two spaces per level. document — the document as a string. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonValid · JsonGet · JsonSet · JsonQuote",
+      "words": ""
+    },
+    {
+      "id": "ref-jsonquote",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonQuote",
+      "text": "Quotes and escapes plain text as a JSON string. value — plain text. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonValid · JsonGet · JsonSet",
+      "words": ""
+    },
+    {
+      "id": "ref-jsonremove",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonRemove",
+      "text": "Returns a copy without the selected object member or array element. document — the document as a string. path — a JSON Pointer or an empty string for the root. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edi…",
+      "words": "edits return new jsonvalid jsonget jsonset jsonquote"
+    },
+    {
+      "id": "ref-jsonset",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonSet",
+      "text": "Returns a copy with a JSON value set. Use /- to append to an array. document — the document as a string. path — a JSON Pointer or an empty string for the root. value — a valid JSON fragment. Use JsonQuote for plain text. A String. Invalid input or a missing selection returns an empty string. Interm…",
+      "words": "intermediate containers must exist assign final key create member replaces jsonvalid jsonget"
+    },
+    {
+      "id": "ref-jsontype",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonType",
+      "text": "Returns object, array, string, number, boolean or null for a JSON Pointer. document — the document as a string. path — a JSON Pointer or an empty string for the root. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty stri…",
+      "words": "edits return new jsonvalid jsonget jsonset jsonquote"
+    },
+    {
+      "id": "ref-jsonvalid",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonValid",
+      "text": "Returns 1 for valid JSON and 0 otherwise. document — the document as a string. An Integer. Invalid input returns 0. Use JsonHas to distinguish a missing path from an empty string. Edits return a new string. JsonGet · JsonSet · JsonQuote",
+      "words": ""
+    },
+    {
+      "id": "ref-jsonvalue",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JsonValue",
+      "text": "Extracts a JSON fragment, keeping string quotes. document — the document as a string. path — a JSON Pointer or an empty string for the root. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edits return a new str…",
+      "words": "jsonvalid jsonget jsonset jsonquote"
     },
     {
       "id": "reference-k",
@@ -9957,9 +10141,33 @@
       "id": "reference-n",
       "chapter": "reference-n",
       "kind": "chapter",
-      "title": "New to Nothing",
-      "text": "The keywords New, Next, Not and Nothing, with their forms, rules and examples.",
+      "title": "NetClose to Nothing",
+      "text": "Manage HTTP requests and WebSockets, create objects and control program flow.",
       "words": ""
+    },
+    {
+      "id": "ref-netclose",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NetClose",
+      "text": "Cancels a request or closes a socket and releases its handle. handle — the integer returned when starting the operation. None. Read NetError for transport or permission failures. HTTP status codes are separate. The example output is for the offline interpreter. In the browser yield with Sleep or Fl…",
+      "words": "flip check netstate before reading results httprequest socketopen"
+    },
+    {
+      "id": "ref-neterror",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NetError",
+      "text": "Reads the last transport error or an empty string. handle — the integer returned when starting the operation. A String. Read NetError for transport or permission failures. HTTP status codes are separate. The example output is for the offline interpreter. In the browser yield with Sleep or Flip and…",
+      "words": "check netstate before reading results httprequest netclose socketopen"
+    },
+    {
+      "id": "ref-netstate",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NetState",
+      "text": "Reads pending, done, open, closed, error or offline. handle — the integer returned when starting the operation. A String. Read NetError for transport or permission failures. HTTP status codes are separate. HTTP finishes with done even for status 404. Check HttpStatus. A socket changes from pending…",
+      "words": "to before it can send zero means all 16 handles in use release completed operations netclose httprequest socketopen"
     },
     {
       "id": "ref-new",
@@ -10706,6 +10914,38 @@
       "words": "browser real time and rest of program page keep running meanwhile 200 or more shows sleeping ide press ends that not used up so inkey can still read it run display such examples this handbook moves clock timer reads forward by there frame animation call flip per use deltatime fixedstep see s runs do qbasic counts seconds one second millisecond wasbas qb mode n but end early 0 millisecs"
     },
     {
+      "id": "ref-socketavailable",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SocketAvailable",
+      "text": "Counts unread text messages. handle — the integer returned when starting the operation. An Integer. Read NetError for transport or permission failures. HTTP status codes are separate. The example output is for the offline interpreter. In the browser yield with Sleep or Flip and check NetState befor…",
+      "words": "before reading results httprequest netclose socketopen"
+    },
+    {
+      "id": "ref-socketopen",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SocketOpen",
+      "text": "Starts a text WebSocket and returns its handle. url — an absolute URL with no embedded credentials. A positive integer handle or 0 if unavailable. Read NetError for transport or permission failures. HTTP status codes are separate. Use a wss:// URL, or ws:// on localhost or 127.0.0.1. The server mus…",
+      "words": "must accept opaque origin browser may attach cookies handshake timeout is 15 seconds binary frames queues above 64 messages 1048576 utf 16 code units end connection echo terminal demo reads timer example runs offline httprequest netstate netclose"
+    },
+    {
+      "id": "ref-socketreceive",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SocketReceive",
+      "text": "Removes the oldest text message from the queue. handle — the integer returned when starting the operation. A String. Read NetError for transport or permission failures. HTTP status codes are separate. An empty frame also returns an empty string. Check SocketAvailable before reading. Drain buffered…",
+      "words": "messages closing httprequest netstate netclose socketopen"
+    },
+    {
+      "id": "ref-socketsend",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SocketSend",
+      "text": "Queues a text message. Returns 1 if accepted for sending, 0 otherwise. handle — the integer returned when starting the operation. message — a text frame of at most 65536 UTF-16 code units. An Integer. Read NetError for transport or permission failures. HTTP status codes are separate. The example ou…",
+      "words": "output is offline interpreter in browser yield with sleep flip and check netstate before reading results httprequest netclose socketopen"
+    },
+    {
       "id": "ref-sound",
       "chapter": "reference-s",
       "kind": "ref",
@@ -11102,7 +11342,7 @@
       "chapter": "reference-u",
       "kind": "chapter",
       "title": "UBound to UShort",
-      "text": "The builtins, keyword and type from UBound to UShort, with their forms, rules and examples.",
+      "text": "Work with arrays, strings, URL components, loops and unsigned integers.",
       "words": ""
     },
     {
@@ -11128,6 +11368,22 @@
       "title": "Until",
       "text": "Keyword A secondary keyword of Do. It stands after Do or after Loop, and it says that the loop repeats until the condition becomes true. A Do Until loop therefore runs while the condition is still false. With Until after Do, the condition is tested before each pass, and the body may run zero times.…",
       "words": "at least once has one writing both compile error wb1016 same as not choose form reads more naturally chapter loops explains are two words used wend"
+    },
+    {
+      "id": "ref-urldecode",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UrlDecode",
+      "text": "Decodes one percent-encoded UTF-8 component. A plus stays a plus. value — plain text. A String. Invalid input or a missing selection returns an empty string. Encode individual components only. Percent encoding is independent of network permission. UrlEncode · HttpGet",
+      "words": ""
+    },
+    {
+      "id": "ref-urlencode",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UrlEncode",
+      "text": "Percent-encodes one UTF-8 URL component. value — plain text. A String. Invalid input or a missing selection returns an empty string. Encode individual components only. Percent encoding is independent of network permission. UrlDecode · HttpGet",
+      "words": ""
     },
     {
       "id": "ref-ushort",
@@ -11437,8 +11693,96 @@
       "id": "reference-x",
       "chapter": "reference-x",
       "kind": "chapter",
-      "title": "Xor",
-      "text": "The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.",
+      "title": "XmlAttr to Xor",
+      "text": "Read, query, edit and serialize XML or combine values with Xor.",
+      "words": ""
+    },
+    {
+      "id": "ref-xmlattr",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlAttr",
+      "text": "Reads a named attribute with entities decoded. document — the document as a string. path — an absolute element path or / for the root. name — the exact name to look up or set. A String. Invalid input or a missing selection returns an empty string. Serialization escapes text and sorts attributes. Us…",
+      "words": "use xmlvalid check before reading it xmltext xmlget xmlsetattr"
+    },
+    {
+      "id": "ref-xmlchild",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlChild",
+      "text": "Serializes the child element at a zero-based index. document — the document as a string. path — an absolute element path or / for the root. index — a zero-based integer. A String. Invalid input or a missing selection returns an empty string. Serialization escapes text and sorts attributes. Use XmlV…",
+      "words": "xmlvalid to check before reading it xmltext xmlget xmlsetattr"
+    },
+    {
+      "id": "ref-xmlcount",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlCount",
+      "text": "Counts direct child elements, ignoring text and comments. document — the document as a string. path — an absolute element path or / for the root. An Integer. Invalid input returns 0. Serialization escapes text and sorts attributes. Use XmlValid to check the input before reading it. XmlValid · XmlTe…",
+      "words": "xmltext xmlget xmlsetattr"
+    },
+    {
+      "id": "ref-xmlerror",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlError",
+      "text": "Returns a diagnostic for unsupported XML or an empty string on success. document — the document as a string. A String. The diagnostic is returned as text. Serialization escapes text and sorts attributes. Use XmlValid to check the input before reading it. XmlValid · XmlText · XmlGet · XmlSetAttr",
+      "words": ""
+    },
+    {
+      "id": "ref-xmlescape",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlEscape",
+      "text": "Escapes text for XML content and quoted attributes. value — plain text. A String. Invalid input or a missing selection returns an empty string. Serialization escapes text and sorts attributes. Use XmlValid to check the input before reading it. XmlValid · XmlText · XmlGet · XmlSetAttr",
+      "words": ""
+    },
+    {
+      "id": "ref-xmlget",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlGet",
+      "text": "Serializes the selected element as XML. document — the document as a string. path — an absolute element path or / for the root. A String. Invalid input or a missing selection returns an empty string. Serialization escapes text and sorts attributes. Use XmlValid to check the input before reading it.…",
+      "words": "xmltext xmlsetattr"
+    },
+    {
+      "id": "ref-xmlname",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlName",
+      "text": "Reads the selected element name, including any prefix. document — the document as a string. path — an absolute element path or / for the root. A String. Invalid input or a missing selection returns an empty string. Serialization escapes text and sorts attributes. Use XmlValid to check the input bef…",
+      "words": "before reading it xmltext xmlget xmlsetattr"
+    },
+    {
+      "id": "ref-xmlsetattr",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlSetAttr",
+      "text": "Sets an attribute to plain text and returns the new XML. document — the document as a string. path — an absolute element path or / for the root. name — the exact name to look up or set. value — plain text. A String. Invalid input or a missing selection returns an empty string. Serialization escapes…",
+      "words": "sorts attributes use xmlvalid check before reading it xmltext xmlget"
+    },
+    {
+      "id": "ref-xmlsettext",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlSetText",
+      "text": "Replaces element contents with plain text and returns the new XML. document — the document as a string. path — an absolute element path or / for the root. value — plain text. A String. Invalid input or a missing selection returns an empty string. All previous child elements are removed. Pass unesca…",
+      "words": "unescaped original stays unchanged xmlvalid xmltext xmlget xmlsetattr"
+    },
+    {
+      "id": "ref-xmltext",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlText",
+      "text": "Joins all descendant text and CDATA in document order. document — the document as a string. path — an absolute element path or / for the root. A String. Invalid input or a missing selection returns an empty string. Serialization escapes text and sorts attributes. Use XmlValid to check the input bef…",
+      "words": "before reading it xmlget xmlsetattr"
+    },
+    {
+      "id": "ref-xmlvalid",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XmlValid",
+      "text": "Returns 1 for a supported XML document and 0 otherwise. document — the document as a string. An Integer. Invalid input returns 0. Serialization escapes text and sorts attributes. Use XmlValid to check the input before reading it. XmlText · XmlGet · XmlSetAttr",
       "words": ""
     },
     {

@@ -401,5 +401,11 @@
   "wasbas.search.go": "Gå",
   "wasbas.form.windows": "Välj fönster",
   "wasbas.form.addWindow": "Lägg till fönster",
-  "wasbas.form.removeWindow": "Ta bort fönstret och dess kontroller"
+  "wasbas.form.removeWindow": "Ta bort fönstret och dess kontroller",
+  "wasbas.group.network": "Nätverk och data",
+  "wasbas.network.title": "Tillåta nätverksåtkomst?",
+  "wasbas.network.scope": "Programmet kan skicka och läsa data på den här adressen med den här metoden tills det stoppas. Ett nej blockerar ytterligare förfrågningar.",
+  "wasbas.network.cookies": "Vid WebSocket kan webbläsaren skicka kakor för den här adressen.",
+  "wasbas.network.deny": "Neka",
+  "wasbas.network.allow": "Tillåt"
 }

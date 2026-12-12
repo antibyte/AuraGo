@@ -87,6 +87,9 @@
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
+    if (msg.type === 'wb:net-result' && isPlainObject(msg.result) && Number.isInteger(msg.result.id)) {
+      return { type: msg.type, runId: msg.runId, result: msg.result };
+    }
     if (msg.type === 'wb:levels') {
       const levels = msg.levels;
       if (levels !== null) {
@@ -610,6 +613,7 @@
           recordCommands: false,
           gfxDevice: env.gfxDevice || null,
           guiCanvas: env.guiCanvas || null,
+          network: request => post({ type:'wb:net', runId:r.id, request }),
           qbDevice: env.qbDevice || null,
           audioDevice: env.audioDevice || null,
           gamepads: env.gamepads || null,
@@ -653,6 +657,10 @@
       const msg = checkRunnerMessage(raw);
       if (!msg) return undefined;
       if (msg.type === 'wb:run') return start(msg);
+      if (msg.type === 'wb:net-result') {
+        if (run && run.id === msg.runId && !run.ended) run.host?.networkReply?.(msg.result);
+        return undefined;
+      }
       if (msg.type === 'wb:levels') {
         const r = run;
         if (r && r.id === msg.runId && !r.ended && r.host && r.host.snd) r.host.snd.mic = msg.levels;

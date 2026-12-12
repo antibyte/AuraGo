@@ -291,6 +291,59 @@ The file contains compiled code. Keep the BASIC project for future edits. Anyone
 embedded files and program constants.</p>
 <p>Existing saved games stay in AuraGo. Each export starts with its own empty store in the browser.
 Browser settings may limit local storage or microphone access for a file opened from disk.</p>
+<h2 id="ide--using-http-websockets-and-structured-data">Using HTTP, WebSockets and structured data</h2>
+<p>Open <strong>Network &amp; data</strong> in the example library. JSON Explorer and XML Navigator start with editable
+samples. Change a value, click Inspect, then try another path. To read a live response, check the URL
+and click GET. The public demo services may be unavailable or reject requests from a browser.
+Use your own compatible endpoint in that case. Echo Terminal connects only after you click Connect.
+Wait for <code>open</code>, send a short message and compare the two lines returned by an echo service.</p>
+<h3 id="ide--read-a-json-or-xml-document-locally">Read a JSON or XML document locally</h3>
+<p>JSON Pointers use zero-based array positions. An element path such as <code>/cities/city[2]</code> selects
+the second matching child. These operations are available offline, including in exported programs.</p>
+<figure class="wbm-example" data-example="ide-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 2.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> doc <span class="hl-kw">As</span> <span class="hl-type">String</span>
+doc <span class="hl-op">=</span> <span class="hl-fn">JsonSet</span>(<span class="hl-str">&quot;{}&quot;</span>, <span class="hl-str">&quot;/cities&quot;</span>, <span class="hl-str">&quot;[]&quot;</span>)
+doc <span class="hl-op">=</span> <span class="hl-fn">JsonSet</span>(doc, <span class="hl-str">&quot;/cities/-&quot;</span>, <span class="hl-fn">JsonQuote</span>(<span class="hl-str">&quot;Hamburg&quot;</span>))
+<span class="hl-kw">Print</span> <span class="hl-fn">JsonGet</span>(doc, <span class="hl-str">&quot;/cities/0&quot;</span>)
+doc <span class="hl-op">=</span> <span class="hl-str">&quot;&lt;cities&gt;&lt;city/&gt;&lt;city id='2'&gt;Oslo&lt;/city&gt;&lt;/cities&gt;&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">XmlText</span>(doc, <span class="hl-str">&quot;/cities/city[2]&quot;</span>)</code></pre>
+<pre class="wbm-output">Hamburg
+Oslo</pre>
+</figure>
+<h3 id="ide--request-data-without-blocking-the-interface">Request data without blocking the interface</h3>
+<p>A network call returns a number identifying the request. Let the browser process events while you
+wait. In a form, check the state in a Timer handler instead of waiting inside a button handler.
+Read the body before releasing the handle. The output shown is from the offline interpreter.</p>
+<figure class="wbm-example" data-example="ide-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 2.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> req <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+req <span class="hl-op">=</span> <span class="hl-fn">HttpGet</span>(<span class="hl-str">&quot;https://jsonplaceholder.typicode.com/users/1&quot;</span>)
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">NetState</span>(req) <span class="hl-op">=</span> <span class="hl-str">&quot;pending&quot;</span>
+    <span class="hl-fn">Sleep</span> <span class="hl-num">20</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">If</span> <span class="hl-fn">HttpStatus</span>(req) <span class="hl-op">=</span> <span class="hl-num">200</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-fn">JsonGet</span>(<span class="hl-fn">HttpBody</span>(req), <span class="hl-str">&quot;/name&quot;</span>)
+<span class="hl-kw">ElseIf</span> <span class="hl-fn">NetState</span>(req) <span class="hl-op">=</span> <span class="hl-str">&quot;done&quot;</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;HTTP &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Str</span>(<span class="hl-fn">HttpStatus</span>(req))
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-fn">NetError</span>(req)
+<span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-fn">NetClose</span> req</code></pre>
+<pre class="wbm-output">Network unavailable</pre>
+</figure>
+<h3 id="ide--control-what-leaves-the-program">Control what leaves the program</h3>
+<p>The IDE and the exported player show the method and destination before granting access for this run.
+Permission covers all paths on that origin. Denying a request blocks further requests in the run.
+Stop the program to end existing connections. Only allow destinations you trust with the program’s data.</p>
+<p>Use HTTPS or secure WebSockets. The two loopback names <code>localhost</code> and <code>127.0.0.1</code> also support
+HTTP and unencrypted WebSockets for testing. The browser still applies network policy. HTTP servers
+must allow anonymous cross-origin reads from the sandbox, for example with
+<code>Access-Control-Allow-Origin: *</code> for public data. WebSocket servers must accept the opaque origin.
+The browser may send destination cookies on the WebSocket handshake. HTTP omits credentials and
+rejects redirects. Avoid putting secrets in code and exported files.</p>
+<p>See <a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> for custom headers and timeouts, <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a> for text streams and
+<a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> for cancellation.</p>
 <h2 id="ide--running-a-program">Running a program</h2>
 <p>Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every
 <code>.bas</code> file into a program. Then it starts the program in the runner. Then the runner shows the program's screen.
@@ -361,7 +414,7 @@ marks each problem in the text, and the problems list changes with it. Fix the p
 down. One mistake can cause several problems, and fixing the first one often clears the others.</p>
 <p>Here is a program with an error. The line starts a text and does not close it. The program does not compile. The
 entry for its code, WB1002, is in Appendix A:</p>
-<figure class="wbm-example" data-example="ide-2" data-mode="error">
+<figure class="wbm-example" data-example="ide-4" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A text without its closing quotation mark</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-str">&quot;Hello</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1002" data-anchor="wb-1002">WB1002</a>.</p>

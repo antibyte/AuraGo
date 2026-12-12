@@ -401,5 +401,11 @@
   "wasbas.search.go": "移動",
   "wasbas.form.windows": "ウィンドウを選択",
   "wasbas.form.addWindow": "ウィンドウを追加",
-  "wasbas.form.removeWindow": "ウィンドウとそのコントロールを削除"
+  "wasbas.form.removeWindow": "ウィンドウとそのコントロールを削除",
+  "wasbas.group.network": "ネットワークとデータ",
+  "wasbas.network.title": "ネットワーク接続を許可しますか？",
+  "wasbas.network.scope": "プログラムが終了するまで、この宛先とメソッドでデータを送受信できます。拒否すると以降のリクエストもブロックされます。",
+  "wasbas.network.cookies": "WebSocket ではブラウザーが宛先の Cookie を送信することがあります。",
+  "wasbas.network.deny": "拒否",
+  "wasbas.network.allow": "許可"
 }

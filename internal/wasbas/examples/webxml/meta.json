@@ -1,0 +1,17 @@
+{
+  "id": "webxml",
+  "order": 36,
+  "tags": [
+    "network",
+    "xml",
+    "gui"
+  ],
+  "title": {
+    "en": "XML Navigator",
+    "de": "XML Navigator"
+  },
+  "description": {
+    "en": "Fetch an XML presentation or edit a sample and read slide titles by path.",
+    "de": "Lade eine XML-Präsentation oder bearbeite das Beispiel und lies Folientitel über ihren Pfad."
+  }
+}

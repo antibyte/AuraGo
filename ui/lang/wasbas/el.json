@@ -401,5 +401,11 @@
   "wasbas.search.go": "Μετάβαση",
   "wasbas.form.windows": "Επιλογή παραθύρου",
   "wasbas.form.addWindow": "Προσθήκη παραθύρου",
-  "wasbas.form.removeWindow": "Αφαίρεση του παραθύρου και των στοιχείων του"
+  "wasbas.form.removeWindow": "Αφαίρεση του παραθύρου και των στοιχείων του",
+  "wasbas.group.network": "Δίκτυο και δεδομένα",
+  "wasbas.network.title": "Να επιτραπεί η πρόσβαση στο δίκτυο;",
+  "wasbas.network.scope": "Το πρόγραμμα μπορεί να στέλνει και να διαβάζει δεδομένα σε αυτόν τον προορισμό με αυτή τη μέθοδο μέχρι να σταματήσει. Η απόρριψη αποκλείει νέα αιτήματα.",
+  "wasbas.network.cookies": "Για WebSocket το πρόγραμμα περιήγησης μπορεί να στείλει cookie του προορισμού.",
+  "wasbas.network.deny": "Απόρριψη",
+  "wasbas.network.allow": "Να επιτραπεί"
 }

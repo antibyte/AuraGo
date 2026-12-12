@@ -401,5 +401,11 @@
   "wasbas.search.go": "Ir",
   "wasbas.form.windows": "Seleccionar ventana",
   "wasbas.form.addWindow": "Añadir ventana",
-  "wasbas.form.removeWindow": "Eliminar la ventana y sus controles"
+  "wasbas.form.removeWindow": "Eliminar la ventana y sus controles",
+  "wasbas.group.network": "Red y datos",
+  "wasbas.network.title": "¿Permitir el acceso a la red?",
+  "wasbas.network.scope": "El programa puede enviar y leer datos en este destino con este método hasta que se detenga. Si lo rechazas, se bloquearán las solicitudes posteriores.",
+  "wasbas.network.cookies": "Con WebSocket, el navegador puede enviar cookies del destino.",
+  "wasbas.network.deny": "Rechazar",
+  "wasbas.network.allow": "Permitir"
 }

@@ -16,6 +16,15 @@ The export includes the sandboxed runtime and selected visible files from the pr
 
 The parent creates an opaque sandbox with a local runner document. It handles restart, stop, full screen and opt-in microphone levels. The application stores new saves in browser storage under a random key per export. Local-file storage, microphone access and audio activation depend on browser settings. No AuraGo service is needed to play a downloaded program.
 
+## Network and documents
+
+See the handbook's **Using HTTP, WebSockets and structured data** section and reference entries H, J, N, S, U and X. Gallery examples 35–37 are JSON Explorer, XML Navigator and Echo Terminal. The sample documents work offline. Connecting to an external service is optional.
+
+- `wb_data` implements string-based JSON Pointer and XML element paths, editing, validation, serialization and URL component encoding in Go and JavaScript. Document input is limited to 1 MiB and 64 levels. XML uses literal prefixes and has no DTD or external entity support.
+- `wb_net` operations return asynchronous handles. Yield with `Sleep`, `Flip` or form timers. Check `NetState`, then `HttpStatus` and `NetError`. Release each handle with `NetClose`. The interpreter and Node test host return the offline handle 0.
+- The player asks for a method and origin grant per run. It passes approved requests through a private message port to an opaque transport iframe. The main runner retains its network restrictions. No AuraGo proxy, raw TCP or UDP sockets are involved. A standalone HTML file embeds the optional transport only when it imports networking.
+- The browser accepts HTTPS and WSS, plus HTTP and WS for 127.0.0.1 and localhost. Use an endpoint separate from the application host. HTTP requires CORS for an opaque origin, omits browser credentials and rejects redirects. WebSockets carry text and can include destination cookies. Avoid embedding secrets. Stop and restart clear permissions and abort active work.
+
 ## Internals
 
 ### Pipeline

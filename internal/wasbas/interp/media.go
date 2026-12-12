@@ -14,6 +14,9 @@ const logUnits = 64
 // other import. It records the call before it runs it (section 7.8) and
 // charges new image pixel memory to the heap limit.
 func (it *interp) mediaCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
+	if h.Registry >= host.IdxJsonValid && h.Registry <= host.IdxNetClose {
+		return it.dataCall(h.Registry, args), true
+	}
 	if h.Registry >= host.IdxGuiAdd && h.Registry <= host.IdxGuiEvent {
 		mc.Media.Record(h.FullName(), logArgs(h.Registry, args))
 		return it.guiCall(h.Registry, args), true

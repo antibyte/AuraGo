@@ -1,7 +1,6 @@
 <article class="wbm-chapter" data-chapter="reference-j" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference J</p><h1 id="reference-j">JoyAxis to JoyDown</h1><p class="wbm-chapter-summary">The gamepad builtins JoyAxis, JoyCount and JoyDown, with their forms, rules and examples.</p></header>
-<p>This part of the reference covers every builtin whose name starts with J. They read gamepads, and each of them gives a
-value without a gamepad, so a program that has none still runs. Each entry gives the form, the rules and an example.</p>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference J</p><h1 id="reference-j">JoyAxis to JsonValue</h1><p class="wbm-chapter-summary">Read gamepads and work with JSON documents.</p></header>
+<p>JSON documents are strings. An empty pointer selects the root. Use <code>/users/0/name</code> to read the name of the first user. In keys write <code>~1</code> for a slash and <code>~0</code> for a tilde. Keys are case-sensitive. Numbers use double precision. Keep long identifiers in strings. Object keys are sorted on output. Inputs are limited to 1 MiB of UTF-8 and 64 levels.</p>
 <section class="wbm-entry" data-anchor="ref-joyaxis">
 <h2 id="ref-joyaxis">JoyAxis</h2>
 <div class="wbm-sig">
@@ -129,5 +128,420 @@ button 40 down: False</pre>
 </figure>
 <h4 id="ref-joydown--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-joyaxis" data-anchor="ref-joyaxis">JoyAxis</a> · <a class="wbm-xref" href="#ref-joycount" data-anchor="ref-joycount">JoyCount</a> · <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> · <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsoncompact">
+<h2 id="ref-jsoncompact">JsonCompact</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonCompact(document As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Serializes JSON without indentation or extra spaces.</p>
+<h4 id="ref-jsoncompact--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+</ul>
+<h4 id="ref-jsoncompact--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsoncompact--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsoncompact--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsoncompact--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonCompact</span>(<span class="hl-str">&quot;[ 2, 4 ]&quot;</span>)</code></pre>
+<pre class="wbm-output">[2,4]</pre>
+</figure>
+<h4 id="ref-jsoncompact--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsoncount">
+<h2 id="ref-jsoncount">JsonCount</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonCount(document As String, path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Counts array elements or object keys, returning 0 for other values.</p>
+<h4 id="ref-jsoncount--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+</ul>
+<h4 id="ref-jsoncount--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-jsoncount--errors">Errors</h4>
+<p>Invalid input returns 0.</p>
+<h4 id="ref-jsoncount--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsoncount--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonCount</span>(<span class="hl-str">&quot;[3,4]&quot;</span>, <span class="hl-str">&quot;&quot;</span>)</code></pre>
+<pre class="wbm-output"> 2</pre>
+</figure>
+<h4 id="ref-jsoncount--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonerror">
+<h2 id="ref-jsonerror">JsonError</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonError(document As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns a diagnostic for invalid JSON or an empty string on success.</p>
+<h4 id="ref-jsonerror--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+</ul>
+<h4 id="ref-jsonerror--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonerror--errors">Errors</h4>
+<p>The diagnostic is returned as text.</p>
+<h4 id="ref-jsonerror--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonerror--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonError</span>(<span class="hl-str">&quot;{&quot;</span>)</code></pre>
+<pre class="wbm-output">Invalid JSON</pre>
+</figure>
+<h4 id="ref-jsonerror--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonget">
+<h2 id="ref-jsonget">JsonGet</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonGet(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads text without quotes or returns other values as compact JSON.</p>
+<h4 id="ref-jsonget--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+</ul>
+<h4 id="ref-jsonget--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonget--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonget--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonget--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonGet</span>(<span class="hl-str">&quot;[&quot;&quot;red&quot;&quot;]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
+<pre class="wbm-output">red</pre>
+</figure>
+<h4 id="ref-jsonget--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonhas">
+<h2 id="ref-jsonhas">JsonHas</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonHas(document As String, path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns 1 if the pointer exists, even for null, or 0 if missing.</p>
+<h4 id="ref-jsonhas--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+</ul>
+<h4 id="ref-jsonhas--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-jsonhas--errors">Errors</h4>
+<p>Invalid input returns 0.</p>
+<h4 id="ref-jsonhas--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonhas--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonHas</span>(<span class="hl-str">&quot;[null]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
+<pre class="wbm-output"> 1</pre>
+</figure>
+<h4 id="ref-jsonhas--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonkey">
+<h2 id="ref-jsonkey">JsonKey</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonKey(document As String, path As String, index As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads a zero-based object key in Unicode code point order.</p>
+<h4 id="ref-jsonkey--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+<li><em>index</em> — a zero-based integer.</li>
+</ul>
+<h4 id="ref-jsonkey--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonkey--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonkey--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonkey--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonKey</span>(<span class="hl-str">&quot;{&quot;&quot;z&quot;&quot;:1,&quot;&quot;a&quot;&quot;:2}&quot;</span>, <span class="hl-str">&quot;&quot;</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">a</pre>
+</figure>
+<h4 id="ref-jsonkey--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonpretty">
+<h2 id="ref-jsonpretty">JsonPretty</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonPretty(document As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Formats JSON with two spaces per level.</p>
+<h4 id="ref-jsonpretty--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+</ul>
+<h4 id="ref-jsonpretty--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonpretty--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonpretty--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonpretty--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonPretty</span>(<span class="hl-str">&quot;[1]&quot;</span>)</code></pre>
+<pre class="wbm-output">[
+  1
+]</pre>
+</figure>
+<h4 id="ref-jsonpretty--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonquote">
+<h2 id="ref-jsonquote">JsonQuote</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonQuote(value As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Quotes and escapes plain text as a JSON string.</p>
+<h4 id="ref-jsonquote--parameters">Parameters</h4>
+<ul>
+<li><em>value</em> — plain text.</li>
+</ul>
+<h4 id="ref-jsonquote--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonquote--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonquote--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonquote--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonQuote</span>(<span class="hl-str">&quot;blue&quot;</span>)</code></pre>
+<pre class="wbm-output">&quot;blue&quot;</pre>
+</figure>
+<h4 id="ref-jsonquote--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonremove">
+<h2 id="ref-jsonremove">JsonRemove</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonRemove(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns a copy without the selected object member or array element.</p>
+<h4 id="ref-jsonremove--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+</ul>
+<h4 id="ref-jsonremove--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonremove--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonremove--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonremove--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonRemove</span>(<span class="hl-str">&quot;[1,2]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
+<pre class="wbm-output">[2]</pre>
+</figure>
+<h4 id="ref-jsonremove--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonset">
+<h2 id="ref-jsonset">JsonSet</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonSet(document As String, path As String, value As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns a copy with a JSON value set. Use /- to append to an array.</p>
+<h4 id="ref-jsonset--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+<li><em>value</em> — a valid JSON fragment. Use <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a> for plain text.</li>
+</ul>
+<h4 id="ref-jsonset--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonset--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonset--remarks">Remarks</h4>
+<p>Intermediate containers must exist. Assign a final key to create a member, or use <code>/-</code> to append. The empty path replaces the root.</p>
+<h4 id="ref-jsonset--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonSet</span>(<span class="hl-str">&quot;[1]&quot;</span>, <span class="hl-str">&quot;/-&quot;</span>, <span class="hl-str">&quot;2&quot;</span>)</code></pre>
+<pre class="wbm-output">[1,2]</pre>
+</figure>
+<h4 id="ref-jsonset--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsontype">
+<h2 id="ref-jsontype">JsonType</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonType(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns object, array, string, number, boolean or null for a JSON Pointer.</p>
+<h4 id="ref-jsontype--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+</ul>
+<h4 id="ref-jsontype--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsontype--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsontype--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsontype--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonType</span>(<span class="hl-str">&quot;[true]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
+<pre class="wbm-output">boolean</pre>
+</figure>
+<h4 id="ref-jsontype--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonvalid">
+<h2 id="ref-jsonvalid">JsonValid</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonValid(document As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns 1 for valid JSON and 0 otherwise.</p>
+<h4 id="ref-jsonvalid--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+</ul>
+<h4 id="ref-jsonvalid--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-jsonvalid--errors">Errors</h4>
+<p>Invalid input returns 0.</p>
+<h4 id="ref-jsonvalid--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonvalid--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonValid</span>(<span class="hl-str">&quot;[]&quot;</span>)</code></pre>
+<pre class="wbm-output"> 1</pre>
+</figure>
+<h4 id="ref-jsonvalid--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-jsonvalue">
+<h2 id="ref-jsonvalue">JsonValue</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JsonValue(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Extracts a JSON fragment, keeping string quotes.</p>
+<h4 id="ref-jsonvalue--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — a JSON Pointer or an empty string for the root.</li>
+</ul>
+<h4 id="ref-jsonvalue--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-jsonvalue--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-jsonvalue--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a> to distinguish a missing path from an empty string. Edits return a new string.</p>
+<h4 id="ref-jsonvalue--example">Example</h4>
+<figure class="wbm-example" data-example="reference-j-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example J.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">JsonValue</span>(<span class="hl-str">&quot;[&quot;&quot;red&quot;&quot;]&quot;</span>, <span class="hl-str">&quot;/0&quot;</span>)</code></pre>
+<pre class="wbm-output">&quot;red&quot;</pre>
+</figure>
+<h4 id="ref-jsonvalue--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> · <a class="wbm-xref" href="#ref-jsonget" data-anchor="ref-jsonget">JsonGet</a> · <a class="wbm-xref" href="#ref-jsonset" data-anchor="ref-jsonset">JsonSet</a> · <a class="wbm-xref" href="#ref-jsonquote" data-anchor="ref-jsonquote">JsonQuote</a></p>
 </section>
 </article>

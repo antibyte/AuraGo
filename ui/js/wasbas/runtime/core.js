@@ -326,7 +326,9 @@
     const table = host.imports[module];
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
-    if (!host.recordCommands && sig.indexOf('s') < 0) {
+    // Never copy document contents, URLs, request headers or messages into the command trace.
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net';
+    if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;
     }
@@ -344,7 +346,7 @@
           args[i] = arguments[k++];
         }
       }
-      if (host.recordCommands) record(host, full, keepLast, sig, args);
+      if (trace) record(host, full, keepLast, sig, args);
       return call.apply(null, args);
     };
   }

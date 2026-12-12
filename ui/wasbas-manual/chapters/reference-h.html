@@ -1,7 +1,6 @@
 <article class="wbm-chapter" data-chapter="reference-h" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference H</p><h1 id="reference-h">HideEntity</h1><p class="wbm-chapter-summary">The builtin HideEntity, with its form, rules and examples.</p></header>
-<p>This part of the reference covers every builtin whose name starts with H. Each entry gives the form, the rules and an
-example.</p>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference H</p><h1 id="reference-h">HideEntity to HttpStatus</h1><p class="wbm-chapter-summary">Hide 3D entities or work with asynchronous HTTP requests.</p></header>
+<p>Start with <a class="wbm-xref" href="#ref-httpget" data-anchor="ref-httpget">HttpGet</a> or <a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a>. The call immediately returns a handle. While <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> reports <code>pending</code>, use <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> to let the browser work. Read the status and body before calling <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a>. The JSON Explorer and XML Navigator demos implement this pattern with a form timer.</p>
 <section class="wbm-entry" data-anchor="ref-hideentity">
 <h2 id="ref-hideentity">HideEntity</h2>
 <div class="wbm-sig">
@@ -51,5 +50,197 @@ transform builtins still work.</li>
 </figure>
 <h4 id="ref-hideentity--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-showentity" data-anchor="ref-showentity">ShowEntity</a> · <a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> · <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-httpbody">
+<h2 id="ref-httpbody">HttpBody</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HttpBody(handle As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the response body as UTF-8 text, including HTTP error responses.</p>
+<h4 id="ref-httpbody--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the integer returned when starting the operation.</li>
+</ul>
+<h4 id="ref-httpbody--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-httpbody--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-httpbody--remarks">Remarks</h4>
+<p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
+<h4 id="ref-httpbody--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">HttpBody</span>(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">[]</pre>
+</figure>
+<h4 id="ref-httpbody--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-httpget">
+<h2 id="ref-httpget">HttpGet</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HttpGet(url As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Starts a GET and returns a request handle.</p>
+<h4 id="ref-httpget--parameters">Parameters</h4>
+<ul>
+<li><em>url</em> — an absolute URL with no embedded credentials.</li>
+</ul>
+<h4 id="ref-httpget--returns">Returns</h4>
+<p>A positive integer handle or 0 if unavailable.</p>
+<h4 id="ref-httpget--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-httpget--remarks">Remarks</h4>
+<p>The browser requires approval and a server that allows cross-origin reads. GET and POST time out after 15 seconds. The example runs offline.</p>
+<h4 id="ref-httpget--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpGet</span>(<span class="hl-str">&quot;https://example.org/&quot;</span>)</code></pre>
+<pre class="wbm-output"> 0</pre>
+</figure>
+<h4 id="ref-httpget--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-httpheader">
+<h2 id="ref-httpheader">HttpHeader</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HttpHeader(handle As Integer, name As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads a browser-visible response header by name.</p>
+<h4 id="ref-httpheader--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the integer returned when starting the operation.</li>
+<li><em>name</em> — the exact name to look up or set.</li>
+</ul>
+<h4 id="ref-httpheader--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-httpheader--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-httpheader--remarks">Remarks</h4>
+<p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
+<h4 id="ref-httpheader--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">HttpHeader</span>(<span class="hl-num">0</span>, <span class="hl-str">&quot;content-type&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">[]</pre>
+</figure>
+<h4 id="ref-httpheader--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-httppost">
+<h2 id="ref-httppost">HttpPost</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HttpPost(url As String, body As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Posts UTF-8 text and returns a request handle.</p>
+<h4 id="ref-httppost--parameters">Parameters</h4>
+<ul>
+<li><em>url</em> — an absolute URL with no embedded credentials.</li>
+<li><em>body</em> — UTF-8 request text, empty for GET and HEAD.</li>
+</ul>
+<h4 id="ref-httppost--returns">Returns</h4>
+<p>A positive integer handle or 0 if unavailable.</p>
+<h4 id="ref-httppost--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-httppost--remarks">Remarks</h4>
+<p>For JSON, set Content-Type to application/json using <a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a>. The example runs offline.</p>
+<h4 id="ref-httppost--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpPost</span>(<span class="hl-str">&quot;https://example.org/&quot;</span>, <span class="hl-str">&quot;Hello&quot;</span>)</code></pre>
+<pre class="wbm-output"> 0</pre>
+</figure>
+<h4 id="ref-httppost--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-httprequest">
+<h2 id="ref-httprequest">HttpRequest</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HttpRequest(method As String, url As String, headers As String, body As String, timeout As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Starts a custom HTTP request with JSON headers and a timeout in milliseconds.</p>
+<h4 id="ref-httprequest--parameters">Parameters</h4>
+<ul>
+<li><em>method</em> — GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS.</li>
+<li><em>url</em> — an absolute URL with no embedded credentials.</li>
+<li><em>headers</em> — a JSON object of string headers, for example <code>{&quot;Accept&quot;:&quot;application/json&quot;}</code>.</li>
+<li><em>body</em> — UTF-8 request text, empty for GET and HEAD.</li>
+<li><em>timeout</em> — the time limit in milliseconds from 1 to 120000 after approval.</li>
+</ul>
+<h4 id="ref-httprequest--returns">Returns</h4>
+<p>A positive integer handle or 0 if unavailable.</p>
+<h4 id="ref-httprequest--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-httprequest--remarks">Remarks</h4>
+<p>Use HTTPS with CORS allowing the opaque origin. The loopback hosts localhost and 127.0.0.1 also accept HTTP. The application host is blocked. No redirects, browser credentials or referrer are sent. Allowed headers include Accept, Accept-Language, Content-Type, If-None-Match, If-Modified-Since, Authorization and custom X- headers except method overrides. Never embed secrets in source or exports. The body and decoded response are bounded to 1 MiB each. The example runs offline.</p>
+<h4 id="ref-httprequest--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpRequest</span>(<span class="hl-str">&quot;GET&quot;</span>, <span class="hl-str">&quot;https://example.org/&quot;</span>, <span class="hl-str">&quot;{}&quot;</span>, <span class="hl-str">&quot;&quot;</span>, <span class="hl-num">5000</span>)</code></pre>
+<pre class="wbm-output"> 0</pre>
+</figure>
+<h4 id="ref-httprequest--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-httpstatus">
+<h2 id="ref-httpstatus">HttpStatus</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HttpStatus(handle As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the HTTP status code or 0 before completion.</p>
+<h4 id="ref-httpstatus--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the integer returned when starting the operation.</li>
+</ul>
+<h4 id="ref-httpstatus--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-httpstatus--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-httpstatus--remarks">Remarks</h4>
+<p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
+<h4 id="ref-httpstatus--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpStatus</span>(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output"> 0</pre>
+</figure>
+<h4 id="ref-httpstatus--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
 </section>
 </article>

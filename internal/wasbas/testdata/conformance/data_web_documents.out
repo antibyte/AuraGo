@@ -1,0 +1,40 @@
+ok
+null
+ 1
+ 0
+{"e/f":[null,{"~":"ok"},"a\"b"]}
+{"e/f":[{"~":"ok"}]}
+{"__proto__":1}
+ 0
+a
+ 0
+Invalid JSON
+[1,2]
+ 2
+"ok"
+[]
+Y<&!
+"
+ 2
+<a/>
+a
+<r k="A&amp;B"/>
+<r>x&lt;y</r>
+&amp;&lt;&gt;
+ 0
+ 0
+ 0
+ 0
+Invalid XML
+A%2BB%2Fc%20%C3%A4
+a+b c
+[]
+offline
+Network unavailable
+ 0
+[]
+ 0
+ 0
+ 0
+ 0
+[]

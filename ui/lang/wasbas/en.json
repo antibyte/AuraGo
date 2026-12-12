@@ -401,5 +401,11 @@
   "wasbas.search.go": "Go",
   "wasbas.form.windows": "Select window",
   "wasbas.form.addWindow": "Add window",
-  "wasbas.form.removeWindow": "Remove window and its controls"
+  "wasbas.form.removeWindow": "Remove window and its controls",
+  "wasbas.group.network": "Network & data",
+  "wasbas.network.title": "Allow network access?",
+  "wasbas.network.scope": "The program can send and read data at this destination with this method until it stops. Denying blocks further requests.",
+  "wasbas.network.cookies": "For WebSockets the browser may send cookies for this destination.",
+  "wasbas.network.deny": "Deny",
+  "wasbas.network.allow": "Allow"
 }

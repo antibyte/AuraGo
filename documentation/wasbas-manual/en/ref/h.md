@@ -1,11 +1,10 @@
 ---
 id: reference-h
-title: HideEntity
-summary: The builtin HideEntity, with its form, rules and examples.
+title: HideEntity to HttpStatus
+summary: Hide 3D entities or work with asynchronous HTTP requests.
 ---
 
-This part of the reference covers every builtin whose name starts with H. Each entry gives the form, the rules and an
-example.
+Start with [[HttpGet]] or [[HttpRequest]]. The call immediately returns a handle. While [[NetState]] reports `pending`, use [[Sleep]] or [[Flip]] to let the browser work. Read the status and body before calling [[NetClose]]. The JSON Explorer and XML Navigator demos implement this pattern with a form timer.
 
 ## HideEntity {#ref-hideentity}
 
@@ -48,3 +47,183 @@ HideEntity door
 
 #### See also
 [[ShowEntity]] · [[EntityAlpha]] · [[FreeEntity]] · [[3d-scenes]]
+
+## HttpBody {#ref-httpbody}
+
+{{signatures HttpBody}}
+
+Reads the response body as UTF-8 text, including HTTP error responses.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+A String.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+Print "[" & HttpBody(0) & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## HttpGet {#ref-httpget}
+
+{{signatures HttpGet}}
+
+Starts a GET and returns a request handle.
+
+#### Parameters
+- *url* — an absolute URL with no embedded credentials.
+
+#### Returns
+A positive integer handle or 0 if unavailable.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The browser requires approval and a server that allows cross-origin reads. GET and POST time out after 15 seconds. The example runs offline.
+
+#### Example
+```basic
+Print HttpGet("https://example.org/")
+```
+```output
+ 0
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## HttpHeader {#ref-httpheader}
+
+{{signatures HttpHeader}}
+
+Reads a browser-visible response header by name.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+- *name* — the exact name to look up or set.
+
+#### Returns
+A String.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+Print "[" & HttpHeader(0, "content-type") & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## HttpPost {#ref-httppost}
+
+{{signatures HttpPost}}
+
+Posts UTF-8 text and returns a request handle.
+
+#### Parameters
+- *url* — an absolute URL with no embedded credentials.
+- *body* — UTF-8 request text, empty for GET and HEAD.
+
+#### Returns
+A positive integer handle or 0 if unavailable.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+For JSON, set Content-Type to application/json using [[HttpRequest]]. The example runs offline.
+
+#### Example
+```basic
+Print HttpPost("https://example.org/", "Hello")
+```
+```output
+ 0
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## HttpRequest {#ref-httprequest}
+
+{{signatures HttpRequest}}
+
+Starts a custom HTTP request with JSON headers and a timeout in milliseconds.
+
+#### Parameters
+- *method* — GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS.
+- *url* — an absolute URL with no embedded credentials.
+- *headers* — a JSON object of string headers, for example `{"Accept":"application/json"}`.
+- *body* — UTF-8 request text, empty for GET and HEAD.
+- *timeout* — the time limit in milliseconds from 1 to 120000 after approval.
+
+#### Returns
+A positive integer handle or 0 if unavailable.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+Use HTTPS with CORS allowing the opaque origin. The loopback hosts localhost and 127.0.0.1 also accept HTTP. The application host is blocked. No redirects, browser credentials or referrer are sent. Allowed headers include Accept, Accept-Language, Content-Type, If-None-Match, If-Modified-Since, Authorization and custom X- headers except method overrides. Never embed secrets in source or exports. The body and decoded response are bounded to 1 MiB each. The example runs offline.
+
+#### Example
+```basic
+Print HttpRequest("GET", "https://example.org/", "{}", "", 5000)
+```
+```output
+ 0
+```
+
+#### See also
+[[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## HttpStatus {#ref-httpstatus}
+
+{{signatures HttpStatus}}
+
+Reads the HTTP status code or 0 before completion.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+An Integer.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+Print HttpStatus(0)
+```
+```output
+ 0
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]

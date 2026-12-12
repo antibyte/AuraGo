@@ -1,7 +1,360 @@
 <article class="wbm-chapter" data-chapter="reference-x" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference X</p><h1 id="reference-x">Xor</h1><p class="wbm-chapter-summary">The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.</p></header>
-<p>This part of the reference covers the one keyword whose name starts with X: the <code>Xor</code> operator. Its entry gives the form,
-the rules and an example.</p>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference X</p><h1 id="reference-x">XmlAttr to Xor</h1><p class="wbm-chapter-summary">Read, query, edit and serialize XML or combine values with Xor.</p></header>
+<p>Use <code>/</code> for the root or an absolute path like <code>/feed/item[2]/title</code>. Names are case-sensitive. Brackets count matching siblings from one. Without brackets the first match wins. <a class="wbm-xref" href="#ref-xmlchild" data-anchor="ref-xmlchild">XmlChild</a> instead indexes all element children from zero. The XML subset accepts ASCII names with literal prefixes, quoted attributes, CDATA, numeric references and the five predefined entities. Comments and processing instructions are discarded. DTDs and external entities are rejected. Limits are 1 MiB of UTF-8, 64 levels and 16384 elements.</p>
+<section class="wbm-entry" data-anchor="ref-xmlattr">
+<h2 id="ref-xmlattr">XmlAttr</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlAttr(document As String, path As String, name As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads a named attribute with entities decoded.</p>
+<h4 id="ref-xmlattr--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+<li><em>name</em> — the exact name to look up or set.</li>
+</ul>
+<h4 id="ref-xmlattr--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlattr--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlattr--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlattr--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlAttr</span>(<span class="hl-str">&quot;&lt;a n='7'/&gt;&quot;</span>, <span class="hl-str">&quot;/&quot;</span>, <span class="hl-str">&quot;n&quot;</span>)</code></pre>
+<pre class="wbm-output">7</pre>
+</figure>
+<h4 id="ref-xmlattr--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlchild">
+<h2 id="ref-xmlchild">XmlChild</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlChild(document As String, path As String, index As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Serializes the child element at a zero-based index.</p>
+<h4 id="ref-xmlchild--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+<li><em>index</em> — a zero-based integer.</li>
+</ul>
+<h4 id="ref-xmlchild--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlchild--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlchild--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlchild--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlChild</span>(<span class="hl-str">&quot;&lt;a&gt;&lt;b&gt;3&lt;/b&gt;&lt;/a&gt;&quot;</span>, <span class="hl-str">&quot;/&quot;</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">&lt;b&gt;3&lt;/b&gt;</pre>
+</figure>
+<h4 id="ref-xmlchild--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlcount">
+<h2 id="ref-xmlcount">XmlCount</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlCount(document As String, path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Counts direct child elements, ignoring text and comments.</p>
+<h4 id="ref-xmlcount--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+</ul>
+<h4 id="ref-xmlcount--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-xmlcount--errors">Errors</h4>
+<p>Invalid input returns 0.</p>
+<h4 id="ref-xmlcount--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlcount--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlCount</span>(<span class="hl-str">&quot;&lt;a&gt;&lt;b/&gt;&lt;c/&gt;&lt;/a&gt;&quot;</span>, <span class="hl-str">&quot;/&quot;</span>)</code></pre>
+<pre class="wbm-output"> 2</pre>
+</figure>
+<h4 id="ref-xmlcount--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlerror">
+<h2 id="ref-xmlerror">XmlError</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlError(document As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns a diagnostic for unsupported XML or an empty string on success.</p>
+<h4 id="ref-xmlerror--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+</ul>
+<h4 id="ref-xmlerror--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlerror--errors">Errors</h4>
+<p>The diagnostic is returned as text.</p>
+<h4 id="ref-xmlerror--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlerror--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlError</span>(<span class="hl-str">&quot;&lt;a&gt;&quot;</span>)</code></pre>
+<pre class="wbm-output">Invalid XML</pre>
+</figure>
+<h4 id="ref-xmlerror--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlescape">
+<h2 id="ref-xmlescape">XmlEscape</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlEscape(value As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Escapes text for XML content and quoted attributes.</p>
+<h4 id="ref-xmlescape--parameters">Parameters</h4>
+<ul>
+<li><em>value</em> — plain text.</li>
+</ul>
+<h4 id="ref-xmlescape--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlescape--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlescape--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlescape--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlEscape</span>(<span class="hl-str">&quot;a&lt;b&quot;</span>)</code></pre>
+<pre class="wbm-output">a&amp;lt;b</pre>
+</figure>
+<h4 id="ref-xmlescape--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlget">
+<h2 id="ref-xmlget">XmlGet</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlGet(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Serializes the selected element as XML.</p>
+<h4 id="ref-xmlget--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+</ul>
+<h4 id="ref-xmlget--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlget--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlget--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlget--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlGet</span>(<span class="hl-str">&quot;&lt;a&gt;&lt;b&gt;4&lt;/b&gt;&lt;/a&gt;&quot;</span>, <span class="hl-str">&quot;/a/b&quot;</span>)</code></pre>
+<pre class="wbm-output">&lt;b&gt;4&lt;/b&gt;</pre>
+</figure>
+<h4 id="ref-xmlget--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlname">
+<h2 id="ref-xmlname">XmlName</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlName(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the selected element name, including any prefix.</p>
+<h4 id="ref-xmlname--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+</ul>
+<h4 id="ref-xmlname--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlname--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlname--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlname--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlName</span>(<span class="hl-str">&quot;&lt;city/&gt;&quot;</span>, <span class="hl-str">&quot;/&quot;</span>)</code></pre>
+<pre class="wbm-output">city</pre>
+</figure>
+<h4 id="ref-xmlname--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlsetattr">
+<h2 id="ref-xmlsetattr">XmlSetAttr</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlSetAttr(document As String, path As String, name As String, value As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets an attribute to plain text and returns the new XML.</p>
+<h4 id="ref-xmlsetattr--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+<li><em>name</em> — the exact name to look up or set.</li>
+<li><em>value</em> — plain text.</li>
+</ul>
+<h4 id="ref-xmlsetattr--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlsetattr--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlsetattr--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlsetattr--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlSetAttr</span>(<span class="hl-str">&quot;&lt;a/&gt;&quot;</span>, <span class="hl-str">&quot;/&quot;</span>, <span class="hl-str">&quot;n&quot;</span>, <span class="hl-str">&quot;5&quot;</span>)</code></pre>
+<pre class="wbm-output">&lt;a n=&quot;5&quot;/&gt;</pre>
+</figure>
+<h4 id="ref-xmlsetattr--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlsettext">
+<h2 id="ref-xmlsettext">XmlSetText</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlSetText(document As String, path As String, value As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Replaces element contents with plain text and returns the new XML.</p>
+<h4 id="ref-xmlsettext--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+<li><em>value</em> — plain text.</li>
+</ul>
+<h4 id="ref-xmlsettext--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmlsettext--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmlsettext--remarks">Remarks</h4>
+<p>All previous child elements are removed. Pass unescaped text. The original document stays unchanged.</p>
+<h4 id="ref-xmlsettext--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlSetText</span>(<span class="hl-str">&quot;&lt;a/&gt;&quot;</span>, <span class="hl-str">&quot;/&quot;</span>, <span class="hl-str">&quot;A&amp;B&quot;</span>)</code></pre>
+<pre class="wbm-output">&lt;a&gt;A&amp;amp;B&lt;/a&gt;</pre>
+</figure>
+<h4 id="ref-xmlsettext--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmltext">
+<h2 id="ref-xmltext">XmlText</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlText(document As String, path As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Joins all descendant text and CDATA in document order.</p>
+<h4 id="ref-xmltext--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+<li><em>path</em> — an absolute element path or <code>/</code> for the root.</li>
+</ul>
+<h4 id="ref-xmltext--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-xmltext--errors">Errors</h4>
+<p>Invalid input or a missing selection returns an empty string.</p>
+<h4 id="ref-xmltext--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmltext--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlText</span>(<span class="hl-str">&quot;&lt;a&gt;A&lt;b&gt;B&lt;/b&gt;&lt;/a&gt;&quot;</span>, <span class="hl-str">&quot;/a&quot;</span>)</code></pre>
+<pre class="wbm-output">AB</pre>
+</figure>
+<h4 id="ref-xmltext--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-xmlvalid">
+<h2 id="ref-xmlvalid">XmlValid</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Data</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>XmlValid(document As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns 1 for a supported XML document and 0 otherwise.</p>
+<h4 id="ref-xmlvalid--parameters">Parameters</h4>
+<ul>
+<li><em>document</em> — the document as a string.</li>
+</ul>
+<h4 id="ref-xmlvalid--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-xmlvalid--errors">Errors</h4>
+<p>Invalid input returns 0.</p>
+<h4 id="ref-xmlvalid--remarks">Remarks</h4>
+<p>Serialization escapes text and sorts attributes. Use <a class="wbm-xref" href="#ref-xmlvalid" data-anchor="ref-xmlvalid">XmlValid</a> to check the input before reading it.</p>
+<h4 id="ref-xmlvalid--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">XmlValid</span>(<span class="hl-str">&quot;&lt;a/&gt;&quot;</span>)</code></pre>
+<pre class="wbm-output"> 1</pre>
+</figure>
+<h4 id="ref-xmlvalid--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-xmltext" data-anchor="ref-xmltext">XmlText</a> · <a class="wbm-xref" href="#ref-xmlget" data-anchor="ref-xmlget">XmlGet</a> · <a class="wbm-xref" href="#ref-xmlsetattr" data-anchor="ref-xmlsetattr">XmlSetAttr</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-xor">
 <h2 id="ref-xor">Xor</h2>
 <p><em>Operator</em></p>
@@ -38,8 +391,8 @@ result is -7.</li>
 value there is the number -1.</p>
 </aside>
 <h4 id="ref-xor--example">Example</h4>
-<figure class="wbm-example" data-example="reference-x-1" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-x-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Xor is True when exactly one side is True; on whole numbers it works bit by bit</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>

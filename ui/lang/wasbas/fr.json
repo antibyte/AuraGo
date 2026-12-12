@@ -401,5 +401,11 @@
   "wasbas.search.go": "Aller",
   "wasbas.form.windows": "Choisir une fenêtre",
   "wasbas.form.addWindow": "Ajouter une fenêtre",
-  "wasbas.form.removeWindow": "Retirer la fenêtre et ses contrôles"
+  "wasbas.form.removeWindow": "Retirer la fenêtre et ses contrôles",
+  "wasbas.group.network": "Réseau et données",
+  "wasbas.network.title": "Autoriser l’accès au réseau ?",
+  "wasbas.network.scope": "Le programme peut envoyer et lire des données à cette adresse avec cette méthode jusqu’à son arrêt. Un refus bloque les demandes suivantes.",
+  "wasbas.network.cookies": "Avec WebSocket, le navigateur peut transmettre les cookies de cette adresse.",
+  "wasbas.network.deny": "Refuser",
+  "wasbas.network.allow": "Autoriser"
 }

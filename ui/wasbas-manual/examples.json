@@ -27,7 +27,51 @@
       "id": "ide-2",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 437,
+      "line": 346,
+      "title": "Example 2.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim doc As String\ndoc = JsonSet(\"{}\", \"/cities\", \"[]\")\ndoc = JsonSet(doc, \"/cities/-\", JsonQuote(\"Hamburg\"))\nPrint JsonGet(doc, \"/cities/0\")\ndoc = \"<cities><city/><city id='2'>Oslo</city></cities>\"\nPrint XmlText(doc, \"/cities/city[2]\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hamburg\nOslo\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ide-3",
+      "chapter": "ide",
+      "source": "en/02-ide.md",
+      "line": 365,
+      "title": "Example 2.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim req As Integer\nreq = HttpGet(\"https://jsonplaceholder.typicode.com/users/1\")\nDo While NetState(req) = \"pending\"\n    Sleep 20\nLoop\nIf HttpStatus(req) = 200 Then\n    Print JsonGet(HttpBody(req), \"/name\")\nElseIf NetState(req) = \"done\" Then\n    Print \"HTTP \" & Str(HttpStatus(req))\nElse\n    Print NetError(req)\nEnd If\nNetClose req\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Network unavailable\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ide-4",
+      "chapter": "ide",
+      "source": "en/02-ide.md",
+      "line": 504,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -21749,7 +21793,7 @@
       "id": "reference-h-1",
       "chapter": "reference-h",
       "source": "en/ref/h.md",
-      "line": 31,
+      "line": 30,
       "title": "Example H.1",
       "files": [
         {
@@ -21771,7 +21815,7 @@
       "id": "reference-h-2",
       "chapter": "reference-h",
       "source": "en/ref/h.md",
-      "line": 42,
+      "line": 41,
       "title": "Example H.2",
       "files": [
         {
@@ -21787,6 +21831,138 @@
       "output": null,
       "error": "",
       "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-h-3",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 70,
+      "title": "Example H.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"[\" & HttpBody(0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-4",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 99,
+      "title": "Example H.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print HttpGet(\"https://example.org/\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-5",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 129,
+      "title": "Example H.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"[\" & HttpHeader(0, \"content-type\") & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-6",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 159,
+      "title": "Example H.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print HttpPost(\"https://example.org/\", \"Hello\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-7",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 192,
+      "title": "Example H.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print HttpRequest(\"GET\", \"https://example.org/\", \"{}\", \"\", 5000)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-8",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 221,
+      "title": "Example H.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print HttpStatus(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
       "image": ""
     },
     {
@@ -22171,7 +22347,7 @@
       "id": "reference-j-1",
       "chapter": "reference-j",
       "source": "en/ref/j.md",
-      "line": 36,
+      "line": 35,
       "title": "Example J.1",
       "files": [
         {
@@ -22193,7 +22369,7 @@
       "id": "reference-j-2",
       "chapter": "reference-j",
       "source": "en/ref/j.md",
-      "line": 69,
+      "line": 68,
       "title": "Example J.2",
       "files": [
         {
@@ -22215,7 +22391,7 @@
       "id": "reference-j-3",
       "chapter": "reference-j",
       "source": "en/ref/j.md",
-      "line": 111,
+      "line": 110,
       "title": "Example J.3",
       "files": [
         {
@@ -22229,6 +22405,292 @@
       "hold": [],
       "frames": 0,
       "output": "button 0 down: False\nbutton 0 of pad 2 down: False\nbutton 40 down: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-4",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 145,
+      "title": "Example J.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonCompact(\"[ 2, 4 ]\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[2,4]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-5",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 175,
+      "title": "Example J.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonCount(\"[3,4]\", \"\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-6",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 204,
+      "title": "Example J.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonError(\"{\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Invalid JSON\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-7",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 234,
+      "title": "Example J.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonGet(\"[\"\"red\"\"]\", \"/0\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "red\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-8",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 264,
+      "title": "Example J.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonHas(\"[null]\", \"/0\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-9",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 295,
+      "title": "Example J.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonKey(\"{\"\"z\"\":1,\"\"a\"\":2}\", \"\", 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-10",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 324,
+      "title": "Example J.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonPretty(\"[1]\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[\n  1\n]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-11",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 355,
+      "title": "Example J.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonQuote(\"blue\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "\"blue\"\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-12",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 385,
+      "title": "Example J.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonRemove(\"[1,2]\", \"/0\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[2]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-13",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 416,
+      "title": "Example J.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonSet(\"[1]\", \"/-\", \"2\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[1,2]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-14",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 446,
+      "title": "Example J.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonType(\"[true]\", \"/0\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "boolean\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-15",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 475,
+      "title": "Example J.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonValid(\"[]\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-16",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 505,
+      "title": "Example J.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print JsonValue(\"[\"\"red\"\"]\", \"/0\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "\"red\"\n",
       "error": "",
       "runtimeError": 0,
       "image": ""
@@ -24367,8 +24829,74 @@
       "id": "reference-n-1",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 47,
+      "line": 28,
       "title": "Example N.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "NetClose 0\nPrint NetState(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "closed\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-2",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 58,
+      "title": "Example N.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print NetError(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Network unavailable\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-3",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 87,
+      "title": "Example N.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print NetState(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "offline\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-4",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 134,
+      "title": "Example N.4",
       "files": [
         {
           "name": "main.bas",
@@ -24386,11 +24914,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-2",
+      "id": "reference-n-5",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 67,
-      "title": "Example N.2",
+      "line": 154,
+      "title": "Example N.5",
       "files": [
         {
           "name": "main.bas",
@@ -24408,11 +24936,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-3",
+      "id": "reference-n-6",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 116,
-      "title": "Example N.3",
+      "line": 203,
+      "title": "Example N.6",
       "files": [
         {
           "name": "main.bas",
@@ -24430,11 +24958,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-4",
+      "id": "reference-n-7",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 136,
-      "title": "Example N.4",
+      "line": 223,
+      "title": "Example N.7",
       "files": [
         {
           "name": "main.bas",
@@ -24452,11 +24980,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-5",
+      "id": "reference-n-8",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 145,
-      "title": "Example N.5",
+      "line": 232,
+      "title": "Example N.8",
       "files": [
         {
           "name": "main.bas",
@@ -24474,11 +25002,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-6",
+      "id": "reference-n-9",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 184,
-      "title": "Example N.6",
+      "line": 271,
+      "title": "Example N.9",
       "files": [
         {
           "name": "main.bas",
@@ -24496,11 +25024,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-7",
+      "id": "reference-n-10",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 222,
-      "title": "Example N.7",
+      "line": 309,
+      "title": "Example N.10",
       "files": [
         {
           "name": "main.bas",
@@ -24518,11 +25046,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-8",
+      "id": "reference-n-11",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 241,
-      "title": "Example N.8",
+      "line": 328,
+      "title": "Example N.11",
       "files": [
         {
           "name": "main.bas",
@@ -27205,8 +27733,96 @@
       "id": "reference-s-43",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1340,
+      "line": 1335,
       "title": "Example S.43",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print SocketAvailable(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-44",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1364,
+      "title": "Example S.44",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print SocketOpen(\"wss://example.org/\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-45",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1393,
+      "title": "Example S.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"[\" & SocketReceive(0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-46",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1423,
+      "title": "Example S.46",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print SocketSend(0, \"Hello\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-47",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1457,
+      "title": "Example S.47",
       "files": [
         {
           "name": "main.bas",
@@ -27224,11 +27840,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-44",
+      "id": "reference-s-48",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1365,
-      "title": "Example S.44",
+      "line": 1482,
+      "title": "Example S.48",
       "files": [
         {
           "name": "main.bas",
@@ -27246,11 +27862,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-45",
+      "id": "reference-s-49",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1400,
-      "title": "Example S.45",
+      "line": 1517,
+      "title": "Example S.49",
       "files": [
         {
           "name": "main.bas",
@@ -27268,11 +27884,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-46",
+      "id": "reference-s-50",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1433,
-      "title": "Example S.46",
+      "line": 1550,
+      "title": "Example S.50",
       "files": [
         {
           "name": "main.bas",
@@ -27290,11 +27906,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-47",
+      "id": "reference-s-51",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1446,
-      "title": "Example S.47",
+      "line": 1563,
+      "title": "Example S.51",
       "files": [
         {
           "name": "main.bas",
@@ -27312,11 +27928,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-48",
+      "id": "reference-s-52",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1476,
-      "title": "Example S.48",
+      "line": 1593,
+      "title": "Example S.52",
       "files": [
         {
           "name": "main.bas",
@@ -27334,11 +27950,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-49",
+      "id": "reference-s-53",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1487,
-      "title": "Example S.49",
+      "line": 1604,
+      "title": "Example S.53",
       "files": [
         {
           "name": "main.bas",
@@ -27356,11 +27972,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-50",
+      "id": "reference-s-54",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1520,
-      "title": "Example S.50",
+      "line": 1637,
+      "title": "Example S.54",
       "files": [
         {
           "name": "main.bas",
@@ -27378,11 +27994,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-51",
+      "id": "reference-s-55",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1530,
-      "title": "Example S.51",
+      "line": 1647,
+      "title": "Example S.55",
       "files": [
         {
           "name": "main.bas",
@@ -27400,11 +28016,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-52",
+      "id": "reference-s-56",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1564,
-      "title": "Example S.52",
+      "line": 1681,
+      "title": "Example S.56",
       "files": [
         {
           "name": "main.bas",
@@ -27422,11 +28038,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-53",
+      "id": "reference-s-57",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1606,
-      "title": "Example S.53",
+      "line": 1723,
+      "title": "Example S.57",
       "files": [
         {
           "name": "main.bas",
@@ -27444,11 +28060,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-54",
+      "id": "reference-s-58",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1639,
-      "title": "Example S.54",
+      "line": 1756,
+      "title": "Example S.58",
       "files": [
         {
           "name": "main.bas",
@@ -27466,11 +28082,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-55",
+      "id": "reference-s-59",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1673,
-      "title": "Example S.55",
+      "line": 1790,
+      "title": "Example S.59",
       "files": [
         {
           "name": "main.bas",
@@ -27488,11 +28104,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-56",
+      "id": "reference-s-60",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1707,
-      "title": "Example S.56",
+      "line": 1824,
+      "title": "Example S.60",
       "files": [
         {
           "name": "main.bas",
@@ -27510,11 +28126,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-57",
+      "id": "reference-s-61",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1744,
-      "title": "Example S.57",
+      "line": 1861,
+      "title": "Example S.61",
       "files": [
         {
           "name": "main.bas",
@@ -27532,11 +28148,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-58",
+      "id": "reference-s-62",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1756,
-      "title": "Example S.58",
+      "line": 1873,
+      "title": "Example S.62",
       "files": [
         {
           "name": "main.bas",
@@ -27554,11 +28170,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-59",
+      "id": "reference-s-63",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1790,
-      "title": "Example S.59",
+      "line": 1907,
+      "title": "Example S.63",
       "files": [
         {
           "name": "main.bas",
@@ -27576,11 +28192,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-60",
+      "id": "reference-s-64",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1831,
-      "title": "Example S.60",
+      "line": 1948,
+      "title": "Example S.64",
       "files": [
         {
           "name": "main.bas",
@@ -27598,11 +28214,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-61",
+      "id": "reference-s-65",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1884,
-      "title": "Example S.61",
+      "line": 2001,
+      "title": "Example S.65",
       "files": [
         {
           "name": "main.bas",
@@ -27620,11 +28236,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-62",
+      "id": "reference-s-66",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1927,
-      "title": "Example S.62",
+      "line": 2044,
+      "title": "Example S.66",
       "files": [
         {
           "name": "main.bas",
@@ -27642,11 +28258,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-63",
+      "id": "reference-s-67",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1964,
-      "title": "Example S.63",
+      "line": 2081,
+      "title": "Example S.67",
       "files": [
         {
           "name": "main.bas",
@@ -27664,11 +28280,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-64",
+      "id": "reference-s-68",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1975,
-      "title": "Example S.64",
+      "line": 2092,
+      "title": "Example S.68",
       "files": [
         {
           "name": "main.bas",
@@ -27686,11 +28302,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-65",
+      "id": "reference-s-69",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2012,
-      "title": "Example S.65",
+      "line": 2129,
+      "title": "Example S.69",
       "files": [
         {
           "name": "main.bas",
@@ -27708,11 +28324,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-66",
+      "id": "reference-s-70",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2027,
-      "title": "Example S.66",
+      "line": 2144,
+      "title": "Example S.70",
       "files": [
         {
           "name": "main.bas",
@@ -27730,11 +28346,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-67",
+      "id": "reference-s-71",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2073,
-      "title": "Example S.67",
+      "line": 2190,
+      "title": "Example S.71",
       "files": [
         {
           "name": "main.bas",
@@ -27752,11 +28368,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-68",
+      "id": "reference-s-72",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2122,
-      "title": "Example S.68",
+      "line": 2239,
+      "title": "Example S.72",
       "files": [
         {
           "name": "main.bas",
@@ -27774,11 +28390,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-69",
+      "id": "reference-s-73",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2163,
-      "title": "Example S.69",
+      "line": 2280,
+      "title": "Example S.73",
       "files": [
         {
           "name": "main.bas",
@@ -27796,11 +28412,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-70",
+      "id": "reference-s-74",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2178,
-      "title": "Example S.70",
+      "line": 2295,
+      "title": "Example S.74",
       "files": [
         {
           "name": "main.bas",
@@ -27818,11 +28434,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-71",
+      "id": "reference-s-75",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2202,
-      "title": "Example S.71",
+      "line": 2319,
+      "title": "Example S.75",
       "files": [
         {
           "name": "main.bas",
@@ -28415,7 +29031,7 @@
       "id": "reference-u-1",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 40,
+      "line": 38,
       "title": "Example U.1",
       "files": [
         {
@@ -28437,7 +29053,7 @@
       "id": "reference-u-2",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 58,
+      "line": 56,
       "title": "Example U.2",
       "files": [
         {
@@ -28459,7 +29075,7 @@
       "id": "reference-u-3",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 97,
+      "line": 95,
       "title": "Example U.3",
       "files": [
         {
@@ -28481,7 +29097,7 @@
       "id": "reference-u-4",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 143,
+      "line": 141,
       "title": "Example U.4",
       "files": [
         {
@@ -28505,6 +29121,50 @@
       "source": "en/ref/u.md",
       "line": 179,
       "title": "Example U.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print UrlDecode(\"a%2Fb\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a/b\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-6",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 208,
+      "title": "Example U.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print UrlEncode(\"a/b c\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a%2Fb%20c\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-7",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 235,
+      "title": "Example U.7",
       "files": [
         {
           "name": "main.bas",
@@ -29515,8 +30175,250 @@
       "id": "reference-x-1",
       "chapter": "reference-x",
       "source": "en/ref/x.md",
-      "line": 48,
+      "line": 30,
       "title": "Example X.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlAttr(\"<a n='7'/>\", \"/\", \"n\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-2",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 61,
+      "title": "Example X.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlChild(\"<a><b>3</b></a>\", \"/\", 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<b>3</b>\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-3",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 91,
+      "title": "Example X.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlCount(\"<a><b/><c/></a>\", \"/\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-4",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 120,
+      "title": "Example X.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlError(\"<a>\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Invalid XML\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-5",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 149,
+      "title": "Example X.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlEscape(\"a<b\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a&lt;b\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-6",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 179,
+      "title": "Example X.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlGet(\"<a><b>4</b></a>\", \"/a/b\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<b>4</b>\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-7",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 209,
+      "title": "Example X.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlName(\"<city/>\", \"/\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "city\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-8",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 241,
+      "title": "Example X.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlSetAttr(\"<a/>\", \"/\", \"n\", \"5\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<a n=\"5\"/>\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-9",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 272,
+      "title": "Example X.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlSetText(\"<a/>\", \"/\", \"A&B\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<a>A&amp;B</a>\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-10",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 302,
+      "title": "Example X.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlText(\"<a>A<b>B</b></a>\", \"/a\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "AB\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-11",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 331,
+      "title": "Example X.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print XmlValid(\"<a/>\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-x-12",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 379,
+      "title": "Example X.12",
       "files": [
         {
           "name": "main.bas",

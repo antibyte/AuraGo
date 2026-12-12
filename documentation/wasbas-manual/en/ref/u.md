@@ -1,12 +1,10 @@
 ---
 id: reference-u
 title: UBound to UShort
-summary: The builtins, keyword and type from UBound to UShort, with their forms, rules and examples.
+summary: Work with arrays, strings, URL components, loops and unsigned integers.
 ---
 
-This part of the reference covers every builtin, keyword and type whose name starts with U: the array function
-`UBound`, the string function `UCase`, the `Until` keyword of the `Do` loop, and the type `UShort`. Each entry gives the
-form, the rules and an example.
+Use [[UrlEncode]] on individual parameter names and values. Keep separators such as `?`, `&` and `=` outside the encoded components.
 
 ## UBound {#ref-ubound}
 
@@ -158,6 +156,64 @@ stopped after 3 tries
 
 #### See also
 [[Do]] · [[Loop]] · [[While]] · [[loops]]
+
+## UrlDecode {#ref-urldecode}
+
+{{signatures UrlDecode}}
+
+Decodes one percent-encoded UTF-8 component. A plus stays a plus.
+
+#### Parameters
+- *value* — plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Encode individual components only. Percent encoding is independent of network permission.
+
+#### Example
+```basic
+Print UrlDecode("a%2Fb")
+```
+```output
+a/b
+```
+
+#### See also
+[[UrlEncode]] · [[HttpGet]]
+
+## UrlEncode {#ref-urlencode}
+
+{{signatures UrlEncode}}
+
+Percent-encodes one UTF-8 URL component.
+
+#### Parameters
+- *value* — plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Encode individual components only. Percent encoding is independent of network permission.
+
+#### Example
+```basic
+Print UrlEncode("a/b c")
+```
+```output
+a%2Fb%20c
+```
+
+#### See also
+[[UrlDecode]] · [[HttpGet]]
 
 ## UShort {#ref-ushort}
 

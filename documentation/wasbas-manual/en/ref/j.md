@@ -1,11 +1,10 @@
 ---
 id: reference-j
-title: JoyAxis to JoyDown
-summary: The gamepad builtins JoyAxis, JoyCount and JoyDown, with their forms, rules and examples.
+title: JoyAxis to JsonValue
+summary: Read gamepads and work with JSON documents.
 ---
 
-This part of the reference covers every builtin whose name starts with J. They read gamepads, and each of them gives a
-value without a gamepad, so a program that has none still runs. Each entry gives the form, the rules and an example.
+JSON documents are strings. An empty pointer selects the root. Use `/users/0/name` to read the name of the first user. In keys write `~1` for a slash and `~0` for a tilde. Keys are case-sensitive. Numbers use double precision. Keep long identifiers in strings. Object keys are sorted on output. Inputs are limited to 1 MiB of UTF-8 and 64 levels.
 
 ## JoyAxis {#ref-joyaxis}
 
@@ -123,3 +122,392 @@ button 40 down: False
 
 #### See also
 [[JoyAxis]] · [[JoyCount]] · [[KeyDown]] · [[MouseDown]] · [[input-devices]]
+
+## JsonCompact {#ref-jsoncompact}
+
+{{signatures JsonCompact}}
+
+Serializes JSON without indentation or extra spaces.
+
+#### Parameters
+- *document* — the document as a string.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonCompact("[ 2, 4 ]")
+```
+```output
+[2,4]
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonCount {#ref-jsoncount}
+
+{{signatures JsonCount}}
+
+Counts array elements or object keys, returning 0 for other values.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+
+#### Returns
+An Integer.
+
+#### Errors
+Invalid input returns 0.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonCount("[3,4]", "")
+```
+```output
+ 2
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonError {#ref-jsonerror}
+
+{{signatures JsonError}}
+
+Returns a diagnostic for invalid JSON or an empty string on success.
+
+#### Parameters
+- *document* — the document as a string.
+
+#### Returns
+A String.
+
+#### Errors
+The diagnostic is returned as text.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonError("{")
+```
+```output
+Invalid JSON
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonGet {#ref-jsonget}
+
+{{signatures JsonGet}}
+
+Reads text without quotes or returns other values as compact JSON.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonGet("[""red""]", "/0")
+```
+```output
+red
+```
+
+#### See also
+[[JsonValid]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonHas {#ref-jsonhas}
+
+{{signatures JsonHas}}
+
+Returns 1 if the pointer exists, even for null, or 0 if missing.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+
+#### Returns
+An Integer.
+
+#### Errors
+Invalid input returns 0.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonHas("[null]", "/0")
+```
+```output
+ 1
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonKey {#ref-jsonkey}
+
+{{signatures JsonKey}}
+
+Reads a zero-based object key in Unicode code point order.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+- *index* — a zero-based integer.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonKey("{""z"":1,""a"":2}", "", 0)
+```
+```output
+a
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonPretty {#ref-jsonpretty}
+
+{{signatures JsonPretty}}
+
+Formats JSON with two spaces per level.
+
+#### Parameters
+- *document* — the document as a string.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonPretty("[1]")
+```
+```output
+[
+  1
+]
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonQuote {#ref-jsonquote}
+
+{{signatures JsonQuote}}
+
+Quotes and escapes plain text as a JSON string.
+
+#### Parameters
+- *value* — plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonQuote("blue")
+```
+```output
+"blue"
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]]
+
+## JsonRemove {#ref-jsonremove}
+
+{{signatures JsonRemove}}
+
+Returns a copy without the selected object member or array element.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonRemove("[1,2]", "/0")
+```
+```output
+[2]
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonSet {#ref-jsonset}
+
+{{signatures JsonSet}}
+
+Returns a copy with a JSON value set. Use /- to append to an array.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+- *value* — a valid JSON fragment. Use [[JsonQuote]] for plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Intermediate containers must exist. Assign a final key to create a member, or use `/-` to append. The empty path replaces the root.
+
+#### Example
+```basic
+Print JsonSet("[1]", "/-", "2")
+```
+```output
+[1,2]
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonQuote]]
+
+## JsonType {#ref-jsontype}
+
+{{signatures JsonType}}
+
+Returns object, array, string, number, boolean or null for a JSON Pointer.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonType("[true]", "/0")
+```
+```output
+boolean
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonValid {#ref-jsonvalid}
+
+{{signatures JsonValid}}
+
+Returns 1 for valid JSON and 0 otherwise.
+
+#### Parameters
+- *document* — the document as a string.
+
+#### Returns
+An Integer.
+
+#### Errors
+Invalid input returns 0.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonValid("[]")
+```
+```output
+ 1
+```
+
+#### See also
+[[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## JsonValue {#ref-jsonvalue}
+
+{{signatures JsonValue}}
+
+Extracts a JSON fragment, keeping string quotes.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — a JSON Pointer or an empty string for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Use [[JsonHas]] to distinguish a missing path from an empty string. Edits return a new string.
+
+#### Example
+```basic
+Print JsonValue("[""red""]", "/0")
+```
+```output
+"red"
+```
+
+#### See also
+[[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]

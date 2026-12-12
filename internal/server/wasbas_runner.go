@@ -41,6 +41,8 @@ func WasBasRunnerPage(origin string) string {
 		`<script src="` + o + `/js/wasbas/runtime/qb-screen.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/storage.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/gui.js"></script>` +
+		`<script src="` + o + `/js/wasbas/runtime/data.js"></script>` +
+		`<script src="` + o + `/js/wasbas/runtime/net.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/screen-view.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/runner.js"></script>` +
 		`</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>`
@@ -61,6 +63,18 @@ func wasbasRequestOrigin(r *http.Request) (string, bool) {
 	return (&url.URL{Scheme: scheme, Host: host}).String(), true
 }
 
+// The optional transport is a separate opaque sibling. It cannot run Wasm,
+// load the editor or read the application origin. Only the trusted parent
+// can transfer the private port used for consented requests.
+func wasbasTransport(origin string) (string, string) {
+	script := origin + "/js/wasbas/runtime/transport.js"
+	csp := "sandbox allow-scripts; default-src 'none'; script-src " + script +
+		"; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+	page := `<!doctype html><html data-wb-parent="` + html.EscapeString(origin) + `"><head><meta charset="utf-8"><script src="` +
+		html.EscapeString(script) + `"></script></head></html>`
+	return csp, page
+}
+
 // handleWasBasRunner serves GET|HEAD /api/desktop/wasbas/runner. The page needs no workspace and
 // no config switch, only a signed-in desktop (a session or a desktop:read token).
 func handleWasBasRunner(s *Server) http.HandlerFunc {
@@ -75,7 +89,11 @@ func handleWasBasRunner(s *Server) http.HandlerFunc {
 		}
 		h := w.Header()
 		h.Set("Content-Type", "text/html; charset=utf-8")
-		h.Set("Content-Security-Policy", WasBasRunnerCSP(origin))
+		policy, page := WasBasRunnerCSP(origin), WasBasRunnerPage(origin)
+		if r.URL.Query().Get("transport") == "1" {
+			policy, page = wasbasTransport(origin)
+		}
+		h.Set("Content-Security-Policy", policy)
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -84,7 +102,7 @@ func handleWasBasRunner(s *Server) http.HandlerFunc {
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 		w.WriteHeader(http.StatusOK)
 		if r.Method == http.MethodGet {
-			_, _ = w.Write([]byte(WasBasRunnerPage(origin)))
+			_, _ = w.Write([]byte(page))
 		}
 	}
 }

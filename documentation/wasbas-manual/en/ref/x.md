@@ -1,11 +1,342 @@
 ---
 id: reference-x
-title: Xor
-summary: The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.
+title: XmlAttr to Xor
+summary: Read, query, edit and serialize XML or combine values with Xor.
 ---
 
-This part of the reference covers the one keyword whose name starts with X: the `Xor` operator. Its entry gives the form,
-the rules and an example.
+Use `/` for the root or an absolute path like `/feed/item[2]/title`. Names are case-sensitive. Brackets count matching siblings from one. Without brackets the first match wins. [[XmlChild]] instead indexes all element children from zero. The XML subset accepts ASCII names with literal prefixes, quoted attributes, CDATA, numeric references and the five predefined entities. Comments and processing instructions are discarded. DTDs and external entities are rejected. Limits are 1 MiB of UTF-8, 64 levels and 16384 elements.
+
+## XmlAttr {#ref-xmlattr}
+
+{{signatures XmlAttr}}
+
+Reads a named attribute with entities decoded.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+- *name* — the exact name to look up or set.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlAttr("<a n='7'/>", "/", "n")
+```
+```output
+7
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlChild {#ref-xmlchild}
+
+{{signatures XmlChild}}
+
+Serializes the child element at a zero-based index.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+- *index* — a zero-based integer.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlChild("<a><b>3</b></a>", "/", 0)
+```
+```output
+<b>3</b>
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlCount {#ref-xmlcount}
+
+{{signatures XmlCount}}
+
+Counts direct child elements, ignoring text and comments.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+
+#### Returns
+An Integer.
+
+#### Errors
+Invalid input returns 0.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlCount("<a><b/><c/></a>", "/")
+```
+```output
+ 2
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlError {#ref-xmlerror}
+
+{{signatures XmlError}}
+
+Returns a diagnostic for unsupported XML or an empty string on success.
+
+#### Parameters
+- *document* — the document as a string.
+
+#### Returns
+A String.
+
+#### Errors
+The diagnostic is returned as text.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlError("<a>")
+```
+```output
+Invalid XML
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlEscape {#ref-xmlescape}
+
+{{signatures XmlEscape}}
+
+Escapes text for XML content and quoted attributes.
+
+#### Parameters
+- *value* — plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlEscape("a<b")
+```
+```output
+a&lt;b
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlGet {#ref-xmlget}
+
+{{signatures XmlGet}}
+
+Serializes the selected element as XML.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlGet("<a><b>4</b></a>", "/a/b")
+```
+```output
+<b>4</b>
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlSetAttr]]
+
+## XmlName {#ref-xmlname}
+
+{{signatures XmlName}}
+
+Reads the selected element name, including any prefix.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlName("<city/>", "/")
+```
+```output
+city
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlSetAttr {#ref-xmlsetattr}
+
+{{signatures XmlSetAttr}}
+
+Sets an attribute to plain text and returns the new XML.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+- *name* — the exact name to look up or set.
+- *value* — plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlSetAttr("<a/>", "/", "n", "5")
+```
+```output
+<a n="5"/>
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]]
+
+## XmlSetText {#ref-xmlsettext}
+
+{{signatures XmlSetText}}
+
+Replaces element contents with plain text and returns the new XML.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+- *value* — plain text.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+All previous child elements are removed. Pass unescaped text. The original document stays unchanged.
+
+#### Example
+```basic
+Print XmlSetText("<a/>", "/", "A&B")
+```
+```output
+<a>A&amp;B</a>
+```
+
+#### See also
+[[XmlValid]] · [[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlText {#ref-xmltext}
+
+{{signatures XmlText}}
+
+Joins all descendant text and CDATA in document order.
+
+#### Parameters
+- *document* — the document as a string.
+- *path* — an absolute element path or `/` for the root.
+
+#### Returns
+A String.
+
+#### Errors
+Invalid input or a missing selection returns an empty string.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlText("<a>A<b>B</b></a>", "/a")
+```
+```output
+AB
+```
+
+#### See also
+[[XmlValid]] · [[XmlGet]] · [[XmlSetAttr]]
+
+## XmlValid {#ref-xmlvalid}
+
+{{signatures XmlValid}}
+
+Returns 1 for a supported XML document and 0 otherwise.
+
+#### Parameters
+- *document* — the document as a string.
+
+#### Returns
+An Integer.
+
+#### Errors
+Invalid input returns 0.
+
+#### Remarks
+Serialization escapes text and sorts attributes. Use [[XmlValid]] to check the input before reading it.
+
+#### Example
+```basic
+Print XmlValid("<a/>")
+```
+```output
+ 1
+```
+
+#### See also
+[[XmlText]] · [[XmlGet]] · [[XmlSetAttr]]
 
 ## Xor {#ref-xor}
 

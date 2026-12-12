@@ -401,5 +401,11 @@
   "wasbas.search.go": "Ir",
   "wasbas.form.windows": "Selecionar janela",
   "wasbas.form.addWindow": "Adicionar janela",
-  "wasbas.form.removeWindow": "Remover janela e seus controles"
+  "wasbas.form.removeWindow": "Remover janela e seus controles",
+  "wasbas.group.network": "Rede e dados",
+  "wasbas.network.title": "Permitir acesso à rede?",
+  "wasbas.network.scope": "Até terminar, o programa pode enviar e ler dados neste destino com este método. Recusar bloqueia os próximos pedidos.",
+  "wasbas.network.cookies": "Com WebSocket, o navegador pode enviar cookies deste destino.",
+  "wasbas.network.deny": "Recusar",
+  "wasbas.network.allow": "Permitir"
 }

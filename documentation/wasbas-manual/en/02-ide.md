@@ -330,6 +330,73 @@ embedded files and program constants.
 Existing saved games stay in AuraGo. Each export starts with its own empty store in the browser.
 Browser settings may limit local storage or microphone access for a file opened from disk.
 
+## Using HTTP, WebSockets and structured data
+
+Open **Network & data** in the example library. JSON Explorer and XML Navigator start with editable
+samples. Change a value, click Inspect, then try another path. To read a live response, check the URL
+and click GET. The public demo services may be unavailable or reject requests from a browser.
+Use your own compatible endpoint in that case. Echo Terminal connects only after you click Connect.
+Wait for `open`, send a short message and compare the two lines returned by an echo service.
+
+### Read a JSON or XML document locally
+
+JSON Pointers use zero-based array positions. An element path such as `/cities/city[2]` selects
+the second matching child. These operations are available offline, including in exported programs.
+
+```basic
+Dim doc As String
+doc = JsonSet("{}", "/cities", "[]")
+doc = JsonSet(doc, "/cities/-", JsonQuote("Hamburg"))
+Print JsonGet(doc, "/cities/0")
+doc = "<cities><city/><city id='2'>Oslo</city></cities>"
+Print XmlText(doc, "/cities/city[2]")
+```
+```output
+Hamburg
+Oslo
+```
+
+### Request data without blocking the interface
+
+A network call returns a number identifying the request. Let the browser process events while you
+wait. In a form, check the state in a Timer handler instead of waiting inside a button handler.
+Read the body before releasing the handle. The output shown is from the offline interpreter.
+
+```basic
+Dim req As Integer
+req = HttpGet("https://jsonplaceholder.typicode.com/users/1")
+Do While NetState(req) = "pending"
+    Sleep 20
+Loop
+If HttpStatus(req) = 200 Then
+    Print JsonGet(HttpBody(req), "/name")
+ElseIf NetState(req) = "done" Then
+    Print "HTTP " & Str(HttpStatus(req))
+Else
+    Print NetError(req)
+End If
+NetClose req
+```
+```output
+Network unavailable
+```
+
+### Control what leaves the program
+
+The IDE and the exported player show the method and destination before granting access for this run.
+Permission covers all paths on that origin. Denying a request blocks further requests in the run.
+Stop the program to end existing connections. Only allow destinations you trust with the program’s data.
+
+Use HTTPS or secure WebSockets. The two loopback names `localhost` and `127.0.0.1` also support
+HTTP and unencrypted WebSockets for testing. The browser still applies network policy. HTTP servers
+must allow anonymous cross-origin reads from the sandbox, for example with
+`Access-Control-Allow-Origin: *` for public data. WebSocket servers must accept the opaque origin.
+The browser may send destination cookies on the WebSocket handshake. HTTP omits credentials and
+rejects redirects. Avoid putting secrets in code and exported files.
+
+See [[HttpRequest]] for custom headers and timeouts, [[SocketOpen]] for text streams and
+[[NetClose]] for cancellation.
+
 ## Running a program
 
 Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every

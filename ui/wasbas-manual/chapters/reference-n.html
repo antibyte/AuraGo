@@ -1,7 +1,100 @@
 <article class="wbm-chapter" data-chapter="reference-n" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference N</p><h1 id="reference-n">New to Nothing</h1><p class="wbm-chapter-summary">The keywords New, Next, Not and Nothing, with their forms, rules and examples.</p></header>
-<p>This part of the reference covers every keyword whose name starts with N. Each entry gives the form, the rules and an
-example. <code>New</code> creates objects, <code>Next</code> ends a loop, <code>Not</code> reverses a value and <code>Nothing</code> is the empty reference.</p>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference N</p><h1 id="reference-n">NetClose to Nothing</h1><p class="wbm-chapter-summary">Manage HTTP requests and WebSockets, create objects and control program flow.</p></header>
+<p>Each program run gets its own request handles. The first request asks for permission per method and destination origin for the rest of that run. Denial blocks further requests. Stopping releases the handles and permissions. The reference interpreter and Node host stay offline.</p>
+<section class="wbm-entry" data-anchor="ref-netclose">
+<h2 id="ref-netclose">NetClose</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>NetClose handle As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Cancels a request or closes a socket and releases its handle.</p>
+<h4 id="ref-netclose--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the integer returned when starting the operation.</li>
+</ul>
+<h4 id="ref-netclose--returns">Returns</h4>
+<p>None.</p>
+<h4 id="ref-netclose--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-netclose--remarks">Remarks</h4>
+<p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
+<h4 id="ref-netclose--example">Example</h4>
+<figure class="wbm-example" data-example="reference-n-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">NetClose</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">NetState</span>(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">closed</pre>
+</figure>
+<h4 id="ref-netclose--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-neterror">
+<h2 id="ref-neterror">NetError</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>NetError(handle As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the last transport error or an empty string.</p>
+<h4 id="ref-neterror--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the integer returned when starting the operation.</li>
+</ul>
+<h4 id="ref-neterror--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-neterror--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-neterror--remarks">Remarks</h4>
+<p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
+<h4 id="ref-neterror--example">Example</h4>
+<figure class="wbm-example" data-example="reference-n-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">NetError</span>(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">Network unavailable</pre>
+</figure>
+<h4 id="ref-neterror--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-netstate">
+<h2 id="ref-netstate">NetState</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Network</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>NetState(handle As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads pending, done, open, closed, error or offline.</p>
+<h4 id="ref-netstate--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the integer returned when starting the operation.</li>
+</ul>
+<h4 id="ref-netstate--returns">Returns</h4>
+<p>A String.</p>
+<h4 id="ref-netstate--errors">Errors</h4>
+<p>Read <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> for transport or permission failures. HTTP status codes are separate.</p>
+<h4 id="ref-netstate--remarks">Remarks</h4>
+<p>HTTP finishes with <code>done</code> even for status 404. Check <a class="wbm-xref" href="#ref-httpstatus" data-anchor="ref-httpstatus">HttpStatus</a>. A socket changes from <code>pending</code> to <code>open</code> before it can send. Zero means offline or all 16 handles in use. Release completed operations with <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a>.</p>
+<h4 id="ref-netstate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-n-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">NetState</span>(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">offline</pre>
+</figure>
+<h4 id="ref-netstate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a> · <a class="wbm-xref" href="#ref-neterror" data-anchor="ref-neterror">NetError</a> · <a class="wbm-xref" href="#ref-netclose" data-anchor="ref-netclose">NetClose</a> · <a class="wbm-xref" href="#ref-socketopen" data-anchor="ref-socketopen">SocketOpen</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-new">
 <h2 id="ref-new">New</h2>
 <p><em>Keyword</em></p>
@@ -36,8 +129,8 @@ and a change through one is seen through the other. The example shows it.</li>
 <li><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes classes and their constructors.</li>
 </ul>
 <h4 id="ref-new--example">Example</h4>
-<figure class="wbm-example" data-example="reference-n-1" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two variables can refer to one object</span>
 <span class="hl-kw">Class</span> Robot
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -54,8 +147,8 @@ same.Name <span class="hl-op">=</span> <span class="hl-str">&quot;R2-D2&quot;</s
 <pre class="wbm-output">R2-D2 and C3P
 same object: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-n-2" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-5" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A MustInherit class is only a base for other classes</span>
 MustInherit <span class="hl-kw">Class</span> Shape
     MustOverride <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -102,8 +195,8 @@ described at <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a>.<
 <li><code>Next</code> is not used for <code>While</code> or <code>Do</code> loops, which end with their own closing words. <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> describes them.</li>
 </ul>
 <h4 id="ref-next--example">Example</h4>
-<figure class="wbm-example" data-example="reference-n-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Next names the loop's counter, and the compiler checks the name</span>
 <span class="hl-kw">Dim</span> row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -120,8 +213,8 @@ described at <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a>.<
 red!
 green!</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-n-4" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The name after Next must be the name of the counter</span>
 <span class="hl-kw">Dim</span> row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> col <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -130,8 +223,8 @@ green!</pre>
 <span class="hl-kw">Next</span> col</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1015" data-anchor="wb-1015">WB1015</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-n-5" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Next without a For in front of it</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 n <span class="hl-op">=</span> <span class="hl-num">5</span>
@@ -167,8 +260,8 @@ comparison is the operand, to make the order plain.</li>
 <li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> gives the precedence of all operators.</li>
 </ul>
 <h4 id="ref-not--example">Example</h4>
-<figure class="wbm-example" data-example="reference-n-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Not reverses a Boolean; on a whole number it flips every bit</span>
 <span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not ready: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">Not</span> ready)
@@ -199,8 +292,8 @@ set).</li>
 <li><a class="wbm-xref" href="#ref-new" data-anchor="ref-new">New</a> creates an object, so a variable that has been given <code>New</code> is no longer <code>Nothing</code>.</li>
 </ul>
 <h4 id="ref-nothing--example">Example</h4>
-<figure class="wbm-example" data-example="reference-n-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A reference starts as Nothing, holds an object, and is cleared again</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -216,8 +309,8 @@ b <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
 now Nothing: False, size 4
 after Nothing: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-n-8" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-n-11" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example N.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A member of Nothing raises runtime error 91</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>

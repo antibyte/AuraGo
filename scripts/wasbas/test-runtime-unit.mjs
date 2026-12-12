@@ -612,6 +612,40 @@ check('qb_present hashes the QB frame with FNV-1a 64, hands the device RGBA and 
   assert.deepEqual(shown[shown.length - 1], [0, 0, null]);
 });
 
+check('document calls and asynchronous handles isolate runs and never log data', () => {
+  const sent = [];
+  const host = newHost({ recordCommands: true, network: m => sent.push(m) });
+  const str = text => [SCRATCH, host.writeStr(text)];
+  const read = size => host.readStr(SCRATCH, size);
+  const net = host.imports.wb_net, data = host.imports.wb_data;
+  const state = id => read(net.net_state(id));
+  assert.equal(data.json_valid(...str('['.repeat(65) + '1' + ']'.repeat(65))), 0);
+  assert.equal(data.xml_valid(...str('<x>'.repeat(65) + '</x>'.repeat(65))), 0);
+  assert.equal(data.xml_valid(...str('<!DOCTYPE r SYSTEM "file:///x"><r/>')), 0);
+  assert.equal(data.xml_valid(...str('<a>&#0;</a>')), 0);
+  assert.equal(data.xml_valid(...str('<a><!--comment--><![CDATA[<]]></a>')), 1);
+  assert.equal(data.json_valid(...str('1e999')), 0);
+  assert.equal(read(data.json_compact(...str('{"3":1,"10":2}'))), '{"10":2,"3":1}');
+  const id = net.socket_open(...str('wss://example.org/'));
+  assert.equal(state(id), 'pending');
+  assert.equal(net.socket_send(id, ...str('early')), 0);
+  host.networkReply({ id, state: 'open' });
+  assert.equal(net.socket_send(id, ...str('hello')), 1);
+  host.networkReply({ id, state: 'message', text: '' });
+  host.networkReply({ id, state: 'message', text: 'reply' });
+  assert.equal(net.socket_available(id), 2);
+  assert.equal(read(net.socket_receive(id)), '');
+  assert.equal(read(net.socket_receive(id)), 'reply');
+  net.net_close(id);
+  host.networkReply({ id, state: 'open' });
+  assert.equal(state(id), 'closed');
+  assert.deepEqual(sent.map(m => m.op), ['start', 'send', 'read', 'read', 'close']);
+  for (let i = 0; i < 16; i++) assert.ok(net.http_get(...str('https://example.org/')));
+  assert.equal(net.http_get(...str('https://example.org/')), 0);
+  assert.deepEqual(host.commands, { counts: {}, last: [] });
+  assert.equal(newHost({}).imports.wb_net.http_get(SCRATCH, 0), 0);
+});
+
 check('wb_gui uses per-run names, string properties, radio groups and deterministic headless events', () => {
   const host = newHost({});
   const gui = host.imports.wb_gui;
@@ -907,7 +941,7 @@ check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffe
 });
 
 check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
-  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js']);
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js', 'data.js', 'net.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
   // gfx-webgl.js holds a device, not a host module (P5b Part 0 §17.7).

@@ -401,5 +401,11 @@
   "wasbas.search.go": "Gå",
   "wasbas.form.windows": "Velg vindu",
   "wasbas.form.addWindow": "Legg til vindu",
-  "wasbas.form.removeWindow": "Fjern vinduet og kontrollene"
+  "wasbas.form.removeWindow": "Fjern vinduet og kontrollene",
+  "wasbas.group.network": "Nettverk og data",
+  "wasbas.network.title": "Tillate nettverkstilgang?",
+  "wasbas.network.scope": "Programmet kan sende og lese data på denne adressen med denne metoden til det stopper. Avslag blokkerer nye forespørsler.",
+  "wasbas.network.cookies": "Med WebSocket kan nettleseren sende informasjonskapsler for denne adressen.",
+  "wasbas.network.deny": "Avslå",
+  "wasbas.network.allow": "Tillat"
 }

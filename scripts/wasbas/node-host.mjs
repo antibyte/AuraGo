@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const RUNTIME_DIR = path.join(REPO_ROOT, 'ui', 'js', 'wasbas', 'runtime');
-export const RUNTIME_FILES = ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js'];
+export const RUNTIME_FILES = ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js', 'data.js', 'net.js'];
 export const HARNESS_FUEL = 10000;
 const DEFAULT_MAX_YIELDS = 100000;
 

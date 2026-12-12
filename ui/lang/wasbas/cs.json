@@ -401,5 +401,11 @@
   "wasbas.search.go": "Přejít",
   "wasbas.form.windows": "Vybrat okno",
   "wasbas.form.addWindow": "Přidat okno",
-  "wasbas.form.removeWindow": "Odebrat okno a jeho ovládací prvky"
+  "wasbas.form.removeWindow": "Odebrat okno a jeho ovládací prvky",
+  "wasbas.group.network": "Síť a data",
+  "wasbas.network.title": "Povolit přístup k síti?",
+  "wasbas.network.scope": "Program může touto metodou odesílat a číst data na této adrese až do ukončení. Odmítnutí zablokuje další požadavky.",
+  "wasbas.network.cookies": "U připojení WebSocket může prohlížeč odeslat soubory cookie cílové adresy.",
+  "wasbas.network.deny": "Odmítnout",
+  "wasbas.network.allow": "Povolit"
 }

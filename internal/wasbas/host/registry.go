@@ -245,6 +245,46 @@ var Registry = []Import{
 	{Module: "wb_gui", Name: "set", Params: []ValType{VStr, VStr, VStr}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gui.js", Phase: 7, Doc: "Set a named property. Invalid target raises 5."},
 	{Module: "wb_gui", Name: "get", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "gui.js", Phase: 7, Doc: "Read a property as a String."},
 	{Module: "wb_gui", Name: "event", Results: []ValType{VStr}, JSFile: "gui.js", Phase: 7, Doc: "Return the next pending event or an empty String."},
+	// JSON, XML, URL and asynchronous browser transports, indexes 202..240.
+	{Module: "wb_data", Name: "json_valid", Params: []ValType{VStr}, Results: []ValType{VI32}, JSFile: "data.js", Phase: 7, Doc: "Returns 1 for valid JSON and 0 otherwise."},
+	{Module: "wb_data", Name: "json_error", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Returns a diagnostic for invalid JSON or an empty string on success."},
+	{Module: "wb_data", Name: "json_type", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Returns object, array, string, number, boolean or null for a JSON Pointer."},
+	{Module: "wb_data", Name: "json_has", Params: []ValType{VStr, VStr}, Results: []ValType{VI32}, JSFile: "data.js", Phase: 7, Doc: "Returns 1 if the pointer exists, even for null, or 0 if missing."},
+	{Module: "wb_data", Name: "json_get", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Reads text without quotes or returns other values as compact JSON."},
+	{Module: "wb_data", Name: "json_value", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Extracts a JSON fragment, keeping string quotes."},
+	{Module: "wb_data", Name: "json_count", Params: []ValType{VStr, VStr}, Results: []ValType{VI32}, JSFile: "data.js", Phase: 7, Doc: "Counts array elements or object keys, returning 0 for other values."},
+	{Module: "wb_data", Name: "json_key", Params: []ValType{VStr, VStr, VI32}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Reads a zero-based object key in Unicode code point order."},
+	{Module: "wb_data", Name: "json_set", Params: []ValType{VStr, VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Returns a copy with a JSON value set. Use /- to append to an array."},
+	{Module: "wb_data", Name: "json_remove", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Returns a copy without the selected object member or array element."},
+	{Module: "wb_data", Name: "json_quote", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Quotes and escapes plain text as a JSON string."},
+	{Module: "wb_data", Name: "json_pretty", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Formats JSON with two spaces per level."},
+	{Module: "wb_data", Name: "json_compact", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Serializes JSON without indentation or extra spaces."},
+	{Module: "wb_data", Name: "xml_valid", Params: []ValType{VStr}, Results: []ValType{VI32}, JSFile: "data.js", Phase: 7, Doc: "Returns 1 for a supported XML document and 0 otherwise."},
+	{Module: "wb_data", Name: "xml_error", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Returns a diagnostic for unsupported XML or an empty string on success."},
+	{Module: "wb_data", Name: "xml_name", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Reads the selected element name, including any prefix."},
+	{Module: "wb_data", Name: "xml_text", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Joins all descendant text and CDATA in document order."},
+	{Module: "wb_data", Name: "xml_attr", Params: []ValType{VStr, VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Reads a named attribute with entities decoded."},
+	{Module: "wb_data", Name: "xml_count", Params: []ValType{VStr, VStr}, Results: []ValType{VI32}, JSFile: "data.js", Phase: 7, Doc: "Counts direct child elements, ignoring text and comments."},
+	{Module: "wb_data", Name: "xml_child", Params: []ValType{VStr, VStr, VI32}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Serializes the child element at a zero-based index."},
+	{Module: "wb_data", Name: "xml_get", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Serializes the selected element as XML."},
+	{Module: "wb_data", Name: "xml_set_text", Params: []ValType{VStr, VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Replaces element contents with plain text and returns the new XML."},
+	{Module: "wb_data", Name: "xml_set_attr", Params: []ValType{VStr, VStr, VStr, VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Sets an attribute to plain text and returns the new XML."},
+	{Module: "wb_data", Name: "xml_escape", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Escapes text for XML content and quoted attributes."},
+	{Module: "wb_data", Name: "url_encode", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Percent-encodes one UTF-8 URL component."},
+	{Module: "wb_data", Name: "url_decode", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "data.js", Phase: 7, Doc: "Decodes one percent-encoded UTF-8 component. A plus stays a plus."},
+	{Module: "wb_net", Name: "http_get", Params: []ValType{VStr}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Starts a GET and returns a request handle."},
+	{Module: "wb_net", Name: "http_post", Params: []ValType{VStr, VStr}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Posts UTF-8 text and returns a request handle."},
+	{Module: "wb_net", Name: "http_request", Params: []ValType{VStr, VStr, VStr, VStr, VI32}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Starts a custom HTTP request with JSON headers and a timeout in milliseconds."},
+	{Module: "wb_net", Name: "http_status", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Reads the HTTP status code or 0 before completion."},
+	{Module: "wb_net", Name: "http_body", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Reads the response body as UTF-8 text, including HTTP error responses."},
+	{Module: "wb_net", Name: "http_header", Params: []ValType{VI32, VStr}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Reads a browser-visible response header by name."},
+	{Module: "wb_net", Name: "socket_open", Params: []ValType{VStr}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Starts a text WebSocket and returns its handle."},
+	{Module: "wb_net", Name: "socket_send", Params: []ValType{VI32, VStr}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Queues a text message. Returns 1 if accepted for sending, 0 otherwise."},
+	{Module: "wb_net", Name: "socket_available", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "net.js", Phase: 7, Doc: "Counts unread text messages."},
+	{Module: "wb_net", Name: "socket_receive", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Removes the oldest text message from the queue."},
+	{Module: "wb_net", Name: "net_state", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Reads pending, done, open, closed, error or offline."},
+	{Module: "wb_net", Name: "net_error", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Reads the last transport error or an empty string."},
+	{Module: "wb_net", Name: "net_close", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "net.js", Phase: 7, Doc: "Cancels a request or closes a socket and releases its handle."},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -474,6 +514,45 @@ const (
 	IdxGuiSet
 	IdxGuiGet
 	IdxGuiEvent
+	IdxJsonValid
+	IdxJsonError
+	IdxJsonType
+	IdxJsonHas
+	IdxJsonGet
+	IdxJsonValue
+	IdxJsonCount
+	IdxJsonKey
+	IdxJsonSet
+	IdxJsonRemove
+	IdxJsonQuote
+	IdxJsonPretty
+	IdxJsonCompact
+	IdxXmlValid
+	IdxXmlError
+	IdxXmlName
+	IdxXmlText
+	IdxXmlAttr
+	IdxXmlCount
+	IdxXmlChild
+	IdxXmlGet
+	IdxXmlSetText
+	IdxXmlSetAttr
+	IdxXmlEscape
+	IdxUrlEncode
+	IdxUrlDecode
+	IdxHttpGet
+	IdxHttpPost
+	IdxHttpRequest
+	IdxHttpStatus
+	IdxHttpBody
+	IdxHttpHeader
+	IdxSocketOpen
+	IdxSocketSend
+	IdxSocketAvailable
+	IdxSocketReceive
+	IdxNetState
+	IdxNetError
+	IdxNetClose
 )
 
 var index = func() map[string]int {

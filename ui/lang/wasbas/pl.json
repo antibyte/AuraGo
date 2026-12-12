@@ -401,5 +401,11 @@
   "wasbas.search.go": "Przejdź",
   "wasbas.form.windows": "Wybierz okno",
   "wasbas.form.addWindow": "Dodaj okno",
-  "wasbas.form.removeWindow": "Usuń okno i jego kontrolki"
+  "wasbas.form.removeWindow": "Usuń okno i jego kontrolki",
+  "wasbas.group.network": "Sieć i dane",
+  "wasbas.network.title": "Zezwolić na dostęp do sieci?",
+  "wasbas.network.scope": "Do czasu zakończenia program może wysyłać i odczytywać dane pod tym adresem za pomocą tej metody. Odmowa zablokuje kolejne żądania.",
+  "wasbas.network.cookies": "W przypadku WebSocket przeglądarka może wysłać pliki cookie tego adresu.",
+  "wasbas.network.deny": "Odmów",
+  "wasbas.network.allow": "Zezwól"
 }

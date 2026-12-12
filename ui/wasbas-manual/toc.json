@@ -178,6 +178,26 @@
               "level": 2
             },
             {
+              "id": "ide--using-http-websockets-and-structured-data",
+              "title": "Using HTTP, WebSockets and structured data",
+              "level": 2
+            },
+            {
+              "id": "ide--read-a-json-or-xml-document-locally",
+              "title": "Read a JSON or XML document locally",
+              "level": 3
+            },
+            {
+              "id": "ide--request-data-without-blocking-the-interface",
+              "title": "Request data without blocking the interface",
+              "level": 3
+            },
+            {
+              "id": "ide--control-what-leaves-the-program",
+              "title": "Control what leaves the program",
+              "level": 3
+            },
+            {
               "id": "ide--running-a-program",
               "title": "Running a program",
               "level": 2
@@ -5863,13 +5883,43 @@
         {
           "id": "reference-h",
           "label": "Reference H",
-          "title": "HideEntity",
-          "summary": "The builtin HideEntity, with its form, rules and examples.",
+          "title": "HideEntity to HttpStatus",
+          "summary": "Hide 3D entities or work with asynchronous HTTP requests.",
           "file": "chapters/reference-h.html",
           "sections": [
             {
               "id": "ref-hideentity",
               "title": "HideEntity",
+              "level": 2
+            },
+            {
+              "id": "ref-httpbody",
+              "title": "HttpBody",
+              "level": 2
+            },
+            {
+              "id": "ref-httpget",
+              "title": "HttpGet",
+              "level": 2
+            },
+            {
+              "id": "ref-httpheader",
+              "title": "HttpHeader",
+              "level": 2
+            },
+            {
+              "id": "ref-httppost",
+              "title": "HttpPost",
+              "level": 2
+            },
+            {
+              "id": "ref-httprequest",
+              "title": "HttpRequest",
+              "level": 2
+            },
+            {
+              "id": "ref-httpstatus",
+              "title": "HttpStatus",
               "level": 2
             }
           ]
@@ -5961,8 +6011,8 @@
         {
           "id": "reference-j",
           "label": "Reference J",
-          "title": "JoyAxis to JoyDown",
-          "summary": "The gamepad builtins JoyAxis, JoyCount and JoyDown, with their forms, rules and examples.",
+          "title": "JoyAxis to JsonValue",
+          "summary": "Read gamepads and work with JSON documents.",
           "file": "chapters/reference-j.html",
           "sections": [
             {
@@ -5978,6 +6028,71 @@
             {
               "id": "ref-joydown",
               "title": "JoyDown",
+              "level": 2
+            },
+            {
+              "id": "ref-jsoncompact",
+              "title": "JsonCompact",
+              "level": 2
+            },
+            {
+              "id": "ref-jsoncount",
+              "title": "JsonCount",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonerror",
+              "title": "JsonError",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonget",
+              "title": "JsonGet",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonhas",
+              "title": "JsonHas",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonkey",
+              "title": "JsonKey",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonpretty",
+              "title": "JsonPretty",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonquote",
+              "title": "JsonQuote",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonremove",
+              "title": "JsonRemove",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonset",
+              "title": "JsonSet",
+              "level": 2
+            },
+            {
+              "id": "ref-jsontype",
+              "title": "JsonType",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonvalid",
+              "title": "JsonValid",
+              "level": 2
+            },
+            {
+              "id": "ref-jsonvalue",
+              "title": "JsonValue",
               "level": 2
             }
           ]
@@ -6502,10 +6617,25 @@
         {
           "id": "reference-n",
           "label": "Reference N",
-          "title": "New to Nothing",
-          "summary": "The keywords New, Next, Not and Nothing, with their forms, rules and examples.",
+          "title": "NetClose to Nothing",
+          "summary": "Manage HTTP requests and WebSockets, create objects and control program flow.",
           "file": "chapters/reference-n.html",
           "sections": [
+            {
+              "id": "ref-netclose",
+              "title": "NetClose",
+              "level": 2
+            },
+            {
+              "id": "ref-neterror",
+              "title": "NetError",
+              "level": 2
+            },
+            {
+              "id": "ref-netstate",
+              "title": "NetState",
+              "level": 2
+            },
             {
               "id": "ref-new",
               "title": "New",
@@ -6992,6 +7122,26 @@
               "level": 2
             },
             {
+              "id": "ref-socketavailable",
+              "title": "SocketAvailable",
+              "level": 2
+            },
+            {
+              "id": "ref-socketopen",
+              "title": "SocketOpen",
+              "level": 2
+            },
+            {
+              "id": "ref-socketreceive",
+              "title": "SocketReceive",
+              "level": 2
+            },
+            {
+              "id": "ref-socketsend",
+              "title": "SocketSend",
+              "level": 2
+            },
+            {
               "id": "ref-sound",
               "title": "Sound",
               "level": 2
@@ -7246,7 +7396,7 @@
           "id": "reference-u",
           "label": "Reference U",
           "title": "UBound to UShort",
-          "summary": "The builtins, keyword and type from UBound to UShort, with their forms, rules and examples.",
+          "summary": "Work with arrays, strings, URL components, loops and unsigned integers.",
           "file": "chapters/reference-u.html",
           "sections": [
             {
@@ -7262,6 +7412,16 @@
             {
               "id": "ref-until",
               "title": "Until",
+              "level": 2
+            },
+            {
+              "id": "ref-urldecode",
+              "title": "UrlDecode",
+              "level": 2
+            },
+            {
+              "id": "ref-urlencode",
+              "title": "UrlEncode",
               "level": 2
             },
             {
@@ -7467,10 +7627,65 @@
         {
           "id": "reference-x",
           "label": "Reference X",
-          "title": "Xor",
-          "summary": "The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.",
+          "title": "XmlAttr to Xor",
+          "summary": "Read, query, edit and serialize XML or combine values with Xor.",
           "file": "chapters/reference-x.html",
           "sections": [
+            {
+              "id": "ref-xmlattr",
+              "title": "XmlAttr",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlchild",
+              "title": "XmlChild",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlcount",
+              "title": "XmlCount",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlerror",
+              "title": "XmlError",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlescape",
+              "title": "XmlEscape",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlget",
+              "title": "XmlGet",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlname",
+              "title": "XmlName",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlsetattr",
+              "title": "XmlSetAttr",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlsettext",
+              "title": "XmlSetText",
+              "level": 2
+            },
+            {
+              "id": "ref-xmltext",
+              "title": "XmlText",
+              "level": 2
+            },
+            {
+              "id": "ref-xmlvalid",
+              "title": "XmlValid",
+              "level": 2
+            },
             {
               "id": "ref-xor",
               "title": "Xor",

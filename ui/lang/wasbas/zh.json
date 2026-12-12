@@ -401,5 +401,11 @@
   "wasbas.search.go": "跳转",
   "wasbas.form.windows": "选择窗口",
   "wasbas.form.addWindow": "添加窗口",
-  "wasbas.form.removeWindow": "移除窗口及其控件"
+  "wasbas.form.removeWindow": "移除窗口及其控件",
+  "wasbas.group.network": "网络与数据",
+  "wasbas.network.title": "允许访问网络吗？",
+  "wasbas.network.scope": "程序结束前可通过此方法向该地址发送数据并读取响应。拒绝后将阻止后续请求。",
+  "wasbas.network.cookies": "使用 WebSocket 时，浏览器可能会发送该地址的 Cookie。",
+  "wasbas.network.deny": "拒绝",
+  "wasbas.network.allow": "允许"
 }

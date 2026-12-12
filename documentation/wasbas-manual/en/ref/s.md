@@ -1313,6 +1313,123 @@ after
 #### See also
 [[Timer]] · [[Millisecs]] · [[Flip]] · [[InKey]] · [[time]]
 
+## SocketAvailable {#ref-socketavailable}
+
+{{signatures SocketAvailable}}
+
+Counts unread text messages.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+An Integer.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+Print SocketAvailable(0)
+```
+```output
+ 0
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## SocketOpen {#ref-socketopen}
+
+{{signatures SocketOpen}}
+
+Starts a text WebSocket and returns its handle.
+
+#### Parameters
+- *url* — an absolute URL with no embedded credentials.
+
+#### Returns
+A positive integer handle or 0 if unavailable.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+Use a wss:// URL, or ws:// on localhost or 127.0.0.1. The server must accept an opaque origin. The browser may attach cookies. The handshake timeout is 15 seconds. Binary frames and queues above 64 messages or 1048576 UTF-16 code units end the connection. The Echo Terminal demo reads frames on a timer. The example runs offline.
+
+#### Example
+```basic
+Print SocketOpen("wss://example.org/")
+```
+```output
+ 0
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]]
+
+## SocketReceive {#ref-socketreceive}
+
+{{signatures SocketReceive}}
+
+Removes the oldest text message from the queue.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+A String.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+An empty frame also returns an empty string. Check [[SocketAvailable]] before reading. Drain buffered messages before closing the handle.
+
+#### Example
+```basic
+Print "[" & SocketReceive(0) & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
+## SocketSend {#ref-socketsend}
+
+{{signatures SocketSend}}
+
+Queues a text message. Returns 1 if accepted for sending, 0 otherwise.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+- *message* — a text frame of at most 65536 UTF-16 code units.
+
+#### Returns
+An Integer.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+Print SocketSend(0, "Hello")
+```
+```output
+ 0
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
+
 ## Sound {#ref-sound}
 
 {{signatures Sound}}

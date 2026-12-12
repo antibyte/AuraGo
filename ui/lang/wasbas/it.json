@@ -401,5 +401,11 @@
   "wasbas.search.go": "Vai",
   "wasbas.form.windows": "Seleziona finestra",
   "wasbas.form.addWindow": "Aggiungi finestra",
-  "wasbas.form.removeWindow": "Rimuovi la finestra e i relativi controlli"
+  "wasbas.form.removeWindow": "Rimuovi la finestra e i relativi controlli",
+  "wasbas.group.network": "Rete e dati",
+  "wasbas.network.title": "Consentire l’accesso alla rete?",
+  "wasbas.network.scope": "Il programma può inviare e leggere dati a questa destinazione con questo metodo fino al termine. Il rifiuto blocca le richieste successive.",
+  "wasbas.network.cookies": "Con WebSocket il browser può inviare i cookie della destinazione.",
+  "wasbas.network.deny": "Rifiuta",
+  "wasbas.network.allow": "Consenti"
 }

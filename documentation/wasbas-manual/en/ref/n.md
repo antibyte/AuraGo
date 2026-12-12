@@ -1,11 +1,98 @@
 ---
 id: reference-n
-title: New to Nothing
-summary: The keywords New, Next, Not and Nothing, with their forms, rules and examples.
+title: NetClose to Nothing
+summary: Manage HTTP requests and WebSockets, create objects and control program flow.
 ---
 
-This part of the reference covers every keyword whose name starts with N. Each entry gives the form, the rules and an
-example. `New` creates objects, `Next` ends a loop, `Not` reverses a value and `Nothing` is the empty reference.
+Each program run gets its own request handles. The first request asks for permission per method and destination origin for the rest of that run. Denial blocks further requests. Stopping releases the handles and permissions. The reference interpreter and Node host stay offline.
+
+## NetClose {#ref-netclose}
+
+{{signatures NetClose}}
+
+Cancels a request or closes a socket and releases its handle.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+None.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+NetClose 0
+Print NetState(1)
+```
+```output
+closed
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetError]] · [[SocketOpen]]
+
+## NetError {#ref-neterror}
+
+{{signatures NetError}}
+
+Reads the last transport error or an empty string.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+A String.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+The example output is for the offline interpreter. In the browser yield with [[Sleep]] or [[Flip]] and check [[NetState]] before reading results.
+
+#### Example
+```basic
+Print NetError(0)
+```
+```output
+Network unavailable
+```
+
+#### See also
+[[HttpRequest]] · [[NetState]] · [[NetClose]] · [[SocketOpen]]
+
+## NetState {#ref-netstate}
+
+{{signatures NetState}}
+
+Reads pending, done, open, closed, error or offline.
+
+#### Parameters
+- *handle* — the integer returned when starting the operation.
+
+#### Returns
+A String.
+
+#### Errors
+Read [[NetError]] for transport or permission failures. HTTP status codes are separate.
+
+#### Remarks
+HTTP finishes with `done` even for status 404. Check [[HttpStatus]]. A socket changes from `pending` to `open` before it can send. Zero means offline or all 16 handles in use. Release completed operations with [[NetClose]].
+
+#### Example
+```basic
+Print NetState(0)
+```
+```output
+offline
+```
+
+#### See also
+[[HttpRequest]] · [[NetError]] · [[NetClose]] · [[SocketOpen]]
 
 ## New {#ref-new}
 

@@ -1,0 +1,17 @@
+{
+  "id": "socketlab",
+  "order": 37,
+  "tags": [
+    "network",
+    "websocket",
+    "gui"
+  ],
+  "title": {
+    "en": "Echo Terminal",
+    "de": "Echo Terminal"
+  },
+  "description": {
+    "en": "Connect to a WebSocket echo service, send text and inspect incoming messages.",
+    "de": "Verbinde Dich mit einem WebSocket-Echodienst, sende Text und lies eingehende Nachrichten."
+  }
+}

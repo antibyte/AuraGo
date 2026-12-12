@@ -401,5 +401,11 @@
   "wasbas.search.go": "Los",
   "wasbas.form.windows": "Fenster auswählen",
   "wasbas.form.addWindow": "Fenster hinzufügen",
-  "wasbas.form.removeWindow": "Fenster mit Steuerelementen entfernen"
+  "wasbas.form.removeWindow": "Fenster mit Steuerelementen entfernen",
+  "wasbas.group.network": "Netzwerk & Daten",
+  "wasbas.network.title": "Netzwerkzugriff erlauben?",
+  "wasbas.network.scope": "Das Programm kann mit dieser Methode bis zum Programmende Daten an dieses Ziel senden und Antworten lesen. Bei Ablehnung werden weitere Anfragen blockiert.",
+  "wasbas.network.cookies": "Bei WebSockets kann der Browser Cookies des Ziels mitsenden.",
+  "wasbas.network.deny": "Ablehnen",
+  "wasbas.network.allow": "Erlauben"
 }

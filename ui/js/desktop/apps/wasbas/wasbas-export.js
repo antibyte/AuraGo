@@ -30,6 +30,8 @@
 
     // Mirror the runner's import families. A 2D app must not carry Three.js or Rapier.
     async function runtime(imports, signal) {
+        const data = imports.some(name => name.startsWith('wb_data.'));
+        const net = imports.some(name => name.startsWith('wb_net.'));
         const forms = imports.some(name => name.startsWith('wb_gui.'));
         const physics = imports.some(name => name.startsWith('wb_phys.'));
         const geometry = physics || imports.some(name => name.startsWith('wb_g3d.'));
@@ -51,11 +53,13 @@
             const mark = preload ? '\n;WasBasRuntime.loadedScripts.add("' + folder + '/' + file + '");' : '';
             return inline(code + mark);
         }
-        const [css, scripts, bridge, player, style, licenses] = await Promise.all([
+        const [css, scripts, bridge, player, style, licenses, transport] = await Promise.all([
             Promise.all([source('/css/wasbas-runner.css'), forms ? source('/css/wasbas-forms.css') : '']).then(parts => parts.join('\n')),
             Promise.all([
                 ...BASE.map(name => script(name, 'runtime')),
                 ...(forms ? [script('gui', 'runtime')] : []),
+                ...(data ? [script('data', 'runtime')] : []),
+                ...(net ? [script('net', 'runtime')] : []),
                 ...vendor.map(name => script(name, 'vendor', true)),
                 ...extra.map(name => script(name, 'runtime', true)),
                 script('runner', 'runtime')
@@ -63,18 +67,25 @@
             source('/js/desktop/apps/wasbas/wasbas-run.js'),
             source('/js/wasbas/standalone.js'),
             source('/css/wasbas-standalone.css'),
-            geometry ? source(VENDOR + 'LICENSES.txt') : ''
+            geometry ? source(VENDOR + 'LICENSES.txt') : '',
+            net ? script('transport', 'runtime') : ''
         ]);
-        const doc = '<!doctype html><html data-wb-parent="*"><head><meta charset="utf-8"><style>' + css +
+        const doc = '<!doctype html><html data-wb-parent="*"><head><meta charset="utf-8">' +
+            '<meta http-equiv="Content-Security-Policy" content="' + POLICY + '"><style>' + css +
             '</style>' + scripts.join('') + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
-        return { doc, bridge, player, style, licenses };
+        return { doc, bridge, player, style, licenses, transport };
     }
 
     function application(title, lang, data, resources, t, esc) {
         const labels = { 'desktop.app_wasbas': 'WasBas' };
         for (const key of RUN_LABELS) labels['wasbas.run.' + key] = t('wasbas.run.' + key);
         for (const key of TOOL_LABELS) labels['wasbas.toolbar.' + key] = t('wasbas.toolbar.' + key);
+        const policy = resources.transport ? POLICY.replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : POLICY;
+        if (resources.transport) {
+            for (const key of ['title','scope','cookies','allow','deny']) labels['wasbas.network.' + key] = t('wasbas.network.' + key);
+        }
         const payload = JSON.stringify({
+            transport: resources.transport,
             ...data, labels, document: resources.doc, licenses: resources.licenses,
             storage: 'wasbas.app.' + crypto.getRandomValues(new Uint32Array(4)).join('-')
         }).replace(/</g, '\\u003c');
@@ -84,7 +95,7 @@
         return new Blob([
             '<!doctype html><html lang="', esc(lang), '"><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta http-equiv="Content-Security-Policy" content="', POLICY, '">',
+            '<meta http-equiv="Content-Security-Policy" content="', policy, '">',
             '<title>', esc(title), '</title><style>', resources.style, '</style></head><body>',
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
             '<header><strong>', esc(title), '</strong><span id="status"></span><nav>',

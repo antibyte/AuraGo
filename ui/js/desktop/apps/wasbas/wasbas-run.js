@@ -100,6 +100,8 @@
         if (typeof msg.runId !== 'string') return null;
         const base = { type: msg.type, runId: msg.runId };
         switch (msg.type) {
+            case 'wb:net':
+                return isObject(msg.request) ? Object.assign(base, { request:msg.request }) : null;
             case 'wb:started':
                 return base;
             case 'wb:stdout':
@@ -239,6 +241,168 @@
         };
     }
 
+    // The sandbox only requests actions. Validate and authorize before loading
+    // the transport, with one permission per verb and origin for this run.
+    function networkAccess(t, embedded, reply) {
+        const jobs = new Map(), permissions = new Map();
+        let transport, port, timer, dialog, ready = false, denied = false;
+        const fail = (id, error) => {
+            jobs.delete(id);
+            reply({ id, state:'error', error });
+        };
+        function destroy() {
+            clearTimeout(timer);
+            port?.close();
+            transport?.remove();
+            transport = port = null;
+            ready = false;
+        }
+        function connect() {
+            if (transport) return;
+            transport = document.createElement('iframe');
+            // The standalone player's iframe rule overrides the UA [hidden] style.
+            transport.hidden = true;
+            transport.style.display = 'none';
+            transport.setAttribute('sandbox', 'allow-scripts');
+            transport.setAttribute('referrerpolicy', 'no-referrer');
+            transport.setAttribute('aria-hidden', 'true');
+            const channel = new MessageChannel();
+            port = channel.port1;
+            port.onmessage = ({ data }) => {
+                if (port !== channel.port1) return;
+                if (data.ready) {
+                    clearTimeout(timer);
+                    ready = true;
+                    for (const job of jobs.values()) forward(job);
+                } else if (jobs.get(data.id)?.started) {
+                    if (['done','error','closed'].includes(data.state)) jobs.delete(data.id);
+                    reply(data);
+                }
+            };
+            transport.onload = () => {
+                if (port === channel.port1) transport.contentWindow.postMessage('wb:transport', '*', [channel.port2]);
+            };
+            timer = setTimeout(() => {
+                destroy();
+                for (const job of jobs.values()) if (job.allowed) fail(job.id, 'Transport unavailable');
+            }, 10000);
+            if (embedded) transport.srcdoc = embedded.transport;
+            else transport.src = RUNNER_URL + '?transport=1';
+            document.body.appendChild(transport);
+        }
+        function forward(job) {
+            if (!job.allowed || job.started) return;
+            connect();
+            if (!ready) return;
+            job.started = true;
+            port.postMessage(job);
+            job.body = job.headers = null;
+        }
+        function prompt() {
+            if (dialog) return;
+            for (const job of jobs.values()) {
+                if (job.allowed) continue;
+                if (denied || permissions.size >= 32 && !permissions.has(job.key)) {
+                    fail(job.id, 'Access denied');
+                    continue;
+                }
+                if (permissions.has(job.key)) {
+                    job.allowed = true;
+                    forward(job);
+                    continue;
+                }
+                const d = dialog = document.createElement('dialog');
+                d.className = 'wb-network';
+                d.setAttribute('aria-label', t('wasbas.network.title'));
+                d.style.cssText = 'box-sizing:border-box;width:min(410px,92vw);margin:auto;padding:22px;border-radius:16px;border:1px solid #576781;background:#162034;color:#f3f6ff;box-shadow:0 20px 70px #0007;font:14px/1.5 system-ui';
+                function add(tag, value) {
+                    const el = document.createElement(tag);
+                    el.textContent = value;
+                    d.appendChild(el);
+                    return el;
+                }
+                add('strong', t('wasbas.network.title')).style.fontSize = '18px';
+                add('p', job.key).style.cssText = 'padding:10px;background:#0b1528;border-radius:8px;overflow-wrap:anywhere;font-family:monospace;color:#93e5ff';
+                add('p', t('wasbas.network.scope'));
+                if (job.method === 'WS') add('p', t('wasbas.network.cookies'));
+                function decide(allow) {
+                    if (dialog !== d) return;
+                    d.remove();
+                    dialog = null;
+                    if (allow) permissions.set(job.key, true);
+                    else denied = true;
+                    prompt();
+                }
+                for (const allow of [false, true]) {
+                    const button = add('button', t(allow ? 'wasbas.network.allow' : 'wasbas.network.deny'));
+                    button.type = 'button';
+                    button.style.cssText = 'margin:6px 6px 0 0;padding:9px 14px;font:inherit;border:0;border-radius:8px;cursor:pointer;' +
+                        (allow ? 'background:#84e4ff;color:#0a2334' : 'background:#33425b;color:white');
+                    button.onclick = event => { if (event.isTrusted) decide(allow); };
+                }
+                d.oncancel = () => decide(false);
+                document.body.appendChild(d);
+                d.showModal();
+                return;
+            }
+        }
+        function request(m) {
+            const id = m.id;
+            if (!Number.isSafeInteger(id) || id < 1) return;
+            if (m.op === 'close') {
+                if (jobs.get(id)?.started) port.postMessage({ op:'close', id });
+                jobs.delete(id);
+                if (dialog && ![...jobs.values()].some(j => !j.allowed)) {
+                    dialog.remove();
+                    dialog = null;
+                }
+                return;
+            }
+            if (m.op !== 'start') {
+                if (!jobs.get(id)?.started) return;
+                if (m.op === 'read') port.postMessage({ op:'read', id });
+                if (m.op === 'send' && typeof m.text === 'string' && m.text.length <= 65536) {
+                    port.postMessage({ op:'send', id, text:m.text });
+                }
+                return;
+            }
+            if (jobs.has(id)) return;
+            const { method, body, timeout } = m;
+            const socket = method === 'WS';
+            if (jobs.size >= 16 || !['WS','GET','POST','PUT','PATCH','HEAD','DELETE','OPTIONS'].includes(method) ||
+                typeof m.url !== 'string' || m.url.length > 4096 || typeof m.headers !== 'string' || m.headers.length > 16384 ||
+                typeof body !== 'string' || body.length > 1048576 || new TextEncoder().encode(body).length > 1048576 ||
+                (body && ['GET','HEAD','WS'].includes(method)) ||
+                !Number.isInteger(timeout) || timeout < 1 || timeout > 120000) return fail(id, 'Invalid request');
+            let url, headers;
+            try {
+                url = new URL(m.url);
+                const local = ['127.0.0.1','localhost'].includes(url.hostname);
+                if (url.username || url.password || url.hash || url.host === location.host ||
+                    (url.protocol !== (socket ? 'wss:' : 'https:') && !(local && url.protocol === (socket ? 'ws:' : 'http:')))) {
+                    return fail(id, 'URL not allowed');
+                }
+                const obj = JSON.parse(m.headers || '{}');
+                if (!isObject(obj) || Array.isArray(obj)) return fail(id, 'Invalid headers');
+                headers = [];
+                for (const [k,v] of Object.entries(obj)) {
+                    if (!/^(accept|accept-language|content-type|if-none-match|if-modified-since|authorization|x-[a-z0-9-]+)$/i.test(k) ||
+                        /^x-(?:http-method|method-override|http-method-override)$/i.test(k) ||
+                        typeof v !== 'string' || /[\r\n\0]/.test(v)) return fail(id, 'Invalid header');
+                    headers.push([k,v]);
+                }
+            } catch { return fail(id, 'Invalid URL or headers'); }
+            const key = (socket ? 'WebSocket' : method) + '  ' + url.origin;
+            jobs.set(id, { op:'start', id, method, url:url.href, headers, body, timeout, key });
+            prompt();
+        }
+        return { request, dispose() {
+            jobs.clear();
+            dialog?.remove();
+            destroy();
+        } };
+    }
+
     function createRunner(options) {
         const o = options || {};
         const host = o.host;
@@ -258,6 +422,11 @@
         let building = false;
         let lastRequest = null;
         let stopping = null;
+        let network = null;
+        function closeNetwork() {
+            network?.dispose();
+            network = null;
+        }
         let audioBlockedRunId = '';
         let runStoreRoot = null; // project folder whose store the current run mirrors, or null (no project, or the load failed)
         let kept = null; // {root, runId, store, saved}: the newest store a run posted, kept for the next run of that project
@@ -320,6 +489,7 @@
         }
 
         function endRun(fields) {
+            closeNetwork();
             if (mic) mic.reset();
             running = false;
             building = false;
@@ -360,7 +530,13 @@
                 return;
             }
             if (!running || msg.runId !== currentRunId) return;
-            if (msg.type === 'wb:started') emit('onStatus', 'running');
+            if (msg.type === 'wb:net') {
+                if (stopping) return;
+                network ||= networkAccess(t, o.embedded, result => {
+                    if (running && currentRunId === msg.runId) post({ type:'wb:net-result', runId:msg.runId, result });
+                });
+                network.request(msg.request);
+            } else if (msg.type === 'wb:started') emit('onStatus', 'running');
             else if (msg.type === 'wb:stdout') {
                 if (msg.text) emit('onStdout', msg.text);
             } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
@@ -569,6 +745,7 @@
         // stop asks the runner to stop and resolves on its wb:exit, or after STOP_FALLBACK_MS by replacing the
         // iframe. During a build it drops the build answer.
         function stop() {
+            closeNetwork();
             if (disposed) return Promise.resolve();
             if (mic) mic.reset();
             if (stopping) return stopping.promise;
@@ -620,6 +797,7 @@
 
         function dispose() {
             if (disposed) return;
+            closeNetwork();
             if (mic) mic.dispose();
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;

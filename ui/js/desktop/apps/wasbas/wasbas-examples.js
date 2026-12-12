@@ -8,6 +8,7 @@
     let serial = 0;
     const groups = {
         gui: ['wavescope', 'orbitlab', 'stepgrid'],
+        network: ['webjson', 'webxml', 'socketlab'],
         performance: ['pulse', 'swarm', 'cascade'],
         games: ['snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
         world: ['orrery', 'neoncity', 'voxelflight', 'raytracer'],
@@ -18,6 +19,7 @@
 
     function category(example) {
         if (example.id.startsWith('qb-')) return 'retro';
+        if (example.tags?.includes('network')) return 'network';
         if (example.tags?.includes('gui')) return 'gui';
         return Object.keys(groups).find(key => groups[key].includes(example.id)) || 'graphics';
     }

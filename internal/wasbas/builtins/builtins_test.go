@@ -75,7 +75,7 @@ func TestTableOrder(t *testing.T) {
 	for i, b := range All {
 		names[i] = b.Name
 	}
-	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive GuiAdd GuiSet GuiGet GuiEvent " + p4bOrder
+	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive GuiAdd GuiSet GuiGet GuiEvent JsonValid JsonError JsonType JsonHas JsonGet JsonValue JsonCount JsonKey JsonSet JsonRemove JsonQuote JsonPretty JsonCompact XmlValid XmlError XmlName XmlText XmlAttr XmlCount XmlChild XmlGet XmlSetText XmlSetAttr XmlEscape UrlEncode UrlDecode HttpGet HttpPost HttpRequest HttpStatus HttpBody HttpHeader SocketOpen SocketSend SocketAvailable SocketReceive NetState NetError NetClose " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
@@ -97,7 +97,7 @@ func TestLookup(t *testing.T) {
 }
 
 func TestRegistryInvariants(t *testing.T) {
-	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true, "3d": true, "physics": true, "gui": true}
+	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true, "3d": true, "physics": true, "gui": true, "network": true}
 	known := map[string]bool{}
 	for _, n := range strings.Fields(hostNames) {
 		known["wb."+n] = true
