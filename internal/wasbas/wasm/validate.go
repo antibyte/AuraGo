@@ -69,6 +69,9 @@ func validateModule(m *Module) (*modCtx, error) {
 	}
 	for i, fb := range m.Code {
 		for _, l := range fb.Locals {
+			if l.Type == V128 {
+				continue // local-only SIMD registers are defaultable
+			}
 			if err := c.checkValType(l.Type); err != nil {
 				return nil, fmt.Errorf("code %d: %v", i, err)
 			}
@@ -184,6 +187,9 @@ func (c *modCtx) checkTypes() error {
 
 func checkRefsBelow(st SubType, end int) error {
 	check := func(t ValType) error {
+		if t.Kind == KindV128 {
+			return fmt.Errorf("v128 is only allowed in local declarations")
+		}
 		if t.Kind == KindRef && t.Heap.Concrete() && int(t.Heap) >= end {
 			return fmt.Errorf("refers to type %d in a later rec group", t.Heap)
 		}

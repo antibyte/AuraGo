@@ -27,20 +27,21 @@ const (
 
 // Options configure a run. Zero values select the defaults of Part 0 §4.9.
 type Options struct {
-	Stdin     []string
-	Keys      string
-	Chaos     bool
-	Seed      uint64
-	Fuel      int32
-	MaxSteps  int64
-	Timeout   time.Duration
-	MaxHeap   int64
-	MaxDepth  int
-	MaxOutput int
-	MaxFrames int
-	StartMs   int64
-	KeyEvents []host.KeyEvent  // headless key script (section 7.6)
-	Assets    host.AssetLoader // nil: every asset is missing
+	Stdin      []string
+	Keys       string
+	Chaos      bool
+	Seed       uint64
+	Fuel       int32
+	MaxSteps   int64
+	Timeout    time.Duration
+	MaxHeap    int64
+	MaxDepth   int
+	MaxOutput  int
+	MaxFrames  int
+	StartMs    int64
+	KeyEvents  []host.KeyEvent   // headless key script (section 7.6)
+	Assets     host.AssetLoader  // nil: every asset is missing
+	CallCounts map[string]uint64 // optional caller-owned profile of user function entries
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.

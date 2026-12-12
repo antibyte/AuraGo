@@ -101,6 +101,8 @@ Server-owned HTTP and cross-component integration contracts.
 
 ## Local Contracts
 
+- `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
+
 - Desktop Disk Management requires Desktop and global admin scopes and exact same-origin browser mutations. The optional local broker uses the Vault-only `desktop_disk_service_token`. With a missing key, the inventory route checks for the verified local broker before reporting that pairing is required. `host_volume` is confined to the Desktop storage provider. Hold an access-path lease through each request and require an exclusive lease for mount transitions. Start saved auto-mounts after the Desktop policy is available and bind them to shutdown. See `../diskmanagement/AGENTS.md`.
 
 - SystemGuard routes under `/api/desktop/systemguard` require Desktop and global admin scopes for bearer access or an authenticated browser session. Auth-off browser access requires a loopback-only installation and loopback peer and host. POSTs require same-origin browser requests. Start one bounded background scan under the Desktop run grant, allow explicit stop during read-only, and fence report publication. Reuse `CheckSecurity` and the local Docker connection; send only finding IDs, rule codes and severities to the budgeted model call. Record fixed Guardian decision metadata in the central audit store via a bounded queue. See `../systemguard/AGENTS.md` and `../../documentation/systemguard.md`.

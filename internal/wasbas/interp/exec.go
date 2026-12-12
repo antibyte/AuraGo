@@ -3,6 +3,8 @@ package interp
 import (
 	"math"
 	"math/bits"
+
+	"aurago/internal/wasbas/ir"
 )
 
 func b2i(b bool) int64 {
@@ -79,6 +81,9 @@ func fits32(x int64) bool { return x == int64(int32(x)) }
 
 // run executes cf in fr until it returns; results go to caller registers dsts.
 func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
+	if it.opts.CallCounts != nil && cf.f.Kind == ir.FuncUser {
+		it.opts.CallCounts[cf.f.Name]++
+	}
 	code := cf.code
 	I, F, R := fr.i, fr.f, fr.r
 	maxSteps := it.opts.MaxSteps

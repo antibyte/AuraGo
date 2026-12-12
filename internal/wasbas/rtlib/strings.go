@@ -140,8 +140,21 @@ func buildInstrAt(g *fn) {
 			})
 		return vals{g.sel(vs[1], g.add(vs[0], one), zero)}
 	}
+	single := func() vals {
+		unit := g.sget(find, zero)
+		vs := g.while(vals{g.sub(start, one), zero},
+			func(v vals) *ir.Value {
+				return g.bin(ir.OpAnd, g.cmp(ir.OpEq, v[1], zero), g.cmp(ir.OpLt, v[0], ls))
+			},
+			func(v vals) vals {
+				return vals{g.add(v[0], one), g.cmp(ir.OpEq, g.sget(s, v[0]), unit)}
+			})
+		return vals{g.sel(vs[1], vs[0], zero)}
+	}
 	inRange := func() vals {
-		return g.ifElse(g.cmp(ir.OpEq, lf, zero), []ir.Type{ir.I32}, func() vals { return vals{start} }, search)
+		return g.ifElse(g.cmp(ir.OpEq, lf, zero), []ir.Type{ir.I32}, func() vals { return vals{start} }, func() vals {
+			return g.ifElse(g.cmp(ir.OpEq, lf, one), []ir.Type{ir.I32}, single, search)
+		})
 	}
 	r := g.ifElse(g.cmp(ir.OpGt, start, ls), []ir.Type{ir.I32}, func() vals { return vals{zero} }, inRange)
 	g.ret(r[0])

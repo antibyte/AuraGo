@@ -20,6 +20,9 @@ type Options struct {
 	Profile     ir.Profile
 	NameSection bool
 	Peephole    bool
+	Literals    bool // cache short, immutable strings in loops
+	ArrayLoops  bool // exact, effect-free release kernels
+	SIMD        bool // permit fixed-width SIMD in release kernels
 }
 
 // Sizes reports the size of the code bodies, the data segments and the whole binary.

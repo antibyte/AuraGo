@@ -17,6 +17,7 @@ import (
 	"aurago/internal/wasbas/examples"
 	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
+	"aurago/internal/wasbas/wasm"
 )
 
 func newWasBasTestServer(authEnabled bool) *Server {
@@ -126,6 +127,47 @@ func TestWasBasCheckReportsDiagnosticsAndIndex(t *testing.T) {
 	clean := serveWasBas(s, http.MethodPost, wasbasCheckPath, wasbasProjectBody(t, "Print 1\n", nil), nil)
 	if clean.Code != http.StatusOK || !strings.Contains(clean.Body.String(), `"diagnostics":[]`) {
 		t.Fatalf("a clean program must answer an empty diagnostics array: %d %s", clean.Code, clean.Body.String())
+	}
+}
+
+func TestWasBasBuildSIMDNegotiation(t *testing.T) {
+	s := newWasBasTestServer(false)
+	const src = "Dim a(82) As Single\nDim i, r As Integer\nFor r = 1 To 32\n For i = 0 To 82\n  a(i) = a(i) + CSng(1.25)\n Next\nNext\nPrint a(82)\n"
+	for _, tt := range []struct {
+		profile    string
+		capability string
+		want       bool
+	}{
+		{"release", "", false},
+		{"release", `,"simd":false`, false},
+		{"release", `,"simd":true`, true},
+		{"ide", `,"simd":true`, false},
+		{"debug", `,"simd":true`, false},
+	} {
+		body := wasbasProjectBody(t, src, map[string]string{"profile": tt.profile})
+		body = strings.TrimSuffix(body, "}") + tt.capability + "}"
+		var resp service.BuildResponse
+		decodeWasBasBody(t, serveWasBas(s, http.MethodPost, wasbasBuildPath, body, nil), &resp)
+		if !resp.OK {
+			t.Fatalf("%s build: %v", tt.profile, resp.Diagnostics)
+		}
+		bin, err := base64.StdEncoding.DecodeString(resp.WasmB64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := wasm.Decode(bin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		vector := false
+		for _, fn := range m.Code {
+			for _, l := range fn.Locals {
+				vector = vector || l.Type == wasm.V128
+			}
+		}
+		if vector != tt.want {
+			t.Errorf("%s %s: vector locals = %v, want %v", tt.profile, tt.capability, vector, tt.want)
+		}
 	}
 }
 

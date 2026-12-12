@@ -3,6 +3,7 @@ package codegen
 import (
 	"fmt"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/wasm"
 )
@@ -28,7 +29,12 @@ type fctx struct {
 	fuel    uint32
 	hasFuel bool
 	// negCond holds the i32 negations that peephole P3 folds into their if (peephole.go).
-	negCond map[*ir.Value]bool
+	negCond  map[*ir.Value]bool
+	loops    *analysis.Forest
+	literals map[int64]uint32
+	// Only the immediately preceding local.set can be elided or fused.
+	setStart, setEnd int
+	setValue         *ir.Value
 }
 
 // newFctx assigns locals: entry params are the wasm params, other block
@@ -111,7 +117,7 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 						fc.tuple[v] = append(fc.tuple[v], fc.newLocal(g.valType(t)))
 					}
 				}
-			case fc.uses[v] == 0:
+			case fc.uses[v] == 0 || fc.immediate(v):
 			case !escapes[v]:
 				t := g.valType(v.Type)
 				key := t.String()
@@ -157,10 +163,25 @@ func (fc *fctx) fail(format string, args ...any) {
 	}
 }
 
+// A numeric constant used once costs one instruction at the use site
+// instead of a definition, a store and a load. It cannot trap or allocate.
+func (fc *fctx) immediate(v *ir.Value) bool {
+	return fc.g.o.Peephole && fc.g.o.Profile != ir.ProfileDebug && numericConst(v) && fc.uses[v] <= 1
+}
+
 func (fc *fctx) get(v *ir.Value) {
+	if fc.immediate(v) {
+		fc.pushNumber(v)
+		return
+	}
 	l, ok := fc.local[v]
 	if !ok {
 		fc.fail("v%d (%s) has no local", v.ID, v.Op)
+		return
+	}
+	if fc.setEnd != 0 && fc.setEnd == fc.a.Len() && v == fc.setValue {
+		fc.a.Buf[fc.setStart] = wasm.OpLocalTee
+		fc.setEnd = 0
 		return
 	}
 	fc.a.LocalGet(l)
@@ -181,7 +202,11 @@ func (fc *fctx) set(v *ir.Value) {
 		}
 	default:
 		if l, ok := fc.local[v]; ok {
+			start := fc.a.Len()
 			fc.a.LocalSet(l)
+			if fc.g.o.Peephole {
+				fc.setStart, fc.setEnd, fc.setValue = start, fc.a.Len(), v
+			}
 		} else {
 			fc.a.Drop()
 		}
@@ -231,7 +256,7 @@ func (fc *fctx) fuelStore() {
 // values emits every value of b in order (not the terminator).
 func (fc *fctx) values(b *ir.Block) error {
 	for _, v := range b.Values {
-		if fc.negCond[v] {
+		if fc.negCond[v] || fc.immediate(v) {
 			continue
 		}
 		fc.value(v)

@@ -36,6 +36,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 ## Verification
 
+- `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
+
 - `test-kicad-export.py` checks fixed CLI arguments, missing/escaping libraries and
   result manifests offline; `--image` runs both real exports plus the read-only
   probe in an isolated container. Both architectures gate image publication.

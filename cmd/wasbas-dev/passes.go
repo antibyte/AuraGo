@@ -28,7 +28,10 @@ var passToggles = []passToggle{
 	{name: "fuelthin", profiles: "debug,ide", desc: "no fuel check in short counted loops; the enclosing check pays their trips", field: func(o *compiler.Options) **bool { return &o.FuelThin }},
 	{name: "packed", profiles: "debug,ide,release", desc: "Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element", field: func(o *compiler.Options) **bool { return &o.Packed }},
 	{name: "resumeloops", profiles: "debug,ide,release", desc: "resumable loops stay reducible: fuel wrapper headers, loop-safe resume entries, rematerialized constants", field: func(o *compiler.Options) **bool { return &o.ResumeLoops }},
-	{name: "peephole", profiles: "debug,ide,release", desc: "wasm peepholes: no self-copies on edges, no negation before a branch", field: func(o *compiler.Options) **bool { return &o.Peephole }},
+	{name: "peephole", profiles: "debug,ide,release", desc: "fold edge copies, branch negations, local.set/get and integer constants", field: func(o *compiler.Options) **bool { return &o.Peephole }},
+	{name: "literals", profiles: "ide,release", desc: "reuse short string literals in loops", field: func(o *compiler.Options) **bool { return &o.Literals }},
+	{name: "arrayloops", profiles: "release", desc: "use bulk operations and specialize independent counted array updates", field: func(o *compiler.Options) **bool { return &o.ArrayLoops }},
+	{name: "simd", profiles: "release", desc: "vectorize profitable repeated updates with SIMD128 (requires arrayloops)", field: func(o *compiler.Options) **bool { return &o.SIMD }},
 }
 
 // cmdPasses prints the pass table: a header, one row per opt.Passes entry and one row per toggle.

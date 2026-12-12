@@ -2,6 +2,7 @@ package opt
 
 import (
 	"math"
+	"math/bits"
 
 	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
@@ -91,6 +92,7 @@ type rangeState struct {
 	konst   map[*ir.Value]bool
 	folds   []rangeFold
 	conds   []rangeCond
+	reduce  map[*ir.Value]bool
 }
 
 // rangeChecks removes checks that cannot fail and folds integer compares and branch conditions
@@ -117,6 +119,7 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 	s.pinned = map[*ir.Value]bool{}
 	s.drop = map[*ir.Value]bool{}
 	s.konst = map[*ir.Value]bool{}
+	s.reduce = map[*ir.Value]bool{}
 	for _, l := range fo.Loops {
 		s.heads[l.Header] = l
 	}
@@ -546,6 +549,12 @@ func (s *rangeState) value(v *ir.Value) {
 		s.base[v] = s.eval(v)
 	}
 	switch {
+	case v.Op == ir.OpDivS || v.Op == ir.OpRemS:
+		if d, ok := rangeConstOK(v.Args[1]); ok && d > 1 && d&(d-1) == 0 {
+			if x, ok := s.iv(v.Args[0]); ok && x.lo >= 0 {
+				s.reduce[v] = true
+			}
+		}
 	case v.Op >= ir.OpCheckBounds && v.Op <= ir.OpCheckNarrow:
 		if len(v.Args) > 0 && !s.pinned[v] && s.proven(v.Op, v.AuxInt, v.Args[:len(v.Args)-1]) {
 			s.drop[v] = true
@@ -831,6 +840,37 @@ func (s *rangeState) exit(b *ir.Block) {
 // apply removes the proven checks and turns the decided values and conditions into constants.
 func (s *rangeState) apply() bool {
 	changed := false
+	// Rewrite only after all interval proofs. Constants can have other
+	// users, so give each shift/mask its own operand in dominance order.
+	if len(s.reduce) != 0 {
+		for _, b := range s.f.Blocks {
+			var values []*ir.Value
+			original := b.Values
+			for i, v := range original {
+				if s.reduce[v] {
+					if values == nil {
+						values = append(make([]*ir.Value, 0, len(original)+1), original[:i]...)
+					}
+					d, _ := rangeConstOK(v.Args[1])
+					k := b.NewValue(v.Args[1].Op, v.Type)
+					if v.Op == ir.OpDivS {
+						v.Op, k.AuxInt = ir.OpShrU, int64(bits.TrailingZeros64(uint64(d)))
+					} else {
+						v.Op, k.AuxInt = ir.OpAnd, d-1
+					}
+					v.Args[1] = k
+					values = append(values, k)
+				}
+				if values != nil {
+					values = append(values, v)
+				}
+			}
+			if values != nil {
+				b.Values = values
+				changed = true
+			}
+		}
+	}
 	if len(s.drop) > 0 {
 		for _, b := range s.f.Blocks {
 			if filterValues(b, func(v *ir.Value) bool { return !s.drop[v] }) {
@@ -886,6 +926,19 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 		return fit(rangeIvSub(arg(0), arg(1)))
 	case ir.OpMul:
 		return fit(rangeIvMul(arg(0), arg(1)))
+	case ir.OpDivS, ir.OpRemS:
+		x, y := arg(0), arg(1)
+		if x.lo >= 0 && y.lo == y.hi && y.lo > 0 {
+			if v.Op == ir.OpDivS {
+				return rangeIv{x.lo / y.lo, x.hi / y.lo}
+			}
+			return rangeIv{0, min(x.hi, y.lo-1)}
+		}
+	case ir.OpShrU:
+		x, y := arg(0), arg(1)
+		if x.lo >= 0 && y.lo == y.hi && y.lo >= 0 && y.lo < 32 {
+			return rangeIv{x.lo >> y.lo, x.hi >> y.lo}
+		}
 	case ir.OpNeg:
 		return fit(rangeNeg(arg(0)))
 	case ir.OpAnd:
@@ -999,7 +1052,7 @@ func (s *rangeState) nnMap() map[*ir.Value]bool {
 func rangeWorth(f *ir.Func) bool {
 	for _, b := range f.Blocks {
 		for _, v := range b.Values {
-			if rangeCheck(v.Op) || rangeCmp(v) {
+			if rangeCheck(v.Op) || rangeCmp(v) || v.Op == ir.OpDivS || v.Op == ir.OpRemS {
 				return true
 			}
 		}

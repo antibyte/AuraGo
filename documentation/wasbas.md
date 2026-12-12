@@ -26,8 +26,8 @@ Run `go run ./cmd/wasbas-dev <command>`. `PATH` is a `.bas` file or a project di
 | Command | Purpose |
 |---|---|
 | `check [--json] PATH` | Diagnostics; `--json` adds the symbol index |
-| `build --profile P -o OUT.wasm [--map OUT.map.json] [--passes LIST] PATH` | Writes the module and its debug map |
-| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH` | Runs the interpreter at the given IR level |
+| `build --profile P -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH` | Writes the module and its debug map. Release can use a matching call profile. |
+| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH` | Runs the interpreter. Level 0 can record user function calls before inlining. |
 | `ir [--level 0\|1\|2] [--profile P] [--passes LIST] [--func NAME] PATH` | Prints the IR text |
 | `dump [--tokens \| --ast] PATH` | Prints the tokens or the syntax tree |
 | `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX] [--passes LIST]` | Builds the conformance corpus and the interpreter reference for the Node harness |
@@ -45,11 +45,14 @@ Exit codes:
 **Pass lists.** `--passes LIST` changes the optimizer passes of one command. LIST is a comma list. Its items apply from left to right, starting from the pass set of the level and profile:
 - `default` restores that set, `none` turns every pass off and `all` turns every pass on.
 - A name that `wasbas-dev passes` lists turns that pass on; `-name` turns it off.
-- Four items are toggles, not optimizer passes; `wasbas-dev passes` lists them after the passes:
-  - `fuelthin`: fuel-check thinning in Debug and IDE-Run builds;
-  - `packed`: Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element;
-  - `resumeloops`: resumable loops stay reducible (fuel wrapper headers, loop-safe resume entries, rematerialized constants);
-  - `peephole`: small wasm peepholes (no self-copies on edges, no negation before a branch).
+- `wasbas-dev passes` lists seven compiler toggles after the IR passes.
+  - `fuelthin` thins fuel checks in Debug and IDE-Run.
+  - `packed` stores Byte, SByte, Short, UShort and Boolean array elements in 8 or 16 bits.
+  - `resumeloops` keeps resumable loops reducible with loop-safe resume entries and rematerialized constants.
+  - `peephole` folds redundant copies, branch negations, adjacent local stores and loads, and arithmetic on integer constants.
+  - `literals` reuses short string literals inside IDE-Run and Release loops.
+  - `arrayloops` selects bulk operations and specialized array loops in Release.
+  - `simd` enables automatic SIMD128 vectorization of eligible Release loops when `arrayloops` is enabled.
 - A toggle is on unless the list turns it off with `-name` or `none`. `name`, `all` and `default` turn it on again.
 
 Debug at level 2 never optimizes, so only the toggles matter there. Level 0 runs no optimizer, so only `packed` matters there. An unknown item is a usage error (exit code 2). Three examples:
@@ -61,7 +64,7 @@ Debug at level 2 never optimizes, so only the toggles matter there. Level 0 runs
 
 | | Debug | IDE-Run | Release |
 |---|---|---|---|
-| IR | L0, then resume | L1 (all passes, inline ≤ 30), then resume | L1 (all passes, inline ≤ 60, single call ≤ 200), then resume |
+| IR | L0, then resume | L1 (all passes, inline ≤ 30), then resume | L1 (all passes, base inline budget 60, specialized leaf ≤ 120, single call ≤ 200), then resume |
 | Fuel checks | yes | yes | no |
 | Fuel | local counter, thinning | local counter, thinning | none |
 | Name section | yes | yes | no |
@@ -476,7 +479,7 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
 - `node scripts/wasbas/feature-probe.mjs` validates them in Node (`--json`, `--markdown`, `--require`, `--forbid`, `--check-html`, `--check-doc FILE`, `--chrome EXE`);
 - `scripts/wasbas/feature-probe.html` runs the same list in any browser from `file://`.
 
-P1 needs every probe up to `typed_funcref`. It uses neither `exnref` nor `legacy_eh`, `simd128` or `tail_call`.
+The baseline needs every probe up to `typed_funcref`. The browser requests optional `simd128` code only after validating a vector instruction. `exnref`, `legacy_eh` and `tail_call` remain unused.
 
 | Engine | mvp | multi_value | bulk_memory | sign_ext | nontrapping_f2i | gc_struct | gc_array_new_data | gc_cast | typed_funcref | exnref | legacy_eh | simd128 | tail_call |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -505,6 +508,27 @@ Checked 2026-12-05, **per upstream documentation, not tested here**:
 The target from the design spec is at least 30M IR ops/s. Measured 2026-12-05 on the development machine (Go 1.27.4): 185.3M IR ops/s (BenchmarkInterpLoop, 11th Gen Intel(R) Core(TM) i7-11700B @ 3.20GHz). Re-measure with `go test ./internal/wasbas/interp/ -run '^$' -bench '^BenchmarkInterpLoop$' -benchtime 2s -count 1` (Part B, B14).
 
 ## Performance
+
+### Optimized builds
+
+Choose **Release** in the IDE. Before sending `POST /api/wasbas/build` the IDE validates a small WebAssembly module with `i32x4.splat`. It sends `"simd": true` only on success. Requests without that capability use scalar code. The CLI enables SIMD by default in Release. For a portable scalar build use `wasbas-dev build --profile release --passes default,-simd -o app.wasm main.bas`.
+
+The compiler recognizes ascending unit-step loops over a fixed backing array when it can prove the entire interval is valid. Matching fills and same-index copies become `array.fill` and `array.copy`. Adjacent arithmetic updates to the same range can share a traversal. For repeated independent updates such as `a(i) = a(i) * factor + bias`, Release keeps multiple elements in registers across repetitions. It preserves the order of arithmetic within each element. It uses four Integer or Single lanes or two Double lanes for sufficiently large loops and handles leftover elements with scalar instructions. The GC arrays stay in place. A loop with carried data dependencies, unresolved checks, calls or resumable execution retains the ordinary path. Use `--passes default,-arrayloops` to compare.
+
+The range pass turns division and remainder by positive powers of two into shifts and masks for proven nonnegative dividends. Signed division still rounds toward zero. Overflow checks remain separate. The emitter places single-use numeric constants at their use sites, keeps eligible intermediate values on the operand stack and combines adjacent `local.set` and `local.get` at instruction boundaries. Short immutable string literals in loops are cached lazily per activation, up to 32 entries of at most 256 UTF-16 units. `InStr` has a direct search for a single UTF-16 unit.
+
+### Optional profile-guided inlining
+
+Run a representative workload locally and use its profile on an unchanged project.
+
+```sh
+wasbas-dev run --level 0 --pgo-out calls.json main.bas
+wasbas-dev build --profile release --pgo calls.json -o app.wasm main.bas
+```
+
+The first command writes a version, source digest and user function call counts only after successful completion. The second requires Release with `inline` enabled. A source change invalidates the profile. Functions with at least 32 calls and at least 5% of the busiest function's count receive extra inlining budget. Constant arguments also lower the estimated cost at a call site so subsequent constant propagation can specialize the copy. The extra budget applies to nonrecursive leaf functions without loops. The caller growth limit remains 2,000 IR values. Compare measured runs and module sizes on your workload before shipping a profiled build.
+
+### Historical baseline
 
 WasBas measures its speed with a benchmark suite that runs in Node and with two Go compile benchmarks. The numbers are measurements, not CI gates: no test fails on a time or a ratio. This section shows the state after P5. P5a added the optimizer passes `promote`, `sccp`, `gvn`, `licm`, `range`, `strbuild`, `inline` and `unroll`, the fuel counter in a local and fuel-check thinning. P5b added the pass `sra`, packed arrays (`packed`), resumable loops that stay reducible (`resumeloops`), two wasm peepholes (`peephole`), the `Mid$` fusions of `strbuild` and the WebGL2 graphics device. `wasbas-dev passes` lists every pass and toggle.
 
@@ -571,7 +595,7 @@ Rows a to h are the targets the P5 plan took from spec §17, and rows i to k com
 
 ### Evaluations (P5b)
 
-- **SIMD128.** Not used in P5. The wasm package knows the `v128` type, but its decoder and validator reject it, and the IR has no vector type, so SIMD would need a vector type in the IR and a vectorizer; P5 has no vectorization. No benchmark kernel would gain without one: `nbody` and `spectralnorm` do scalar Double math, the lanes of `mandelbrot` diverge, `fannkuch` permutes with random access, the sieves store with a stride, and the scans of `strings` are short. The `simd128` row of § Feature probes stays.
+- **SIMD128.** The P5 timing table predates the Release vectorizer. Current builds select vectors during WebAssembly emission, so the scalar IR remains executable by the interpreter.
 - **JS String Builtins.** Not used. A WasBas string is a WasmGC array of UTF-16 code units, not a JS string, so the `wasm:js-string` builtins could only replace the two copies a String argument makes at a host call (for example `Print`), and no kernel loops over host calls. Node 24 accepts the compile option `{builtins: ['js-string']}` of `new WebAssembly.Module` (probe of 2026-12-11); the runner and the Node host compile without options.
 - **Packed arrays** (`packed`). Arrays of `Byte`, `SByte`, `Short`, `UShort` and `Boolean` store 8 or 16 bits per element and read them with `array.get_s` or `array.get_u`. The store checks of the element type are unchanged, so packing loses no value; `Integer` arrays such as the flags of the sieves keep 32 bits. The interpreter still counts 8 bytes per element against its memory limit, so a program stops at the same point as before.
 - **Scalar replacement** (`sra`). A `TYPE` value that never leaves its function (it is not passed to a call, stored into another object, array or global, or returned) is not allocated: its fields become SSA values, with block parameters where paths meet. A value that escapes, and a nested `TYPE`, keep their allocation.

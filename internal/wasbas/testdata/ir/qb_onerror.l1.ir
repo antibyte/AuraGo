@@ -5388,35 +5388,57 @@ b1():
 b2(v9: i32):
   return v9
 b3():
-  v10: i32 = sub v3, v4
-  v11: i32 = sub v0, v6
-  jump b5(v11, v5)
-b4(v12: i32):
-  jump b2(v12)
-b5(v13: i32, v14: i32):
-  v15: i32 = eq v14, v5
-  v16: i32 = le v13, v10
-  v17: i32 = and v15, v16
-  if v17 then b7(v5, v6) else b6()
+  v10: i32 = eq v4, v6
+  if v10 then b5() else b6()
+b4(v11: i32):
+  jump b2(v11)
+b5():
+  v12: i32 = data.get $str v2, v5
+  v13: i32 = sub v0, v6
+  jump b8(v13, v5)
 b6():
-  v18: i32 = add v13, v6
-  v19: i32 = select v14, v18, v5
-  jump b4(v19)
-b7(v20: i32, v21: i32):
-  v22: i32 = lt v20, v4
-  v23: i32 = and v21, v22
-  if v23 then b8() else b9()
-b8():
-  v24: i32 = add v13, v20
-  v25: i32 = data.get $str v1, v24
-  v26: i32 = data.get $str v2, v20
-  v27: i32 = eq v25, v26
-  v28: i32 = add v20, v6
-  jump b7(v28, v27)
+  v14: i32 = sub v3, v4
+  v15: i32 = sub v0, v6
+  jump b11(v15, v5)
+b7(v16: i32):
+  jump b4(v16)
+b8(v17: i32, v18: i32):
+  v19: i32 = eq v18, v5
+  v20: i32 = lt v17, v3
+  v21: i32 = and v19, v20
+  if v21 then b9() else b10()
 b9():
-  v29: i32 = add v13, v6
-  v30: i32 = select v21, v13, v29
-  jump b5(v30, v21)
+  v22: i32 = add v17, v6
+  v23: i32 = data.get $str v1, v17
+  v24: i32 = eq v23, v12
+  jump b8(v22, v24)
+b10():
+  v25: i32 = select v18, v17, v5
+  jump b7(v25)
+b11(v26: i32, v27: i32):
+  v28: i32 = eq v27, v5
+  v29: i32 = le v26, v14
+  v30: i32 = and v28, v29
+  if v30 then b13(v5, v6) else b12()
+b12():
+  v31: i32 = add v26, v6
+  v32: i32 = select v27, v31, v5
+  jump b7(v32)
+b13(v33: i32, v34: i32):
+  v35: i32 = lt v33, v4
+  v36: i32 = and v34, v35
+  if v36 then b14() else b15()
+b14():
+  v37: i32 = add v26, v33
+  v38: i32 = data.get $str v1, v37
+  v39: i32 = data.get $str v2, v33
+  v40: i32 = eq v38, v39
+  v41: i32 = add v33, v6
+  jump b13(v41, v40)
+b15():
+  v42: i32 = add v26, v6
+  v43: i32 = select v34, v26, v42
+  jump b11(v43, v34)
 
 func @$rt_str_mid2(ref $str, i32, i32) -> (ref $str) kind=rtlib
 b0(v0: ref $str, v1: i32, v2: i32):

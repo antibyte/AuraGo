@@ -149,13 +149,18 @@ func ParseProfile(s string) (ir.Profile, error) {
 	return p, nil
 }
 
-// Build runs compiler.Build. OK means a module exists and no diagnostic is an
-// error. A nil project counts as an empty one.
+// Build targets clients that did not advertise SIMD support.
 func Build(ctx context.Context, p *project.Project, profile ir.Profile) BuildResponse {
+	return BuildTarget(ctx, p, profile, false)
+}
+
+// BuildTarget selects the client's capabilities. OK means a module exists
+// and no diagnostic is an error. A nil project counts as an empty one.
+func BuildTarget(ctx context.Context, p *project.Project, profile ir.Profile, simd bool) BuildResponse {
 	if p == nil {
 		p = &project.Project{}
 	}
-	b := compiler.Build(ctx, p, profile)
+	b := compiler.BuildWith(ctx, p, profile, compiler.Options{SIMD: &simd})
 	out := BuildResponse{
 		Profile:     b.Profile.String(),
 		Entry:       p.Entry,

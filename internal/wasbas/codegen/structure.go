@@ -24,10 +24,11 @@ type ctxEntry struct {
 }
 
 type structurer struct {
-	fc   *fctx
-	plan *regionPlan
-	rs   uint32
-	ctx  []ctxEntry
+	fc      *fctx
+	plan    *regionPlan
+	rs      uint32
+	ctx     []ctxEntry
+	kernels map[*ir.Block]*arrayKernel
 }
 
 // emitFunc emits the code of fc.f. fixed lists blocks that start their own
@@ -38,6 +39,9 @@ func emitFunc(fc *fctx, fixed []*ir.Block) error {
 	s := &structurer{fc: fc, plan: planRegions(f, fixed)}
 	p := s.plan
 	if len(p.entries) == 1 {
+		if fc.g.o.ArrayLoops && fc.g.o.Profile == ir.ProfileRelease && !fc.hasFuel && !f.Resumable && len(f.Blocks) >= 3 && len(fc.decls)+int(fc.nParams) < maxLocals-96 {
+			s.kernels = fc.arrayKernels()
+		}
 		s.doTree(p.entries[0], p.infos[p.entries[0]])
 	} else {
 		s.rs = fc.newLocal(wasm.I32)
@@ -115,7 +119,17 @@ func (s *structurer) doTree(x *ir.Block, ri *regionInfo) {
 // nodeWithin wraps x's code in one block per merge child; each child's code follows its block.
 func (s *structurer) nodeWithin(x *ir.Block, ys []*ir.Block, ri *regionInfo) {
 	if len(ys) == 0 {
+		k := s.kernels[x]
+		if k != nil {
+			s.fc.emitArrayKernel(k)
+		}
 		if s.fc.values(x) != nil {
+			return
+		}
+		if k != nil {
+			// The final header still defines the counter and any live-out
+			// values. The kernel has consumed all iterations.
+			s.branch(x, x.Term.Succs[0], ri)
 			return
 		}
 		s.term(x, ri)

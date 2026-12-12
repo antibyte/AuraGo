@@ -19,16 +19,26 @@ type inlineInfo struct {
 	size  int
 	never bool
 	loops bool
+	marks int
+	leaf  bool
+}
+
+// CallProfile is a read-only set of frequently entered user functions.
+// It only affects profitability, never the legality of a transformation.
+type CallProfile struct {
+	Hot map[string]bool
 }
 
 // inliner holds one run of the inline pass.
 type inliner struct {
-	m      *ir.Module
-	calls  *analysis.CallGraph
-	exc    *ir.Global
-	budget int
-	single int
-	info   map[*ir.Func]*inlineInfo
+	m          *ir.Module
+	calls      *analysis.CallGraph
+	exc        *ir.Global
+	budget     int
+	single     int
+	info       map[*ir.Func]*inlineInfo
+	specialize bool
+	profile    *CallProfile
 }
 
 // inline copies small callees into their callers (section 5.7). Callers are visited in the
@@ -36,6 +46,7 @@ type inliner struct {
 // never removed or renumbered; resume prunes the ones that lost their callers.
 func inline(pc *passCtx) bool {
 	in := &inliner{m: pc.m, calls: analysis.Calls(pc.m), exc: inlineExcGlobal(pc.m), budget: pc.o.InlineBudget, single: pc.o.InlineSingle, info: map[*ir.Func]*inlineInfo{}}
+	in.specialize, in.profile = pc.o.Specialize, pc.o.Profile
 	if in.budget == 0 {
 		in.budget = inlineDefaultBudget
 	}
@@ -68,10 +79,16 @@ func (in *inliner) measure(g *ir.Func) *inlineInfo {
 	if x := in.info[g]; x != nil {
 		return x
 	}
-	x := &inlineInfo{}
+	x := &inlineInfo{leaf: true}
 	for _, b := range g.Blocks {
 		x.size += len(b.Values)
 		for _, v := range b.Values {
+			switch v.Op {
+			case ir.OpStmtMark:
+				x.marks++
+			case ir.OpCall, ir.OpCallHost:
+				x.leaf = false
+			}
 			exc := in.exc != nil && v.Global == in.exc && (v.Op == ir.OpGlobalGet || v.Op == ir.OpGlobalSet)
 			if v.Op == ir.OpRaise || exc {
 				x.never = true
@@ -97,7 +114,25 @@ func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 	if x.never || (x.loops && f.Kind != ir.FuncUser && f.Kind != ir.FuncMain) {
 		return nil, false
 	}
-	return x, x.size <= in.budget || (in.single > 0 && in.calls.Sites[g] == 1 && x.size <= in.single)
+	if x.size <= in.budget || (in.single > 0 && in.calls.Sites[g] == 1 && x.size <= in.single) {
+		return x, true
+	}
+	if !in.specialize || !x.leaf || x.loops || g.Kind != ir.FuncUser || x.size > 2*in.budget {
+		return nil, false
+	}
+	// Marks emit no instructions. Inlining exposes constant arguments to
+	// SCCP and branch folding. Limit speculative credit to half the budget.
+	credit := 0
+	for _, arg := range v.Args {
+		if isConst(arg) {
+			credit += 8
+		}
+	}
+	credit = min(credit+x.marks, in.budget/2)
+	if in.profile != nil && in.profile.Hot[g.Name] {
+		credit += in.budget / 2
+	}
+	return x, x.size <= in.budget+credit
 }
 
 // into inlines the chosen call sites of f until the growth cap. It walks the original blocks in
@@ -119,7 +154,7 @@ walk:
 				break walk
 			}
 			x, ok := in.takes(f, v)
-			if !ok || inlineExcTest(cur, j, in.exc) {
+			if !ok || x.size > inlineGrowthCap-grown || inlineExcTest(cur, j, in.exc) {
 				continue
 			}
 			cur = inlineSite(f, cur, j, ext[v])

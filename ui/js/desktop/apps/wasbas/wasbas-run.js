@@ -32,6 +32,19 @@
     // The program store (P4c Part K): GET loads it before a run, PUT saves each wb:store of the run.
     const SAVE_URL = '/api/wasbas/save?root=';
 
+    // Validate a tiny module containing i32.const 0, i32x4.splat and drop.
+    // Omit the capability entirely for older or restricted engines.
+    function supportsSIMD() {
+        try {
+            return WebAssembly.validate(new Uint8Array([
+                0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0,
+                10, 9, 1, 7, 0, 65, 0, 253, 17, 26, 11
+            ]));
+        } catch {
+            return false;
+        }
+    }
+
     // fill replaces {name} placeholders (the ECalc pattern) in case ctx.t leaves them in place.
     function fill(text, vars) {
         let out = String(text);
@@ -378,6 +391,7 @@
             building = true;
             emit('onStatus', 'building');
             const payload = { files: req.files, profile: req.profile };
+            if (req.profile === 'release' && supportsSIMD()) payload.simd = true;
             if (req.entry) payload.entry = req.entry;
             let resp;
             try {

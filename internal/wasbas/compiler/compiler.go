@@ -131,6 +131,9 @@ type Options struct {
 	Packed      *bool        // 8- and 16-bit storage for Byte, SByte, Short, UShort and Boolean arrays (lower.Options.Packed); nil = on
 	ResumeLoops *bool        // reducible resumable loops (resume.Options.Loops); nil = on
 	Peephole    *bool        // wasm peepholes (codegen.Options.Peephole); nil = on
+	Literals    *bool        // cache short string literals in IDE and Release
+	ArrayLoops  *bool        // specialize counted array loops in Release
+	SIMD        *bool        // permit fixed-width SIMD in Release, if ArrayLoops is on
 }
 
 // toggleOn reads a toggle of Options: nil and a pointer to true are on.
@@ -310,7 +313,10 @@ func runBuild(ctx context.Context, p *project.Project, profile ir.Profile, o Opt
 	if ctx.Err() != nil {
 		return fail(deadlineDiag())
 	}
-	emitted, err := codegen.EmitContext(ctx, st.mod, codegen.Options{Profile: profile, NameSection: profile != ir.ProfileRelease, Peephole: toggleOn(o.Peephole)})
+	emitted, err := codegen.EmitContext(ctx, st.mod, codegen.Options{
+		Profile: profile, NameSection: profile != ir.ProfileRelease, Peephole: toggleOn(o.Peephole),
+		Literals: toggleOn(o.Literals), ArrayLoops: toggleOn(o.ArrayLoops), SIMD: toggleOn(o.SIMD),
+	})
 	if err != nil {
 		if isContextErr(err) {
 			return fail(deadlineDiag())

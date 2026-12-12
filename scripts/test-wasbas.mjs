@@ -3,7 +3,7 @@
 // chaos seeds for IDE-Run), and the JS line budget. No V8 flags.
 // Run: npm run test:wasbas
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -312,6 +312,140 @@ async function runDropStage(exe, tmp, failures) {
   console.log(`wasbas: physics drop settled at frame ${settled[1]}, both runs identical`);
 }
 
+// Compare the native Wasm engine with the pre-optimization interpreter.
+// Check every element, including the scalar tail and untouched endpoints.
+async function runOptimizerCases(exe, tmp, failures) {
+  const cases = {
+    bulk: `Dim a(8210), b(8210) As Integer
+Dim i As Integer
+For i = 3 To 8209
+ a(i) = 37
+Next
+For i = 3 To 8209
+ b(i) = a(i)
+Next
+Print b(2), b(3), b(8209), b(8210), i
+`,
+    adjacent: `Dim a(45) As Integer
+Dim i As Integer
+For i = 0 To 45
+ a(i) = i
+Next
+For i = 2 To 44
+ a(i) = a(i) * 3
+Next
+For i = 2 To 44
+ a(i) = a(i) - 7
+Next
+For i = 0 To 45
+ Print a(i)
+Next
+`,
+    dependent: `Dim a(49) As Integer
+Dim r, i As Integer
+For r = 1 To 20
+ For i = 1 To 49
+  a(i) = a(i - 1) + r
+ Next
+Next
+Print a(49)
+`,
+    signed: `Dim i As Integer
+Dim x As Long
+For i = -29 To 29
+ x = i
+ Print i \\ 8, i Mod 8, i * 16, i \\ -1, i \\ 7
+ Print x \\ 4, x Mod 4, x * 32, x \\ -1, x \\ 3
+Next
+`,
+    strings: `Dim i As Integer
+For i = 1 To 35
+ Print InStr(i, "Ä🙂 λ", "λ"), InStr(i, "Ä🙂 λ", "🙂"), InStr(i, "Ä🙂 λ", "")
+Next
+`,
+    qb: `'$DIALECT: QB
+FOR i% = 1 TO 32
+ s$ = "abc"
+ MID$(s$, 2) = "X"
+ PRINT s$; "abc"
+NEXT
+`,
+    bounds: 'Dim a(64) As Integer\nDim i As Integer\nFor i = 0 To 65\n a(i) = 1\nNext\n',
+    checked: `Option Checked On
+Dim a(32) As Integer
+Dim r, i As Integer
+a(16) = 1073741824
+For r = 1 To 20
+ For i = 0 To 32
+  a(i) = a(i) * 2
+ Next
+Next
+`,
+    special: `Dim a(66) As Double
+Dim i, r As Integer
+Dim z As Double = 0
+a(0) = -z
+a(1) = z / z
+a(2) = 1.0 / z
+a(66) = -z
+For r = 1 To 17
+ For i = 0 To 66
+  a(i) = a(i) * 1.25
+ Next
+Next
+Print 1.0 / a(0), a(1), a(2), 1.0 / a(66)
+`,
+    short: 'Dim a(7) As Integer\nDim i As Integer\n' + Array.from({ length: 6 }, (_, n) =>
+      `For i = 1 To ${n}\n a(i) = a(i) + 1\nNext\nPrint i, a(1), a(5)\n`).join(''),
+    pgo: 'Function Mix(x As Integer) As Integer\n' + ' x = (x + 1) Mod 97\n'.repeat(13) +
+      ' Return x\nEnd Function\nDim i, n As Integer\nFor i = 0 To 65\n n = Mix(i) + Mix(n)\nNext\nPrint n\n',
+  };
+  for (const [type, expr] of [['Integer', 'a(i) * 2 - 1'], ['Single', 'a(i) * CSng(1.013) + CSng(0.13)'], ['Double', 'a(i) * 1.013 - 0.13']]) {
+    cases[type] = `Dim a(84) As ${type}
+Dim i, r As Integer
+For i = 0 To 84
+ a(i) = i
+Next
+For r = 1 To 17
+ For i = 1 To 83
+  a(i) = ${expr}
+ Next
+Next
+Print i, r
+For i = 0 To 84
+ Print a(i)
+Next
+`;
+  }
+  let runs = 0;
+  for (const [name, src] of Object.entries(cases)) {
+    const file = path.join(tmp, name + '.bas');
+    const module = path.join(tmp, name + '.wasm');
+    const map = module + '.json';
+    const pgo = path.join(tmp, 'calls.json');
+    writeFileSync(file, src);
+    const oracle = runTool(exe, ['run', '--level', '0', '--json', ...(name === 'pgo' ? ['--pgo-out', pgo] : []), file]);
+    if (oracle.status !== (['bounds', 'checked'].includes(name) ? 4 : 0)) {
+      failures.push('optimizer ' + name + ' reference failed: ' + oracle.stderr);
+      continue;
+    }
+    const expect = JSON.parse(oracle.stdout);
+    for (const flags of [[], ['--passes', 'default,-simd'], ['--passes', 'default,-arrayloops,-literals,-peephole,-range']]) {
+      if (name === 'pgo' && !flags.length) flags.push('--pgo', pgo);
+      const build = runTool(exe, ['build', '--profile', 'release', '-o', module, '--map', map, ...flags, file]);
+      if (build.status !== 0) {
+        failures.push('optimizer ' + name + ' build failed: ' + build.stderr);
+        continue;
+      }
+      const actual = await runModule(readFileSync(module), { debugMap: JSON.parse(readFileSync(map, 'utf8')) });
+      for (const problem of compareRun({ expect }, actual)) failures.push('optimizer ' + name + ' ' + flags.join(' ') + ': ' + problem);
+      runs++;
+    }
+  }
+  console.log('wasbas: ' + runs + ' optimized, scalar and reference builds compared with L0');
+  return runs;
+}
+
 async function runAll(tmp, failures) {
   const exe = path.join(tmp, process.platform === 'win32' ? 'wasbas-dev.exe' : 'wasbas-dev');
   const build = runTool('go', ['build', '-o', exe, './cmd/wasbas-dev'], { stdio: 'inherit' });
@@ -329,9 +463,10 @@ async function runAll(tmp, failures) {
     if (suiteRun.status !== 3) return { values, cases: 0, runs: 0, demos: 0 };
   }
   const { cases, runs } = await runSuite(suiteDir, failures);
+  const optimized = await runOptimizerCases(exe, tmp, failures);
   const demo = await runDemos(exe, tmp, failures);
   await runDropStage(exe, tmp, failures);
-  return { values, cases, runs: runs + demo.runs, demos: demo.demos };
+  return { values, cases, runs: runs + demo.runs + optimized, demos: demo.demos };
 }
 
 function checkLineBudget(failures) {

@@ -66,6 +66,7 @@ func TestProfileSets(t *testing.T) {
 	}
 	release, ide := all, all
 	release.InlineBudget, release.InlineSingle = 60, 200
+	release.Specialize = true
 	ide.InlineBudget = 30
 	if ForProfile(ir.ProfileDebug) != (Options{}) {
 		t.Error("Debug runs no pass")

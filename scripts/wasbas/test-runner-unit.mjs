@@ -574,6 +574,31 @@ check('createRunner builds, waits for wb:ready, posts wb:run and accepts only it
   assert.equal(dom.listeners.length, 0);
 });
 
+check('createRunner advertises SIMD only for a successful Release feature probe', async () => {
+  const validate = WebAssembly.validate;
+  const dom = useFakeDom();
+  const requests = [];
+  const api = async (_, opts) => {
+    requests.push(JSON.parse(opts.body));
+    return { ok: false, diagnostics: [] };
+  };
+  const runner = dom.IDE.createRunner({ host: dom.host, api, t: echoT });
+  try {
+    const request = { files: [], profile: 'release' };
+    await runner.run(request);
+    assert.deepEqual(requests.shift(), { ...request, simd: true });
+    WebAssembly.validate = () => false;
+    await runner.run(request);
+    assert.deepEqual(requests.shift(), request);
+    WebAssembly.validate = () => { throw new Error('restricted'); };
+    await runner.run(request);
+    assert.deepEqual(requests.shift(), request);
+  } finally {
+    WebAssembly.validate = validate;
+    runner.dispose();
+  }
+});
+
 check('createRunner answers asset requests from the project the run started with', async () => {
   const dom = useFakeDom();
   let root = 'WasBas/a';

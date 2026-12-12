@@ -16,8 +16,8 @@ import (
 )
 
 func init() {
-	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] PATH", cmdBuild)
-	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH", cmdRun)
+	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH", cmdBuild)
+	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH", cmdRun)
 }
 
 func cmdBuild(args []string, stdout, stderr io.Writer) int {
@@ -25,6 +25,7 @@ func cmdBuild(args []string, stdout, stderr io.Writer) int {
 	profileName := fl.String("profile", "", "build profile: debug, ide or release (required)")
 	outPath := fl.String("o", "", "output .wasm file (required)")
 	mapPath := fl.String("map", "", "debug map output file")
+	pgo := fl.String("pgo", "", "use a call profile from run --level 0 --pgo-out (release only)")
 	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
 	path, code := onePath(fl, args, stderr)
 	if code != exitOK {
@@ -47,6 +48,12 @@ func cmdBuild(args []string, stdout, stderr io.Writer) int {
 	p, ok := loadProject(path, stderr)
 	if !ok {
 		return exitUsage
+	}
+	if *pgo != "" {
+		if err := applyPGO(*pgo, p, prof, &opts); err != nil {
+			fmt.Fprintf(stderr, "build: --pgo: %v\n", err)
+			return exitUsage
+		}
 	}
 	res := compiler.BuildWith(context.Background(), p, prof, opts)
 	printDiags(stderr, res.FileSet, res.Diagnostics)
@@ -87,6 +94,7 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	maxSteps := fl.Int64("max-steps", 0, "step limit (0 = interpreter default)")
 	timeoutMs := fl.Int64("timeout-ms", 0, "wall-clock limit in ms (0 = interpreter default)")
 	asJSON := fl.Bool("json", false, "print the result as JSON")
+	pgoOut := fl.String("pgo-out", "", "write a call profile on successful completion (level 0 only)")
 	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
 	path, code := onePath(fl, args, stderr)
 	if code != exitOK {
@@ -98,6 +106,10 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	}
 	if chaos && lvl != ir.L2 {
 		fmt.Fprintln(stderr, "run: --chaos needs --level 2")
+		return exitUsage
+	}
+	if *pgoOut != "" && lvl != ir.L0 {
+		fmt.Fprintln(stderr, "run: --pgo-out requires --level 0 to count calls before inlining")
 		return exitUsage
 	}
 	copts, err := passFlag(*passList, lvl, prof)
@@ -128,7 +140,16 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		return moduleExit(res.Diagnostics)
 	}
 	opts := interp.Options{Stdin: stdin, Keys: *keys, Chaos: chaos, Seed: seed, Fuel: int32(*fuel), MaxSteps: *maxSteps, Timeout: time.Duration(*timeoutMs) * time.Millisecond}
+	if *pgoOut != "" {
+		opts.CallCounts = make(map[string]uint64)
+	}
 	r := interp.Run(context.Background(), res.Module, opts)
+	if *pgoOut != "" && r.Stop == interp.StopDone {
+		if err := writePGO(*pgoOut, p, opts.CallCounts); err != nil {
+			fmt.Fprintf(stderr, "run: --pgo-out: %v\n", err)
+			return exitUsage
+		}
+	}
 	if *asJSON {
 		if err := writeJSON(stdout, runJSONOf(r)); err != nil {
 			fmt.Fprintf(stderr, "run: %v\n", err)

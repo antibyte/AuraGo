@@ -15,8 +15,10 @@ type Options struct {
 	// SRA is scalar replacement of TYPE values (P5b-2); it runs in the fixpoint after copyprop.
 	SRA bool
 
-	InlineBudget int // largest callee (IR values) inline takes at any call site; 0 means 30
-	InlineSingle int // largest callee with exactly one call site in the module; 0 turns the rule off
+	InlineBudget int          // base callee cost in IR values, 0 means 30
+	InlineSingle int          // largest callee with exactly one call site in the module; 0 turns the rule off
+	Specialize   bool         // price constant arguments and hot functions in Release
+	Profile      *CallProfile // optional, source-matched CLI profile
 }
 
 // Pass is one row of the pass table.
@@ -39,7 +41,7 @@ var Passes = []Pass{
 	{Name: "licm", Desc: "hoist loop-invariant pure values and safe loads into a loop preheader", Field: func(o *Options) *bool { return &o.LICM }},
 	{Name: "range", Desc: "integer ranges; removes bounds, null, overflow, division and narrowing checks that cannot fail", Field: func(o *Options) *bool { return &o.Range }},
 	{Name: "strbuild", Desc: "turn s = s + x in a loop into a string builder", Field: func(o *Options) *bool { return &o.StrBuild }},
-	{Name: "inline", Desc: "inline small non-recursive functions (IDE-Run 30, Release 60 values; Release single call 200)", Field: func(o *Options) *bool { return &o.Inline }},
+	{Name: "inline", Desc: "inline small non-recursive functions and specialize constant and profiled release calls", Field: func(o *Options) *bool { return &o.Inline }},
 	{Name: "unroll", Desc: "fully unroll innermost loops with at most 8 iterations", Field: func(o *Options) *bool { return &o.Unroll }},
 	{Name: "sra", Desc: "scalar replacement of TYPE values that do not escape; their fields become SSA values", Field: func(o *Options) *bool { return &o.SRA }},
 }
@@ -63,6 +65,7 @@ func ForProfile(p ir.Profile) Options {
 	setAllPasses(&o, true)
 	if p == ir.ProfileRelease {
 		o.InlineBudget, o.InlineSingle = 60, 200
+		o.Specialize = true
 	} else {
 		o.InlineBudget = 30
 	}

@@ -55,6 +55,7 @@ type wasbasBuildRequest struct {
 	Files   []service.File `json:"files"`
 	Entry   string         `json:"entry"`
 	Profile string         `json:"profile"`
+	SIMD    bool           `json:"simd,omitempty"`
 }
 
 type wasbasFormatRequest struct {
@@ -103,7 +104,8 @@ func handleWasBasCheck(s *Server) http.HandlerFunc {
 }
 
 // handleWasBasBuild serves POST /api/wasbas/build. The body is the check body plus an optional
-// "profile" (debug, ide or release; empty means ide); the answer is service.BuildResponse. A
+// "profile" (debug, ide or release, empty means ide) and an optional "simd"
+// capability for Release. The answer is service.BuildResponse. A
 // program with errors is a 200 answer with ok false and its diagnostics.
 func handleWasBasBuild(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +126,7 @@ func handleWasBasBuild(s *Server) http.HandlerFunc {
 			writeWasBasRequestError(w, err)
 			return
 		}
-		writeWasBasJSON(w, http.StatusOK, service.Build(r.Context(), p, profile))
+		writeWasBasJSON(w, http.StatusOK, service.BuildTarget(r.Context(), p, profile, req.SIMD))
 	}
 }
 

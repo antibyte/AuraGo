@@ -442,9 +442,12 @@ func TestPassesCommandAndFlag(t *testing.T) {
 	want += row("fuelthin", "debug,ide", "no fuel check in short counted loops; the enclosing check pays their trips")
 	want += row("packed", "debug,ide,release", "Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element")
 	want += row("resumeloops", "debug,ide,release", "resumable loops stay reducible: fuel wrapper headers, loop-safe resume entries, rematerialized constants")
-	want += row("peephole", "debug,ide,release", "wasm peepholes: no self-copies on edges, no negation before a branch")
+	want += row("peephole", "debug,ide,release", "fold edge copies, branch negations, local.set/get and integer constants")
+	want += row("literals", "ide,release", "reuse short string literals in loops")
+	want += row("arrayloops", "release", "use bulk operations and specialize independent counted array updates")
+	want += row("simd", "release", "vectorize profitable repeated updates with SIMD128 (requires arrayloops)")
 	code, stdout, stderr := runCLI(t, "passes")
-	if code != 0 || stderr != "" || stdout != want || strings.Count(stdout, "\n") != 18 {
+	if code != 0 || stderr != "" || stdout != want || strings.Count(stdout, "\n") != 1+len(opt.Passes)+len(passToggles) {
 		t.Fatalf("passes: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
 	}
 	if code, _, stderr := runCLI(t, "passes", "x"); code != 2 || stderr != "passes: takes no arguments\n" {
@@ -453,7 +456,7 @@ func TestPassesCommandAndFlag(t *testing.T) {
 	path := program(t, "Print 1 + 2\n")
 	out := filepath.Join(t.TempDir(), "out.wasm")
 	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "bogus", path)
-	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, fuelthin, packed, resumeloops, peephole, default, none, all)\n"; code != 2 || stderr != want {
+	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, fuelthin, packed, resumeloops, peephole, literals, arrayloops, simd, default, none, all)\n"; code != 2 || stderr != want {
 		t.Fatalf("build --passes bogus: exit %d, stderr %q", code, stderr)
 	}
 	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "-packed,-resumeloops,-peephole", path)

@@ -25,9 +25,10 @@ type funcVal struct {
 	nGlobals  int
 }
 
-// Validate decodes bin and validates it against the P1 feature set: MVP,
+// Validate decodes bin and validates it against the WasBas feature set: MVP,
 // multi-value, bulk memory (+ data count), sign extension, non-trapping
-// float-to-int, GC (struct, array, sub, ref.cast, br_on_cast).
+// float-to-int, GC (struct, array, sub, ref.cast, br_on_cast) and the
+// fixed-width operations in simd.go.
 func Validate(bin []byte) error {
 	m, err := Decode(bin)
 	if err != nil {
@@ -436,6 +437,8 @@ func (v *funcVal) step(op byte) bool {
 		v.gcOp(v.u32())
 	case OpPrefixMisc:
 		v.miscOp(v.u32())
+	case OpPrefixSIMD:
+		v.simdOp(v.u32())
 	default:
 		v.fail("opcode %#x is outside the P1 feature set", op)
 	}

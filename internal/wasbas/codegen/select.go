@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"math"
+	"math/bits"
 
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/wasm"
@@ -74,7 +75,15 @@ func unOpcode(op ir.Op) ([2]byte, bool) {
 }
 
 func (fc *fctx) args(v *ir.Value) {
-	for _, x := range v.Args {
+	for i, x := range v.Args {
+		// This path consumes each argument exactly once. A single-use
+		// first argument from the preceding instruction is still on the
+		// stack if we remove its store. Never cross a statement mark.
+		if i == 0 && fc.setEnd != 0 && fc.setEnd == fc.a.Len() && fc.setValue == x && x.Block == v.Block && fc.uses[x] == 1 {
+			fc.a.Buf = fc.a.Buf[:fc.setStart]
+			fc.setEnd = 0
+			continue
+		}
 		fc.get(x)
 	}
 }
@@ -125,10 +134,8 @@ func (fc *fctx) raiseIf(num int32, stmt *ir.Value) {
 	a.End()
 }
 
-// value emits one IR value and stores its result.
-func (fc *fctx) value(v *ir.Value) {
+func (fc *fctx) pushNumber(v *ir.Value) {
 	a := &fc.a
-	g := fc.g
 	switch v.Op {
 	case ir.OpConstI32:
 		a.I32Const(int32(v.AuxInt))
@@ -138,14 +145,22 @@ func (fc *fctx) value(v *ir.Value) {
 		a.F32Const(float32(v.AuxF))
 	case ir.OpConstF64:
 		a.F64Const(v.AuxF)
+	}
+}
+
+// value emits one IR value and stores its result.
+func (fc *fctx) value(v *ir.Value) {
+	a := &fc.a
+	g := fc.g
+	switch v.Op {
+	case ir.OpConstI32, ir.OpConstI64, ir.OpConstF32, ir.OpConstF64:
+		fc.pushNumber(v)
 	case ir.OpConstStr:
 		if v.AuxInt < 0 || int(v.AuxInt) >= len(g.m.Strings) {
 			fc.fail("string #%d out of range", v.AuxInt)
 			return
 		}
-		a.I32Const(0)
-		a.I32Const(int32(len(g.m.Strings[v.AuxInt])))
-		a.ArrayNewData(fc.heapIdx(v), uint32(v.AuxInt))
+		fc.literal(v)
 	case ir.OpConstNull:
 		a.RefNull(wasm.HeapType(fc.heapIdx(v)))
 	case ir.OpCopy:
@@ -229,6 +244,7 @@ func (fc *fctx) value(v *ir.Value) {
 		fc.args(v)
 		a.Call(g.rtError)
 	case ir.OpStmtMark:
+		fc.setEnd = 0
 		fc.marks = append(fc.marks, [2]int{a.Len(), int(v.AuxInt)})
 	case ir.OpGlobalGet:
 		a.GlobalGet(uint32(v.Global.Index))
@@ -318,6 +334,9 @@ func (fc *fctx) value(v *ir.Value) {
 				fc.fail("v%d: %s is not defined for %s", v.ID, v.Op, v.Args[0].Type)
 				return
 			}
+			if v.Op == ir.OpMul && k < 2 && g.o.Peephole && fc.shiftMul(v, k) {
+				break
+			}
 			fc.args(v)
 			a.Op(ops[k])
 			break
@@ -333,20 +352,72 @@ func (fc *fctx) value(v *ir.Value) {
 	fc.set(v)
 }
 
+// The overflow check, if required, is a separate IR instruction.
+func (fc *fctx) shiftMul(v *ir.Value, k int) bool {
+	for i, c := range v.Args {
+		if c.Op != ir.OpConstI32 && c.Op != ir.OpConstI64 {
+			continue
+		}
+		m := uint64(c.AuxInt)
+		if k == 0 {
+			m = uint64(uint32(m))
+		}
+		if m > 1 && m&(m-1) == 0 {
+			fc.get(v.Args[1-i])
+			fc.iconst(k, int64(bits.TrailingZeros64(m)))
+			shl, _ := binOpcode(ir.OpShl)
+			fc.a.Op(shl[k])
+			return true
+		}
+	}
+	return false
+}
+
 // divS: b == -1 gives the wrapping 0 - a (never traps); otherwise div_s.
 func (fc *fctx) divS(v *ir.Value) {
 	a := &fc.a
 	k := kidx(v.Type)
 	x, y := v.Args[0], v.Args[1]
 	sub, _ := binOpcode(ir.OpSub)
-	fc.get(y)
-	fc.iconst(k, -1)
-	a.Op(eqOp(k))
-	a.If(wasm.BlockOf(fc.g.valType(v.Type)))
-	fc.iconst(k, 0)
-	fc.get(x)
-	a.Op(sub[k])
-	a.Else()
+	known := fc.g.o.Peephole && (y.Op == ir.OpConstI32 || y.Op == ir.OpConstI64)
+	d := y.AuxInt
+	if k == 0 {
+		d = int64(int32(d))
+	}
+	if !known {
+		fc.get(y)
+		fc.iconst(k, -1)
+		a.Op(eqOp(k))
+		a.If(wasm.BlockOf(fc.g.valType(v.Type)))
+	}
+	if !known || d == -1 {
+		fc.iconst(k, 0)
+		fc.get(x)
+		a.Op(sub[k])
+		if known {
+			return
+		}
+		a.Else()
+	}
+	if known && d > 0 && d&(d-1) == 0 {
+		// Bias negative dividends before shifting so the quotient rounds toward zero.
+		fc.get(x)
+		if d > 1 {
+			shr, _ := binOpcode(ir.OpShrS)
+			shru, _ := binOpcode(ir.OpShrU)
+			add, _ := binOpcode(ir.OpAdd)
+			width, shift := int64(32<<k), int64(bits.TrailingZeros64(uint64(d)))
+			fc.get(x)
+			fc.iconst(k, width-1)
+			a.Op(shr[k])
+			fc.iconst(k, width-shift)
+			a.Op(shru[k])
+			a.Op(add[k])
+			fc.iconst(k, shift)
+			a.Op(shr[k])
+		}
+		return
+	}
 	fc.get(x)
 	fc.get(y)
 	if k == 0 {
@@ -354,7 +425,9 @@ func (fc *fctx) divS(v *ir.Value) {
 	} else {
 		a.Op(wasm.OpI64DivS)
 	}
-	a.End()
+	if !known {
+		a.End()
+	}
 }
 
 // convert emits i2f, f2f, f2i (round half to even, then saturating truncation) and bits.

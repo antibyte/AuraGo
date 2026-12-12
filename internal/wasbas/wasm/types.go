@@ -1,7 +1,8 @@
 // Package wasm encodes, decodes and validates WebAssembly 3.0 binary modules
 // for the WasBas P1 feature set: MVP, multi-value, bulk memory with the data
 // count section, sign extension, non-trapping float-to-int and GC (structs,
-// arrays, subtyping, ref.test, ref.cast, br_on_cast). Exception handling and
+// arrays, subtyping, ref.test, ref.cast, br_on_cast), and local SIMD128
+// operations for array loops. Exception handling and
 // typed function reference instructions are outside the set.
 package wasm
 
@@ -94,12 +95,13 @@ type ValType struct {
 }
 
 var (
-	I32 = ValType{Kind: KindI32}
-	I64 = ValType{Kind: KindI64}
-	F32 = ValType{Kind: KindF32}
-	F64 = ValType{Kind: KindF64}
-	I8  = ValType{Kind: KindI8}
-	I16 = ValType{Kind: KindI16}
+	I32  = ValType{Kind: KindI32}
+	I64  = ValType{Kind: KindI64}
+	F32  = ValType{Kind: KindF32}
+	F64  = ValType{Kind: KindF64}
+	V128 = ValType{Kind: KindV128}
+	I8   = ValType{Kind: KindI8}
+	I16  = ValType{Kind: KindI16}
 )
 
 // Ref returns the non-nullable reference type (ref h).

@@ -92,7 +92,7 @@ func (r *reader) valType(packed bool) (ValType, error) {
 	case 0x7C:
 		return F64, nil
 	case 0x7B:
-		return ValType{}, r.errorf("v128 is outside the P1 feature set")
+		return ValType{}, r.errorf("v128 is only allowed in local declarations")
 	case 0x78, 0x77:
 		if !packed {
 			return ValType{}, r.errorf("packed type outside a field")
@@ -315,7 +315,7 @@ func (r *reader) skipConstGC(sub uint32) error {
 
 // Decode parses a binary module: preamble, section order and sizes, and the
 // structure of every entry. Function bodies stay raw bytes (checked by Validate).
-// Tables, element segments, tags, v128 and exception references are rejected.
+// Tables, element segments, tags, non-local v128 and exception references are rejected.
 func Decode(bin []byte) (*Module, error) {
 	if len(bin) < 8 || !bytes.Equal(bin[:4], Magic[:4]) {
 		return nil, fmt.Errorf("bad magic: not a wasm module")
@@ -586,9 +586,14 @@ func decodeCode(r *reader, m *Module) error {
 			if err != nil {
 				return err
 			}
-			t, err := br.valType(false)
-			if err != nil {
-				return err
+			t := V128
+			if tag, err := br.peek(); err == nil && tag == 0x7b {
+				br.pos++
+			} else {
+				t, err = br.valType(false)
+				if err != nil {
+					return err
+				}
 			}
 			total += uint64(c)
 			if total > 50000 {
