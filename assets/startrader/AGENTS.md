@@ -12,6 +12,7 @@ The game code that reads these files is `../../ui/js/desktop/apps/startrader/AGE
 | `ship_carve.py` | Script | Step 2: carves the volume from the silhouettes, writes the registered pictures and the `.npz` field. `--masks` (run after step 4) classifies each model's texture into paint zones and writes the livery masks, see "How a livery mask is made" |
 | `build_ships.py` | Blender script | Step 3: imports the VARCO model of each ship (`varco_mesh`), fits it to the registered pictures, bakes the views, writes the ship GLBs and renders the top and side pictures (`render_sprites`). `--masks-only` renders the picture masks by projection and builds nothing |
 | `build_extras.py` | Blender script | Step 4: poses the VARCO models of stations, the derelict and the small props, renders their pictures with `render_sprites`, and writes `props.glb`. `--masks-only` does the picture masks of the stations and the derelict |
+| `build_relay.py` | Blender script | Builds the Janus wheel and tactical sprite from one mesh |
 | `ship_pack.py` | Script | Step 5: writes `ui/3d/startrader/v1/`, `ui/img/startrader/ships/` and `ships/provenance.json`; `--check` verifies the files and that the two views agree (`--table` prints the numbers) |
 | `modules.json` | Source | The module load order of the game (read by the test kit and the dev server; see the game guide) |
 | `i18n/en/*.json`, `i18n/<locale>/*.json` | Source | Text fragments of every locale; merged by `scripts/startrader-i18n.mjs` |
@@ -28,7 +29,7 @@ The image script itself is `../../scripts/build_startrader_art.py`. Its modes ar
 
 Generated; never edit by hand, regenerate with the script that writes it:
 
-- `ui/3d/startrader/v1/*` (the GLBs, the masks, `manifest.json`): `build_ships.py`, `build_extras.py` and `ship_pack.py`.
+- `ui/3d/startrader/v1/*` (the GLBs, the masks, `manifest.json`): `build_ships.py`, `build_extras.py`, `build_relay.py` and `ship_pack.py`.
   `LICENSE.txt` is the only hand-written file of that folder.
 - `ui/img/startrader/ships/*` (the `top` and `side` renders, the `hero` painting and their masks): `ship_pack.py`.
 - `ui/img/startrader/*.webp`, `atlas.json`, `provenance.json`: `scripts/build_startrader_art.py`.
@@ -149,6 +150,15 @@ references, alts, weights, a near-white and a near-black livery) into the manife
 recomputes the table, and `scripts/test-startrader-assets.mjs` (`assets-livery-rule-probes`) recomputes the same probes with
 `ST.shipArt.recolour` and compares within 1 of 255. When the JavaScript and the Python rule drift apart, one of the two fails.
 The livery numbers of every entry (`entry.livery`) depend on the rule: repack after changing it.
+
+## Janus relay
+
+From the repository root, `blender --background --factory-startup --python assets/startrader/build_relay.py`
+builds `relay.glb` and `relay.webp` under `ui/3d/startrader/v1/` with Blender 5.3. The clear bore and local
++Z face determine the pass geometry and orientation. Preserve the transparent oblique sprite.
+Run `python assets/startrader/ship_pack.py --relay` to refresh just the relay entries and pack license,
+then `python assets/startrader/ship_pack.py --check` and `node scripts/test-startrader-assets.mjs`.
+The license has LF line endings for byte-stable hashes. The relay needs no external model or art source.
 
 ## Rebuilding: what the repository allows
 

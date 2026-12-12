@@ -393,6 +393,20 @@
             if (!gltf || !gltf.scene) { st.failed++; st.fileFailed[name] = true; return null; }
             st.loaded++;
             prepareScene(gltf.scene);
+            // The ring is bare metal under the flight rig. Adjust once per cached file,
+            // keeping small luminous panels distinct from the floodlit castings.
+            if (name === 'relay.glb') {
+                const seen = new Set();
+                gltf.scene.traverse((part) => {
+                    if (!part.isMesh || seen.has(part.material)) return;
+                    const m = part.material;
+                    seen.add(m);
+                    m.color.multiplyScalar(.135);
+                    m.emissiveIntensity *= .72;
+                    m.roughness = .68;
+                    m.envMapIntensity = .22;
+                });
+            }
             st.files[name] = gltf.scene;
             return gltf.scene;
         });
@@ -863,6 +877,7 @@
 
     ST.models = {
         ROOT, manifest, load, ship, prop, standIn, acquire, release, stats,
+        relay: () => loadFile('relay.glb'),
         shipInfo, preload, instance, propInstance, propIds, onChange, gen
     };
 })(typeof window !== 'undefined' ? window : globalThis);

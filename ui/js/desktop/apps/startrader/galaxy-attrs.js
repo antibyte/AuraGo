@@ -306,14 +306,14 @@
     }
 
     function specialties(rng, dock) {
+        const count = specialtyCount(rng);
+        if (!count) return [];
         const pool = ST.goods.LIST.filter(function (c) {
             if (c.techMin > dock.tech) return false;
             if (c.legal === 'illegal' && !dock.services.blackMarket) return false;
             return (c.prod[dock.economy] || 0) > 0;
         });
         const out = [];
-        let count = specialtyCount(rng);
-        if (!pool.length) count = 0;
         for (let i = 0; i < count && pool.length > 0; i++) {
             const c = rng.weighted(pool, function (x) { return x.prod[dock.economy] || 0; });
             pool.splice(pool.indexOf(c), 1);

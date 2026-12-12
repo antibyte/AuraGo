@@ -199,6 +199,15 @@
         if (from === to) return emptyRoute(true, [from]);
         const n = galaxy.systems.length;
         const avoid = new Set(opts && opts.avoid ? opts.avoid : []);
+        // Port comparisons and job boards ask for many paths with the same ship.
+        // Keep only one drive configuration per cached galaxy. Avoidance belongs
+        // to the current search and must never affect these local connections.
+        const config = statsOf(shipStats);
+        const cache = cacheOf(galaxy);
+        let routes = cache.routes;
+        if (!routes || routes.range !== config.range || routes.rate !== config.rate) {
+            routes = cache.routes = { range: config.range, rate: config.rate, bySystem: [] };
+        }
         const jumps = new Array(n).fill(Infinity);
         const cents = new Array(n).fill(Infinity);
         const pred = new Array(n).fill(-1);
@@ -215,7 +224,7 @@
             if (u < 0 || u === to) break;
             done[u] = true;
             if (u !== from && avoid.has(u)) continue;
-            const hops = neighbors(galaxy, u, shipStats);
+            const hops = routes.bySystem[u] || (routes.bySystem[u] = neighbors(galaxy, u, shipStats));
             for (let i = 0; i < hops.length; i++) {
                 const h = hops[i];
                 if (done[h.to]) continue;
@@ -235,7 +244,7 @@
         const path = [to];
         const hops = [];
         for (let at = to; at !== from; at = pred[at]) {
-            hops.push(hopOf[at]);
+            hops.push({ ...hopOf[at] }); // callers may annotate a returned itinerary
             path.push(pred[at]);
         }
         path.reverse();

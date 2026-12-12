@@ -130,6 +130,14 @@ illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kanns
 
 Jeder Kauf und jeder Verkauf schreibt eine Zeile ins Logbuch des Kapitäns. Ein Verkauf zeigt seinen Gewinn gegenüber dem, was du bezahlt hast, im Logbuch und in einer Meldung. Im Reiter Schiff addiert **Diese Reise bisher** die Gewinne aus deinen Verkäufen seit dem letzten Start.
 
+### Was bringt eine ganze Ladung?
+
+Wähle eine Ware und eine Menge und öffne **Markttiefe**. Die orange Kurve zeigt, wie viel die nächste
+Einheit beim Kauf kostet. Die türkise Kurve zeigt, was der Hafen beim Verkauf dafür bezahlt. Kann ein
+anderer Hafen im System die ganze Menge abnehmen, siehst du sein bestes Gebot und den möglichen
+Gewinn. Zieh davon noch deine Reisekosten ab. Andere Frachter handeln ebenfalls und können die
+Preise bis zu deiner Ankunft verändern.
+
 ### Legale, eingeschränkte und illegale Waren
 
 - Legale Waren kannst du überall verkaufen.
@@ -241,6 +249,24 @@ zeigt dieselbe Zeile. Ist in diesem Zeitfenster im System ein Trümmerfeld oder 
 
 Im Flug zeigt das Seitenfenster der Systemkarte die Entfernung zur gewählten Welt und eine geschätzte Autopilot-Zeit.
 Nachdem du einen Navigationspunkt gesetzt hast, nennt das Fenster ihn. In der Systemansicht sind die Zeilen der Welten und die Hafenkarten im Seitenfenster anklickbar; ein Klick wählt sie aus. Im Flug setzt **Hinfliegen** die gewählte Welt als Navigationspunkt und startet sofort die Schnellreise, wie **P** es tut. Wird die Schnellreise abgelehnt, sagt das Spiel, warum.
+
+## Der Notruf von Janus
+
+Öffne im Hafen **Janus · SOS** und nimm Neras Notruf an. Mit zwei frei verfügbaren Einheiten
+sauberen Wassers kannst du die erste Überlastung abfangen. Starte und flieg der Reihe nach durch die
+drei Ringe. Die blaue Raute weist zum nächsten Ring. In der taktischen Ansicht zeigt der goldene
+Pfeil, wohin dein Schiff gerade driftet. Mit voller Ladung brauchst du mehr Platz zum Bremsen und
+für Kurswechsel.
+
+Durchquere die orangefarbenen Wellen mit mindestens **75 % der Höchstgeschwindigkeit**. Sonst
+verlierst du Schild und Energie und wirst zurückgestoßen. Ein rechtzeitiger Flug ohne Überlastung
+bringt 450 Credits extra. Auch nach Ablauf der Uhr kannst du die Rettung abschließen.
+
+Docke danach an und öffne **Janus** erneut. Veröffentlichst du das Protokoll, steigt dein Ruf
+und Wasser und Getreide werden günstiger. Verkaufst du die Kopie, bekommst du mehr Credits und
+die Waren werden teurer. Die Preise an diesem Hafen normalisieren sich innerhalb von zwölf
+Spieltagen. Schon mit deiner Entscheidung steht dir im Janus-Fenster ein Zeitflug durch fünf Ringe offen. Jede
+Überlastung kostet drei Strafsekunden. Deine Bestzeit bleibt im Spielstand erhalten.
 
 ## Fliegen
 

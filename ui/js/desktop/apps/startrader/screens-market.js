@@ -134,6 +134,80 @@
         const grid = el('div', { className: 'stt-grid stt-market__grid stt-scroll', attrs: { role: 'listbox', 'aria-label': t('startrader.market.goodsList') } });
         const main = el('div', { className: 'stt-market__main' }, [bar, grid]);
 
+        // The lines show marginal unit prices, never a fictional price history.
+        const bookTitle = 'startrader.market.depth';
+        const chart = el('canvas', { attrs: { width: 300, height: 92, 'aria-hidden': 'true' } });
+        const bookLabel = el('span', { className: 'stt-depth__name', text: t(bookTitle) });
+        const route = el('span', { className: 'stt-depth__route' });
+        const book = el('button', {
+            className: 'stt-depth', attrs: { type: 'button', 'aria-haspopup': 'dialog' },
+            on: { click: showBook }
+        }, [chart, el('span', { className: 'stt-depth__caption' }, [bookLabel, route])]);
+        let bookNow = null;
+
+        function graph(node, data) {
+            const c = node.getContext && node.getContext('2d');
+            if (!c || !c.lineTo) return;
+            const w = node.width, h = node.height, samples = data.points;
+            const values = samples.flatMap(p => [p.bid, p.ask]).filter(Number.isFinite);
+            const max = Math.max(1, ...values), min = Math.min(max, ...values);
+            const scale = (h - 20) / Math.max(1, max - min);
+            const x = n => 4 + (w - 8) * (n - 1) / (data.count - 1);
+            c.clearRect(0, 0, w, h);
+            c.lineWidth = 2;
+            c.strokeStyle = '#7394bf44';
+            c.beginPath();
+            for (let i = 1; i < 5; i++) {
+                c.moveTo(i * w / 5, 0); c.lineTo(i * w / 5, h);
+                c.moveTo(0, i * h / 5); c.lineTo(w, i * h / 5);
+            }
+            c.stroke();
+            for (const key of ['ask', 'bid']) {
+                c.beginPath();
+                c.strokeStyle = key === 'ask' ? '#ffc06a' : '#50e6cf';
+                c.lineWidth = 4;
+                let last = null;
+                samples.forEach(p => {
+                    if (p[key] === null) return;
+                    const y = 10 + (max - p[key]) * scale;
+                    if (last !== null) c.lineTo(x(p.n), last);
+                    c.lineTo(x(p.n), y);
+                    last = y;
+                });
+                c.stroke();
+            }
+            c.strokeStyle = '#fff4d8';
+            c.lineWidth = 2;
+            c.beginPath(); c.moveTo(x(qty), 0); c.lineTo(x(qty), h); c.stroke();
+        }
+
+        function showBook() {
+            if (!bookNow || !shown) return;
+            const info = bookNow;
+            const large = el('canvas', { attrs: { width: 820, height: 180, 'aria-hidden': 'true' } });
+            graph(large, info);
+            const body = el('div', { className: 'stt-orderbook' }, [
+                large, el('p', { className: 'stt-orderbook__axis', text: '1 ×   ⟶   ' + fmt.num(info.count) + ' ×' })
+            ]);
+            for (const side of ['buy', 'sell']) {
+                const quote = ST.economy.quote(world(), dock(), selected, qty, side);
+                const start = info.points[0][side === 'buy' ? 'ask' : 'bid'];
+                const result = quote.ok ? fmt.credits(quote.total) + '  (' + fmt.credits(quote.first) + ' → ' + fmt.credits(quote.last) + ')' :
+                    (start ? '1 × ' + fmt.credits(start) : '—');
+                body.appendChild(el('div', { className: 'stt-orderbook__row', data: { side } }, [
+                    el('b', { text: t('startrader.ui.' + side) + (quote.ok ? ' × ' + qty : '') }), el('span', { text: result })
+                ]));
+            }
+            body.appendChild(el('p', { text: fill('startrader.market.fees', { tax: fmt.pct(info.tax), spread: fmt.pct(info.spread) }) }));
+            if (info.best) body.appendChild(el('p', { text: fill('startrader.market.localBid', {
+                qty, place: info.best.name, cr: fmt.credits(info.best.revenue), profit: fmt.signed(info.best.margin)
+            }) }));
+            kit.modal({
+                title: t(ST.goods.nameKey(selected)) + ' · ' + t(bookTitle), body,
+                actions: [{ value: null, labelKey: 'startrader.ui.close', kind: 'primary' }]
+            });
+        }
+
         // trade bar
         const tradeIcon = el('div', { className: 'stt-market__trade-icon' });
         const tradeName = el('h3', { className: 'stt-h2 stt-market__trade-name' });
@@ -156,7 +230,7 @@
         const fuelText = el('span', { className: 'stt-market__fuel-text' });
         const fuelBtn = kit.button({ kind: 'secondary', size: 'sm', labelKey: 'startrader.market.fillUp', onClick: () => refuel() });
         const trade$ = el('section', { className: 'stt-market__trade' }, [
-            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeNorm, tradeBest, tradeCheap, tradeWhy])]),
+            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeNorm, tradeBest, tradeCheap, tradeWhy]), book]),
             el('div', { className: 'stt-market__trade-act' }, [
                 stepper.root, maxBtn, allBtn, el('span', { className: 'stt-label', text: t('startrader.market.total') }), totalEl, buyBtn, sellBtn, haggleBtn, oddsEl, noSell
             ]),
@@ -308,10 +382,19 @@
             const l = limits();
             if (!w || !d || !l.row) {
                 totalEl.textContent = '';
+                book.hidden = true;
                 return;
             }
             const q = ST.economy.quote(w, d, l.row.id, qty, sideNow(l));
             totalEl.replaceChildren(kit.creditsEl(q && Number.isFinite(q.total) ? q.total : 0));
+            bookNow = ST.economy.depth && ST.economy.depth(w, d, l.row.id, qty);
+            book.hidden = !bookNow;
+            if (!bookNow) return;
+            graph(chart, bookNow);
+            const best = bookNow.best;
+            route.dataset.loss = best && best.margin < 0 ? 'yes' : 'no';
+            route.textContent = best ? '↗ ' + best.name + '  ' + fmt.signed(best.margin) + ' cr' :
+                fill('startrader.market.priceShort', { buy: l.row.buy, sell: l.row.sell });
         }
 
         // ---- cards ----

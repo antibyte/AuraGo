@@ -92,6 +92,7 @@ function glbBudget(name) {
     const base = name.replace(/\.glb$/, '');
     if (base.startsWith('ship-')) return BUDGET.ship;
     if (base.startsWith('station-') || base === 'derelict') return BUDGET.station;
+    if (base === 'relay') return BUDGET.gate;
     return base === 'gate' || base === 'props' ? BUDGET[base] : null;
 }
 
@@ -166,6 +167,12 @@ await check('assets-model-budgets', () => {
         const tris = triangles(glb(entry.name).json);
         assert.ok(tris <= limit.triangles, entry.name + ': ' + tris + ' triangles exceed ' + limit.triangles);
     }
+});
+
+await check('assets-janus-relay', () => {
+    assert.ok(manifest.files.some((f) => f.name === 'relay.glb' && f.triangles > 0));
+    assert.ok(manifest.files.some((f) => f.name === 'relay.webp' && f.kind === 'sprite'));
+    assert.deepEqual(webpSize(path.join(PACK_DIR, 'relay.webp')), { w: 512, h: 512 });
 });
 
 await check('assets-props-from-manifest', () => {

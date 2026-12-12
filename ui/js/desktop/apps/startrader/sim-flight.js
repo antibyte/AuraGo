@@ -469,24 +469,28 @@
         const ctl = e.ctl;
         const flags = e.flags;
         const cruiseT = flags.cruiseT || 0;
+        // A cargo unit adds 0.65 t. Limit the effect on manoeuvring for heavy freighters.
+        const inertia = e.id === 1 && flags.payload > 0 ? Math.max(.68, st.mass / (st.mass + .65 * flags.payload)) : 1;
+        const accel = st.accel * inertia;
         let B = 1;
         if (ctl.boost && st.boost > 1 && e.energy > 0) {
             B = st.boost;
             e.energy = Math.max(0, e.energy - st.boostEnergy * DT);
         }
         const km = 1 + (K.CRUISE_MULT - 1) * cruiseT;
-        const W = st.turn * DT * (cruiseT > 0.5 ? 0.5 : 1);
+        const W = st.turn * Math.sqrt(inertia) * DT * (cruiseT > 0.5 ? 0.5 : 1);
         e.heading = typeof ctl.face === 'number' ? ST.util.turnToward(e.heading, ctl.face, W) : ST.util.wrapAngle(e.heading + ctl.turn * W);
         const fx = Math.cos(e.heading);
         const fy = Math.sin(e.heading);
         const sp0 = Math.hypot(e.vx, e.vy);
         let vf = e.vx * fx + e.vy * fy;
-        const lx = (e.vx - fx * vf) * Math.exp(-K.GRIP * DT);
-        const ly = (e.vy - fy * vf) * Math.exp(-K.GRIP * DT);
+        const grip = Math.exp(-K.GRIP * inertia * DT);
+        const lx = (e.vx - fx * vf) * grip;
+        const ly = (e.vy - fy * vf) * grip;
         if (ctl.thrust > 0) {
-            vf += st.accel * B * km * ctl.thrust * DT; // km: contract test sim.flight.cruise needs 7.9V in 3 s, impossible without the cruise factor
+            vf += accel * B * km * ctl.thrust * DT; // km: contract test sim.flight.cruise needs 7.9V in 3 s, impossible without the cruise factor
         } else if (ctl.thrust < 0) {
-            vf = vf > 0 ? vf + st.accel * ctl.thrust * DT : Math.max(vf + 0.5 * st.accel * ctl.thrust * DT, -K.REVERSE_MAX * st.speed);
+            vf = vf > 0 ? vf + accel * ctl.thrust * DT : Math.max(vf + 0.5 * accel * ctl.thrust * DT, -K.REVERSE_MAX * st.speed);
         } else {
             vf *= Math.exp(-K.DRAG * DT);
         }
@@ -561,6 +565,7 @@
                 if (e.flags.jumpT) e.flags.jumpT = 0;
             }
             if (e.id === 1) {
+                if (sim.tick % 30 === 1 || e.flags.payload === undefined) e.flags.payload = ST.ships.cargoUsed(world.player, world);
                 playerGuards(sim, e);
                 if (e.flags.docking && !sim.end) {
                     cruiseRamp(sim, e);

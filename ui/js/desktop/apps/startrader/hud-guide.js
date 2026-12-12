@@ -219,8 +219,52 @@
             }
         }
 
+        let radioOn = false;
+        function writeRadio(sim, world) {
+            const lane = sim && sim.janus;
+            const ready = world && world.flags && world.flags.janus === 'record';
+            if (!sim || (!ready && !(lane && lane.active))) return false;
+            const p = sim.ents[0];
+            const title = t('startrader.hub.janus.title');
+            tag.textContent = title + '  ·  ' + (ready ? '3 / 3' : (lane.next + 1) + ' / ' + lane.gates.length);
+            clear(goal);
+            clear(keysBox);
+            if (ready) {
+                goal.appendChild(el('span', { text: t('startrader.hub.janus.signal3') }));
+            } else {
+                const g = lane.gates[lane.next];
+                const off = ST.util.wrapAngle(Math.atan2(g.y - p.y, g.x - p.x) - p.heading);
+                const a = Math.abs(Math.round(off * 180 / Math.PI));
+                const dist = Math.round(Math.hypot(g.x - p.x, g.y - p.y));
+                const dir = a <= 2 ? '↑' : (off > 0 ? '◀ ' : '▶ ') + a + '°';
+                const speed = Math.hypot(p.vx, p.vy) / p.stats.speed;
+                const sec = Math.max(0, Math.ceil(lane.deadline - sim.t));
+                const bonus = lane.trial ? '   ◷ ' + ST.janus.trialTime(sim).toFixed(1) + ' s' :
+                    !lane.hits && sec ? '   ◷ ' + sec + ' s' : '';
+                const note = el('strong', { className: 'stt-hud-guide-name', text: dir + '  ·  ' + t('startrader.fmt.km').replace('{n}', String(dist)) + bonus });
+                goal.appendChild(note);
+                const text = (lane.shield ? '◈  ' : '') + '⚡ ' + Math.floor(speed * 100) + ' %  /  75 %';
+                keysBox.appendChild(el('span', { className: 'stt-janus-speed', data: { fast: speed >= .75 ? 'yes' : 'no' }, text }));
+            }
+            radioOn = true;
+            show(true);
+            return true;
+        }
+
         function update(sim, world, frame) {
             if (disposed) return;
+            if (sim && ((sim.janus && sim.janus.active) || (world && world.flags && world.flags.janus === 'record'))) {
+                const stamp = frame && Number.isFinite(frame.now) ? frame.now : 0;
+                if (radioOn && stamp > lastAt && stamp - lastAt < 100) return;
+                lastAt = stamp;
+                if (writeRadio(sim, world)) return;
+            }
+            if (radioOn) {
+                radioOn = false;
+                goalSig = legendSig = '';
+                tag.textContent = t(P + 'tag');
+                lastAt = -Infinity;
+            }
             if (!sim || !world || !flightOn(world)) {
                 show(false);
                 return;

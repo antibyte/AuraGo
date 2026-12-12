@@ -9,8 +9,8 @@ Read this before you touch `ui/js/desktop/apps/startrader/`. The operator and fe
 ## What the game is
 
 A built-in offline game: app id `startrader`, window global `StarTraderApp` (`render`, `dispose`, `debug`),
-category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 105
-modules in the load order (45 core, 60 DOM); `app.js` is last. No ES modules, no dynamic `import(`.
+category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 109
+modules in the load order (47 core, 62 DOM); `app.js` is last. No ES modules, no dynamic `import(`.
 
 ## Load order: three places must agree
 
@@ -18,7 +18,7 @@ modules in the load order (45 core, 60 DOM); `app.js` is last. No ES modules, no
    vendor list. The test kit (`scripts/startrader-test-kit.mjs`) and the dev server read it.
 2. `ui/js/desktop/core/module-loader.js`, the `startrader` entry: the six stylesheets and every script, in the
    same order.
-3. `ui/desktop_startrader_test.go`: `startraderModuleCount` (currently 105) and `startraderCoreCount` (currently 45), and the rule that `app.js` is last.
+3. `ui/desktop_startrader_test.go`: `startraderModuleCount` (currently 109) and `startraderCoreCount` (currently 47), and the rule that `app.js` is last.
    The guard also compares the loader's script list with `modules.json`.
 
 A new file needs a row in `modules.json` and a line in the loader, and the count in the Go guard changes with it.
@@ -116,6 +116,23 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 | Target brackets, hostile ticks and edge arrows (2D view and the 3D marker overlay) | `ST.viewMarks` in `view2d-ships.js` (`engaged`, `edge`, `bracket`, `tick`, `drawAll`); the 3D view passes its own projection |
 | Star map | `map-view*.js`, `map-math.js`, `screens-map*.js`; route and course in `course.js` |
 | Dock screens | `screens-hub.js`, `screens-market.js`, `screens-shipyard.js`, `screens-outfitter-model.js` (the outfitter's model and its quotes), `screens-outfitter.js`, `screens-cantina.js`, `screens-admin.js`, `screens-status.js`, `screens-comm.js`, `screens-end.js` |
+
+## Janus, freight and flight
+
+- `ST.janus` in `sim-services.js` owns the dock choices, swept gate passes, waves and time trials.
+  `sim.js` starts the course on departures from a dock. Transient geometry lives on `sim.janus`.
+  Only primitive `world.flags.janus*` values persist. Absent flags give the initial call in old saves.
+  Only the record stage can pay out or start the twelve-day local supply effect.
+- `screens-hub.js` commits dock choices. `hud-guide.js`, `prop-art.js` and `view3d.js` read the same
+  gate index and wave position. `models.js` owns the cached relay GLB. Keep resource disposal with the owner.
+  Both views use `sim-flight.js` for payload inertia. Test the course with `node scripts/test-startrader-janus.mjs`.
+- `ST.economy.depth` reads current-system bids and marginal unit prices without creating market snapshots.
+  `flow` uses neutral carrier costs. Include local reserve effects in the price cache key.
+  The Janus strings live in the `startrader.hub.janus` family of `f2.json`.
+- `galaxy-routes.js` reuses outgoing jumps for one range and fuel rate per cached galaxy. Return
+  copies of itinerary legs to callers and keep avoid lists local to each search. `galaxy-layout.js`
+  keeps cumulative weights only for the fixed planet and moon tables. Keep draw order and seeds
+  identical. Run `test-startrader-universe.mjs` for generation, route optimality and timing.
 
 ## Traps this project already hit
 

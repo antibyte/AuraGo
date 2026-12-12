@@ -126,6 +126,13 @@ haggled, or tank full. The reason for not being able to buy is also shown in the
 
 Every buy and sell writes a line in the captain's log. A sale also shows its gain against what you paid, in the log and in a toast. On the Ship tab, **This trip so far** adds up the gains from your sales since your last launch.
 
+### What is the whole load worth?
+
+Select a good and a quantity, then open **Market depth**. The orange curve shows what the next
+unit costs to buy. The turquoise curve shows what the port pays for it. If another port in the
+system can take the whole load, you can see the best bid and the potential profit. Deduct your
+travel costs. Other carriers trade too, so prices may change before you arrive.
+
 ### Legal goods, restricted goods and illegal goods
 
 - Legal goods sell anywhere.
@@ -237,6 +244,23 @@ a debris field or an ion storm is due in the system this window, the side panel 
 
 In flight, the side panel of the system map shows the distance to the selected world and an estimated autopilot time.
 After you set a navigation point, the panel names it. In the system view, the rows of the worlds and the port cards in the side panel are clickable, and a click selects them. In flight, **Fly there** sets the selected world as your navigation point and starts quick travel at once, as **P** does. If quick travel is refused, the game says why.
+
+## The Janus distress call
+
+Open **Janus · SOS** at a port and answer Nera. Two unreserved units of clean water can absorb
+one overload. Launch and fly through the three rings in order. The blue diamond points to the
+next ring. In tactical view, the gold arrow shows your drift. A full hold needs more room for
+braking and changing course.
+
+Cross the orange waves at **75% of top speed** or faster. A slower crossing drains shield and
+energy and pushes you back. Finish in time without an overload to earn another 450 credits.
+You can complete the rescue even after the timer expires.
+
+Dock anywhere and open **Janus** again. Publish the evidence for better standing and cheaper
+water and grain, or sell the copy for more credits and higher local prices. Prices at that
+port return to normal over twelve game days. Either decision immediately unlocks a five-ring
+time trial in the Janus window. Each overload adds three seconds. Your career keeps your
+fastest time.
 
 ## Flying
 

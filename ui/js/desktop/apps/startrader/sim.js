@@ -538,6 +538,7 @@
         const hull = ST.hulls.get(world.player.ship.hull);
         sim.flags.starter = hull.size === 1 && world.player.stats.jumps < 10;
         makePlayer(sim, world, o);
+        if ((!o.from || o.from === 'dock') && ST.janus) ST.janus.depart(sim, world);
         recompute(sim, world, null);
         withRng(sim, function (r) { ST.simTraffic.init(sim, world, r); });
         return sim;
@@ -843,6 +844,7 @@
         ST.simHit.resolveDeaths(sim, world, r);
         ST.simHit.pods(sim, world, r);
         ST.simTraffic.step(sim, world, r);
+        if (sim.janus) ST.janus.fly(sim, world);
         ST.simHails.tick(sim, world, r);
         bookkeeping(sim, world);
         sim.rng = r.state();

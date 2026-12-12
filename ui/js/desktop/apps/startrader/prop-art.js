@@ -532,7 +532,138 @@
         return { x: ev.x + Math.cos(a) * CAPSULE_SPEED * t, y: ev.y + Math.sin(a) * CAPSULE_SPEED * t, angle: a };
     }
 
+    // The projected bearing is shared by the tactical view and the perspective overlay.
+    // Keep an off-screen objective visible even if the player turned past the wheel.
+    function bearing(ctx, sim, w, h, x, y, behind) {
+        const lane = sim.janus;
+        if (!lane || !lane.active) return;
+        const dx = x - w / 2, dy = y - h / 2;
+        const scale = Math.min(1, (w * .5 - 45) / Math.max(1, Math.abs(dx)), (h * .5 - 78) / Math.max(1, Math.abs(dy)));
+        const edge = behind || scale < 1;
+        const cx = w / 2 + dx * scale, cy = h / 2 + dy * scale;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = '#091524';
+        ctx.fillStyle = '#71f9ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (edge) {
+            ctx.rotate(Math.atan2(dy, dx));
+            ctx.moveTo(12, 0); ctx.lineTo(-8, -9); ctx.lineTo(-3, 0); ctx.lineTo(-8, 9);
+        } else {
+            ctx.moveTo(0, -8); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0);
+        }
+        ctx.closePath();
+        ctx.stroke(); ctx.fill();
+        ctx.restore();
+    }
+
+    let wheelImage = null;
+    function wheelURL() {
+        const path = '/3d/startrader/v1/relay.webp';
+        return (root.AuraLazyAssets && root.AuraLazyAssets.versionedURL && root.AuraLazyAssets.versionedURL(path)) || path + '?v=' + ver();
+    }
+
+    function guidance(ctx, cam, sim) {
+        const lane = sim.janus;
+        if (!lane) return;
+        const z = cam.zoom, p = sim.ents[0];
+        const from = cam.toScreen(lane.x, lane.y);
+        const t = cam.reduced ? 0 : sim.t;
+        if (!wheelImage && typeof root.Image === 'function') {
+            wheelImage = new root.Image();
+            wheelImage.src = wheelURL();
+        }
+        ctx.save();
+        try {
+            ctx.strokeStyle = '#81e9ff';
+            ctx.lineWidth = 1.4;
+            if (lane.active) {
+                ctx.globalAlpha = .48;
+                ctx.setLineDash([6, 9]);
+                ctx.lineDashOffset = -t * 18;
+                ctx.beginPath();
+                ctx.moveTo(...cam.toScreen(p.x, p.y));
+                for (let i = lane.next; i < lane.gates.length; i++) ctx.lineTo(...cam.toScreen(lane.gates[i].x, lane.gates[i].y));
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1;
+                // The bright spine is the actual swept contact plane.
+                ctx.save();
+                ctx.translate(...cam.toScreen(lane.x + lane.front * lane.ux, lane.y + lane.front * lane.uy));
+                ctx.rotate(Math.PI / 2 - Math.atan2(lane.uy, lane.ux));
+                const band = ctx.createLinearGradient(0, -46 * z, 0, 46 * z);
+                band.addColorStop(0, '#ff446600'); band.addColorStop(.44, '#fd50445e');
+                band.addColorStop(.5, '#fff3bb'); band.addColorStop(.56, '#fd63386b'); band.addColorStop(1, '#ff446600');
+                ctx.fillStyle = band;
+                ctx.fillRect(-500 * z, -46 * z, 1000 * z, 92 * z);
+                ctx.strokeStyle = '#ffbd84';
+                ctx.beginPath();
+                for (let i = -50; i <= 50; i++) ctx.lineTo(10 * i * z, Math.sin(i * 5 + t * 9) * (4 + 3 * Math.cos(i + t)) * z);
+                ctx.stroke();
+                ctx.restore();
+            } else if (lane.gates.length === 1 && Math.hypot(p.x - lane.x, p.y - lane.y) < 510) {
+                // Departure strobes give scale and depth even at the close tactical zoom.
+                ctx.save();
+                ctx.translate(from[0], from[1]);
+                ctx.rotate(-Math.atan2(lane.uy, lane.ux));
+                for (let j = 0; j < 18; j++) {
+                    ctx.globalAlpha = .26 + .56 * Math.pow(.5 + .5 * Math.cos(t * 3 - j * .6), 4);
+                    ctx.strokeStyle = j % 4 === 0 ? '#ffb361' : '#81e9ff';
+                    ctx.beginPath();
+                    for (const sign of [-1, 1]) {
+                        ctx.moveTo((j * 18 - 24) * z, 44 * sign * z);
+                        ctx.lineTo((j * 18 - 18) * z, 44 * sign * z);
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+            lane.gates.forEach((g, i) => {
+                const xy = cam.toScreen(g.x, g.y), size = Math.max(26, 300 * z);
+                if (xy[0] < -size || xy[1] < -size || xy[0] > cam.W + size || xy[1] > cam.H + size) return;
+                ctx.save();
+                ctx.translate(xy[0], xy[1]);
+                ctx.rotate(Math.PI / 2 - g.heading);
+                ctx.globalAlpha = i < lane.next ? .43 : 1;
+                if (wheelImage && wheelImage.complete && wheelImage.naturalWidth) ctx.drawImage(wheelImage, -size / 2, -size / 2, size, size);
+                ctx.scale(1, .6);
+                const r = .268 * size;
+                const ink = i < lane.next ? '#63ffae' : '#49edff';
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = Math.max(2, size * .009);
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.stroke();
+                const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.3 * r);
+                halo.addColorStop(0, ink + '00'); halo.addColorStop(.76, ink + '58'); halo.addColorStop(1, ink + '00');
+                ctx.fillStyle = halo;
+                ctx.fillRect(-2 * r, -2 * r, 4 * r, 4 * r);
+                if (lane.active && i === lane.next) {
+                    ctx.setLineDash([r * .26, r * .1327]);
+                    ctx.lineDashOffset = -t * r * .45;
+                    ctx.beginPath(); ctx.arc(0, 0, r * 1.43, 0, 2 * Math.PI); ctx.stroke();
+                }
+                ctx.restore();
+            });
+            // A half-second of inertial travel. The course dashes above point to
+            // the gate, this vector points where the loaded hull will drift.
+            if (lane.active && Math.hypot(p.vx, p.vy) > 5) {
+                ctx.translate(...cam.toScreen(p.x, p.y));
+                ctx.rotate(-Math.atan2(p.vy, p.vx));
+                const r = Math.max(16, 1.4 * p.stats.radius * z);
+                const reach = Math.min(165, Math.max(r + 16, Math.hypot(p.vx, p.vy) * z * .5));
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = '#ffe4a5';
+                ctx.beginPath();
+                ctx.arc(0, 0, r, -.65, .65);
+                ctx.moveTo(r, 0); ctx.lineTo(reach, 0);
+                ctx.moveTo(reach - 7, -4); ctx.lineTo(reach, 0); ctx.lineTo(reach - 7, 4);
+                ctx.stroke();
+            }
+        } finally { ctx.restore(); }
+    }
+
     function clear() {
+        wheelImage = null;
         epoch++;
         beltMemo = null;
         images.forEach(function (rec) {
@@ -558,6 +689,6 @@
     ST.propArt = {
         stationProp: stationProp, info: info, sprite: sprite, draw: draw, buoys: buoys, rockNode: rockNode, onChange: onChange,
         belt: belt, beltShare: beltShare, beltBudget: beltBudget, topAngle: topAngle, capsule: capsule, CAPSULE_SECONDS: CAPSULE_SECONDS,
-        clear: clear
+        guidance, wheelURL, bearing, clear: clear
     };
 })(typeof window !== 'undefined' ? window : globalThis);

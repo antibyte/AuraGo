@@ -189,7 +189,8 @@
         const E = clamp((1 + 0.133 * consW) / (1 + 0.18 * prodW * techOk), 0.6, 1.45);
         const techF = (c.cat === 'manufactured' || c.cat === 'hightech') ? clamp(1 + 0.05 * (c.techMin - ctx.T), 0.8, 1.35) : 1;
         const specF = spec ? K.SPECIALTY_PRICE : 1;
-        const ev = ctx.fx && ctx.fx.factor && ctx.fx.factor[c.id] ? ctx.fx.factor[c.id] : 1;
+        const event = ctx.fx && ctx.fx.factor && ctx.fx.factor[c.id] ? ctx.fx.factor[c.id] : 1;
+        const ev = event * (ctx.world && ST.janus ? ST.janus.reserve(ctx.world, ctx.dockId, c.id) : 1);
         return {
             c: c, prodW: prodW, consW: consW, techOk: techOk, state: state, room: room, spec: spec, S0: S0, Sv: Sv,
             S: S0 > 0 ? S0 : Sv, E: E, el: 0.35 + 0.5 * c.vol, coef: c.base * E * techF * specF,
@@ -368,7 +369,8 @@
             memoSeed = world.seed;
         }
         const e = world.markets && world.markets[dock.id];
-        const key = dock.id + '|' + cid + '|' + (e ? e.day + ':' + e.stock[cid] : '-') + '|' + (world.diplo && world.diplo[ST.galaxy.parseId(dock.systemId).g] ? world.diplo[ST.galaxy.parseId(dock.systemId).g].epoch : 0);
+        const reserve = ST.janus ? ST.janus.reserve(world, dock.id, cid) : 1;
+        const key = dock.id + '|' + cid + '|' + reserve + '|' + (e ? e.day + ':' + e.stock[cid] : '-') + '|' + (world.diplo && world.diplo[ST.galaxy.parseId(dock.systemId).g] ? world.diplo[ST.galaxy.parseId(dock.systemId).g].epoch : 0);
         const hit = memo.get(key);
         if (hit) return { mid: hit.mid, level: hit.level };
         const ctx = ctxOf(world, dock);
@@ -511,6 +513,80 @@
         return docks.slice(0, K.FLOW_DOCKS);
     }
 
+    // A public order book, sampled on the same curves used for actual unmarked lots.
+    // Neighbouring ports in this system broadcast live bids. Other systems stay
+    // under the normal price-memory rules. No hidden or illegal volume is advertised.
+    function depth(world, dock, cid, amount) {
+        const c = ST.goods.get(cid);
+        const here = c && ctxOf(world, dock);
+        if (!here) return null;
+        const gs = goodState(here, c);
+        const sp = spreadFor(here, gs);
+        const stock = stockNow(here, gs);
+        const qty = clamp(Math.floor(amount) || 1, 1, K.QTY_MAX);
+        const capacity = Math.max(0, Math.floor(K.SATURATION_MUL * gs.S + K.SATURATION_ADD - stock));
+        const count = Math.max(10, qty, ST.ships.stats(world.player.ship).cargo);
+        const points = [];
+        for (let i = 0; i <= 20; i++) {
+            const n = Math.round((count - 1) * i / 20) + 1;
+            points.push({
+                n: n,
+                ask: gs.canBuy && n <= stock ? buyUnit(here, gs, stock - n + 1, sp) : null,
+                bid: gs.room !== 'none' && !gs.noDemand && n <= capacity ? sellUnit(here, gs, stock + n - 1, sp, 1) : null
+            });
+        }
+        let best = null;
+        if (gs.room === 'front' && gs.canBuy && qty <= stock) {
+            let cost = 0;
+            for (let i = 0; i < qty; i++) cost += buyUnit(here, gs, stock - i, sp);
+            const system = ST.galaxy.system(world.seed, here.g, here.s);
+            ST.galaxy.dockables(system).forEach(function (other) {
+                if (other.id === here.dockId) return;
+                const dst = ctxOf(world, other);
+                const g = goodState(dst, c);
+                if (g.room !== 'front' || g.noDemand) return;
+                const supply = stockNow(dst, g);
+                if (supply + qty > K.SATURATION_MUL * g.S + K.SATURATION_ADD) return;
+                const spread = spreadFor(dst, g);
+                let revenue = 0;
+                for (let i = 0; i < qty; i++) revenue += sellUnit(dst, g, supply + i, spread, 1);
+                if (!best || revenue > best.revenue) best = { name: other.name, dock: other.id, revenue: revenue, margin: revenue - cost };
+            });
+        }
+        return { points: points, count: count, best: best, tax: here.tax, spread: sp };
+    }
+
+    // Independent carriers have no player standing, private discounts or favourite goods.
+    // Charge handling at both ends, insurance on insecure lanes and fuel by distance.
+    function carrier(ctx) {
+        const security = ST.diplomacy.security(ctx.seed, ctx.st, ctx.s);
+        return {
+            spread: clamp(ST.species.TEMPER_INFO[ctx.merch.temper].spread, K.SPREAD_MIN, K.SPREAD_MAX),
+            tax: ctx.owner ? K.TAX[ctx.dock.government] || 0 : 0,
+            risk: (5 - clamp(security, 0, 5)) * .0075
+        };
+    }
+
+    // Marginal contribution of unit n in the hold, after the first n-1 trades.
+    function freightMargin(a, b, src, dst, distance, n) {
+        const ask = midAt(a.gs, a.stock - n, a.gs.ev) * (1 + src.spread) * (1 + src.tax);
+        const bid = midAt(b.gs, b.stock + n, b.gs.ev) * (1 - dst.spread);
+        const overhead = ask * (.018 + src.risk + dst.risk) + .008 * distance;
+        return bid - ask - overhead;
+    }
+
+    function cargoLimit(p, cap) {
+        const a = p.src.goods[p.cid], b = p.dst.goods[p.cid];
+        let lo = 0, hi = Math.min(cap, a.stock, Math.floor(K.SATURATION_MUL * b.gs.S + K.SATURATION_ADD - b.stock));
+        // The buy curve rises and the sell curve falls. Stop at the last profitable unit.
+        while (lo < hi) {
+            const n = Math.ceil((lo + hi) / 2);
+            if (freightMargin(a, b, p.src.carrier, p.dst.carrier, p.distance, n) > 0) lo = n;
+            else hi = n - 1;
+        }
+        return lo;
+    }
+
     // Local freight: per day (up to 3 days at once) at most two transfers of a good from a cheap, well stocked dock to a dear one
     // within 200 units. Both markets are written in the trade snapshot format and then moved by qty. Uses its own rng stream.
     function flow(world, fromDay, toDay) {
@@ -524,11 +600,12 @@
             ST.goods.LIST.forEach(function (c) {
                 const gs = goodState(ctx, c);
                 const stock = stockNow(ctx, gs);
-                goods[c.id] = { gs: gs, stock: stock, level: midAt(gs, stock, gs.ev) / midAt(gs, gs.S, 1) };
+                goods[c.id] = { gs: gs, stock: Math.round(stock), level: midAt(gs, stock, gs.ev) / midAt(gs, gs.S, 1) };
             });
-            states.push({ dock: dock, goods: goods });
+            states.push({ dock: dock, s: ctx.s, goods: goods, carrier: carrier(ctx) });
         });
         const pairs = [];
+        const galaxy = ST.galaxy.galaxy(world.seed, world.loc.g);
         states.forEach(function (src) {
             states.forEach(function (dst) {
                 if (src === dst) return;
@@ -537,7 +614,10 @@
                     const b = dst.goods[c.id];
                     if (a.level > K.FLOW_SRC_LEVEL || a.stock < K.FLOW_MIN_STOCK || !a.gs.canBuy || a.gs.room !== 'front') return;
                     if (b.level < K.FLOW_DST_LEVEL || b.gs.room !== 'front' || b.gs.noDemand) return;
-                    pairs.push({ cid: c.id, src: src, dst: dst, gap: b.level - a.level });
+                    const distance = ST.routes.distance(galaxy, src.s, dst.s);
+                    const margin = freightMargin(a, b, src.carrier, dst.carrier, distance, 1);
+                    if (margin <= 0) return;
+                    pairs.push({ cid: c.id, src: src, dst: dst, distance: distance, gap: margin / c.base });
                 });
             });
         });
@@ -555,7 +635,8 @@
         const moves = [];
         taken.forEach(function (p) {
             const j = rng.range(0.8, 1.2);
-            const qty = Math.floor(Math.min(0.2 * p.src.goods[p.cid].stock, 0.2 * p.dst.goods[p.cid].gs.S) * days * j);
+            const cap = Math.floor(Math.min(0.2 * p.src.goods[p.cid].stock, 0.2 * p.dst.goods[p.cid].gs.S) * days * j);
+            const qty = cargoLimit(p, cap);
             if (qty >= 1) moves.push({ p: p, qty: qty });
         });
         if (!moves.length) return [];
@@ -600,6 +681,7 @@
         K: K,
         core: core,
         market: market,
+        depth: depth,
         remember: remember,
         bestKnown: bestKnown,
         fuelPrice: fuelPrice,

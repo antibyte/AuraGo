@@ -59,7 +59,8 @@ BUDGET = {"ship_glb": 2 * 1048576, "models": 30 * 1048576, "sprites": 5 * 104857
 
 LICENSE = """AuraGo StarTrader model pack
 
-Original AuraGo designs. Every ship and structure starts as an original design sheet painted
+Original AuraGo designs. The Janus relay and its tactical picture are generated directly in
+Blender by assets/startrader/build_relay.py. The other ships and structures start as sheets painted
 with Codex CLI image generation. The models are built from those paintings by the scripts in
 assets/startrader/: by reconstruction from the three views, or by VARCO 3D image-to-3D from
 the three-quarter painting, then aligned, reduced and packed in Blender. Prompts, source
@@ -511,6 +512,37 @@ def masked_entries(manifest):
                 yield hid, entry
 
 
+def file_entry(name):
+    path = os.path.join(PACK, name)
+    kind = "model" if name.endswith(".glb") else "mask" if name.endswith(".webp") else "text"
+    entry = {"name": name, "bytes": os.path.getsize(path), "sha256": sha(path),
+             "kind": "sprite" if name == "relay.webp" else kind}
+    if name.endswith(".glb"):
+        entry["triangles"] = glb_triangles(path)
+    return entry
+
+
+def write_manifest(manifest):
+    with open(os.path.join(PACK, "manifest.json"), "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(manifest, fh, indent=1)
+        fh.write("\n")
+
+
+def update_relay():
+    """Update only the separately authored wheel, without re-signing unrelated models."""
+    with open(os.path.join(PACK, "manifest.json"), encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    entries = {item["name"]: item for item in manifest["files"]}
+    for name in ("relay.glb", "relay.webp"):
+        entries[name] = file_entry(name)
+    with open(os.path.join(PACK, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(LICENSE)
+    entries["LICENSE.txt"] = file_entry("LICENSE.txt")
+    manifest["files"] = [entries[name] for name in sorted(entries)]
+    write_manifest(manifest)
+    return check()
+
+
 def pack(args):
     for d in (PACK, SPRITES, os.path.dirname(PROVENANCE)):
         os.makedirs(d, exist_ok=True)
@@ -653,20 +685,13 @@ def pack(args):
     for name in sorted(os.listdir(PACK)):
         if name == "manifest.json":
             continue
-        path = os.path.join(PACK, name)
-        entry = {"name": name, "bytes": os.path.getsize(path), "sha256": sha(path),
-                 "kind": "model" if name.endswith(".glb") else "mask" if name.endswith(".webp") else "text"}
-        if name.endswith(".glb"):
-            entry["triangles"] = glb_triangles(path)
-        manifest["files"].append(entry)
+        manifest["files"].append(file_entry(name))
     manifest["pictures"] = [{"name": n, "bytes": os.path.getsize(os.path.join(SPRITES, n)),
                              "sha256": sha(os.path.join(SPRITES, n))} for n in sorted(os.listdir(SPRITES))]
     for hid, entry in masked_entries(manifest):           # the views against each other, from the packed files
         entry["livery"] = livery_numbers(entry, entry["sprites"])
     manifest["liveryRule"] = probe_table()
-    with open(os.path.join(PACK, "manifest.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(manifest, fh, indent=1)
-        fh.write("\n")
+    write_manifest(manifest)
     with open(PROVENANCE, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(provenance, fh, indent=1)
         fh.write("\n")
@@ -741,10 +766,13 @@ def main():
     ap.add_argument("--art")
     ap.add_argument("--varco", default="", help="folder with the <id>.json records of VARCO runs")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--relay", action="store_true", help="register the Blender wheel and its sprite in the existing pack")
     ap.add_argument("--table", action="store_true", help="with --check: print the livery numbers of every picture")
     args = ap.parse_args()
     if args.check:
         return check(args.table)
+    if args.relay:
+        return update_relay()
     if not (args.work and args.glb and args.art):
         ap.error("--work, --glb and --art are required unless --check is given")
     return pack(args)

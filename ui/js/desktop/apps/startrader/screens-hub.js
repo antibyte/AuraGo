@@ -306,6 +306,76 @@
             }
         }
 
+        const J = 'startrader.hub.janus.';
+        function radio(d) {
+            const stage = ST.janus.chapter(d.world);
+            const label = d.world.flags.janusTrial === true ? '◷ 5' :
+                { call: 'SOS', run: '1 / 3', record: '3 / 3', open: '✓', sold: '✓' }[stage];
+            const button = el('button', {
+                className: 'stt-janus', data: { stage }, attrs: { type: 'button', 'aria-haspopup': 'dialog' },
+                on: { click: openRadio }
+            }, [
+                el('img', { attrs: { src: ST.propArt.wheelURL(), alt: '' } }),
+                el('span', { text: t(J + 'title') }), el('strong', { text: label })
+            ]);
+            return button;
+        }
+
+        function openRadio() {
+            const d = dockData();
+            if (!shown || !d) return;
+            const w = d.world, stage = ST.janus.chapter(w);
+            const active = stage === 'run', offer = stage === 'call', record = stage === 'record';
+            const image = offer ? 'event-distress' : active ? 'event-anomaly' : record ? 'event-derelict' :
+                stage === 'open' ? 'event-convoy' : 'event-police';
+            const art = ctx.art && ctx.art.url && ctx.art.url(image);
+            const old = typeof w.flags.janusDock === 'string' ? safe(() => ST.galaxy.dock(w.seed, w.flags.janusDock), null) : d.dock;
+            const params = { place: old ? old.name : d.dock.name, pay: ST.janus.outcome(w, stage).pay };
+            const body = el('div', { className: 'stt-broadcast' }, [
+                el('div', { className: 'stt-broadcast__image' }, [
+                    art ? el('img', { attrs: { src: art, alt: '' } }) : null,
+                    el('img', { className: 'stt-broadcast__ring', attrs: { src: ST.propArt.wheelURL(), alt: '' } })
+                ]),
+                el('p', { text: fill(J + stage, params) })
+            ]);
+            const actions = [{ value: null, labelKey: 'startrader.ui.close', kind: 'ghost' }];
+            const line = (text) => body.appendChild(el('p', { className: 'stt-broadcast__terms', text }));
+            const option = (id, value, primary) => actions.push({ labelKey: J + id, value, kind: primary ? 'primary' : 'secondary' });
+            if (offer || active) {
+                if (offer) body.appendChild(el('p', { text: t(J + 'run') }));
+                line(fill(J + 'bonus', { cr: fmt.credits(ST.janus.BONUS) }));
+                if (offer) {
+                    if (ST.janus.coolant(w) && !w.flags.janusCool) option('cool', 'cool');
+                    option('accept', 'run', true);
+                } else {
+                    option('pause', 'pause');
+                    actions.push({ labelKey: 'startrader.hub.launch', value: 'launch', kind: 'primary' });
+                }
+            } else if (record) {
+                ['open', 'sold'].forEach((choice) => {
+                    const r = ST.janus.outcome(w, choice);
+                    const rep = d.ownerKey ? ' · ' + fill('startrader.hub.rep', { n: fmt.signed(r.rep) }) : '';
+                    line(t(J + (choice === 'open' ? 'share' : 'sell')) + ' · ' + fmt.credits(r.pay) + rep);
+                });
+                option('sell', 'sold');
+                option('share', 'open', true);
+            } else {
+                const best = Number.isFinite(w.flags.janusBest) ? w.flags.janusBest.toFixed(2) + ' s' : '—';
+                line(fill(J + 'course', { best }));
+                if (w.flags.janusTrial === true) option('pause', 'pause');
+                option('race', 'trial', true);
+            }
+            kit.modal({ titleKey: J + 'title', body, actions }).then((choice) => {
+                if (!choice || !shown || w !== ctx.world() || w.loc.dock !== d.dock.id || ST.janus.chapter(w) !== stage) return;
+                if (choice === 'launch') { launchShip(); return; }
+                if (!ST.janus.decide(w, choice)) return;
+                ctx.actions.commit('janus');
+                if (choice === 'trial') launchShip();
+                else if (choice === 'open' || choice === 'sold') openRadio();
+                else if (choice !== 'pause') ctx.actions.toast({ key: J + 'run', params: {} }, 'info');
+            });
+        }
+
         function renderHead() {
             const d = dockData();
             head.replaceChildren();
@@ -326,6 +396,7 @@
             ]);
             head.appendChild(part(() => thumb(d), 'thumb') || el('div', { className: 'stt-hub__thumb' }));
             head.appendChild(id);
+            if (ST.janus && ST.propArt && ST.propArt.wheelURL && kit.modal) head.appendChild(radio(d));
             head.appendChild(part(() => factionBlock(d), 'faction') || el('div', { className: 'stt-hub__faction' }));
             if (d.dock.kind !== backdropKind) {
                 backdropKind = d.dock.kind;

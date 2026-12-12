@@ -164,3 +164,8 @@ documentation/wasbas-manual/assets/*.wav binary
 ui/wasbas-manual/** text eol=lf
 ui/wasbas-manual/img/*.png binary
 ui/wasbas-manual/*.pdf binary
+
+# StarTrader pack hashes cover the generated license bytes on every platform.
+ui/3d/startrader/v1/LICENSE.txt text eol=lf
+# The Strudel player protocol checks the first two source lines verbatim.
+ui/js/desktop/apps/startrader/strudel-player.js text eol=lf

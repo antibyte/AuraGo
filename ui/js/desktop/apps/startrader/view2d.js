@@ -237,7 +237,10 @@
             const p = findEnt(sim, sim.playerId);
             let target = zl[zi];
             if (sim.cruise) target = Math.min(target, 0.25);
-            else if (!zoomTouched && p) target = combatZoom(sim, p, target, dt);
+            else if (!zoomTouched && p) {
+                target = combatZoom(sim, p, target, dt);
+                if (sim.janus && sim.janus.active) target = Math.min(target, Math.min(W, H) / 850);
+            }
             if (sim.cruise || zoomTouched || !p || sim.end) {
                 if (cz > 0 && !zoomTouched) returning = true;   // the slow return is for the game's own zoom, never for the player's keys
                 cz = 0;
@@ -429,10 +432,15 @@
                     layer('orbits', scene.orbits);
                     layer('bodies', scene.bodies);
                     layer('jumpRings', scene.jumpRings);
+                    if (sim.janus && ST.propArt && ST.propArt.guidance) layer('relay', () => ST.propArt.guidance(ctx, cam, sim));
                     if (fx) layer('shots', () => { shown.shots = fx.shots(ctx, sim, cam, frame); });
                     layer('ships', ships.ships);
                     if (fx) layer('fx', () => { shown.fx = fx.draw(ctx, cam, frame); });
                     layer('brackets', ships.brackets);
+                    if (sim.janus && sim.janus.active && ST.propArt && ST.propArt.bearing) {
+                        const gate = sim.janus.gates[sim.janus.next];
+                        ST.propArt.bearing(ctx, sim, W, H, ...cam.toScreen(gate.x, gate.y), false);
+                    }
                 }
                 if (fx) layer('hyper', () => { fx.drawHyper(ctx, cam, frame); });
                 ctx.globalAlpha = 1;

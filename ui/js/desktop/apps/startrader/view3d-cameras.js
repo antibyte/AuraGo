@@ -116,20 +116,22 @@
             const pitch = clamp(Math.atan2(H, D) + offPitch, -0.35, 1.45);
             const az = yaw + offYaw;
             const cp = Math.cos(pitch);
-            abs(sx - Math.cos(az) * cp * dist, sy - Math.sin(az) * cp * dist, Math.sin(pitch) * dist, tmp2);
-            if (!started || spPos.distanceTo(tmp2) > 3000) { spPos.copy(tmp2); spVel.set(0, 0, 0); }
-            const tvx = p ? p.vx : 0, tvz = p ? -p.vy : 0;
+            // Spring only the boom. A rendered pose can repeat at high refresh rates or
+            // while single-stepping. Integrating the stored hull velocity again on those
+            // frames would move the camera through the ship even with no displacement.
+            abs(-Math.cos(az) * cp * dist, -Math.sin(az) * cp * dist, Math.sin(pitch) * dist, tmp2);
+            if (!started) { spPos.copy(tmp2); spVel.set(0, 0, 0); }
             const w = 6;
             let left = Math.min(dt, 0.1);
             while (left > 1e-6) {
                 const h = Math.min(left, 1 / 120);
-                spVel.x += (w * w * (tmp2.x - spPos.x) + 2 * w * (tvx - spVel.x)) * h;
-                spVel.y += (w * w * (tmp2.y - spPos.y) + 2 * w * (0 - spVel.y)) * h;
-                spVel.z += (w * w * (tmp2.z - spPos.z) + 2 * w * (tvz - spVel.z)) * h;
+                spVel.x += (w * w * (tmp2.x - spPos.x) - 2 * w * spVel.x) * h;
+                spVel.y += (w * w * (tmp2.y - spPos.y) - 2 * w * spVel.y) * h;
+                spVel.z += (w * w * (tmp2.z - spPos.z) - 2 * w * spVel.z) * h;
                 spPos.x += spVel.x * h; spPos.y += spVel.y * h; spPos.z += spVel.z * h;
                 left -= h;
             }
-            tgt.pos.copy(spPos);
+            tgt.pos.set(sx + spPos.x, spPos.y, -sy + spPos.z);
             const ahead = free ? 0 : 2 * r + Math.min(220, 0.35 * speed);
             abs(sx + Math.cos(heading) * ahead, sy + Math.sin(heading) * ahead, 0, look);
             tgt.roll = reduced() || free ? 0 : -0.35 * (p ? p.bank : 0);
@@ -296,6 +298,14 @@
             const dt = K.dt;
             const sim = frame && frame.sim ? frame.sim : K.sim;
             const p = playerOf(sim);
+            if (shot && shot.kind === 'launch' && sim && sim.janus && sim.janus.active && p) {
+                // Let the pilot see the first gate before crossing it at full thrust.
+                shot = trans = null;
+                mode = 'chase';
+                yaw = p.heading;
+                started = false;
+                settle();
+            }
             if (waiter && !shot) { waiter.t += dt; if (waiter.t >= waiter.dur) settle(); }
             if (mode === 'chase' || mode === 'free') {
                 idle += dt;
@@ -347,7 +357,11 @@
 
             /* fov */
             const cruise = !!(p && p.cruise);
-            const fovT = cruise && !reduced() && !shot ? CRUISE_FOV : BASE_FOV;
+            const pilot = sim && sim.ents && sim.ents[0];
+            const boost = pilot && pilot.ctl && pilot.ctl.boost && pilot.ctl.thrust > 0;
+            const speed = p && pilot && pilot.stats ? Math.hypot(p.vx, p.vy) / pilot.stats.speed : 0;
+            const widen = cruise ? CRUISE_FOV - BASE_FOV : Math.min(7, 3 * speed * speed + (boost ? 3 : 0));
+            const fovT = !reduced() && !shot && mode === 'chase' ? BASE_FOV + widen : BASE_FOV;
             fov += (fovT - fov) * (1 - Math.exp(-dt / 0.4));
             if (reduced()) fov = BASE_FOV;
             const r = p ? p.r : 12;

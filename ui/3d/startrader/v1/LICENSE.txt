@@ -1,6 +1,7 @@
 AuraGo StarTrader model pack
 
-Original AuraGo designs. Every ship and structure starts as an original design sheet painted
+Original AuraGo designs. The Janus relay and its tactical picture are generated directly in
+Blender by assets/startrader/build_relay.py. The other ships and structures start as sheets painted
 with Codex CLI image generation. The models are built from those paintings by the scripts in
 assets/startrader/: by reconstruction from the three views, or by VARCO 3D image-to-3D from
 the three-quarter painting, then aligned, reduced and packed in Blender. Prompts, source

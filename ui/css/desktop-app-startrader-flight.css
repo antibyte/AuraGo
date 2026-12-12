@@ -1067,3 +1067,6 @@
         }
     }
 }
+
+.stt-app .stt-janus-speed { font: 14px/1.3 var(--stt-font-mono); color: #ffb267; }
+.stt-app .stt-janus-speed[data-fast="yes"] { color: #8af3d9; }

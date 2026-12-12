@@ -1019,3 +1019,78 @@
         100% { transform: translateY(0); opacity: 1; }
     }
 }
+
+/* The Janus receiver sits in port, next to the faction. It opens the normal
+   keyboard-accessible modal and never interrupts a trade or a launch. */
+.stt-app .stt-hub__head:has(.stt-janus) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.stt-app .stt-janus,
+.stt-app .stt-depth {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    border: 1px solid #68ccd363;
+    border-radius: 8px;
+    background: linear-gradient(110deg, #0d2236f5, #0a162cf2);
+    color: var(--stt-cream);
+    cursor: pointer;
+    text-align: left;
+}
+.stt-app .stt-janus:hover,
+.stt-app .stt-depth:hover { border-color: var(--stt-teal); }
+.stt-app .stt-janus {
+    padding: 3px 12px 3px 5px;
+    text-transform: uppercase;
+    font: 700 16px/1.1 var(--stt-font-head, sans-serif);
+    letter-spacing: .08em;
+}
+.stt-app .stt-janus img { width: 52px; height: 52px; object-fit: contain; transform: rotate(-24deg); }
+.stt-app .stt-janus strong { color: #ffb44c; white-space: nowrap; font: bold 13px var(--stt-font-mono); }
+.stt-app .stt-janus[data-stage="record"] { border-color: #83f8e6; box-shadow: 0 0 16px #2cdbc340; }
+.stt-app .stt-broadcast { display: grid; gap: 10px; }
+.stt-app .stt-broadcast p,
+.stt-app .stt-orderbook p { margin: 0; }
+.stt-app .stt-broadcast__image {
+    position: relative;
+    height: clamp(72px, 21cqh, 165px);
+    overflow: hidden;
+    border-radius: 5px;
+    background: radial-gradient(ellipse at 70% 50%, #423f72, #0a1021);
+}
+.stt-app .stt-broadcast__image img { width: 100%; height: 100%; object-fit: cover; }
+.stt-app .stt-broadcast__image img.stt-broadcast__ring {
+    position: absolute;
+    inset: -8% 0 auto auto;
+    width: 48%;
+    height: 128%;
+    object-fit: contain;
+    transform: rotate(-32deg);
+    filter: drop-shadow(0 6px 12px #02061e);
+}
+.stt-app .stt-broadcast__terms { font: 14px/1.4 var(--stt-font-mono); color: var(--stt-teal); }
+.stt-app .stt-depth {
+    padding: 7px 12px;
+    margin-left: auto;
+    max-width: 46%;
+    flex: 0 1 auto;
+    font: 13px/1.3 var(--stt-font-mono);
+}
+.stt-app .stt-depth canvas { width: clamp(90px, 12cqw, 150px); height: 46px; }
+.stt-app .stt-depth__caption { min-width: 0; display: grid; gap: 4px; }
+.stt-app .stt-depth__name { color: var(--stt-cream); }
+.stt-app .stt-depth__route { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--stt-teal); }
+.stt-app .stt-depth__route[data-loss="yes"] { color: var(--stt-amber-hi); }
+.stt-app .stt-orderbook { display: grid; gap: 8px; }
+.stt-app .stt-orderbook canvas { width: 100%; height: auto; background: #070e20; border-radius: 4px; }
+.stt-app .stt-orderbook__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; font-family: var(--stt-font-mono); }
+.stt-app .stt-orderbook__row[data-side="buy"] b { color: #ffc06a; }
+.stt-app .stt-orderbook__row[data-side="sell"] b { color: #50e6cf; }
+.stt-app .stt-orderbook__axis { text-align: center; font: 12px var(--stt-font-mono); }
+.stt-app .stt-hub.stt-is-low .stt-depth canvas,
+.stt-app.stt-w-compact .stt-depth canvas,
+.stt-app.stt-w-compact .stt-depth__route,
+.stt-app.stt-h-short .stt-janus img { display: none; }
+.stt-app .stt-hub.stt-is-low .stt-depth {max-width: 38%; font-size: 12px; padding: 4px 8px; }
+.stt-app.stt-h-short .stt-janus,
+.stt-app.stt-w-compact .stt-janus { gap: 5px; font-size: 12px; padding: 5px; }
+.stt-app.stt-w-compact .stt-janus img { width: 28px; height: 28px; }

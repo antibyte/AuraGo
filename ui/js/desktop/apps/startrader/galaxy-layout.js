@@ -49,19 +49,24 @@
         return Math.round(v * f) / f;
     }
 
-    const keyCache = new Map();
-
-    function tableList(table) {
-        let keys = keyCache.get(table);
-        if (!keys) {
-            keys = Object.keys(table);
-            keyCache.set(table, keys);
-        }
-        return keys;
-    }
+    // These private distributions never change. Preserve insertion order, one
+    // draw per body and the strict comparison used by rng.weighted.
+    const COLD_MOON = { ...MOON_KIND, barren: MOON_KIND.barren + MOON_KIND.terran, terran: 0 };
+    const bands = new Map();
 
     function pickFromTable(rng, table) {
-        return rng.weighted(tableList(table), function (k) { return table[k]; });
+        let band = bands.get(table);
+        if (!band) {
+            const keys = Object.keys(table).filter(k => table[k] > 0);
+            let sum = 0;
+            const ends = keys.map(k => (sum += table[k]));
+            band = { keys, ends, sum };
+            bands.set(table, band);
+        }
+        const x = rng.next() * band.sum;
+        let i = 0;
+        while (i + 1 < band.ends.length && x >= band.ends[i]) i++;
+        return band.keys[i];
     }
 
     // ---- shapes (rule 3) ----------------------------------------------------------------------
@@ -327,8 +332,12 @@
     }
 
     // seedOf(seed, 'body', g, s, i) = mix(seedOf(seed, 'body', g, s), i): the per-system part is hashed once.
+    let bodyPrefix;
     function bodyBase(seed, g, s) {
-        return { id: 'g' + g + '-s' + s, seed: ST.rng.seedOf(seed, 'body', g, s) };
+        if (!bodyPrefix || bodyPrefix.seed !== seed || bodyPrefix.g !== g) {
+            bodyPrefix = { seed, g, state: ST.rng.seedOf(seed, 'body', g) };
+        }
+        return { id: 'g' + g + '-s' + s, seed: ST.rng.mix(bodyPrefix.state, s) };
     }
 
     function zoneTable(star, H, orbit) {
@@ -353,14 +362,9 @@
     }
 
     function moonKind(rng, parentOrbit, star, H) {
-        const table = {};
-        const keys = tableList(MOON_KIND);
-        for (let i = 0; i < keys.length; i++) table[keys[i]] = MOON_KIND[keys[i]];
-        if (zoneTable(star, H, parentOrbit) !== KIND_HAB || star.cls === 'wd' || star.cls === 'ns') {
-            table.barren += table.terran;
-            table.terran = 0;
-        }
-        return pickFromTable(rng, table);
+        // A fresh table per moon would grow the cache on every visit.
+        const habitable = zoneTable(star, H, parentOrbit) === KIND_HAB;
+        return pickFromTable(rng, habitable ? MOON_KIND : COLD_MOON);
     }
 
     function bodies(seed, g, s, starInfo, H, systemName, palette) {
@@ -490,6 +494,6 @@
         bodies: bodies,
         belt: belt,
         docks: docks,
-        clearCache: function () { gateCache.clear(); }
+        clearCache: function () { gateCache.clear(); bodyPrefix = null; }
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -133,6 +133,125 @@
         } catch (_) { /* context already gone */ }
     }
 
+    // Nearby dust is fixed in world space. The exposure streaks in the direction
+    // of actual motion even while the ship is skidding across its own heading.
+    function flightField(K) {
+        const T = K.T, own = K.own;
+        const root = new T.Group();
+        K.near.scene.add(root);
+        let gone = false, requested = false, template = null, lastHit = -10;
+        own({ dispose() { gone = true; root.removeFromParent(); } });
+        const wheels = [];
+        const ring = own(new T.RingGeometry(81, 100, 64));
+        const glow = own(new T.PlaneGeometry(320, 320));
+        const screen = own(new T.PlaneGeometry(1000, 170));
+        const basic = own(new T.MeshBasicMaterial({ color: 0xffaa52, side: T.DoubleSide }));
+        const vertexShader = 'varying vec2 v; void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+        function light(geo, frag) {
+            const mat = own(new T.ShaderMaterial({
+                side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+                uniforms: { t: { value: 0 }, power: { value: 0 } }, vertexShader,
+                fragmentShader: 'varying vec2 v; uniform float t; uniform float power; void main(){' + frag + '}'
+            }));
+            return new T.Mesh(geo, mat);
+        }
+        const wave = light(screen, `
+            float y=v.y+0.07*sin(10.*v.x+t*2.)+.05*cos(21.*v.x-t);
+            float ridge=exp(-abs(y)*16.);
+            float a=sin(42.*v.x+sin(t+y*3.)*4.)+.4*sin(109.*v.x+y*11.+t);
+            float veil=exp(-abs(y)*3.)*(.46+.28*a);
+            float edge=(1.-smoothstep(.72,1.,abs(v.x)))*(1.-smoothstep(.65,1.,abs(v.y)));
+            vec3 c=vec3(1.,.26,.045)*ridge+vec3(.76,.11,.34)*veil;
+            gl_FragColor=vec4(c,edge*.84);
+        `);
+        root.add(wave);
+        function addWheel() {
+            const frame = new T.Group();
+            const stand = new T.Mesh(ring, basic);
+            const corona = light(glow, `
+                float r=length(v);
+                float phi=atan(v.y,v.x);
+                float rim=exp(-abs(r-.506)*24.);
+                float field=exp(-abs(r-.51)*8.);
+                float rays=pow(max(0.,cos(phi*8.+t)),14.);
+                float arc=step(.24,fract((phi/6.283185+.5)*32.-t*.8));
+                float scan=(1.-smoothstep(.40,.49,r))*(.5+.5*cos(r*64.-t*3.));
+                vec3 c=power<0.?vec3(.14,1.,.38):vec3(.08,.77,1.);
+                gl_FragColor=vec4(.45*c*(rim*.96+field*(.12+rays*.38)+scan*max(0.,power)*.12+
+                    exp(-abs(r-.438)*260.)*arc),.45+.50*abs(power));
+            `);
+            frame.add(stand, corona);
+            root.add(frame);
+            const wheel = { frame, stand, corona };
+            wheels.push(wheel);
+            if (template) attach(wheel);
+        }
+        function attach(wheel) {
+            wheel.stand.visible = false;
+            wheel.frame.add(template.clone(true)); // cached geometry/materials belong to ST.models
+        }
+        const n = 640, pos = new Float32Array(6 * n), seeds = new Float32Array(3 * n);
+        const rng = ST.rng.stream('janus', 'exposure');
+        for (let i = 0; i < seeds.length; i++) seeds[i] = rng.next() * 550;
+        const buffer = own(new T.BufferGeometry());
+        buffer.setAttribute('position', new T.BufferAttribute(pos, 3));
+        const tint = own(new T.LineBasicMaterial({
+            color: 0xbedfff, transparent: true, blending: T.AdditiveBlending, depthWrite: false
+        }));
+        const dust = new T.LineSegments(buffer, tint);
+        dust.frustumCulled = false;
+        root.add(dust);
+        function wrap(x) { return x - Math.floor(x / 550) * 550 - 275; }
+        function expose(p) {
+            const speed = p && Math.hypot(p.vx, p.vy);
+            dust.visible = !!p && !K.opts.reducedMotion && speed > 8;
+            if (!dust.visible) return;
+            const count = K.tier === 'low' ? 200 : n;
+            const sec = Math.min(.035, 28 / speed);
+            for (let i = 0; i < count; i++) {
+                const j = i * 6, k = 3 * i;
+                pos[j] = wrap(seeds[k] - K.origin.x);
+                pos[j + 1] = pos[j + 4] = seeds[k + 1] - 275;
+                pos[j + 2] = wrap(seeds[k + 2] + K.origin.y);
+                pos[j + 3] = pos[j] - p.vx * sec;
+                pos[j + 5] = pos[j + 2] + p.vy * sec;
+            }
+            tint.opacity = Math.min(.48, speed / 450);
+            buffer.setDrawRange(0, count * 2);
+            buffer.attributes.position.needsUpdate = true;
+        }
+        return function updateField(sim, p) {
+            expose(p);
+            const lane = sim && sim.janus;
+            if (lane && !requested && ST.models && ST.models.relay) {
+                requested = true;
+                ST.models.relay().then((scene) => {
+                    if (gone || !scene) return;
+                    template = scene;
+                    wheels.forEach(attach);
+                });
+            }
+            const time = K.opts.reducedMotion ? 0 : K.time;
+            const gates = lane ? lane.gates : [];
+            while (wheels.length < gates.length) addWheel();
+            wheels.forEach((w, i) => {
+                const g = gates[i];
+                w.frame.visible = !!g && Math.hypot(g.x - K.origin.x, g.y - K.origin.y) < 5000;
+                if (!w.frame.visible) return;
+                K.toScene(g.x, g.y, w.frame.position);
+                w.frame.rotation.set(0, g.heading + Math.PI / 2, time * .055 + i * .3, 'YXZ');
+                w.corona.material.uniforms.t.value = time;
+                w.corona.material.uniforms.power.value = i < lane.next ? -1 : lane.active && i === lane.next ? 1 : .15;
+            });
+            wave.visible = !!(lane && lane.active);
+            if (!wave.visible) return;
+            K.toScene(lane.x + lane.ux * lane.front, lane.y + lane.uy * lane.front, wave.position);
+            wave.rotation.y = Math.atan2(lane.uy, lane.ux) + Math.PI / 2;
+            wave.material.uniforms.t.value = time;
+            if (lastHit !== lane.impact && lane.impact > 0) { K.shake(.85); lastHit = lane.impact; }
+        };
+    }
+
     function create(opts) {
         opts = opts || {};
         const T = T3();
@@ -245,6 +364,7 @@
             return r;
         }
         K.opts.reducedMotion = reducedNow();
+        let field = null;
 
         function teardown() {
             turns.forEach((rec) => { if (typeof root.clearTimeout === 'function') root.clearTimeout(rec.id); rec.resolve(); });
@@ -328,6 +448,11 @@
                     const q = project(me.x, me.y);
                     const pr = Math.max(me.r || 0, 1) * q.scale + 14;
                     if (q.visible) avoid = { x0: q.x - pr, x1: q.x + pr, y0: q.y - pr, y1: q.y + pr };
+                }
+                if (sm.janus && sm.janus.active && ST.propArt && ST.propArt.bearing) {
+                    const gate = sm.janus.gates[sm.janus.next];
+                    const q = project(gate.x, gate.y);
+                    ST.propArt.bearing(marksCtx, sm, W, H, q.x, q.y, !q.visible);
                 }
                 M.drawAll(marksCtx, {
                     avoid,
@@ -678,6 +803,8 @@
             } /* no player: the origin stays the camera focus (cameras read it as focus) */
             const fr = { sim, world: frame.world, alpha: alphaLast, dt: K.dt, rawDt, time: K.time, paused: !!frame.paused, events: frame.events || [] };
             dispatch(fr.events, playerEnt);
+            if (!field && sim && T.LineSegments && T.RingGeometry && T.ShaderMaterial) field = flightField(K);
+            if (field) field(sim, playerEnt);
             parts.ships.update(fr);
             parts.planets.update(fr);
             parts.cameras.update(fr);

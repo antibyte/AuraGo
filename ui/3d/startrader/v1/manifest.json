@@ -8,8 +8,8 @@
  "files": [
   {
    "name": "LICENSE.txt",
-   "bytes": 1592,
-   "sha256": "8e88a1d9b596c0b2b72f3b69bd38ef96d05c3fe21ca2cb831cd329300909e5be",
+   "bytes": 1691,
+   "sha256": "0dfb3ee386d5029f47b51f9759ced793541bef35da90dc1713a5a97311c073ac",
    "kind": "text"
   },
   {
@@ -44,6 +44,19 @@
    "sha256": "250855f66d02134750041b0991665dc4970ec4fa6d098c92b583ad7a0389cef9",
    "kind": "model",
    "triangles": 34498
+  },
+  {
+   "name": "relay.glb",
+   "bytes": 751328,
+   "sha256": "a7e607a9180f9491baaf027bf503c4ae142cba178e7835a385ff5059954f1f99",
+   "kind": "model",
+   "triangles": 15128
+  },
+  {
+   "name": "relay.webp",
+   "bytes": 31816,
+   "sha256": "5118efab70166def60a283806b7935aff8ec82e1b06bfdf89efedd010b25c791",
+   "kind": "sprite"
   },
   {
    "name": "ship-argosy-mask.webp",
