@@ -34,9 +34,20 @@ be seen. A trapdoor leads down into a cellar; the door to the path is east.
 You see a box of matches.
 You see the keeper's logbook.
 Exits: east down
+> voice
+Narration on when a local voice is available.
+
+Keeper's Cottage
+A small room with a cold stove and an unmade bed. The keeper is nowhere to
+be seen. A trapdoor leads down into a cellar; the door to the path is east.
+You see a box of matches.
+You see the keeper's logbook.
+Exits: east down
 > read logbook
 The last entry reads: Storm coming. Lost the oil can on the beach. Left the
 tower key in the cellar. Must fetch both!
+> voice
+Narration off.
 > take matches
 Taken: a box of matches.
 > d
