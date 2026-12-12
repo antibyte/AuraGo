@@ -220,6 +220,47 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 	page.MustEval(`()=>{window.setTimeout=leafyNativeTimeout;delete window.leafyNativeTimeout;delete window.leafyPoll;}`)
 	page.MustEval(`async()=>{const r=await nativeFetch('/fixture-grow');if(!r.ok)throw Error(await r.text());await aurora.handleDesktopEvent({type:'plant_changed'});}`)
 	page.Timeout(renderTimeout).MustWait(`()=>AuraLeafy.active.metrics().age>=500`)
+	// Every seed has an outbreak within 48 biological hours. The fixture
+	// advances the real service without ever treating it.
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustElement(".vd-leafy-shell").MustClick()
+	page.MustEval(`()=>{document.body.dataset.animations='true';}`)
+	page.Timeout(renderTimeout).MustElement("[data-action='loupe']").MustClick()
+	page.Timeout(renderTimeout).MustWait(`()=>!!AuraLeafy.active.metrics().focus && !document.querySelector('.vd-leafy-glass').hidden`)
+	page.MustEval(`() => {
+        const m=AuraLeafy.active.metrics(),glass=document.querySelector('.vd-leafy-glass canvas');
+        if(m.mites!==96||!m.spots||!m.crawling||glass.width<200)throw Error('Missing active colony '+JSON.stringify(m));
+        if(document.querySelector('[data-action="spray"]').disabled)throw Error('Spray unavailable');
+        window.beforeMite=m;
+        window.miteImage=glass.toDataURL();
+    }`)
+	page.Timeout(renderTimeout).MustWait(`()=> {
+        const m=AuraLeafy.active.metrics();
+        return m.focus && Math.hypot(m.focus.x-beforeMite.focus.x,m.focus.y-beforeMite.focus.y)>.25 &&
+            document.querySelector('.vd-leafy-glass canvas').toDataURL()!==miteImage;
+    }`)
+	page.MustScreenshot(filepath.Join(dir, "desktop-loupe.png"))
+	loupePoint := page.MustEval(`() => {
+        const el=document.querySelector('.vd-leafy-canvas'),r=el.getBoundingClientRect();
+        for(const leaf of AuraLeafy.active.layout.leaves) {
+            const [a,b,c,d,x,y]=leaf.surface,px=x+c*.4,py=y+d*.4;
+            if(Math.hypot(px-beforeMite.focus.x,py-beforeMite.focus.y)>120 &&
+                document.elementFromPoint(px+r.left,py+r.top)===el)return {x:px+r.left,y:py+r.top};
+        }
+        throw Error('No reachable leaf for loupe');
+    }`)
+	page.Mouse.MustMoveTo(loupePoint.Get("x").Num(), loupePoint.Get("y").Num())
+	page.MustEval(`(x,y)=>{
+        const target=document.querySelector('.vd-leafy-target').getBoundingClientRect();
+        if(Math.hypot(target.x+target.width/2-x,target.y+target.height/2-y)>12 || AuraLeafy.active.metrics().revision!==beforeMite.revision)
+            throw Error('Loupe did not follow the leaf or changed the plant');
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+        if(!document.querySelector('.vd-leafy-glass').hidden||getComputedStyle(document.querySelector('.vd-leafy-canvas')).pointerEvents!=='none')
+            throw Error('Loupe kept pointer capture');
+        document.querySelector('.vd-leafy-panel [data-action="close"]').click();
+    }`, loupePoint.Get("x").Num(), loupePoint.Get("y").Num())
 	for _, theme := range []string{"standard", "fruity-dark", "fruity-light"} {
 		for _, size := range [][2]int{{1920, 1080}, {1366, 768}, {390, 844}} {
 			page.MustSetViewport(size[0], size[1], 1, size[0] < 821)
@@ -279,7 +320,7 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
-	page.MustEval(`async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);const original=window.setTimeout;window.setTimeout=(fn,delay,...args)=>original(fn,delay===22000?10:delay,...args);document.body.dataset.animations='true';await new Promise(r=>original(r,80));const count=AuraLeafy.active.metrics().frames;await new Promise(r=>original(r,250));if(AuraLeafy.active.metrics().frames!==count)throw Error('Reduced motion drew breeze frames');document.body.dataset.animations='false';window.setTimeout=original;}`)
+	page.MustEval(`async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);const original=window.setTimeout;window.setTimeout=(fn,delay,...args)=>original(fn,delay===22000?10:delay,...args);document.body.dataset.animations='true';await new Promise(r=>original(r,80));const count=AuraLeafy.active.metrics().frames;await new Promise(r=>original(r,250));if(AuraLeafy.active.metrics().frames!==count||AuraLeafy.active.metrics().crawling)throw Error('Reduced motion kept an animation active');document.body.dataset.animations='false';window.setTimeout=original;}`)
 	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
@@ -415,6 +456,9 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 	page.Timeout(10 * time.Second).MustElement("[data-action='hide']").MustClick()
 	page.MustEval(`()=>{const c=document.querySelector('.vd-leafy-canvas');c.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));}`)
 	page.Timeout(renderTimeout).MustWait(`()=>AuraLeafy.active.metrics().renderer==='canvas2d'`)
+	page.MustEval(`()=>{document.body.dataset.animations='false';document.querySelector('[data-action="loupe"]').click();}`)
+	page.Timeout(renderTimeout).MustWait(`()=>!!AuraLeafy.active.metrics().focus&&!AuraLeafy.active.metrics().crawling`)
+	page.MustEval(`()=>{if(document.querySelector('.vd-leafy-glass').hidden)throw Error('No reduced-motion loupe in 2D');document.querySelector('[data-action="loupe"]').click();}`)
 	page.MustEval(`async()=>{await new Promise(r=>setTimeout(r,300))}`)
 	page.MustScreenshot(filepath.Join(dir, "desktop-fallback.png"))
 	page.MustEval(`async()=>{const rev=AuraLeafy.active.metrics().revision;document.querySelector('[data-action="water"]').click();for(let i=0;i<50&&AuraLeafy.active.metrics().revision===rev;i++)await new Promise(r=>setTimeout(r,20));if(AuraLeafy.active.metrics().revision!==rev+1)throw Error('Fallback care failed');}`)
@@ -437,11 +481,14 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 	}
 	page.MustEval(`()=>{document.querySelector('[data-action="scissors"]').click();if(getComputedStyle(document.querySelector('.vd-leafy-canvas')).pointerEvents!=='none'||!document.querySelector('.vd-leafy-scissors-cursor').hidden)throw Error('Putting scissors away kept capture');window.fetch=leafyFetch;Element.prototype.animate=leafyAnimate;}`)
 
+	page.MustEval(`()=>{window.beforeSpray=AuraLeafy.active.metrics();document.querySelector('[data-action="spray"]').click();}`)
+	page.Timeout(renderTimeout).MustWait(`()=>AuraLeafy.active.metrics().revision===beforeSpray.revision+1`)
+	page.MustEval(`()=>{const m=AuraLeafy.active.metrics();if(m.mites||m.crawling||!m.spots||!document.querySelector('[data-action="spray"]').disabled)throw Error('Spray failed '+JSON.stringify(m));}`)
 	page.MustEval(`()=>{window.lastLeafy=AuraLeafy.active;aurora.switchSpace(2);aurora.switchSpace(1);if(AuraLeafy.active!==lastLeafy)throw Error('Spaces recreated plant');}`)
 	t.Log(page.MustEval(`()=>JSON.stringify(AuraLeafy.active.metrics())`).Str())
 	page.MustEval(`()=>{window.leafyRevisionBeforeRemount=AuraLeafy.active.metrics().revision;const widget=aurora.state.bootstrap.widgets[0];aurora.state.bootstrap.widgets=[];aurora.renderWidgets();aurora.state.bootstrap.widgets=[widget];aurora.renderWidgets();}`)
 	page.Timeout(renderTimeout).MustWait(`()=>window.AuraLeafy.active?.metrics().revision>0`)
-	page.MustEval(`()=>{if(AuraLeafy.active.metrics().revision!==leafyRevisionBeforeRemount)throw Error('Remount reset biology');if(document.querySelectorAll('.vd-leafy').length!==1)throw Error('Duplicate plant');}`)
+	page.MustEval(`()=>{if(AuraLeafy.active.metrics().revision!==leafyRevisionBeforeRemount||AuraLeafy.active.metrics().mites)throw Error('Remount reset biology');if(document.querySelectorAll('.vd-leafy').length!==1)throw Error('Duplicate plant');}`)
 	if errors := page.MustEval(`()=>JSON.stringify([...bootErrors,...fixtureErrors])`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}

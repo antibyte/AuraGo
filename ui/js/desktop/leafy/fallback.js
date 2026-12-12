@@ -50,8 +50,16 @@
         return {
             update(state,width,height,anchor,isLight) {
                 plant=state; light=isLight; model=window.AuraLeafyGeometry.layout(state,width,height,anchor);
+                for (const [order,l] of model.leaves.entries()) {
+                    const a=-l.angle+(plant.moisture<20?.35:0),c=Math.cos(a)*l.size,s=Math.sin(a)*l.size;
+                    l.surface=[c*l.aspect,s*l.aspect,s,-c,l.x,height-l.y];
+                    l.z=order; // Painter's order in the 2D atlas.
+                }
                 const dpr=Math.min(devicePixelRatio||1,1.5,Math.sqrt(4000000/(width*height)));
                 canvas.width=Math.ceil(width*dpr); canvas.height=Math.ceil(height*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); render();
+            },
+            paintBlade(target,leaf) {
+                if (atlas.naturalWidth) target.drawImage(atlas,leaf.variant%4*256,0,256,256,-.715,-.86*1.43,1.43,1.43);
             },
             render, cutout, select(value) {selection=value;render();}, get layout() {return model;},
             metrics:()=>({frames,calls:0,triangles:0,textures:1}),

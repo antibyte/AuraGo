@@ -802,6 +802,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   one and dispose it on completion, undo, hiding, resize, dragging, context loss
   or widget cleanup.
   Reduced motion and disabled animations skip the fall; pending writes block cuts.
+  Leafy's `pests.js` projects server-provided colonies onto the rendered blades.
+  `mites.js` draws the same gait in the desktop view and the magnifier. Keep
+  both renderers' projected axes and texture access aligned. Only the small
+  creatures animate between breezes. Pause them on vacation, reduced motion,
+  disabled animations, hiding and drag. Dispose the optical canvases and timers
+  with the widget. Inspecting is read-only. Spray uses the shared action path.
+  Verify `TestDesktopLeafyRuntimeBrowser` with browser smoke enabled.
   See `documentation/leafy.md` for care, atlas baking and browser checks.
 - The opt-in `builtin-printer` widget lives in `js/desktop/core/widget-printer-runtime.js`.
   Keep missing printer metrics unknown, render filenames as text, and stop status

@@ -12,6 +12,12 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- Leafy uses a single versioned plant in `desktop_meta`. `plant_pests.go`
+  derives outbreaks, hatching, spotting and recovery from the planted seed
+  and biological time. GET stays side-effect free. Keep treatment in the
+  revisioned, deduplicated write path. Old v1 saves omit both pest hours.
+  Verify `go test ./internal/desktop ./internal/server -run Leafy -count=1`.
+
 - Forma Studio (`forma-studio`, Creative) is a built-in model workbench gated by
   the server's `forma` capability. The Desktop registry owns the launcher and
   the browser modules own model preview and interaction. Forma library, jobs and

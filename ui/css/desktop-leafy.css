@@ -58,3 +58,32 @@ body[data-density="compact"] .vd-leafy-panel { padding: 13px; }
 .vd-leafy-care-fx.fertilize i { background: #c5d58a; width: 5px; height: 5px; border-radius: 50%; }
 @keyframes leafy-care { from { opacity: 0; transform: translateY(-30px); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(24px); } }
 body[data-animations="false"] .vd-leafy-care-fx { display: none; }
+
+/* Optical tools stay inside the foliage layer, below windows and the shell. */
+.vd-leafy-tools button { min-width: 0; overflow-wrap: anywhere; }
+.vd-leafy-tools svg { width: 18px; height: 18px; margin-inline-end: 5px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vd-leafy-tools [data-action="spray"]:enabled { border-color: #52b196; background: color-mix(in srgb, #48bd8a 16%, var(--vd-control-bg)); }
+.vd-leafy-panel.vd-leafy-inspecting { padding: 9px 12px; }
+.vd-leafy-panel.vd-leafy-inspecting > :not(.vd-leafy-tools, .vd-leafy-status),
+.vd-leafy-panel.vd-leafy-inspecting .vd-leafy-tools > :not([data-action="loupe"], [data-action="spray"]) { display: none; }
+.vd-leafy-panel.vd-leafy-inspecting .vd-leafy-tools { margin: 0; }
+.vd-leafy-panel.vd-leafy-inspecting .vd-leafy-status { margin: 6px 1px 0; min-height: 0; }
+.vd-leafy-inspecting .vd-leafy-canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.vd-leafy-pests { pointer-events: none; position: absolute; inset: 0; }
+.vd-leafy-pests [hidden] { display: none !important; }
+.vd-leafy-colony { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vd-leafy-target { position: absolute; top: -9px; left: -9px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #fff9d6; box-shadow: 0 0 0 1px #172e2c99, 0 1px 6px #0008; }
+.vd-leafy-glass { position: absolute; z-index: 4; left: 0; top: 0; width: var(--diameter); height: var(--diameter); border-radius: 50%; isolation: isolate; filter: drop-shadow(0 10px 12px #07181966); }
+.vd-leafy-glass canvas { border-radius: 50%; display: block; width: 100%; height: 100%; }
+.vd-leafy-glass::before { content: ''; position: absolute; z-index: -1; inset: -10px; border-radius: inherit; background: conic-gradient(from 25deg,#896134,#ffebae 12%,#b58a54 20%,#74512d 30%,#e0ba7a 45%,#fff5cd 53%,#ac7948 65%,#6e5635 70%,#ffe8a6 84%,#896134); box-shadow: 0 0 0 2px #313c36, inset 0 0 0 1px #fff9d4; }
+.vd-leafy-glass::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid #182c26; box-shadow: inset 0 0 0 1px #cfffe67a, inset 0 0 22px 4px #0f221ba3, inset 0 8px 13px #d4fffc3b; background: radial-gradient(ellipse 32% 14% at 33% 11%, #f5fff94d, transparent 98%), linear-gradient(135deg,#d9ffff38,transparent 37%,transparent 71%,#e3fffc26); }
+.vd-leafy-glass i { position: absolute; z-index: 1; bottom: 6%; left: 50%; transform: translateX(-50%); border: 1px solid #fff5c664; border-radius: 12px; padding: 1px 9px; background: #102c24be; color: #fff4d7; font: 600 12px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.vd-leafy-glass i::after { content: ''; position: absolute; width: 20px; height: calc(var(--diameter)*.32); top: calc(var(--diameter)*-.035); left: calc(50% + var(--diameter)*.345); transform: rotate(-43deg); transform-origin: 50% 0; background: linear-gradient(#ac824b 0%, #ffeeaa 12%, #906132 19%, transparent 20%), linear-gradient(90deg, #102d26, #518579 26%, #1c5349 46%, #11312a 90%); border: 2px solid #142c24; border-radius: 4px 4px 9px 9px; }
+
+.vd-leafy-mist { position: absolute; z-index: 2; animation: leafy-spritz 1100ms ease-out both; }
+.vd-leafy-mist svg { position: absolute; left: 43px; top: -4px; width: 42px; height: 78px; transform: rotate(-20deg); filter: drop-shadow(1px 4px 5px #12292388); }
+.vd-leafy-mist i { position: absolute; top: 4px; left: 42px; width: 6px; height: 6px; border-radius: 50%; background: #d3fff2; box-shadow: 0 0 6px 2px #a5e9e9a1; animation: leafy-droplet 560ms ease-out both; }
+@keyframes leafy-spritz { 0%,100% { opacity: 0; transform: translateY(14px); } 13%,76% { opacity: 1; transform: translateY(0); } }
+@keyframes leafy-droplet { 0% { opacity: 0; transform: scale(.25); } 22% { opacity: .94; } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(1.7); } }
+body[data-animations="false"] .vd-leafy-mist { display: none; }
+@media (prefers-reduced-motion: reduce) { .vd-leafy-mist { display: none; } }

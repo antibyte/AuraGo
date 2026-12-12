@@ -43,6 +43,8 @@ type PlantState struct {
 	Vitality      float64        `json:"vitality"`
 	Dead          bool           `json:"dead"`
 	VacationAt    *time.Time     `json:"vacation_at,omitempty"`
+	InfestedHour  int64          `json:"infested_hour,omitempty"`
+	SprayedHour   int64          `json:"sprayed_hour,omitempty"`
 	Branches      []PlantBranch  `json:"branches"`
 	NextBranch    int64          `json:"next_branch"`
 	Undo          *PlantUndo     `json:"undo,omitempty"`
@@ -50,6 +52,7 @@ type PlantState struct {
 }
 type PlantSnapshot struct {
 	Plant      *PlantState `json:"plant"`
+	Pests      *PlantPests `json:"pests,omitempty"`
 	ServerTime time.Time   `json:"server_time"`
 	NextUpdate time.Time   `json:"next_update"`
 }
@@ -119,6 +122,7 @@ func advancePlant(input PlantState, now time.Time) PlantState {
 			p.Dead = true
 			break
 		}
+		p.checkInfestation()
 		if p.Moisture < 20 || p.Nutrients < 10 || p.Vitality < 30 {
 			continue
 		}
@@ -203,6 +207,10 @@ func (p *PlantState) prune(branch int64, node int, now time.Time, all bool) erro
 func validatePlant(p *PlantState) error {
 	if p.Schema != 1 || p.Generation != 1 || p.LastSimulated.IsZero() || p.AgeHours < 0 || p.GrowthHours < 0 || p.Revision < 1 || p.NextBranch < 3 || len(p.Receipts) > 32 {
 		return fmt.Errorf("invalid Leafy state version or bounds")
+	}
+	if p.InfestedHour < 0 || p.InfestedHour > p.AgeHours || p.SprayedHour < 0 || p.SprayedHour > p.AgeHours ||
+		(p.SprayedHour != 0 && (p.InfestedHour == 0 || p.SprayedHour < p.InfestedHour)) {
+		return fmt.Errorf("invalid Leafy infestation time")
 	}
 	for _, v := range []float64{p.Moisture, p.Nutrients, p.Vitality} {
 		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > 100 {

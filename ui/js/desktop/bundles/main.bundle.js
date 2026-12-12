@@ -19876,7 +19876,8 @@ function renderNetworkCamerasWidget(container, widget) {
             try {
                 await window.AuraLazyAssets.loadAll({
                     styles: ['/css/desktop-leafy.css'],
-                    scripts: ['/js/desktop/leafy/geometry.js', '/js/desktop/leafy/fallback.js', '/js/desktop/leafy/runtime.js']
+                    scripts: ['/js/desktop/leafy/geometry.js', '/js/desktop/leafy/fallback.js',
+                        '/js/desktop/leafy/mites.js', '/js/desktop/leafy/pests.js', '/js/desktop/leafy/runtime.js']
                 });
                 if (!disposed) runtime = window.AuraLeafy.mount({ api, t, esc, confirm: confirmDialog, readonly: desktopReadonly });
             } catch (err) {

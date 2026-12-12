@@ -14,8 +14,10 @@
         const cursor=document.createElement('div');cursor.className='vd-leafy-scissors-cursor';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');
         cursor.innerHTML='<svg viewBox="0 0 64 64" fill="none"><g stroke="#172a25" stroke-width="2.5" stroke-linejoin="round"><path d="M30 35 8 5c-2 13 4 24 18 34l12 14 6-7Z" fill="#e4eef0"/><path d="M26 35 49 5c2 13-4 24-18 34L19 53l-6-7Z" fill="#fff"/><ellipse cx="15" cy="51" rx="9" ry="10" fill="#76b677"/><ellipse cx="41" cy="51" rx="9" ry="10" fill="#76b677"/><circle cx="28" cy="32" r="4" fill="#e9bc69"/></g><g stroke="#244a36" stroke-width="2"><ellipse cx="15" cy="51" rx="4" ry="5"/><ellipse cx="41" cy="51" rx="4" ry="5"/></g></svg>';
         root.appendChild(cursor);
+        let loupe=false;
         pot.setAttribute('aria-label',tr('care')); move.textContent='⠿'; move.title=tr('move'); move.setAttribute('aria-label',tr('move'));
         const panel=document.createElement('section'); panel.className='vd-leafy-panel'; panel.setAttribute('aria-label',tr('care')); panel.hidden=true; document.body.appendChild(panel);
+        const pests=window.AuraLeafyPests.create(root,panel);
         const shell=document.createElement('button'); shell.type='button'; shell.className='vd-leafy-shell'; shell.title=tr('care'); shell.setAttribute('aria-label',tr('care')); shell.setAttribute('aria-expanded','false');
         shell.innerHTML='<img src="'+window.AuraLazyAssets.versionedURL('/img/leafy/icon.svg')+'" alt="">';
         (document.querySelector('.vd-taskbar-system')||document.body).prepend(shell);
@@ -74,7 +76,14 @@
             if(open){drawPanel();positionPanel();panel.querySelector('button')?.focus();}
             else {setScissors(false);shell.focus();}
         }
-        function button(action,label,disabled=false,extra='') {return '<button type="button" data-action="'+action+'" '+(disabled?'disabled ':'')+extra+'>'+esc(tr(label))+'</button>';}
+        const toolIcons={
+            loupe:'<circle cx="10" cy="10" r="7" fill="#97d7c6" fill-opacity=".26"/><path d="m15 15 6 6M6.5 10q0-3.5 3.5-3.5"/>',
+            spray:'<path d="M12 8V4h5v4m-7 3 2-3h5l2 3v10h-9zM10 12h9M4 3l2 1m-4 3h4m-2 4 2-1"/>'
+        };
+        function button(action,label,disabled=false,extra='') {
+            const icon=toolIcons[action]?'<svg aria-hidden="true" viewBox="0 0 24 24">'+toolIcons[action]+'</svg>':'';
+            return '<button type="button" data-action="'+action+'" '+(disabled?'disabled ':'')+extra+'>'+icon+esc(tr(label))+'</button>';
+        }
         function drawPanel() {
             if(dead)return;
             const focused=panel.contains(document.activeElement)?document.activeElement:null;
@@ -83,14 +92,22 @@
             const careBlocked=blocked||!p||p.dead||!!p.vacation_at;
             root.classList.toggle('vd-leafy-cutting-blocked',scissors&&careBlocked);syncCursor();
             let stateKey=!p?'unplanted':p.dead?'dead':p.vacation_at?'vacation':p.moisture<20||p.vitality<35?'wilting':p.age_hours<168?'growing':'thriving';
-            shell.dataset.needsCare=String(!!p&&!p.dead&&!p.vacation_at&&(p.moisture<30||p.nutrients<15));
+            const infested=snapshot?.pests?.count>0;
+            if(infested&&!p?.vacation_at)stateKey='infested';
+            shell.dataset.needsCare=String(!!p&&!p.dead&&!p.vacation_at&&(infested||p.moisture<30||p.nutrients<15));
+            const hint=p?.vacation_at?'vacation_hint':infested?'pest_hint':'time_hint';
             panel.innerHTML='<header><img src="'+window.AuraLazyAssets.versionedURL('/img/leafy/icon.svg')+'" alt=""><div><strong>Leafy</strong><span>'+esc(tr(stateKey))+'</span></div>'+button('close','close',false,'aria-label="'+esc(tr('close'))+'"')+'</header>'+
                 (p?'<div class="vd-leafy-meters">'+[['moisture','water_level'],['nutrients','nutrients'],['vitality','vitality']].map(([key,label])=>'<label><span>'+esc(tr(label))+'</span><meter min="0" max="100" low="20" high="70" optimum="100" value="'+p[key]+'" data-meter="'+key+'">'+Math.round(p[key])+'%</meter><output>'+Math.round(p[key])+'%</output></label>').join('')+'</div><p class="vd-leafy-age">'+esc(tr('age').replace('{hours}',Math.floor(p.age_hours)))+'</p>':'<p>'+esc(tr('intro'))+'</p>')+
-                '<div class="vd-leafy-tools">'+(p&&!p.dead?button('water','water',careBlocked)+button('fertilize','fertilize',careBlocked)+button('scissors','scissors',careBlocked,'aria-pressed="'+scissors+'"')+button('vacation',p.vacation_at?'resume':'pause',blocked):button('replant',p?'replant':'plant',blocked))+'</div>'+
+                '<div class="vd-leafy-tools">'+(p&&!p.dead?
+                    button('water','water',careBlocked)+button('fertilize','fertilize',careBlocked)+
+                    button('loupe','loupe',hidden||!renderer?.layout?.leaves.length,'aria-pressed="'+loupe+'"')+
+                    button('spray','spray',careBlocked||!infested)+
+                    button('scissors','scissors',careBlocked,'aria-pressed="'+scissors+'"')+
+                    button('vacation',p.vacation_at?'resume':'pause',blocked):button('replant',p?'replant':'plant',blocked))+'</div>'+
                 (scissors&&p?'<div class="vd-leafy-pruning"><p>'+esc(tr('cut_hint'))+'</p><label>'+esc(tr('branch'))+'<select data-branch '+(careBlocked?'disabled ':'')+'aria-label="'+esc(tr('branch'))+'"><option value="">'+esc(tr('choose'))+'</option>'+p.branches.filter(b=>b.nodes.length>1).map(b=>'<option value="'+b.id+'" '+(b.id===selection?.branch?'selected':'')+'>'+esc(tr('branch'))+' '+(b.id+1)+'</option>').join('')+'</select></label>'+button('cut','cut',!selection||careBlocked)+button('trim','trim',careBlocked)+'</div>':'')+
                 (p?.undo?button('undo_prune','undo',blocked):'')+
                 '<footer>'+button('hide',hidden?'show':'hide')+(p&&!p.dead?button('replant','replant',blocked):'')+'</footer>'+
-                '<p class="vd-leafy-status" role="status" aria-live="polite">'+esc(message||tr(p?.vacation_at?'vacation_hint':'time_hint'))+'</p>'+
+                '<p class="vd-leafy-status" role="status" aria-live="polite">'+esc(loupe?tr('loupe_hint'):message||tr(hint))+'</p>'+
                 (pendingAction?button('retry','retry',busy):'')+
                 (fallback?'<small>'+esc(tr('fallback'))+'</small>':'');
             positionPanel();
@@ -100,13 +117,34 @@
         function positionPanel() {
             const w=Math.min(310,innerWidth-24),height=panel.offsetHeight||330;
             panel.style.width=w+'px';
+            if(loupe){
+                panel.style.left=Math.max(12,innerWidth-w-18)+'px';
+                panel.style.top=Math.max(12,bounds.top+8)+'px';return;
+            }
             panel.style.left=clamp(bounds.left+bounds.width*anchor.x+90,12,innerWidth-w-12)+'px';
             panel.style.top=clamp(bounds.top+bounds.height*anchor.y-height,Math.max(12,bounds.top+8),Math.max(12,innerHeight-height-75))+'px';
         }
         function setScissors(value) {
+            if(loupe)setLoupe(false);
             scissors=!!value&&visible()&&!readonly()&&!!plant()&&!plant().dead&&!plant().vacation_at; selection=null;
             root.classList.toggle('vd-leafy-cutting',scissors);
             renderer?.select(null); drawPanel();
+        }
+        function setLoupe(value) {
+            if(value&&scissors)setScissors(false);
+            loupe=!!value&&visible()&&!!renderer?.layout?.leaves.length;
+            root.classList.toggle('vd-leafy-inspecting',loupe);
+            panel.classList.toggle('vd-leafy-inspecting',loupe);
+            drawPanel();updatePests();
+        }
+        function updatePests(){
+            if(visible()&&renderer?.layout&&!drag){
+                pests.update(renderer,snapshot?.pests,effectsEnabled()&&!plant()?.vacation_at,loupe);
+            }else pests.suspend();
+        }
+        function inspectPointer(event){
+            if(!event.isPrimary)return;
+            pests.point(event.clientX-bounds.left,event.clientY-bounds.top);
         }
         function size() {
             const workspace=document.getElementById('vd-workspace')?.getBoundingClientRect();
@@ -134,17 +172,19 @@
             if(shell.hidden)panel.hidden=true;
             if(!effectsEnabled())clearFall();
             if(scissors&&(!visible()||!plant()||plant().dead||plant().vacation_at||readonly()))setScissors(false);
-            if(!visible()||!renderer){stopMotion();return;}
+            if(!visible()||!renderer){if(loupe)setLoupe(false);stopMotion();pests.suspend();return;}
             if(drag)return;
             const p=plant()||{seed:731,age_hours:0,moisture:0,nutrients:0,vitality:100,branches:[]};
             const bodyData=document.body.dataset,light=bodyData.scheme?bodyData.scheme==='light':bodyData.theme==='fruity'&&bodyData.fruityMode!=='dark';
             const key=JSON.stringify([p,bounds.width,bounds.height,anchor,light,devicePixelRatio]);
             if(key!==renderKey){renderer.update(p,bounds.width,bounds.height,anchor,light);renderKey=key;if(selection)renderer.select(selection);}
+            if(loupe&&(p.dead||!renderer.layout.leaves.length))setLoupe(false);
+            else updatePests();
             scheduleBreeze();
         }
         async function createRenderer(forceFallback=false) {
             if(dead)return;
-            clearFall();pointer=null;cursor.hidden=true;
+            clearFall();pests.suspend();pointer=null;cursor.hidden=true;
             if(renderer){const old=renderer;renderer=null;old.dispose();}
             canvas.remove();canvas=document.createElement('canvas');canvas.className='vd-leafy-canvas';canvas.setAttribute('aria-hidden','true');root.prepend(canvas);
             fallback=forceFallback;
@@ -161,6 +201,7 @@
             if(fallback)renderer=window.AuraLeafyFallback.create(canvas);
             listen(canvas,'webglcontextlost',event=>{event.preventDefault();if(!dead&&!fallback)createRenderer(true);},{once:true});
             listen(canvas,'pointermove',event=>{
+                if(loupe){inspectPointer(event);return;}
                 pointer=event.pointerType==='touch'?null:{x:event.clientX,y:event.clientY};syncCursor();
                 if(!canCut()||!renderer?.layout)return;
                 const next=window.AuraLeafyGeometry.pick(renderer.layout,event.clientX-bounds.left,bounds.height-(event.clientY-bounds.top));
@@ -170,6 +211,11 @@
             listen(canvas,'pointerleave',()=>{pointer=null;cursor.hidden=true;});
             listen(canvas,'pointercancel',()=>{pointer=null;cursor.hidden=true;});
             listen(canvas,'pointerdown',event=>{
+                if(loupe){
+                    event.preventDefault();event.stopPropagation();
+                    if(event.button===0)inspectPointer(event);
+                    return;
+                }
                 if(!scissors)return;
                 event.preventDefault();event.stopPropagation();
                 if(event.button!==0||!event.isPrimary||!canCut()||!renderer?.layout)return;
@@ -226,7 +272,10 @@
                     effect.innerHTML='<i></i><i></i><i></i>';root.appendChild(effect);
                     effect.addEventListener('animationend',()=>effect.remove(),{once:true,signal});
                 }
-                message=tr(completed==='water'?'watered':completed==='fertilize'?'fed':'saved');
+                if(completed==='spray'&&effectsEnabled()){
+                    try{pests.sprayCan();}catch(_){}
+                }
+                message=tr(completed==='water'?'watered':completed==='fertilize'?'fed':completed==='spray'?'sprayed':'saved');
                 accept(data);
                 if(cutImage)try{dropCutting(cutImage);}catch(_){clearFall();}
             }catch(err){
@@ -249,6 +298,8 @@
             if(a==='close')return openPanel(false);
             if(a==='hide'){hidden=!hidden;setScissors(false);draw();drawPanel();return;}
             if(a==='scissors'){setScissors(!scissors);return;}
+            if(a==='loupe'){setLoupe(!loupe);return;}
+            if(a==='spray'&&loupe)setLoupe(false);
             if(a==='replant'&&plant()&&!await confirm(tr('replant'),tr('replant_confirm')))return;
             if(a==='trim'&&!await confirm(tr('trim'),tr('trim_confirm')))return;
             if(dead)return;
@@ -263,6 +314,11 @@
             renderer?.select(selection);drawPanel();panel.querySelector('[data-branch]')?.focus();
         });
         listen(document,'keydown',event=>{
+            if(loupe&&event.key==='Escape'){event.preventDefault();setLoupe(false);return;}
+            if(loupe&&panel.contains(event.target)){
+                const delta={ArrowLeft:[-9,0],ArrowRight:[9,0],ArrowUp:[0,-9],ArrowDown:[0,9]}[event.key];
+                if(delta){event.preventDefault();event.stopPropagation();pests.nudge(...delta);return;}
+            }
             if(event.key==='Escape'&&(!panel.hidden||scissors)){setScissors(false);openPanel(false);}
         });
         const endDrag=event=>{
@@ -271,7 +327,7 @@
             if(completed.element.hasPointerCapture(completed.id))completed.element.releasePointerCapture(completed.id);
             const tapped=completed.element===pot&&!completed.moved&&event?.type==='pointerup'&&event.pointerType==='touch';
             suppressPotClick=completed.element===pot&&(completed.moved||tapped);
-            root.classList.remove('vd-leafy-dragging');canvas.style.transform='';draw();
+            root.classList.remove('vd-leafy-dragging');canvas.style.transform='';pests.move('');draw();
             if(completed.moved)try{localStorage.setItem('aurago.leafy.anchor.v1',JSON.stringify(anchor));}catch(_){}
             // Touch capture may suppress the compatibility click. Activate
             // taps here and ignore that click if the browser also emits it.
@@ -287,7 +343,8 @@
                 // Preserve the pot's native tap/click; stop desktop selection
                 // without cancelling touch activation. CSS disables panning.
                 if(handle===move)event.preventDefault();event.stopPropagation();suppressPotClick=false;
-                if(scissors)setScissors(false);handle.setPointerCapture(event.pointerId);
+                if(scissors||loupe)setScissors(false);handle.setPointerCapture(event.pointerId);
+                pests.suspend();
                 drag={id:event.pointerId,element:handle,x:event.clientX,y:event.clientY,anchor:{...anchor},moved:false};stopMotion();clearFall();
             });
             listen(handle,'pointermove',event=>{
@@ -298,17 +355,18 @@
                 anchor={x:drag.anchor.x+dx/bounds.width,y:drag.anchor.y+dy/bounds.height};
                 size();
                 canvas.style.transform='translate('+((anchor.x-drag.anchor.x)*bounds.width)+'px,'+((anchor.y-drag.anchor.y)*bounds.height)+'px)';
+                pests.move(canvas.style.transform);
             });
             for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(handle,type,endDrag);
         }
         listen(window,'blur',endDrag);
-        listen(window,'blur',()=>{pointer=null;cursor.hidden=true;if(scissors)setScissors(false);});
+        listen(window,'blur',()=>{pointer=null;cursor.hidden=true;if(scissors||loupe)setScissors(false);});
         listen(move,'keydown',event=>{
             const delta={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[event.key];
             if(delta){event.preventDefault();event.stopPropagation();anchor.x+=delta[0];anchor.y+=delta[1];draw();try{localStorage.setItem('aurago.leafy.anchor.v1',JSON.stringify(anchor));}catch(_){}}
         });
         listen(window,'resize',()=>{clearTimeout(resize);resize=setTimeout(draw,120);});
-        listen(document,'visibilitychange',()=>{clearTimeout(poll);stopMotion();if(document.hidden){clearFall();setScissors(false);}else{draw();refresh();}});
+        listen(document,'visibilitychange',()=>{clearTimeout(poll);stopMotion();if(document.hidden){clearFall();pests.suspend();setScissors(false);}else{draw();refresh();}});
         listen(document,'aurago:plant-change',refresh);listen(window,'online',refresh);
         listen(motion,'change',()=>{renderKey='';draw();});
         const observer=new MutationObserver(()=>{draw();drawPanel();});
@@ -317,10 +375,10 @@
             dispose(){
                 if(dead)return;dead=true;endDrag();lifecycle.abort();observer.disconnect();stopMotion();clearFall();
                 clearTimeout(poll);clearTimeout(resize);clearTimeout(undoTimer);renderer?.dispose();renderer=null;
-                root.remove();panel.remove();shell.remove();if(current===this)current=null;
+                pests.dispose();root.remove();panel.remove();shell.remove();if(current===this)current=null;
             },
             // Read-only diagnostics also make lifecycle and GPU-budget checks reproducible.
-            metrics:()=>({renderer:fallback?'canvas2d':'webgl',...renderer?.metrics(),revision:plant()?.revision||0,age:plant()?.age_hours||0,active:visible(),scheduledFrames:!!frame}),
+            metrics:()=>({renderer:fallback?'canvas2d':'webgl',...renderer?.metrics(),...pests.metrics(),revision:plant()?.revision||0,age:plant()?.age_hours||0,active:visible(),scheduledFrames:!!frame}),
             get layout(){return renderer?.layout;}
         };
         drawPanel();size();createRenderer();refresh();

@@ -32,6 +32,25 @@ foliage or disabling the widget only changes visibility: care continues.
 Use vacation before a longer absence. All desktop Spaces and browsers share
 one plant; pot placement is saved separately in each browser.
 
+## Spider mites
+
+The first outbreak starts after 6–48 hours of plant time, provided there
+are leaves. The taskbar care dot and the care panel flag an infestation.
+Three mites appear together. Their number doubles every ten minutes up to
+96, spreading to nearby blades as space permits. After an hour, yellow and
+brown spots appear and intensify for up to six hours. These marks are cosmetic.
+
+Open **Magnifier** in the care panel for a 12× close-up. It starts on a mite
+if one is present. Move over a leaf, drag a finger or use the arrow keys
+with the tool focused. Moving close to a mite brings it into focus.
+Press Esc or select **Magnifier** again to return to care. Inspection works
+with read-only access, on healthy leaves and during vacation.
+
+One press of **Spray can** treats the whole plant. The mites disappear when
+the server confirms treatment. Existing spots fade over the next one to
+six hours. Another outbreak can occur after 48–120 hours. Vacation pauses
+both the outbreak and recovery.
+
 ## Runtime and persistence
 
 - Existing local Three.js 0.186.1, loaded only with the widget. Botanical leaf textures on eight curved
@@ -40,16 +59,22 @@ one plant; pot placement is saved separately in each browser.
 - One transparent canvas inside the workspace, above icons/widgets and below windows. The canvas
   reaches the viewport bottom, so a pot dragged down may overlap the dock; the dock and open
   windows stay above the foliage. Ordinary
-  foliage is click-through; scissors explicitly capture canvas input.
+  foliage is click-through. Scissors and the magnifier explicitly capture canvas input.
 - A maximum of 64 branches, 36 nodes per branch, 960 sampled leaves and 80
   flowers. Stable sampling distributes leaves across the complete plant.
   Frame geometry is bounded below 320,000 triangles and 35 draw calls.
   This replaces the initial 150,000-triangle target to preserve curved leaves.
-- Pixel ratio at most 1.5 and four million pixels. No continuous animation loop:
+- The plant renderer uses a pixel ratio of at most 1.5 and four million pixels.
+  It has no continuous animation loop. Instead,
   occasional three-second breezes render at most 30 FPS, followed by 22 seconds
   of rest. Reduced motion, disabled animations, vacation, death and hidden
   documents suppress breezes. Geometry rebuilds happen on state/viewport
   changes, never per animation frame.
+- An independent transparent Canvas 2D layer draws mites and spots over
+  the foliage. Only visible live mites need a recurring animation timer.
+  The magnifier samples the same blade textures at high resolution and uses
+  the same poses as the desktop. Reduced motion and disabled animations retain
+  a still, interactive magnifier.
 - Without WebGL, or after context loss, Canvas 2D uses the local atlas baked from
   the same botanical textures and procedural models. Care and pruning use the same state and geometry.
 - A successful cut captures only the complete removed geometry, including
@@ -61,10 +86,13 @@ one plant; pot placement is saved separately in each browser.
 - `GET /api/desktop/plant` computes the current snapshot without storing a
   simulation update. `POST /api/desktop/plant/actions` advances time and commits
   one action atomically, respecting desktop write permissions and read-only mode.
-- Actions: `replant`, `water`, `fertilize`, `prune`, `trim`, `undo_prune`,
+- Actions include `replant`, `water`, `fertilize`, `spray`, `prune`, `trim`, `undo_prune`,
   `vacation`. Requests include `action_id` and `revision`. The most recent
   32 action receipts prevent repeated writes; stale revisions return HTTP 409
   with a fresh snapshot. A pending failed action is retried with the same ID.
+- The optional `infested_hour` and `sprayed_hour` fields keep existing v1
+  saves compatible. The server computes `pests` (seed, count and spot level)
+  and schedules `next_update` at each hatch or the next hourly tick.
 - Server UTC owns biological time. Pauses and partial hours survive reloads.
   Negative clock differences are ignored. Unattended simulation stops at
   death, so arbitrarily long absences require bounded work.
@@ -104,7 +132,8 @@ node scripts/build-ui-bundles.js --check
 Browser screenshots and measurements go to ignored `reports/leafy/`.
 The graphics test covers four ages, wilting, death and ivory ceramic. The real
 desktop test covers three themes, 1920×1080, 1366×768, narrow touch layout, DPR 2,
-pruning/undo, vacation, hiding, remounting, Spaces, context loss and idle rendering.
+pruning/undo, mite motion, magnification, spraying, vacation, hiding, remounting,
+Spaces, context loss and idle rendering.
 Wall-clock simulation tests cover a year of care, long neglect, partial-hour
 vacations, recovery, persistence, retries and concurrent actions.
 

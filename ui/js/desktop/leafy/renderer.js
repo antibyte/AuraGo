@@ -200,7 +200,17 @@
                     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat dryLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)); diffuseColor.rgb=mix(diffuseColor.rgb,dryLuma*vec3(1.45,.74,.30),leafyDry);');
                 };
                 const inst=new T.InstancedMesh(bladeGeometry(v),material,list.length);
-                list.forEach((l,i)=>{dummy.position.set(l.x,l.y,l.z);dummy.rotation.set(l.tilt+wilt*.9,l.turn,l.angle+wilt*(l.tint>.5?.65:-.65));dummy.scale.set(l.size*l.aspect*(1-wilt*.25),l.size,l.size*(1+wilt*.3));dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);inst.setColorAt(i,new T.Color().setRGB(.83+l.tint*.17,.88+l.tint*.12,.80+l.tint*.16));});
+                list.forEach((l,i)=>{
+                    dummy.position.set(l.x,l.y,l.z);
+                    dummy.rotation.set(l.tilt+wilt*.9,l.turn,l.angle+wilt*(l.tint>.5?.65:-.65));
+                    dummy.scale.set(l.size*l.aspect*(1-wilt*.25),l.size,l.size*(1+wilt*.3));
+                    dummy.updateMatrix();
+                    inst.setMatrixAt(i,dummy.matrix);
+                    inst.setColorAt(i,new T.Color().setRGB(.83+l.tint*.17,.88+l.tint*.12,.80+l.tint*.16));
+                    // Project the blade's local axes through the same orthographic transform.
+                    const m=dummy.matrix.elements;
+                    l.surface=[m[0],-m[1],m[4],-m[5],l.x,model.height-l.y];
+                });
                 inst.instanceMatrix.needsUpdate=true;group.add(inst);
             }
             if(model.flowers.length){
@@ -257,7 +267,11 @@
             items.forEach((o,i)=>{scene.add(o);renderer.render(scene,cam);ctx.drawImage(canvas,(i%4)*256,Math.floor(i/4)*256,256,256);scene.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});});
             old.visible=true;return atlas.toDataURL('image/png');
         }
-        return {update,render,select,bake,cutout,get layout(){return model;},metrics:()=>({frames,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}),
+        function paintBlade(ctx,leaf){
+            const r=artwork.regions[leaf.variant%4],w=r.x1-r.x0,h=r.y1-r.y0;
+            ctx.drawImage(artwork.image,r.x0,r.y0,w,h,(r.x0-r.base)/h,-1,w/h,1);
+        }
+        return {update,render,select,bake,cutout,paintBlade,get layout(){return model;},metrics:()=>({frames,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}),
             dispose(){if(disposed)return;disposed=true;clear();texture.dispose();environment.dispose();renderer.dispose();renderer.forceContextLoss();}};
     }
     window.AuraLeafyRenderer={prepare,create:make};

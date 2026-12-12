@@ -42,6 +42,7 @@ func plantSnapshot(p *PlantState, now time.Time) PlantSnapshot {
 		if !updated.Dead && updated.VacationAt == nil {
 			out.NextUpdate = updated.LastSimulated.Add(time.Hour)
 		}
+		out.Pests = updated.pestSnapshot(now, &out.NextUpdate)
 		updated.Receipts = nil // Request-deduplication data is private to storage.
 		if updated.Undo != nil {
 			updated.Undo = &PlantUndo{Until: updated.Undo.Until}
@@ -75,7 +76,7 @@ func (s *Service) ApplyPlantAction(ctx context.Context, a PlantAction, now time.
 		return PlantSnapshot{}, ErrPlantAction
 	}
 	switch a.Action {
-	case "water", "fertilize", "prune", "trim", "undo_prune", "vacation", "replant":
+	case "water", "fertilize", "spray", "prune", "trim", "undo_prune", "vacation", "replant":
 	default:
 		return PlantSnapshot{}, ErrPlantAction
 	}
@@ -131,6 +132,11 @@ func (s *Service) ApplyPlantAction(ctx context.Context, a PlantAction, now time.
 		p = &next
 	} else {
 		switch a.Action {
+		case "spray":
+			if p.Dead || p.VacationAt != nil || p.InfestedHour == 0 || p.SprayedHour != 0 {
+				return PlantSnapshot{}, ErrPlantAction
+			}
+			p.SprayedHour = p.AgeHours
 		case "water", "fertilize":
 			if p.Dead || p.VacationAt != nil {
 				return PlantSnapshot{}, ErrPlantAction
