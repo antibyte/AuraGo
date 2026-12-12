@@ -10,13 +10,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
   `game.js` owns the lifecycle from menu to results and cleanup.
 - `maps.js` defines six sites in campaign order. `world.js` owns collision, sight lines,
-  floors and shared route costs. `match.js` owns rules and seeded state. `squad.js`
+  floors and shared route costs. `match.js` owns the match clock, formats, objectives and seeded state.
+  `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
+  `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
   `fall.js` samples the hit time and last movement from the match snapshot for
   articulated falls and camera descent. Keep collision and revive rules in the simulation.
   `panels.js` owns menus, radio captions and HUD. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
+  `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `audio.js` owns gesture-gated playback, mixing and cleanup.
 
 ## Local Contracts
@@ -27,7 +30,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   once per message. Rebuild routes on gate changes. Never aim through unseen walls.
 - Every map has three ordered tasks, a secondary flag and two accessible elevated routes.
   Keep transport clearances, flag and objective positions consistent across the simulation,
-  tactical map and world. Preserve both sides, five classes, wave deployment and role XP.
+  tactical map and world. Use `spawns()` for both deployment and map markers.
+  Preserve both sides, five classes, campaign and single-map objectives, two-leg
+  stopwatch and single-life rounds. Keep the two shared XP tracks after the five
+  class tracks. Older checkpoints start the shared tracks at zero.
 - The adapter only imports the built runtime on open. The game loads its own module
   worker. Suspend on loss of focus. Abort, release pointer capture, terminate the worker,
   close audio and storage and release GPU resources when the window closes.
@@ -40,6 +46,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Use local assets with provenance in `assets/voxel-territory`. Preserve the source
   and payload split. There is no app-specific size cap. Check packaging with assetpack
   after adding media. Keep pack integrity and recovery checks intact.
+- Follow the multiplayer handbook for team interactions. Use cumulative damage
+  and first-hit helmet protection. Players can wait for revival across waves or
+  opt into the next wave. Pack effects and credit require a valid pickup. Keep
+  charge, inventory, range and obstruction checks in the simulation for both teams.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
@@ -51,7 +61,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
-  The presentation checks cover facade clearance, pose sampling, revival and audio priority.
+  The rule checks cover hit zones, shared supplies, revive and wave selection,
+  class progression, mobility, vehicle repair and format transitions. Presentation
+  checks cover facade clearance, pose sampling, revival and audio priority.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.

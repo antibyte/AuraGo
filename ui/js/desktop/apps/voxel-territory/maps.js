@@ -381,6 +381,18 @@ export const sites = [
         ],
     },
 ];
+export function spawns(s, team = s.team) {
+    const site = sites[s.index],
+        attack = team === s.attack;
+    const choices = [{ x: attack ? -54 : 51, z: 0, base: true }];
+    if (s.mode === 'survival') return choices;
+    if (attack && s.stage < 2 && s.flag === team) choices.push({ x: site.flag[0], z: site.flag[1], base: false });
+    else if (attack ? s.stage > 0 : s.stage < 2) {
+        const [x, z] = site.route[s.stage + (attack ? -1 : 1)];
+        choices.push({ x: x + (attack ? -5 : 7), z, base: false });
+    }
+    return choices;
+}
 export const roles = ['soldier', 'medic', 'engineer', 'field', 'scout'];
 export const teams = ['allies', 'axis'];
 export const STEP = 1 / 120;
@@ -392,7 +404,7 @@ export function random(seed) {
     };
 }
 export function rank(xp) {
-    return +(xp >= 80) + +(xp >= 220) + +(xp >= 420);
+    return +(xp >= 20) + +(xp >= 50) + +(xp >= 90) + +(xp >= 140);
 }
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const wrap = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;

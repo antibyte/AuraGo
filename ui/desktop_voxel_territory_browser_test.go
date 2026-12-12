@@ -143,7 +143,7 @@ await start();window.loaded=true;
 	}
 	check()
 	page.MustEval(`()=>click('.vt-gear')`)
-	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===15`)
+	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===17`)
 	page.MustEval(`()=>click('.vt-launch')`)
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
 	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
@@ -160,13 +160,16 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>vt().player.role===2`).Bool() {
 		t.Fatal("class selection lost on deployment")
 	}
-	page.MustEval(`()=>{window.initialPos=vt().player;key('KeyW')}`)
+	page.MustEval(`()=>key("KeyQ")`)
+	page.Timeout(4 * time.Second).MustWait(`()=>vt().player.lean<-.1`)
+	page.MustEval(`()=>{key("KeyQ",false);window.initialPos=vt().player;key("KeyW")}`)
 	page.MustWait(`()=>Math.hypot(vt().player.x-initialPos.x,vt().player.z-initialPos.z)>.14`)
 	page.MustEval(`()=>{key('KeyW',false);key('Tab')}`)
 	page.MustWait(`()=>document.querySelectorAll('.vt-score').length===16`)
 	page.MustEval(`()=>{key('Tab');key('KeyL');click('.vt-modal button',3)}`)
-	page.MustEval(`()=>key('KeyM')`)
+	page.MustEval(`()=>key('KeyG')`)
 	page.MustWait(`()=>vt().mode==='map'`)
+	shot("supplies")
 	page.MustElement(".vt-fullmap").MustClick()
 	page.MustWait(`()=>vt().mode==='play'&&vt().order?.ids.length===2`)
 	page.MustEval(`()=>key('KeyV')`)
@@ -186,6 +189,20 @@ await start();window.loaded=true;
 		page.MustEval(`()=>click('.vt-launch')`)
 		page.MustWait(`i=>vt().index===i&&vt().team===1&&vt().player?.role===i&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`, i)
 		shot(fmt.Sprintf("action-%d", i))
+		if i == 1 || i == 3 {
+			page.MustEval(`()=>{key("Digit6");key("Digit6",false)}`)
+			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===6 && /Medipack|Munition/.test(document.querySelector('.vt-count').textContent)`)
+			page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
+                for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
+			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.charge<.9 && vt().packCount>12`)
+			if i == 1 {
+				shot("medic")
+				page.MustEval(`()=>key("Digit5")`)
+				page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===5 && vt().player.syringes===10`)
+			}
+			page.MustEval(`()=>key("Digit3")`)
+			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===3`)
+		}
 		check()
 		page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
 	}
@@ -198,6 +215,12 @@ await start();window.loaded=true;
 	page.MustWait(`()=>vt().index===5&&vt().tick>10`)
 	shot("winter-play")
 	t.Log("Six missions loaded")
+	for i, mode := range []string{"stopwatch", "survival"} {
+		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)
+		page.Timeout(10*time.Second).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)
+		check()
+	}
+	t.Log("Medic and supply packs, equipment switching and both extra modes verified")
 	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
 	page.MustWait(`()=>!vt()&&!document.querySelector('#host canvas')`)
 	page.MustEval(`()=>start()`)

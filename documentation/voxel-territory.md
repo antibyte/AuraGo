@@ -11,7 +11,9 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 ## Choose a mission
 
-Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later tab switches to **Single map**. Pick a side, class and bot difficulty before deploying. Friendly fire starts enabled. The stamp on the map gives your team's assignment. Both sides include teammates controlled by the local simulation.
+Use the arrows to switch campaigns. **Campaign** starts at mission one. Selecting a later tab switches to **Single map**. Pick a side, class and bot difficulty before deploying. **Stopwatch** runs two legs on one map. Teams switch duties automatically. The second attack must beat the first time. If both attacks run out of time, the result is a draw. **Last team standing** allows three minutes, one life per player, revives and supplies. There are no objectives, reinforcements or experience awards. The last active team wins. At timeout the team with more survivors wins.
+
+Friendly fire starts enabled. The stamp on the map gives your team's assignment. Both sides include teammates controlled by the local simulation.
 
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
@@ -22,30 +24,53 @@ Use the arrows to switch campaigns. **Campaign** starts at mission one. Selectin
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
 | Winterlinie | Letzte Bergfahrt | 23 | Valley station, cable, evacuation |
 
-Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **E** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
+Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **F** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
 
 ## Controls
 
 | Default | Action |
 | --- | --- |
 | W A S D, mouse | Move and look |
-| Left click, right click | Fire and zoom |
+| Left click, right click | Use selected item, zoom |
+| 3 or 0, 5, 6, wheel | Primary equipment, class tool, supply pack, cycle available equipment |
+| B or 7 | Binoculars for scouts and players with the first battle sense upgrade |
+| Q, E | Lean left or right. Release before firing. |
 | Shift, Space, Ctrl, Z | Sprint, jump, crouch, toggle prone |
-| E | Interact. Hold with W to climb a ladder. |
-| R, F | Reload, class ability |
-| M | Open the tactical map and click a destination for two teammates |
+| F or Enter | Interact. Hold with W to climb a ladder. |
+| R, X | Reload, class shortcut |
+| G or M | Open the tactical map. Click a base symbol to choose deployment, or another location to send two teammates. |
 | V | Ask for a medic, supplies, a regroup or help at the objective |
-| L | Choose the next class, applied on the next deployment |
+| L | Choose the next class and main base preference, applied on deployment |
 | Tab | View team scores and individual stats |
 | Esc | Pause, change settings, toggle full screen or return to the menu |
 
 The map, radio, scores and class screens pause the local match. Use the same key or the return button to continue. Losing focus pauses the game. Click **Resume** to recapture the pointer. In settings, click a binding and press the desired key. Reusing an assigned key swaps the bindings. Escape cancels a binding change. Graphics quality, motion, volume, mouse sensitivity and field of view are adjustable.
 
-Soldiers can reduce incoming damage briefly. Medics heal or revive nearby teammates. Engineers can accelerate objective work. Support replenishes nearby reserves. Scouts briefly mark opponents they can see. Ability energy recovers faster across four class levels at 0, 80, 220 and 420 XP. An incapacitated player can be revived during the first ten seconds. Otherwise the next 16-second reinforcement wave after that window returns them to play.
+### Damage and reinforcement
+
+The health and stamina bars are separate. Sprinting and jumping spend stamina. Crouch or lie still while prone to improve accuracy. Double-tap forward while crouching to lie down. Crawling prevents shooting, equipment changes and reloading.
+
+Each medic adds ten team health points, up to 125 before skill bonuses. A normal body hit removes 18 or 23 points at short range. A leg hit removes less. The first head hit removes 40 points with a helmet, subsequent ones 50, before temporary protection. A medic regenerates three points per second below regular health and two per second up to 112% of it. Other classes need a pack.
+
+At zero health, wait for a medic or use **V** to call for one. The red cross marks a teammate who can be revived. Press the jump key to give up and join the next 16-second reinforcement wave. Further damage can also end the opportunity to revive. A human can wait across waves. Bots give up after ten seconds. A revive keeps the current class and equipment. Regular deployment restores the helmet and applies the selected class. A lost forward position falls back to the available spawn.
+
+### Supplies and teamwork
+
+Each site has five supply racks and two additional first-aid bags. Follow the green crosses and amber bars on the map. Walk over a pack to use it. It stays there if the relevant supplies are already full. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
+
+- Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes.
+- Support selects **6** and clicks to drop ammunition. A pack provides 36 reserve rounds and replenishes a medic's syringe stock by one. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
+- Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
+- Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.
+- Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.
+
+### Gameplay references
+
+The [original multiplayer manual](https://etmanual.wolffiles.eu/en/Manual/html/manual.html) describes team roles, pickup eligibility, reinforcement choices and the main formats. The published game sources clarify [helmet protection](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_combat.c#L1352-L1408), [team health](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_client.c#L1111-L1127), [revival](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_weapon.c#L416-L463) and [skill thresholds](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/bg_misc.c#L87-L94). Voxel Territory uses its own implementation, loadouts, objective timings, bot decisions and map layouts. The desktop game is offline. It has no network server, voting system or external game data dependency.
 
 ## Local data and sound
 
-The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, role and class XP at entry. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
+The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, role and seven XP tracks at entry. Earlier five-track saves retain those values and start both shared tracks at zero. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
 
 The **Die letzte Wache** button beside Settings switches menu music on and off.
 In a new browser tab, click the button to start playback. The full 3-minute,
@@ -67,7 +92,7 @@ go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
 
-The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises interactions, routing, ladder traversal, deterministic replay, figure data and locale parity.
+The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises hit zones, revives, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer name and frame intervals. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
 

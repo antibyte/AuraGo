@@ -34,7 +34,7 @@ function checkContent() {
             assert.ok(part[i + 5] > 0 && part[i + 6] > 0 && part[i + 7] < 16);
         }
     }
-    assert.deepEqual([0, 80, 220, 420].map(rank), [0, 1, 2, 3]);
+    assert.deepEqual([0, 19, 20, 49, 50, 89, 90, 139, 140].map(rank), [0, 0, 1, 1, 2, 2, 3, 3, 4]);
 }
 function checkControls() {
     const g = createMatch({ index: 0, team: 0, role: 1, seed: 3 });
@@ -122,6 +122,8 @@ if (!isMainThread) {
 } else {
     const { checkPresentation } = await import('./test-voxel-territory-presentation.mjs');
     await checkPresentation();
+    const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');
+    checkTeamRules();
     checkContent();
     checkControls();
     for (let index = 0; index < 6; index++) {

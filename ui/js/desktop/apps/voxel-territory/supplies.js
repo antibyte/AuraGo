@@ -1,0 +1,280 @@
+import { rank, dist, clamp } from './maps.js';
+import { floorAt, clear, visible } from './world.js';
+import { event, points } from './rules.js';
+
+// Each site has five supply racks, one radio post and two loose first-aid bags.
+// Keep the two sides of a rack separate so either slot can refill independently.
+const layouts = [
+    [
+        [-48, 1],
+        [-36, -2],
+        [-10, -3],
+        [8, -1],
+        [47, -2],
+        [-10, 16],
+        [-21, -9],
+        [28, 2],
+    ],
+    [
+        [-48, 1],
+        [-33, 4],
+        [-8, -5],
+        [13, -5],
+        [47, -2],
+        [-11, -19],
+        [-19, 12],
+        [27, 6],
+    ],
+    [
+        [-48, 1],
+        [-32, -8],
+        [-14, 5],
+        [25, 4],
+        [47, -2],
+        [-8, -4],
+        [-16, -16],
+        [30, 4],
+    ],
+    [
+        [-48, 1],
+        [-36, 6],
+        [-10, 7],
+        [10, 9],
+        [46, -3],
+        [-11, -16],
+        [-21, 13],
+        [29, 5],
+    ],
+    [
+        [-50, -1],
+        [-32, -1],
+        [-13, -10],
+        [7, -8],
+        [47, -2],
+        [-8, 9],
+        [-17, -6],
+        [28, 2],
+    ],
+    [
+        [-48, 1],
+        [-38, -3],
+        [-10, 9],
+        [30, -4],
+        [47, -2],
+        [-11, -12],
+        [-22, 5],
+        [29, 5],
+    ],
+];
+
+export function provisions(index) {
+    const sites = layouts[index],
+        packs = [];
+    const [x, z] = sites[5];
+    for (const [i, [x, z]] of sites.entries()) {
+        if (i === 5) continue;
+        const rack = i < 5;
+        for (const kind of rack ? ['health', 'ammo'] : ['health']) {
+            packs.push({
+                kind,
+                x,
+                z: rack ? z + (kind === 'health' ? -0.37 : 0.37) : z,
+                y: 0,
+                height: rack ? 0.82 : 0.24,
+                rack,
+                ready: 0,
+                owner: -1,
+            });
+        }
+    }
+    return { packs, post: { x, z, y: 0, height: 1.3, owner: -1, progress: 0, team: -1 } };
+}
+
+export function wants(a, kind) {
+    if (!a.hp) return false;
+    return kind === 'health' ? a.hp < a.max : a.reserve < a.capacity || a.syringes < a.limit;
+}
+
+export function packCost(a) {
+    const level = rank(a.xp[a.role]);
+    return level >= (a.role === 1 ? 2 : 1) ? 0.15 : 0.25;
+}
+
+function completeOrder(g, a, b) {
+    if (!b.human || !g.order?.ids.includes(a.id)) return;
+    if (g.order.code !== (a.role === 1 ? 'medic' : 'supply')) return;
+    g.order = null;
+    event(g, 'radio', b, 'thanks');
+}
+
+export function reviveTarget(g, a) {
+    let best,
+        reach = 2.25;
+    for (const b of g.actors) {
+        if (b.team !== a.team || b.hp || b.down <= g.time || Math.abs(a.y - b.y) > 1) continue;
+        const d = dist(a, b);
+        if (d < reach && visible(g.world, a, { ...b, height: 0.45 })) {
+            best = b;
+            reach = d;
+        }
+    }
+    return best;
+}
+
+export function revive(g, a) {
+    if (!a.hp || a.role !== 1 || !a.syringes || g.time < a.skillAt) return false;
+    const b = reviveTarget(g, a);
+    if (!b) return false;
+    a.syringes--;
+    a.skillAt = g.time + 0.75;
+    a.revives++;
+    a.assists++;
+    g.revived++;
+    b.hp = rank(a.xp[1]) >= 3 ? b.base : Math.ceil(b.base / 2);
+    b.down = b.respawn = b.reserved = 0;
+    b.fall = null;
+    b.hitAt = -5;
+    b.headshot = false;
+    b.shield = g.time + 2;
+    b.prone = false;
+    b.height = clear(g.world, b.x, b.z, b.y) ? 1.75 : 1.18;
+    b.goal = b.way = b.target = null;
+    b.review = g.time + 30;
+    b.dealt = b.taken = b.frag = false;
+    event(g, 'radio', a, 'revived');
+    points(g, a, 4);
+    completeOrder(g, a, b);
+    return true;
+}
+
+export function dropPack(g, a, recipient) {
+    if (!a.hp || (a.role !== 1 && a.role !== 3) || a.charge < 0.5 || a.skillAt > g.time) return false;
+    const kind = a.role === 1 ? 'health' : 'ammo';
+    const self = recipient === a;
+    const aim = recipient && !self ? Math.atan2(recipient.z - a.z, recipient.x - a.x) : a.yaw;
+    const distance = recipient ? Math.min(3, dist(a, recipient)) : clamp(1.95 + 1.5 * a.pitch, 0.42, 3);
+    const origin = { x: a.x, z: a.z, y: a.y + a.height * 0.64 };
+    const pack = {
+        kind,
+        x: a.x,
+        z: a.z,
+        y: floorAt(g.world, a.x, a.z, a.y),
+        height: 0.24,
+        origin,
+        owner: a.id,
+        born: g.time,
+        ready: g.time + 0.34,
+        expires: g.time + 30,
+        amount: kind === 'health' ? 20 : rank(a.xp[3]) >= 1 ? 72 : 36,
+    };
+    // Sweep from the carrier so a pack cannot appear behind a wall or on a roof.
+    const steps = Math.ceil(distance / 0.18);
+    for (let i = 1; i <= steps; i++) {
+        const d = (i * distance) / steps,
+            x = a.x + Math.cos(aim) * d,
+            z = a.z + Math.sin(aim) * d;
+        const y = floorAt(g.world, x, z, pack.y);
+        if (!clear(g.world, x, z, y, 0.24, 0.46) || y > pack.y + 0.32) break;
+        Object.assign(pack, { x, y, z });
+    }
+    g.packs.push(pack);
+    a.charge -= packCost(a);
+    a.skillAt = g.time + 0.85;
+    event(g, 'skill', a, kind);
+    return true;
+}
+
+export function supplyAlly(g, a) {
+    if (a.role === 1 && revive(g, a)) return true;
+    if (a.charge < 0.5 || a.skillAt > g.time) return false;
+    const kind = a.role === 1 ? 'health' : 'ammo';
+    let best,
+        score = 0;
+    for (const b of g.actors) {
+        if (b.team !== a.team || !wants(b, kind) || Math.abs(a.y - b.y) > 1 || dist(a, b) > 3.1) continue;
+        const requested = b.human && g.order?.ids.includes(a.id);
+        const need = kind === 'health' ? b.max - b.hp : b.capacity - b.reserve;
+        if (!requested && need < (kind === 'health' ? 18 : 32) && !(b.role === 1 && !b.syringes)) continue;
+        const value = need + (requested ? 200 : 0) - (b === a ? 15 : 0);
+        if (value > score && visible(g.world, a, b)) {
+            score = value;
+            best = b;
+        }
+    }
+    if (!best || g.packs.some((p) => p.kind === kind && (p.owner >= 0 || p.ready <= g.time) && dist(p, best) < 1.1))
+        return false;
+    return dropPack(g, a, best);
+}
+
+export function collect(g) {
+    for (let i = g.packs.length - 1; i >= 0; i--) {
+        const p = g.packs[i];
+        if (p.expires <= g.time) {
+            g.packs.splice(i, 1);
+            continue;
+        }
+        if (p.ready > g.time) continue;
+        let found,
+            best = 1.18 ** 2;
+        for (const a of g.actors) {
+            const dx = a.x - p.x,
+                dz = a.z - p.z,
+                d = dx * dx + dz * dz;
+            if (d >= best || Math.abs(a.y - p.y) > 0.88 || !wants(a, p.kind) || a.pickupAt > g.time) continue;
+            if (p.owner === a.id && g.time - p.born < 0.6) continue;
+            if (!visible(g.world, a, p)) continue;
+            found = a;
+            best = d;
+        }
+        if (!found) continue;
+        const a = found,
+            owner = g.actors[p.owner];
+        const before = a.hp,
+            stock = a.reserve,
+            syringes = a.syringes;
+        if (p.kind === 'health') a.hp = Math.min(a.max, a.hp + 20);
+        else {
+            a.reserve = Math.min(a.capacity, a.reserve + (p.amount || 36));
+            a.syringes = Math.min(a.limit, a.syringes + 1);
+            if (!a.ammo && !a.reload && a.reserve) a.reload = 1.45;
+        }
+        a.pickupAt = g.time + 0.18;
+        a.received = { time: g.time, hp: a.hp - before, ammo: a.reserve - stock, syringes: a.syringes - syringes };
+        event(g, 'pickup', a, p.kind);
+        if (owner) {
+            if (owner.team === a.team && owner !== a) {
+                owner.assists++;
+                points(g, owner, 1, p.kind === 'health' ? 1 : 3);
+                completeOrder(g, owner, a);
+            }
+            g.packs.splice(i, 1);
+        } else p.ready = g.time + (p.rack ? 8 : 18);
+    }
+}
+
+export function postTick(g, dt) {
+    const p = g.post;
+    let team = -1,
+        worker = null;
+    for (const a of g.actors) {
+        if (!a.hp || !a.using || a.team === p.owner || Math.abs(a.y) > 1 || dist(a, p) > 2.6) continue;
+        if (a.role !== 2 && !(p.owner !== -1 && a.role === 4)) continue;
+        if (!visible(g.world, a, p)) continue;
+        if (worker && a.team !== team) return;
+        team = a.team;
+        worker = a;
+    }
+    if (!worker || (p.team !== team && p.progress > 0)) {
+        p.progress = Math.max(0, p.progress - dt * 0.25);
+        return;
+    }
+    p.team = team;
+    p.progress += dt / (p.owner < 0 ? 4 : 3);
+    if (p.progress >= 1) {
+        p.progress = 0;
+        p.owner = p.owner === -1 ? team : -1;
+        worker.disguise = 0;
+        points(g, worker, 5);
+        event(g, 'radio', worker, 'done');
+    }
+}

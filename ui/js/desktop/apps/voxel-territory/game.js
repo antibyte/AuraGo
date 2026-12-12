@@ -39,7 +39,7 @@ export async function mountGame(host, ctx) {
         throw error;
     }
     const hud = createHud(hudRoot, tr, opts);
-    const m = { team: 0, role: 0, index: 0, campaign: true, stage: 0, objective: {}, progress: 0 };
+    const m = { team: 0, role: 0, index: 0, campaign: true, mode: 'objective', stage: 0, objective: {}, progress: 0 };
     let frame = 0,
         mode = 'menu',
         last = null,
@@ -134,11 +134,18 @@ export async function mountGame(host, ctx) {
             store.data.campaign = next ? { index: m.index + 1, team: m.team, role: p.role, xp: state.xp } : null;
         store.save();
         panels.result(state, next);
-        sound.end(won, state.team);
+        if (state.winner !== 2) sound.end(won, state.team);
     }
     function launch(saved) {
         const valid = saved?.xp ? saved : null;
-        if (valid) Object.assign(m, { index: valid.index, team: valid.team, role: valid.role, campaign: true });
+        if (valid)
+            Object.assign(m, {
+                index: valid.index,
+                team: valid.team,
+                role: valid.role,
+                campaign: true,
+                mode: 'objective',
+            });
         else if (m.campaign) m.index -= m.index % 3;
         last = state = null;
         ended = false;
@@ -149,7 +156,12 @@ export async function mountGame(host, ctx) {
         worker = match;
         match.onmessage = (e) => {
             if (dead || worker !== match || ended) return;
-            last = state;
+            if (state && state.leg !== e.data.leg) {
+                hud.reset();
+                pending = [];
+                last = null;
+                zoom = false;
+            } else last = state;
             state = e.data;
             received = performance.now();
             pending.push(...state.events);
@@ -169,11 +181,17 @@ export async function mountGame(host, ctx) {
                 seed: crypto.getRandomValues(new Uint32Array(1))[0],
                 friendly: opts.friendly,
                 difficulty: opts.difficulty,
+                mode: m.mode,
                 xp: valid?.xp,
             },
         });
         if (m.campaign) {
-            store.data.campaign = { index: m.index, team: m.team, role: m.role, xp: valid?.xp || [0, 0, 0, 0, 0] };
+            store.data.campaign = {
+                index: m.index,
+                team: m.team,
+                role: m.role,
+                xp: valid?.xp || [0, 0, 0, 0, 0, 0, 0],
+            };
             store.save();
         }
         sound.start(m.index);
@@ -204,8 +222,8 @@ export async function mountGame(host, ctx) {
             fullscreen: () => {
                 (document.fullscreenElement ? document.exitFullscreen() : game.requestFullscreen()).catch(() => {});
             },
-            role(role) {
-                send('role', { role });
+            role(role, baseSpawn) {
+                send('role', { role, baseSpawn });
                 play();
             },
             order(code, x, z) {
@@ -243,7 +261,15 @@ export async function mountGame(host, ctx) {
             else if (mode !== 'pause') show('pause');
             return;
         }
-        const action = Object.keys(opts.keys).find((k) => opts.keys[k] === e.code);
+        const action =
+            Object.keys(opts.keys).find((k) => opts.keys[k] === e.code) ||
+            { KeyM: 'map', Enter: 'use', KeyC: 'duck' }[e.code];
+        if (mode === 'play' && !action && (/^Digit[03567]$/.test(e.code) || e.code === 'KeyB')) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (down && !e.repeat) send('slot', { slot: e.code === 'KeyB' ? 7 : Number(e.code.slice(5)) || 3 });
+            return;
+        }
         if (!action) return;
         if (mode !== 'play') {
             if (down && !e.repeat && mode === action) {
@@ -261,6 +287,19 @@ export async function mountGame(host, ctx) {
     }
     on(window, 'keydown', (e) => keyboard(e, true), { capture: true });
     on(window, 'keyup', (e) => keyboard(e, false), { capture: true });
+    on(
+        canvas,
+        'wheel',
+        (e) => {
+            if (mode !== 'play' || !state) return;
+            e.preventDefault();
+            const p = state.actors[state.player];
+            const slots = p.role === 3 ? [3, 6] : p.role === 1 ? [3, 5, 6] : [3, 5];
+            const i = slots.indexOf(p.slot === 8 ? 5 : p.slot);
+            send('slot', { slot: slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length] });
+        },
+        { passive: false },
+    );
     on(canvas, 'contextmenu', (e) => e.preventDefault());
     on(
         game,
@@ -320,7 +359,7 @@ export async function mountGame(host, ctx) {
             const events = pending;
             pending = [];
             const s = interpolate(last, state, now - received);
-            view.draw(s, opts, now / 1000, events, false, zoom);
+            view.draw(s, opts, now / 1000, events, false, zoom || s.actors[s.player].slot === 7);
             frames++;
             sound.consume(events, s, view.world(), hud.caption);
             if (events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
@@ -358,6 +397,10 @@ export async function mountGame(host, ctx) {
                       tick: state.tick,
                       actors: state.actors.length,
                       stage: state.stage,
+                      rules: state.mode,
+                      leg: state.leg,
+                      baseSpawn: state.baseSpawn,
+                      packCount: state.packs.length,
                       player: state.actors[state.player],
                       order: state.order,
                   }
@@ -373,7 +416,7 @@ function interpolate(prev, s, elapsed) {
         ...s,
         actors: s.actors.map((a, i) => {
             const b = prev.actors[i];
-            if (i === s.player || b.life !== a.life || !a.hp) return a;
+            if (i === s.player || b.life !== a.life || !a.hp || !b.hp) return a;
             return {
                 ...a,
                 x: b.x + (a.x - b.x) * t,

@@ -46,7 +46,7 @@ export function createAudio(asset, options) {
             // overlapping transients before the master compressor responds.
             close.curve = Float32Array.from({ length: 2049 }, (_, i) => {
                 const x = i / 1024 - 1;
-                return 0.94 * Math.tanh(headroom * x / 0.94);
+                return 0.94 * Math.tanh((headroom * x) / 0.94);
             });
             close.oversample = '2x';
             close.connect(bus);
@@ -186,6 +186,8 @@ export function createAudio(asset, options) {
                     0.95 + (e.id % 4) * 0.03,
                     indoor,
                 );
+            } else if (e.type === 'pickup' && e.id === s.player) {
+                play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);
             } else if (e.type === 'skill') play('foley/metal', gain * 0.18, pan);
         }
     }

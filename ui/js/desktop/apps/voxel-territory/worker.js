@@ -4,7 +4,8 @@ let game,
     last = 0,
     remainder = 0,
     keys = {},
-    tap = false;
+    tap = false,
+    lastForward = -1;
 self.onmessage = ({ data }) => {
     if (data.kind === 'start') {
         game = createMatch(data.options);
@@ -17,11 +18,19 @@ self.onmessage = ({ data }) => {
         last = performance.now();
         keys = {};
         tap = false;
-    } else if (data.kind === 'role') game.role = data.role;
+        lastForward = -1;
+    } else if (data.kind === 'role') {
+        game.role = data.role;
+        game.baseSpawn = !!data.baseSpawn;
+    } else if (data.kind === 'slot' && !paused) keys.slot = data.slot;
     else if (data.kind === 'order') giveOrder(game, data.code, data.x, data.z);
     else if (data.kind === 'input' && !paused) {
         // A complete key press can land between worker callbacks.
         if (data.action === 'shoot' && data.down) tap = true;
+        if (data.action === 'up' && data.down) {
+            if (keys.duck && game.time - lastForward < 0.28) keys.prone = true;
+            lastForward = game.time;
+        }
         if (data.down || !['jump', 'prone', 'skill', 'reload'].includes(data.action)) keys[data.action] = data.down;
     } else if (data.kind === 'look' && !paused) {
         keys.lookX = (keys.lookX || 0) + data.dx;
@@ -37,7 +46,14 @@ setInterval(() => {
     while (remainder >= 1) {
         const held = keys.shoot;
         if (tap) keys.shoot = true;
+        const leg = game.leg;
         step(game, keys);
+        if (game.leg !== leg) {
+            keys = {};
+            tap = false;
+            remainder = 0;
+            break;
+        }
         keys.shoot = held;
         tap = false;
         remainder--;

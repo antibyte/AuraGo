@@ -107,10 +107,11 @@ const stone = 0x93806d,
 // lintel and sill share one opening even on the shorter, irregular town blocks.
 export function windowRows(height) {
     const rows = [{ y: 1.84, half: 0.85 }];
-    const base = 3.39, room = height - 0.32 - base;
+    const base = 3.39,
+        room = height - 0.32 - base;
     const count = Math.floor(room / 2.1);
     for (let i = 0; i < count; i++) {
-        rows.push({ y: base + (i + 0.5) * room / count, half: Math.min(0.85, room / (2 * count) - 0.48) });
+        rows.push({ y: base + ((i + 0.5) * room) / count, half: Math.min(0.85, room / (2 * count) - 0.48) });
     }
     return rows;
 }
@@ -266,8 +267,8 @@ export function town(w, root, mat, lightMat) {
                 B(x, h + 0.89, z + (s * dep) / 2, wid + 0.52, 0.15, 0.52, coping);
                 B(x + (s * wid) / 2, h + 0.89, z, 0.52, 0.15, dep - 0.52, coping);
                 for (const end of [-1, 1]) {
-                    B(x + end * wid / 2, h + 0.6, z + s * dep / 2, 0.57, 0.91, 0.57, stucco);
-                    B(x + end * wid / 2, h + 1.09, z + s * dep / 2, 0.68, 0.13, 0.68, coping);
+                    B(x + (end * wid) / 2, h + 0.6, z + (s * dep) / 2, 0.57, 0.91, 0.57, stucco);
+                    B(x + (end * wid) / 2, h + 1.09, z + (s * dep) / 2, 0.68, 0.13, 0.68, coping);
                 }
             }
             if (i % 3 === 0)
@@ -618,7 +619,7 @@ function signals(w, root, mat, lightMat) {
     lights.finish(root, lightMat, false);
     return (s, t) => {
         const o = s.objective;
-        current.visible = !!o.kind;
+        current.visible = !!o.kind && o.kind !== 'survival';
         if (o.kind) current.position.set(o.x, 0, o.z);
         flag(s.flag, 3.18, t);
         for (const [i, show] of captures) {
@@ -682,7 +683,7 @@ export function machinery(w, root, mat, lightMat) {
     device.finish(engine, type === 'light' ? lightMat : mat);
     return (state, time) => {
         updateSignals(state, time);
-        const opened = state.stage >= 2;
+        const opened = state.stage >= 2 || state.mode === 'survival';
         gate.position.y = opened ? 4 : 0;
         if (type === 'light') {
             engine.rotation.y = time * 0.64;
@@ -695,7 +696,10 @@ export function machinery(w, root, mat, lightMat) {
         }
         if (type === 'forge' || type === 'pump') engine.position.z = gz + (opened ? 8 : 0);
         moving.visible = !!state.objective.path;
-        if (moving.visible) moving.position.set(state.objective.x, 0, state.objective.z);
+        if (moving.visible) {
+            moving.position.set(state.objective.x, 0, state.objective.z);
+            moving.rotation.z = state.objective.broken ? 0.075 : 0;
+        }
         if (moving.visible) {
             const o = state.objective,
                 stop = o.path[o.part];

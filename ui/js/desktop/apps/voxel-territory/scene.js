@@ -4,6 +4,7 @@ import { makeWorld, floorAt, clear } from './world.js';
 import { fallMotion } from './fall.js';
 import { town, machinery, masonry } from './scenery.js';
 import { armory } from './units.js';
+import { fieldStores, handTools } from './equipment.js';
 
 function disposeTree(root) {
     const list = new Set();
@@ -189,6 +190,7 @@ export function createView(canvas, kit) {
     const camera = new T.PerspectiveCamera(70, 1, 0.04, 250),
         hud = new T.PerspectiveCamera(48, 1, 0.03, 10);
     const overlay = new T.Scene(),
+        tools = handTools(overlay),
         rig = armory(kit),
         unitRoot = new T.Group();
     overlay.add(new T.HemisphereLight(0xfff6df, 0x8295a6, 2.1));
@@ -206,6 +208,7 @@ export function createView(canvas, kit) {
         weather,
         sky,
         stage,
+        stores,
         preview,
         arms,
         units = [],
@@ -230,6 +233,7 @@ export function createView(canvas, kit) {
         const lights = town(world, scene, mat, light);
         glows(lights, scene);
         stage = machinery(world, scene, mat, light);
+        stores = fieldStores(scene, index);
         weather = atmosphere(world, scene);
         const night = index === 0 || index === 4;
         scene.add(new T.HemisphereLight(night ? 0xaacbfc : 0xfff6e8, night ? 0x71606a : 0xb1a397, night ? 1.06 : 1.75));
@@ -273,7 +277,8 @@ export function createView(canvas, kit) {
         last = clock;
         resize(options.quality);
         load(s.index);
-        camera.fov = menu ? 66 : zoom ? options.fov * 0.62 : options.fov;
+        const binoculars = !menu && s.actors[s.player].slot === 7;
+        camera.fov = menu ? 66 : binoculars ? options.fov * 0.34 : zoom ? options.fov * 0.62 : options.fov;
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
         if (menu) {
@@ -297,6 +302,7 @@ export function createView(canvas, kit) {
             preview.root.scale.setScalar(size);
             preview.root.rotation.y = Math.PI - 0.88 + (reduced ? 0 : 0.085 * Math.sin(clock * 0.6));
             preview.root.visible = !narrow;
+            tools(null);
             if (arms) arms.root.visible = false;
             unitRoot.visible = false;
         } else {
@@ -308,10 +314,12 @@ export function createView(canvas, kit) {
             const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
             const tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
             camera.position.set(p.x, (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob), p.z);
-            camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, tilt, 'YXZ');
+            camera.position.x -= Math.sin(p.yaw) * p.lean;
+            camera.position.z += Math.cos(p.yaw) * p.lean;
+            camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, reduced ? 0 : tilt - p.lean * 0.32, 'YXZ');
             if (preview) preview.root.visible = false;
             arms = display(arms, p.team, p.role, 0, true);
-            arms.root.visible = !!p.hp;
+            arms.root.visible = !tools(p, s.time, bob) && !!p.hp && !binoculars;
             arms.update(p, s.time, zoom);
             lamp.intensity = s.time - p.shot < 0.055 ? 1.2 : 0;
             for (const a of s.actors) {
@@ -320,9 +328,10 @@ export function createView(canvas, kit) {
                     continue;
                 }
                 let model = units[a.id];
-                if (!model || model.role !== a.role) {
+                const uniform = a.disguise > s.time && a.team !== p.team && a.mark <= s.time ? p.team : a.team;
+                if (!model || model.role !== a.role || model.team !== uniform) {
                     if (model) unitRoot.remove(model.root);
-                    units[a.id] = model = rig.soldier(a.team, a.role, a.id % 3);
+                    units[a.id] = model = rig.soldier(uniform, a.role, a.id % 3);
                     unitRoot.add(model.root);
                 }
                 model.root.visible = a.hp > 0 || a.down > s.time;
@@ -339,7 +348,8 @@ export function createView(canvas, kit) {
         const byDist = (v) => (v[0] - eye.x) ** 2 + (v[2] - eye.z) ** 2;
         world.lights.sort((a, b) => byDist(a) - byDist(b));
         spots.forEach((v, i) => v.position.set(...world.lights[i]));
-        world.open = s.stage >= 2;
+        world.open = s.stage >= 2 || s.mode === 'survival';
+        stores(s, t);
         stage(s, t);
         weather(t, dt, camera, events, reduced, s.stage);
         renderer.clear();
@@ -356,7 +366,7 @@ export function createView(canvas, kit) {
         unitRoot.clear();
         if (scene) disposeTree(scene);
         rig.dispose();
-        overlay.clear();
+        disposeTree(overlay);
         renderer.dispose();
         renderer.forceContextLoss();
     }

@@ -7,10 +7,12 @@ export const bindings = {
     sprint: 'ShiftLeft',
     duck: 'ControlLeft',
     prone: 'KeyZ',
-    use: 'KeyE',
-    skill: 'KeyF',
+    use: 'KeyF',
+    skill: 'KeyX',
+    leanLeft: 'KeyQ',
+    leanRight: 'KeyE',
     reload: 'KeyR',
-    map: 'KeyM',
+    map: 'KeyG',
     radio: 'KeyV',
     scores: 'Tab',
     classes: 'KeyL',
@@ -63,12 +65,26 @@ export async function profile() {
             }
             for (const id of ['friendly', 'reduced'])
                 if (typeof options[id] === 'boolean') initial.options[id] = options[id];
-            const keys = Object.keys(bindings).map((k) => [k, options.keys?.[k]]);
-            if (
-                keys.every(([, v]) => typeof v === 'string' && /^[A-Za-z0-9]{1,30}$/.test(v) && v !== 'Escape') &&
-                new Set(keys.map(([, v]) => v)).size === keys.length
-            )
-                initial.options.keys = Object.fromEntries(keys);
+            // Migrate old defaults without losing remapped controls or duplicating a key.
+            const savedKeys = options.keys || {};
+            const legacy = !savedKeys.leanLeft;
+            const old = { use: 'KeyE', skill: 'KeyF', map: 'KeyM' };
+            const keys = {};
+            for (const id of Object.keys(bindings)) {
+                const code = savedKeys[id];
+                if (legacy && code === old[id]) continue;
+                if (
+                    typeof code === 'string' &&
+                    /^[A-Za-z0-9]{1,30}$/.test(code) &&
+                    code !== 'Escape' &&
+                    !Object.values(keys).includes(code)
+                )
+                    keys[id] = code;
+            }
+            const fallback = [...Object.values(bindings), 'KeyM', 'KeyC', 'KeyH', 'KeyN'];
+            for (const [id, code] of Object.entries(bindings))
+                if (!keys[id]) keys[id] = [code, ...fallback].find((v) => !Object.values(keys).includes(v));
+            initial.options.keys = keys;
             for (const stat of Object.keys(initial.stats)) {
                 const value = saved.stats?.[stat];
                 if (Number.isSafeInteger(value) && value >= 0) initial.stats[stat] = value;
@@ -84,7 +100,7 @@ export async function profile() {
                 c.role >= 0 &&
                 c.role < 5 &&
                 Array.isArray(c.xp) &&
-                c.xp.length === 5 &&
+                [5, 7].includes(c.xp.length) &&
                 c.xp.every(Number.isSafeInteger)
             )
                 initial.campaign = { index: c.index, team: c.team, role: c.role, xp: c.xp };

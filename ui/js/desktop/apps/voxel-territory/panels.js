@@ -1,4 +1,4 @@
-import { roles, sites, teams, clamp, rank, wrap } from './maps.js';
+import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
 import { bindings } from './store.js';
 import { visible } from './world.js';
 function keyName(code) {
@@ -30,7 +30,7 @@ export const missionKeys = [
     ['hall', 'crane', 'cargo'],
     ['valley', 'cable', 'evacuate'],
 ];
-export function mapView(canvas, index, s, heading = false) {
+export function mapView(canvas, index, s, heading = false, survival = s?.mode === 'survival') {
     const ctx = canvas.getContext('2d'),
         site = sites[index];
     const w = canvas.width,
@@ -65,7 +65,7 @@ export function mapView(canvas, index, s, heading = false) {
     ctx.fillStyle = heading ? '#999e8c' : '#756444';
     for (const [x, z] of site.cover) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
     const [gx, gz] = site.gate;
-    if (!s || s.stage < 2) {
+    if (!survival && (!s || s.stage < 2)) {
         ctx.fillStyle = '#952e22';
         ctx.fillRect(gx - 1, gz - 5, 2, 10);
     }
@@ -75,28 +75,72 @@ export function mapView(canvas, index, s, heading = false) {
         ctx.fillStyle = color;
         ctx.fill();
     }
-    const [fx, fz] = site.flag;
-    ctx.fillStyle = !s || s.flag < 0 ? '#e4d7b2' : s.flag === s.team ? '#80e1bf' : '#f2704c';
-    ctx.fillRect(fx - 1.6, fz - 1.6, 3.2, 3.2);
-    ctx.strokeStyle = heading ? '#ffcc6d' : '#933d26';
-    ctx.lineWidth = 0.52;
-    ctx.setLineDash([2, 1.2]);
-    ctx.beginPath();
-    for (const [x, z, , path] of site.route) {
-        ctx.lineTo(x, z);
-        if (path) for (const [u, v] of path) ctx.lineTo(u, v);
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (const [i, [x, z]] of site.route.entries()) {
-        const pos = i === s?.stage ? s.objective : { x, z };
-        dot(pos.x, pos.z, 3.7, i < s?.stage ? '#3c7263' : heading && i === s?.stage ? '#e59537' : '#a83925');
-        ctx.fillStyle = '#fff5d5';
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 4.5px monospace';
-        ctx.fillText(String(i + 1), pos.x, pos.z + 1.6);
+    if (!survival) {
+        const [fx, fz] = site.flag;
+        ctx.fillStyle = !s || s.flag < 0 ? '#e4d7b2' : s.flag === s.team ? '#80e1bf' : '#f2704c';
+        ctx.fillRect(fx - 1.6, fz - 1.6, 3.2, 3.2);
+        ctx.strokeStyle = heading ? '#ffcc6d' : '#933d26';
+        ctx.lineWidth = 0.52;
+        ctx.setLineDash([2, 1.2]);
+        ctx.beginPath();
+        for (const [x, z, , path] of site.route) {
+            ctx.lineTo(x, z);
+            if (path) for (const [u, v] of path) ctx.lineTo(u, v);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (const [i, [x, z]] of site.route.entries()) {
+            const pos = i === s?.stage ? s.objective : { x, z };
+            dot(pos.x, pos.z, 3.7, i < s?.stage ? '#3c7263' : heading && i === s?.stage ? '#e59537' : '#a83925');
+            ctx.fillStyle = '#fff5d5';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 4.5px monospace';
+            ctx.fillText(String(i + 1), pos.x, pos.z + 1.6);
+        }
+        if (s?.post) {
+            const p = s.post;
+            ctx.fillStyle = p.owner < 0 ? '#ead6a5' : p.owner === s.team ? '#83e3c3' : '#ec8561';
+            ctx.fillRect(p.x - 1.6, p.z - 1.6, 3.2, 3.2);
+            ctx.fillRect(p.x - 0.35, p.z - 3.5, 0.7, 2.1);
+        }
     }
     if (s) {
+        if (!survival) {
+            const locations = spawns(s);
+            for (const spawn of locations) {
+                const { x, z, base } = spawn;
+                dot(x, z, 2.4, s.baseSpawn === base || locations.length === 1 ? '#76d4ba' : '#efe1ba');
+                ctx.fillStyle = '#192623';
+                ctx.fillRect(x - 1, z - 0.5, 2, 1.65);
+                ctx.beginPath();
+                ctx.moveTo(x - 1.6, z - 0.4);
+                ctx.lineTo(x, z - 1.7);
+                ctx.lineTo(x + 1.6, z - 0.4);
+                ctx.fill();
+            }
+        }
+        for (const p of s.packs || []) {
+            if (p.owner !== -1 && (p.ready > s.time || s.actors[p.owner].team !== s.team)) continue;
+            const x = p.x + (p.rack ? (p.kind === 'health' ? -1.35 : 1.35) : 0);
+            ctx.globalAlpha = p.ready > s.time ? 0.25 : 1;
+            dot(x, p.z, 1.66, '#101918');
+            ctx.fillStyle = p.kind === 'health' ? '#82ffca' : '#ffce65';
+            if (p.kind === 'health') {
+                ctx.fillRect(x - 1.16, p.z - 0.37, 2.32, 0.74);
+                ctx.fillRect(x - 0.37, p.z - 1.16, 0.74, 2.32);
+            } else {
+                ctx.fillRect(x - 0.95, p.z - 0.84, 1.9, 0.61);
+                ctx.fillRect(x - 0.95, p.z + 0.22, 1.9, 0.61);
+            }
+            ctx.globalAlpha = 1;
+        }
+        for (const a of s.actors) {
+            if (a.id === s.player || a.team !== s.team || !a.down) continue;
+            dot(a.x, a.z, 1.55, '#ac392f');
+            ctx.fillStyle = 'white';
+            ctx.fillRect(a.x - 1.1, a.z - 0.34, 2.2, 0.68);
+            ctx.fillRect(a.x - 0.34, a.z - 1.1, 0.68, 2.2);
+        }
         for (const a of s.actors)
             if (a.id !== s.player && a.hp && (a.team === s.team || a.mark > s.time))
                 dot(a.x, a.z, 1.18, a.team === s.team ? '#7cd4c2' : '#ff5852');
@@ -233,8 +277,13 @@ export function createPanels(root, tr, actions, profile) {
             music,
             button('⚙  ' + tr('settings'), () => actions.settings(), 'gear'),
         );
-        const mode = choices([tr('campaign'), tr('single')], +!m.campaign, (i) =>
-            actions.change({ campaign: i === 0, index: i ? m.index : m.index - (m.index % 3) }),
+        const modes = ['campaign', 'single', 'stopwatch', 'survival'];
+        const mode = choices(modes.map(tr), m.campaign ? 0 : m.mode === 'objective' ? 1 : modes.indexOf(m.mode), (i) =>
+            actions.change({
+                campaign: i === 0,
+                mode: i < 2 ? 'objective' : modes[i],
+                index: i ? m.index : m.index - (m.index % 3),
+            }),
         );
         const chapter = el('div', 'chapter');
         const side = Math.floor(m.index / 3);
@@ -260,15 +309,25 @@ export function createPanels(root, tr, actions, profile) {
             map = el('canvas', 'paperMap');
         map.width = 480;
         map.height = 320;
-        mapView(map, m.index);
-        paper.append(map, el('span', 'seal', tr(m.team === m.index % 2 ? 'attack' : 'defend')));
+        mapView(map, m.index, null, false, m.mode === 'survival');
+        paper.append(
+            map,
+            el('span', 'seal', m.mode === 'survival' ? '8 × 8' : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
+        );
         const orders = el('div', 'orders');
         orders.append(
-            el('small', 'kicker', tr(side ? 'europe' : 'africa') + '   /   ' + site.time + ' MIN'),
+            el(
+                'small',
+                'kicker',
+                tr(side ? 'europe' : 'africa') + '   /   ' + (m.mode === 'survival' ? 3 : site.time) + ' MIN',
+            ),
             el('h2', 'mission', site.name),
         );
-        for (const [idx, k] of missionKeys[m.index].entries())
-            orders.append(el('div', 'task', idx + 1 + '   ' + tr(k)));
+        if (m.mode === 'survival') orders.append(el('div', 'task', tr('survivalInfo')));
+        else
+            for (const [idx, k] of missionKeys[m.index].entries())
+                orders.append(el('div', 'task', idx + 1 + '   ' + tr(k)));
+        if (m.mode === 'stopwatch') orders.append(el('div', 'task', tr('stopwatchInfo')));
         briefing.append(paper, orders);
         const factions = choices(teams.map(tr), m.team, (team) => actions.change({ team }));
         const classes = choices(roles.map(tr), m.role, (role) => actions.change({ role }));
@@ -294,7 +353,11 @@ export function createPanels(root, tr, actions, profile) {
             briefing,
             factions,
             classes,
-            el('div', 'roleDesc', keyName(opts.keys.skill) + '  /  ' + tr(roles[m.role] + 'Info')),
+            el(
+                'div',
+                'roleDesc',
+                ([1, 3].includes(m.role) ? '' : keyName(opts.keys.skill) + '  /  ') + tr(roles[m.role] + 'Info'),
+            ),
             toggles,
         );
         const launch = el('div', 'launchRow'),
@@ -340,25 +403,59 @@ export function createPanels(root, tr, actions, profile) {
             map.width = 900;
             map.height = 600;
             mapView(map, s.index, s, true);
-            map.onclick = (e) => {
+            function spawnPoint(e) {
                 const r = map.getBoundingClientRect();
-                actions.order(
-                    'here',
-                    ((e.clientX - r.left) * 120) / r.width - 60,
-                    ((e.clientY - r.top) * 80) / r.height - 40,
-                );
-            };
-            panel.append(map, el('div', 'hint', tr('mapHint')));
+                const x = ((e.clientX - r.left) * 120) / r.width - 60;
+                const z = ((e.clientY - r.top) * 80) / r.height - 40;
+                const spawn = s.mode !== 'survival' && spawns(s).find((p) => Math.hypot(x - p.x, z - p.z) < 2.8);
+                if (spawn) actions.role(s.role, spawn.base);
+                else actions.order('here', x, z);
+            }
+            map.onclick = spawnPoint;
+            panel.append(
+                map,
+                el(
+                    'div',
+                    'hint',
+                    '✚  ' +
+                        tr('health') +
+                        '    ▰  ' +
+                        tr('ammo') +
+                        (s.mode === 'survival' ? '' : '    ⚑  ' + tr('post')),
+                ),
+                el('div', 'hint', tr('mapHint') + (s.mode === 'survival' ? '' : '   ⌂  ' + tr('baseSpawn'))),
+            );
         } else if (which === 'radio') {
             for (const code of ['medic', 'supply', 'here', 'help']) add('call_' + code, () => actions.order(code));
         } else if (which === 'classes') {
+            const base = el('input');
+            base.type = 'checkbox';
+            base.checked = s.baseSpawn;
             roles.forEach((role, i) =>
                 panel.append(
-                    button(tr(role) + ' · ' + tr(role + 'Info'), () => actions.role(i), 'option', i === s.role),
+                    button(
+                        tr(role) + ' · ' + tr(role + 'Info'),
+                        () => actions.role(i, base.checked),
+                        'option',
+                        i === s.role,
+                    ),
                 ),
             );
-            panel.append(el('div', 'hint', tr('wave')));
+            if (s.mode !== 'survival') {
+                base.onchange = () => actions.role(s.role, base.checked);
+                panel.append(
+                    label(tr('baseSpawn'), base),
+                    el('div', 'hint', tr('wave') + '   ' + Math.ceil(s.wave - s.time) + ' s'),
+                );
+            }
         } else if (which === 'scores') {
+            if (s.mode !== 'survival') {
+                const skills = el('div', 'skills');
+                [...roles, 'accuracy', 'sense'].forEach((key, i) =>
+                    skills.append(el('span', '', tr(key) + '  ' + s.xp[i] + '  ' + '★'.repeat(rank(s.xp[i])))),
+                );
+                panel.append(skills);
+            }
             for (const [t, name] of teams.entries()) {
                 panel.append(el('h3', 'sub', tr(name) + '    /    ' + s.score[t]));
                 for (const a of s.actors.filter((a) => a.team === t).sort((a, b) => b.points - a.points)) {
@@ -367,7 +464,7 @@ export function createPanels(root, tr, actions, profile) {
                         el('span', '', a.id === s.player ? tr('you') : a.name),
                         el('span', '', tr(roles[a.role])),
                         el('span', '', a.kills + ' / ' + a.deaths),
-                        el('span', '', a.points + ' XP'),
+                        el('span', '', s.mode === 'survival' ? '✚ ' + a.revives : a.points + ' XP'),
                     );
                     panel.append(row);
                 }
@@ -380,13 +477,18 @@ export function createPanels(root, tr, actions, profile) {
     function result(s, next) {
         const p = s.actors[s.player],
             won = s.winner === s.team;
-        const panel = card(tr(won ? 'win' : 'defeat'));
+        const panel = card(tr(s.winner === 2 ? 'draw' : won ? 'win' : 'defeat'));
         panel.append(
             el('h3', 'sub', sites[s.index].name + '   /   ' + clockText(s.time)),
             label(tr('scores'), el('strong', '', s.score[0] + '  –  ' + s.score[1])),
             label(tr('revives'), el('strong', '', String(p.revives))),
-            label(tr('you'), el('strong', '', p.points + ' XP')),
+            label(tr('headshot'), el('strong', '', String(p.heads))),
+            label(tr('you'), el('strong', '', s.mode === 'survival' ? p.kills + ' / ' + p.deaths : p.points + ' XP')),
         );
+        if (s.first)
+            panel.append(
+                label(tr('stopwatch'), el('strong', '', clockText(s.first.time) + '  /  ' + clockText(s.time))),
+            );
         if (won && p.points >= 100) panel.append(el('strong', 'award', '★  ' + tr('award')));
         if (next) panel.append(button(tr('next') + '  →', actions.resume, 'launch'));
         panel.append(button(tr('leave'), actions.leave, 'option'));
@@ -421,6 +523,8 @@ export function createHud(root, tr, opts) {
         'timer',
         'roster',
         'notice',
+        'aid',
+        'gain',
     ]) {
         labels[id] = el('div', id);
         root.append(labels[id]);
@@ -449,37 +553,129 @@ export function createHud(root, tr, opts) {
         const write = (id, t) => {
             if (labels[id].textContent !== t) labels[id].textContent = t;
         };
+        const survival = s.mode === 'survival';
         const task = tr(missionKeys[s.index][s.stage]);
-        write('objective', tr(s.team === s.attack ? 'attack' : 'defend') + '   /   ' + task);
+        const alive = (team) => s.actors.filter((b) => b.hp && b.team === team).length;
+        const leg = s.mode === 'stopwatch' ? s.leg + 1 + '/2   ·   ' : '';
+        write(
+            'objective',
+            survival
+                ? tr('survival') + '    ' + alive(s.team) + '  /  ' + alive(1 - s.team)
+                : leg + tr(s.team === s.attack ? 'attack' : 'defend') + '   /   ' + task,
+        );
+        labels.marker.hidden = labels.meter.hidden = survival;
         labels.meter.style.setProperty('--progress', s.progress * 100 + '%');
         write('timer', clockText(Math.ceil(s.remaining)));
+        const key = (name) => keyName(opts.keys[name]);
+        const hint = key('radio') + '  ' + tr('medic');
+        const wave = tr('wave') + '  ' + Math.ceil((a.respawn || s.wave) - s.time) + ' s';
+        const down = tr('downed') + (a.headshot ? '  ·  ' + tr('headshot') : '');
         write(
             'status',
             a.hp
                 ? ''
-                : tr(a.down > s.time ? 'downed' : 'wave') +
-                      '  ' +
-                      Math.ceil((a.down > s.time ? a.down : a.respawn) - s.time) +
-                      ' s  ·  ' +
-                      keyName(opts.keys.classes) +
-                      '  ' +
-                      tr('classes'),
+                : a.down
+                  ? down +
+                    '   /   ' +
+                    hint +
+                    (survival ? '' : '\n' + key('jump') + '  ' + tr('giveUp') + '   ·   ' + wave)
+                  : survival
+                    ? tr('survival') + '   ·   ' + tr('downed')
+                    : wave + '   ·   ' + key('classes') + '  ' + tr('classes'),
         );
-        write('vitals', '✚ ' + Math.ceil(a.hp) + '   /   ' + Math.round(a.energy * 100) + '%  ·  ' + a.points + ' XP');
-        write('count', a.reload ? tr('reload') + '…' : a.ammo + '  /  ' + a.reserve);
+        labels.reticle.hidden = !a.hp;
+        write(
+            'vitals',
+            '✚ ' +
+                Math.ceil(a.hp) +
+                ' / ' +
+                a.max +
+                '   ·   ' +
+                Math.round(a.energy * 100) +
+                '%' +
+                (survival ? '' : '   ·   ' + a.points + ' XP'),
+        );
+        labels.vitals.classList.toggle('vt-wounded', a.hp < a.max * 0.5);
+        labels.vitals.style.setProperty('--life', (100 * a.hp) / a.max + '%');
+        labels.vitals.style.setProperty('--stamina', 100 * a.energy + '%');
+        const medic = a.role === 1,
+            supplies = medic || a.role === 3;
+        root.classList.toggle('vt-optics', a.hp > 0 && a.slot === 7);
+        const tool =
+            a.slot === 7
+                ? tr('optics')
+                : a.slot === 6
+                  ? tr(medic ? 'health' : 'ammo')
+                  : a.slot === 5 && medic
+                    ? tr('syringe')
+                    : a.slot === 8
+                      ? tr('adrenaline')
+                      : a.slot === 5
+                        ? tr(roles[a.role])
+                        : '';
+        write(
+            'count',
+            !a.hp
+                ? ''
+                : tool
+                  ? (a.slot === 8 ? '5 × 2' : a.slot === 7 ? 'B' : a.slot) +
+                    '  ' +
+                    tool +
+                    ((a.slot === 5 || a.slot === 8) && medic ? '  ×' + a.syringes : '')
+                  : a.reload
+                    ? tr('reload') + '…'
+                    : a.ammo + '  /  ' + a.reserve,
+        );
+        labels.count.hidden = !a.hp;
+        const slots = medic
+            ? '5  ' + tr('syringe') + '   6  ' + tr('health')
+            : supplies
+              ? '6  ' + tr('ammo')
+              : key('skill') + '  ' + tr(roles[a.role]);
         write(
             'ability',
-            keyName(opts.keys.skill) +
-                '   ' +
-                tr(roles[a.role]) +
-                '  ' +
-                Math.floor(a.charge * 100) +
-                '%   ' +
-                '★'.repeat(rank(s.xp[a.role])),
+            a.hp
+                ? (tool ? '3  ↩    ' : '') +
+                      slots +
+                      '    ' +
+                      Math.floor(a.charge * 100) +
+                      '%  ' +
+                      '★'.repeat(rank(s.xp[a.role]))
+                : '',
         );
+        labels.ability.hidden = !a.hp;
+        labels.ability.style.setProperty('--charge', 100 * a.charge + '%');
+        const got = a.received;
+        const delta = got?.hp
+            ? '✚ +' + got.hp
+            : got
+              ? [got.ammo ? '+' + got.ammo + ' ' + tr('ammo') : '', got.syringes ? '+1 ' + tr('syringe') : '']
+                    .filter(Boolean)
+                    .join('  ·  ')
+              : '';
+        write('gain', a.hp && got && s.time - got.time < 1.6 ? delta : '');
+        const hurt = a.hp < a.base;
+        const needAmmo = a.reserve < 36;
+        if (s.time >= next) {
+            const items = s.packs.filter(
+                (p) => p.ready <= s.time && (p.owner === -1 || s.actors[p.owner].team === a.team),
+            );
+            const anchor = items
+                .filter((p) => p.kind === (hurt ? 'health' : 'ammo'))
+                .sort((p, q) => dist(a, p) - dist(a, q))[0];
+            const bearing = anchor ? wrap(Math.atan2(anchor.z - a.z, anchor.x - a.x) - a.yaw) : 0;
+            const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round((bearing * 4) / Math.PI) + 8) % 8];
+            write(
+                'aid',
+                a.hp && anchor && (hurt || needAmmo)
+                    ? arrow + '  ' + tr(anchor.kind) + '   ' + Math.round(dist(a, anchor)) + ' m'
+                    : '',
+            );
+        }
         write(
             'guide',
-            keyName(opts.keys.radio) +
+            (a.role === 4 || rank(s.xp[6]) >= 1 ? 'B ' + tr('optics') + '    ' : '') +
+                keyName(opts.keys.radio) +
                 ' ' +
                 tr('radio') +
                 '    ' +
@@ -495,20 +691,63 @@ export function createHud(root, tr, opts) {
         labels.marker.style.left = (pos ? clamp(pos[0] * 100, 8, 92) : angle < 0 ? 8 : 92) + '%';
         labels.marker.style.top = (pos ? clamp(pos[1] * 100, 17, 76) : 46) + '%';
         write('marker', (pos ? '◆' : angle < 0 ? '❮' : '❯') + ' ' + Math.round(d) + ' m');
-        write(
-            'notice',
-            a.hp && d < 4.5
-                ? s.team === s.attack && o.kind === 'build' && a.role !== 2
-                    ? tr('engineer')
-                    : o.contested
-                      ? tr('contested')
-                      : s.team === s.attack
-                        ? ['claim', 'escort'].includes(o.kind)
-                            ? task
-                            : keyName(opts.keys.use) + '  ' + task
-                        : tr('defend')
-                : '',
-        );
+        const post = s.post;
+        let action = '';
+        const command = a.role === 2 ? '5  +  ◉' : key('use');
+        if (a.hp && !survival) {
+            if (d < 4.5) {
+                if (o.path && (o.broken || (s.team !== s.attack && !(o.protectedUntil > s.time)))) {
+                    const canAct = o.broken
+                        ? s.team === s.attack && a.role === 2
+                        : s.team !== s.attack && (a.role === 2 || a.role === 4);
+                    action =
+                        (canAct ? command + '  ' : '') +
+                        tr(o.broken ? 'repair' : 'sabotage') +
+                        '   ' +
+                        Math.round((o.service || 0) * 100) +
+                        '%';
+                } else if (s.team === s.attack && o.kind === 'build')
+                    action = a.role === 2 ? command + '  ' + task : tr('engineer');
+                else if (o.contested) action = tr('contested');
+                else if (s.team !== s.attack) action = tr('defend');
+                else action = ['claim', 'escort'].includes(o.kind) ? task : key('use') + '  ' + task;
+            }
+            if (dist(a, post) < 2.6 && Math.abs(a.y) < 1) {
+                const canAct = post.owner !== a.team && (a.role === 2 || (a.role === 4 && post.owner !== -1));
+                action =
+                    (canAct ? command + '  ' : '') +
+                    tr('post') +
+                    '  ' +
+                    (post.owner < 0 ? '' : tr(teams[post.owner])) +
+                    (post.progress ? '  ' + Math.round(post.progress * 100) + '%' : '');
+            }
+        }
+        if (a.lean)
+            action = key(a.lean < 0 ? 'leanLeft' : 'leanRight') + '  ' + tr(a.lean < 0 ? 'leanLeft' : 'leanRight');
+        if (a.hp && a.slot === 6 && a.charge < 0.5) action = tr('charge') + '   ≥ 50%';
+        if (
+            a.hp &&
+            medic &&
+            s.actors.some(
+                (b) =>
+                    b.team === a.team &&
+                    b.down > s.time &&
+                    dist(a, b) < 2.25 &&
+                    Math.abs(a.y - b.y) < 1 &&
+                    visible(view.world(), a, { ...b, height: 0.45 }),
+            )
+        )
+            action = '5  +  ◉   ' + tr('syringe') + '   ×' + a.syringes;
+        if (a.hp && a.role === 4) {
+            if (a.disguise > s.time) action = tr('disguise');
+            else if (
+                s.actors.some(
+                    (b) => b.team !== a.team && !b.hp && b.down > s.time && !b.uniformTaken && dist(a, b) < 1.9,
+                )
+            )
+                action = key('use') + '  ' + tr('disguise') + '   ' + Math.floor((a.disguiseTime / 1.8) * 100) + '%';
+        }
+        write('notice', action);
         for (const actor of s.actors) {
             const tag = tags[actor.id],
                 friendly = actor.team === a.team;
@@ -522,11 +761,13 @@ export function createHud(root, tr, opts) {
             const pos = view.project(actor.x, actor.y + (actor.hp ? actor.height + 0.29 : 0.66), actor.z);
             if (!pos || !visible(view.world(), a, actor)) continue;
             const nearby = Math.hypot(a.x - actor.x, a.z - actor.z) < 5;
-            const name = actor.hp ? (friendly ? '▾' : '◆') : '✚';
-            tag.textContent = name + (friendly && nearby ? ' ' + actor.name : '');
+            const name = actor.hp ? (friendly ? (medic && actor.hp < actor.max ? '✚' : '▾') : '◆') : '✚';
+            tag.textContent =
+                name +
+                (friendly && nearby ? ' ' + actor.name + (medic && actor.hp ? '  ' + Math.ceil(actor.hp) : '') : '');
             tag.style.left = pos[0] * 100 + '%';
             tag.style.top = pos[1] * 100 + '%';
-            tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ffce67') : '#ff6e54';
+            tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ff6151') : '#ff6e54';
             tag.hidden = false;
         }
         labels.flash.style.opacity = String(Math.max(0, 1 - (s.time - a.hit) * 2.5));

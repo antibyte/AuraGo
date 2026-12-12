@@ -114,13 +114,13 @@ export function armory(kit) {
             return node;
         };
         const limbs = [];
-        let head, prop;
+        let head, prop, helmet;
         if (!first) {
             add(body, 'torso');
             add(body, 'pack' + role);
             head = group(body, 0, 0.52, -0.035);
             add(head, 'face' + variation);
-            add(head, 'helmet' + team);
+            helmet = add(head, 'helmet' + team);
             for (const sign of [-1, 1]) {
                 const thigh = add(root, 'thigh', sign * 0.108, 0.89, 0);
                 const leg = add(thigh, 'leg', 0, -0.4, 0);
@@ -162,6 +162,7 @@ export function armory(kit) {
                 body.rotation.set(kick * 0.07 - loading * 0.29, aim ? 0 : 0.05, -loading * 0.55 - cycle * 0.018);
                 return;
             }
+            helmet.visible = a.helmet !== false;
             root.position.set(a.x, a.y, a.z);
             root.rotation.order = 'YXZ';
             root.rotation.y = -a.yaw - Math.PI / 2;

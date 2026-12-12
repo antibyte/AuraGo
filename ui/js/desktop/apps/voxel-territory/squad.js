@@ -1,6 +1,7 @@
-import { dist, wrap, clamp } from './maps.js';
+import { dist, wrap, clamp, rank } from './maps.js';
 import { visible, nearest, point, nextStep, floorAt } from './world.js';
 import { ability, move, fire } from './match.js';
+import { wants } from './supplies.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
 // last observed position is retained when a contact disappears.
@@ -13,6 +14,7 @@ function perceive(g, a) {
             dz = b.z - a.z,
             ds = dx * dx + dz * dz;
         if (ds > 38 * 38) continue;
+        if (b.disguise > g.time && b.mark <= g.time && ds > 9 && !(a.role === 3 && rank(a.xp[3]) >= 4)) continue;
         const bearing = wrap(Math.atan2(dz, dx) - a.yaw);
         const heard = ds < 18 ** 2 && g.time - b.lastShot < 0.5;
         if (Math.abs(bearing) > 1.35 && ds > 16 && !heard && a.alert < g.time) continue;
@@ -67,27 +69,56 @@ export function think(g, a) {
             if (b.team !== a.team || b === a || (b.reserved > g.time && b.owner !== a.id)) continue;
             const need =
                 a.role === 1
-                    ? b.down > g.time
+                    ? b.down > g.time && a.syringes
                         ? 119
                         : b.hp && b.hp < b.max * 0.6
                           ? 75
                           : 0
-                    : b.hp && b.reserve < 42
+                    : b.hp && b.reserve < 40 && a.charge >= 0.5
                       ? 77
                       : 0;
             const d = dist(a, b);
-            if (need && d < 18 && a.charge >= 0.45) propose(need - d * 1.8, 'assist', b);
+            if (need && d < 22 && (b.down || a.charge >= 0.5)) propose(need - d * 1.8, 'assist', b);
         }
     }
-    if (job === 'assist') {
-        goal.owner = a.id;
-        goal.reserved = g.time + 0.6;
+    // Prefer a nearby bag over a long retreat. Empty reserves make supply urgent.
+    const empty = !a.ammo && !a.reserve;
+    const holding = !attack && dist(a, o) < 6 && a.target && a.hp > 35 && !empty;
+    const hurt = a.hp < a.max * 0.72;
+    if (!holding && (hurt || a.reserve < 36 || (a.role === 1 && !a.syringes))) {
+        for (const p of g.packs) {
+            if (p.ready > g.time || !wants(a, p.kind)) continue;
+            const d = dist(a, p);
+            if (p.kind === 'health' && hurt && d < (a.hp < 32 ? 16 : 9))
+                propose((a.hp < 32 ? 96 : 78) - d * 1.6, 'pickup', p);
+            if (p.kind === 'ammo' && (empty || (d < 8 && (a.reserve < 36 || (!a.syringes && a.role === 1)))))
+                propose(empty ? 107 - d * 0.25 : 74 - d * 1.3, 'pickup', p);
+        }
     }
-    if (g.flag !== a.team && slot === 4 && g.stage < 2) {
+    const survival = g.mode === 'survival';
+    if (!survival && g.post.owner !== a.team && !a.target) {
+        const d = dist(a, g.post);
+        const sabotage = a.role === 4 && g.post.owner >= 0;
+        if ((a.role === 2 || sabotage) && d < 15) propose(76 - d, 'post', g.post);
+    }
+    if (!survival && g.flag !== a.team && slot === 4 && g.stage < 2) {
         const [x, z] = g.world.site.flag;
         propose(63, 'flag', { x, z });
     }
-    if (attack) {
+    if (o.path && !(o.protectedUntil > g.time)) {
+        if (attack && o.broken && a.role === 2) propose(109, 'repair', o);
+        if (!attack && !o.broken && a.role === 4 && dist(a, o) < 16) propose(72, 'disable', o);
+    }
+    if (survival) {
+        const regroup =
+            a.memory && a.lookUntil > g.time
+                ? a.memory
+                : {
+                      x: Math.cos(slot * 2.4 + Math.floor(g.time / 10)) * 8,
+                      z: Math.sin(slot * 2.4 + Math.floor(g.time / 10)) * 8,
+                  };
+        propose(55, 'patrol', regroup);
+    } else if (attack) {
         const angle = slot * 2.4 + a.prefer * 0.6;
         const radius = a.role === 2 ? 1.25 : slot === 0 || slot === 5 ? 3.7 : 2.5;
         propose(a.role === 2 && o.kind === 'build' ? 91 : 55, 'work', {
@@ -96,7 +127,8 @@ export function think(g, a) {
         });
     } else {
         const angle = slot * 2.399 + a.prefer + Math.floor(g.time / 18) * 0.7;
-        const r = slot % 3 === 0 ? 3 : 6 + slot * 0.67;
+        // Keep a pair on the point, bring the inner screen back when it is contested.
+        const r = slot % 3 === 0 || (o.working && slot % 2 === 0) ? 2.85 : 5 + slot * 0.56;
         propose(52, 'guard', { x: o.x + Math.cos(angle) * r, z: o.z + Math.sin(angle) * r });
     }
     if (a.target && (a.hp < a.max * 0.5 || a.reload) && value < 70) {
@@ -115,6 +147,10 @@ export function think(g, a) {
             }
         }
         if (cover) propose(70, 'cover', cover);
+    }
+    if (job === 'assist') {
+        goal.owner = a.id;
+        goal.reserved = g.time + 0.6;
     }
     const pos = point(nearest(g.world, goal.x, goal.z));
     if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9) a.way = null;
@@ -143,9 +179,11 @@ export function steer(g, a, dt) {
         a.way = null;
     }
     a.using =
-        dist(a, g.objective) < 4.4 &&
-        a.team === g.attack &&
-        (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind));
+        (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < 2.9) ||
+        (a.job === 'post' && dist(a, g.post) < 2.5) ||
+        (dist(a, g.objective) < 4.4 &&
+            a.team === g.attack &&
+            (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind)));
     let dx = 0,
         dz = 0,
         climb = 0;
@@ -176,7 +214,7 @@ export function steer(g, a, dt) {
         const b = a.target;
         const delta = wrap(Math.atan2(b.z - a.z, b.x - a.x) - a.yaw);
         a.yaw = wrap(a.yaw + clamp(delta, -dt * 5.8, dt * 5.8));
-        a.pitch = Math.atan2(b.y + b.height * 0.65 - a.y - a.height * 0.9, dist(a, b));
+        a.pitch = Math.atan2(b.y + b.height * (b.height < 1 ? 0.42 : 0.62) - a.y - a.height * 0.9, dist(a, b));
         if (Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
             if (visible(g.world, a, b)) {
                 let blocked = false;

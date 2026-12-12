@@ -155,7 +155,20 @@
     border-color: #ffcb6b80;
 }
 .vt-game .vt-music[aria-pressed='true']::before {
-    clip-path: polygon(0 40%, 20% 40%, 20% 100%, 40% 100%, 40% 0, 60% 0, 60% 100%, 80% 100%, 80% 20%, 100% 20%, 100% 100%, 0 100%);
+    clip-path: polygon(
+        0 40%,
+        20% 40%,
+        20% 100%,
+        40% 100%,
+        40% 0,
+        60% 0,
+        60% 100%,
+        80% 100%,
+        80% 20%,
+        100% 20%,
+        100% 100%,
+        0 100%
+    );
 }
 .vt-game .vt-brand {
     gap: 15px;
@@ -510,7 +523,46 @@
 .vt-game .vt-vitals {
     bottom: 4%;
     left: 3%;
-    color: #dbf4dc;
+    color: #91e7bd;
+}
+.vt-game .vt-vitals::after,
+.vt-game .vt-ability::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -4px;
+    height: 4px;
+    background: linear-gradient(90deg, #eab85f var(--charge), #142021dd var(--charge));
+}
+.vt-game .vt-vitals::after {
+    height: 8px;
+    bottom: -8px;
+    background:
+        linear-gradient(90deg, currentColor var(--life), #192321ee var(--life)) top/100% 5px no-repeat,
+        linear-gradient(90deg, #eabd74 var(--stamina), #192321ee var(--stamina)) bottom/100% 2px no-repeat;
+}
+.vt-game .vt-vitals.vt-wounded {
+    color: #ff9677;
+}
+.vt-game .vt-aid:not(:empty),
+.vt-game .vt-gain:not(:empty) {
+    padding: 4px 9px;
+    left: 3%;
+    bottom: calc(4% + 2.45em);
+    background: #0e201ccc;
+    color: #a4ffdc;
+    font-size: 0.86em;
+}
+.vt-game .vt-gain:not(:empty) {
+    bottom: calc(4% + 4.25em);
+    color: #ffda92;
+}
+.vt-game .vt-skills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px 16px;
+    color: #e8c373;
+    font-size: 0.86em;
 }
 .vt-game .vt-count {
     bottom: 4%;
@@ -527,8 +579,11 @@
     font-size: 0.77em;
 }
 .vt-game .vt-status {
-    top: 40%;
-    color: #ffb59d;
+    top: 36%;
+    width: max-content;
+    max-width: 90%;
+    line-height: 1.4;
+    color: #ffcfad;
 }
 .vt-game .vt-radioText {
     bottom: 18%;
@@ -541,6 +596,15 @@
 .vt-game .vt-flash {
     inset: 0;
     background: radial-gradient(transparent 25%, #ac261dc9);
+}
+.vt-game .vt-optics::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(#16231b99, #16231b99) center/30% 1px no-repeat,
+        linear-gradient(#16231b99, #16231b99) center/1px 35% no-repeat,
+        radial-gradient(ellipse 40% 49% at center, transparent 87%, #11201c99 90%, #09100efc 92%);
 }
 .vt-game .vt-reticle {
     top: 50%;
@@ -655,6 +719,12 @@
     .vt-game .vt-ability,
     .vt-game .vt-guide {
         width: 90%;
+    }
+    .vt-game .vt-aid:not(:empty) {
+        bottom: calc(12% + 2.45em);
+    }
+    .vt-game .vt-gain:not(:empty) {
+        bottom: calc(12% + 4.25em);
     }
     .vt-game .vt-ability {
         bottom: 6%;

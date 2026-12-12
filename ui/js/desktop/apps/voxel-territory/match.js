@@ -1,6 +1,22 @@
-import { roles, STEP, rank, random, clamp, dist, wrap } from './maps.js';
+import { roles, STEP, rank, random, clamp, dist, wrap, spawns } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible } from './world.js';
 import { think, steer } from './squad.js';
+import {
+    event,
+    points,
+    health,
+    emptySkills,
+    chargeTimes,
+    contactZone,
+    damage,
+    refresh,
+    joinWave,
+    waveAt,
+    ACCURACY,
+    SENSE,
+    incapacitate,
+} from './rules.js';
+import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
 
 const names = [
     'Rook',
@@ -21,7 +37,6 @@ const names = [
     'Eck',
 ];
 const roster = [0, 1, 2, 3, 4, 0, 1, 2];
-const wave = 16;
 export function createMatch({
     index = 0,
     team = 0,
@@ -30,7 +45,9 @@ export function createMatch({
     friendly = true,
     seed = 713,
     botsOnly = false,
-    xp = [0, 0, 0, 0, 0],
+    xp = emptySkills(),
+    mode = 'objective',
+    attack = index % 2,
 } = {}) {
     const world = makeWorld(index),
         site = world.site;
@@ -44,7 +61,13 @@ export function createMatch({
         team,
         difficulty,
         friendly,
-        attack: index % 2,
+        attack,
+        mode,
+        leg: 0,
+        seed,
+        botsOnly,
+        baseSpawn: false,
+        ...provisions(index),
         stage: 0,
         progress: 0,
         flag: -1,
@@ -57,7 +80,7 @@ export function createMatch({
         order: null,
         spot: null,
         player: team * 8,
-        xp: xp.slice(),
+        xp: mode === 'survival' ? emptySkills() : Object.assign(emptySkills(), xp),
         role,
         revived: 0,
         actions: 0,
@@ -73,7 +96,9 @@ export function createMatch({
             team: id >> 3,
             role: player ? role : roster[id % 8],
             human: player,
+            xp: player ? g.xp : emptySkills(),
             kills: 0,
+            heads: 0,
             deaths: 0,
             points: 0,
             assists: 0,
@@ -90,48 +115,56 @@ export function createMatch({
             remember: null,
         };
         g.actors.push(a);
-        spawn(g, a);
     }
+    if (mode === 'survival') {
+        g.duration = 180;
+        world.open = true;
+        rebuild(world);
+    }
+    for (const a of g.actors) spawn(g, a);
     changeStage(g, 0);
+    if (mode === 'survival') g.objective = { x: 0, z: 0, kind: 'survival' };
     event(g, 'radio', g.actors[g.player], 'start');
     return g;
-}
-function event(g, type, a, code = '', extra = {}) {
-    if (g.events.length < 120)
-        g.events.push({ type, code, id: a.id, x: a.x, y: a.y, z: a.z, team: a.team, time: g.time, ...extra });
 }
 function spawn(g, a) {
     const forward = a.team === g.attack,
         sign = forward ? 1 : -1;
-    let x = forward ? -54 : 51;
-    let z = 0;
-    if (forward && g.stage > 0) {
-        const prev = g.world.site.route[g.stage - 1];
-        x = prev[0] - 5;
-        z = prev[1];
-    }
-    if (!forward && g.stage < 2) {
-        const next = g.world.site.route[g.stage + 1];
-        x = next[0] + 7;
-        z = next[1];
-    }
-    if (forward && g.stage < 2 && g.flag === a.team) {
-        [x, z] = g.world.site.flag;
-    }
+    const locations = spawns(g, a.team);
+    const { x, z } = a.human && g.baseSpawn ? locations[0] : locations.at(-1);
     const pos = point(nearest(g.world, x + sign * (g.random() * 4 - 2), z + ((a.id % 8) - 3.5) * 1.5));
-    const max = a.role === 0 ? 135 : a.role === 1 ? 110 : 100;
+    health(g, a);
+    const limit = a.role === 1 ? (rank(a.xp[1]) >= 2 ? 12 : 10) : 0;
+    const extra = +(rank(a.xp[ACCURACY]) >= 1) + +(a.role === 1 && rank(a.xp[1]) >= 1);
     Object.assign(a, pos, {
         y: floorAt(g.world, pos.x, pos.z, 3.2),
         vy: 0,
         height: 1.75,
         yaw: forward ? 0 : Math.PI,
         pitch: 0,
-        hp: max,
-        max,
+        hp: a.base,
+        helmet: true,
+        headshot: false,
+        fall: null,
+        slot: 3,
+        releaseFire: false,
         ammo: 36,
-        reserve: 108,
+        capacity: 108 + 36 * extra,
+        reserve: (a.role === 1 ? 0 : 72) + 36 * extra,
+        limit,
+        syringes: limit,
+        pickupAt: 0,
+        received: null,
+        review: g.time + 30,
+        dealt: false,
+        taken: false,
+        frag: false,
+        disguise: 0,
+        uniformTaken: false,
+        disguiseTime: 0,
         charge: 1,
         energy: 1,
+        lean: 0,
         reload: 0,
         next: 0,
         down: 0,
@@ -167,7 +200,7 @@ function spawn(g, a) {
     });
     // Pick a clear first view from the deployment cell even in a doorway.
     if (a.human) {
-        const [tx, tz] = g.world.site.route[g.stage];
+        const [tx, tz] = g.mode === 'survival' ? [0, 0] : g.world.site.route[g.stage];
         const target = Math.atan2(tz - a.z, tx - a.x);
         let best = -Infinity;
         for (let i = -12; i <= 12; i++) {
@@ -201,12 +234,9 @@ function changeStage(g, n) {
     }
     g.order = null;
 }
-function points(g, a, amount) {
-    a.points += amount;
-    if (a.human) g.xp[a.role] += amount;
-}
 export function giveOrder(g, code, x, z) {
     const p = g.actors[g.player];
+    if (!p.hp && (!p.down || code !== 'medic')) return;
     if (g.winner !== -1 || !['medic', 'supply', 'here', 'help'].includes(code)) return;
     const target =
         code === 'help'
@@ -231,11 +261,36 @@ export function giveOrder(g, code, x, z) {
     event(g, 'radio', responder, ids.length ? 'yes' : 'no', { delay: 0.95 });
 }
 function finish(g, team) {
+    if (g.mode === 'stopwatch' && !g.leg) {
+        const first = { won: team === g.attack, time: g.time };
+        const next = createMatch({
+            index: g.index,
+            team: g.team,
+            role: g.role,
+            mode: g.mode,
+            friendly: g.friendly,
+            difficulty: g.difficulty,
+            seed: g.seed,
+            botsOnly: g.botsOnly,
+            attack: 1 - g.attack,
+        });
+        next.leg = 1;
+        next.first = first;
+        next.duration = first.time;
+        for (const a of next.actors) {
+            const previous = g.actors[a.id];
+            for (const stat of ['kills', 'deaths', 'revives', 'heads', 'assists', 'points']) a[stat] = previous[stat];
+        }
+        next.score = g.score;
+        Object.assign(g, next);
+        return;
+    }
+    if (g.mode === 'stopwatch' && !g.first.won && team !== g.attack) team = 2;
     g.winner = team;
-    event(g, 'radio', g.actors[g.player], team === g.team ? 'win' : 'defeat');
+    if (team !== 2) event(g, 'radio', g.actors[g.player], team === g.team ? 'win' : 'defeat');
 }
 export function fire(g, a, spread = 0) {
-    if (a.next > g.time || a.reload > 0 || a.hp <= 0) return;
+    if (a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
     if (!a.ammo) {
         reload(a);
         return;
@@ -244,102 +299,57 @@ export function fire(g, a, spread = 0) {
     a.lastShot = g.time;
     a.next = g.time + (a.role === 0 ? 0.125 : 0.16);
     a.shield = 0;
+    if (rank(a.xp[ACCURACY]) >= 3) spread *= 0.65;
     const yaw = a.yaw + (g.random() - 0.5) * spread,
         pitch = a.pitch + (g.random() - 0.5) * spread;
     const dx = Math.cos(yaw) * Math.cos(pitch),
         dz = Math.sin(yaw) * Math.cos(pitch),
         dy = Math.sin(pitch),
         ey = a.y + a.height * 0.9;
+    a.disguise = 0;
     let range = trace(g.world, a.x, ey, a.z, dx, dy, dz, 85),
-        victim;
+        victim,
+        zone;
     for (const b of g.actors) {
-        if (b === a || b.hp <= 0 || b.shield > g.time) continue;
-        const x = b.x - a.x,
-            z = b.z - a.z,
-            along = (x * dx + z * dz) / (dx * dx + dz * dz || 1);
-        if (along < 0 || along >= range) continue;
-        const side = (x - dx * along) ** 2 + (z - dz * along) ** 2,
-            h = ey + dy * along - b.y;
-        if (side < 0.41 ** 2 && h > 0 && h < b.height + 0.06) {
-            range = along;
-            victim = b;
-        }
+        if (b === a || (!b.hp && b.down <= g.time) || b.shield > g.time) continue;
+        const contact = b.hp ? contactZone(a, b, dx, dy, dz, range) : fallenContact(a, b, dx, dy, dz, range);
+        if (!contact) continue;
+        range = contact.range;
+        zone = contact.zone;
+        victim = b;
     }
     const contact = { tx: a.x + range * dx, ty: ey + range * dy, tz: a.z + range * dz };
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    event(g, 'shot', a, '', { ...contact, hit: !!canHit });
+    event(g, 'shot', a, zone, { ...contact, hit: !!canHit });
     if (!canHit) return;
-    victim.hp = Math.max(0, victim.hp - (a.role === 4 ? 30 : 24) * (victim.braced > g.time ? 0.65 : 1));
-    victim.hitAt = g.time;
-    victim.hitYaw = Math.atan2(a.z - victim.z, a.x - victim.x);
-    victim.alert = g.time + 2;
-    if (victim.hp === 0) {
-        // Preserve the last active pose before clearing movement for the rules.
-        // The visual motion uses the simulation clock and never consumes match RNG.
-        victim.fall = { from: victim.hitYaw, speed: victim.speed, vy: victim.vy, using: victim.using };
-        victim.down = g.time + 10;
-        victim.respawn = Math.ceil((victim.down + 0.01) / wave) * wave;
-        victim.deaths++;
-        victim.speed = 0;
-        victim.using = false;
-        if (victim.team !== a.team) {
-            a.kills++;
-            g.score[a.team]++;
-            points(g, a, 4);
-        } else points(g, a, -6);
-        event(g, 'down', victim, '', { by: a.id });
-    }
+    if (victim.hp) damage(g, victim, a, zone, range);
+    else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);
+}
+
+function fallenContact(a, b, dx, dy, dz, range) {
+    const rx = b.x - a.x,
+        rz = b.z - a.z,
+        ry = b.y + 0.19 - a.y - a.height * 0.9;
+    const t = rx * dx + ry * dy + rz * dz;
+    if (t > 0 && t < range && (rx - dx * t) ** 2 + (rz - dz * t) ** 2 + ((ry - dy * t) * 2) ** 2 < 0.48 ** 2)
+        return { zone: 'down', range: t };
 }
 function reload(a) {
-    if (a.ammo < 36 && a.reserve > 0 && !a.reload) a.reload = 1.45;
-}
-function allyFor(g, a, role) {
-    let best = null,
-        score = 0;
-    for (const b of g.actors) {
-        if (b.team !== a.team || dist(a, b) > 3.6 || Math.abs(b.y - a.y) > 2) continue;
-        const need = role === 1 ? (b.hp ? b.max - b.hp : b.down > g.time ? 200 : 0) : b.hp ? 108 - b.reserve : 0;
-        if (need > score && visible(g.world, a, b)) {
-            best = b;
-            score = need;
-        }
-    }
-    return best;
+    if (a.ammo < 36 && a.reserve > 0 && !a.reload) a.reload = rank(a.xp[ACCURACY]) >= 2 ? 0.95 : 1.45;
 }
 export function ability(g, a) {
     const r = a.role;
-    if (a.charge < 0.48 || a.skillAt > g.time || a.hp <= 0) return false;
+    if (a.skillAt > g.time || a.hp <= 0) return false;
     if (r === 1 || r === 3) {
-        const b = allyFor(g, a, r);
-        if (!b) return false;
-        if (r === 1) {
-            if (!b.hp) {
-                b.down = 0;
-                b.respawn = 0;
-                b.shield = g.time + 1.6;
-                a.revives++;
-                g.revived++;
-                b.height = 1.75;
-                b.way = null;
-                event(g, 'radio', a, 'revived');
-                points(g, a, 12);
-            }
-            b.hp = Math.min(b.max, b.hp + 55);
-        } else {
-            b.reserve = 108;
-            if (b.ammo === 0) reload(b);
-        }
-        if (b !== a) {
-            points(g, a, 5);
-            a.assists++;
-        }
-        if (g.order?.ids.includes(a.id) && b.human) {
-            g.order = null;
-            event(g, 'radio', b, 'thanks');
-        }
-    } else if (r === 0) a.braced = g.time + 5;
+        if (!a.human) return supplyAlly(g, a);
+        if (r === 1 && revive(g, a)) return true;
+        return dropPack(g, a);
+    }
+    const cost = rank(a.xp[r]) >= (r === 2 ? 3 : 2) ? 0.32 : 0.48;
+    if (a.charge < cost) return false;
+    if (r === 0) a.braced = g.time + 5;
     else if (r === 2) {
-        if (dist(a, g.objective) > 5) return false;
+        if (g.mode === 'survival' || dist(a, g.objective) > 5) return false;
         a.boost = g.time + 5;
         points(g, a, 2);
     } else {
@@ -347,13 +357,14 @@ export function ability(g, a) {
         for (const b of g.actors)
             if (b.team !== a.team && b.hp > 0 && dist(a, b) < 35 && visible(g.world, a, b)) {
                 b.mark = g.time + 4;
+                b.disguise = 0;
                 any = true;
             }
         if (!any) return false;
         points(g, a, 3);
         event(g, 'radio', a, 'contact');
     }
-    a.charge -= 0.48;
+    a.charge -= cost;
     a.skillAt = g.time + 1.4;
     event(g, 'skill', a, roles[r]);
     return true;
@@ -381,6 +392,12 @@ export function move(g, a, dx, dz, dt, climb = 0) {
         a.vy -= 19 * dt;
         a.y += a.vy * dt;
         if (a.y < floor) {
+            if (a.vy < -10.6 && a.shield <= g.time) {
+                a.hp = Math.max(0, a.hp - (a.vy < -13 ? 20 : 10));
+                a.hitAt = g.time;
+                a.hitYaw = a.yaw;
+                if (!a.hp) incapacitate(g, a, null, false);
+            }
             a.y = floor;
             a.vy = 0;
         }
@@ -408,24 +425,115 @@ function control(g, p, c) {
     }
     const height = p.prone ? 0.68 : c.duck ? 1.18 : 1.75;
     if (height < p.height || clear(g.world, p.x, p.z, p.y, 0.34, height)) p.height = height;
-    if (c.jump && p.vy === 0 && p.y <= floorAt(g.world, p.x, p.z, p.y) + 0.05) {
+    if (c.jump && p.energy >= 0.15 && p.vy === 0 && p.y <= floorAt(g.world, p.x, p.z, p.y) + 0.05) {
         p.vy = 5.8;
+        p.energy -= 0.15;
         p.prone = false;
     }
     c.jump = false;
     const forward = +!!c.up - !!c.down,
         side = +!!c.right - !!c.left;
     const sprint = c.sprint && p.energy > 0.03 && p.height > 1.5 && forward > 0;
-    p.energy = clamp(p.energy + STEP * (sprint ? -0.19 : 0.115), 0, 1);
+    const rest = rank(p.xp[SENSE]) >= 2 ? 0.184 : 0.115;
+    p.energy = p.role === 1 && p.braced > g.time ? 1 : clamp(p.energy + STEP * (sprint ? -0.19 : rest), 0, 1);
     const speed = (p.prone ? 1.85 : c.duck ? 3 : sprint ? 8.6 : 5.8) / (Math.hypot(forward, side) || 1);
     const sin = Math.sin(p.yaw),
         cos = Math.cos(p.yaw);
     move(g, p, (cos * forward - sin * side) * speed, (sin * forward + cos * side) * speed, STEP, c.use ? forward : 0);
-    p.using = !!c.use;
-    if (c.shoot) fire(g, p, c.zoom ? 0.002 : 0.009);
-    if (c.reload) reload(p);
-    if (c.skill) ability(g, p);
+    if (!p.hp) return;
+    const axis = p.prone ? 0 : +!!c.leanRight - !!c.leanLeft;
+    const lean = p.lean + clamp(axis * 0.39 - p.lean, -3 * STEP, 3 * STEP);
+    p.lean = clear(g.world, p.x - sin * lean, p.z + cos * lean, p.y + p.height * 0.75, 0.18, p.height * 0.25)
+        ? lean
+        : 0;
+    if (p.prone && (forward || side)) {
+        p.using = false;
+        p.reload = 0;
+        c.slot = 0;
+        c.reload = c.skill = false;
+        return;
+    }
+    if (c.slot) {
+        if (c.slot === 5 && p.role === 1 && p.slot === 5 && rank(p.xp[1]) >= 4) p.slot = 8;
+        else if (c.slot === 7 && (p.role === 4 || rank(p.xp[SENSE]) >= 1)) p.slot = p.slot === 7 ? 3 : 7;
+        else if (c.slot === 3 || (c.slot === 5 && p.role !== 3) || (c.slot === 6 && [1, 3].includes(p.role)))
+            p.slot = c.slot;
+        c.slot = 0;
+    }
+    p.using = !!c.use || (p.role === 2 && p.slot === 5 && !!c.shoot && !p.lean);
+    if (p.role === 4 && p.using && p.disguise <= g.time) {
+        const uniform = g.actors.find(
+            (b) =>
+                b.team !== p.team &&
+                !b.hp &&
+                b.down > g.time &&
+                !b.uniformTaken &&
+                dist(p, b) < 1.9 &&
+                Math.abs(p.y - b.y) < 0.9 &&
+                visible(g.world, p, { ...b, height: 0.38 }),
+        );
+        if (uniform) {
+            if (p.uniformId !== uniform.id) p.disguiseTime = 0;
+            p.uniformId = uniform.id;
+            p.disguiseTime += STEP;
+            if (p.disguiseTime >= 1.8) {
+                uniform.uniformTaken = true;
+                p.disguise = g.duration + 1;
+                p.mark = 0;
+                points(g, p, 5);
+            }
+        } else p.disguiseTime = 0;
+    } else p.disguiseTime = 0;
+    if (!c.shoot) p.releaseFire = false;
+    if (c.shoot && !p.lean && !p.releaseFire) {
+        if (p.slot === 3) fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
+        else if (p.slot === 7) {
+            if (p.role === 4) ability(g, p);
+        } else if (p.slot === 6) dropPack(g, p);
+        else if (p.slot === 8) {
+            if (p.syringes && p.charge >= 1 && g.time >= p.skillAt) {
+                p.syringes--;
+                p.braced = g.time + 10;
+                p.charge = 0;
+                p.slot = 3;
+                p.releaseFire = true;
+                event(g, 'skill', p, 'medic');
+            }
+        } else if (p.role === 1) revive(g, p);
+        else if (p.role !== 2) ability(g, p);
+    }
+    if (c.reload && p.slot === 3) reload(p);
+    if (c.skill && !p.lean) {
+        if (p.role === 1 || p.role === 3) p.slot = 6;
+        else ability(g, p);
+    }
     c.reload = c.skill = false;
+}
+// A damaged convoy stays on its route. Field repairs never reset its waypoint.
+function serviceVehicle(g, o, dt) {
+    if (o.protectedUntil > g.time) return false;
+    const worker = g.actors.find(
+        (a) =>
+            a.hp &&
+            a.using &&
+            a.y < 1 &&
+            dist(a, o) < 3 &&
+            (o.broken ? a.team === g.attack && a.role === 2 : a.team !== g.attack && (a.role === 4 || a.role === 2)),
+    );
+    if (!worker) {
+        if (!o.broken) o.service = Math.max(0, (o.service || 0) - dt / 3);
+        return !!o.broken;
+    }
+    o.service = (o.service || 0) + (dt * (worker.boost > g.time ? 1.8 : 1)) / (o.broken ? 5 : 3);
+    if (o.service >= 1) {
+        o.broken = !o.broken;
+        o.service = 0;
+        worker.disguise = 0;
+        if (!o.broken) o.protectedUntil = g.time + 35;
+        points(g, worker, o.broken ? 5 : 3);
+        event(g, 'radio', worker, 'done');
+    }
+    return !!o.broken;
 }
 function objectiveTick(g, dt) {
     const o = g.objective,
@@ -447,7 +555,7 @@ function objectiveTick(g, dt) {
             if (o.kind === 'build' && a.role !== 2) continue;
             work += a.boost > g.time ? 1.8 : 1;
             if (g.tick % 120 === 0) {
-                points(g, a, 2);
+                if (g.tick % 600 === 0) points(g, a, 1, a.role === 2 ? 2 : SENSE);
                 g.actions++;
             }
         }
@@ -459,8 +567,9 @@ function objectiveTick(g, dt) {
     o.contested = enemies > 0 && allies > 0;
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
-    const pacing = [8.25, 7.28, 10.4, 9.25, 8.2, 2.52][g.index];
+    const pacing = [11.0, 9.85, 12.65, 11.5, 12.25, 12.9][g.index];
     if (o.path) {
+        if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
         const dx = tx - o.x,
             dz = tz - o.z,
@@ -487,7 +596,8 @@ function objectiveTick(g, dt) {
         g.checkpoint = Math.floor(g.progress * 4) / 4;
     }
     if (g.progress < 1) return;
-    for (const a of g.actors) if (a.team === g.attack && a.hp && dist(a, o) < 6) points(g, a, 32);
+    for (const a of g.actors)
+        if (a.team === g.attack && a.hp && dist(a, o) < 6) points(g, a, 10, a.role === 2 ? 2 : SENSE);
     if (g.stage === 2) finish(g, g.attack);
     else {
         event(g, 'radio', g.actors[g.player], g.team === g.attack ? 'done' : 'lost');
@@ -500,7 +610,11 @@ export function step(g, c = {}) {
     g.time = g.tick * STEP;
     if (g.tick === (g.duration - 60) * 120) event(g, 'radio', g.actors[g.player], 'last');
     if (g.time >= g.duration) {
-        finish(g, 1 - g.attack);
+        if (g.mode === 'survival') {
+            const alive = [0, 0];
+            for (const a of g.actors) if (a.hp) alive[a.team]++;
+            finish(g, alive[0] === alive[1] ? 2 : +(alive[1] > alive[0]));
+        } else finish(g, 1 - g.attack);
         return;
     }
     if (g.order && g.order.until < g.time) {
@@ -509,16 +623,25 @@ export function step(g, c = {}) {
     }
     for (const a of g.actors) {
         if (!a.hp) {
-            if (g.time >= a.respawn) {
-                if (a.human) a.role = g.role;
+            if (a.human) {
+                if (c.jump && a.down) joinWave(g, a);
+                c.jump = c.reload = c.skill = c.prone = false;
+                c.lookX = c.lookY = c.slot = 0;
+            }
+            if (a.down && g.time >= a.down) joinWave(g, a);
+            if (a.respawn && g.time >= a.respawn) {
+                if (a.human && a.role !== g.role) {
+                    a.role = g.role;
+                    for (const b of g.actors) if (b.team === a.team) health(g, b);
+                }
                 spawn(g, a);
             }
             continue;
         }
         if (!a.human && g.tick % 4 !== a.id % 4) continue;
         const dt = STEP * (a.human ? 1 : 4);
-        const level = rank(a.human ? g.xp[a.role] : a.points);
-        a.charge = Math.min(1, a.charge + dt * (0.05 + level * 0.009));
+        if (g.tick % 120 === (a.human ? 0 : a.id % 4)) refresh(g, a);
+        a.charge = Math.min(1, a.charge + (dt * (g.post.owner === a.team ? 1.35 : 1)) / chargeTimes[a.role]);
         if (a.reload > 0) {
             a.reload = Math.max(0, a.reload - dt);
             if (a.reload === 0) {
@@ -534,7 +657,17 @@ export function step(g, c = {}) {
             if (a.ammo < 6 && !a.target) reload(a);
         }
     }
-    if (g.tick % 6 === 0) objectiveTick(g, 0.05);
+    if (g.tick % 6 === 0) {
+        collect(g);
+        if (g.mode === 'survival') {
+            const alive = [0, 0];
+            for (const a of g.actors) if (a.hp) alive[a.team]++;
+            if (!alive[0] || !alive[1]) finish(g, alive[0] ? 0 : alive[1] ? 1 : 2);
+        } else {
+            postTick(g, 0.05);
+            objectiveTick(g, 0.05);
+        }
+    }
 }
 export function snapshot(g) {
     const player = g.actors[g.player];
@@ -550,6 +683,20 @@ export function snapshot(g) {
         pitch: a.pitch,
         hp: a.hp,
         max: a.max,
+        base: a.base,
+        slot: a.slot,
+        lean: a.lean,
+        usedAt: a.skillAt - 0.85,
+        helmet: a.helmet,
+        syringes: a.syringes,
+        received: a.received,
+        heads: a.heads,
+        headshot: a.headshot,
+        assists: a.assists,
+        disguise: a.disguise,
+        disguiseTime: a.disguiseTime,
+        uniformTaken: a.uniformTaken,
+        capacity: a.capacity,
         height: a.height,
         ammo: a.ammo,
         reserve: a.reserve,
@@ -576,6 +723,13 @@ export function snapshot(g) {
     }));
     return {
         tick: g.tick,
+        mode: g.mode,
+        leg: g.leg,
+        first: g.first,
+        wave: waveAt(g.time),
+        baseSpawn: g.baseSpawn,
+        post: { ...g.post },
+        packs: g.packs.map((p) => ({ ...p })),
         time: g.time,
         remaining: g.duration - g.time,
         index: g.index,

@@ -1,0 +1,144 @@
+import { rank, clamp } from './maps.js';
+
+export const ACCURACY = 5,
+    SENSE = 6,
+    WAVE = 16;
+export const chargeTimes = [20, 45, 30, 40, 30];
+export const emptySkills = () => [0, 0, 0, 0, 0, 0, 0];
+
+export function event(g, type, a, code = '', extra = {}) {
+    if (g.events.length < 120)
+        g.events.push({ type, code, id: a.id, x: a.x, y: a.y, z: a.z, team: a.team, time: g.time, ...extra });
+}
+
+export function points(g, a, amount, skill = a.role) {
+    if (g.mode === 'survival') return;
+    a.points += amount;
+    a.xp[skill] = Math.max(0, a.xp[skill] + amount);
+}
+
+export function health(g, a) {
+    const medics = g.actors.filter((b) => b.team === a.team && b.role === 1).length;
+    a.base = Math.min(125, 100 + 10 * medics) + (rank(a.xp[SENSE]) >= 3 ? 15 : 0);
+    a.max = a.role === 1 ? Math.floor(a.base * 1.12) : a.base;
+    if (a.hp > a.max) a.hp = a.max;
+}
+
+export function refresh(g, a) {
+    // Participation is sampled per life. Waiting and friendly contact grant nothing.
+    if (g.time >= a.review) {
+        if (a.dealt) points(g, a, !a.taken ? 2 : a.frag ? 8 : 5, SENSE);
+        a.dealt = a.taken = a.frag = false;
+        a.review += 30;
+        health(g, a);
+    }
+    if (a.role === 1 && a.hp < a.max) a.hp = Math.min(a.max, a.hp + (a.hp < a.base ? 3 : 2));
+}
+
+export function waveAt(t) {
+    return (Math.floor(t / WAVE) + 1) * WAVE;
+}
+
+export function joinWave(g, a) {
+    a.down = 0;
+    a.respawn = g.mode === 'survival' ? 0 : waveAt(g.time);
+    if (a.human && g.order?.code === 'medic') g.order = null;
+}
+
+export function incapacitate(g, b, attacker, head) {
+    b.hp = 0;
+    b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
+    // A human may wait for a medic across waves. Bots give up if assistance is late.
+    b.down = b.human ? g.duration + 1 : g.time + 10;
+    b.respawn = 0;
+    b.deaths++;
+    b.speed = 0;
+    b.using = false;
+    b.disguise = 0;
+    b.lean = 0;
+    b.integrity = 40;
+    b.slot = 3;
+    b.headshot = head;
+    b.reserved = 0;
+    if (attacker) {
+        if (b.team !== attacker.team) {
+            attacker.kills++;
+            attacker.frag = true;
+            g.score[attacker.team]++;
+            points(g, attacker, head ? 5 : 3, ACCURACY);
+            if (attacker.role === 0 || attacker.role === 4) points(g, attacker, 3);
+        } else points(g, attacker, -6, ACCURACY);
+    }
+    event(g, 'down', b, head ? 'headshot' : '', { by: attacker?.id });
+}
+
+export function damage(g, b, attacker, zone, range) {
+    const head = zone === 'head';
+    const scale = clamp(1 - (range - 15) / 95, 0.58, 1);
+    let loss = (attacker.role === 4 ? 23 : 18) * scale;
+    if (head) {
+        loss = Math.max(50, loss * 2) * (b.helmet ? 0.8 : 1);
+        b.helmet = false;
+    } else if (zone === 'legs') loss *= 0.72;
+    if (b.braced > g.time) loss *= b.role === 1 ? 0.5 : 0.65;
+    b.hp = Math.max(0, b.hp - Math.round(loss));
+    b.hitAt = g.time;
+    b.hitYaw = Math.atan2(attacker.z - b.z, attacker.x - b.x);
+    b.alert = g.time + 2;
+    if (attacker.team !== b.team) {
+        b.taken = attacker.dealt = true;
+        if (head) attacker.heads++;
+    }
+    if (!b.hp) incapacitate(g, b, attacker, head);
+}
+
+// Intersect the actual pose, including the forward offset of a prone head.
+// Return the closest contact before scenery or another closer player.
+export function contactZone(a, b, dx, dy, dz, range) {
+    const flat = b.height < 1;
+    const crouched = b.height < 1.6;
+    const cos = Math.cos(b.yaw),
+        sin = Math.sin(b.yaw);
+    const eye = a.y + a.height * 0.9 - b.y;
+    const rx = b.x - a.x,
+        rz = b.z - a.z;
+    const h = flat ? 0.29 : crouched ? 1.17 : 1.59;
+    const offset = flat ? 1.56 : 0.07;
+    const x = rx + offset * cos - b.lean * sin,
+        z = rz + offset * sin + b.lean * cos;
+    const t = x * dx + (h - eye) * dy + z * dz;
+    const disc = 0.192 ** 2 - ((x - dx * t) ** 2 + (h - eye - dy * t) ** 2 + (z - dz * t) ** 2);
+    let zone;
+    if (disc >= 0 && t > 0 && t - Math.sqrt(disc) < range) {
+        range = Math.max(0, t - Math.sqrt(disc));
+        zone = 'head';
+    }
+    // A horizontal capsule for prone figures, a vertical one otherwise.
+    const forward = flat ? dx * cos + dz * sin : dy;
+    const origin = flat ? rx * cos + rz * sin : -eye;
+    const side = flat ? rx * sin - rz * cos : rx;
+    const top = flat ? 0.26 - eye : rz;
+    const u = flat ? dx * sin - dz * cos : dx,
+        v = flat ? dy : dz;
+    const length = u * u + v * v;
+    const dot = side * u + top * v;
+    const radius = flat ? 0.255 : 0.345;
+    const d = dot * dot - length * (side * side + top * top - radius * radius);
+    if (d >= 0) {
+        const root = Math.sqrt(d);
+        let lo = length ? (dot - root) / length : -Infinity;
+        let hi = length ? (dot + root) / length : Infinity;
+        const height = flat ? 1.38 : h - 0.15;
+        if (Math.abs(forward) > 1e-8) {
+            const start = origin / forward,
+                end = (origin + height) / forward;
+            lo = Math.max(lo, Math.min(start, end));
+            hi = Math.min(hi, Math.max(start, end));
+        } else if (-origin < 0 || -origin > height) hi = -1;
+        if (hi > 0 && lo <= hi && lo < range) {
+            range = Math.max(0, lo);
+            zone = forward * range - origin < height * 0.46 ? 'legs' : 'body';
+        }
+    }
+    return zone ? { zone, range } : null;
+}

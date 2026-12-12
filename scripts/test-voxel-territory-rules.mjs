@@ -1,0 +1,316 @@
+import assert from 'node:assert/strict';
+import { spawns } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { createMatch, step, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { collect, dropPack, revive, postTick } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { damage, refresh, health, points, contactZone, SENSE } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { clear, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+
+function setup(options = {}) {
+    const g = createMatch(options);
+    const [p, medic, engineer, support, scout, , , , enemy] = g.actors;
+    for (const a of g.actors) Object.assign(a, { x: 52, z: 0, y: 0, shield: 0 });
+    Object.assign(p, { x: -56, z: 0, yaw: 0 });
+    return { g, p, medic, engineer, support, scout, enemy };
+}
+
+function hits() {
+    const { g, p, enemy } = setup();
+    assert.equal(p.hp, 120);
+    assert.equal(enemy.max, 120);
+    Object.assign(enemy, { x: -50, z: 0 });
+    function hit(height) {
+        p.next = 0;
+        p.pitch = Math.atan2(height - p.height * 0.9, 6);
+        fire(g, p);
+        return g.events.filter((e) => e.type === 'shot').at(-1).code;
+    }
+    assert.equal(hit(1.05), 'body');
+    assert.equal(enemy.hp, 102);
+    assert.equal(enemy.down, 0);
+    assert.equal(hit(0.35), 'legs');
+    assert.equal(enemy.hp, 89);
+    enemy.hp = enemy.max;
+    assert.equal(hit(1.59), 'head');
+    assert.equal(enemy.hp, 80, 'first head hit is reduced by the helmet');
+    assert.equal(snapshot(g).actors[8].helmet, false);
+    hit(1.59);
+    assert.equal(enemy.hp, 30);
+    hit(1.59);
+    assert.equal(enemy.hp, 0);
+    assert.equal(p.heads, 3);
+    assert.equal(p.kills, 1);
+    assert.equal(p.xp[5], 5);
+    assert.ok(enemy.down);
+    for (let i = 0; i < 3; i++) hit(0.19);
+    assert.equal(enemy.down, 0);
+    assert.equal(enemy.respawn, 16);
+    assert.equal(p.kills, 1, 'already downed players give no extra credit');
+    Object.assign(enemy, { height: 1.18 });
+    assert.equal(contactZone(p, enemy, 1, (1.17 - 1.575) / 6, 0, 10)?.zone, 'head');
+    Object.assign(enemy, { height: 0.68, yaw: Math.PI });
+    const angle = Math.atan2(0.29 - 1.575, 6 - 1.56);
+    assert.equal(contactZone(p, enemy, Math.cos(angle), Math.sin(angle), 0, 10)?.zone, 'head');
+    assert.equal(contactZone(p, enemy, 1, 0, 0, 10), null);
+}
+
+function locations() {
+    for (let index = 0; index < 6; index++) {
+        const { g, p } = setup({ index });
+        const w = g.world,
+            costs = field(w, { x: -54, z: 0 });
+        assert.equal(g.packs.filter((item) => item.kind === 'health').length, 7);
+        assert.equal(g.packs.filter((item) => item.kind === 'ammo').length, 5);
+        for (const item of [...g.packs, g.post]) {
+            assert(clear(w, item.x, item.z, 0, 0.4));
+            assert.ok(costs[nearest(w, item.x, item.z)] > 0);
+        }
+        const item = g.packs[0];
+        Object.assign(p, { x: item.x, z: item.z, reserve: p.capacity });
+        collect(g);
+        assert.equal(item.ready, 0);
+        p.hp -= 23;
+        collect(g);
+        assert.equal(p.hp, p.max - 3);
+        assert.equal(item.ready, 8);
+        g.time = 4;
+        collect(g);
+        assert.equal(p.hp, p.max - 3);
+        g.time = 8;
+        collect(g);
+        assert.equal(p.hp, p.max);
+        g.time = 16;
+        p.hp = 0;
+        collect(g);
+        assert.equal(p.hp, 0);
+    }
+}
+
+function packs() {
+    const { g, p, enemy, support } = setup({ role: 1 });
+    const before = p.ammo;
+    step(g, { slot: 6, shoot: true });
+    const bag = g.packs.at(-1);
+    assert.equal(p.ammo, before);
+    assert.equal(bag.owner, p.id);
+    assert.equal(bag.kind, 'health');
+    assert.ok(p.charge >= 0.75 && p.charge < 0.751);
+    Object.assign(enemy, { x: bag.x, z: bag.z, hp: 70 });
+    collect(g);
+    assert.equal(enemy.hp, 70, 'airborne bag');
+    g.time = 1;
+    collect(g);
+    assert.equal(enemy.hp, 90, 'opponent may take the bag');
+    assert.equal(p.points, 0);
+    assert(!g.packs.includes(bag));
+    p.charge = 0.49;
+    assert(!dropPack(g, p));
+    p.charge = 0.5;
+    assert(dropPack(g, p, p));
+    p.hp = 80;
+    g.time = 2;
+    collect(g);
+    assert.equal(p.hp, 100, 'self pickup');
+    assert.equal(p.points, 0);
+    Object.assign(support, { x: -55, z: 0 });
+    p.syringes--;
+    p.reserve = 0;
+    assert(dropPack(g, support, p));
+    g.time = 3;
+    collect(g);
+    assert.equal(p.syringes, p.limit);
+    assert.equal(p.reserve, 36);
+    assert.equal(support.xp[3], 1);
+    p.charge = 1;
+    p.xp[1] = 50;
+    assert(dropPack(g, p));
+    assert.equal(p.charge, 0.85);
+    g.time = 34;
+    collect(g);
+    assert.equal(g.packs.length, 12, 'unclaimed drops expire');
+    const b = g.packs[0];
+    Object.assign(p, { x: b.x, z: b.z, y: 3.2, hp: 50 });
+    collect(g);
+    assert.equal(p.hp, 50, 'no pickup from another floor');
+    Object.assign(p, { x: -41.6, z: -21, y: 0 });
+    g.packs = [{ x: -40.54, y: 0, z: -21, owner: -1, height: 0.3, ready: 0, kind: 'health' }];
+    collect(g);
+    assert.equal(p.hp, 50, 'no pickup through a wall');
+}
+
+function casualties() {
+    const { g, p, medic, enemy } = setup();
+    p.hp = 1;
+    damage(g, p, enemy, 'body', 5);
+    assert.equal(p.hp, 0);
+    g.tick = 17 * 120;
+    step(g);
+    assert.equal(p.hp, 0, 'can wait through a wave');
+    giveOrder(g, 'medic');
+    const responder = g.actors[g.order.ids[0]];
+    Object.assign(responder, { x: -55, z: 0, charge: 0 });
+    think(g, responder);
+    assert.equal(p.hp, 60);
+    assert.equal(responder.syringes, 9);
+    assert.equal(responder.xp[1], 4);
+    assert.equal(g.order, null);
+    assert.equal(p.respawn, 0);
+    Object.assign(medic, { x: -55, z: 0, skillAt: 0, syringes: 0 });
+    p.hp = 1;
+    damage(g, p, enemy, 'body', 5);
+    assert(!revive(g, medic));
+    medic.syringes = 1;
+    medic.xp[1] = 90;
+    assert(revive(g, medic));
+    assert.equal(p.hp, p.base);
+    p.hp = 1;
+    damage(g, p, enemy, 'body', 5);
+    step(g, { jump: true });
+    assert.equal(p.down, 0);
+    assert.equal(p.respawn, 32);
+    assert(!revive(g, medic));
+    g.tick = 32 * 120 - 1;
+    g.role = 4;
+    step(g);
+    assert.equal(p.role, 4);
+    assert.equal(p.hp, p.max);
+    assert.equal(p.life, 2);
+    assert.equal(p.helmet, true);
+}
+
+function progression() {
+    const { g, p, medic, engineer } = setup({ xp: [1, 2, 3, 4, 5] });
+    assert.deepEqual(g.xp, [1, 2, 3, 4, 5, 0, 0]);
+    points(g, p, 90, SENSE);
+    health(g, p);
+    assert.equal(p.max, 135);
+    medic.hp = 97;
+    refresh(g, medic);
+    assert.equal(medic.hp, 100);
+    medic.hp = medic.base;
+    refresh(g, medic);
+    assert.equal(medic.hp, 122);
+    Object.assign(engineer, { x: g.post.x, z: g.post.z, using: true });
+    for (let i = 0; i < 81; i++) postTick(g, 0.05);
+    assert.equal(g.post.owner, engineer.team);
+    const check = setup({ role: 1, xp: [0, 140, 0, 0, 0] });
+    assert.equal(check.p.syringes, 12);
+    step(check.g, { slot: 5 });
+    step(check.g, { slot: 5, shoot: true });
+    assert.equal(check.p.syringes, 11);
+    assert.ok(check.p.braced > 10);
+}
+
+function motionAndKit() {
+    const { g, p } = setup({ role: 1 });
+    const clip = p.ammo;
+    step(g, { leanRight: true, shoot: true });
+    assert(p.lean > 0);
+    assert.equal(p.ammo, clip);
+    step(g, { prone: true, up: true, shoot: true, slot: 6, reload: true });
+    assert.equal(p.slot, 3);
+    assert.equal(p.ammo, clip);
+    assert.equal(p.reload, 0);
+    step(g, { shoot: true });
+    assert.equal(p.ammo, clip - 1);
+    p.energy = 0;
+    step(g, { jump: true });
+    assert.equal(p.vy, 0);
+    const scout = setup({ role: 4 });
+    step(scout.g, { slot: 7, shoot: true });
+    assert.equal(scout.p.slot, 7);
+    assert.equal(scout.p.ammo, 36);
+    step(scout.g, { slot: 3 });
+    assert.equal(scout.p.slot, 3);
+    const { g: rescue, p: helper, engineer } = setup({ role: 1 });
+    Object.assign(engineer, { x: helper.x + 1, z: helper.z, hp: 0, down: 10 });
+    step(rescue, { slot: 5, shoot: true });
+    assert.equal(helper.syringes, 9);
+    assert.equal(engineer.hp, Math.ceil(engineer.base / 2));
+}
+
+function supportAndRoutes() {
+    const { g, medic, p } = setup();
+    p.hp = 55;
+    Object.assign(medic, { x: -54, z: 0 });
+    giveOrder(g, 'medic');
+    think(g, medic);
+    assert.equal(p.hp, 55, 'the request does not directly heal the player');
+    assert.equal(g.packs.at(-1).owner, medic.id);
+    g.time = 0.5;
+    collect(g);
+    assert.equal(p.hp, 75);
+    assert.equal(medic.xp[1], 1);
+    assert.equal(g.order, null);
+    g.stage = 1;
+    g.flag = g.team;
+    const sp = spawns(g);
+    assert.deepEqual(sp[0], { x: -54, z: 0, base: true });
+    assert.equal(sp[1].x, g.world.site.flag[0]);
+    g.baseSpawn = true;
+    Object.assign(p, { hp: 0, down: 0, respawn: 1 });
+    g.tick = 119;
+    step(g);
+    assert(p.x < -50);
+}
+
+function convoy() {
+    const { g, p } = setup({ role: 2 });
+    const [x, z, kind, path] = g.world.site.route[2];
+    g.stage = 2;
+    g.objective = { x, z, kind, path, part: 1, broken: true, service: 0 };
+    g.world.open = true;
+    Object.assign(p, { x, z });
+    for (let i = 0; i < 30; i++) step(g);
+    assert.equal(g.progress, 0);
+    g.objective.service = 0.99;
+    for (let i = 0; i < 18; i++) step(g, { slot: 5, shoot: true });
+    assert.equal(g.objective.broken, false);
+    assert(g.progress > 0);
+    const game = setup({ index: 2, mode: 'stopwatch', role: 2 });
+    const s = game.g;
+    s.stage = 2;
+    s.objective = { x: game.p.x, z: game.p.z, kind: 'transmit' };
+    s.tick = 120 * 90 - 1;
+    s.progress = 0.9999999;
+    step(s, { use: true });
+    assert(s.first.won);
+    assert.equal(s.duration, 90);
+    assert.equal(s.leg, 1);
+    assert.equal(s.attack, 1);
+    s.tick = 90 * 120 - 1;
+    step(s);
+    assert.equal(s.winner, 0, 'successful first run wins if the return leg times out');
+}
+
+function formats() {
+    const { g, p, enemy } = setup({ mode: 'survival' });
+    for (const a of g.actors) if (a.team === 1) a.hp = 0;
+    points(g, p, 10);
+    assert.equal(p.points, 0);
+    assert.equal(enemy.respawn, 0);
+    g.tick = 5;
+    step(g);
+    assert.equal(g.winner, p.team);
+    const game = createMatch({ mode: 'stopwatch' });
+    game.tick = game.duration * 120 - 1;
+    step(game);
+    assert.equal(game.leg, 1);
+    assert.equal(game.attack, 1);
+    assert.equal(game.first.won, false);
+    game.tick = game.duration * 120 - 1;
+    step(game);
+    assert.equal(game.winner, 2, 'double timeout is a draw');
+}
+
+export function checkTeamRules() {
+    hits();
+    locations();
+    packs();
+    casualties();
+    progression();
+    motionAndKit();
+    supportAndRoutes();
+    convoy();
+    formats();
+}

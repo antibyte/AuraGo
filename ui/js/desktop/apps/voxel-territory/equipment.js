@@ -1,0 +1,186 @@
+import * as T from 'three';
+import { Batch } from './scenery.js';
+import { provisions } from './supplies.js';
+import { clamp } from './maps.js';
+
+const olive = 0x5d6243,
+    edge = 0x252f2c,
+    webbing = 0xb5a076,
+    enamel = 0xfff8d7,
+    gold = 0xffbb4a,
+    teal = 0x19b591;
+
+function pouch(box, health) {
+    const cloth = health ? 0xd4c59b : olive;
+    box(0, 0.122, 0, 0.49, 0.224, 0.267, cloth);
+    box(0, 0.239, 0, 0.45, 0.041, 0.253, cloth);
+    box(0, 0.044, 0, 0.5, 0.044, 0.276, health ? 0x927453 : edge);
+    for (const k of [-1, 1]) {
+        box(k * 0.174, 0.157, 0, 0.035, 0.231, 0.285, health ? 0x806244 : webbing);
+        box(0, 0.154, k * 0.139, 0.4, 0.084, 0.013, cloth);
+        for (const j of [-1, 1]) box(k * 0.174, 0.121, j * 0.147, 0.045, 0.044, 0.02, gold);
+        if (health) {
+            box(0, 0.145, k * 0.148, 0.145, 0.05, 0.016, teal, 1.8);
+            box(0, 0.145, k * 0.148, 0.05, 0.145, 0.017, teal, 1.8);
+        } else {
+            for (let j = -1; j <= 1; j++) box(j * 0.062, 0.151, k * 0.142, 0.033, 0.112, 0.02, gold);
+        }
+    }
+    const ink = health ? teal : gold;
+    box(0, 0.264, 0, 0.16, 0.012, 0.05, ink, 1.8);
+    if (health) box(0, 0.264, 0, 0.05, 0.013, 0.16, ink, 1.8);
+    else box(0, 0.264, 0.07, 0.16, 0.01, 0.025, ink);
+}
+
+function aidTool(box, role, stim) {
+    if (role === 1) {
+        box(0, 0, 0, 0.064, 0.305, 0.064, enamel);
+        box(0, 0.06, 0, 0.066, 0.136, 0.066, stim ? gold : teal);
+        box(0, -0.139, 0, 0.122, 0.034, 0.075, edge);
+        box(0, -0.207, 0, 0.032, 0.119, 0.032, 0x959694);
+        box(0, -0.26, 0, 0.072, 0.022, 0.063, edge);
+        box(0, 0.174, 0, 0.041, 0.058, 0.041, edge);
+        box(0, 0.27, 0, 0.009, 0.146, 0.009, 0xc0caca);
+        for (let i = 0; i < 5; i++) box(0.021, 0.017 + i * 0.023, 0.034, 0.022, 0.005, 0.006, edge);
+    } else {
+        for (const k of [-1, 1]) {
+            box(k * 0.049, -0.092, 0, 0.043, 0.31, 0.06, role === 2 ? 0xa65229 : olive);
+            box(k * 0.04, 0.085, 0, 0.046, 0.09, 0.06, 0x979e99);
+            box(k * 0.055, 0.146, 0, 0.03, 0.067, 0.06, 0x68706e);
+        }
+        box(0, 0.032, 0, 0.138, 0.078, 0.073, edge);
+        box(0, 0.032, 0.04, 0.031, 0.031, 0.01, webbing);
+    }
+}
+
+// One mesh per item design. Keep all faces in one Batch cell, then centre it.
+function model(build) {
+    const b = new Batch(),
+        root = new T.Group();
+    build((x, y, z, ...args) => b.box(x + 2, y, z + 2, ...args));
+    b.finish(root, new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x151613 }), false);
+    const mesh = root.children[0];
+    mesh.geometry.translate(-2, 0, -2);
+    return mesh;
+}
+
+export function fieldStores(scene, index) {
+    const { packs, post } = provisions(index);
+    const racks = new Batch(),
+        marks = new Batch();
+    for (const pack of packs) {
+        if (!pack.rack) continue;
+        const { x, z, kind } = pack;
+        const ink = kind === 'health' ? teal : gold;
+        racks.box(x, 0.33, z, 0.48, 0.65, 0.71, edge);
+        racks.box(x, 0.35, z, 0.51, 0.51, 0.65, olive);
+        racks.box(x, 0.642, z, 0.55, 0.055, 0.73, webbing);
+        for (const k of [-1, 1]) {
+            racks.box(x + k * 0.253, 0.32, z, 0.025, 0.36, 0.38, enamel);
+            marks.box(x + k * 0.27, 0.32, z, 0.015, 0.076, 0.24, ink);
+            if (kind === 'health') marks.box(x + k * 0.27, 0.32, z, 0.016, 0.24, 0.076, ink);
+            else for (const s of [-1, 1]) marks.box(x + k * 0.27, 0.32 + s * 0.092, z, 0.015, 0.038, 0.24, ink);
+        }
+    }
+    racks.finish(scene, new T.MeshLambertMaterial({ vertexColors: true }));
+    marks.finish(scene, new T.MeshBasicMaterial({ vertexColors: true }), false);
+    const radio = model((box) => {
+        box(0, 0.37, 0, 0.92, 0.73, 0.6, 0x68513c);
+        box(0, 0.76, 0, 1, 0.08, 0.68, webbing);
+        box(0, 1.05, 0, 0.76, 0.53, 0.42, edge);
+        for (const k of [-1, 1]) {
+            box(k * 0.28, 1.8, 0, 0.022, 1.29, 0.022, edge);
+            box(-0.12, 1.11, k * 0.217, 0.32, 0.151, 0.02, 0xc5c495);
+            for (let i = 0; i < 4; i++) box(0.09 + i * 0.067, 1.05, k * 0.218, 0.029, 0.19, 0.02, olive);
+            for (let i = 0; i < 3; i++) box(-0.23 + i * 0.11, 0.93, k * 0.226, 0.048, 0.048, 0.037, gold);
+        }
+        for (let i = 0; i < 3; i++) box(0, 2.1 + i * 0.16, 0, 1.15 - i * 0.12, 0.028, 0.028, webbing);
+    });
+    const signal = new T.Mesh(new T.BoxGeometry(0.78, 0.05, 0.44), new T.MeshBasicMaterial());
+    radio.position.set(post.x, 0, post.z);
+    signal.position.set(post.x, 1.339, post.z);
+    scene.add(radio, signal);
+    const groups = {};
+    for (const name of ['health', 'ammo']) {
+        const sample = model((box) => pouch(box, name === 'health'));
+        // Even a full medic and supply roster cannot exhaust this many slots in 30 s.
+        const items = new T.InstancedMesh(sample.geometry, sample.material, 192);
+        items.frustumCulled = false;
+        items.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        scene.add(items);
+        groups[name] = items;
+    }
+    const dummy = new T.Object3D();
+    return (s, t) => {
+        const owner = s.post?.owner;
+        signal.material.color.set(owner === 0 ? 0xffbd63 : owner === 1 ? 0x68b4ff : 0x988d79);
+        radio.visible = signal.visible = s.mode !== 'survival';
+        groups.ammo.count = groups.health.count = 0;
+        for (const p of s.packs || packs) {
+            if (p.owner === -1 && t < p.ready) continue;
+            const group = groups[p.kind];
+            const f = p.origin ? clamp((t - p.born) / (p.ready - p.born), 0, 1) : 1;
+            const y = p.y + (p.rack ? 0.677 : 0.018);
+            dummy.position.set(p.x, y, p.z);
+            if (f < 1) {
+                dummy.position.lerp(p.origin, 1 - f);
+                dummy.position.y += 1.3 * f * (1 - f);
+            }
+            dummy.rotation.set(0, p.rack ? Math.PI / 2 : p.x * 2.7, (1 - f) * 1.25);
+            dummy.updateMatrix();
+            group.setMatrixAt(group.count++, dummy.matrix);
+        }
+        groups.health.instanceMatrix.needsUpdate = groups.ammo.instanceMatrix.needsUpdate = true;
+    };
+}
+
+export function handTools(overlay) {
+    const hand = new T.Group();
+    const items = {
+        health: model((box) => pouch(box, true)),
+        ammo: model((box) => pouch(box, false)),
+        revive: model((box) => aidTool(box, 1, false)),
+        boost: model((box) => aidTool(box, 1, true)),
+        tool: model((box) => aidTool(box, 2, false)),
+    };
+    for (const item of Object.values(items)) hand.add(item);
+    const glove = model((box) => {
+        box(0.04, -0.127, 0.075, 0.15, 0.235, 0.17, olive);
+        box(0.04, -0.022, 0.046, 0.14, 0.123, 0.16, 0x613d2a);
+        for (let i = 0; i < 4; i++) box(0.002, 0.028 - i * 0.027, 0.06, 0.085, 0.023, 0.093, 0x835738);
+        box(0.088, 0.032, 0.091, 0.054, 0.084, 0.064, 0x835738);
+    });
+    hand.add(glove);
+    overlay.add(hand);
+    return (p, time, bob) => {
+        const name = !p?.hp
+            ? null
+            : p.slot === 6
+              ? p.role === 1
+                  ? 'health'
+                  : 'ammo'
+              : p.slot === 8
+                ? 'boost'
+                : p.slot !== 5
+                  ? null
+                  : p.role === 1
+                    ? 'revive'
+                    : p.role === 2
+                      ? 'tool'
+                      : null;
+        hand.visible = !!name;
+        if (!name) return false;
+        for (const key in items) items[key].visible = key === name;
+        const pack = p.slot === 6;
+        glove.position.set(pack ? 0.079 : 0, pack ? 0 : -0.08, pack ? 0.083 : 0);
+        const swing = clamp(1 - (time - p.usedAt) / 0.39, 0, 1);
+        hand.position.set(
+            0.182,
+            (pack ? -0.255 : -0.174) + bob - 0.09 * Math.sin(Math.PI * swing),
+            -0.66 - swing * 0.14,
+        );
+        hand.rotation.set(pack ? 0.16 : -0.51, -0.39, pack ? -0.12 : 0.34);
+        hand.scale.setScalar(pack ? 0.59 : 0.72);
+        return true;
+    };
+}
