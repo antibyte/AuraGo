@@ -14,6 +14,7 @@ import (
 
 	"aurago/internal/forma"
 	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestDesktopFormaLocales(t *testing.T) {
@@ -223,12 +224,42 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 		l.Delete("disable-gpu").Set("use-angle", "swiftshader").Set("enable-unsafe-swiftshader")
 	}).CancelTimeout().Timeout(90 * time.Second)
 	page.MustEval(`words => Object.assign(window.fixtureWords, JSON.parse(words))`, readDesktopAssetText(t, "lang/forma/de.json"))
+	setMotion := func(value string) {
+		t.Helper()
+		if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: value}}}).Call(page); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setMotion("no-preference")
+	// Observe the actual shader on the GPU path, including the final idle frame.
+	page.MustEval(`() => {
+		const gl = WebGL2RenderingContext.prototype;
+		const locate = gl.getUniformLocation, write = gl.uniform1f;
+		const locations = new WeakSet();
+		window.formaPulses = [];
+		gl.getUniformLocation = function(program, name) {
+			const location = locate.call(this, program, name);
+			if (name === 'pulse' && location) locations.add(location);
+			return location;
+		};
+		gl.uniform1f = function(location, value) {
+			if (locations.has(location)) formaPulses.push(value);
+			return write.call(this, location, value);
+		};
+		document.body.dataset.animations = 'true';
+	}`)
 	page.MustEval(`() => auditTest.openApp('forma-studio')`)
 	page.MustWait(`() => document.querySelector('.forma-viewport canvas') && document.querySelector('[data-forma-fallback]').hidden`)
 	page.MustWait(`() => document.querySelector('[data-forma-inspection]').textContent.includes('640 × 465 × 460')`)
 	page.MustWait(`() => document.querySelector('[data-forma-materials] span').textContent.startsWith('#')`)
 	page.MustWait(`() => [...document.querySelectorAll('img[data-vd-logo-img]')].some(img =>
 		img.src.includes('forma-studio.svg') && img.naturalWidth > 0)`)
+	page.MustWait(`() => formaPulses.some(value => value >= 0) && formaPulses.at(-1) === -1`)
+	page.MustEval(`() => { document.body.dataset.animations = 'false'; formaPulses.length = 0; }`)
+	page.MustElement(`[data-forma-action="grid"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-action="grid"]').ariaPressed === 'false'`)
+	page.MustElement(`[data-forma-action="grid"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-action="grid"]').ariaPressed === 'true'`)
 	page.MustEval(`() => {
 		const view = document.querySelector('[data-forma-view]');
 		view.value = 'front';
@@ -265,8 +296,20 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 			page.MustScreenshot(filepath.Join(dir, "forma-studio-"+tc.theme+".png"))
 		}
 	}
+	page.MustElement(`[data-forma-action="library"]`).MustClick()
+	page.MustWait(`() => document.activeElement.matches('[data-forma-search]') && document.querySelector('.forma-preview').inert`)
+	page.MustElement(`[data-forma-id="test-table"]`).MustClick()
+	page.MustWait(`() => document.querySelector('.forma-library').hidden && !document.querySelector('.forma-preview').inert &&
+		!document.querySelector('.forma-view-tools').hidden`)
+	if page.MustEval(`() => formaPulses.some(value => value >= 0)`).Bool() {
+		t.Fatal("Forma animated the grid with Desktop animations disabled")
+	}
 	page.MustSetViewport(1280, 900, 1, false)
-	page.MustEval(`() => auditTest.refreshSpacesForViewport()`)
+	page.MustEval(`() => {
+		auditTest.refreshSpacesForViewport();
+		auditTest.applyWindowSnap(auditTest.state.windows.get(auditTest.state.activeWindowId).element, 'maximize');
+	}`)
+	page.MustWait(`() => !document.querySelector('.forma-library').hidden`)
 	page.MustElement(`[data-forma-action="history"]`).MustClick()
 	failWebGL.Store(true)
 	page.MustElement(`[data-forma-history-version="1"]`).MustClick()
@@ -303,6 +346,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 		auditTest.openApp('forma-studio');
 	}`)
 	page.MustWait(`() => layerlingLaunches.length === 1`)
+	page.MustElement(`[data-forma-more] summary`).MustClick()
 	openLayerling.MustClick()
 	page.MustWait(`() => layerlingLaunches.length === 2`)
 	if !page.MustEval(`() => {
@@ -314,6 +358,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 		t.Fatal("Forma did not open the selected historical revision in a new Layerling window")
 	}
 	page.MustEval(`() => auditTest.openApp('forma-studio')`)
+	page.MustElement(`[data-forma-more] summary`).MustClick()
 	if openParts.MustText() != "Einzelteile in Layerling öffnen" {
 		t.Fatal("missing localized parts button")
 	}
@@ -443,8 +488,14 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 5' &&
 		document.querySelector('[data-forma-status]').textContent === 'Modell gedreht · Revision 5' &&
 		!document.querySelector('[data-forma-rotate]').open`)
+	setMotion("reduce")
+	page.MustEval(`() => { document.body.dataset.animations = 'true'; formaPulses.length = 0; }`)
 	page.MustElement(`[data-forma-more] summary`).MustClick()
 	page.MustElement(`[data-forma-action="delete"]`).MustClick()
 	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
 	page.MustWait(`() => !document.querySelector('[data-forma-empty]').hidden && document.querySelectorAll('[data-forma-id]').length === 0`)
+	page.MustWait(`() => !!document.querySelector('.forma-viewport canvas') && formaPulses.includes(-1)`)
+	if page.MustEval(`() => formaPulses.some(value => value >= 0)`).Bool() {
+		t.Fatal("Forma animated the empty workbench with reduced motion enabled")
+	}
 }

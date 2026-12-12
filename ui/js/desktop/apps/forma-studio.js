@@ -9,6 +9,36 @@
     const pageSize = 30;
     let activeJob = null, startingJob = false, activePrompt = '';
 
+    const icons = {
+        library: 'M3 4h18v16H3z M9 4v16',
+        generate: 'M12 5v14 M5 12h14',
+        create: 'M12 5v14 M5 12h14',
+        history: 'M4 10a8 8 0 1 1 1.5 7 M4 5v5h5 M12 8v5l3 2',
+        change: 'M4 20l4-1L20 7a2 2 0 0 0 0-3 2 2 0 0 0-3 0L5 16z M14.5 6.5l3 3',
+        export: 'M12 3v12 M7 10l5 5 5-5 M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+        more: 'M5 12h.2 M12 12h.2 M19 12h.2',
+        'open-layerling': 'M3 8l9-5 9 5-9 5z M3 8v9l9 5 9-5V8 M12 13v9',
+        'open-layerling-parts': 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+        rename: 'M5 6H2v12h3 M19 6h3v12h-3 M9 3h6 M9 21h6 M12 3v18',
+        delete: 'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
+        search: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0z M16 16l5 5',
+        reload: 'M20 10a8 8 0 1 0-1 7 M20 4v6h-6',
+        frame: 'M3 9V4h5 M16 4h5v5 M21 15v5h-5 M8 20H3v-5 M8 9h8v6H8z',
+        grid: 'M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18',
+        wireframe: 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M3 17l9-15 9 15z',
+        rotate: 'M20 7v5h-5 M20 12a8 8 0 1 0-2 5 M12 8v4l-3 2',
+        chevron: 'M6 9l6 6 6-6',
+        close: 'M6 6l12 12 M18 6 6 18',
+        restore: 'M4 4v6h6 M4 10a8 8 0 1 1 2 8'
+    };
+
+    function icon(name) {
+        if (!icons[name]) return '';
+        return `<svg class="forma-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round" stroke-width="${name === 'more' ? 3.6 : 1.7}"
+            aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+    }
+
     function modelPath(id) {
         return '/models/' + encodeURIComponent(id);
     }
@@ -52,7 +82,8 @@
             ['model_limit', t('forma.error.model_limit')],
             ['rotate_unsupported', t('forma.error.rotate_unsupported')]
         ]);
-        const button = (action, label, classes = '') => `<button type="button" class="${classes}" data-forma-action="${action}">${esc(label)}</button>`;
+        const button = (action, label, classes = '') => `<button type="button" class="${classes}" data-forma-action="${action}"
+            aria-label="${esc(label)}" title="${esc(label)}">${icon(action)}<span>${esc(label)}</span></button>`;
         const turnButtons = ['x', 'y', 'z'].flatMap(axis => [-90, 90].map(degrees => {
             const turn = (degrees > 0 ? '+' : '−') + '90';
             return `<button type="button" data-forma-action="rotate" data-forma-axis="${axis}" data-forma-degrees="${degrees}"
@@ -61,26 +92,37 @@
 
         container.innerHTML = `<section class="forma-studio">
             <header class="forma-toolbar">
-                ${button('generate', t('forma.new_model'), 'forma-primary')}
-                <div class="forma-title"><h2 data-forma-name>${esc(t('forma.title'))}</h2><span data-forma-revision hidden></span></div>
+                <div class="forma-start">
+                    ${button('library', t('forma.library'), 'forma-icon-button')}
+                    ${button('generate', t('forma.new_model'), 'forma-primary')}
+                </div>
+                <div class="forma-title">
+                    <h2 data-forma-name>${esc(t('forma.title'))}</h2>
+                    <button type="button" data-forma-action="history" aria-label="${esc(t('forma.history'))}" title="${esc(t('forma.history'))}">
+                        ${icon('history')}<span data-forma-revision hidden></span>
+                    </button>
+                </div>
                 <div class="forma-actions">
                     ${button('change', t('forma.change'))}
-                    ${button('history', t('forma.history'))}
                     ${button('export', t('forma.export'))}
-                    ${button('open-layerling', t('forma.open_layerling'))}
-                    ${button('open-layerling-parts', t('forma.open_layerling_parts'))}
-                    <details data-forma-more><summary>${esc(t('forma.manage'))}</summary><div>
-                        ${button('rename', t('forma.rename'))}
-                        ${button('delete', t('forma.delete'))}
-                    </div></details>
+                    <details data-forma-more>
+                        <summary aria-label="${esc(t('forma.manage'))}" title="${esc(t('forma.manage'))}">${icon('more')}</summary>
+                        <div class="forma-menu">
+                            ${button('open-layerling', t('forma.open_layerling'))}
+                            ${button('open-layerling-parts', t('forma.open_layerling_parts'))}
+                            ${button('rename', t('forma.rename'))}
+                            ${button('delete', t('forma.delete'))}
+                        </div>
+                    </details>
                 </div>
             </header>
             <div class="forma-workbench">
                 <aside class="forma-library" aria-label="${esc(t('forma.library'))}">
                     <div class="forma-library-top">
                         <h3>${esc(t('forma.library'))}</h3>
-                        <button type="button" class="forma-icon-button" data-forma-action="reload" title="${esc(t('forma.refresh'))}" aria-label="${esc(t('forma.refresh'))}">${context.iconMarkup('refresh', '↻', 'forma-refresh-icon', 16, 'action')}</button>
-                        <input type="search" data-forma-search maxlength="40" aria-label="${esc(t('forma.search'))}" placeholder="${esc(t('forma.search'))}">
+                        ${button('reload', t('forma.refresh'), 'forma-icon-button')}
+                        <label class="forma-search">${icon('search')}<input type="search" data-forma-search maxlength="40"
+                            aria-label="${esc(t('forma.search'))}" placeholder="${esc(t('forma.search'))}"></label>
                     </div>
                     <div class="forma-models" data-forma-models role="group" aria-label="${esc(t('forma.library'))}"></div>
                     <p class="forma-library-note" data-forma-library-note role="status">${esc(t('forma.loading'))}</p>
@@ -95,21 +137,32 @@
                         <img data-forma-fallback class="forma-preview-image" alt="" hidden>
                         <span class="forma-fallback-note" data-forma-fallback-note hidden>${esc(t('forma.png_preview'))}</span>
                         <div class="forma-empty" data-forma-empty>
-                            <span aria-hidden="true">${context.iconMarkup('cube', '◇', '', 42)}</span>
-                            <p>${esc(t('forma.pick_model'))}</p>
+                            <img src="/img/desktop-icons/forma-studio.svg" alt="">
+                            <p data-forma-hint>${esc(t('forma.loading'))}</p>
+                            ${button('create', t('forma.new_model'), 'forma-primary')}
                         </div>
-                    </div>
-                    <div class="forma-view-tools" aria-label="${esc(t('forma.view'))}" role="group" hidden>
-                        <select data-forma-view aria-label="${esc(t('forma.view'))}">
-                            ${Object.entries(viewLabels).map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join('')}
-                        </select>
-                        ${button('frame', t('forma.frame'))}
-                        ${button('grid', t('forma.grid'))}
-                        ${button('wireframe', t('forma.wireframe'))}
-                        <details class="forma-rotate" data-forma-rotate>
-                            <summary>${esc(t('forma.rotate'))}</summary>
-                            <div role="group" aria-label="${esc(t('forma.rotate'))}">${turnButtons}</div>
-                        </details>
+                        <span class="forma-loading" data-forma-loading hidden>${esc(t('forma.loading'))}</span>
+                        <div class="forma-view-tools" aria-label="${esc(t('forma.view'))}" role="group" hidden>
+                            <label class="forma-view-picker">
+                                ${icon('open-layerling')}
+                                <select data-forma-view aria-label="${esc(t('forma.view'))}">
+                                    ${Object.entries(viewLabels).map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join('')}
+                                </select>
+                                ${icon('chevron')}
+                            </label>
+                            <svg class="forma-gizmo" data-forma-gizmo viewBox="-42 -42 84 84" aria-hidden="true">
+                                ${['X','Y','Z'].map(axis => `<g><line/><g><circle r="8"/><text y="3.5">${axis}</text></g></g>`).join('')}
+                            </svg>
+                            <div class="forma-dock">
+                                ${button('frame', t('forma.frame'))}
+                                ${button('grid', t('forma.grid'))}
+                                ${button('wireframe', t('forma.wireframe'))}
+                                <details class="forma-rotate" data-forma-rotate>
+                                    <summary aria-label="${esc(t('forma.rotate'))}" title="${esc(t('forma.rotate'))}">${icon('rotate')}<span>${esc(t('forma.rotate'))}</span></summary>
+                                    <div class="forma-menu" role="group" aria-label="${esc(t('forma.rotate'))}">${turnButtons}</div>
+                                </details>
+                            </div>
+                        </div>
                     </div>
                     <div class="forma-info">
                         <dl data-forma-inspection hidden></dl>
@@ -139,6 +192,38 @@
         let fallback = find('fallback');
         const viewTools = root.querySelector('.forma-view-tools');
         const search = find('search');
+        const library = root.querySelector('.forma-library');
+        const preview = root.querySelector('.forma-preview');
+        const menus = Array.from(root.querySelectorAll('details'));
+        let compact, libraryOpen = true;
+        library.id = 'forma-library-' + windowId;
+        action('library').setAttribute('aria-controls', library.id);
+
+        function setLibrary(open) {
+            library.hidden = !open;
+            action('library').setAttribute('aria-expanded', String(open));
+            preview.inert = compact && open;
+            if (!compact) libraryOpen = open;
+        }
+
+        function layout() {
+            const narrow = root.clientWidth <= 670;
+            if (narrow === compact) return;
+            compact = narrow;
+            setLibrary(!compact && libraryOpen);
+        }
+
+        const layoutObserver = new ResizeObserver(layout);
+        layoutObserver.observe(root);
+        layout();
+
+        function dismissMenus(target) {
+            for (const menu of menus) {
+                if (!menu.open || menu.contains(target)) continue;
+                menu.open = false;
+                if (menu.contains(document.activeElement)) menu.querySelector('summary').focus();
+            }
+        }
 
         function request(path, { method = 'GET', body, requestSignal = signal } = {}) {
             return context.api(base + path, {
@@ -173,20 +258,27 @@
         function controls() {
             const write = writable(), current = model && model.revision === latest;
             action('generate').disabled = !write;
+            action('create').hidden = !write;
+            action('change').hidden = !model;
+            action('export').hidden = !model;
+            action('history').hidden = !model && !draftSequence;
             for (const name of ['change', 'rename', 'delete']) action(name).disabled = !current || !write;
+            for (const name of ['rename', 'delete']) action(name).hidden = !current || !write;
             for (const name of ['history', 'export']) action(name).disabled = !model || draftSequence > 0;
             for (const name of ['open-layerling', 'open-layerling-parts']) {
                 const layerling = action(name);
                 layerling.hidden = !context.openApp || !layerlingPolicy?.enabled;
                 layerling.disabled = !model || draftSequence > 0 || busy || !canOpenLayerling();
-                layerling.title = desktopReadonly || layerlingPolicy?.readonly ? t('forma.readonly') : '';
+                layerling.title = desktopReadonly || layerlingPolicy?.readonly ? t('forma.readonly') : layerling.textContent;
             }
-            find('more').hidden = !current || !write;
+            find('more').hidden = !model || (action('rename').hidden && action('open-layerling').hidden);
+            if (find('more').hidden) find('more').open = false;
             action('restore').hidden = !model || current || draftSequence > 0;
             action('restore').disabled = !write;
             // A turn needs the saved current revision; a live draft stays untouched.
             const rotate = find('rotate');
             rotate.hidden = !model;
+            if (rotate.hidden) rotate.open = false;
             for (const item of rotate.querySelectorAll('button')) item.disabled = !current || !write;
             action('cancel-job').hidden = !jobID;
             action('cancel-job').disabled = busy;
@@ -225,9 +317,16 @@
                 action('previous').disabled = page === 0;
                 action('next').disabled = pageCount < pageSize;
                 markSelected();
-                if (openFirst && !model && !modelRead && !draftSequence && models.length) await openModel(models[0].id);
+                if (openFirst && !model && !modelRead && !draftSequence) {
+                    if (models.length) await openModel(models[0].id);
+                    else if (!viewer) showModel(null);
+                }
             } catch (error) {
                 if (!requestSignal.aborted) find('library-note').textContent = errorText(error);
+            } finally {
+                if (!requestSignal.aborted && !model && !draftSequence) {
+                    find('hint').textContent = t('forma.pick_model');
+                }
             }
         }
 
@@ -247,7 +346,7 @@
                 const color = Array.isArray(item.base_color) && window.THREE?.Color
                     ? '#' + new window.THREE.Color(...item.base_color.slice(0, 3)).getHexString() : '';
                 const name = !item.name || /^rgb_(?:[\d.]+_){2}[\d.]+$/.test(item.name) ? color : item.name;
-                return `<span>${color ? '<i style="--forma-swatch:' + color + '" aria-hidden="true"></i>' : ''}${esc(name)}</span>`;
+                return `<span title="${esc(name)}">${color ? '<i style="--forma-swatch:' + color + '" aria-hidden="true"></i>' : ''}${esc(name)}</span>`;
             }).join('');
         }
 
@@ -262,24 +361,35 @@
             model = next;
             latest = currentRevision;
             find('name').textContent = model?.name || t('forma.title');
+            find('name').title = find('name').textContent;
             find('revision').hidden = !model;
             find('revision').textContent = model ? t('forma.revision', { number: model.revision }) : '';
             find('empty').hidden = !!model;
+            find('loading').hidden = !model;
             find('fallback-note').hidden = true;
             showInspection(model?.inspection);
             markSelected();
             controls();
             if (!model) {
                 ++previewRequest;
+                find('hint').textContent = t('forma.pick_model');
                 fallback.hidden = true;
                 fallback.removeAttribute('src');
+                if (status?.enabled && status.studio_available !== false && grid) {
+                    viewport.style.visibility = '';
+                    viewer = window.FormaStudioViewer.mount(viewport, {
+                        onFallback: () => { viewport.style.visibility = 'hidden'; }
+                    });
+                    viewer.showView(view);
+                    viewer.setWireframe(wireframe);
+                }
                 return;
             }
             fallback.hidden = false;
             fallback.alt = model.name;
             const png = artifact(model, 'png');
             fallback.src = png;
-            renderPreview(artifact(model, 'glb'), png, model.name);
+            renderPreview(artifact(model, 'glb'), png, model.name, true);
         }
 
         function showDraft(id, preview) {
@@ -288,8 +398,9 @@
             const label = t('forma.live_preview');
             const path = base + '/jobs/' + encodeURIComponent(id) + '/preview/';
             const query = '?sequence=' + encodeURIComponent(draftSequence);
-            renderPreview(path + 'glb' + query, path + 'png' + query, label, () => {
+            renderPreview(path + 'glb' + query, path + 'png' + query, label, !previousSequence, () => {
                 find('name').textContent = t('forma.title');
+                find('name').title = label;
                 find('revision').hidden = false;
                 find('revision').textContent = label;
                 find('empty').hidden = true;
@@ -301,13 +412,14 @@
             controls();
         }
 
-        function renderPreview(url, png, label, shown, unavailable) {
+        function renderPreview(url, png, label, pulse, shown, unavailable) {
             const ticket = ++previewRequest;
             const current = () => !signal.aborted && ticket === previewRequest;
             const options = {
-                url, label,
+                url, label, pulse, gizmo: find('gizmo'),
                 onReady: () => {
                     if (!current()) return;
+                    find('loading').hidden = true;
                     previewReady = true;
                     viewport.style.visibility = '';
                     fallback.hidden = true;
@@ -317,6 +429,7 @@
                 },
                 onFallback: async () => {
                     if (!current()) return;
+                    find('loading').hidden = true;
                     if (fallback.getAttribute('src') !== png) {
                         const image = new Image();
                         image.src = png;
@@ -369,7 +482,7 @@
 
         function showDialog(title, body, submitLabel, submit) {
             dialog.setAttribute('aria-label', title);
-            dialog.innerHTML = `<form><header><h3>${esc(title)}</h3><button type="button" data-forma-close aria-label="${esc(t('forma.close'))}">×</button></header>
+            dialog.innerHTML = `<form><header><h3>${esc(title)}</h3><button type="button" class="forma-icon-button" data-forma-close aria-label="${esc(t('forma.close'))}">${icon('close')}</button></header>
                 <div class="forma-dialog-body">${body}</div><p data-forma-dialog-error role="alert"></p>
                 ${submit ? '<footer><button type="submit" class="forma-primary">' + esc(submitLabel) + '</button></footer>' : ''}</form>`;
             const form = dialog.querySelector('form');
@@ -654,6 +767,7 @@
                 if (draftSequence && (status.read_only || !status.enabled || status.studio_available === false)) showModel(model, latest);
                 if (!status.enabled || status.studio_available === false) {
                     layerlingPolicy = null;
+                    find('hint').textContent = t('forma.disabled');
                     say(t('forma.disabled'));
                     find('library-note').textContent = '';
                     return;
@@ -668,13 +782,22 @@
                 await readLibrary(page, true);
                 if (!jobID && !busy) observeJob(storedJob(), selection);
             } catch (error) {
-                if (!signal.aborted) say(errorText(error), 'error');
+                if (!signal.aborted) {
+                    find('hint').textContent = t('forma.failed');
+                    find('library-note').textContent = '';
+                    say(errorText(error), 'error');
+                }
             } finally {
                 if (!signal.aborted) controls();
             }
         }
 
         const handlers = {
+            library: () => {
+                setLibrary(library.hidden);
+                if (!library.hidden) search.focus();
+            },
+            create: () => generate(false),
             generate: () => generate(false), change: () => generate(true), history: showHistory, export: exportModel, rename,
             'open-layerling': () => openLayerling('stl'),
             'open-layerling-parts': () => openLayerling('3mf'),
@@ -711,13 +834,35 @@
             clearTimeout(queryTimer);
             queryTimer = setTimeout(() => { if (status?.enabled) void readLibrary(0); }, 200);
         };
+        document.addEventListener('pointerdown', event => {
+            dismissMenus(event.target);
+            if (compact && !library.hidden && !library.contains(event.target) && !action('library').contains(event.target)) setLibrary(false);
+        }, { signal, capture: true });
+        root.addEventListener('focusin', event => dismissMenus(event.target), { signal });
+        root.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || dialog.open || (event.target === search && search.value)) return;
+            if (menus.some(menu => menu.open)) dismissMenus(null);
+            else if (compact && !library.hidden) {
+                setLibrary(false);
+                action('library').focus();
+            } else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }, { signal });
         root.addEventListener('click', event => {
             const item = event.target.closest('[data-forma-id]');
-            if (item) { void openModel(item.dataset.formaId); return; }
+            if (item) {
+                if (compact) {
+                    setLibrary(false);
+                    action('library').focus();
+                }
+                void openModel(item.dataset.formaId);
+                return;
+            }
             const control = event.target.closest('[data-forma-action]');
             if (!control || control.disabled) return;
             const menu = control.closest('details');
-            if (menu) menu.open = false;
+            if (menu) dismissMenus(null);
             Promise.resolve().then(() => handlers[control.dataset.formaAction](control))
                 .catch(error => say(errorText(error), 'error'));
         }, { signal });
@@ -735,6 +880,7 @@
             lifetime.abort();
             clearTimeout(queryTimer);
             clearTimeout(jobTimer);
+            layoutObserver.disconnect();
             viewer?.dispose();
             if (dialog.open) dialog.close();
         });

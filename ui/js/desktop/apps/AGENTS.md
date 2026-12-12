@@ -35,6 +35,14 @@
   The localized shell name is `desktop.app_forma_studio`.
   The app-owned cube artwork in `img/desktop-icons/forma-studio.svg` keeps a
   distinct launcher, title and taskbar identity across both Desktop themes.
+- Keep the model visible when the library collapses. At 670 px and below the
+  library opens over the stage and closes on selection or Escape. Open history
+  from the revision and keep both Layerling actions in the model menu, including
+  for historical revisions. Fit the camera clear of the floating view tools.
+- The viewer's floor shader sends one pulse through the grid on empty startup,
+  model load, the first checked draft and explicit grid reactivation. Subsequent
+  draft stages keep the existing view. Respect reduced motion, disabled Desktop
+  animations and hidden grids. Stop requesting frames after the pulse settles.
 - Pin a model and revision for library previews, downloads and Desktop exports.
   Keep the saved selection while a live draft is displayed and disable its
   export and Layerling actions in that view. Use revision-bound
