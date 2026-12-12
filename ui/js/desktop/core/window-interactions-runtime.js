@@ -5,7 +5,6 @@
         if (item.minimizing) return;
         closeWindowLayoutPopupFor(id);
         emitDesktopWindowEffect('minimize', id);
-        desktopSound('window.minimize');
         item.minimizing = true;
         const minimizeRevision = item.minimizeRevision = (item.minimizeRevision || 0) + 1;
         if (state.activeWindowId === id) state.activeWindowId = '';
@@ -13,7 +12,11 @@
         if (delta) {
             item.element.style.setProperty('--vd-minimize-dx', delta.dx + 'px');
             item.element.style.setProperty('--vd-minimize-dy', delta.dy + 'px');
+        } else {
+            item.element.style.removeProperty('--vd-minimize-dx');
+            item.element.style.removeProperty('--vd-minimize-dy');
         }
+        desktopSound('window.minimize', { element: item.element });
         renderTaskbar();
         animateThen(item.element, 'vd-window-minimizing', themeMotionMs('minimize'), () => {
             if (item.minimizeRevision !== minimizeRevision || !item.minimizing || item.closing) return;
@@ -523,7 +526,7 @@ function wireWindow(win, id) {
             win.style.height = p.height + 'px';
         });
         emitDesktopWindowEffect('snap', windowId);
-        desktopSound('window.snap');
+        desktopSound('window.snap', { element: win });
         scheduleFruityDockOcclusionCheck();
         scheduleSessionPersist();
         const partnerZone = desktopWindowSnapPartnerZone(zone);
@@ -646,7 +649,7 @@ function wireWindow(win, id) {
         if (!item) return;
         closeWindowLayoutPopupFor(id);
         const win = item.element;
-        desktopSound(item.maximized ? 'window.restore' : 'window.maximize');
+        desktopSound(item.maximized ? 'window.restore' : 'window.maximize', { element: win });
         animateWindowBounds(win, () => {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
@@ -915,7 +918,7 @@ function wireWindow(win, id) {
         emitDesktopWindowEffect(wasHidden ? 'restore' : 'focus', id);
         if (wasHidden) {
             animateThen(win.element, 'vd-window-restoring', themeMotionMs('restore'));
-            desktopSound('window.restore');
+            desktopSound('window.restore', { element: win.element });
         }
         renderTaskbar();
         scheduleFruityDockOcclusionCheck();
@@ -934,15 +937,15 @@ function wireWindow(win, id) {
         if (win.closing || win.checkingClose) return 'skipped';
         if (typeof win.beforeClose === 'function') {
             win.checkingClose = true;
-            try { if (!await win.beforeClose()) { desktopSound('window.deny'); return 'cancelled'; } }
-            catch (error) { console.warn('Window close was cancelled', error); desktopSound('window.deny'); return 'cancelled'; }
+            try { if (!await win.beforeClose()) { desktopSound('window.deny', { element: win.element }); return 'cancelled'; } }
+            catch (error) { console.warn('Window close was cancelled', error); desktopSound('window.deny', { element: win.element }); return 'cancelled'; }
             finally { win.checkingClose = false; }
             if (state.windows.get(id) !== win || win.closing || win.checkingClose) return 'skipped';
         }
         closeWindowLayoutPopupFor(id);
         win.closing = true;
         emitDesktopWindowEffect('close', id);
-        desktopSound('window.close');
+        desktopSound('window.close', { element: win.element });
         clearWindowMenus(id);
         if (state.activeWindowId === id) state.activeWindowId = '';
         renderTaskbar();

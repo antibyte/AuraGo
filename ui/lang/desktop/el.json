@@ -3803,6 +3803,7 @@
   "desktop.settings_sound_notifications": "Ήχοι ειδοποιήσεων",
   "desktop.settings_sound_notifications_desc": "Toasts, μηνύματα και ειδοποιήσεις σφάλματος.",
   "desktop.settings_sound_preview": "Προεπισκόπηση",
+  "desktop.settings_sound_preview_stop": "Διακοπή αναπαραγωγής",
   "desktop.settings_sound_preview_category": "Προεπισκόπηση: {{name}}",
   "desktop.settings_sound_startup": "Ήχος εκκίνησης",
   "desktop.settings_sound_startup_desc": "Μια σύντομη μελωδία μόλις φορτωθεί η επιφάνεια εργασίας, αν το επιτρέπει το πρόγραμμα περιήγησης.",

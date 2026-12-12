@@ -72,12 +72,12 @@
     let recentVoices = [];
     let notifyBurst = { at: 0, played: false };
     let soundEpoch = 0;
-    let previewEpoch = 0;
+    let previewController = null;
     let themeFxBuffers = { theme: '', buffers: {} };
     const pendingThemeFxRenders = new Map();
     let observedSettings = '';
     let observedTheme = '';
-    const voices = new Set();
+    const voices = new Map();
     let stats = { plays: 0, renders: 0, previewPlays: 0, dropped: 0, lastEvent: '', lastLufs: 0, lastPeakDb: 0 };
 
     function soundsEnabled() {
@@ -132,8 +132,8 @@
                 categoryGains[cat].gain.value = 1;
                 categoryGains[cat].connect(master);
             });
+            syncDesktopSoundSettings();
         }
-        syncDesktopSoundSettings();
         return actx;
     }
 
@@ -142,8 +142,7 @@
         const themeNow = currentThemeId();
         if (observedSettings && signature !== observedSettings) {
             soundEpoch++;
-            previewEpoch++;
-            window.DesktopSoundsPreviewActive = false;
+            cancelPreview();
             stopVoices();
             cancelThemeFx();
             invalidateThemeFxBuffers();
@@ -156,23 +155,47 @@
         if (soundsEnabled() && unlocked) prewarm(currentThemeId());
         if (soundsEnabled() && !unlocked) wireUnlock();
         if (!master) return;
-        master.gain.value = volumeGain();
+        updateMasterGain(volumeGain());
         CATEGORIES.forEach(cat => {
             if (categoryGains[cat]) categoryGains[cat].gain.value = categoryEnabled(cat) ? 1 : 0;
         });
     }
 
+    function updateMasterGain(value) {
+        const gain = master.gain, now = actx.currentTime;
+        // Set the initial level before the first source. Subsequent changes smooth slider steps.
+        gain.cancelScheduledValues(now);
+        if (!voices.size || value === 0) gain.value = value;
+        else gain.setTargetAtTime(value, now, 0.008);
+    }
+
     function setDesktopSoundVolume(value) {
-        syncDesktopSoundSettings();
-        if (master && isFinite(value)) {
+        if (master && Number.isFinite(value)) {
             const clamped = Math.min(1, Math.max(0, value));
-            master.gain.value = clamped * clamped;
+            updateMasterGain(clamped * clamped);
         }
     }
 
     function stopVoices() {
-        voices.forEach(src => { try { src.stop(); } catch (e) {} });
+        voices.forEach((voice, src) => { try { src.stop(); } catch (e) {} });
         voices.clear();
+    }
+
+    function releaseVoice(src, voice) {
+        if (voice.releasing || !actx) return;
+        voice.releasing = true;
+        const now = actx.currentTime;
+        voice.gain.setValueAtTime(voice.gain.value, now);
+        voice.gain.linearRampToValueAtTime(0, now + 0.014);
+        src.stop(now + 0.015);
+    }
+
+    // Leave room for the new attack in rapid window gestures. Never fade a notice or a theme FX.
+    function makeRoom(category) {
+        if (category !== 'windows' && category !== 'interface') return;
+        const peers = [...voices].filter(([, voice]) => voice.group === category && !voice.releasing);
+        const limit = category === 'windows' ? 2 : 1;
+        if (peers.length >= limit) releaseVoice(...peers[0]);
     }
 
     function cancelThemeFx() {
@@ -192,8 +215,7 @@
 
     async function closeSoundContext() {
         soundEpoch++;
-        previewEpoch++;
-        window.DesktopSoundsPreviewActive = false;
+        cancelPreview();
         cancelThemeFx();
         invalidateThemeFxBuffers();
         stopVoices();
@@ -510,11 +532,18 @@
         let panner = null;
         if (options && Number.isFinite(options.pan) && typeof ctx.createStereoPanner === 'function') {
             panner = ctx.createStereoPanner();
-            panner.pan.value = Math.min(1, Math.max(-1, options.pan));
+            const position = Math.min(1, Math.max(-1, options.pan));
+            panner.pan.value = position;
+            if (Number.isFinite(options.panEnd)) {
+                panner.pan.setValueAtTime(position, ctx.currentTime);
+                panner.pan.linearRampToValueAtTime(options.panEnd, ctx.currentTime + Math.min(buffer.duration * 0.75, options.travel));
+            }
             g.connect(panner);
             panner.connect(dest);
         } else g.connect(dest);
-        voices.add(src);
+        const group = options.preview || options.fx ? '' : category;
+        makeRoom(group);
+        voices.set(src, { gain: g.gain, group, preview: !!options.preview });
         src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); if (panner) panner.disconnect(); };
         src.start();
         stats.plays++;
@@ -522,37 +551,57 @@
         return true;
     }
 
+    // Use the destination layout, independent of temporary opening/snap transforms.
+    // Inline bounds avoid a synchronous layout read on the input path.
+    function windowPan(element, event) {
+        if (!element || !element.style || !window.innerWidth) return {};
+        const { left, width } = element.style;
+        if (!left.endsWith('px') || !width.endsWith('px')) return {};
+        const middle = parseFloat(left) + parseFloat(width) / 2;
+        const project = x => Math.max(-1, Math.min(1, 2 * x / window.innerWidth - 1)) * 0.38;
+        const pan = project(middle);
+        const minimize = event === 'window.minimize';
+        const restoring = event === 'window.restore' && element.classList.contains('vd-window-restoring');
+        if ((minimize || restoring) && animationsEnabled()) {
+            const delta = parseFloat(element.style.getPropertyValue('--vd-minimize-dx'));
+            if (Number.isFinite(delta)) {
+                const launcher = project(middle + delta);
+                const travel = themeMotionMs(minimize ? 'minimize' : 'restore') / 1000;
+                return minimize ? { pan, panEnd: launcher, travel } : { pan: launcher, panEnd: pan, travel };
+            }
+        }
+        return Math.abs(pan) < 0.015 ? {} : { pan };
+    }
+
     async function desktopSound(eventId, options) {
         options = options || {};
         const family = THEME_FX_OF[eventId];
         if (family && !options.fxCoalesced) return queueThemeFx(eventId, family, options);
-        if (eventId === 'session.start' && !options.preview) return playSessionStart();
+        if (options.preview) return false;   // only the explicit preview API may bypass opt-in
+        if (eventId === 'session.start') return playSessionStart();
         if (options.silent || document.hidden) return false;
         if (options.sessionRestore || (typeof state !== 'undefined' && state.sessionRestoring)) return false;
-        if (!soundsEnabled() && !options.preview) return false;
+        if (!soundsEnabled()) return false;
         const category = EVENT_CATEGORY[eventId];
         if (!category) return false;
-        if (!options.preview && !categoryEnabled(category)) return false;   // previews may audition a switched-off category
-        if (!options.preview && !unlocked) { wireUnlock(); return false; }
-        if (!options.preview && rateLimited(eventId)) return false;
+        if (!categoryEnabled(category)) return false;
+        if (!unlocked) { wireUnlock(); return false; }
+        if (rateLimited(eventId)) return false;
         const epoch = soundEpoch, requestedAt = performance.now();
         try {
             const themeId = options.theme ? resolveThemeId(options.theme) : currentThemeId();
             const fx = family ? THEME_FX[family] : null;
             const fxState = family ? themeFxState[family] : null;
-            if (fx && (options.preview || themeId !== fx.theme)) return false;
+            if (fx && themeId !== fx.theme) return false;
+            const spatial = category === 'windows' && !fx ? windowPan(options.element, eventId) : {};
             const fxOptions = fx ? cleanThemeFxOptions(fx, options) : null;
             if (fx && fxOptions.strength <= 0) return false;
             const variant = fx ? fxOptions.variant : (Number.isInteger(options.variant) ? options.variant : chooseVariant(themeId, eventId));
             const entry = fx ? await ensureThemeFxBuffer(fx, themeId, eventId, variant, epoch) : await ensureEventBuffer(themeId, eventId, variant, true);
             if (!entry || epoch !== soundEpoch || document.hidden || (typeof state !== 'undefined' && state.sessionRestoring)) return false;
-            if (options.preview) {
-                if (options.previewToken !== previewEpoch || !window.DesktopSoundsPreviewActive) return false;
-            } else {
-                if (!soundsEnabled() || !unlocked || themeId !== currentThemeId() || !categoryEnabled(category)) return false;
-                // A sound never plays out of sync with what the user saw; the buffer stays cached for next time.
-                if (!fx && performance.now() - requestedAt > (LATE_MS[category] ?? 150)) { stats.dropped++; return false; }
-            }
+            if (!soundsEnabled() || !unlocked || themeId !== currentThemeId() || !categoryEnabled(category)) return false;
+            // Keep a late render in cache, but don't play it out of sync.
+            if (!fx && performance.now() - requestedAt > (LATE_MS[category] ?? 150)) { stats.dropped++; return false; }
             if (fx) {
                 const now = performance.now();
                 if (!Number.isFinite(options.expiresAt) || now > options.expiresAt) {
@@ -574,7 +623,7 @@
             stats.lastLufs = entry.result.lufs;
             stats.lastPeakDb = entry.result.peakDb;
             const gain = fx ? Math.pow(fxOptions.strength, fx.curve) * fx.events[eventId].gain : options.gain;
-            const played = playBuffer(buffer, category, { event: eventId, gain, pan: fx ? fxOptions.pan : undefined, fx: !!fx, rate: options.rate, preview: !!options.preview });
+            const played = playBuffer(buffer, category, { event: eventId, gain, ...spatial, ...(fx ? { pan: fxOptions.pan } : {}), fx: !!fx, rate: options.rate });
             if (played && fx) fxState.played++;
             return played;
         } catch (e) {
@@ -605,42 +654,92 @@
         return played;
     }
 
-    async function runPreview(themeId, events, spacing) {
+    function cancelPreview() {
+        if (!previewController) return;
+        previewController.abort();
+        previewController = null;
+        window.DesktopSoundsPreviewActive = false;
+        voices.forEach((voice, src) => { if (voice.preview) releaseVoice(src, voice); });
+    }
+
+    function stopPreview() {
+        if (!previewController) return;
+        cancelPreview();
+        if (!soundsEnabled()) closeSoundContext();
+    }
+
+    // A foreign preview borrows the renderer, never the active bank's cache.
+    async function previewEntry(theme, id) {
+        if (cache.theme === theme) return ensureEventBuffer(theme, id, 0, true);
+        const result = await requestRender(theme, id, 0, true);
+        return result && { result, buffer: null };
+    }
+
+    function previewWaveform(buffer) {
+        const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+        const peaks = new Array(36).fill(0);
+        for (let i = 0; i < left.length; i++) {
+            const bin = Math.floor(i * peaks.length / left.length);
+            peaks[bin] = Math.max(peaks[bin], Math.abs(left[i]), Math.abs(right[i]));
+        }
+        const peak = Math.max(...peaks, 0.0001);
+        return peaks.map(value => Math.sqrt(value / peak));
+    }
+
+    async function runPreview(themeId, events, onCue) {
         syncDesktopSoundSettings();
-        const token = ++previewEpoch;
-        soundEpoch++;
-        cancelThemeFx();
-        invalidateThemeFxBuffers();
-        stopVoices();
+        if (document.hidden || (typeof state !== 'undefined' && state.sessionRestoring)) return;
+        cancelPreview();
+        const controller = previewController = new AbortController();
+        const interrupted = new Promise(resolve => controller.signal.addEventListener('abort', () => resolve(null), { once: true }));
         window.DesktopSoundsPreviewActive = true;
+        let timer;
         try {
-            ensureContext(true);
-            if (actx && actx.state === 'suspended') actx.resume().catch(function () {});
-            if (!actx) throw new Error('Web Audio unavailable');
+            const ctx = ensureContext(true);
+            if (!ctx) throw new Error('Web Audio unavailable');
+            if (ctx.state === 'suspended') {
+                // A blocked resume can stay pending indefinitely. Release muted audition contexts too.
+                await Promise.race([ctx.resume(), interrupted, new Promise(resolve => { timer = setTimeout(resolve, 2000); })]);
+                clearTimeout(timer);
+            }
+            if (controller.signal.aborted) return;
+            if (ctx.state !== 'running') throw new Error('Web Audio blocked');
             unlocked = true;
             const resolved = resolveThemeId(themeId || currentThemeId());
-            const pending = {};
-            events.slice().reverse().forEach(id => { pending[id] = ensureEventBuffer(resolved, id, 0, true); });   // first event ends up in front
-            const entries = await Promise.all(events.map(id => pending[id]));
+            // Start the first cue as soon as it is ready. Keep at most one more render ahead.
+            let pending = previewEntry(resolved, events[0]);
             for (let i = 0; i < events.length; i++) {
-                if (token !== previewEpoch || document.hidden) return;
-                await desktopSound(events[i], { preview: true, theme: resolved, previewToken: token, variant: 0 });
-                const seconds = entries[i] && entries[i].result ? entries[i].result.seconds : 0.4;
-                await new Promise(r => setTimeout(r, spacing === 'fixed' ? 420 : Math.min(1600, Math.max(300, seconds * 1000 + 120))));
+                const entry = await Promise.race([pending, interrupted]);
+                if (controller.signal.aborted || document.hidden || (typeof state !== 'undefined' && state.sessionRestoring)) return;
+                const buffer = entry && audioBufferFor(entry);
+                const id = events[i];
+                if (!buffer || !playBuffer(buffer, EVENT_CATEGORY[id], { event: id, preview: true })) throw new Error('Preview unavailable');
+                stats.lastLufs = entry.result.lufs;
+                stats.lastPeakDb = entry.result.peakDb;
+                if (typeof onCue === 'function') onCue({ event: id, peaks: previewWaveform(buffer), duration: buffer.duration });
+                const last = i === events.length - 1;
+                if (!last) {
+                    pending = previewEntry(resolved, events[i + 1]);
+                    pending.catch(() => {}); // rejection is handled on the next beat, or discarded on Stop
+                }
+                const delay = Math.max(last ? 0 : 260, buffer.duration * 1000 + (last ? 45 : 85));
+                await Promise.race([new Promise(resolve => { timer = setTimeout(resolve, delay); }), interrupted]);
+                if (controller.signal.aborted) return;
             }
-            if (token === previewEpoch) stats.previewPlays++;
+            stats.previewPlays++;
         } finally {
-            if (token === previewEpoch) {
-                window.DesktopSoundsPreviewActive = false;
+            clearTimeout(timer);
+            if (controller === previewController) {
+                cancelPreview();
                 if (!soundsEnabled()) await closeSoundContext();
-                else if (cache.theme !== currentThemeId()) { prewarmedTheme = ''; if (unlocked) prewarm(currentThemeId()); }   // a preview of another theme replaced the cache
+                else if (unlocked) prewarm(currentThemeId());
             }
         }
     }
-    function previewDesktopSound(themeId) { return runPreview(themeId, ['window.open', 'notify.message', 'window.close'], 'fixed'); }
-    function previewSoundCategory(category, themeId) {
+    function previewDesktopSound(themeId, onCue) { return runPreview(themeId, ['window.open', 'notify.message', 'window.close'], onCue); }
+    function previewSoundCategory(category, themeId, onCue) {
         if (CATEGORIES.indexOf(category) < 0) return Promise.reject(new Error('unknown sound category: ' + category));
-        return runPreview(themeId, Object.keys(EVENT_VARIANTS).filter(id => EVENT_CATEGORY[id] === category), 'measured');
+        return runPreview(themeId, Object.keys(EVENT_VARIANTS).filter(id => EVENT_CATEGORY[id] === category), onCue);
     }
 
     function measured(result) { return { seconds: result.seconds, lufs: result.lufs, peakDb: result.peakDb, sampleRate: result.sampleRate, length: result.length != null ? result.length : result.L.length }; }
@@ -737,8 +836,7 @@
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             soundEpoch++;
-            previewEpoch++;
-            window.DesktopSoundsPreviewActive = false;
+            cancelPreview();
             cancelThemeFx();
             invalidateThemeFxBuffers();
             stopVoices();
@@ -757,6 +855,7 @@
         play: desktopSound,
         preview: previewDesktopSound,
         previewCategory: previewSoundCategory,
+        stopPreview,
         renderEvent,
         inspect,
         renderTheme,

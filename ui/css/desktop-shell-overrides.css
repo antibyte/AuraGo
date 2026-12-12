@@ -306,6 +306,14 @@
     z-index: 3;
 }
 
+/* Native preset transition. The old desktop stays still behind the expanding new one. */
+:root[data-desktop-reveal]::view-transition { pointer-events: none; }
+:root[data-desktop-reveal]::view-transition-old(root),
+:root[data-desktop-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
 .desktop-body[data-theme="standard"] .vd-window-titlebar::after,
 .desktop-body[data-theme="fruity"] .vd-window-titlebar::after {
     content: "";

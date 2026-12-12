@@ -590,6 +590,8 @@ window.WebSocket=class extends EventTarget { close(){} };
 	if activePreviewTheme == "crystal" {
 		t.Fatal("inactive-bank preview regression requires crystal to differ from the active sound theme")
 	}
+	// Give Web Audio a trusted activation on the settings heading without changing a preference.
+	page.MustActivate().MustElement(".vd-settings-pane-title").MustClick()
 	beforePreview := page.MustEval(`()=>soundTest.inspect().plays`).Int()
 	page.MustEval(`async()=>{ await previewDesktopSound('crystal'); }`)
 	afterPreview := page.MustEval(`()=>soundTest.inspect().plays`).Int()

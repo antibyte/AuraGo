@@ -3803,6 +3803,7 @@
   "desktop.settings_sound_notifications": "Meldingsgeluiden",
   "desktop.settings_sound_notifications_desc": "Toasts, berichten en foutmeldingen.",
   "desktop.settings_sound_preview": "Voorbeeld",
+  "desktop.settings_sound_preview_stop": "Afspelen stoppen",
   "desktop.settings_sound_preview_category": "{{name}} beluisteren",
   "desktop.settings_sound_startup": "Opstartgeluid",
   "desktop.settings_sound_startup_desc": "Een korte melodie zodra het bureaublad is geladen, als de browser dat toestaat.",

@@ -27,9 +27,9 @@ This page covers choosing a theme, accessibility and the developer contract. The
 
 ## Choosing a Theme
 
-- Open Settings, category **Appearance**, and pick a card under **Theme**. A click, Enter or Space selects it.
-- A theme also sets the **Icon theme** (Papirus, WhiteSur or Windows XP). You can change the icon set afterwards; picking a theme pairs its icon set again.
-- The wallpaper follows the theme while it is still the previous theme's suggestion, or the default *Group Shot*, in every space. Suggestions: Amiga *Slate*, Cyberpunk *City Rain*, Black Gloss *Midnight*, Crazy *Fractal Trip (animated)*, Lollipop *Paper Waves*, Organic *Forest*, Electronic Dreams *Electronic Dreams*, Windows XP *Windows XP Bliss*, Green Slime *Green Slime*, Voxel World *Voxel World*, Orbit *Orbit* and Minimal *Minimal*. Standard and Fruity use *Group Shot*. A wallpaper you picked yourself is never changed.
+- Open **Settings → Appearance**. Search by name or use the arrow keys to browse. The play button auditions a theme without saving it. Click the picture or press Enter or Space to apply the complete preset. Collapse the gallery to reach the individual settings.
+- A selection sets the icon family, background for every space, theme cursors and matching sound. It clears per-space wallpaper overrides and preserves the sound and motion switches. You can customize each part afterwards. Reloading respects those changes.
+- Standard uses *Group Shot* and Fruity uses *Aurora Glass*. Amiga adds a pixel landscape to *Slate*. Black Gloss adds lacquer contours to *Midnight*. Both backgrounds retain their simpler appearance with other themes.
 - **Fruity appearance** and **Minimal appearance** (Light or Dark) appear only while their theme is selected. Minimal starts in Light. The other themes have a fixed scheme.
 - **Accent color** (theme color, teal, orange, blue, violet or green) applies to Standard, Fruity and Black Gloss. Theme color is the default. The other choices are the same colour on all three themes. The other eleven themes use their fixed accent and hide the row.
 - The settings are `appearance.theme`, `appearance.icon_theme`, `appearance.fruity_mode`, `appearance.minimal_mode`, `appearance.accent`, `appearance.wallpaper` and `appearance.wallpaper_by_space`. The UI saves them through `PUT /api/desktop/settings`.
@@ -62,8 +62,8 @@ surfaces keep their own tool cursors. Standard, Fruity and Minimal retain system
 In **Settings → Sound**, enable **UI sounds** to hear the feedback. Sounds remain
 off by default. **Follow desktop theme** (`sound.theme` set to `desktop`) picks the sound
 set that belongs to the desktop theme: Crystal for Standard, Fruity and Minimal, and the
-set of each of the other eleven themes. A sound set chosen by name stays selected when
-the desktop theme changes. Existing saved sound choices are preserved.
+set of each of the other eleven themes. A named sound bank lasts until you choose
+another bank or apply a complete desktop preset.
 
 Six category switches decide which events may sound: **Windows** (`sound.windows`),
 **Notifications** (`sound.notifications`), **Navigation** (`sound.navigation`),
@@ -73,7 +73,8 @@ a **Preview** button that plays that category's events of the selected theme in
 sequence, without enabling UI sounds. The theme card's **Preview** plays three sounds
 (`window.open`, `notify.message` and `window.close`) without enabling UI sounds. The
 start sound plays only when the browser allows audio without a click. Otherwise it is
-skipped and never played later.
+skipped and never played later. A waveform follows each cue. Press the same button again
+or Escape to stop. Changing volume keeps the preview playing.
 
 | Theme | Cursor artwork | Sound character |
 | --- | --- | --- |
@@ -102,7 +103,9 @@ hotspots and keyword fallbacks. `css/desktop-cursors.css` preserves semantic
 cursor roles without a pointer-following overlay or animation loop.
 The 132 cursor SVGs, eleven cursor preview sheets and eleven theme sound-set covers are original AuraGo artwork, generated
 by `node scripts/build-desktop-cursors.mjs`; use `--check` to verify reproducibility.
-No third-party cursor artwork or sampled operating-system sounds are included.
+The other five covers in `ui/img/themes/sounds/` pair instrument icons with the envelope
+of each bank's `notify.message` cue. No third-party cursor artwork or sampled
+operating-system sounds are included.
 
 **Sound system.** The sound system has six layers. The sources are in
 `ui/js/desktop/sound/`, and the lazy bundle `bundles/desktop-sounds.bundle.js` loads
@@ -292,7 +295,10 @@ pass the limiter untouched; the limiter only catches overlaps. Each shell event 
 most once per 70 ms, and at most six voices start in any 250 ms. `ui.*` events have their own
 gap of 40 ms per event and do not count against the six voices. Notices in one burst are
 thinned, so that at most two play within 120 ms of the first. Previews skip the category
-switches and play to the master gain.
+switches and play to the master gain. Each window plays near its on-screen position.
+Minimize and restore follow the path to or from the launcher when motion is enabled.
+Older gestures fade over 14 ms once two window voices or one interface voice are
+already playing. Notifications and theme effects have independent limits.
 
 **Late sounds and the start sound.** A shell sound whose buffer arrives later than its
 category's limit after it was requested is not played. The limits (`LATE_MS` in
@@ -300,8 +306,9 @@ category's limit after it was requested is not played. The limits (`LATE_MS` in
 for windows, 150 ms for navigation and 120 ms for interface sounds; any other category
 falls back to 150 ms. Notices and dialogs tolerate a cold cache, for example just after
 sounds are switched on, after a theme change or after the first unlock, while window, menu
-and touch sounds must stay tight. The buffer stays cached either way. Previews wait for
-their buffers and are never dropped. Theme effects follow their own expiry rule (see
+and touch sounds must stay tight. The buffer stays cached either way. Previews start
+after the first render, prepare one more cue ahead and leave the active bank cached.
+Theme effects follow their own expiry rule (see
 *Effect sounds*).
 
 `session.start` is requested once per page load, after the session restore and the

@@ -95,6 +95,8 @@ func TestDesktopThemeSensoryBrowser(t *testing.T) {
 		t.Fatal("saved sensory settings lost after reload")
 	}
 	s.eval(t, `()=>Object.defineProperty(document,'hidden',{configurable:true,get:()=>false})`)
+	// An actual user activation lets the muted preview resume its temporary audio context.
+	s.page.MustActivate().MustElement("#vd-workspace").MustClick()
 	// Delay actual synthesis, mute mid-render, then release it. No late audio may start.
 	// The scenario changes sound.enabled only in the client copy of the settings. The server's welcome message on
 	// WebSocket connect replaces that copy with the server's values shortly after boot; the 500 ms wait before the

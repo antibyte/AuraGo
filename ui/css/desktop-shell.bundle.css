@@ -9941,6 +9941,14 @@
     z-index: 3;
 }
 
+/* Native preset transition. The old desktop stays still behind the expanding new one. */
+:root[data-desktop-reveal]::view-transition { pointer-events: none; }
+:root[data-desktop-reveal]::view-transition-old(root),
+:root[data-desktop-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
 .desktop-body[data-theme="standard"] .vd-window-titlebar::after,
 .desktop-body[data-theme="fruity"] .vd-window-titlebar::after {
     content: "";
@@ -14003,6 +14011,10 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     }
 }
 
+.desktop-body[data-theme="amiga"][data-wallpaper="slate"] {
+    background: #10182d url('/img/wallpapers/themes/slate-pixels.svg') 62% center / cover no-repeat fixed;
+}
+
 /* ui/css/desktop-theme-cyberpunk.css */
 /* desktop-theme-cyberpunk.css - Cyberpunk desktop theme skin: black glass, cyan HUD frames, yellow accents.
    The palette is the one of the chat "cyberwar" theme. Every rule is rooted at .desktop-body[data-theme="cyberpunk"]
@@ -15579,6 +15591,10 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
     }
+}
+
+.desktop-body[data-theme="black_gloss"][data-wallpaper="midnight"] {
+    background: #070a0e url('/img/wallpapers/themes/midnight-lacquer.svg') center / cover no-repeat fixed;
 }
 
 /* ui/css/desktop-theme-crazy.css */
@@ -24209,6 +24225,148 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 /* ---- Closed widget drawer: its skin shadows would bleed into the viewport from the parked position ---- */
 .desktop-body[data-theme]:not([data-theme="standard"]):not([data-theme="fruity"]) .vd-widget-drawer:not(.open) {
     box-shadow: none;
+}
+
+/* Focus links a window to its launcher. Use the same silhouette and timing on both
+   surfaces without moving either hit target or disturbing window transforms. */
+.desktop-body {
+    --vd-emblem-radius: 6px;
+    --vd-emblem-ink: var(--vd-accent);
+    --vd-emblem-size: 4px;
+    --vd-emblem-duration: 280ms;
+    --vd-emblem-motion: vd-emblem-settle;
+    --vd-emblem-shadow: 0 2px 6px color-mix(in srgb, var(--vd-emblem-ink) 26%, transparent);
+}
+
+.desktop-body[data-theme="fruity"] {
+    --vd-emblem-radius: 38%;
+    --vd-emblem-motion: vd-emblem-bounce;
+    --vd-emblem-duration: 350ms;
+}
+.desktop-body[data-theme="black_gloss"] {
+    --vd-emblem-radius: 50%;
+    --vd-emblem-shadow: 0 2px 7px #000b, inset 0 1px #fff9, inset 0 -1px var(--vd-emblem-ink);
+}
+.desktop-body[data-theme="cyberpunk"] {
+    --vd-emblem-radius: 0;
+    --vd-emblem-ink: #45f2fa;
+    --vd-emblem-motion: vd-emblem-lock;
+    --vd-emblem-duration: 170ms;
+    --vd-emblem-shadow: 2px 0 #f4e437, -2px 0 #45f2fa;
+}
+.desktop-body[data-theme="crazy"] {
+    --vd-emblem-radius: 50% 32%;
+    --vd-emblem-shade: linear-gradient(130deg, #ffdb3a88, #fd37a450, #38eeff77);
+    --vd-emblem-motion: vd-emblem-twist;
+    --vd-emblem-duration: 460ms;
+}
+.desktop-body[data-theme="lollipop"] {
+    --vd-emblem-radius: 50%;
+    --vd-emblem-ink: #ff76aa;
+    --vd-emblem-motion: vd-emblem-bounce;
+    --vd-emblem-duration: 400ms;
+}
+.desktop-body[data-theme="organic"] {
+    --vd-emblem-radius: 55% 22%;
+    --vd-emblem-shadow: 0 1px 2px #160903ab, inset 0 1px #ffe4a3aa, inset 0 -1px #6c3817;
+}
+.desktop-body[data-theme="electronic_dreams"] {
+    --vd-emblem-radius: 3px;
+    --vd-emblem-shadow: inset 0 0 0 1px #ebb06d77, 0 0 7px #fb9f2d4d;
+    --vd-emblem-motion: vd-emblem-lock;
+}
+.desktop-body[data-theme="windows_xp"] {
+    --vd-emblem-ink: #fff;
+    --vd-emblem-radius: 4px;
+    --vd-emblem-size: 2px;
+    --vd-emblem-duration: 150ms;
+}
+.desktop-body[data-theme="green_slime"] {
+    --vd-emblem-radius: 62% 38% 52% 48%;
+    --vd-emblem-motion: vd-emblem-bounce;
+    --vd-emblem-duration: 400ms;
+}
+.desktop-body[data-theme="voxel_world"] {
+    --vd-emblem-radius: 0;
+    --vd-emblem-shadow: inset 1px 1px #fffff575, 2px 2px #130a0580;
+    --vd-emblem-motion: vd-emblem-lock;
+    --vd-emblem-duration: 190ms;
+}
+.desktop-body[data-theme="orbit"] {
+    --vd-emblem-radius: 50%;
+    --vd-emblem-shadow: 0 0 0 1px #68e3ff66, 0 0 10px #62d8ff52;
+    --vd-emblem-motion: vd-emblem-twist;
+    --vd-emblem-duration: 480ms;
+}
+.desktop-body[data-theme="minimal"] {
+    --vd-emblem-shadow: none;
+    --vd-emblem-size: 2px;
+    --vd-emblem-duration: 160ms;
+}
+
+@media (forced-colors: none) {
+    .desktop-body:not([data-theme="amiga"]) .vd-window-header-icon-wrap {
+        position: relative;
+        isolation: isolate;
+    }
+    .desktop-body:not([data-theme="amiga"]) .vd-window-header-icon-wrap::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--vd-emblem-size));
+        z-index: -1;
+        pointer-events: none;
+        border-radius: var(--vd-emblem-radius);
+        background: var(--vd-emblem-shade, linear-gradient(155deg,
+            color-mix(in srgb, var(--vd-emblem-ink) 24%, transparent),
+            color-mix(in srgb, var(--vd-emblem-ink) 7%, transparent)));
+        box-shadow: var(--vd-emblem-shadow);
+        opacity: 0;
+    }
+    .desktop-body .vd-window.active .vd-window-header-icon-wrap::before { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .desktop-body:not([data-theme="amiga"]):not([data-animations="false"]) .vd-window-header-icon-wrap::before {
+        transition: opacity 140ms ease;
+    }
+    .desktop-body:not([data-theme="amiga"]):not([data-animations="false"]) :is(
+        .vd-window.active .vd-window-header-icon-wrap, .vd-task-button.active .vd-task-icon, .vd-dock-button.active .vd-dock-icon
+    ) {
+        animation: var(--vd-emblem-motion) var(--vd-emblem-duration) cubic-bezier(.22,.72,.24,1);
+    }
+    .desktop-body[data-shell="dock"]:not([data-animations="false"]) .vd-dock-icon {
+        transition: translate 175ms cubic-bezier(.2,.8,.25,1), scale 175ms cubic-bezier(.2,.8,.25,1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .desktop-body[data-shell="dock"]:not([data-animations="false"]) :is(
+            .vd-dock-button:has(+ .vd-dock-button:hover), .vd-dock-button:hover + .vd-dock-button
+        ) .vd-dock-icon {
+            translate: 0 -2px;
+            scale: 1.055;
+        }
+    }
+}
+
+@keyframes vd-emblem-settle {
+    0% { transform: translateY(2px) scale(.86); opacity: .76; }
+    62% { transform: translateY(-1px) scale(1.055); }
+    100% { transform: none; opacity: 1; }
+}
+@keyframes vd-emblem-bounce {
+    0% { transform: scale(1.1,.84); }
+    38% { transform: translateY(-3px) scale(.94,1.12); }
+    68% { transform: scale(1.045,.95); }
+    100% { transform: none; }
+}
+@keyframes vd-emblem-lock {
+    0% { transform: translateX(-3px); opacity: .46; animation-timing-function: steps(3); }
+    60% { transform: translateX(1px); opacity: 1; }
+    100% { transform: none; }
+}
+@keyframes vd-emblem-twist {
+    0% { transform: rotate(-23deg) scale(.72); opacity: .56; }
+    60% { transform: rotate(5deg) scale(1.08); }
+    100% { transform: none; opacity: 1; }
 }
 
 /* ui/css/desktop-accessibility.css */

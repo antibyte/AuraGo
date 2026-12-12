@@ -51,22 +51,71 @@
         return themes.some(theme => theme.id === stored) ? stored : 'standard';
     }
 
+    // A native disclosure keeps long preset lists out of the way of the individual controls.
+    function presetGallery(kind, label, description, selected, grid) {
+        const { esc, t } = ctx;
+        return `<article class="vd-setting-row vd-setting-row-stack vd-preset-gallery">
+            <details data-gallery="${kind}" open>
+                <summary><span class="vd-setting-label">${esc(t(label))}</span>
+                    <span class="vd-preset-current">${esc(selected)}</span></summary>
+                <div class="vd-setting-help">${esc(t(description))}</div>
+                ${grid}
+            </details>
+        </article>`;
+    }
+
+    function previewButton(kind, id, label) {
+        const { esc, t } = ctx;
+        const name = t('desktop.settings_sound_preview_category', { name: label });
+        const attr = kind === 'category' ? 'data-sound-category-preview' : 'data-sound-preview';
+        return `<button type="button" class="vd-audition vd-sound-${kind}-preview" ${attr}="${esc(id)}"
+                aria-label="${esc(name)}" title="${esc(name)}" data-label="${esc(name)}">
+            <svg class="vd-audition-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M5 4a1 1 0 0 1 1.53-.85l10 6a1 1 0 0 1 0 1.7l-10 6A1 1 0 0 1 5 16Z"/>
+                <rect x="4" y="4" width="12" height="12" rx="2"/>
+            </svg>
+            <span class="vd-audition-label">${esc(t('desktop.settings_sound_preview'))}</span>
+            <svg class="vd-audition-wave" aria-hidden="true" viewBox="0 0 108 24" preserveAspectRatio="none">
+                <path stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect width="1" height="24" fill="currentColor"/>
+            </svg>
+        </button>`;
+    }
+
     function renderDesktopThemes(item) {
         const { esc, t } = ctx;
         const themes = typeof ctx.desktopThemes === 'function' ? ctx.desktopThemes() : [];
         if (!themes.length) return '';
         const active = activeThemeId(themes);
-        return `<article class="vd-setting-row vd-setting-row-stack">
-            <div>
-                <div class="vd-setting-label">${esc(t('desktop.settings_theme'))}</div>
-                <div class="vd-setting-help">${esc(t('desktop.settings_theme_desc'))}</div>
-            </div>
-            <div class="vd-theme-grid" role="group" aria-label="${esc(t('desktop.settings_theme_picker_label'))}">${themes.map(theme => `<div class="vd-theme-card${active === theme.id ? ' active' : ''}" data-desktop-theme="${esc(theme.id)}" tabindex="0" role="button" aria-pressed="${active === theme.id ? 'true' : 'false'}">
-                <div class="vd-theme-thumb"><img src="${esc(themeThumb(theme))}" alt="" loading="lazy" decoding="async"></div>
-                <div class="vd-theme-title">${esc(t(theme.labelKey))}</div>
-                <div class="vd-theme-desc">${esc(t(theme.descKey))}</div>
-            </div>`).join('')}</div>
-        </article>`;
+        const cards = themes.map(theme => {
+            const selected = active === theme.id;
+            const src = soundArtworkURL('/img/themes/previews/' + theme.id + '.webp');
+            return `<div class="vd-preset${selected ? ' active' : ''}">
+                <button type="button" class="vd-theme-card${selected ? ' active' : ''}" data-desktop-theme="${esc(theme.id)}" aria-pressed="${selected}">
+                    <span class="vd-theme-thumb"><img src="${esc(src)}" data-fallback="${esc(themeThumb(theme))}" alt="" loading="lazy" decoding="async"></span>
+                    <span class="vd-theme-title">${esc(t(theme.labelKey))}</span>
+                    <span class="vd-theme-desc">${esc(t(theme.descKey))}</span>
+                </button>
+                ${previewButton('preset', theme.soundTheme, t(theme.labelKey))}
+            </div>`;
+        }).join('');
+        return presetGallery('appearance', item.label, item.desc, t(themes.find(theme => theme.id === active).labelKey),
+            `<div class="vd-theme-grid" role="group" aria-label="${esc(t('desktop.settings_theme_picker_label'))}">${cards}</div>`);
+    }
+
+    function renderSoundThemes(item) {
+        const { esc, t, settingValue } = ctx;
+        const active = settingValue('sound.theme') || 'desktop';
+        const cards = item.themes.map(theme => `<article class="vd-sound-theme-card${active === theme.id ? ' active' : ''}">
+            <button type="button" class="vd-sound-theme-select" data-sound-theme="${esc(theme.id)}" aria-pressed="${active === theme.id}">
+                ${soundThemeArtwork(theme)}
+                <span class="vd-sound-theme-title">${esc(t(theme.label))}</span>
+                <span class="vd-sound-theme-desc">${esc(t(theme.desc))}</span>
+            </button>
+            ${previewButton('theme', theme.id, t(theme.label))}
+        </article>`).join('');
+        const selected = item.themes.find(theme => theme.id === active) || item.themes[0];
+        return presetGallery('sound', item.label, item.desc, t(selected.label),
+            `<div class="vd-sound-theme-grid" role="group" aria-label="${esc(t(item.label))}">${cards}</div>`);
     }
 
     function render(hostEl, renderCtx) {
@@ -76,7 +125,19 @@
         const category = String((renderCtx && renderCtx.category) || host.dataset.activeSettings || 'appearance');
         host.dataset.activeSettings = category;
         if (settingsListener) window.removeEventListener('aurago:desktop-settings', settingsListener);
-        settingsListener = () => { if (host?.isConnected) renderSettingsShell(); };
+        settingsListener = event => {
+            if (!host?.isConnected) return;
+            const keys = event.detail?.keys;
+            if (keys?.length === 1 && keys[0] === 'sound.volume') {
+                const range = host.querySelector('[data-setting-key="sound.volume"]');
+                if (range && !range.matches(':active')) {
+                    range.value = ctx.settingValue('sound.volume');
+                    host.querySelector('[data-volume-label="sound.volume"]').textContent = Math.round(range.value * 100) + '%';
+                }
+                return;
+            }
+            renderSettingsShell();
+        };
         window.addEventListener('aurago:desktop-settings', settingsListener);
         renderSettingsShell();
         if (ctx.settingKey) {
@@ -86,6 +147,7 @@
     }
 
     function dispose(windowId) {
+        stopAudition();
         if (settingsListener) window.removeEventListener('aurago:desktop-settings', settingsListener);
         settingsListener = null;
         if (host) host.innerHTML = '';
@@ -94,6 +156,8 @@
     }
 
     function renderSettingsShell() {
+        stopAudition();
+        const closed = host.querySelector('details[data-gallery]:not([open])')?.dataset.gallery;
         const focusKey = host.contains(document.activeElement) ? document.activeElement.dataset.settingKey : '';
         const pane = host.querySelector('.vd-settings-pane');
         const paneScroll = pane ? pane.scrollTop : 0;
@@ -138,6 +202,7 @@
                 <div class="vd-settings-list">${active.items.map(item => `<div data-setting-row="${esc(item.key || '')}">${renderSettingItem(item)}</div>`).join('')}</div>
             </section>
         </div>`;
+        if (closed) host.querySelector('details[data-gallery="' + closed + '"]')?.removeAttribute('open');
         wireNav(sections);
         wireSettings();
         wireSearch(sections);
@@ -173,6 +238,7 @@
         host.querySelectorAll('[data-section]').forEach(btn => {
             btn.addEventListener('click', () => {
                 host.dataset.activeSettings = btn.dataset.section;
+                host.querySelector('.vd-settings-pane').scrollTop = 0;
                 closeSidebar();
                 renderSettingsShell();
             });
@@ -223,7 +289,7 @@
         host.querySelectorAll('[data-sound-theme]').forEach(card => {
             const owner = host;
             const choose = async () => {
-                if (owner.dataset.soundSaving === 'true') return;
+                if (card.disabled || owner.dataset.soundSaving === 'true') return;
                 const focused = document.activeElement === card;
                 owner.dataset.soundSaving = 'true';
                 card.setAttribute('aria-busy', 'true');
@@ -264,44 +330,94 @@
             });
         });
         wireDesktopThemes();
-        host.querySelectorAll('[data-sound-preview]').forEach(btn => {
-            btn.addEventListener('click', async event => {
+        wireAuditions();
+    }
+
+    let auditionButton = null, auditionSequence = 0;
+
+    function clearAudition() {
+        const button = auditionButton;
+        if (!button) return;
+        auditionButton = null;
+        delete button.dataset.audition;
+        button.setAttribute('aria-label', button.dataset.label);
+        button.title = button.dataset.label;
+        button.querySelector('path[stroke]').removeAttribute('d');
+    }
+
+    function stopAudition() {
+        if (!auditionButton) return;
+        clearAudition();
+        window.DesktopSounds?.stopPreview?.();
+    }
+
+    async function audition(button) {
+        const replay = button === auditionButton;
+        stopAudition();
+        if (replay) return;
+        const sounds = window.DesktopSounds;
+        const environment = ctx;
+        const sequence = ++auditionSequence;
+        auditionButton = button;
+        button.dataset.audition = 'loading';
+        button.title = environment.t('desktop.settings_sound_preview_stop');
+        button.setAttribute('aria-label', button.title);
+        const onCue = ({ peaks, duration }) => {
+            if (sequence !== auditionSequence || auditionButton !== button || !button.isConnected) return;
+            const wave = button.querySelector('.vd-audition-wave');
+            wave.querySelector('path').setAttribute('d', peaks.map((value, i) => {
+                const h = Math.round(1 + 9 * value);
+                return 'M' + (i * 3 + 1.5) + ' ' + (12 - h) + 'v' + (2 * h);
+            }).join(''));
+            button.dataset.audition = 'playing';
+            wave.style.setProperty('--vd-cue-length', duration + 's');
+            const cursor = wave.lastElementChild;
+            if (cursor) cursor.replaceWith(cursor.cloneNode());
+        };
+        try {
+            if (button.dataset.soundCategoryPreview) {
+                await sounds.previewCategory(button.dataset.soundCategoryPreview, environment.settingValue('sound.theme') || 'desktop', onCue);
+            } else {
+                await sounds.preview(button.dataset.soundPreview, onCue);
+            }
+        } catch (err) {
+            if (button === auditionButton && sequence === auditionSequence) environment.showDesktopNotification({
+                title: environment.t('desktop.notification'), message: environment.t('desktop.settings_sound_preview_failed')
+            });
+        } finally {
+            if (button === auditionButton && sequence === auditionSequence) clearAudition();
+        }
+    }
+
+    function wireAuditions() {
+        host.querySelectorAll('.vd-audition').forEach(button => {
+            button.addEventListener('click', () => audition(button));
+        });
+        host.querySelectorAll('[data-gallery]').forEach(details => {
+            details.addEventListener('toggle', () => {
+                if (!details.open && details.contains(auditionButton)) stopAudition();
+            });
+            const grid = details.querySelector('[role="group"]');
+            grid.addEventListener('keydown', event => {
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+                if (!keys.includes(event.key)) return;
+                const selector = event.target.closest('.vd-audition') ? '.vd-audition' : '[aria-pressed]';
+                const buttons = [...grid.querySelectorAll(selector)].filter(el => !el.disabled && el.getClientRects().length);
+                const index = buttons.indexOf(event.target.closest(selector));
+                if (index < 0) return;
                 event.preventDefault();
-                event.stopPropagation();
-                const theme = btn.dataset.soundPreview;
-                if (typeof ctx.previewDesktopSound === 'function') {
-                    btn.disabled = true;
-                    btn.setAttribute('aria-busy', 'true');
-                    btn.textContent = ctx.t('desktop.settings_sound_preview_playing');
-                    try { await ctx.previewDesktopSound(theme); }
-                    catch (err) { ctx.showDesktopNotification({ title: ctx.t('desktop.notification'), message: ctx.t('desktop.settings_sound_preview_failed') }); }
-                    finally {
-                        btn.disabled = false;
-                        btn.removeAttribute('aria-busy');
-                        btn.textContent = ctx.t('desktop.settings_sound_preview');
-                    }
-                }
+                const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+                const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns,
+                    Home: -index, End: buttons.length - 1 - index };
+                buttons[index + step[event.key]]?.focus();
             });
         });
-        host.querySelectorAll('[data-sound-category-preview]').forEach(btn => {
-            btn.addEventListener('click', async event => {
-                event.preventDefault();
-                event.stopPropagation();
-                const sounds = window.DesktopSounds;
-                if (!sounds || typeof sounds.previewCategory !== 'function' || btn.disabled) return;
-                btn.disabled = true;
-                btn.setAttribute('aria-busy', 'true');
-                btn.textContent = ctx.t('desktop.settings_sound_preview_playing');
-                try { await sounds.previewCategory(btn.dataset.soundCategoryPreview, ctx.settingValue('sound.theme') || 'desktop'); }
-                catch (err) { ctx.showDesktopNotification({ title: ctx.t('desktop.notification'), message: ctx.t('desktop.settings_sound_preview_failed') }); }
-                finally {
-                    if (btn.isConnected) {
-                        btn.disabled = false;
-                        btn.removeAttribute('aria-busy');
-                        btn.textContent = ctx.t('desktop.settings_sound_preview');
-                    }
-                }
-            });
+        host.querySelector('.vd-settings-pane').addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !auditionButton) return;
+            event.preventDefault();
+            event.stopPropagation();
+            stopAudition();
         });
     }
 
@@ -309,17 +425,22 @@
     // saved, and focus returns to the active card afterwards because the re-render replaces every node.
     function wireDesktopThemes() {
         const owner = host;
+        owner.querySelectorAll('img[data-fallback]').forEach(image => {
+            image.addEventListener('error', () => { image.src = image.dataset.fallback; }, { once: true });
+        });
         owner.querySelectorAll('[data-desktop-theme]').forEach(card => {
             const choose = async () => {
                 const id = card.dataset.desktopTheme;
-                if (!id || owner.dataset.themeSaving === 'true') return;
+                if (!id || card.disabled || owner.dataset.themeSaving === 'true') return;
                 const focused = document.activeElement;
                 const hadFocus = !!focused && owner.contains(focused) && !!focused.closest('[data-desktop-theme]');
                 owner.dataset.themeSaving = 'true';
+                card.setAttribute('aria-busy', 'true');
                 try {
                     await saveDesktopSetting('appearance.theme', id);
                 } finally {
                     delete owner.dataset.themeSaving;
+                    card.removeAttribute('aria-busy');
                     if (hadFocus) focusActiveThemeCard(owner);
                 }
             };
@@ -348,7 +469,17 @@
                 const label = row.querySelector('.vd-setting-label');
                 const help = row.querySelector('.vd-setting-help');
                 const text = ((label ? label.textContent : '') + ' ' + (help ? help.textContent : '')).toLowerCase();
-                row.hidden = query && !text.includes(query);
+                const matches = text.includes(query);
+                const gallery = row.querySelector('[data-gallery]');
+                if (gallery) {
+                    const cards = [...gallery.querySelectorAll('.vd-preset, .vd-sound-theme-card')];
+                    for (const card of cards) {
+                        card.hidden = !matches && !card.querySelector('[aria-pressed]').textContent.toLowerCase().includes(query);
+                    }
+                    row.hidden = cards.every(card => card.hidden);
+                    if (query && !row.hidden) gallery.open = true;
+                    if (gallery.contains(auditionButton) && auditionButton.closest('[hidden]')) stopAudition();
+                } else row.hidden = !matches;
             });
             const navButtons = host.querySelectorAll('.vd-settings-nav');
             const allSectionsHidden = {};
@@ -414,23 +545,7 @@
                 <div class="vd-setting-value">${esc(item.value)}</div>
             </article>`;
         }
-        if (item.type === 'sound_theme') {
-            const active = settingValue('sound.theme') || 'desktop';
-            return `<article class="vd-setting-row vd-setting-row-stack">
-                <div>
-                    <div class="vd-setting-label">${esc(t('desktop.settings_sound_theme'))}</div>
-                    <div class="vd-setting-help">${esc(t('desktop.settings_sound_theme_desc'))}</div>
-                </div>
-                <div class="vd-sound-theme-grid">${(item.themes || []).map(theme => `<article class="vd-sound-theme-card${active === theme.id ? ' active' : ''}">
-                    <button type="button" class="vd-sound-theme-select" data-sound-theme="${esc(theme.id)}" aria-pressed="${active === theme.id ? 'true' : 'false'}">
-                        ${soundThemeArtwork(theme)}
-                        <span class="vd-sound-theme-title">${esc(t(theme.label))}</span>
-                        <span class="vd-sound-theme-desc">${esc(t(theme.desc))}</span>
-                    </button>
-                    <button type="button" class="vd-button vd-sound-theme-preview" aria-label="${esc(t('desktop.settings_sound_preview') + ': ' + t(theme.label))}" data-sound-preview="${esc(theme.id)}">${esc(t('desktop.settings_sound_preview'))}</button>
-                </article>`).join('')}</div>
-            </article>`;
-        }
+        if (item.type === 'sound_theme') return renderSoundThemes(item);
         if (item.type === 'screensaver_theme') {
             return renderScreensaverThemes(item);
         }
@@ -446,7 +561,7 @@
                     <div class="vd-setting-help">${esc(t(item.desc))}</div>
                 </div>
                 <div class="vd-setting-range-wrap">
-                    <input type="range" class="vd-setting-range" data-setting-key="${esc(item.key)}" min="${item.min}" max="${item.max}" step="${item.step}" value="${safe}">
+                    <input type="range" class="vd-setting-range" aria-label="${esc(t(item.label))}" data-setting-key="${esc(item.key)}" min="${item.min}" max="${item.max}" step="${item.step}" value="${safe}">
                     <span class="vd-setting-range-value" data-volume-label="${esc(item.key)}">${Math.round(safe * 100)}%</span>
                 </div>
             </article>`;
@@ -457,7 +572,7 @@
         const toggle = `<label class="vd-switch"><input type="checkbox" data-setting-key="${esc(item.key)}" aria-label="${esc(t(item.label))}" ${settingBool(item.key) ? 'checked' : ''}><span></span></label>`;
         const control = item.type === 'toggle'
             ? (item.previewCategory
-                ? `<div class="vd-setting-actions vd-sound-category-actions"><button type="button" class="vd-button vd-sound-category-preview" data-sound-category-preview="${esc(item.previewCategory)}" aria-label="${esc(t('desktop.settings_sound_preview_category', { name: t(item.label) }))}">${esc(t('desktop.settings_sound_preview'))}</button>${toggle}</div>`
+                ? `<div class="vd-setting-actions vd-sound-category-actions">${previewButton('category', item.previewCategory, t(item.label))}${toggle}</div>`
                 : toggle)
             : `<select class="vd-setting-select" data-setting-key="${esc(item.key)}">${item.key === 'appearance.wallpaper' && window.AuraDesktopCustomWallpaper?.isCustom(currentValue) ? `<option value="${esc(currentValue)}" selected>${esc(window.AuraDesktopCustomWallpaper.path(currentValue))}</option>` : ''}${item.options.map(option => {
                 const normalized = normalizeSettingOption(option);
@@ -533,19 +648,19 @@
 
     function soundThemeArtwork(theme) {
         const current = activeThemeInfo();
-        const art = theme.art || (theme.id === 'desktop' && current && current.cursorTheme);
-        if (!art) return '';
+        const art = theme.id === 'desktop' ? current?.soundTheme || 'crystal' : theme.art || theme.id;
         return `<img class="vd-sound-theme-art" src="${ctx.esc(soundArtworkURL('/img/themes/sounds/' + art + '.svg'))}" alt="" width="288" height="88" loading="lazy">`;
     }
 
     async function saveDesktopSetting(key, value) {
-        const owner = host, environment = ctx;
+        const owner = host, environment = ctx, pane = owner.querySelector('.vd-settings-pane');
         if (environment.desktopReadonly()) return false;
         try {
             await environment.saveDesktopPreference(key, value);
-            if (key !== 'sound.volume' && host === owner && owner.isConnected) renderSettingsShell();
+            if (key !== 'sound.volume' && host === owner && owner.isConnected && pane === owner.querySelector('.vd-settings-pane')) renderSettingsShell();
             return true;
         } catch (err) {
+            if (key === 'sound.volume') environment.setDesktopSoundVolume?.(Number(environment.settingValue(key)));
             environment.showDesktopNotification({ title: environment.t('desktop.notification'), message: err.message });
             if (host === owner && owner.isConnected) renderSettingsShell();
             return false;

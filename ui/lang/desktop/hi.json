@@ -3803,6 +3803,7 @@
   "desktop.settings_sound_notifications": "सूचना ध्वनियाँ",
   "desktop.settings_sound_notifications_desc": "Toast, संदेश और error alerts।",
   "desktop.settings_sound_preview": "पूर्वावलोकन",
+  "desktop.settings_sound_preview_stop": "प्लेबैक रोकें",
   "desktop.settings_sound_preview_category": "{{name}} सुनें",
   "desktop.settings_sound_startup": "आरंभ ध्वनि",
   "desktop.settings_sound_startup_desc": "डेस्कटॉप लोड होने पर एक छोटी धुन, यदि ब्राउज़र इसकी अनुमति दे।",

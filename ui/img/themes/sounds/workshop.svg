@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="88" viewBox="0 0 288 88">
+  <defs>
+    <linearGradient id="t" x2="1" y2="1"><stop stop-color="#33404c"/><stop offset="1" stop-color="#172030"/></linearGradient>
+    <linearGradient id="w"><stop stop-color="#ffe5bb"/><stop offset="1" stop-color="#f8b864"/></linearGradient>
+  </defs>
+  <rect width="288" height="88" fill="url(#t)"/>
+  <g fill="none" stroke="#f8b864" opacity=".13"><path d="M88 12v64M98 22h180M98 44h180M98 66h180"/><circle cx="45" cy="44" r="36"/></g>
+  <path d="M28 19v51m17-51v51m17-51v51M20 30h16m-16 4h16m1 19h16m-16 4h16m1-18h16m-16 4h16" fill="none" stroke="#ffe5bb" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>
+  <path d="M98 20v48M102 16v56M106 20v48M110 24v40M114 28v32M118 32v24M122 21v46M126 14v60M130 17v54M134 23v42M138 26v36M142 30v28M146 32v24M150 14v60M154 15v58M158 20v48M162 24v40M166 26v36M170 27v34M174 29v30M178 31v26M182 32v24M186 34v20M190 35v18M194 36v16M198 37v14M202 38v12M206 38v12M210 39v10M214 40v8M218 40v8M222 41v6M226 41v6M230 41v6M234 41v6M238 42v4M242 42v4M246 42v4M250 42v4M254 42v4M258 42v4M262 43v2M266 43v2M270 43v2M274 43v2M278 43v2" stroke="url(#w)" stroke-width="2.3" stroke-linecap="round"/>
+</svg>

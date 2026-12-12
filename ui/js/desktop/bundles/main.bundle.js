@@ -1123,6 +1123,7 @@
         return [
             {
                 id: 'appearance', icon: 'settings-symbolic', fallback: 'A', title: 'desktop.settings_category_appearance', desc: 'desktop.settings_category_appearance_desc', items: [
+                    settingDesktopThemes(),
                     settingSelect('appearance.wallpaper', 'desktop.settings_wallpaper', 'desktop.settings_wallpaper_desc', [
                         ['groupshoot', 'desktop.settings_wallpaper_groupshoot'],
                         ['aurora', 'desktop.settings_wallpaper_aurora'], ['midnight', 'desktop.settings_wallpaper_midnight'], ['slate', 'desktop.settings_wallpaper_slate'], ['ember', 'desktop.settings_wallpaper_ember'], ['forest', 'desktop.settings_wallpaper_forest'],
@@ -1137,7 +1138,6 @@
                     settingSelect('appearance.wallpaper_fit', 'desktop.wallpaper_fit', 'desktop.wallpaper_fit_desc', [
                         ['cover', 'desktop.wallpaper_cover'], ['contain', 'desktop.wallpaper_contain']
                     ]),
-                    settingDesktopThemes(),
                     settingToggle('appearance.theme_cursors', 'desktop.settings_theme_cursors', 'desktop.settings_theme_cursors_desc'),
                     activeTheme && activeTheme.cursorTheme ? { type: 'cursor_preview', theme: activeTheme.cursorTheme } : null,
                     showSchemeMode ? settingSelect(schemeSetting, schemeLabel, schemeLabel + '_desc', [
@@ -1184,8 +1184,8 @@
             {
                 id: 'sound', icon: 'sound-symbolic', fallback: 'S', title: 'desktop.settings_category_sound', desc: 'desktop.settings_category_sound_desc', items: [
                     settingToggle('sound.enabled', 'desktop.settings_sound_enabled', 'desktop.settings_sound_enabled_desc'),
-                    settingSoundThemes(context),
                     settingRange('sound.volume', 'desktop.settings_sound_volume', 'desktop.settings_sound_volume_desc', 0, 1, 0.05),
+                    settingSoundThemes(context),
                     settingToggle('sound.windows', 'desktop.settings_sound_windows', 'desktop.settings_sound_windows_desc', 'windows'),
                     settingToggle('sound.notifications', 'desktop.settings_sound_notifications', 'desktop.settings_sound_notifications_desc', 'notifications'),
                     settingToggle('sound.navigation', 'desktop.settings_sound_navigation', 'desktop.settings_sound_navigation_desc', 'navigation'),
@@ -5529,7 +5529,7 @@
     // Ids and order must equal desktop.DesktopThemeIDs() in internal/desktop/themes.go.
     const DESKTOP_THEMES = Object.freeze([
         Object.freeze({ id: 'standard', labelKey: 'desktop.settings_theme_standard', descKey: 'desktop.settings_theme_standard_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'user', glassPolish: true, fx: false, staticFx: false, wallpaper: 'groupshoot', thumb: '/img/themes/standard.svg', cursorTheme: '', soundTheme: 'crystal', motion: Object.freeze({ open: 240, close: 130, minimize: 170, restore: 180, menuOpen: 100, menuClose: 100, startOpen: 130, startClose: 120 }) }),
-        Object.freeze({ id: 'fruity', labelKey: 'desktop.settings_theme_fruity', descKey: 'desktop.settings_theme_fruity_desc', scheme: 'light', schemeSetting: 'appearance.fruity_mode', shell: 'dock', startMenu: 'classic', globalMenu: true, iconTheme: 'whitesur', iconFamily: 'fruity', accent: 'user', glassPolish: true, fx: false, staticFx: false, wallpaper: 'groupshoot', thumb: '/img/themes/fruity.svg', cursorTheme: '', soundTheme: 'crystal', motion: Object.freeze({ open: 240, close: 180, minimize: 200, restore: 230, menuOpen: 150, menuClose: 150, startOpen: 190, startClose: 170 }) }),
+        Object.freeze({ id: 'fruity', labelKey: 'desktop.settings_theme_fruity', descKey: 'desktop.settings_theme_fruity_desc', scheme: 'light', schemeSetting: 'appearance.fruity_mode', shell: 'dock', startMenu: 'classic', globalMenu: true, iconTheme: 'whitesur', iconFamily: 'fruity', accent: 'user', glassPolish: true, fx: false, staticFx: false, wallpaper: 'aurora_glass', thumb: '/img/themes/fruity.svg', cursorTheme: '', soundTheme: 'crystal', motion: Object.freeze({ open: 240, close: 180, minimize: 200, restore: 230, menuOpen: 150, menuClose: 150, startOpen: 190, startClose: 170 }) }),
         Object.freeze({ id: 'amiga', labelKey: 'desktop.settings_theme_amiga', descKey: 'desktop.settings_theme_amiga_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: true, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: false, staticFx: false, wallpaper: 'slate', thumb: '/img/themes/amiga.svg', cursorTheme: 'amiga', soundTheme: 'amiga', motion: Object.freeze({ open: 20, close: 20, minimize: 20, restore: 20, menuOpen: 20, menuClose: 20, startOpen: 20, startClose: 20 }) }),
         Object.freeze({ id: 'cyberpunk', labelKey: 'desktop.settings_theme_cyberpunk', descKey: 'desktop.settings_theme_cyberpunk_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: false, staticFx: false, wallpaper: 'city_rain', thumb: '/img/themes/cyberpunk.svg', cursorTheme: 'cyberpunk', soundTheme: 'cyberpunk', motion: Object.freeze({ open: 200, close: 150, minimize: 190, restore: 190, menuOpen: 120, menuClose: 100, startOpen: 160, startClose: 120 }) }),
         Object.freeze({ id: 'black_gloss', labelKey: 'desktop.settings_theme_black_gloss', descKey: 'desktop.settings_theme_black_gloss_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'whitesur', iconFamily: 'fruity', accent: 'user', glassPolish: true, fx: false, staticFx: false, wallpaper: 'midnight', thumb: '/img/themes/black_gloss.svg', cursorTheme: 'black_gloss', soundTheme: 'black_gloss', motion: Object.freeze({ open: 260, close: 180, minimize: 230, restore: 240, menuOpen: 150, menuClose: 130, startOpen: 200, startClose: 160 }) }),
@@ -5805,12 +5805,12 @@
     let recentVoices = [];
     let notifyBurst = { at: 0, played: false };
     let soundEpoch = 0;
-    let previewEpoch = 0;
+    let previewController = null;
     let themeFxBuffers = { theme: '', buffers: {} };
     const pendingThemeFxRenders = new Map();
     let observedSettings = '';
     let observedTheme = '';
-    const voices = new Set();
+    const voices = new Map();
     let stats = { plays: 0, renders: 0, previewPlays: 0, dropped: 0, lastEvent: '', lastLufs: 0, lastPeakDb: 0 };
 
     function soundsEnabled() {
@@ -5865,8 +5865,8 @@
                 categoryGains[cat].gain.value = 1;
                 categoryGains[cat].connect(master);
             });
+            syncDesktopSoundSettings();
         }
-        syncDesktopSoundSettings();
         return actx;
     }
 
@@ -5875,8 +5875,7 @@
         const themeNow = currentThemeId();
         if (observedSettings && signature !== observedSettings) {
             soundEpoch++;
-            previewEpoch++;
-            window.DesktopSoundsPreviewActive = false;
+            cancelPreview();
             stopVoices();
             cancelThemeFx();
             invalidateThemeFxBuffers();
@@ -5889,23 +5888,47 @@
         if (soundsEnabled() && unlocked) prewarm(currentThemeId());
         if (soundsEnabled() && !unlocked) wireUnlock();
         if (!master) return;
-        master.gain.value = volumeGain();
+        updateMasterGain(volumeGain());
         CATEGORIES.forEach(cat => {
             if (categoryGains[cat]) categoryGains[cat].gain.value = categoryEnabled(cat) ? 1 : 0;
         });
     }
 
+    function updateMasterGain(value) {
+        const gain = master.gain, now = actx.currentTime;
+        // Set the initial level before the first source. Subsequent changes smooth slider steps.
+        gain.cancelScheduledValues(now);
+        if (!voices.size || value === 0) gain.value = value;
+        else gain.setTargetAtTime(value, now, 0.008);
+    }
+
     function setDesktopSoundVolume(value) {
-        syncDesktopSoundSettings();
-        if (master && isFinite(value)) {
+        if (master && Number.isFinite(value)) {
             const clamped = Math.min(1, Math.max(0, value));
-            master.gain.value = clamped * clamped;
+            updateMasterGain(clamped * clamped);
         }
     }
 
     function stopVoices() {
-        voices.forEach(src => { try { src.stop(); } catch (e) {} });
+        voices.forEach((voice, src) => { try { src.stop(); } catch (e) {} });
         voices.clear();
+    }
+
+    function releaseVoice(src, voice) {
+        if (voice.releasing || !actx) return;
+        voice.releasing = true;
+        const now = actx.currentTime;
+        voice.gain.setValueAtTime(voice.gain.value, now);
+        voice.gain.linearRampToValueAtTime(0, now + 0.014);
+        src.stop(now + 0.015);
+    }
+
+    // Leave room for the new attack in rapid window gestures. Never fade a notice or a theme FX.
+    function makeRoom(category) {
+        if (category !== 'windows' && category !== 'interface') return;
+        const peers = [...voices].filter(([, voice]) => voice.group === category && !voice.releasing);
+        const limit = category === 'windows' ? 2 : 1;
+        if (peers.length >= limit) releaseVoice(...peers[0]);
     }
 
     function cancelThemeFx() {
@@ -5925,8 +5948,7 @@
 
     async function closeSoundContext() {
         soundEpoch++;
-        previewEpoch++;
-        window.DesktopSoundsPreviewActive = false;
+        cancelPreview();
         cancelThemeFx();
         invalidateThemeFxBuffers();
         stopVoices();
@@ -6243,11 +6265,18 @@
         let panner = null;
         if (options && Number.isFinite(options.pan) && typeof ctx.createStereoPanner === 'function') {
             panner = ctx.createStereoPanner();
-            panner.pan.value = Math.min(1, Math.max(-1, options.pan));
+            const position = Math.min(1, Math.max(-1, options.pan));
+            panner.pan.value = position;
+            if (Number.isFinite(options.panEnd)) {
+                panner.pan.setValueAtTime(position, ctx.currentTime);
+                panner.pan.linearRampToValueAtTime(options.panEnd, ctx.currentTime + Math.min(buffer.duration * 0.75, options.travel));
+            }
             g.connect(panner);
             panner.connect(dest);
         } else g.connect(dest);
-        voices.add(src);
+        const group = options.preview || options.fx ? '' : category;
+        makeRoom(group);
+        voices.set(src, { gain: g.gain, group, preview: !!options.preview });
         src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); if (panner) panner.disconnect(); };
         src.start();
         stats.plays++;
@@ -6255,37 +6284,57 @@
         return true;
     }
 
+    // Use the destination layout, independent of temporary opening/snap transforms.
+    // Inline bounds avoid a synchronous layout read on the input path.
+    function windowPan(element, event) {
+        if (!element || !element.style || !window.innerWidth) return {};
+        const { left, width } = element.style;
+        if (!left.endsWith('px') || !width.endsWith('px')) return {};
+        const middle = parseFloat(left) + parseFloat(width) / 2;
+        const project = x => Math.max(-1, Math.min(1, 2 * x / window.innerWidth - 1)) * 0.38;
+        const pan = project(middle);
+        const minimize = event === 'window.minimize';
+        const restoring = event === 'window.restore' && element.classList.contains('vd-window-restoring');
+        if ((minimize || restoring) && animationsEnabled()) {
+            const delta = parseFloat(element.style.getPropertyValue('--vd-minimize-dx'));
+            if (Number.isFinite(delta)) {
+                const launcher = project(middle + delta);
+                const travel = themeMotionMs(minimize ? 'minimize' : 'restore') / 1000;
+                return minimize ? { pan, panEnd: launcher, travel } : { pan: launcher, panEnd: pan, travel };
+            }
+        }
+        return Math.abs(pan) < 0.015 ? {} : { pan };
+    }
+
     async function desktopSound(eventId, options) {
         options = options || {};
         const family = THEME_FX_OF[eventId];
         if (family && !options.fxCoalesced) return queueThemeFx(eventId, family, options);
-        if (eventId === 'session.start' && !options.preview) return playSessionStart();
+        if (options.preview) return false;   // only the explicit preview API may bypass opt-in
+        if (eventId === 'session.start') return playSessionStart();
         if (options.silent || document.hidden) return false;
         if (options.sessionRestore || (typeof state !== 'undefined' && state.sessionRestoring)) return false;
-        if (!soundsEnabled() && !options.preview) return false;
+        if (!soundsEnabled()) return false;
         const category = EVENT_CATEGORY[eventId];
         if (!category) return false;
-        if (!options.preview && !categoryEnabled(category)) return false;   // previews may audition a switched-off category
-        if (!options.preview && !unlocked) { wireUnlock(); return false; }
-        if (!options.preview && rateLimited(eventId)) return false;
+        if (!categoryEnabled(category)) return false;
+        if (!unlocked) { wireUnlock(); return false; }
+        if (rateLimited(eventId)) return false;
         const epoch = soundEpoch, requestedAt = performance.now();
         try {
             const themeId = options.theme ? resolveThemeId(options.theme) : currentThemeId();
             const fx = family ? THEME_FX[family] : null;
             const fxState = family ? themeFxState[family] : null;
-            if (fx && (options.preview || themeId !== fx.theme)) return false;
+            if (fx && themeId !== fx.theme) return false;
+            const spatial = category === 'windows' && !fx ? windowPan(options.element, eventId) : {};
             const fxOptions = fx ? cleanThemeFxOptions(fx, options) : null;
             if (fx && fxOptions.strength <= 0) return false;
             const variant = fx ? fxOptions.variant : (Number.isInteger(options.variant) ? options.variant : chooseVariant(themeId, eventId));
             const entry = fx ? await ensureThemeFxBuffer(fx, themeId, eventId, variant, epoch) : await ensureEventBuffer(themeId, eventId, variant, true);
             if (!entry || epoch !== soundEpoch || document.hidden || (typeof state !== 'undefined' && state.sessionRestoring)) return false;
-            if (options.preview) {
-                if (options.previewToken !== previewEpoch || !window.DesktopSoundsPreviewActive) return false;
-            } else {
-                if (!soundsEnabled() || !unlocked || themeId !== currentThemeId() || !categoryEnabled(category)) return false;
-                // A sound never plays out of sync with what the user saw; the buffer stays cached for next time.
-                if (!fx && performance.now() - requestedAt > (LATE_MS[category] ?? 150)) { stats.dropped++; return false; }
-            }
+            if (!soundsEnabled() || !unlocked || themeId !== currentThemeId() || !categoryEnabled(category)) return false;
+            // Keep a late render in cache, but don't play it out of sync.
+            if (!fx && performance.now() - requestedAt > (LATE_MS[category] ?? 150)) { stats.dropped++; return false; }
             if (fx) {
                 const now = performance.now();
                 if (!Number.isFinite(options.expiresAt) || now > options.expiresAt) {
@@ -6307,7 +6356,7 @@
             stats.lastLufs = entry.result.lufs;
             stats.lastPeakDb = entry.result.peakDb;
             const gain = fx ? Math.pow(fxOptions.strength, fx.curve) * fx.events[eventId].gain : options.gain;
-            const played = playBuffer(buffer, category, { event: eventId, gain, pan: fx ? fxOptions.pan : undefined, fx: !!fx, rate: options.rate, preview: !!options.preview });
+            const played = playBuffer(buffer, category, { event: eventId, gain, ...spatial, ...(fx ? { pan: fxOptions.pan } : {}), fx: !!fx, rate: options.rate });
             if (played && fx) fxState.played++;
             return played;
         } catch (e) {
@@ -6338,42 +6387,92 @@
         return played;
     }
 
-    async function runPreview(themeId, events, spacing) {
+    function cancelPreview() {
+        if (!previewController) return;
+        previewController.abort();
+        previewController = null;
+        window.DesktopSoundsPreviewActive = false;
+        voices.forEach((voice, src) => { if (voice.preview) releaseVoice(src, voice); });
+    }
+
+    function stopPreview() {
+        if (!previewController) return;
+        cancelPreview();
+        if (!soundsEnabled()) closeSoundContext();
+    }
+
+    // A foreign preview borrows the renderer, never the active bank's cache.
+    async function previewEntry(theme, id) {
+        if (cache.theme === theme) return ensureEventBuffer(theme, id, 0, true);
+        const result = await requestRender(theme, id, 0, true);
+        return result && { result, buffer: null };
+    }
+
+    function previewWaveform(buffer) {
+        const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+        const peaks = new Array(36).fill(0);
+        for (let i = 0; i < left.length; i++) {
+            const bin = Math.floor(i * peaks.length / left.length);
+            peaks[bin] = Math.max(peaks[bin], Math.abs(left[i]), Math.abs(right[i]));
+        }
+        const peak = Math.max(...peaks, 0.0001);
+        return peaks.map(value => Math.sqrt(value / peak));
+    }
+
+    async function runPreview(themeId, events, onCue) {
         syncDesktopSoundSettings();
-        const token = ++previewEpoch;
-        soundEpoch++;
-        cancelThemeFx();
-        invalidateThemeFxBuffers();
-        stopVoices();
+        if (document.hidden || (typeof state !== 'undefined' && state.sessionRestoring)) return;
+        cancelPreview();
+        const controller = previewController = new AbortController();
+        const interrupted = new Promise(resolve => controller.signal.addEventListener('abort', () => resolve(null), { once: true }));
         window.DesktopSoundsPreviewActive = true;
+        let timer;
         try {
-            ensureContext(true);
-            if (actx && actx.state === 'suspended') actx.resume().catch(function () {});
-            if (!actx) throw new Error('Web Audio unavailable');
+            const ctx = ensureContext(true);
+            if (!ctx) throw new Error('Web Audio unavailable');
+            if (ctx.state === 'suspended') {
+                // A blocked resume can stay pending indefinitely. Release muted audition contexts too.
+                await Promise.race([ctx.resume(), interrupted, new Promise(resolve => { timer = setTimeout(resolve, 2000); })]);
+                clearTimeout(timer);
+            }
+            if (controller.signal.aborted) return;
+            if (ctx.state !== 'running') throw new Error('Web Audio blocked');
             unlocked = true;
             const resolved = resolveThemeId(themeId || currentThemeId());
-            const pending = {};
-            events.slice().reverse().forEach(id => { pending[id] = ensureEventBuffer(resolved, id, 0, true); });   // first event ends up in front
-            const entries = await Promise.all(events.map(id => pending[id]));
+            // Start the first cue as soon as it is ready. Keep at most one more render ahead.
+            let pending = previewEntry(resolved, events[0]);
             for (let i = 0; i < events.length; i++) {
-                if (token !== previewEpoch || document.hidden) return;
-                await desktopSound(events[i], { preview: true, theme: resolved, previewToken: token, variant: 0 });
-                const seconds = entries[i] && entries[i].result ? entries[i].result.seconds : 0.4;
-                await new Promise(r => setTimeout(r, spacing === 'fixed' ? 420 : Math.min(1600, Math.max(300, seconds * 1000 + 120))));
+                const entry = await Promise.race([pending, interrupted]);
+                if (controller.signal.aborted || document.hidden || (typeof state !== 'undefined' && state.sessionRestoring)) return;
+                const buffer = entry && audioBufferFor(entry);
+                const id = events[i];
+                if (!buffer || !playBuffer(buffer, EVENT_CATEGORY[id], { event: id, preview: true })) throw new Error('Preview unavailable');
+                stats.lastLufs = entry.result.lufs;
+                stats.lastPeakDb = entry.result.peakDb;
+                if (typeof onCue === 'function') onCue({ event: id, peaks: previewWaveform(buffer), duration: buffer.duration });
+                const last = i === events.length - 1;
+                if (!last) {
+                    pending = previewEntry(resolved, events[i + 1]);
+                    pending.catch(() => {}); // rejection is handled on the next beat, or discarded on Stop
+                }
+                const delay = Math.max(last ? 0 : 260, buffer.duration * 1000 + (last ? 45 : 85));
+                await Promise.race([new Promise(resolve => { timer = setTimeout(resolve, delay); }), interrupted]);
+                if (controller.signal.aborted) return;
             }
-            if (token === previewEpoch) stats.previewPlays++;
+            stats.previewPlays++;
         } finally {
-            if (token === previewEpoch) {
-                window.DesktopSoundsPreviewActive = false;
+            clearTimeout(timer);
+            if (controller === previewController) {
+                cancelPreview();
                 if (!soundsEnabled()) await closeSoundContext();
-                else if (cache.theme !== currentThemeId()) { prewarmedTheme = ''; if (unlocked) prewarm(currentThemeId()); }   // a preview of another theme replaced the cache
+                else if (unlocked) prewarm(currentThemeId());
             }
         }
     }
-    function previewDesktopSound(themeId) { return runPreview(themeId, ['window.open', 'notify.message', 'window.close'], 'fixed'); }
-    function previewSoundCategory(category, themeId) {
+    function previewDesktopSound(themeId, onCue) { return runPreview(themeId, ['window.open', 'notify.message', 'window.close'], onCue); }
+    function previewSoundCategory(category, themeId, onCue) {
         if (CATEGORIES.indexOf(category) < 0) return Promise.reject(new Error('unknown sound category: ' + category));
-        return runPreview(themeId, Object.keys(EVENT_VARIANTS).filter(id => EVENT_CATEGORY[id] === category), 'measured');
+        return runPreview(themeId, Object.keys(EVENT_VARIANTS).filter(id => EVENT_CATEGORY[id] === category), onCue);
     }
 
     function measured(result) { return { seconds: result.seconds, lufs: result.lufs, peakDb: result.peakDb, sampleRate: result.sampleRate, length: result.length != null ? result.length : result.L.length }; }
@@ -6470,8 +6569,7 @@
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             soundEpoch++;
-            previewEpoch++;
-            window.DesktopSoundsPreviewActive = false;
+            cancelPreview();
             cancelThemeFx();
             invalidateThemeFxBuffers();
             stopVoices();
@@ -6490,6 +6588,7 @@
         play: desktopSound,
         preview: previewDesktopSound,
         previewCategory: previewSoundCategory,
+        stopPreview,
         renderEvent,
         inspect,
         renderTheme,
@@ -11733,7 +11832,7 @@
         wireWindow(win, id);
         emitDesktopWindowEffect('open', id, { silent: !!sessionRestore });
         animateThen(win, 'vd-window-opening', themeMotionMs('open'));
-        if (!sessionRestore) desktopSound('window.open');
+        if (!sessionRestore) desktopSound('window.open', { element: win });
         if (sessionRestore && sessionRestore.maximized) toggleMaximizeWindow(id);
         else if (sessionRestore && sessionRestore.snapped) applyWindowSnap(win, sessionRestore.snapped, { showPartnerChooser: false });
         else if (!sessionRestore && shouldOpenMaximized(app)) toggleMaximizeWindow(id);
@@ -12339,7 +12438,6 @@ function windowOverlapsFruityDock(win, dockRect) {
         if (item.minimizing) return;
         closeWindowLayoutPopupFor(id);
         emitDesktopWindowEffect('minimize', id);
-        desktopSound('window.minimize');
         item.minimizing = true;
         const minimizeRevision = item.minimizeRevision = (item.minimizeRevision || 0) + 1;
         if (state.activeWindowId === id) state.activeWindowId = '';
@@ -12347,7 +12445,11 @@ function windowOverlapsFruityDock(win, dockRect) {
         if (delta) {
             item.element.style.setProperty('--vd-minimize-dx', delta.dx + 'px');
             item.element.style.setProperty('--vd-minimize-dy', delta.dy + 'px');
+        } else {
+            item.element.style.removeProperty('--vd-minimize-dx');
+            item.element.style.removeProperty('--vd-minimize-dy');
         }
+        desktopSound('window.minimize', { element: item.element });
         renderTaskbar();
         animateThen(item.element, 'vd-window-minimizing', themeMotionMs('minimize'), () => {
             if (item.minimizeRevision !== minimizeRevision || !item.minimizing || item.closing) return;
@@ -12857,7 +12959,7 @@ function wireWindow(win, id) {
             win.style.height = p.height + 'px';
         });
         emitDesktopWindowEffect('snap', windowId);
-        desktopSound('window.snap');
+        desktopSound('window.snap', { element: win });
         scheduleFruityDockOcclusionCheck();
         scheduleSessionPersist();
         const partnerZone = desktopWindowSnapPartnerZone(zone);
@@ -12980,7 +13082,7 @@ function wireWindow(win, id) {
         if (!item) return;
         closeWindowLayoutPopupFor(id);
         const win = item.element;
-        desktopSound(item.maximized ? 'window.restore' : 'window.maximize');
+        desktopSound(item.maximized ? 'window.restore' : 'window.maximize', { element: win });
         animateWindowBounds(win, () => {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
@@ -13249,7 +13351,7 @@ function wireWindow(win, id) {
         emitDesktopWindowEffect(wasHidden ? 'restore' : 'focus', id);
         if (wasHidden) {
             animateThen(win.element, 'vd-window-restoring', themeMotionMs('restore'));
-            desktopSound('window.restore');
+            desktopSound('window.restore', { element: win.element });
         }
         renderTaskbar();
         scheduleFruityDockOcclusionCheck();
@@ -13268,15 +13370,15 @@ function wireWindow(win, id) {
         if (win.closing || win.checkingClose) return 'skipped';
         if (typeof win.beforeClose === 'function') {
             win.checkingClose = true;
-            try { if (!await win.beforeClose()) { desktopSound('window.deny'); return 'cancelled'; } }
-            catch (error) { console.warn('Window close was cancelled', error); desktopSound('window.deny'); return 'cancelled'; }
+            try { if (!await win.beforeClose()) { desktopSound('window.deny', { element: win.element }); return 'cancelled'; } }
+            catch (error) { console.warn('Window close was cancelled', error); desktopSound('window.deny', { element: win.element }); return 'cancelled'; }
             finally { win.checkingClose = false; }
             if (state.windows.get(id) !== win || win.closing || win.checkingClose) return 'skipped';
         }
         closeWindowLayoutPopupFor(id);
         win.closing = true;
         emitDesktopWindowEffect('close', id);
-        desktopSound('window.close');
+        desktopSound('window.close', { element: win.element });
         clearWindowMenus(id);
         if (state.activeWindowId === id) state.activeWindowId = '';
         renderTaskbar();
@@ -15071,12 +15173,50 @@ function wireWindow(win, id) {
         return updates;
     }
 
+    // Capture only after persistence. Loading a desktop or changing an individual preference
+    // never snapshots the page. A skipped transition still runs its update callback.
+    async function revealDesktopPreset() {
+        const doc = window.document;
+        if (!doc?.startViewTransition || doc.hidden || !animationsEnabled() || themeMotionMs('open') < 60 ||
+            window.matchMedia?.('(forced-colors: active)').matches) {
+            applyDesktopSettings();
+            return;
+        }
+        const card = doc.activeElement?.closest('[data-desktop-theme]');
+        const bounds = card?.getBoundingClientRect();
+        const x = bounds ? bounds.left + bounds.width / 2 : innerWidth / 2;
+        const y = bounds ? bounds.top + bounds.height / 2 : innerHeight / 2;
+        const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+        const root = doc.documentElement;
+        let transition;
+        try {
+            transition = doc.startViewTransition(() => applyDesktopSettings());
+        } catch (_) {
+            applyDesktopSettings();
+            return;
+        }
+        root.dataset.desktopReveal = '';
+        transition.ready.then(() => {
+            if (!animationsEnabled() || doc.hidden) { transition.skipTransition(); return; }
+            root.animate([
+                { clipPath: `circle(0px at ${x}px ${y}px)` },
+                { clipPath: `circle(${radius}px at ${x}px ${y}px)` }
+            ], { duration: Math.min(480, 200 + themeMotionMs('open') * 0.6), easing: 'cubic-bezier(.2,.72,.24,1)',
+                pseudoElement: '::view-transition-new(root)' });
+        }).catch(() => transition.skipTransition());
+        const clear = () => { delete root.dataset.desktopReveal; };
+        transition.finished.then(clear, clear);
+        await transition.updateCallbackDone;
+    }
+
     function saveDesktopPreference(key, value) {
         if (desktopReadonly()) return Promise.reject(new Error(t('desktop.action_unavailable')));
         const updates = desktopPreferenceUpdates(key, value);
         return writeDesktopSettings(updates).then(async result => {
-            applyDesktopSettings();
+            if (key === 'appearance.theme') await revealDesktopPreset();
+            else applyDesktopSettings();
             Object.entries(updates).forEach(([setting, stored]) => applySoundSettingsChange(setting, stored));
+            if (key === 'appearance.theme' || key === 'sound.theme') window.desktopSound?.('ui.select');
             if (key === 'windows.restore_session' && String(value) === 'true') await persistSessionSnapshot();
             if (key !== 'sound.volume') {
                 renderStartButtonIcon();

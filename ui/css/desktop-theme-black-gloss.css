@@ -721,3 +721,7 @@
         backdrop-filter: none !important;
     }
 }
+
+.desktop-body[data-theme="black_gloss"][data-wallpaper="midnight"] {
+    background: #070a0e url('/img/wallpapers/themes/midnight-lacquer.svg') center / cover no-repeat fixed;
+}

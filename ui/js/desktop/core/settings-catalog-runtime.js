@@ -89,6 +89,7 @@
         return [
             {
                 id: 'appearance', icon: 'settings-symbolic', fallback: 'A', title: 'desktop.settings_category_appearance', desc: 'desktop.settings_category_appearance_desc', items: [
+                    settingDesktopThemes(),
                     settingSelect('appearance.wallpaper', 'desktop.settings_wallpaper', 'desktop.settings_wallpaper_desc', [
                         ['groupshoot', 'desktop.settings_wallpaper_groupshoot'],
                         ['aurora', 'desktop.settings_wallpaper_aurora'], ['midnight', 'desktop.settings_wallpaper_midnight'], ['slate', 'desktop.settings_wallpaper_slate'], ['ember', 'desktop.settings_wallpaper_ember'], ['forest', 'desktop.settings_wallpaper_forest'],
@@ -103,7 +104,6 @@
                     settingSelect('appearance.wallpaper_fit', 'desktop.wallpaper_fit', 'desktop.wallpaper_fit_desc', [
                         ['cover', 'desktop.wallpaper_cover'], ['contain', 'desktop.wallpaper_contain']
                     ]),
-                    settingDesktopThemes(),
                     settingToggle('appearance.theme_cursors', 'desktop.settings_theme_cursors', 'desktop.settings_theme_cursors_desc'),
                     activeTheme && activeTheme.cursorTheme ? { type: 'cursor_preview', theme: activeTheme.cursorTheme } : null,
                     showSchemeMode ? settingSelect(schemeSetting, schemeLabel, schemeLabel + '_desc', [
@@ -150,8 +150,8 @@
             {
                 id: 'sound', icon: 'sound-symbolic', fallback: 'S', title: 'desktop.settings_category_sound', desc: 'desktop.settings_category_sound_desc', items: [
                     settingToggle('sound.enabled', 'desktop.settings_sound_enabled', 'desktop.settings_sound_enabled_desc'),
-                    settingSoundThemes(context),
                     settingRange('sound.volume', 'desktop.settings_sound_volume', 'desktop.settings_sound_volume_desc', 0, 1, 0.05),
+                    settingSoundThemes(context),
                     settingToggle('sound.windows', 'desktop.settings_sound_windows', 'desktop.settings_sound_windows_desc', 'windows'),
                     settingToggle('sound.notifications', 'desktop.settings_sound_notifications', 'desktop.settings_sound_notifications_desc', 'notifications'),
                     settingToggle('sound.navigation', 'desktop.settings_sound_navigation', 'desktop.settings_sound_navigation_desc', 'navigation'),

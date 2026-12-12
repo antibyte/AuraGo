@@ -174,15 +174,15 @@ func TestDesktopSoundHookMarkers(t *testing.T) {
 
 	hooks := map[string][]string{
 		"js/desktop/core/window-shell-runtime.js": {
-			"desktopSound('window.open')",
+			"desktopSound('window.open', { element: win })",
 		},
 		"js/desktop/core/window-interactions-runtime.js": {
-			"desktopSound('window.minimize')",
-			"desktopSound('window.snap')",
-			"'window.maximize'",
-			"desktopSound('window.restore')",
-			"desktopSound('window.deny')",
-			"desktopSound('window.close')",
+			"desktopSound('window.minimize', { element: item.element })",
+			"desktopSound('window.snap', { element: win })",
+			"'window.maximize', { element: win })",
+			"desktopSound('window.restore', { element: win.element })",
+			"desktopSound('window.deny', { element: win.element })",
+			"desktopSound('window.close', { element: win.element })",
 		},
 		"js/desktop/core/sdk-events-bootstrap.js": {
 			"function notificationSoundEvent(",

@@ -3803,6 +3803,7 @@
   "desktop.settings_sound_notifications": "Sons de notificação",
   "desktop.settings_sound_notifications_desc": "Toasts, mensagens e alertas de erro.",
   "desktop.settings_sound_preview": "Pré-visualizar",
+  "desktop.settings_sound_preview_stop": "Parar reprodução",
   "desktop.settings_sound_preview_category": "Ouvir {{name}}",
   "desktop.settings_sound_startup": "Som de arranque",
   "desktop.settings_sound_startup_desc": "Uma melodia curta quando o ambiente de trabalho acaba de carregar, se o navegador o permitir.",

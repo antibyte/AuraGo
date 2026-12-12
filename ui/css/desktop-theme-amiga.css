@@ -908,3 +908,7 @@
         backdrop-filter: none !important;
     }
 }
+
+.desktop-body[data-theme="amiga"][data-wallpaper="slate"] {
+    background: #10182d url('/img/wallpapers/themes/slate-pixels.svg') 62% center / cover no-repeat fixed;
+}

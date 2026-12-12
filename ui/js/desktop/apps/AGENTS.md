@@ -7282,6 +7282,10 @@ registration lives in `internal/desktop/types.go`.
   motion master switches remain unchanged. A failed save preserves the complete
   previous selection. Later individual customizations survive reloads.
   Verify `TestDesktopExperienceThemeAtomicSelectionBrowser`.
+  The Appearance and Sound galleries use separate native select and audition buttons.
+  Keep previews available read-only, let arrows move focus without saving, and stop
+  playback on Escape, collapse, navigation and disposal. A volume-only save updates
+  the range in place. Verify `TestDesktopPresetGalleriesBrowser` in wide and compact layouts.
   The light/dark row (`appearance.fruity_mode`)
   shows only for themes with `schemeSetting`, and the accent row only for
   `accent: 'user'`. Verify `TestDesktopThemeSweepBrowser`.

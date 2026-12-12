@@ -1902,7 +1902,7 @@
         wireWindow(win, id);
         emitDesktopWindowEffect('open', id, { silent: !!sessionRestore });
         animateThen(win, 'vd-window-opening', themeMotionMs('open'));
-        if (!sessionRestore) desktopSound('window.open');
+        if (!sessionRestore) desktopSound('window.open', { element: win });
         if (sessionRestore && sessionRestore.maximized) toggleMaximizeWindow(id);
         else if (sessionRestore && sessionRestore.snapped) applyWindowSnap(win, sessionRestore.snapped, { showPartnerChooser: false });
         else if (!sessionRestore && shouldOpenMaximized(app)) toggleMaximizeWindow(id);

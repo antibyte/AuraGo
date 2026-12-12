@@ -3803,6 +3803,7 @@
   "desktop.settings_sound_notifications": "Notifikationslyde",
   "desktop.settings_sound_notifications_desc": "Toasts, beskeder og fejlalarmer.",
   "desktop.settings_sound_preview": "Forhåndslyt",
+  "desktop.settings_sound_preview_stop": "Stop afspilning",
   "desktop.settings_sound_preview_category": "Forhåndslyt {{name}}",
   "desktop.settings_sound_startup": "Startlyd",
   "desktop.settings_sound_startup_desc": "En kort melodi, når skrivebordet er indlæst, hvis browseren tillader det.",

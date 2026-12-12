@@ -21,12 +21,50 @@
         return updates;
     }
 
+    // Capture only after persistence. Loading a desktop or changing an individual preference
+    // never snapshots the page. A skipped transition still runs its update callback.
+    async function revealDesktopPreset() {
+        const doc = window.document;
+        if (!doc?.startViewTransition || doc.hidden || !animationsEnabled() || themeMotionMs('open') < 60 ||
+            window.matchMedia?.('(forced-colors: active)').matches) {
+            applyDesktopSettings();
+            return;
+        }
+        const card = doc.activeElement?.closest('[data-desktop-theme]');
+        const bounds = card?.getBoundingClientRect();
+        const x = bounds ? bounds.left + bounds.width / 2 : innerWidth / 2;
+        const y = bounds ? bounds.top + bounds.height / 2 : innerHeight / 2;
+        const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+        const root = doc.documentElement;
+        let transition;
+        try {
+            transition = doc.startViewTransition(() => applyDesktopSettings());
+        } catch (_) {
+            applyDesktopSettings();
+            return;
+        }
+        root.dataset.desktopReveal = '';
+        transition.ready.then(() => {
+            if (!animationsEnabled() || doc.hidden) { transition.skipTransition(); return; }
+            root.animate([
+                { clipPath: `circle(0px at ${x}px ${y}px)` },
+                { clipPath: `circle(${radius}px at ${x}px ${y}px)` }
+            ], { duration: Math.min(480, 200 + themeMotionMs('open') * 0.6), easing: 'cubic-bezier(.2,.72,.24,1)',
+                pseudoElement: '::view-transition-new(root)' });
+        }).catch(() => transition.skipTransition());
+        const clear = () => { delete root.dataset.desktopReveal; };
+        transition.finished.then(clear, clear);
+        await transition.updateCallbackDone;
+    }
+
     function saveDesktopPreference(key, value) {
         if (desktopReadonly()) return Promise.reject(new Error(t('desktop.action_unavailable')));
         const updates = desktopPreferenceUpdates(key, value);
         return writeDesktopSettings(updates).then(async result => {
-            applyDesktopSettings();
+            if (key === 'appearance.theme') await revealDesktopPreset();
+            else applyDesktopSettings();
             Object.entries(updates).forEach(([setting, stored]) => applySoundSettingsChange(setting, stored));
+            if (key === 'appearance.theme' || key === 'sound.theme') window.desktopSound?.('ui.select');
             if (key === 'windows.restore_session' && String(value) === 'true') await persistSessionSnapshot();
             if (key !== 'sound.volume') {
                 renderStartButtonIcon();
