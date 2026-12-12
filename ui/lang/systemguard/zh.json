@@ -84,5 +84,18 @@
   "systemguard.cancelling": "正在停止扫描…",
   "systemguard.completed": "已完成",
   "systemguard.cancelled": "扫描已停止",
-  "systemguard.timeout": "已达到时间上限"
+  "systemguard.timeout": "已达到时间上限",
+  "systemguard.ready": "就绪",
+  "systemguard.started": "已启动",
+  "systemguard.checks": "检查",
+  "systemguard.view_all": "查看全部",
+  "systemguard.reset_filters": "重置筛选",
+  "systemguard.filter_ports": "按端口、地址或服务筛选",
+  "systemguard.showing": "显示 {total} 中的 {shown}",
+  "systemguard.port": "端口",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "故障安全",
+  "systemguard.no_listeners": "未找到本地端口。",
+  "systemguard.no_filter_match": "没有与此筛选条件匹配的条目。",
+  "systemguard.scan_cta": "检查开放端口、防火墙、文件权限和待处理的更新。"
 }

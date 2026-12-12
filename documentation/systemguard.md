@@ -4,13 +4,13 @@ Open **SystemGuard** from the AuraGo Desktop start menu. The overview shows the 
 
 ## Guardian events
 
-Filter the event history by source and decision. An event identifies the time, the channel or tool, the type of activity and the reason it was withheld. An incomplete or unavailable check has its own reason. History starts when SystemGuard is installed. LLM Guardian counters cover the current server run.
+Filter the event history by source and decision, and return to the full history with **Reset filters**. An event identifies the time, the channel or tool, the type of activity and the reason it was withheld; blocked and quarantined events carry distinct colours. An incomplete or unavailable check has its own reason. History starts when SystemGuard is installed. LLM Guardian counters cover the current server run.
 
 Guardian records contain fixed reason codes and recognized operation names. The original content remains with its existing security boundary.
 
 ## System scan
 
-Select **Start system scan** to check local TCP and UDP bindings, firewall status, AuraGo file permissions, locally known updates and configuration. Run the scan again after adjusting a setting to compare current findings. The last completed report stays available until the server restarts, including after a cancelled scan.
+Select **Start system scan** to check local TCP and UDP bindings, firewall status, AuraGo file permissions, locally known updates and configuration. Run the scan again after adjusting a setting to compare current findings. The last completed report stays available until the server restarts, including after a cancelled scan. Narrow the findings by severity and the port lists by address, port or service with the filters above them; the overview always shows the finding count per severity and the checks that passed.
 
 | Runtime | Evidence available to the scan |
 | --- | --- |

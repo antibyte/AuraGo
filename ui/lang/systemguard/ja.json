@@ -84,5 +84,18 @@
   "systemguard.cancelling": "スキャンを停止しています…",
   "systemguard.completed": "完了",
   "systemguard.cancelled": "スキャンを停止しました",
-  "systemguard.timeout": "制限時間に達しました"
+  "systemguard.timeout": "制限時間に達しました",
+  "systemguard.ready": "準備完了",
+  "systemguard.started": "開始",
+  "systemguard.checks": "チェック",
+  "systemguard.view_all": "すべて表示",
+  "systemguard.reset_filters": "フィルターをリセット",
+  "systemguard.filter_ports": "ポート、アドレス、またはサービスで絞り込み",
+  "systemguard.showing": "{total} 件中 {shown} 件を表示",
+  "systemguard.port": "ポート",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "フェイルセーフ",
+  "systemguard.no_listeners": "ローカルポートが見つかりませんでした。",
+  "systemguard.no_filter_match": "このフィルターに一致する項目はありません。",
+  "systemguard.scan_cta": "開いているポート、ファイアウォール、ファイル権限、保留中の更新を確認してください。"
 }

@@ -84,5 +84,18 @@
   "systemguard.cancelling": "A parar a verificação…",
   "systemguard.completed": "Concluído",
   "systemguard.cancelled": "Verificação parada",
-  "systemguard.timeout": "Limite de tempo atingido"
+  "systemguard.timeout": "Limite de tempo atingido",
+  "systemguard.ready": "Pronto",
+  "systemguard.started": "Iniciado",
+  "systemguard.checks": "Verificações",
+  "systemguard.view_all": "Ver tudo",
+  "systemguard.reset_filters": "Redefinir filtros",
+  "systemguard.filter_ports": "Filtrar por porta, endereço ou serviço",
+  "systemguard.showing": "A mostrar {shown} de {total}",
+  "systemguard.port": "Porta",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Nenhuma porta local encontrada.",
+  "systemguard.no_filter_match": "Nada corresponde a este filtro.",
+  "systemguard.scan_cta": "Verifica as portas abertas, a firewall, as permissões de ficheiros e as atualizações pendentes."
 }

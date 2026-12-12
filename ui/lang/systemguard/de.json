@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Scan wird abgebrochen …",
   "systemguard.completed": "Abgeschlossen",
   "systemguard.cancelled": "Scan abgebrochen",
-  "systemguard.timeout": "Zeitlimit erreicht"
+  "systemguard.timeout": "Zeitlimit erreicht",
+  "systemguard.ready": "Bereit",
+  "systemguard.started": "Gestartet",
+  "systemguard.checks": "Prüfungen",
+  "systemguard.view_all": "Alle ansehen",
+  "systemguard.reset_filters": "Filter zurücksetzen",
+  "systemguard.filter_ports": "Nach Port, Adresse oder Dienst filtern",
+  "systemguard.showing": "{shown} von insgesamt {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM-Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Keine lokalen Ports gefunden.",
+  "systemguard.no_filter_match": "Nichts passt zu diesem Filter.",
+  "systemguard.scan_cta": "Prüfe offene Ports, Firewall, Dateirechte und ausstehende Updates."
 }

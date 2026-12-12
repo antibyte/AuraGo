@@ -64,10 +64,16 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	page.MustEval(`words=>Object.assign(window.fixtureWords,JSON.parse(words))`, readDesktopAssetText(t, "lang/systemguard/de.json"))
 	page.MustEval(`()=>auditTest.openApp('systemguard')`)
 	page.MustWait(`()=>document.querySelector('[data-sg-start]')?.disabled===false`)
+	page.MustEval(`()=>document.querySelector('[data-sg-tab="overview"]')?.focus()`)
+	page.MustEval(`()=>document.querySelector('[data-sg-tab="overview"]')?.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))`)
+	page.MustWait(`()=>document.querySelector('[data-sg-tab="guardian"]')?.getAttribute('aria-selected')==='true'`)
 	page.MustElement(`[data-sg-tab="guardian"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('.sg-event')?.textContent.includes('Telegram')`)
 	page.MustEval(`()=>{const el=document.querySelector('[data-sg-source]');el.value='discord';el.dispatchEvent(new Event('change'));}`)
 	page.MustWait(`()=>document.querySelector('[data-sg-events] .sg-empty')?.textContent.includes('Für diese Auswahl')`)
+	page.MustWait(`()=>!document.querySelector('[data-sg-reset]')?.disabled`)
+	page.MustElement("[data-sg-reset]").MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-source]')?.value==='' && document.querySelector('.sg-event')?.textContent.includes('Telegram')`)
 	page.MustElement("[data-sg-start]").MustClick()
 	page.MustWait(`()=>document.querySelector('[data-sg-start]')?.textContent.includes('abbrechen')`)
 	readonly.Store(true)
@@ -76,6 +82,14 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	if page.MustEval(`()=>!!document.getElementById('unsafe-systemguard')`).Bool() {
 		t.Fatal("process evidence was interpreted as markup")
 	}
+	if !page.MustEval(`()=>document.querySelector('[data-sg-tab="scan"]')?.getAttribute('aria-selected')==='true'`).Bool() {
+		t.Fatal("scan tab is not marked selected in the scan view")
+	}
+	page.MustEval(`()=>{const el=document.querySelector('[data-sg-socket-filter]');el.value='nomatch';el.dispatchEvent(new Event('input',{bubbles:true}));}`)
+	page.MustWait(`()=>document.querySelector('[data-sg-listeners]')?.textContent.includes('Nichts passt zu diesem Filter')`)
+	page.MustEval(`()=>{const el=document.querySelector('[data-sg-socket-filter]');el.value='8080';el.dispatchEvent(new Event('input',{bubbles:true}));}`)
+	page.MustWait(`()=>document.querySelector('.sg-table')?.textContent.includes('127.0.0.1')`)
+	page.MustEval(`()=>{const el=document.querySelector('[data-sg-socket-filter]');el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));}`)
 	for _, theme := range []string{"standard", "fruity"} {
 		page.MustEval(`theme=>{auditTest.state.bootstrap.settings['appearance.theme']=theme;auditTest.applyDesktopSettings();}`, theme)
 		page.MustSetViewport(420, 740, 1, false)

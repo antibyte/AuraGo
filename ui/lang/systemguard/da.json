@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Stopper scanning …",
   "systemguard.completed": "Afsluttet",
   "systemguard.cancelled": "Scanning stoppet",
-  "systemguard.timeout": "Tidsgrænse nået"
+  "systemguard.timeout": "Tidsgrænse nået",
+  "systemguard.ready": "Klar",
+  "systemguard.started": "Startet",
+  "systemguard.checks": "Kontroller",
+  "systemguard.view_all": "Se alle",
+  "systemguard.reset_filters": "Nulstil filtre",
+  "systemguard.filter_ports": "Filtrer efter port, adresse eller tjeneste",
+  "systemguard.showing": "Viser {shown} af {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Ingen lokale porte fundet.",
+  "systemguard.no_filter_match": "Intet matcher dette filter.",
+  "systemguard.scan_cta": "Kontrollér åbne porte, firewall, filrettigheder og ventende opdateringer."
 }

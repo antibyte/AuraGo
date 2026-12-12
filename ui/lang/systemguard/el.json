@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Διακοπή σάρωσης…",
   "systemguard.completed": "Ολοκληρώθηκε",
   "systemguard.cancelled": "Η σάρωση διακόπηκε",
-  "systemguard.timeout": "Έληξε το χρονικό όριο"
+  "systemguard.timeout": "Έληξε το χρονικό όριο",
+  "systemguard.ready": "Έτοιμο",
+  "systemguard.started": "Ξεκίνησε",
+  "systemguard.checks": "Έλεγχοι",
+  "systemguard.view_all": "Προβολή όλων",
+  "systemguard.reset_filters": "Επαναφορά φίλτρων",
+  "systemguard.filter_ports": "Φιλτράρισμα κατά θύρα, διεύθυνση ή υπηρεσία",
+  "systemguard.showing": "Εμφάνιση {shown} από {total}",
+  "systemguard.port": "Θύρα",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Δεν βρέθηκαν τοπικές θύρες.",
+  "systemguard.no_filter_match": "Τίποτα δεν ταιριάζει με αυτό το φίλτρο.",
+  "systemguard.scan_cta": "Έλεγξε τις ανοιχτές θύρες, το τείχος προστασίας, τα δικαιώματα αρχείων και τις εκκρεμείς ενημερώσεις."
 }

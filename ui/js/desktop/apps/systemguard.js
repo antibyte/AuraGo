@@ -11,6 +11,7 @@
         telegram: 'Telegram', telnyx_sms: 'Telnyx SMS', web: 'Web', web_chat: 'Web Chat',
         webhook: 'Webhook', whatsapp: 'WhatsApp'
     };
+    const severities = ['critical', 'warning', 'info'];
 
     async function request(path, signal, method = 'GET') {
         const response = await fetch(endpoint + path, { method, signal, credentials: 'same-origin', cache: 'no-store' });
@@ -27,50 +28,112 @@
         const label = (key, vars) => t('systemguard.' + key, vars);
         const tx = (key, vars) => esc(label(key, vars));
         const dt = value => value ? new Date(value).toLocaleString(document.documentElement.lang || undefined) : '—';
+        const timeOnly = value => value ? new Date(value).toLocaleTimeString(document.documentElement.lang || undefined) : '—';
         const chip = (key, tone = key) => `<span class="sg-chip sg-${esc(tone)}">${tx(key)}</span>`;
         const scope = value => tx(value === 'container' ? 'container' : 'native');
+        const sevOf = row => {
+            const sev = String(row?.severity || '').toLowerCase();
+            return severities.includes(sev) ? sev : 'info';
+        };
+        const sevCounts = rows => rows.reduce((counts, row) => {
+            const sev = sevOf(row);
+            counts[sev] = (counts[sev] || 0) + 1;
+            return counts;
+        }, {});
+        const orderedFindings = (findings, priorities) => [
+            ...priorities.map(fid => findings.find(row => row.id === fid)).filter(Boolean),
+            ...findings.filter(row => !priorities.includes(row.id))
+        ];
+        const elapsed = startedAt => {
+            const ms = Date.now() - new Date(startedAt).getTime();
+            if (!(ms >= 0)) return '';
+            const total = Math.floor(ms / 1000);
+            const pad = n => String(n).padStart(2, '0');
+            const h = Math.floor(total / 3600);
+            return h ? `${h}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}` : `${Math.floor(total / 60)}:${pad(total % 60)}`;
+        };
         const tabs = ['overview', 'guardian', 'scan'];
+        const uid = String(id).replace(/[^a-zA-Z0-9_-]/g, '') || 'x';
         const app = {
             host, selected: 'overview', offset: 0, pageVersion: 0, page: null, state: null, error: '',
-            readonly: context.readonly, busy: false, timer: null, pending: false, control: new AbortController()
+            readonly: context.readonly, busy: false, timer: null, pending: false, control: new AbortController(),
+            sevFilter: 'all', socketQuery: ''
         };
         instances.set(id, app);
+
+        function startBtn(extra = '') {
+            return `<button class="sg-primary sg-start ${esc(extra)}" type="button" data-sg-start disabled>` +
+                `<span class="sg-spinner" data-sg-spinner aria-hidden="true" hidden></span>` +
+                `<span data-sg-start-label>${tx('start')}</span></button>`;
+        }
+
         host.innerHTML = `
             <section class="sg-window">
                 <header class="sg-header">
-                    <nav class="sg-tabs" aria-label="SystemGuard">
-                        ${tabs.map(tab => `<button type="button" data-sg-tab="${tab}" aria-pressed="${tab === 'overview'}">${tx(tab)}</button>`).join('')}
+                    <nav class="sg-tabs" role="tablist" aria-label="SystemGuard" data-sg-tablist>
+                        ${tabs.map(tab => `<button type="button" role="tab" id="sg-tab-${tab}-${uid}" data-sg-tab="${tab}" aria-selected="${tab === 'overview'}" aria-controls="sg-panel-${tab}-${uid}" tabindex="${tab === 'overview' ? '0' : '-1'}">${tx(tab)}</button>`).join('')}
                     </nav>
-                    <button class="sg-primary" type="button" data-sg-start disabled>${tx('start')}</button>
+                    ${startBtn()}
                 </header>
-                <div class="sg-status" role="status" data-sg-status>${esc(t('desktop.loading'))}</div>
+                <div class="sg-statusbar" data-sg-statusbar data-state="loading">
+                    <span class="sg-status-dot" aria-hidden="true"></span>
+                    <span class="sg-status-text" role="status" data-sg-status>${esc(t('desktop.loading'))}</span>
+                    <button type="button" class="sg-retry" data-sg-retry hidden>${esc(t('desktop.retry'))}</button>
+                </div>
+                <div class="sg-progress" data-sg-progress aria-hidden="true" hidden><span></span></div>
                 <div class="sg-scroll">
-                    <section data-sg-view="overview"></section>
-                    <section data-sg-view="guardian" hidden>
-                        <div class="sg-row sg-filters">
-                            <label>${tx('source')} <select data-sg-source>
+                    <section role="tabpanel" id="sg-panel-overview-${uid}" aria-labelledby="sg-tab-overview-${uid}" tabindex="0" data-sg-view="overview"></section>
+                    <section role="tabpanel" id="sg-panel-guardian-${uid}" aria-labelledby="sg-tab-guardian-${uid}" tabindex="0" data-sg-view="guardian" hidden>
+                        <div class="sg-row sg-filters sg-card">
+                            <label class="sg-field"><span>${tx('source')}</span><select data-sg-source>
                                 <option value="">${tx('all')}</option>
                                 ${Object.entries(sources).map(([key, name]) => `<option value="${key}">${esc(name)}</option>`).join('')}
                             </select></label>
-                            <label>${tx('decision')} <select data-sg-decision>
+                            <label class="sg-field"><span>${tx('decision')}</span><select data-sg-decision>
                                 <option value="">${tx('all')}</option><option value="block">${tx('block')}</option>
                                 <option value="quarantine">${tx('quarantine')}</option>
                             </select></label>
+                            <button type="button" class="sg-reset" data-sg-reset disabled>${tx('reset_filters')}</button>
                         </div>
                         <div data-sg-events></div>
                         <div class="sg-row sg-pagination">
-                            <button type="button" data-sg-prev aria-label="${tx('previous')}" disabled>←</button>
-                            <span data-sg-range></span>
-                            <button type="button" data-sg-next aria-label="${tx('next')}" disabled>→</button>
+                            <button type="button" data-sg-prev aria-label="${tx('previous')}" disabled><span aria-hidden="true">←</span> ${tx('previous')}</button>
+                            <span class="sg-range" data-sg-range></span>
+                            <button type="button" data-sg-next aria-label="${tx('next')}" disabled>${tx('next')} <span aria-hidden="true">→</span></button>
                         </div>
                     </section>
-                    <section data-sg-view="scan" hidden></section>
+                    <section role="tabpanel" id="sg-panel-scan-${uid}" aria-labelledby="sg-tab-scan-${uid}" tabindex="0" data-sg-view="scan" hidden>
+                        <div data-sg-scan-empty></div>
+                        <div data-sg-scan-body hidden>
+                            <div data-sg-scan-head></div>
+                            <div data-sg-checks></div>
+                            <div data-sg-firewall></div>
+                            <div data-sg-updates></div>
+                            <div class="sg-section-head">
+                                <h3>${tx('findings')} <span class="sg-count" data-sg-findings-count></span></h3>
+                                <div class="sg-row sg-sev-filter" role="group" aria-label="${tx('findings')}">
+                                    <button type="button" data-sg-severity="all" aria-pressed="true">${tx('all')} <span class="sg-count" data-sg-sev-count="all"></span></button>
+                                    ${severities.map(sev => `<button type="button" data-sg-severity="${sev}" aria-pressed="false" hidden>${tx(sev)} <span class="sg-count" data-sg-sev-count="${sev}"></span></button>`).join('')}
+                                </div>
+                            </div>
+                            <div data-sg-findings></div>
+                            <div class="sg-scan-tools">
+                                <label class="sg-field sg-scan-filter"><span>${tx('filter_ports')}</span>
+                                    <input type="search" data-sg-socket-filter placeholder="${tx('filter_ports')}" autocomplete="off" spellcheck="false">
+                                </label>
+                                <span class="sg-muted sg-showing" data-sg-showing></span>
+                            </div>
+                            <div data-sg-listeners></div>
+                            <div data-sg-published></div>
+                        </div>
+                    </section>
                 </div>
             </section>`;
         const find = selector => host.querySelector(selector);
+        const findAll = selector => host.querySelectorAll(selector);
         const body = tab => find('[data-sg-view="' + tab + '"]');
         const update = (node, html) => {
-            if (node.sgHTML === html) return;
+            if (!node || node.sgHTML === html) return;
             node.innerHTML = html;
             node.sgHTML = html;
         };
@@ -78,8 +141,9 @@
         function finding(row, priorities) {
             const title = row.title || label(row.code);
             const detail = row.description || label(row.code + '_help');
-            return `<article class="sg-finding">
-                <div class="sg-row">${chip(row.severity)}${priorities.includes(row.id) ? chip('priority', 'finding') : ''}</div>
+            const sev = sevOf(row);
+            return `<article class="sg-finding sg-sev-${sev}">
+                <div class="sg-row sg-finding-head">${chip(sev)}${priorities.includes(row.id) ? chip('priority', 'accent') : ''}${row.code ? `<code class="sg-code">${esc(row.code)}</code>` : ''}</div>
                 <strong>${esc(title)}</strong><p>${esc(detail)}</p>
             </article>`;
         }
@@ -87,77 +151,179 @@
         function overview() {
             const state = app.state;
             if (!state) return;
-            const guard = state.guardian;
+            const guard = state.guardian || {};
+            const metrics = guard.metrics || {};
             const last = state.last;
             const findings = last?.report?.findings || [];
             const priorities = last?.priority || [];
-            const ordered = [...priorities.map(id => findings.find(row => row.id === id)).filter(Boolean), ...findings.filter(row => !priorities.includes(row.id))];
+            const counts = sevCounts(findings);
+            const checks = last?.report?.checks || [];
+            const okChecks = checks.filter(check => check.status === 'ok').length;
+            const ordered = orderedFindings(findings, priorities);
+            const hero = !last
+                ? `<div class="sg-card sg-hero">
+                    <p class="sg-eyebrow">${tx('last_scan')}</p>
+                    <p class="sg-hero-lead">${tx('scan_cta')}</p>
+                    ${startBtn('sg-hero-start')}
+                    <p class="sg-muted">${tx('first_scan')}</p>
+                </div>`
+                : `<div class="sg-card sg-hero">
+                    <p class="sg-eyebrow">${tx('last_scan')} · ${esc(dt(last.finished_at))}</p>
+                    <div class="sg-hero-row">
+                        <strong class="sg-hero-count">${findings.length}</strong>
+                        <div class="sg-hero-meta"><span class="sg-hero-label">${tx('findings')}</span>
+                            <span class="sg-row">${findings.length ? severities.filter(sev => counts[sev]).map(sev => chip(sev)).join('') : chip('ok')}</span>
+                        </div>
+                    </div>
+                    ${findings.length ? '' : `<p class="sg-muted sg-hero-note">${tx('no_findings')}</p>`}
+                    <div class="sg-row sg-hero-foot">
+                        <span class="sg-muted">${scope(state.scope || last.report?.scope)} · ${esc(last.report?.platform || '—')} ${esc(last.report?.version || '')}</span>
+                        <span class="sg-muted">${okChecks}/${checks.length} ${tx('checks')}</span>
+                        <button type="button" class="sg-link" data-sg-link="scan">${tx('view_all')} →</button>
+                    </div>
+                </div>`;
             update(body('overview'), `
-                <div class="sg-board">
-                    <article><span>${tx('scope')}</span><strong>${scope(state.scope)}</strong><small>${esc(last?.report?.platform || '—')} ${esc(last?.report?.version || '')}</small></article>
-                    <article><span>${tx('guardian')}</span><strong>${tx('local_protection')} ${chip('enabled', 'ok')}</strong>
-                        <small>LLM ${chip(guard.llm_ready ? 'enabled' : guard.llm_enabled ? 'unknown' : 'disabled', guard.llm_ready ? 'ok' : 'unknown')}</small></article>
-                    <article><span>${tx('last_scan')}</span><strong>${esc(dt(last?.finished_at))}</strong><small>${last ? findings.length + ' ' + tx('findings') : tx('first_scan')}</small></article>
+                ${hero}
+                <div class="sg-card sg-guardian-card">
+                    <div class="sg-row sg-card-head"><h3>${tx('guardian')}</h3><span class="sg-muted">${tx('local_protection')}</span>${chip('enabled', 'ok')}</div>
+                    <div class="sg-metrics">
+                        <div class="sg-metric"><strong>${esc(metrics.blocks ?? '—')}</strong><span>${tx('block')}</span></div>
+                        <div class="sg-metric"><strong>${esc(metrics.quarantines ?? '—')}</strong><span>${tx('quarantine')}</span></div>
+                    </div>
+                    <div class="sg-row sg-guardian-meta">
+                        <span>${tx('llm_guardian')} ${chip(guard.llm_ready ? 'enabled' : guard.llm_enabled ? 'unknown' : 'disabled', guard.llm_ready ? 'ok' : 'unknown')}</span>
+                        ${guard.llm_ready && guard.fail_safe ? `<span class="sg-muted">${tx('fail_safe')} · <code>${esc(guard.fail_safe)}</code></span>` : ''}
+                        <button type="button" class="sg-link" data-sg-link="guardian">${tx('view_all')} →</button>
+                    </div>
+                    <p class="sg-muted sg-card-note">${tx('runtime_counts')}</p>
+                    ${guard.missed_events ? `<p class="sg-notice" role="status">${tx('missed', { count: guard.missed_events })}</p>` : ''}
                 </div>
-                <div class="sg-card sg-row sg-metrics">
-                    <div><strong>${esc(guard.metrics?.blocks ?? '—')}</strong> ${tx('block')}</div>
-                    <div><strong>${esc(guard.metrics?.quarantines ?? '—')}</strong> ${tx('quarantine')}</div>
-                    <small>${tx('runtime_counts')}${guard.llm_ready && guard.fail_safe ? ' · Fail-safe ' + esc(guard.fail_safe) : ''}</small>
-                    <button type="button" data-sg-link="guardian">${tx('guardian')} →</button>
-                </div>
-                ${guard.missed_events ? `<p class="sg-notice">${tx('missed', { count: guard.missed_events })}</p>` : ''}
-                ${ordered.length ? `<h3>${tx('findings')}</h3>${ordered.slice(0, 3).map(row => finding(row, priorities)).join('')}<button type="button" data-sg-link="scan">${tx('scan')} →</button>` : ''}
+                ${ordered.length ? `<div class="sg-section-head"><h3>${tx('findings')}</h3><button type="button" class="sg-link" data-sg-link="scan">${tx('view_all')} →</button></div>${ordered.slice(0, 3).map(row => finding(row, priorities)).join('')}` : ''}
             `);
         }
 
-        function socketTable(title, rows) {
-            if (!rows?.length) return '';
+        function socketRows(rows) {
+            const query = app.socketQuery.trim().toLowerCase();
+            if (!query) return rows;
+            return rows.filter(row => [row.address, row.port, row.protocol, row.binding, row.service, row.pid, row.target]
+                .join(' ').toLowerCase().includes(query));
+        }
+
+        function socketTable(title, allRows) {
+            if (!allRows?.length) {
+                return title === 'listeners'
+                    ? `<h3>${tx(title)} <span class="sg-count">0</span></h3><p class="sg-empty">${tx('no_listeners')}</p>`
+                    : '';
+            }
+            const rows = socketRows(allRows);
+            const bodyRows = rows.length ? rows.map(row => `<tr><td><code>${esc(row.address)}</code></td><td><code>${esc(row.port)}${row.target ? ' → ' + esc(row.target) : ''}</code></td>
+                <td><span class="sg-proto">${esc(String(row.protocol || '').toUpperCase())}</span></td>
+                <td><span class="sg-bind sg-bind-${esc(row.binding)}">${tx(row.binding === 'all' ? 'all_interfaces' : row.binding)}</span></td>
+                <td>${esc(row.service || '—')}${row.pid ? ' <small class="sg-pid">PID ' + esc(row.pid) + '</small>' : ''}</td></tr>`).join('')
+                : `<tr><td colspan="5" class="sg-empty-cell">${tx('no_filter_match')}</td></tr>`;
             return `<h3>${tx(title)} <span class="sg-count">${rows.length}</span></h3>
                 <div class="sg-table-wrap"><table class="sg-table">
-                    <thead><tr><th scope="col">${tx('address')}</th><th scope="col">Port</th>
+                    <thead><tr><th scope="col">${tx('address')}</th><th scope="col">${tx('port')}</th>
                         <th scope="col">${tx('protocol')}</th><th scope="col">${tx('binding')}</th><th scope="col">${tx('service')}</th></tr></thead>
-                    <tbody>${rows.map(row => `<tr><td><code>${esc(row.address)}</code></td><td><code>${esc(row.port)}${row.target ? ' → ' + esc(row.target) : ''}</code></td>
-                        <td>${esc(row.protocol.toUpperCase())}</td><td>${tx(row.binding === 'all' ? 'all_interfaces' : row.binding)}</td><td>${esc(row.service || '—')}${row.pid ? ' <small>PID ' + esc(row.pid) + '</small>' : ''}</td></tr>`).join('')}</tbody>
+                    <tbody>${bodyRows}</tbody>
                 </table></div>`;
+        }
+
+        function renderSockets() {
+            const report = app.state?.last?.report;
+            if (!report) return;
+            const sockets = report.sockets || [];
+            const published = report.published || [];
+            update(find('[data-sg-listeners]'), socketTable('listeners', sockets));
+            update(find('[data-sg-published]'), socketTable('docker_ports', published));
+            const total = sockets.length + published.length;
+            find('[data-sg-showing]').textContent = total
+                ? label('showing', { shown: socketRows(sockets).length + socketRows(published).length, total })
+                : '';
+        }
+
+        function renderFindings() {
+            const last = app.state?.last;
+            const findings = last?.report?.findings || [];
+            const priorities = last?.priority || [];
+            const counts = sevCounts(findings);
+            if (app.sevFilter !== 'all' && !counts[app.sevFilter]) app.sevFilter = 'all';
+            for (const btn of findAll('[data-sg-severity]')) {
+                const sev = btn.dataset.sgSeverity;
+                btn.setAttribute('aria-pressed', String(sev === app.sevFilter));
+                if (sev !== 'all') btn.hidden = !counts[sev];
+                const countEl = btn.querySelector('[data-sg-sev-count]');
+                if (countEl) countEl.textContent = sev === 'all' ? (findings.length || '') : (counts[sev] || '');
+            }
+            find('[data-sg-findings-count]').textContent = findings.length || '';
+            const rows = orderedFindings(findings, priorities)
+                .filter(row => app.sevFilter === 'all' || sevOf(row) === app.sevFilter);
+            update(find('[data-sg-findings]'), rows.length
+                ? rows.map(row => finding(row, priorities)).join('')
+                : `<p class="sg-empty">${tx(app.sevFilter === 'all' ? 'no_findings' : 'no_filter_match')}</p>`);
         }
 
         function scanReport() {
             const last = app.state?.last;
             const report = last?.report;
+            const emptyHost = find('[data-sg-scan-empty]');
+            const wrap = find('[data-sg-scan-body]');
             if (!report) {
-                update(body('scan'), `<p class="sg-empty">${tx('first_scan')}</p>`);
+                update(emptyHost, `<div class="sg-card sg-empty-card">
+                    <strong>${tx('first_scan')}</strong>
+                    <p class="sg-muted">${tx('scan_cta')}</p>
+                    ${startBtn()}
+                </div>`);
+                wrap.hidden = true;
                 return;
             }
-            const priority = last.priority || [];
-            update(body('scan'), `
-                <div class="sg-row sg-scan-heading"><strong>${scope(report.scope)} · ${esc(report.platform)} ${esc(report.version || '')}</strong>
-                    <small>${esc(dt(last.finished_at))}</small></div>
-                <p class="sg-muted">${tx('external_unknown')}</p>
-                <ul class="sg-checks">${report.checks.map(check => `<li><span>${tx(check.id)}</span>${chip(check.status)}</li>`).join('')}</ul>
-                ${report.firewall?.length ? `<div class="sg-card sg-row">${report.firewall.map(profile => `<span>${esc(profile.profile)} ${chip(profile.state, profile.state === 'enabled' ? 'ok' : 'unknown')}${profile.inbound ? ' · ' + tx(profile.inbound === 'block' || profile.inbound === 'drop' ? 'firewall_deny' : profile.inbound === 'allow' || profile.inbound === 'accept' ? 'firewall_allow' : 'unknown') : ''}</span>`).join('')}</div>` : ''}
-                ${report.updates ? `<p class="sg-muted">${esc(report.updates.count)} · ${tx(report.updates.source)} · ${esc(dt(report.updates.as_of))}</p>` : ''}
-                <h3>${tx('findings')} <span class="sg-count">${report.findings.length}</span></h3>
-                ${last.review && last.review !== 'not_needed' ? `<p class="sg-muted">${tx('agent_review')} · ${tx(last.review)}</p>` : ''}
-                ${report.findings.length ? report.findings.map(row => finding(row, priority)).join('') : `<p class="sg-empty">${tx('no_findings')}</p>`}
-                ${socketTable('listeners', report.sockets)}${socketTable('docker_ports', report.published || [])}
-            `);
+            update(emptyHost, '');
+            wrap.hidden = false;
+            update(find('[data-sg-scan-head]'), `
+                <div class="sg-card sg-scan-head-card">
+                    <div class="sg-row sg-scan-heading"><strong>${scope(report.scope)} · ${esc(report.platform)} ${esc(report.version || '')}</strong>
+                        <time datetime="${esc(last.finished_at || '')}">${esc(dt(last.finished_at))}</time></div>
+                    <p class="sg-note">${tx('external_unknown')}</p>
+                    ${last.review && last.review !== 'not_needed' ? `<p class="sg-muted">${tx('agent_review')} · ${tx(last.review)}</p>` : ''}
+                </div>`);
+            update(find('[data-sg-checks]'), report.checks?.length ? `
+                <h3>${tx('checks')}</h3>
+                <ul class="sg-checks">${report.checks.map(check => `<li><span>${tx(check.id)}</span>${chip(check.status)}</li>`).join('')}</ul>` : '');
+            update(find('[data-sg-firewall]'), report.firewall?.length ? `
+                <div class="sg-card">
+                    <h3 class="sg-card-title">${tx('firewall')}</h3>
+                    ${report.firewall.map(profile => `<div class="sg-row sg-fw-row"><strong>${esc(profile.profile)}</strong>${chip(profile.state, profile.state === 'enabled' ? 'ok' : 'unknown')}${profile.inbound ? `<span class="sg-muted">${tx(profile.inbound === 'block' || profile.inbound === 'drop' ? 'firewall_deny' : profile.inbound === 'allow' || profile.inbound === 'accept' ? 'firewall_allow' : 'unknown')}</span>` : ''}</div>`).join('')}
+                </div>` : '');
+            update(find('[data-sg-updates]'), report.updates ? `
+                <div class="sg-card sg-row sg-updates-row">
+                    <strong class="sg-updates-count">${esc(report.updates.count)}</strong>
+                    <span>${tx('updates')} · ${tx(report.updates.source)}</span>
+                    <span class="sg-muted">${esc(dt(report.updates.as_of))}</span>
+                </div>` : '');
+            renderFindings();
+            renderSockets();
         }
+
+        const filtersActive = () => !!(find('[data-sg-source]')?.value || find('[data-sg-decision]')?.value);
 
         function eventRows() {
             const panel = find('[data-sg-events]');
             const page = app.page;
+            panel.setAttribute('aria-busy', String(!page));
             if (!page) {
-                update(panel, `<p class="sg-empty">${esc(t('desktop.loading'))}</p>`);
+                update(panel, `<div class="sg-events" aria-hidden="true">${'<div class="sg-event sg-skel"><span></span><span></span><span></span></div>'.repeat(3)}</div>`);
             } else if (page.items.length === 0) {
-                update(panel, `<p class="sg-empty">${tx('no_events')}</p>`);
+                update(panel, `<div class="sg-empty sg-empty-card"><strong>${tx('no_events')}</strong>${filtersActive() ? `<button type="button" data-sg-reset>${tx('reset_filters')}</button>` : ''}</div>`);
             } else {
-                update(panel, page.items.map(event => `<article class="sg-event">
-                    <div class="sg-row">${chip(event.decision, 'finding')}<strong>${esc(sources[event.source] || event.source)}</strong>
+                update(panel, `<div class="sg-events">${page.items.map(event => `<article class="sg-event sg-decision-${esc(event.decision)}">
+                    <div class="sg-row sg-event-head">${chip(event.decision, event.decision === 'block' ? 'critical' : 'warning')}<strong>${esc(sources[event.source] || event.source)}</strong>
                         <time datetime="${esc(event.timestamp)}">${esc(dt(event.timestamp))}</time></div>
-                    <div>${tx(event.stage)}${event.tool ? ' · <code>' + esc(event.tool) + '</code>' : ''}${event.operation ? ' · <code>' + esc(event.operation) + '</code>' : ''}</div>
-                    <small>${tx('reason_' + event.reason)}${event.rule ? ' · <code>' + esc(event.rule) + '</code>' : ''}</small>
-                </article>`).join(''));
+                    <div class="sg-event-meta">${tx(event.stage)}${event.tool ? ' · <code>' + esc(event.tool) + '</code>' : ''}${event.operation ? ' · <code>' + esc(event.operation) + '</code>' : ''}</div>
+                    <small class="sg-event-reason">${tx('reason_' + event.reason)}${event.rule ? ' · <code>' + esc(event.rule) + '</code>' : ''}</small>
+                </article>`).join('')}</div>`);
             }
+            const reset = find('[data-sg-reset]');
+            if (reset) reset.disabled = !filtersActive();
             find('[data-sg-prev]').disabled = !page || page.offset === 0;
             find('[data-sg-next]').disabled = !page || page.offset + page.limit >= page.total;
             find('[data-sg-range]').textContent = page?.total ? `${page.offset + 1}–${Math.min(page.offset + page.limit, page.total)} / ${page.total}` : '';
@@ -167,15 +333,38 @@
             const state = app.state;
             const live = state?.active;
             const phase = live?.phase || state?.outcome?.phase;
-            const button = find('[data-sg-start]');
-            button.textContent = label(live ? 'stop' : 'start');
-            button.disabled = app.busy || !state || (live ? live.phase === 'cancelling' : app.readonly || state.readonly);
+            for (const button of findAll('[data-sg-start]')) {
+                const text = button.querySelector('[data-sg-start-label]');
+                if (text) text.textContent = label(live ? 'stop' : 'start');
+                const spinner = button.querySelector('[data-sg-spinner]');
+                if (spinner) spinner.hidden = !(live || app.busy);
+                button.disabled = app.busy || !state || (live ? live.phase === 'cancelling' : app.readonly || state.readonly);
+                button.classList.toggle('is-live', !!live);
+                button.setAttribute('aria-busy', String(app.busy));
+            }
+            const bar = find('[data-sg-statusbar]');
             const status = find('[data-sg-status]');
             const provider = state?.model ? `${label('agent_review')} · ${[state.provider, state.model].filter(Boolean).join(' / ')}` : '';
-            const line = app.error || (phase ? [label(phase), provider].filter(Boolean).join(' · ') :
-                provider || (state ? label('unavailable') : t('desktop.loading')));
+            let line;
+            if (app.error) line = app.error;
+            else if (live) {
+                const parts = [label(phase || 'checking')];
+                if (live.started_at) {
+                    const took = elapsed(live.started_at);
+                    parts.push(`${label('started')} ${timeOnly(live.started_at)}${took ? ' (' + took + ')' : ''}`);
+                }
+                if (provider) parts.push(provider);
+                line = parts.join(' · ');
+            } else if (!state) line = t('desktop.loading');
+            else {
+                const outcome = state.outcome?.phase && state.outcome.phase !== 'completed' ? label(state.outcome.phase) : '';
+                line = [outcome, provider || label('ready')].filter(Boolean).join(' · ');
+            }
             if (status.textContent !== line) status.textContent = line;
-            status.classList.toggle('sg-error', !!app.error);
+            bar.dataset.state = app.error ? 'error' : live ? 'running' : state ? 'ready' : 'loading';
+            find('[data-sg-progress]').hidden = !live;
+            find('[data-sg-retry]').hidden = !app.error;
+            bar.classList.toggle('sg-error', !!app.error);
             if (app.selected === 'overview') overview();
             if (app.selected === 'scan') scanReport();
             if (app.selected === 'guardian') eventRows();
@@ -214,11 +403,14 @@
             }
         }
 
-        function select(tab) {
+        function select(tab, focusTab = false) {
             app.selected = tab;
             for (const id of tabs) {
                 body(id).hidden = id !== tab;
-                find('[data-sg-tab="' + id + '"]').setAttribute('aria-pressed', String(id === tab));
+                const btn = find('[data-sg-tab="' + id + '"]');
+                btn.setAttribute('aria-selected', String(id === tab));
+                btn.tabIndex = id === tab ? 0 : -1;
+                if (focusTab && id === tab) btn.focus();
             }
             refreshView();
             void poll();
@@ -250,6 +442,12 @@
             void poll();
         }
 
+        function resetFilters() {
+            find('[data-sg-source]').value = '';
+            find('[data-sg-decision]').value = '';
+            changePage(0);
+        }
+
         const options = { signal: app.control.signal };
         host.addEventListener('click', event => {
             const button = event.target.closest('button');
@@ -257,12 +455,38 @@
             const tab = button.dataset.sgTab || button.dataset.sgLink;
             if (tabs.includes(tab)) select(tab);
             if (button.hasAttribute('data-sg-start')) void activate();
+            if (button.hasAttribute('data-sg-reset')) resetFilters();
+            if (button.dataset.sgSeverity) {
+                app.sevFilter = button.dataset.sgSeverity;
+                renderFindings();
+            }
             if (button.hasAttribute('data-sg-prev')) changePage(app.offset - app.page.limit);
             if (button.hasAttribute('data-sg-next')) changePage(app.offset + app.page.limit);
+        }, options);
+        find('[data-sg-tablist]').addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const index = tabs.indexOf(app.selected);
+            const next = event.key === 'Home' ? 0
+                : event.key === 'End' ? tabs.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+            select(tabs[next], true);
         }, options);
         for (const field of ['[data-sg-source]', '[data-sg-decision]']) {
             find(field).addEventListener('change', () => changePage(0), options);
         }
+        const socketFilter = find('[data-sg-socket-filter]');
+        socketFilter.addEventListener('input', () => {
+            app.socketQuery = socketFilter.value;
+            renderSockets();
+        }, options);
+        socketFilter.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !socketFilter.value) return;
+            socketFilter.value = '';
+            app.socketQuery = '';
+            renderSockets();
+        }, options);
+        find('[data-sg-retry]').addEventListener('click', () => void poll(), options);
         document.addEventListener('visibilitychange', poll, options);
         window.addEventListener('aurago:desktop-policy', event => {
             app.readonly = !!(event.detail?.readonly ?? event.detail?.read_only);

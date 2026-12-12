@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Stoppar genomsökningen …",
   "systemguard.completed": "Slutförd",
   "systemguard.cancelled": "Genomsökning stoppad",
-  "systemguard.timeout": "Tidsgränsen har nåtts"
+  "systemguard.timeout": "Tidsgränsen har nåtts",
+  "systemguard.ready": "Klar",
+  "systemguard.started": "Startade",
+  "systemguard.checks": "Kontroller",
+  "systemguard.view_all": "Visa alla",
+  "systemguard.reset_filters": "Återställ filter",
+  "systemguard.filter_ports": "Filtrera på port, adress eller tjänst",
+  "systemguard.showing": "Visar {shown} av {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Inga lokala portar hittades.",
+  "systemguard.no_filter_match": "Ingenting matchar det här filtret.",
+  "systemguard.scan_cta": "Kontrollera öppna portar, brandvägg, filbehörigheter och väntande uppdateringar."
 }

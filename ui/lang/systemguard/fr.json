@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Arrêt de l’analyse…",
   "systemguard.completed": "Terminé",
   "systemguard.cancelled": "Analyse arrêtée",
-  "systemguard.timeout": "Délai dépassé"
+  "systemguard.timeout": "Délai dépassé",
+  "systemguard.ready": "Prêt",
+  "systemguard.started": "Démarré",
+  "systemguard.checks": "Contrôles",
+  "systemguard.view_all": "Tout afficher",
+  "systemguard.reset_filters": "Réinitialiser les filtres",
+  "systemguard.filter_ports": "Filtrer par port, adresse ou service",
+  "systemguard.showing": "Affichage de {shown} sur {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Aucun port local trouvé.",
+  "systemguard.no_filter_match": "Rien ne correspond à ce filtre.",
+  "systemguard.scan_cta": "Vérifie les ports ouverts, le pare-feu, les autorisations des fichiers et les mises à jour en attente."
 }

@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Zatrzymywanie skanu…",
   "systemguard.completed": "Ukończono",
   "systemguard.cancelled": "Zatrzymano skan",
-  "systemguard.timeout": "Upłynął limit czasu"
+  "systemguard.timeout": "Upłynął limit czasu",
+  "systemguard.ready": "Gotowe",
+  "systemguard.started": "Uruchomiono",
+  "systemguard.checks": "Kontrole",
+  "systemguard.view_all": "Pokaż wszystko",
+  "systemguard.reset_filters": "Resetuj filtry",
+  "systemguard.filter_ports": "Filtruj według portu, adresu lub usługi",
+  "systemguard.showing": "Wyświetlono {shown} z {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Nie znaleziono lokalnych portów.",
+  "systemguard.no_filter_match": "Nic nie pasuje do tego filtra.",
+  "systemguard.scan_cta": "Sprawdź otwarte porty, zaporę, uprawnienia plików i oczekujące aktualizacje."
 }

@@ -84,5 +84,18 @@
   "systemguard.cancelling": "स्कैन रोका जा रहा है…",
   "systemguard.completed": "पूरा हुआ",
   "systemguard.cancelled": "स्कैन रुक गया",
-  "systemguard.timeout": "समय सीमा पूरी हुई"
+  "systemguard.timeout": "समय सीमा पूरी हुई",
+  "systemguard.ready": "तैयार",
+  "systemguard.started": "शुरू",
+  "systemguard.checks": "जाँच",
+  "systemguard.view_all": "सभी देखें",
+  "systemguard.reset_filters": "फ़िल्टर रीसेट करें",
+  "systemguard.filter_ports": "पोर्ट, पता या सेवा से फ़िल्टर करें",
+  "systemguard.showing": "{total} में से {shown} दिख रहे हैं",
+  "systemguard.port": "पोर्ट",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "कोई स्थानीय पोर्ट नहीं मिला।",
+  "systemguard.no_filter_match": "इस फ़िल्टर से कुछ नहीं मिलता।",
+  "systemguard.scan_cta": "खुले पोर्ट, फ़ायरवॉल, फ़ाइल अनुमतियाँ और लंबित अपडेट जाँचें।"
 }

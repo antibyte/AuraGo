@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Scan wordt gestopt…",
   "systemguard.completed": "Voltooid",
   "systemguard.cancelled": "Scan gestopt",
-  "systemguard.timeout": "Tijdlimiet bereikt"
+  "systemguard.timeout": "Tijdlimiet bereikt",
+  "systemguard.ready": "Gereed",
+  "systemguard.started": "Gestart",
+  "systemguard.checks": "Controles",
+  "systemguard.view_all": "Alles weergeven",
+  "systemguard.reset_filters": "Filters resetten",
+  "systemguard.filter_ports": "Filter op poort, adres of service",
+  "systemguard.showing": "{shown} van {total} weergegeven",
+  "systemguard.port": "Poort",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Geen lokale poorten gevonden.",
+  "systemguard.no_filter_match": "Niets komt overeen met dit filter.",
+  "systemguard.scan_cta": "Controleer open poorten, firewall, bestandsmachtigingen en wachtende updates."
 }

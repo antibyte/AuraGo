@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Kontrola se zastavuje…",
   "systemguard.completed": "Dokončeno",
   "systemguard.cancelled": "Kontrola zastavena",
-  "systemguard.timeout": "Dosažen časový limit"
+  "systemguard.timeout": "Dosažen časový limit",
+  "systemguard.ready": "Připraveno",
+  "systemguard.started": "Spuštěno",
+  "systemguard.checks": "Kontroly",
+  "systemguard.view_all": "Zobrazit vše",
+  "systemguard.reset_filters": "Resetovat filtry",
+  "systemguard.filter_ports": "Filtrovat podle portu, adresy nebo služby",
+  "systemguard.showing": "Zobrazeno {shown} z {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "Nebyly nalezeny žádné místní porty.",
+  "systemguard.no_filter_match": "Nic neodpovídá tomuto filtru.",
+  "systemguard.scan_cta": "Zkontroluj otevřené porty, bránu firewall, oprávnění k souborům a čekající aktualizace."
 }

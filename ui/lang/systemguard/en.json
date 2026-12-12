@@ -84,5 +84,18 @@
   "systemguard.cancelling": "Stopping scan…",
   "systemguard.completed": "Completed",
   "systemguard.cancelled": "Scan stopped",
-  "systemguard.timeout": "Time limit reached"
+  "systemguard.timeout": "Time limit reached",
+  "systemguard.ready": "Ready",
+  "systemguard.started": "Started",
+  "systemguard.checks": "Checks",
+  "systemguard.view_all": "View all",
+  "systemguard.reset_filters": "Reset filters",
+  "systemguard.filter_ports": "Filter by port, address or service",
+  "systemguard.showing": "Showing {shown} of {total}",
+  "systemguard.port": "Port",
+  "systemguard.llm_guardian": "LLM Guardian",
+  "systemguard.fail_safe": "Fail-safe",
+  "systemguard.no_listeners": "No local ports found.",
+  "systemguard.no_filter_match": "Nothing matches this filter.",
+  "systemguard.scan_cta": "Check open ports, firewall, file permissions and pending updates."
 }
