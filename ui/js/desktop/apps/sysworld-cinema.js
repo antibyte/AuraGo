@@ -31,9 +31,9 @@ gl_FragColor=vec4(c,1.0);}`;
 
 export function createCinema(time) {
   const u = {
-    tDiffuse: { value: null }, time, vignette: { value: .5 }, grain: { value: .03 }, aberration: { value: .0024 },
+    tDiffuse: { value: null }, time, vignette: { value: .29 }, grain: { value: .011 }, aberration: { value: .00048 },
     streak: { value: .16 }, shafts: { value: 0 }, letterbox: { value: 0 }, aspect: { value: 16 / 9 },
-    contrast: { value: .22 }, saturation: { value: 1.08 }, lightPos: { value: new THREE.Vector2(.5, .5) },
+    contrast: { value: .14 }, saturation: { value: 1.12 }, lightPos: { value: new THREE.Vector2(.5, .5) },
     shaftColor: { value: new THREE.Color(0xbcd8ff) }, shadowTint: { value: new THREE.Color(0x001a1e) }, highlightTint: { value: new THREE.Color(0x160c00) },
   };
   const pass = new ShaderPass(new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}', fragmentShader: POST }));

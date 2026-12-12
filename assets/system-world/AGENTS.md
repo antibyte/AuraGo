@@ -5,7 +5,11 @@ Own the original Blender city kit, deterministic generator and source scene.
 
 ## Ownership
 - Authoring: this directory.
-- Runtime payload: `ui/3d/system-world/v1/`, `v2/`, `v3/`, plus `white-robot.glb/json` in its parent.
+- Runtime payload: `ui/3d/system-world/v1/` through `v4/`, plus `white-robot.glb/json` in the parent.
+- `build_harbour.py` exports the v4 Blender kit from `harbour_architecture.py`,
+  `harbour_skyline.py`, the shared `kit3.py` mesh builder and the four hash-pinned
+  exports identified in `harbour-tripo.json`. Keep source downloads in ignored
+  scratch. Preserve the per-kit notice and follow the rebuild instructions in README.md.
 - Kit v3 output: `ui/3d/system-world/v3/` (written only by `scripts/build-system-world-v3.mjs`,
   including its `LICENSE.txt`); raw scratch `disposable/system-world/v3-raw/` (written by `build_world3.py`).
 - Temporary tools: `disposable/system-world/`; visual checks: `reports/system-world-assets/`.
@@ -14,14 +18,19 @@ Own the original Blender city kit, deterministic generator and source scene.
 
 ## Local Contracts
 - Blender 5.2.2 LTS; original geometry and materials under MIT.
-- Each asset has three isolated GLBs, Y up, metre units and base-centred origins.
+- Each design has three Y-up GLBs. City geometry uses metres. V4 district trim
+  is district-local, quays and pavilions use world coordinates and the airship and
+  three window figures use normalized meshes with runtime scale.
 - The complete runtime model directory must stay below 40 MiB; first display
   stays below 20 MiB and the full app below 80 MiB.
 - Surface maps are original procedural data (R albedo factor / 2, G roughness factor / 2,
   B height; `asphalt`, `pavers`, `concrete` and `panels` at 1024 px, `gravel` and `foliage`
-  at 512 px), seamless, byte-stable for the pinned numpy/Pillow and verified with `--check`
-  (`SHARED` leaves `build_window_life.py`'s `window-life.{png,json}` in the same directory untouched).
-  The GLBs stay texture-free; the renderer projects the maps (see `sysworld-surfaces.js`).
+  at 512 px), seamless, byte-stable for the pinned numpy/Pillow and verified with `--check`.
+  The renderer projects these maps onto the texture-free city kit (see `sysworld-surfaces.js`).
+- V4 original architecture carries occlusion and albedo in vertex colour and finish
+  in UV.x. Tripo Studio derivatives retain separate provenance and terms. Preserve
+  the robots' shared UVs and RGB joint masks. Only their LOD 2 embeds the enamel.
+  Model window residents in 3D and leave playable lobbies, lifts and routes clear.
 - Original city-kit designs have no image textures or external URIs. Preserve
   separate rotor and signal nodes. The explicitly requested ThreeDee robot
   derivative retains three embedded 512 px PBR textures and source provenance;
@@ -179,6 +188,9 @@ Own the original Blender city kit, deterministic generator and source scene.
 - `python assets/system-world/build_textures.py --check` and `node scripts/test-system-world-surfaces.mjs`;
   `--preview` writes a lit contact sheet to `reports/system-world-assets/`.
 - All exported GLBs must pass the Khronos validator and a real browser rendering check.
+- V4: `node scripts/test-system-world-harbour-kit.mjs` and
+  `node scripts/test-system-world-windows.mjs`. Inspect the harbour and studio
+  views of `scripts/system-world-survey.mjs` on low, medium and high.
 - Render previews from the exported GLBs. Repeated generation must preserve GLB hashes.
 - Phase 6: `node scripts/test-system-world-picture-checks.mjs` (the survey picture codec and measurements), and the
   frame-time gate `node scripts/system-world-picture-checks.mjs budget-check --budget scripts/system-world-budget.json --reports <dir,dir>`.

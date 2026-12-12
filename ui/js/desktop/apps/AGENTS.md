@@ -6599,8 +6599,10 @@ registration lives in `internal/desktop/types.go`.
   0.5 s and only after the camera has moved 4 m, copies precomputed matrices into fixed buffers, and never refreshes
   the shadow map: a piece keeps its shadow whichever level draws it. Sets exist for six designs on high (both
   trees, bollards, flower beds, litter bins, zebra signs), five on medium (the same without the zebra signs) and
-  none on low (`setDesigns`). `sysworld-scene.js` builds and syncs them, keeps them in `staticCity`, and hides them with the other
-  near furniture above `NEAR_HEIGHT`.
+  none on low (`setDesigns`). Above low, the scene also batches the zebra, drain, plain and crossing
+  street modules at these distances. Keep their road profile intact. `sysworld-scene.js` builds and
+  syncs the sets, keeps them in `staticCity` and hides only the furniture marked
+  as close-range above `NEAR_HEIGHT`.
 - View levelling (`levelView` in `sysworld-scene.js`): while the visitor walks, the pitch eases to level (`easePitch`,
   1.5 s time constant) unless the user steered within the last 0.8 s. Entering a lobby on foot levels it at once,
   and reduced motion levels it at once.
@@ -6614,6 +6616,18 @@ registration lives in `internal/desktop/types.go`.
   to 12 % at the back. The glass has its own environment intensity (`WINDOW_ENV`: .12 by day, .08 at night, set in
   `setLighting`) on the scene's environment texture, which `setEnvironment()` hands over. Lit rooms are capped at
   `WIN_CAP` 1.1; low keeps the flat lit or unlit cell.
+- `sysworld-harbour-kit.js` loads versioned meshopt v4 assets with the scene abort signal.
+  The district trim, pavilion roofs, bridge and skyline are decorative. Keep telemetry,
+  navigation and picking on the underlying city. Start ships, gulls and sea life after
+  the first draw so cold shader compilation cannot exhaust model fetch timeouts.
+  The airship and nearby studios share the motion-aware window clock and skip low.
+- `sysworld-studios.js` solves upper-floor cells from the actual v3 pane axes and instance
+  matrices. Open panes only for installed rooms with a 3D figure and glazing. Keep the
+  doorways, corners and distant skyline clear. Medium uses up to 5 offices within 24 m,
+  high 9 and ultra 12 within 38 m. Other panes keep the shared room shader. Invalidate
+  cells after a city rebuild and clear the aperture count on tier changes or disposal.
+  Verify with `node scripts/test-system-world-harbour-kit.mjs`, the window tests and the
+  harbour and studio survey views.
 - Feet on the stairs (`sysworld-footing.js`, `sysworld-lobbies.js`, `sysworld-society.js`): a resident's stance foot
   whose heel and toe stand at different heights moves along z to the tread centre (`treadCentre()`, at most
   `SNAP_REACH` .25 m) and is planted on that tread. `FOOT_HALF` (.21 m) keeps a sole behind a flight's top edge.
@@ -7547,6 +7561,8 @@ registration lives in `internal/desktop/types.go`.
 - `sysworld-foliage-textures.js` owns the procedural leaf atlas and far tile, their UV layout,
   and texture disposal.
 - `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
+- `sysworld-studios.js` - Visible window selection, instanced rooms, articulated figures and glazing.
+- `sysworld-harbour-kit.js` - V4 asset loading, civic surfaces, airship flight and disposal.
 - `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
 - `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.
 - `sysworld-hud.js` - Theme-native, localized HTML metrics with CPU/RAM sparklines,

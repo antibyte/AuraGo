@@ -1,5 +1,10 @@
 [
   {"name":"overview-day","position":[95,70,120],"target":[0,10,-10],"fov":43,"environment":"day","weather":"clear","frames":40,"waitMs":400},
+  {"name":"harbour-day","position":[84,80,196],"target":[0,28,-12],"fov":43,"environment":"day","weather":"clear","frames":40,"waitMs":400,"eval":"const k=city.stats().harbourKit;if(k.failures||k.assets<10||city.stats().harbour.craft!==5||!city.stats().gulls.loaded)throw Error('Incomplete waterfront '+JSON.stringify(k))"},
+  {"name":"harbour-evening","position":[84,80,196],"target":[0,28,-12],"fov":43,"environment":"evening","weather":"clear","frames":40,"waitMs":400},
+  {"name":"harbour-night","position":[84,80,196],"target":[0,28,-12],"fov":43,"environment":"night","weather":"clear","frames":40,"waitMs":400},
+  {"name":"studio-night","position":[1.55,11.3,-1.7],"target":[0.19,10.75,-6.8],"fov":43,"environment":"night","weather":"clear","frames":26,"waitMs":150},
+  {"name":"studio-side","position":[3.9,10.44,-1.82],"target":[0.26,10.55,-6.8],"fov":43,"environment":"day","weather":"clear","frames":26,"waitMs":150,"eval":"const s=city.stats();if((s.tier==='low')!==(s.harbourKit.studios.active===0))throw Error('Studio tier mismatch')"},
   {"name":"street-agent","position":[12,1.9,19],"target":[0,6,-12],"fov":43,"environment":"day","weather":"clear","frames":40,"waitMs":400},
   {"name":"kerb-close","glare":{"rect":[0,0.4,1,1]},"checks":{"glareMax":0.005},"position":[22.5,1.2,30],"target":[18,0.2,36],"fov":43,"environment":"day","weather":"clear","frames":40,"waitMs":400},
   {"name":"crossing","glare":{"rect":[0,0.4,1,1]},"checks":{"glareMax":0.005},"position":[28,3,19.6],"target":[18,0,13],"fov":43,"environment":"day","weather":"clear","frames":40,"waitMs":400},

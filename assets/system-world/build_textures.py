@@ -258,8 +258,6 @@ TEXTURES = [
     ('foliage', foliage, 512, 3.0),
 ]
 
-# Sibling files in textures/v1/ owned by build_window_life.py.
-SHARED = {'window-life.png', 'window-life.json'}
 
 
 def encode(albedo, rough, height):
@@ -322,7 +320,7 @@ def main():
     files, previews = build()
     if args.check:
         stale = [name for name, data in files.items() if not (OUT / name).exists() or (OUT / name).read_bytes() != data]
-        extra = sorted({p.name for p in OUT.iterdir()} - set(files) - SHARED) if OUT.exists() else []
+        extra = sorted({p.name for p in OUT.iterdir()} - set(files)) if OUT.exists() else []
         if stale or extra:
             print('Rebuild surface textures; stale:', ', '.join(stale) or '-', 'unexpected:', ', '.join(extra) or '-')
             return 1

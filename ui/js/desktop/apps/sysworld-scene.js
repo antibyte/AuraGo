@@ -24,7 +24,8 @@ import { createContactShadows } from './sysworld-contact.js';
 import {createTraffic,fixedSteps} from './sysworld-traffic.js';
 import {installCityColliders,kitCatalog} from './sysworld-colliders.js';
 import { createSurfaces } from './sysworld-surfaces.js';
-import { createWindows, windowLevel } from './sysworld-windows.js';
+import { createWindows } from './sysworld-windows.js';
+import { createHarbourKit } from './sysworld-harbour-kit.js';
 import { createLobbyRender } from './sysworld-lobby-render.js';
 import { streetModules, plotSlabs, island } from './sysworld-ground.js';
 import { furnishing, SIZES as furnitureSizes, NEAR, NEAR_HEIGHT, SURFACES } from './sysworld-furnishing.js';
@@ -55,7 +56,7 @@ const tiers = {
   ultra: { lod: 0, dpr: 2, shadow: 4096, bloom: true },
 };
 const NIGHT_ENV = .2;   // scene.environmentIntensity at night (day .48); range .08-.3
-const home = new THREE.Vector3(122, 106, 183);
+const home = new THREE.Vector3(84, 80, 196);
 
 // Renders the scene into a multisampled HDR target and resolves it into the composer's plain
 // buffers, so bloom blends onto a resolved texture instead of a multisampled one. The copy also
@@ -80,7 +81,7 @@ class SceneCapturePass extends Pass {
   setSize(width, height) { this.target.setSize(width, height); }
   dispose() { this.target.dispose(); this.quad.material.dispose(); this.quad.dispose(); }
 }
-const homeTarget = new THREE.Vector3(0, 22, -12);
+const homeTarget = new THREE.Vector3(0, 28, -12);
 // Architectural scale reference: skyline uses the same compact building kit. The placement
 // list is static so the robot navigator and tests derive the same street obstacles.
 // Shared kit materials are keyed by name plus vertex colours: a v3 material with baked AO
@@ -126,13 +127,13 @@ export const placements = [];
   let seed = 7919; const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++) {
     const jx = random(), jz = random(), tall = random(), gap = random(), wide = random(), turn = random();
-    if (gap < .12) continue;
+    if (gap < .23 || (row === 3 && col % 2 === 0)) continue;
     const x = (col - 5.5) * 22 + (jx - .5) * 12, z = -143 - row * 29 + (jz - .5) * 14, centre = 1 - Math.min(1, Math.abs(x) / 150);
-    const s = (.5 + tall * tall + .45 * centre) * (row ? 1 : .85), w = .7 + .34 * wide;
+    const s = (.34 + tall * tall * 1.18 + .34 * centre) * (row ? .91 : .64), w = .7 + .34 * wide;
     place(jx > .5 ? 'data-tower-a' : 'data-tower-b', x, z, -3, turn < .3 ? Math.PI / 2 : 0, [w, s, w]);
   }
-  for (let i = 0; i < 16; i++) {
-    const x = (i - 7.5) * 34 + (random() - .5) * 16, z = -268 - random() * 46;
+  for (let i = 0; i < 8; i++) {
+    const x = (i - 3.5) * 62 + (random() - .5) * 16, z = -270 - random() * 12;
     place(random() < .5 ? 'data-tower-a' : 'data-tower-b', x, z, -3, 0, [1.1, .55 + random() * 1.1, 1.1]);
   }
 }
@@ -176,28 +177,8 @@ export async function createCity(host, options) {
   const foliage = createFoliage({ surfaces });
   // Kit v3 window panes share one interior-mapped glass material (sysworld-windows.js).
   const windows = createWindows();
-  // Resident and furniture sprites behind the panes (medium and up): loaded once, lazily, after first display, outside the byte accounting.
-  let lifeStarted = false, lifeTimer = 0;
-  function loadWindowLife() {
-    if (lifeStarted || disposed || windowLevel(tier) < 1) return;
-    lifeStarted = true;
-    lifeTimer = setTimeout(async () => {
-      lifeTimer = 0;
-      if (disposed || windowLevel(tier) < 1) { lifeStarted = false; return; }
-      try {
-        const reply = await fetch(options.resourceURL('/3d/system-world/textures/v1/window-life.png'), { signal: abort.signal });
-        if (!reply.ok) throw Error('Window life atlas unavailable');
-        const blob = await reply.blob(); if (disposed) return;
-        const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-        if (disposed) { bitmap.close?.(); return; }
-        const map = new THREE.Texture(bitmap);
-        map.colorSpace = THREE.NoColorSpace; map.flipY = false; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
-        map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
-        map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy?.() || 1); map.needsUpdate = true;
-        windows.setLife(map);
-      } catch { if (!disposed) windows.setLife(null); }
-    }, 1500);
-  }
+  const harbourKit = createHarbourKit(scene, windows, { resourceURL: options.resourceURL, signal: abort.signal,
+    onReady: () => { renderer.shadowMap.needsUpdate = true; } });
   const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, .05);
   scene.environment = environment.texture; scene.environmentIntensity = .48; windows.setEnvironment(environment.texture);
@@ -300,8 +281,8 @@ export async function createCity(host, options) {
   let rippleTime = 2;
   const stateColours = { error: 0xff7868, running: 0x75f4d1, stale: 0x7b8b9b, idle: 0x7cbfe3 }, districtState = {};
   const tintSelection = () => selection.material.uniforms.color.value.setHex(stateColours[districtState[selected]] ?? 0x8ee8ee);
-  const beaconMaterial = new THREE.MeshBasicMaterial({ color: 0x66e0d6, toneMapped: false });
-  const beacons = new THREE.InstancedMesh(new THREE.SphereGeometry(.65, 10, 6), beaconMaterial, districts.length);
+  const beaconMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2), toneMapped: false });
+  const beacons = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.43), beaconMaterial, districts.length);
   geoSet.add(beacons.geometry); matSet.add(beaconMaterial); world.add(beacons);
   const scratch = new THREE.Object3D(), v = new THREE.Vector3(), ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   districts.forEach((d, i) => { scratch.position.set(d.x, d.height + 2, d.z); scratch.updateMatrix(); beacons.setMatrixAt(i, scratch.matrix); beacons.setColorAt(i, new THREE.Color(0x80909e)); });
@@ -399,6 +380,11 @@ export async function createCity(host, options) {
     const size = (id, level, kit = kitOf(id)) => (kit === 'v3' ? catalog3 : catalog).get(id)?.lods.find(l => l.level === level)?.bytes || 0;
     const pending = (id, level, kit = kitOf(id)) => cache.has(kit + ':' + id + ':' + level) ? 0 : size(id, level, kit);
     const setIds = setDesigns(new Map([...FURNISHED].filter(([id]) => kitIds.includes(id))), catalog3, lod);   // designs drawn as near and far sets at this tier
+    // At distance a single drain or kerb bevel covers less than one pixel.
+    // Reuse the furniture batches and hysteresis, retaining the exact street profile.
+    if (lod < 2) for (const id of ['street-zebra', 'street-drain', 'street-plain', 'street-crossing']) {
+      if (kitIds.includes(id)) setIds.add(id);
+    }
     expectedBytes = ids.reduce((sum, id) => sum + pending(id, lod), loadBytes) + (lod === 2 ? 0 : ['data-tower-a', 'data-tower-b'].reduce((sum, id) => sum + pending(id, 2), 0))
       + kitIds.reduce((sum, id) => sum + pending(id, lod, 'v3'), 0)
       + ([...setIds].reduce((sum, id) => sum + pending(id, FURNITURE_LOD.level, 'v3'), 0));
@@ -450,6 +436,7 @@ export async function createCity(host, options) {
         const mesh = loaded.get(d.asset).clone(true); mesh.position.set(d.x, 0, d.z);
         mesh.userData.district = d.id; landmarks.add(mesh); objects.push(mesh);
       }
+      harbourKit.invalidate();
       life?.attachLandmarks(landmarks); drones.setTemplate(loaded.get('service-drone'));
       // Aviation lights stand on the centre of each tower's roof, turned and scaled with the placement (phase 6).
       const roofs = new Map(['data-tower-a', 'data-tower-b'].map(id => [id, roofTop(distant.get(id))]));
@@ -477,7 +464,7 @@ export async function createCity(host, options) {
       sun.shadow.mapSize.set(config.shadow, config.shadow);
       sun.shadow.map?.dispose(); sun.shadow.map = null;
     }
-    renderer.shadowMap.needsUpdate = true; bloom.enabled = config.bloom; surfaces.setTier(tier); windows.setTier(tier); loadWindowLife(); lobbyRender.setTier(tier); harbour.setTier(tier); gulls.setTier(tier); sealife.setTier(tier); particles.setTier(tier); atmosphere.setTier(tier);experience.setTier(tier);weather.setTier(tier);drones.setTier(tier);flow.setTier(tier);
+    renderer.shadowMap.needsUpdate = true; bloom.enabled = config.bloom; surfaces.setTier(tier); windows.setTier(tier); harbourKit.setTier(tier, districts); lobbyRender.setTier(tier); harbour.setTier(tier); gulls.setTier(tier); sealife.setTier(tier); particles.setTier(tier); atmosphere.setTier(tier);experience.setTier(tier);weather.setTier(tier);drones.setTier(tier);flow.setTier(tier);
     resize(); options.onQuality?.(quality, tier);
   }
   function flyTo(position, target) {
@@ -713,6 +700,7 @@ export async function createCity(host, options) {
     flow.update(dt,!reduced,1-(mood.day||0));
     // Window interiors: lit share, lobbies and glass sheen follow the time of day; no motion freezes them.
     windows.setLighting(mood.day, mood.evening, mood.weather === 'clear' ? 0 : 1, scene.fog.color); lobbyRender.setLighting(mood.day); windows.update(dt, !reduced);
+    harbourKit.update(camera, mood.day);
     if(!reduced){
       // The selection ripple opens out from the district and fades away.
       if(rippleTime<1.4){rippleTime+=dt;const p=Math.min(1,rippleTime/1.4);
@@ -735,6 +723,9 @@ export async function createCity(host, options) {
     if (key !== moodKey) { moodKey = key; options.onMood?.({ busy, day: mood.day, evening: mood.evening, weather: mood.weather }); }
     hologram.update(dt, camera, !reduced);
     renderer.info.reset(); composer.render(); frames++;
+    // Cold shader compilation can occupy the main thread longer than the
+    // fetch timeout. Start the optional harbour traffic after that first draw.
+    if (frames === 1) { harbour.start(); gulls.start(); sealife.start(); }
     if (quality === 'auto' && dt > 0 && dt < .2 && elapsed - lastQualityChange > 12) {
       measured += dt; sampleFrames++;
       if (sampleFrames >= 180) {
@@ -754,10 +745,10 @@ export async function createCity(host, options) {
     }); beacons.instanceColor.needsUpdate = true; tintSelection();
   }
   function dispose() {
-    if (disposed) return; disposed = true; generation++; abort.abort(); clearTimeout(lifeTimer); requests.forEach(c => c.abort());
+    if (disposed) return; disposed = true; generation++; abort.abort(); requests.forEach(c => c.abort());
     keys.clear(); if(document.pointerLockElement === canvas) document.exitPointerLock();
     options.signal?.removeEventListener('abort', dispose); cleanup.forEach(fn => fn()); observer?.disconnect(); controls.dispose();
-    life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); surfaces.dispose(); foliage.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose(); plots.dispose(); groundCover.forEach(m => m.dispose());
+    life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); surfaces.dispose(); foliage.dispose(); harbourKit.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose(); plots.dispose(); groundCover.forEach(m => m.dispose());
     geoSet.forEach(g => g.dispose()); matSet.forEach(m => m.dispose());
     composer.passes.forEach(p => p.dispose?.()); composer.dispose(); environment.dispose(); sun.shadow.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); cache.clear(); materials.clear();
@@ -767,7 +758,7 @@ export async function createCity(host, options) {
   companion = createCompanion({scene, resourceURL:options.resourceURL, signal:abort.signal, shadows:contact, onError:options.onCompanionError});
   soundFrame = createSoundFrame({ traffic, experience, companion });
   hologram.setReducedMotion(!!reduced); windows.setReducedMotion(!!reduced);
-  try { applyTier(); await rebuild(); } catch(e) { dispose(); throw e; } harbour.start(); gulls.start(); sealife.start();
+  try { applyTier(); await rebuild(); } catch(e) { dispose(); throw e; }
   return {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,
     interact(){experience.interact();},socialAction:experience.socialAction,
@@ -789,6 +780,6 @@ export async function createCity(host, options) {
       camera.position.copy(end).sub(homeTarget).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.55).multiplyScalar(1.22).add(homeTarget); camera.position.y += 34;
       camera.lookAt(homeTarget); settleCamera(); flyTo(end, homeTarget); if (flight) flight.duration = 3.6;
     },
-    stats() { return { flying:!!flight,traffic:traffic.stats(),experience:experience.stats(),weather:weather.stats(),life:life?.stats(), hologram:hologram.stats(), furnitureLod:furnitureSets?furnitureSets.stats():null, atmosphere:atmosphere.stats(), surfaces:surfaces.stats(), windows:windows.stats(), lobbies:lobbyRender.stats(), harbour:harbour.stats(), gulls:gulls.stats(), sealife:sealife.stats(), particles:particles.stats(), furniture:kitPlacements.length-streetPlacements.length,nearHidden,drones:drones.stats(), flow:flow.stats(), companion:companion?.stats(), frames, tier, mode, focusedDistrict: selected, hovered, loadedBytes:loadBytes+experience.stats().bytes+surfaces.stats().bytes, cachedModels:cache.size,kitModels:{v1:[...cache.keys()].filter(k=>k.startsWith('v1:')).length,v3:[...cache.keys()].filter(k=>k.startsWith('v3:')).length}, calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, geometries:renderer.info.memory.geometries, position:camera.position.toArray(), pitch:+Math.asin(THREE.MathUtils.clamp(camera.getWorldDirection(new THREE.Vector3()).y,-1,1)).toFixed(3), fov:camera.fov, renderer:renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || renderer.getContext().RENDERER), disposed }; },
+    stats() { return { flying:!!flight,traffic:traffic.stats(),experience:experience.stats(),weather:weather.stats(),life:life?.stats(), hologram:hologram.stats(), furnitureLod:furnitureSets?furnitureSets.stats():null, atmosphere:atmosphere.stats(), surfaces:surfaces.stats(), windows:windows.stats(), harbourKit:harbourKit.stats(), lobbies:lobbyRender.stats(), harbour:harbour.stats(), gulls:gulls.stats(), sealife:sealife.stats(), particles:particles.stats(), furniture:kitPlacements.length-streetPlacements.length,nearHidden,drones:drones.stats(), flow:flow.stats(), companion:companion?.stats(), frames, tier, mode, focusedDistrict: selected, hovered, loadedBytes:loadBytes+harbourKit.bytes()+experience.stats().bytes+surfaces.stats().bytes, cachedModels:cache.size,kitModels:{v1:[...cache.keys()].filter(k=>k.startsWith('v1:')).length,v3:[...cache.keys()].filter(k=>k.startsWith('v3:')).length}, calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, geometries:renderer.info.memory.geometries, position:camera.position.toArray(), pitch:+Math.asin(THREE.MathUtils.clamp(camera.getWorldDirection(new THREE.Vector3()).y,-1,1)).toFixed(3), fov:camera.fov, renderer:renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || renderer.getContext().RENDERER), disposed }; },
   };
 }

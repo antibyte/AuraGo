@@ -222,7 +222,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | StarTrader assets | `assets/startrader/AGENTS.md` | Ship/station/prop model pipeline (painted sheets, VARCO outputs, Blender, pack and manifest), generated image sheets and atlas, locale fragment sources; the repeatable and non-repeatable steps. |
 | AuraSaga | `assets/aura-saga/AGENTS.md`, `ui/js/desktop/apps/aura-saga/AGENTS.md` | Text-adventure engine (DOM-free core modules in `assets/aura-saga/modules.json` order) and story packs (nine JSON files in `ui/3d/aura-saga/v1/<story>/`, German Markdown sources compiled to `ui/3d/aura-saga/v1/<story>/text/<locale>.json`); test story `probe`. Verify `node scripts/test-aura-saga-*.mjs` and `go test ./ui -run "(?i)(AuraSaga)"`. |
 | Tiefsee screensaver | `assets/screensaver-abyss/AGENTS.md` | Creature generator, deterministic exports, asset checks. |
-| System World assets | `assets/system-world/AGENTS.md` | Blender city authoring/original sources/reproducible compact exports; hash-pinned BSD-3-Clause companion and its compact meshopt derivative. |
+| System World assets | `assets/system-world/AGENTS.md`, `ui/3d/system-world/AGENTS.md` | Blender city authoring and reproducible exports, hash-pinned BSD-3-Clause companion, harbour architecture and four Tripo Studio derivatives for the airship and window studios. |
 | Memory repair CLI | `cmd/memory-repair/AGENTS.md` | Offline analysis duplicate merging, previews/evidence/backups, resumable reference/vector cleanup. |
 | ACE-Step | `internal/acestep/AGENTS.md` | Private local music lifecycle, pinned runtime/models, hardware qualification. |
 | Agent/tool system | `internal/agent/AGENTS.md` | Runtime prompts/discovery/dispatch/context; Prompt and Runtime Drift Contract. |

@@ -1,5 +1,46 @@
 # System World city kit
 
+## Harbour and window studios (v4)
+
+The opening view looks across the three waterfront galleries to the seven districts,
+the cable-stayed bridge, the opposite quay and the coastal hills. The Blender geometry
+adds detail to the existing walkable buildings. District IDs, entrances, lifts and
+telemetry stay on their original models.
+
+`build_harbour.py` exports 15 designs at three levels of detail (45 GLBs) and
+`ui/3d/system-world/v4/manifest.json`. The 11 procedural designs use the original
+MIT kit builder. Each has one primitive, vertex-colour occlusion and a surface selector
+in UV.x. The remaining four designs are Tripo Studio derivatives. Keep the two
+licence files in the runtime directory. The Tripo terms of the generating account
+apply to the three figures and the Meridian airship, as described in `v4/NOTICE.txt`.
+
+To reproduce the kit, retrieve the four existing GLB exports listed in
+`harbour-tripo.json`. Store them as `<id>.glb` in the ignored directory
+`disposable/system-world/renovation/` or specify `--raw DIR`. The builder verifies
+each original SHA-256 before import. Keep downloads and signed URLs out of Git.
+Run from the repository root with Blender 5.2.2 LTS and Node.js. The default packer
+is gltfpack 1.3.0 via npx. An installed copy can be passed as `--packer PATH/cli.js`.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python assets/system-world/build_harbour.py --
+node scripts/test-system-world-harbour-kit.mjs
+node scripts/test-system-world-windows.mjs
+node scripts/build-system-world.js --check
+node scripts/system-world-survey.mjs --out reports/system-world-survey/harbour --tier high --only harbour-day,harbour-evening,harbour-night,studio-night,studio-side --strict
+```
+
+For a reproducibility check, repeat the Blender command with `--out` pointing
+at a separate scratch folder and compare all files with the first build. Use
+different survey directories for low and medium. Check the glazing at an angle,
+the animated head and shoulders, the street-facing entrance and the skyline at dusk.
+
+Each robot carries a mask in vertex RGB for its helmet and two arms. Blender marks
+connected components before decimation and protects the curved visor from edge
+collapse. Match pivots in `sysworld-studios.js` if
+the models change. LOD 2 supplies the single 1024 px enamel map shared by all
+levels of each robot. Preserve UVs on the geometry-only levels with gltfpack
+`-kv -vtf`. Meshopt quantization is undone once before applying room transforms.
+
 ## System World 2 expansion
 
 `build_expansion.py` authors 42 additional modular designs and their articulated
@@ -288,16 +329,10 @@ The assets are integrated through the isolated city renderer in System World.
   through a crossing.
 - Kit v3 wins per id. `kitFor(id, catalog3)` in `sysworld-scene.js` loads the v3 design whenever
   the v3 manifest ships that id, and colliders read `kitCatalog(v1, v3)`.
-- Window panes (`city.window`) are drawn by `ui/js/desktop/apps/sysworld-windows.js` as one shared
-  glossy material with interior-mapped rooms. Low tier shows flat lit or unlit cells, medium adds
-  parallax and furniture sprites, and high adds the resident sprites and screens. Lit rooms follow the time of day. Surface maps never
-  touch them.
-- Window figures and furniture: `build_window_life.py` renders the resident robots (LOD 0, their rig and clips) and
-  twelve furniture groups (desks, console, rack, plants, sofa, lobby lounge/totem/reception; a second block below
-  the residents, 2.25 m cells) into the sprite atlas `ui/3d/system-world/textures/v1/window-life.png`
-  (+ `window-life.json`). The window shader relights both per room (furniture from the medium tier, residents on
-  high): `blender -b --factory-startup --python assets/system-world/build_window_life.py`,
-  then `python -I assets/system-world/build_window_life.py --check` (bytes and sha256 against the manifest).
+- Window panes (`city.window`) share the glossy material in `sysworld-windows.js`.
+  Low draws flat lit or unlit cells. Medium and above add room parallax, blinds
+  and furnishings. Nearby occupied cells open onto v4 studios with real geometry
+  behind the glass. Lighting follows the time of day. Surface maps skip the panes.
 - Keep collision/navigation geometry separate. Use the manifest bounds for
   coarse picking/culling and simplified building obstacles, never detailed facade
   triangles for walking collision.

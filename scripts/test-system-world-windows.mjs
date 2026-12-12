@@ -3,11 +3,11 @@
 // the real kit v3 panes. Needs no GPU.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import crypto from 'node:crypto';
+import { createStudios, studioCells, STUDIO_LIMIT } from '../ui/js/desktop/apps/sysworld-studios.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {WINDOW_MATERIAL, WINDOW_SHADER, WINDOW_TONES, WINDOW_ENV, WINDOW_LIFE_ATLAS, WINDOW_LIFE_LOOK, WINDOW_LIFE_FROM_ROW, windowLighting, windowLevel, createWindows, addPaneAxes} from '../ui/js/desktop/apps/sysworld-windows.js';
+import {WINDOW_MATERIAL, WINDOW_SHADER, WINDOW_TONES, WINDOW_ENV, windowLighting, windowLevel, createWindows, addPaneAxes} from '../ui/js/desktop/apps/sysworld-windows.js';
 import {createSurfaces} from '../ui/js/desktop/apps/sysworld-surfaces.js';
 
 const near = (a, b, e = .005) => Math.abs(a - b) <= e;
@@ -46,7 +46,7 @@ for (const [tier, level] of [['low', 0], ['medium', 1], ['high', 2], ['ultra', 2
     assert.equal(s.fragmentShader.split(part).length, 2, tier + ': fragment hook');
   assert.ok(s.fragmentShader.indexOf(WINDOW_SHADER.fragmentMain) > s.fragmentShader.indexOf('#include <color_fragment>'), 'interior after the colour chunk');
   assert.ok(s.fragmentShader.indexOf(WINDOW_SHADER.emissive) > s.fragmentShader.indexOf('#include <emissivemap_fragment>'), 'glow after the emissive chunk');
-  for (const name of ['winTime', 'winState', 'winSky', 'winLife', 'winLifeOn']) assert.equal(s.uniforms[name], windows.uniforms[name], name + ' shared by reference');
+  for (const name of ['winTime', 'winState', 'winSky', 'winCount', 'winPorts']) assert.equal(s.uniforms[name], windows.uniforms[name], name + ' shared by reference');
   keys.add(m.customProgramCacheKey());
 }
 assert.equal(keys.size, 3, 'one program per level');
@@ -75,7 +75,7 @@ windows.update(5, true); assert.ok(near(windows.uniforms.winTime.value - t0, .15
 windows.update(.05, false); windows.setReducedMotion(true); windows.update(.05, true); windows.update(NaN, true);
 assert.ok(near(windows.uniforms.winTime.value - t0, .15, 1e-9), 'no motion: time frozen');
 windows.setReducedMotion(false);
-assert.deepEqual(Object.keys(windows.stats()).sort(), ['glow', 'level', 'life', 'lifeFailures', 'lobby', 'meshes', 'reduced', 'share', 'tier', 'time']);
+assert.deepEqual(Object.keys(windows.stats()).sort(), ['glow', 'level', 'lobby', 'meshes', 'offices', 'reduced', 'share', 'tier', 'time']);
 
 // 7. NaN guards: no normalize() at all, every pow() base clamped, every division guarded,
 // balanced preprocessor blocks and parentheses.
@@ -101,75 +101,21 @@ for(let i=0;i<WINDOW_TONES.length;i++)for(let j=i+1;j<WINDOW_TONES.length;j++)as
 const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],l=WINDOW_TONES.map(t=>lum(t.color));assert.ok(Math.max(...l)-Math.min(...l)>=.25,'tones spread in brightness');
 assert.equal(WINDOW_SHADER.fragmentPars.split('vec3 winTone(float h)').length,2);assert.equal(WINDOW_SHADER.fragmentMain.split('winTone(winH3)').length,2);
 assert.ok(WINDOW_SHADER.fragmentPars.includes('fill*(0.12+0.88*(1.0-z)*(1.0-z))'),'daylight falls off with depth');
-assert.ok(!WINDOW_SHADER.fragmentMain.includes('winFurn=') && !WINDOW_SHADER.fragmentMain.includes('vec3(0.07,0.065,0.06)') && !/winFurn\b/.test(WINDOW_SHADER.fragmentMain), 'the box furniture is gone (sprites replace it)');
+assert.ok(!WINDOW_SHADER.fragmentMain.includes('winFurn=') && !WINDOW_SHADER.fragmentMain.includes('vec3(0.07,0.065,0.06)') && !/winFurn\b/.test(WINDOW_SHADER.fragmentMain), 'no legacy furniture box');
 // Class B: lit rooms are capped before the Fresnel term so they cannot clip on their own.
 assert.ok(compile('high').fragmentShader.includes('#define WIN_CAP')&&WINDOW_SHADER.fragmentMain.includes('min(winRoomCol,vec3(WIN_CAP))'),'room radiance cap');
 
-// Resident sprites: the exported atlas layout equals the manifest, the PNG equals its hash, the life layer exists only at WIN_LEVEL>1.
-const manifest = JSON.parse(await fs.readFile('ui/3d/system-world/textures/v1/window-life.json', 'utf8'));
-assert.equal(WINDOW_LIFE_ATLAS.columns, manifest.cells.columns); assert.equal(WINDOW_LIFE_ATLAS.rows, manifest.cells.rows);
-assert.deepEqual(WINDOW_LIFE_ATLAS.pixels, manifest.cells.pixels); assert.deepEqual(WINDOW_LIFE_ATLAS.metres, manifest.cells.metres);
-assert.equal(WINDOW_LIFE_ATLAS.feet, manifest.cells.feet); assert.equal(WINDOW_LIFE_ATLAS.stride, manifest.stride);
-assert.deepEqual(JSON.parse(JSON.stringify(WINDOW_LIFE_ATLAS.sets)), manifest.sets, 'atlas sets match the manifest');
-assert.ok(Object.isFrozen(WINDOW_LIFE_ATLAS) && Object.isFrozen(WINDOW_LIFE_ATLAS.sets.walk) && Object.isFrozen(WINDOW_LIFE_LOOK));
-assert.deepEqual(WINDOW_LIFE_ATLAS.size, manifest.size); assert.equal(manifest.size[0], manifest.cells.columns * manifest.cells.pixels[0]);
-const fu = manifest.furniture, FA = WINDOW_LIFE_ATLAS.furniture;
-assert.equal(manifest.size[1], fu.origin[1] + fu.rows * fu.pixels[1]); assert.equal(fu.origin[1], manifest.cells.rows * manifest.cells.pixels[1], 'furniture starts below the residents');
-assert.deepEqual(FA.origin, fu.origin); assert.equal(FA.columns, fu.columns); assert.equal(FA.rows, fu.rows); assert.deepEqual(FA.pixels, fu.pixels);
-assert.deepEqual(FA.metres, fu.metres); assert.equal(FA.floor, fu.floor);
-assert.deepEqual(JSON.parse(JSON.stringify(FA.items)), fu.items, 'furniture items (name, layer, lobby, foliage) match the manifest');
-assert.equal(FA.covered.length, fu.items.length); assert.ok(Object.isFrozen(FA) && Object.isFrozen(FA.items[0]) && FA.covered.every(c => c > .4 && c < 1.3), 'covered half-widths');
-assert.ok(WINDOW_SHADER.fragmentPars.includes('const float winCoverS[12]=float[12](' + FA.covered.map(c => Number.isInteger(c) ? c.toFixed(1) : String(c)).join(',') + ');') && WINDOW_SHADER.fragmentPars.includes('float winCover(float it){'), 'cover table baked from the exported list');
-for (const k of ['furnLamp', 'furnDay', 'furnGlowDay', 'furnGlowLit', 'furnShadow']) assert.ok(WINDOW_LIFE_LOOK[k] > 0, k);
-const png = await fs.readFile('ui/3d/system-world/textures/v1/' + manifest.file);
-assert.equal(png.length, manifest.bytes, 'atlas bytes'); assert.equal(crypto.createHash('sha256').update(png).digest('hex'), manifest.sha256, 'atlas sha256');
-assert.ok(!glsl.includes('winRobot') && !glsl.includes('winVisor') && !glsl.includes('winBots'), 'the flat robot shapes are gone');
-{
-  const pars = WINDOW_SHADER.fragmentPars, main = WINDOW_SHADER.fragmentMain;
-  // Furniture layer: compiled for WIN_LEVEL>0 (sampler, cell sampling, plan, layers); residents only inside a second #if WIN_LEVEL>1.
-  const furnStart = pars.indexOf('#if WIN_LEVEL>0\nuniform sampler2D winLife;'), resStart = pars.indexOf('#if WIN_LEVEL>1\n', furnStart);
-  assert.ok(furnStart > 0 && resStart > furnStart && pars.indexOf('textureGrad(') > furnStart && pars.indexOf('textureGrad(') < resStart, 'sampler and cell sampling for WIN_LEVEL>0');
-  const furnPart = pars.slice(furnStart, resStart), resPart = pars.slice(resStart);
-  assert.ok(furnPart.includes('winFurnPlan(') && furnPart.includes('winFurnLayer(') && furnPart.includes('winFurnShadow(') && furnPart.trimEnd().endsWith('#endif'), 'furniture code closes before the residents');
-  assert.ok(!/winFigure|winPose|winSprite|winAccent/.test(pars.slice(0, resStart)) && /winFigure|winPose|winSprite/.test(resPart), 'resident code only inside WIN_LEVEL>1');
-  const at = main.indexOf('winFigure('), open = main.lastIndexOf('#if WIN_LEVEL>1', at), close = main.indexOf('#endif', at);
-  assert.ok(at > 0 && open > 0 && close > at && main.slice(open, at).indexOf('#endif') < 0, 'figures drawn only inside #if WIN_LEVEL>1');
-  const fl = main.indexOf('winFurnLayer('), fOpen = main.lastIndexOf('#if WIN_LEVEL>1', fl), fClose = main.lastIndexOf('#endif', fl);
-  assert.ok(fl > 0 && fClose > fOpen, 'furniture layers are drawn outside the WIN_LEVEL>1 blocks (medium too)');
-  assert.ok(main.indexOf('winFurnLayer(') < main.indexOf('winFigure(') && main.indexOf('winScreen') < main.indexOf('winFurnLayer('), 'order: screen, furniture, residents');
-  assert.ok(main.includes('winFurnPlan(winH5,winLobby,winS.x,0.5*(winX0+winX1),') && main.includes('+0.6180339*winCell.x+0.7548777*winCell.y);\nvec3 winFm'), 'furniture plan from a cell-decorrelated hash at the desk centre');
-  assert.ok(main.includes('step(2.5,winRole1)*step(2.5,winFm.x)'), 'worker only at a desk or console');
-  assert.ok(main.includes('winFGlow=WIN_LK_FGL*winOn+WIN_LK_FGD*winDay') && main.includes('WIN_LK_GL*winOn+WIN_LK_GD*winDay'), 'glow strength follows lit and daylit rooms only');
-  assert.ok(!/WIN_LK_FGD\+WIN_LK_FGL|WIN_LK_GD\+WIN_LK_GL/.test(WINDOW_SHADER.fragmentPars), 'no constant glow floor inside the sprite functions');
-  assert.ok(WINDOW_SHADER.fragmentPars.includes('winSprite(mix(p.y,p.z,step(0.5,p.w)),r,fx,fy)') && !/mix\(t,winSprite/.test(WINDOW_SHADER.fragmentPars), 'poses are cut, not cross-faded (no mixed alphas, no ghost)');
-  assert.ok(main.includes('winTb=0.86*WIN_DEPTH/winD.z') && main.includes('winTm=0.55*WIN_DEPTH/winD.z'), 'layers at 86 % and 55 % depth');
-  assert.ok(main.includes('mod(winCell.x+2.0*winCell.y+winOff,4.0)') && !/winTwo|winPo2|winF2|winRole2|winLo\b|winHi\b/.test(main), 'one figure per room, roles follow the cell, no lobby-pair code');
-  assert.ok(main.includes('winPres=winAlive*step(winH2,0.4)*step(WIN_LF_ROW,winCell.y)*winLifeOn'), 'presence: hard row threshold, gated by winLifeOn');
-  assert.ok(WINDOW_SHADER.fragmentPars.includes('const float WIN_LF_ROW=' + WINDOW_LIFE_FROM_ROW + '.0;') && WINDOW_LIFE_FROM_ROW === 1, 'row constant baked into the shader');
-  assert.ok(WINDOW_SHADER.fragmentPars.indexOf('WIN_LF_ROW') > WINDOW_SHADER.fragmentPars.indexOf('#if WIN_LEVEL>1\n'), 'row constant only in the resident part');
-  assert.ok(main.includes('+0.6180339*winCell.x+0.7548777*winCell.y)'), 'the timing hash is decorrelated between neighbouring cells (winHash collides in 32-bit floats)');
-  assert.ok(main.includes('winPu=vWinAxU') && main.includes('winS=mix(winS,vec2(winLu,winLv),winOk)'), 'frame and room size from the exact pane axes');
+// Apertures use the same pane axes as the placement solver, far rooms have no figure atlas.
+assert.ok(!/winSprite|winLife|winPose|winFigure|sampler2D/.test(glsl));
+assert.equal(windows.uniforms.winCount.value, 0);
+assert.equal(windows.uniforms.winPorts.value.length, STUDIO_LIMIT);
+assert.ok(glsl.includes('winPu*(.5-winF.x)+winPv*(.5-winF.y)') && glsl.includes('winPorts[i]'));
+assert.ok(glsl.includes('winS=mix(winS,vec2(winLu,winLv),winOk)'));
+for (const tier of ['low', 'medium', 'high']) {
+  windows.setTier(tier);
+  assert.equal(m.customProgramCacheKey(), 'sw-windows|' + windowLevel(tier));
 }
-for (const tier of ['low', 'medium', 'high']) { windows.setTier(tier); assert.equal(m.customProgramCacheKey(), 'sw-windows|' + windowLevel(tier), 'cache key stays per level'); }
 windows.setTier('high');
-assert.equal(windows.uniforms.winLifeOn.value, 0, 'no atlas: no figures'); assert.ok(windows.uniforms.winLife.value?.isTexture, 'placeholder texture keeps the program valid');
-windows.update(.5, true); assert.equal(windows.uniforms.winLifeOn.value, 0, 'winLifeOn stays 0 without a texture');
-{
-  const closed = []; let disposedTex = 0;
-  const mk = () => { const t = new THREE.Texture(); t.image = {close: () => closed.push(1)}; t.addEventListener('dispose', () => disposedTex++); return t; };
-  const a = mk(), b = mk(); const own = createWindows();
-  assert.equal(own.setLife(null), false); assert.equal(own.stats().lifeFailures, 1); assert.equal(own.stats().life, 0);
-  assert.equal(own.setLife(a), true); assert.equal(own.stats().life, 1); assert.equal(own.uniforms.winLife.value, a); assert.equal(own.uniforms.winLifeOn.value, 0);
-  own.update(.5, true); assert.ok(near(own.uniforms.winLifeOn.value, .1, 1e-9), 'eases in at a clamped step');
-  for (let i = 0; i < 12; i++) own.update(.1, true); assert.equal(own.uniforms.winLifeOn.value, 1, 'fully on after about a second');
-  const frozen = createWindows(); frozen.setReducedMotion(true); frozen.setLife(mk()); frozen.update(.05, true);
-  assert.equal(frozen.uniforms.winLifeOn.value, 1, 'reduced motion shows the figures at once'); frozen.dispose();
-  const still = createWindows(); still.setLife(mk()); still.update(0, false); assert.equal(still.uniforms.winLifeOn.value, 1, 'frozen time: figures at once'); still.dispose();
-  disposedTex = 0; closed.length = 0;
-  own.setLife(b); assert.ok(disposedTex === 1 && closed.length === 1, 'replacing releases the old texture and bitmap');
-  own.dispose(); assert.ok(disposedTex === 2 && closed.length === 2, 'dispose releases the texture and bitmap');
-  const late = mk(); disposedTex = 0; assert.equal(own.setLife(late), false); assert.equal(disposedTex, 1, 'a late texture is released at once');
-}
 
 // Exact pane axes: a 3.8 m x 3 m pane (u 0..1, uv.y 1..0 for rows upwards) gives axU (3.8,0,0) and axV (0,3,0), once per geometry.
 {
@@ -183,6 +129,64 @@ windows.update(.5, true); assert.equal(windows.uniforms.winLifeOn.value, 0, 'win
   const shared = new THREE.BufferGeometry(); shared.copy(g); shared.deleteAttribute('winAxU'); shared.deleteAttribute('winAxV');
   const a = new THREE.Mesh(g, new THREE.MeshStandardMaterial({name: WINDOW_MATERIAL})), b = new THREE.Mesh(g, new THREE.MeshStandardMaterial({name: WINDOW_MATERIAL}));
   windows.adopt(a); const attr = g.getAttribute('winAxU'); windows.adopt(b); assert.equal(g.getAttribute('winAxU'), attr, 'a shared geometry gets its axes exactly once');
+}
+
+// The same plane is submitted twice, once in each triangle. A rotated instance
+// must have exactly one room per selected cell, and all figures must be inside.
+{
+  const wall = new THREE.BufferGeometry();
+  wall.setAttribute('position', new THREE.Float32BufferAttribute([-6,0,0, 6,0,0, 6,12,0, -6,12,0], 3));
+  wall.setAttribute('uv', new THREE.Float32BufferAttribute([0,1, 6,1, 6,-3, 0,-3], 2));
+  wall.setIndex([0,1,2, 0,2,3]);
+  assert.ok(addPaneAxes(wall));
+  const matrix = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(7, 5, 0);
+  const cells = studioCells(wall, matrix);
+  assert.equal(cells.length, 8);
+  assert.equal(new Set(cells.map(c => c.center.toArray().join(','))).size, 8);
+  for (const cell of cells) {
+    assert.ok(near(cell.center.x, 7) && Math.abs(cell.center.z) < 4 && near(cell.normal.x, 1));
+    assert.ok(new THREE.Vector3().setFromMatrixPosition(cell.bot).x < 6.5);
+  }
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(82, 2, .1, 100);
+  const mesh = new THREE.InstancedMesh(wall, m, 1);
+  mesh.setMatrixAt(0, matrix);
+  scene.add(mesh);
+  const set = createStudios(scene, windows);
+  const examine = x => {
+    camera.position.set(x, 11, 0);
+    camera.lookAt(7, 11, 0);
+    set.update(camera, .7);
+    return set.stats().active;
+  };
+  set.setTier('high');
+  set.install(2, { geometry: wall }, [null, null, null]);
+  assert.equal(examine(16), 0, 'no hole on failed figure load');
+  set.install(2, { geometry: wall }, [null, { geometry: wall, map: stubTexture }, null]);
+  assert.equal(examine(16), 8);
+  const figures = scene.getObjectByName('studio-engineer');
+  assert.equal(figures.count, 8, 'one available figure can serve every office');
+  assert.equal(figures.material.uniforms.clock, windows.uniforms.winTime);
+  assert.equal(scene.getObjectByName('studio-glass').count, figures.count);
+  assert.equal(scene.getObjectByName('studio-office').count, figures.count);
+  for (const port of windows.uniforms.winPorts.value.slice(0, 8))
+    assert.ok(cells.some(c => c.center.distanceTo(port) < 1e-4));
+  assert.equal(examine(2), 0, 'behind facade');
+  assert.equal(examine(52), 0, 'out of range');
+  set.setTier('medium');
+  assert.equal(examine(16), 5);
+  assert.equal(examine(32), 0);
+  set.setTier('low');
+  assert.equal(examine(16), 0);
+  assert.equal(figures.visible, false);
+  set.setTier('ultra');
+  assert.equal(examine(16), 8);
+  scene.remove(mesh);
+  assert.equal(examine(16), 0, 'removed building no longer opens panes');
+  set.dispose();
+  assert.equal(scene.children.length, 0);
+  assert.equal(windows.uniforms.winCount.value, 0);
+  wall.dispose();
+  mesh.dispose();
 }
 
 // 8. Routing: adopt() swaps city.window for the shared material; surfaces never patch it.
@@ -212,17 +216,20 @@ for (const id of ['data-tower-a', 'agent-spire', 'knowledge-atrium', 'operations
   for (const lod of entry.lods) {
     const data = await fs.readFile('ui/3d/system-world/v3/' + lod.file);
     const gltf = await loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
-    let panes = 0;
+    let panes = 0, eligible = 0;
+    gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(n => {
       if (!n.isMesh || !windows.adopt(n)) return;
       panes++;
       assert.ok(n.geometry.getAttribute('uv') && n.geometry.getAttribute('color'), lod.file + ': pane lacks uv or colour');
       const au = n.geometry.getAttribute('winAxU'), av = n.geometry.getAttribute('winAxV');
       assert.ok(au && av, lod.file + ': pane lacks its room axes');
+      eligible += studioCells(n.geometry, n.matrixWorld).length;
       for (let i = 0; i < au.count; i++) { const lu = Math.hypot(au.getX(i), au.getY(i), au.getZ(i)), lv = Math.hypot(av.getX(i), av.getY(i), av.getZ(i)); assert.ok(Number.isFinite(lu + lv) && (lu > 0) === (lv > 0), lod.file + ': degenerate axes'); }
     });
     gltf.scene.traverse(n => { if (n.isMesh) assert.ok(n.material === m || n.material.name !== WINDOW_MATERIAL, lod.file + ': unrouted pane'); });
     assert.ok(panes > 0, lod.file + ': no window panes'); routed += panes;
+    if (id === 'agent-spire' || id === 'data-tower-a') assert.ok(eligible > 0, lod.file + ': no studios');
   }
 }
 assert.equal(windows.stats().meshes, routed + 4, 'stats count every routed mesh');

@@ -1,0 +1,46 @@
+{
+  "family": "smart_mesh",
+  "model_version": "Nexus-v2.0-20260801",
+  "texture": true,
+  "texture_quality": "standard",
+  "pbr": false,
+  "quad": false,
+  "export": {
+    "format": "glb",
+    "texture_size": 1024
+  },
+  "models": {
+    "meridian": {
+      "prompt_text": "A single beautiful streamlined retrofuturist luxury passenger airship, horizontal flying zeppelin, elongated rounded whale-shaped main hull with smooth ivory enamel plates on top, a dark midnight teal lower keel, sweeping brass Art Deco pinstripes, bands of small golden cabin windows and a panoramic curved black glass cockpit at the rounded nose. Four swept dark teal tail fins with gold caps and two slim ducted turbine nacelles on short side wings. Elegant, long, slender, buoyant silhouette, intricate hard surface model with clean precise seams, retro 1930s ocean liner meets solarpunk, premium stylized video game vehicle. Symmetric, viewed from the front left three quarters, entire ship isolated. No lettering, no background, no base, no ropes, no landing gear.",
+      "face_limit": 10500,
+      "task_id": "01a26b08-916c-74e7-95e6-2a321dad3931",
+      "model_id": "01a26b09-1661-71dc-8983-e930199f96ee",
+      "export_id": "01a26b09-e208-78c7-80d5-0926d85f73e5",
+      "sha256": "f61c7b8838e52d4a11aa3ba6e2271eb6d0f0a34c6be9f429d347c72c3d46ce05"
+    },
+    "concierge": {
+      "prompt_text": "One small friendly service robot, full figure upright front view. Original premium designer toy, beautifully rounded hard surface industrial design. Oversized horizontal rounded rectangular pearl ivory helmet with deep black glossy inset panoramic visor, two bright cyan pill-shaped eyes, brass circular ear discs, tiny amber antenna, narrow dark neck. Compact ivory and warm saffron armored round torso with a small turquoise chest lamp, dark waist. Two separate slim articulated arms hanging slightly out from the body, white mitten hands, two short dark articulated legs with wide ivory boots slightly apart. Symmetric relaxed standing neutral A pose with clear gaps for articulation. Clean precise seams, beautiful enamel, warm brass trims, charcoal joints. Plain background. No floor, no accessories, no base, no text.",
+      "face_limit": 5800,
+      "task_id": "01a26b08-c336-7a5c-883f-89ec05f1c770",
+      "model_id": "01a26b09-5716-75fc-a65f-9a4dbbaad8e4",
+      "export_id": "01a26b0a-0caf-7a72-aeb3-f9118c5b1327",
+      "sha256": "052b8f2cc82dc0e1b044a9c3896d639880d8cca5658dbd52cd0e8c5997f67237"
+    },
+    "engineer": {
+      "prompt_text": "One charming maintenance robot, full figure upright front view. Original premium designer toy, beautifully rounded hard surface industrial design. Comically oversized rounded orange builder hardhat on a compact round charcoal helmet with a single big bright cyan circular camera lens as an eye. Large round ear pieces, narrow dark neck. Compact deep turquoise metal armored body with orange chest hatch. Two separate slim articulated arms hanging slightly out from the body, yellow mitten hands, two short dark articulated legs with wide orange boots slightly apart. Symmetric relaxed standing neutral A pose with clear gaps for articulation. Detailed enamel, metallic brass screws, dark joints, reflective glass. Plain background. No floor, no accessories, no base, no text.",
+      "face_limit": 4900,
+      "task_id": "01a26b19-a99c-78f1-b8d6-23dc4ce86c90",
+      "model_id": "01a26b1a-4e19-74d3-9930-d66b14fb0fe3",
+      "export_id": "01a26b1a-7fe6-7ebe-81f2-983d8702001c",
+      "sha256": "9421f7ef6cb0bc938dca82ed6a9980b04ac5d149c7d8f4c6e00028e9e9dea5ed"
+    },
+    "archivist": {
+      "prompt_text": "One small friendly library robot with little triangular metal cat ears, a full mechanical robot character standing upright, full body front view. Original premium designer toy, beautifully rounded hard surface industrial design. Oversized rounded square pearl white robot head with two tiny coral mechanical cat ears, deep black glass visor with two bright mint luminous oval eyes, narrow dark neck. Compact coral pink and red armored round chest. Two separate slim articulated arms hanging slightly out from the body, white mitten hands, two short dark articulated legs with wide white boots slightly apart. Symmetric relaxed standing neutral A pose with clear gaps for articulation. Beautiful enamel miniature, clean precision mechanics, warm brass trim, charcoal joints. Plain background. No floor, no tail, no accessories, no base, no text.",
+      "face_limit": 5000,
+      "task_id": "01a26b19-aef5-78b5-b14f-63ca1fe5eaac",
+      "model_id": "01a26b1a-5abf-7e6f-bdd4-c1148b667f8c",
+      "export_id": "01a26b1a-9000-778b-bf75-081df898e2c9",
+      "sha256": "bfcf87882ccc5521a85cee7bcd67e20a24baaad4cfb32282fb9c270607658d2e"
+    }
+  }
+}

@@ -1,0 +1,869 @@
+{
+  "schema": 1,
+  "blender": "5.2.2 LTS",
+  "packer": "gltfpack@1.3.0",
+  "sources": {
+    "kit3.py": "75003c6eb52784e1eecf90142c809129157e4ffc0c362db38797bbb48e4fd083",
+    "harbour_architecture.py": "6d7dd40a467f4926b7ff61d38d0566438b1b4277655d56f322ace851118bc4a0",
+    "harbour_skyline.py": "674d9280c24e0c218c74bbb5f32293d29086ad6c12cc5ff3e0d5dd33869d02fb",
+    "harbour-tripo.json": "d7e1aa5d063d161477820f76237e810cc46b07b6a993bf423d117c0eaf785f61",
+    "build_harbour.py": "e0db0236ddd7c5943d7707254584ef10514601ce8d3bc056c70b905fc775689d"
+  },
+  "files": [
+    {
+      "file": "agent.lod0.glb",
+      "bytes": 48256,
+      "sha256": "50d2195932ebab22e5588f702ab66e4564b727416c18fbc80c4f56b8999f6cfb",
+      "triangles": 5004,
+      "bounds": {
+        "min": [
+          -7.93259,
+          0.99,
+          -7.93259
+        ],
+        "max": [
+          7.93259,
+          86.28322,
+          8.59
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "agent.lod1.glb",
+      "bytes": 39872,
+      "sha256": "c43d1f00dcc52f5d53d0a716ec1196f13c7e9469f33f2c39e5f7cee95f56b8ba",
+      "triangles": 3988,
+      "bounds": {
+        "min": [
+          -7.93259,
+          0.99,
+          -7.93259
+        ],
+        "max": [
+          7.93259,
+          86.28322,
+          8.59
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "agent.lod2.glb",
+      "bytes": 33360,
+      "sha256": "fac54821b6c8b8057287a76b7a8621ab4f317666980e8c676cde0c328ddafc45",
+      "triangles": 3236,
+      "bounds": {
+        "min": [
+          -7.93259,
+          0.99,
+          -7.93259
+        ],
+        "max": [
+          7.93259,
+          86.28322,
+          8.59
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "memory.lod0.glb",
+      "bytes": 155396,
+      "sha256": "dcd3accaafd197c3e74dd335d350605b4bb7154136e6f23b3aeee75213b01277",
+      "triangles": 9744,
+      "bounds": {
+        "min": [
+          -11.48934,
+          5.78958,
+          -10.54189
+        ],
+        "max": [
+          11.56,
+          20.84708,
+          8.54189
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "memory.lod1.glb",
+      "bytes": 66460,
+      "sha256": "21e8372192b7b3c0166409d4e22c53caa191d4820355c94297f7fc8b8c1583f3",
+      "triangles": 4176,
+      "bounds": {
+        "min": [
+          -11.31,
+          7.22,
+          -10.58195
+        ],
+        "max": [
+          11.454,
+          20.84269,
+          8.58195
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "memory.lod2.glb",
+      "bytes": 34584,
+      "sha256": "ebc8e339b72abb84d3450463672a0145e3d5ca65c6e33741a5a6e136329c5657",
+      "triangles": 2376,
+      "bounds": {
+        "min": [
+          -11.92,
+          7.22,
+          -11.46389
+        ],
+        "max": [
+          12.208,
+          20.78827,
+          9.46389
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "graph.lod0.glb",
+      "bytes": 32448,
+      "sha256": "1fc3255de3d0e09645f29cbb5942cb713b7b0a7548474083db8054eb32978a90",
+      "triangles": 2808,
+      "bounds": {
+        "min": [
+          -10.12495,
+          5.99445,
+          -10.12495
+        ],
+        "max": [
+          10.12495,
+          20.35813,
+          10.12495
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "graph.lod1.glb",
+      "bytes": 32448,
+      "sha256": "b4beba5e1d57cb55859f2c201a98687ebbaa1d8d7ac34de12737c93936abed75",
+      "triangles": 2808,
+      "bounds": {
+        "min": [
+          -10.12495,
+          5.99445,
+          -10.12495
+        ],
+        "max": [
+          10.12495,
+          20.35813,
+          10.12495
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "graph.lod2.glb",
+      "bytes": 20168,
+      "sha256": "c81b0d1005147fd501c2d2decb4b41fdcade767038b685aa1be3e94ff45b73ab",
+      "triangles": 1896,
+      "bounds": {
+        "min": [
+          -10.12495,
+          5.99445,
+          -10.12495
+        ],
+        "max": [
+          10.12495,
+          20.35813,
+          10.12495
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "integrations.lod0.glb",
+      "bytes": 16648,
+      "sha256": "9785edf9705dcc931c394abf7bacf7741412ea72d3731d2e4f1d55ef8ac819e6",
+      "triangles": 1424,
+      "bounds": {
+        "min": [
+          -11.83999,
+          5.22517,
+          -5.14
+        ],
+        "max": [
+          11.83998,
+          30.39538,
+          5.14
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "integrations.lod1.glb",
+      "bytes": 14936,
+      "sha256": "914b03e06980c0437fac2b767cd000424e2475913728d1f41196ada66fc962a3",
+      "triangles": 1296,
+      "bounds": {
+        "min": [
+          -11.83999,
+          5.22517,
+          -5.14
+        ],
+        "max": [
+          11.83998,
+          30.39538,
+          5.14
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "integrations.lod2.glb",
+      "bytes": 14936,
+      "sha256": "9e7a8539d07ceec050e37cd0588457acc746d7e5bdde0b52831a802083733f56",
+      "triangles": 1296,
+      "bounds": {
+        "min": [
+          -11.83999,
+          5.22517,
+          -5.14
+        ],
+        "max": [
+          11.83998,
+          30.39538,
+          5.14
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "missions.lod0.glb",
+      "bytes": 17252,
+      "sha256": "d8168f5cd04bcb0c87f800adbeb304079718ff0789a39881f36d7991c327540d",
+      "triangles": 1280,
+      "bounds": {
+        "min": [
+          -11.94,
+          4.84033,
+          -7.775
+        ],
+        "max": [
+          11.94,
+          15.495,
+          9.605
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "missions.lod1.glb",
+      "bytes": 14520,
+      "sha256": "cef8279cb88c03d937916c7f483b1b690666753ae3c059d563675b7598e29b34",
+      "triangles": 896,
+      "bounds": {
+        "min": [
+          -11.94,
+          4.84033,
+          -7.775
+        ],
+        "max": [
+          11.94,
+          15.495,
+          9.605
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "missions.lod2.glb",
+      "bytes": 12352,
+      "sha256": "0ff7783f240c39b18022b2fe79ecc9674c91fb1f3248152933014e1d0d55311f",
+      "triangles": 768,
+      "bounds": {
+        "min": [
+          -11.94,
+          4.84033,
+          -7.775
+        ],
+        "max": [
+          11.94,
+          15.495,
+          9.605
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "infra.lod0.glb",
+      "bytes": 18576,
+      "sha256": "4ee73a7665994a376ff0bdde8afbc1a5871f1b6407051796af4d1f15b5c790b0",
+      "triangles": 1968,
+      "bounds": {
+        "min": [
+          -10.47077,
+          1.29441,
+          2.02923
+        ],
+        "max": [
+          10.47077,
+          9.33,
+          7.97077
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "infra.lod1.glb",
+      "bytes": 16436,
+      "sha256": "1382f382ee68fc8667246fe586288d743af080d596b9668987099d3873eb8309",
+      "triangles": 1536,
+      "bounds": {
+        "min": [
+          -10.47077,
+          1.29441,
+          2.02923
+        ],
+        "max": [
+          10.47077,
+          9.33,
+          7.97077
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "infra.lod2.glb",
+      "bytes": 15620,
+      "sha256": "566b759d0330fa7498d4520f6586eb5810233020129c2388bd75b2a11cb89560",
+      "triangles": 1212,
+      "bounds": {
+        "min": [
+          -10.47077,
+          1.29441,
+          2.02923
+        ],
+        "max": [
+          10.47077,
+          9.33,
+          7.97077
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "operations.lod0.glb",
+      "bytes": 8088,
+      "sha256": "7613ac475fb117ec55c8e1c23cc7071b9d05bc41f3c799e740d7250f012b7d86",
+      "triangles": 656,
+      "bounds": {
+        "min": [
+          -3.36,
+          1.29743,
+          -3.36
+        ],
+        "max": [
+          3.36,
+          11.355,
+          3.36
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "operations.lod1.glb",
+      "bytes": 8084,
+      "sha256": "1a6e3823056945a5a7371a120419bb02434a896400cb56b3005e9fa12464d7b0",
+      "triangles": 656,
+      "bounds": {
+        "min": [
+          -3.36,
+          1.29743,
+          -3.36
+        ],
+        "max": [
+          3.36,
+          11.355,
+          3.36
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "operations.lod2.glb",
+      "bytes": 8092,
+      "sha256": "896829ace487873821f40b7d7978ebc6b63e249cb3e9f821506c0576cf242ace",
+      "triangles": 656,
+      "bounds": {
+        "min": [
+          -3.36,
+          1.29743,
+          -3.36
+        ],
+        "max": [
+          3.36,
+          11.355,
+          3.36
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "pavilions.lod0.glb",
+      "bytes": 37808,
+      "sha256": "e9f7745350c35995fd61d74e503dde95b3e21ee36c00315c89609955dfa516a5",
+      "triangles": 2844,
+      "bounds": {
+        "min": [
+          -49.22,
+          4.03,
+          66.78
+        ],
+        "max": [
+          49.22,
+          8.755,
+          79.22
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "pavilions.lod1.glb",
+      "bytes": 37828,
+      "sha256": "032059ab73dc56780242e0c2f9bb813dc1d3af2e5d4dedc300ee6630826b2250",
+      "triangles": 2844,
+      "bounds": {
+        "min": [
+          -49.22,
+          4.03,
+          66.78
+        ],
+        "max": [
+          49.22,
+          8.755,
+          79.22
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "pavilions.lod2.glb",
+      "bytes": 27784,
+      "sha256": "061b844b18df59821f2086984245987bca5e22b1d05f28a5fdeb82a561d8760c",
+      "triangles": 2052,
+      "bounds": {
+        "min": [
+          -49.22,
+          4.03,
+          66.78
+        ],
+        "max": [
+          49.22,
+          8.755,
+          79.22
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "studio.lod0.glb",
+      "bytes": 11904,
+      "sha256": "9e6627f6d57e4dcb0282c7e1df038663a4894e78116eabbc21816c72dce8529b",
+      "triangles": 676,
+      "bounds": {
+        "min": [
+          -1.0075,
+          0.0,
+          -1.71
+        ],
+        "max": [
+          1.0075,
+          3.01,
+          0.035
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "studio.lod1.glb",
+      "bytes": 9444,
+      "sha256": "1839feb5e8682b8b045c7dffb85e0f0b208a12c47b5e779cc6614b73d29535db",
+      "triangles": 516,
+      "bounds": {
+        "min": [
+          -1.0075,
+          0.0,
+          -1.71
+        ],
+        "max": [
+          1.0075,
+          3.01,
+          0.035
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "studio.lod2.glb",
+      "bytes": 6552,
+      "sha256": "a9d8d396acbad61592f78ba86a2288176d206940838de96cf7913ea941089313",
+      "triangles": 312,
+      "bounds": {
+        "min": [
+          -1.0075,
+          0.0,
+          -1.71
+        ],
+        "max": [
+          1.0075,
+          3.01,
+          0.035
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "estuary.lod0.glb",
+      "bytes": 148052,
+      "sha256": "2cc4d01ca3a84257f86bbe775bab61ad1e1574d96eb7365fafea5cd5f1865904",
+      "triangles": 16784,
+      "bounds": {
+        "min": [
+          -293.0,
+          -4.73,
+          -344.0
+        ],
+        "max": [
+          293.0,
+          112.0,
+          -123.305
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "estuary.lod1.glb",
+      "bytes": 143684,
+      "sha256": "50d8f693e08d9aa5baf6e78a557f25f65e8aba94275149e238cf7ced50046333",
+      "triangles": 13976,
+      "bounds": {
+        "min": [
+          -293.0,
+          -4.73,
+          -344.0
+        ],
+        "max": [
+          293.0,
+          112.0,
+          -123.305
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "estuary.lod2.glb",
+      "bytes": 117868,
+      "sha256": "7ca2c320c0d46cf4871c5970b8a229c978a2ec33da7f2eccd937857bd075583a",
+      "triangles": 10862,
+      "bounds": {
+        "min": [
+          -293.0,
+          -4.73,
+          -344.0
+        ],
+        "max": [
+          293.0,
+          112.0,
+          -123.305
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "strait.lod0.glb",
+      "bytes": 195468,
+      "sha256": "e8980ea48335d247ca0b199cfeb627528a718e21a1ddd4785feb3862179f7a78",
+      "triangles": 12056,
+      "bounds": {
+        "min": [
+          -596.60352,
+          -11.22545,
+          -706.62848
+        ],
+        "max": [
+          653.01813,
+          97.81475,
+          124.41785
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "strait.lod1.glb",
+      "bytes": 115996,
+      "sha256": "838ab805476f9401583cdca71807dc23d4cc9fd28b13cc9961d9ecb522ae72ba",
+      "triangles": 7254,
+      "bounds": {
+        "min": [
+          -593.68945,
+          -10.05531,
+          -702.73328
+        ],
+        "max": [
+          652.00275,
+          97.81355,
+          124.49411
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "strait.lod2.glb",
+      "bytes": 56632,
+      "sha256": "50d86eeacc18bdea57716b5e5bcb028750a98c0b0b0ea3d7703239b9b6fb24fc",
+      "triangles": 3690,
+      "bounds": {
+        "min": [
+          -596.89911,
+          -10.66868,
+          -706.98151
+        ],
+        "max": [
+          652.00275,
+          97.81355,
+          124.33711
+        ]
+      },
+      "origin": "MIT"
+    },
+    {
+      "file": "meridian.lod0.glb",
+      "bytes": 452112,
+      "sha256": "352250cc4cfd2787264e998c37b815f3cc832d701288ae9712c8e9d14449ae47",
+      "triangles": 10400,
+      "bounds": {
+        "min": [
+          -0.32251,
+          0.0,
+          -0.49976
+        ],
+        "max": [
+          0.32251,
+          0.521,
+          0.49976
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "meridian.lod1.glb",
+      "bytes": 393420,
+      "sha256": "a36d653b8edff8bcf43dca060a558782beeec120bf03289b43587236b7f56e8e",
+      "triangles": 3951,
+      "bounds": {
+        "min": [
+          -0.32256,
+          -0.00049,
+          -0.50015
+        ],
+        "max": [
+          0.32353,
+          0.52133,
+          0.50084
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "meridian.lod2.glb",
+      "bytes": 358248,
+      "sha256": "2c96048756862c99c2aabedb5a0525219b3054811ec27ba29b03dc40f63f26dd",
+      "triangles": 1456,
+      "bounds": {
+        "min": [
+          -0.32256,
+          0.00038,
+          -0.50015
+        ],
+        "max": [
+          0.32171,
+          0.52021,
+          0.50643
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "concierge.lod0.glb",
+      "bytes": 46080,
+      "sha256": "102c50af6f7070189bed602e2bd01e0ad9251793897197640188080942ffa009",
+      "triangles": 5836,
+      "bounds": {
+        "min": [
+          -0.30298,
+          0.0,
+          -0.23657
+        ],
+        "max": [
+          0.30298,
+          0.99951,
+          0.23657
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "concierge.lod1.glb",
+      "bytes": 27624,
+      "sha256": "4fe2e393d17a2e4b020d3dd435c1ac6cc58776938980812f67fa9fdabf2a0d47",
+      "triangles": 2917,
+      "bounds": {
+        "min": [
+          -0.30225,
+          0.00064,
+          -0.23645
+        ],
+        "max": [
+          0.30346,
+          0.9996,
+          0.23657
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "concierge.lod2.glb",
+      "bytes": 289020,
+      "sha256": "e2e72a1039de363d4fb50e9054a1fbe57f42d809b95ec6bc6ee2db0c692cd82e",
+      "triangles": 1575,
+      "bounds": {
+        "min": [
+          -0.30556,
+          3e-05,
+          -0.23514
+        ],
+        "max": [
+          0.30341,
+          0.9996,
+          0.23657
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "engineer.lod0.glb",
+      "bytes": 65120,
+      "sha256": "a7b2aa85e69e7831a83cb79a5bf9165f876c9218d025be89fa8636204121509a",
+      "triangles": 5018,
+      "bounds": {
+        "min": [
+          -0.32495,
+          0.0,
+          -0.27905
+        ],
+        "max": [
+          0.32495,
+          0.99951,
+          0.27905
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "engineer.lod1.glb",
+      "bytes": 40476,
+      "sha256": "2fa2e2edf170011501cd5329f53f3ac2964d2d6f5843051e6b6471a41b76fdf6",
+      "triangles": 2508,
+      "bounds": {
+        "min": [
+          -0.32452,
+          -0.00027,
+          -0.27808
+        ],
+        "max": [
+          0.32517,
+          0.99784,
+          0.27905
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "engineer.lod2.glb",
+      "bytes": 411560,
+      "sha256": "216bb7c46a692ed5956cd7764f4de9a25c6c94449fd8151c1c69b40b6088d793",
+      "triangles": 1354,
+      "bounds": {
+        "min": [
+          -0.32243,
+          0.00019,
+          -0.27863
+        ],
+        "max": [
+          0.32304,
+          0.99413,
+          0.27905
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "archivist.lod0.glb",
+      "bytes": 40412,
+      "sha256": "ab9fad475fdc95a349afc47cc0625c5d6a94d8b14f016218ca95bdbad8b95281",
+      "triangles": 5099,
+      "bounds": {
+        "min": [
+          -0.30444,
+          0.0,
+          -0.17603
+        ],
+        "max": [
+          0.30444,
+          0.99951,
+          0.17603
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "archivist.lod1.glb",
+      "bytes": 24540,
+      "sha256": "8a83f0dd5e4640455b30e20352a65d5a273b6755cd3ba09fc23a474d6e24e0ec",
+      "triangles": 2548,
+      "bounds": {
+        "min": [
+          -0.30486,
+          7e-05,
+          -0.17659
+        ],
+        "max": [
+          0.30483,
+          1.00056,
+          0.17547
+        ]
+      },
+      "origin": "Tripo Studio"
+    },
+    {
+      "file": "archivist.lod2.glb",
+      "bytes": 308044,
+      "sha256": "494aff3195fd8ef1c56d57e1c1b03efa0ff03888a4c0023e5a9ec1fbd8da0661",
+      "triangles": 1375,
+      "bounds": {
+        "min": [
+          -0.30227,
+          0.0007,
+          -0.17675
+        ],
+        "max": [
+          0.30345,
+          1.00026,
+          0.17483
+        ]
+      },
+      "origin": "Tripo Studio"
+    }
+  ]
+}

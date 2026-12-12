@@ -2,7 +2,7 @@
   "schema": 1,
   "license": "MIT",
   "generator": "assets/system-world/build_textures.py",
-  "generator_sha256": "9c1c488681ef9701a7c0fe5632917dcbf43a4eccf5c17464248b166e1fe6aa19",
+  "generator_sha256": "4debb5587cbdc38415f013508a0e8dfce2f692e2f6021769bc506c7efc109670",
   "encoding": {
     "r": "albedo factor / 2",
     "g": "roughness factor / 2",

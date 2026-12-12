@@ -633,9 +633,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   shows variant decisions separately from legacy traces. Chat action indicators
   distinguish unknown, deferred and needs-setup results from successful execution.
 
-- System World uses the Blender GLB kit in `3d/system-world/v1/` and its own
+- System World uses the Blender GLB kits in `3d/system-world/v1/` through `v4/` and its own
   MIT Three.js 0.186.1 ESM bundle, isolated from the shared global Three.js.
-  Run `node scripts/build-system-world.js --check` before packaging. The app
+  Run `node scripts/build-system-world.js --check` before packaging. The harbour
+  kit adds coastal scenery, an airship and modelled rooms with articulated
+  robots in nearby windows from medium quality. Preserve the separate Tripo
+  Studio notice in `3d/system-world/v4/`. The app
   owns city exploration, five optimized ThreeDee robots that
   steer around furniture and each other, state-driven effects, a night
   atmosphere (aurora sky, stars, moon, sea, mist, drones, lamp cones,

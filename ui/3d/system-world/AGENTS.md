@@ -4,7 +4,10 @@
 Versioned compact GLB assets for the integrated System World data metropolis.
 
 ## Ownership
-The `v1/`, `v2/` and `v3/` kits plus `white-robot.glb` and its provenance `white-robot.json` ship.
+The `v1/` through `v4/` kits plus `white-robot.glb` and its provenance `white-robot.json` ship.
+`assets/system-world/build_harbour.py` writes `v4/` GLBs and manifest. Retain the
+hand-maintained `LICENSE.txt` for original architecture and `NOTICE.txt` for the
+four Tripo Studio derivatives.
 `v3/` is written only by `scripts/build-system-world-v3.mjs`.
 Authoring belongs to `assets/system-world/`; see its README and DOX contract.
 
@@ -39,6 +42,12 @@ Phase 6 runtime ownership, all in `ui/js/desktop/apps/`:
   materials map.
 
 ## Local Contracts
+- V4 comprises 15 designs with three meshopt LODs each. The 11 original
+  Blender designs include the seven district overlays, pavilion roofs, both
+  coastal meshes and the studio. The airship embeds its enamel at each level.
+  Each robot shares the embedded LOD 2 image with its two finer geometry levels.
+  Only `sysworld-harbour-kit.js` owns the decoded geometry and image lifetime.
+  `sysworld-studios.js` owns its instance buffers, glazing and shader materials.
 - Preserve the 3 v1 designs (`service-drone`, `data-tram`, `server-rack`), three LODs and MIT provenance. The complete
   model directory, including v2 and the original robot, has a 40 MiB ceiling.
 - No Blender source, previews, dependency caches, loose images or remote assets here. The
@@ -120,7 +129,8 @@ Phase 6 runtime ownership, all in `ui/js/desktop/apps/`:
 `python assets/system-world/check_assets.py`, glTF validation and rendered asset review.
 `node scripts/build-system-world-v3.mjs --check`, `node scripts/test-system-world-v3.mjs`,
 `node scripts/test-system-world-street-models.mjs` and `node scripts/test-system-world-ground.mjs`.
-`node scripts/test-system-world-windows.mjs` and `node scripts/test-system-world-lamps.mjs`.
+`node scripts/test-system-world-windows.mjs`, `node scripts/test-system-world-harbour-kit.mjs`
+and `node scripts/test-system-world-lamps.mjs`.
 Lobbies: `node scripts/test-system-world-lobbies.mjs` (registry), `node scripts/test-system-world-lobby-contract.mjs`
 (registry against the packed GLBs), `node scripts/test-system-world-lobby-walk.mjs` (every door entered and left)
 and `node scripts/test-system-world-lobby-render.mjs` (interior loading against the `lobby-agent` GLBs).
