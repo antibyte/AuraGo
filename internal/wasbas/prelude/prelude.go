@@ -39,11 +39,14 @@ var qbscreenText string
 //go:embed qbsound.bas
 var qbsoundText string
 
+//go:embed sprites.bas
+var spritesText string
+
 //go:embed g3d.bas
 var g3dText string
 
-// Modules returns the prelude modules in their fixed order (exceptions,
-// collections, vec, qb). Every call returns a fresh slice. The qb module has
+// Modules returns the prelude modules in their fixed inclusion order.
+// Every call returns a fresh slice. The qb module has
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
 func Modules() []Module {
 	return []Module{
@@ -53,6 +56,7 @@ func Modules() []Module {
 		{Name: "qb", Path: "@prelude/qb.bas", Text: qbText, AnyQB: true},
 		{Name: "qbscreen", Path: "@prelude/qbscreen.bas", Text: qbscreenText, Need: ast.QBNeedScreen},
 		{Name: "qbsound", Path: "@prelude/qbsound.bas", Text: qbsoundText, Need: ast.QBNeedSound},
+		{Name: "sprites", Path: "@prelude/sprites.bas", Text: spritesText, Names: []string{"Sprite2D", "SpritePath"}},
 		{Name: "g3d", Path: "@prelude/g3d.bas", Text: g3dText, Names: []string{"Entity", "Mesh", "Camera3D", "Light", "Material", "Texture"}},
 	}
 }

@@ -716,6 +716,44 @@ Print "not reached"
 #### See also
 [[DrawImage]] · [[SetFrames]] · [[CreateImage]] · [[LoadImage]] · [[images]]
 
+## DrawSpriteQuad {#ref-drawspritequad}
+
+{{signatures DrawSpriteQuad}}
+
+Maps a frame to four world corners in top-left, top-right, bottom-right, bottom-left order.
+
+#### Parameters
+- *image* — a live image handle from [[CreateImage]] or [[LoadImage]].
+- *ax*, *ay*, *bx*, *by*, *cx*, *cy*, *dx*, *dy* — the four world positions in texture order.
+- *frame* — the zero-based frame number, default 0.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 for an invalid image handle or frame.
+
+#### Remarks
+The top left to bottom right diagonal splits the frame into two affine triangles. Keep corner order consistent when joining several strips. The current camera, opacity and blend apply.
+
+#### Example
+```basic graphics title="Mapping a checkerboard to a sail"
+Screen 240, 150
+Cls RGB(13, 24, 50)
+Dim tile As Integer = CreateImage(8, 8)
+Dim x, y As Integer
+For y = 0 To 7
+    For x = 0 To 7
+        SetPixel tile, x, y, RGB(235, 80 + ((x+y) Mod 2)*130, 70)
+    Next
+Next
+DrawSpriteQuad tile, 30, 20, 200, 36, 166, 101, 42, 138
+Flip
+```
+
+#### See also
+[[images]] · [[DrawSprite]] · [[SetFrames]] · [[FrameCount]]
+
 ## DrawText {#ref-drawtext}
 
 {{signatures DrawText}}

@@ -8,6 +8,7 @@
     let serial = 0;
     const groups = {
         gui: ['wavescope', 'orbitlab', 'stepgrid'],
+        sprites: ['koigarden', 'prismpass', 'silksky'],
         network: ['webjson', 'webxml', 'socketlab'],
         performance: ['pulse', 'swarm', 'cascade'],
         games: ['snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],

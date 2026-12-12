@@ -379,6 +379,105 @@ with <code>Dim</code> first. <code>For Each</code> does accept <code>As</code>.<
 <h4 id="ref-for--see-also">See also</h4>
 <p><a class="wbm-xref" href="#loops" data-anchor="loops">Chapter 7: Repeating things</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-framecount">
+<h2 id="ref-framecount">FrameCount</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FrameCount(image As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Counts complete frames of a sprite sheet.</p>
+<h4 id="ref-framecount--parameters">Parameters</h4>
+<ul>
+<li><em>image</em> — a live image handle from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
+</ul>
+<h4 id="ref-framecount--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-framecount--errors">Errors</h4>
+<p>Runtime error 5 for an invalid image handle.</p>
+<h4 id="ref-framecount--remarks">Remarks</h4>
+<p>Before <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a>, the image is one complete frame. Incomplete cells at the right and bottom edges are ignored.</p>
+<h4 id="ref-framecount--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">67</span>, <span class="hl-num">25</span>)
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">16</span>, <span class="hl-num">12</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">FrameCount</span>(sheet)</code></pre>
+<pre class="wbm-output"> 8</pre>
+</figure>
+<h4 id="ref-framecount--see-also">See also</h4>
+<p><a class="wbm-xref" href="#images" data-anchor="images">images</a> · <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> · <a class="wbm-xref" href="#ref-drawspritequad" data-anchor="ref-drawspritequad">DrawSpriteQuad</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-frameheight">
+<h2 id="ref-frameheight">FrameHeight</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FrameHeight(image As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the height of one sprite frame in pixels.</p>
+<h4 id="ref-frameheight--parameters">Parameters</h4>
+<ul>
+<li><em>image</em> — a live image handle from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
+</ul>
+<h4 id="ref-frameheight--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-frameheight--errors">Errors</h4>
+<p>Runtime error 5 for an invalid image handle.</p>
+<h4 id="ref-frameheight--remarks">Remarks</h4>
+<p>Before <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a>, the image is one complete frame. Incomplete cells at the right and bottom edges are ignored.</p>
+<h4 id="ref-frameheight--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">67</span>, <span class="hl-num">25</span>)
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">16</span>, <span class="hl-num">12</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">FrameHeight</span>(sheet)</code></pre>
+<pre class="wbm-output"> 12</pre>
+</figure>
+<h4 id="ref-frameheight--see-also">See also</h4>
+<p><a class="wbm-xref" href="#images" data-anchor="images">images</a> · <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> · <a class="wbm-xref" href="#ref-drawspritequad" data-anchor="ref-drawspritequad">DrawSpriteQuad</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-framewidth">
+<h2 id="ref-framewidth">FrameWidth</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FrameWidth(image As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the width of one sprite frame in pixels.</p>
+<h4 id="ref-framewidth--parameters">Parameters</h4>
+<ul>
+<li><em>image</em> — a live image handle from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
+</ul>
+<h4 id="ref-framewidth--returns">Returns</h4>
+<p>An Integer.</p>
+<h4 id="ref-framewidth--errors">Errors</h4>
+<p>Runtime error 5 for an invalid image handle.</p>
+<h4 id="ref-framewidth--remarks">Remarks</h4>
+<p>Before <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a>, the image is one complete frame. Incomplete cells at the right and bottom edges are ignored.</p>
+<h4 id="ref-framewidth--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">67</span>, <span class="hl-num">25</span>)
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">16</span>, <span class="hl-num">12</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">FrameWidth</span>(sheet)</code></pre>
+<pre class="wbm-output"> 16</pre>
+</figure>
+<h4 id="ref-framewidth--see-also">See also</h4>
+<p><a class="wbm-xref" href="#images" data-anchor="images">images</a> · <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> · <a class="wbm-xref" href="#ref-drawspritequad" data-anchor="ref-drawspritequad">DrawSpriteQuad</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-freeentity">
 <h2 id="ref-freeentity">FreeEntity</h2>
 <div class="wbm-sig">
@@ -410,8 +509,8 @@ sounds play to their end.</li>
 keeps the handle.</li>
 </ul>
 <h4 id="ref-freeentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Freeing a parent frees its child too; the next handle is new</span>
 <span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -421,8 +520,8 @@ keeps the handle.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;new handle: &quot;</span> <span class="hl-op">&amp;</span> fresh</code></pre>
 <pre class="wbm-output">new handle: 3</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-f-10" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The cube was freed together with its parent</span>
 <span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -447,8 +546,8 @@ does not know which numbers are taken.</p>
 <li>Runtime error 67 (Too many files) when all 255 numbers are open. See <a class="wbm-xref" href="#rt-67" data-anchor="rt-67">rt67</a>.</li>
 </ul>
 <h4 id="ref-freefile--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' FREEFILE skips the numbers that are in use</span>
 OPEN <span class="hl-str">&quot;a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
@@ -488,8 +587,8 @@ Free the images you no longer need, for example the images of a finished level.<
 <li>All images are freed when the program ends.</li>
 </ul>
 <h4 id="ref-freeimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each pass makes a scratch image, measures it and frees it again</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -531,8 +630,8 @@ returned, or a sound that is already freed.</p>
 <li>Free the sound effects that the program no longer needs, for example when a level with its own sounds ends.</li>
 </ul>
 <h4 id="ref-freesound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-13" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-16" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Play an effect, give it a second to sound, then free it</span>
 <span class="hl-kw">Dim</span> splash <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/splash.wav&quot;</span>)
 <span class="hl-fn">PlaySound</span> splash
@@ -572,8 +671,8 @@ stops the sound, which is why the program waits a second before it frees it.</p>
 <li>The image that a texture was made from stays. <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> frees it.</li>
 </ul>
 <h4 id="ref-freetexture--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Free a texture; the next one gets a new handle</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
 <span class="hl-kw">Dim</span> t1 <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
@@ -582,8 +681,8 @@ stops the sound, which is why the program waits a second before it frees it.</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;first &quot;</span> <span class="hl-op">&amp;</span> t1 <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, next &quot;</span> <span class="hl-op">&amp;</span> t2</code></pre>
 <pre class="wbm-output">first 1, next 2</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-f-15" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-18" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A texture can be freed only once</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
 <span class="hl-kw">Dim</span> t1 <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
@@ -633,8 +732,8 @@ the call.</li>
 <li><code>Function(x) x * 2</code>, with no name, is a lambda: a function written inside an expression.</li>
 </ul>
 <h4 id="ref-function--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two functions: one returns with Return, one assigns to its name</span>
 <span class="hl-kw">Function</span> Square(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n

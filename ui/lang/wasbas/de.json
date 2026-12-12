@@ -407,5 +407,6 @@
   "wasbas.network.scope": "Das Programm kann mit dieser Methode bis zum Programmende Daten an dieses Ziel senden und Antworten lesen. Bei Ablehnung werden weitere Anfragen blockiert.",
   "wasbas.network.cookies": "Bei WebSockets kann der Browser Cookies des Ziels mitsenden.",
   "wasbas.network.deny": "Ablehnen",
-  "wasbas.network.allow": "Erlauben"
+  "wasbas.network.allow": "Erlauben",
+  "wasbas.group.sprites": "Sprites & Animation"
 }

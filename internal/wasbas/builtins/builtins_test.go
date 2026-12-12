@@ -75,7 +75,7 @@ func TestTableOrder(t *testing.T) {
 	for i, b := range All {
 		names[i] = b.Name
 	}
-	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive GuiAdd GuiSet GuiGet GuiEvent JsonValid JsonError JsonType JsonHas JsonGet JsonValue JsonCount JsonKey JsonSet JsonRemove JsonQuote JsonPretty JsonCompact XmlValid XmlError XmlName XmlText XmlAttr XmlCount XmlChild XmlGet XmlSetText XmlSetAttr XmlEscape UrlEncode UrlDecode HttpGet HttpPost HttpRequest HttpStatus HttpBody HttpHeader SocketOpen SocketSend SocketAvailable SocketReceive NetState NetError NetClose " + p4bOrder
+	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive GuiAdd GuiSet GuiGet GuiEvent JsonValid JsonError JsonType JsonHas JsonGet JsonValue JsonCount JsonKey JsonSet JsonRemove JsonQuote JsonPretty JsonCompact XmlValid XmlError XmlName XmlText XmlAttr XmlCount XmlChild XmlGet XmlSetText XmlSetAttr XmlEscape UrlEncode UrlDecode HttpGet HttpPost HttpRequest HttpStatus HttpBody HttpHeader SocketOpen SocketSend SocketAvailable SocketReceive NetState NetError NetClose FrameWidth FrameHeight FrameCount DrawSpriteQuad " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}

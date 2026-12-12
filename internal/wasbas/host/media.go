@@ -276,6 +276,15 @@ func (md *Media) ImageHeight(id int32) (int32, int32) {
 	return int32(img.h), 0
 }
 
+// FrameSize reads the active sheet layout, ignoring incomplete edge cells.
+func (md *Media) FrameSize(id int32) (width, height, count, rc int32) {
+	img := md.liveImage(id)
+	if img == nil {
+		return 0, 0, 0, 5
+	}
+	return int32(img.fw), int32(img.fh), int32((img.w/img.fw)*(img.h/img.fh)), 0
+}
+
 // SetFrames splits an image into fw x fh frames: 1 <= fw <= width and
 // 1 <= fh <= height, else 5.
 func (md *Media) SetFrames(id, fw, fh int32) int32 {

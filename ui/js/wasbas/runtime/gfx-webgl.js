@@ -1,6 +1,6 @@
 // WasBas WebGL2 graphics device (P5b Part 0 §17.7, P5b-8). Classic script loaded after gfx2d.js. It touches no DOM at
 // load time, so node-host.mjs loads it with vm and the Node tests drive it with a fake context.
-//   - R.createWebGLDevice(canvas) is the WebGL2 twin of R.createCanvasDevice (gfx2d.js): the same 18 methods with the
+//   - R.createWebGLDevice(canvas) is the WebGL2 twin of R.createCanvasDevice (gfx2d.js): the same device methods with the
 //     same semantics, or null when the canvas gives no WebGL2 context. It draws into a persistent multisampled back
 //     buffer of the screen size; present() resolves it and blits it to the canvas.
 //   - Every draw becomes triangles in one vertex stream. A batch ends only when the texture or the blend mode changes
@@ -608,6 +608,16 @@
       drawImage: function (token, x, y) {
         if (skip || !begin(token, 6)) return;
         box(matrix || IDENTITY, x, y, x + token.w, y + token.h, 0, 0, 1, 1, tint);
+      },
+      // A warped sprite shares the regular texture batch and camera.
+      spriteQuad: function (token, sx, sy, sw, sh, ax, ay, bx, by, cx, cy, dx, dy) {
+        if (skip || !begin(token, 6)) return;
+        const m = matrix || IDENTITY;
+        quad(m[0]*ax + m[2]*ay + m[4], m[1]*ax + m[3]*ay + m[5],
+          m[0]*bx + m[2]*by + m[4], m[1]*bx + m[3]*by + m[5],
+          m[0]*cx + m[2]*cy + m[4], m[1]*cx + m[3]*cy + m[5],
+          m[0]*dx + m[2]*dy + m[4], m[1]*dx + m[3]*dy + m[5],
+          sx / token.w, sy / token.h, (sx + sw) / token.w, (sy + sh) / token.h, tint);
       },
       // sprite draws the frame (sx, sy, sw, sh) of token centred on (x, y), rotated by angle degrees clockwise and
       // scaled by scale, under the camera: the transform of the 2D device, applied to the four corners.

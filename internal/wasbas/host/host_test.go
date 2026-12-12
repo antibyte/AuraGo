@@ -9,8 +9,8 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 241 {
-		t.Fatalf("Registry has %d rows, want 241", len(Registry))
+	if len(Registry) != 245 {
+		t.Fatalf("Registry has %d rows, want 245", len(Registry))
 	}
 	for i, imp := range Registry[:len(want)] {
 		if imp.Module != "wb" || imp.Name != want[i] || imp.Phase != 1 || imp.Doc == "" {

@@ -407,5 +407,6 @@
   "wasbas.network.scope": "प्रोग्राम बंद होने तक इस विधि से इस पते पर डेटा भेज और पढ़ सकता है। मना करने पर आगे के अनुरोध रोक दिए जाएँगे।",
   "wasbas.network.cookies": "WebSocket के लिए ब्राउज़र इस पते की कुकी भेज सकता है।",
   "wasbas.network.deny": "मना करें",
-  "wasbas.network.allow": "अनुमति दें"
+  "wasbas.network.allow": "अनुमति दें",
+  "wasbas.group.sprites": "स्प्राइट और एनीमेशन"
 }

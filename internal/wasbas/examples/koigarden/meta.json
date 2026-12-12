@@ -1,0 +1,16 @@
+{
+  "id": "koigarden",
+  "order": 38,
+  "tags": [
+    "sprites",
+    "graphics"
+  ],
+  "title": {
+    "en": "Koi Garden",
+    "de": "Koi Garden"
+  },
+  "description": {
+    "en": "A moonlit pond with animated koi on curved paths. Click the water to feed the school or tap a fish.",
+    "de": "Ein Teich im Mondlicht mit animierten Koi auf geschwungenen Bahnen. Klicke ins Wasser, um die Fische zu füttern, oder tippe einen Koi an."
+  }
+}

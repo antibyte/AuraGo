@@ -1677,6 +1677,284 @@ player from behind, so that sounds come from where the player is.</li>
 <h4 id="ref-space--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-sprite2d">
+<h2 id="cls-sprite2d">Sprite2D</h2>
+<p>A drawable object with a shared image, an independent pose and animation clocks. No import is needed. See <a class="wbm-xref" href="#images" data-anchor="images">images</a> for runnable examples of drawing, playback and pixel collision. The examples below use <code>s</code> for the sprite, <code>wall</code> for a second sprite, <code>tile</code> for a live image and <code>route</code> for a <a class="wbm-xref" href="#cls-spritepath" data-anchor="cls-spritepath">SpritePath</a>.</p>
+<section class="wbm-entry" data-anchor="cls-sprite2d-angle">
+<h3 id="cls-sprite2d-angle">Sprite2D.Angle</h3>
+<pre class="wbm-syntax">s.Angle</pre>
+<p>Clockwise rotation in degrees. Follow with alignment or a look tween can change it on Update.</p>
+<p>Example — <code>s.Angle = 45</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-bump">
+<h3 id="cls-sprite2d-bump">Sprite2D.Bump</h3>
+<pre class="wbm-syntax">s.Bump(<span class="wbm-opt">[amount, seconds]</span>)</pre>
+<p>Start a decaying stretch along one axis and compression along the other. The defaults are 0.32 and 0.34 seconds. The effect leaves the underlying scale intact.</p>
+<p>Example — <code>s.Bump(0.25, 0.4)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-contains">
+<h3 id="cls-sprite2d-contains">Sprite2D.Contains</h3>
+<pre class="wbm-syntax">s.Contains(x, y <span class="wbm-opt">[, pixels]</span>)</pre>
+<p>Return True when the world point falls on an opaque pixel in this frame. Pass False to include transparent areas. Apply the inverse camera transform first for screen coordinates.</p>
+<p>Example — <code>If s.Contains(80, 60) Then s.Bump()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-cornerx">
+<h3 id="cls-sprite2d-cornerx">Sprite2D.CornerX</h3>
+<pre class="wbm-syntax">s.CornerX(index)</pre>
+<p>Return the transformed horizontal position in world space. Corner 0 is the source top left, followed clockwise by 1, 2 and 3. Invalid indices raise error 9.</p>
+<p>Example — <code>Print s.CornerX(0)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-cornery">
+<h3 id="cls-sprite2d-cornery">Sprite2D.CornerY</h3>
+<pre class="wbm-syntax">s.CornerY(index)</pre>
+<p>Return the transformed vertical position in world space. Corner indices match <a class="wbm-xref" href="#cls-sprite2d-warp" data-anchor="cls-sprite2d-warp">Sprite2D.Warp</a>. Invalid indices raise error 9.</p>
+<p>Example — <code>Print s.CornerY(2)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-draw">
+<h3 id="cls-sprite2d-draw">Sprite2D.Draw</h3>
+<pre class="wbm-syntax">s.Draw()</pre>
+<p>Draw the current frame at its transformed corners with <a class="wbm-xref" href="#ref-drawspritequad" data-anchor="ref-drawspritequad">DrawSpriteQuad</a>. The camera and drawing state apply. Drawing never advances the animation.</p>
+<p>Example — <code>s.Draw()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-ease">
+<h3 id="cls-sprite2d-ease">Sprite2D.Ease</h3>
+<pre class="wbm-syntax">Sprite2D.Ease(t <span class="wbm-opt">[, curve]</span>)</pre>
+<p>Return eased progress for t from 0 to 1. Curves are linear (0), smoothstep (1, default), cubic out (2), overshoot (3) and spring (4). Values outside the time range return the corresponding endpoint. Unknown curves raise error 5.</p>
+<p>Example — <code>Print Sprite2D.Ease(0.5, 1)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-follow">
+<h3 id="cls-sprite2d-follow">Sprite2D.Follow</h3>
+<pre class="wbm-syntax">s.Follow(path, speed <span class="wbm-opt">[, looping, align, distance]</span>)</pre>
+<p>Start at the given distance along a <a class="wbm-xref" href="#cls-spritepath" data-anchor="cls-spritepath">SpritePath</a>, default 0. Speed is in world pixels per second. Looping and alignment default to True. Negative speeds reverse travel. This replaces a position tween. A missing or empty path raises error 5.</p>
+<p>Example — <code>s.Follow(route, 80, True, True)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-following">
+<h3 id="cls-sprite2d-following">Sprite2D.Following</h3>
+<pre class="wbm-syntax">s.Following</pre>
+<p>Read whether the sprite is attached to a path. A non-looping path detaches at the destination.</p>
+<p>Example — <code>If s.Following Then s.StopPath()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-frame">
+<h3 id="cls-sprite2d-frame">Sprite2D.Frame</h3>
+<pre class="wbm-syntax">s.Frame</pre>
+<p>Zero-based index into the shared sheet. An invalid frame raises error 5 when the pose is prepared. Stop playback to keep a manually selected frame.</p>
+<p>Example — <code>s.Frame = 0</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-hits">
+<h3 id="cls-sprite2d-hits">Sprite2D.Hits</h3>
+<pre class="wbm-syntax">s.Hits(other <span class="wbm-opt">[, pixels]</span>)</pre>
+<p>Return True for positive-area contact between opaque source pixels of the two current frames. Passing False selects geometric overlap. Check both objects after moving them. Use substeps for fast motion.</p>
+<p>Example — <code>If s.Hits(wall) Then s.Bump()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-new">
+<h3 id="cls-sprite2d-new">Sprite2D.New</h3>
+<pre class="wbm-syntax">New Sprite2D(image <span class="wbm-opt">[, x, y]</span>)</pre>
+<p>Create an independent sprite with its pivot at the supplied position, default (0, 0). The image must be live. Scale begins at 1 on each axis and frame and angle at 0.</p>
+<p>Example — <code>Dim hero As New Sprite2D(tile, 80, 60)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-overlaps">
+<h3 id="cls-sprite2d-overlaps">Sprite2D.Overlaps</h3>
+<pre class="wbm-syntax">s.Overlaps(other)</pre>
+<p>Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area.</p>
+<p>Example — <code>If s.Overlaps(wall) Then Print &quot;overlap&quot;</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-pivot">
+<h3 id="cls-sprite2d-pivot">Sprite2D.Pivot</h3>
+<pre class="wbm-syntax">s.Pivot(u, v)</pre>
+<p>Set the local origin in fractions of a frame before scaling and rotation. The default center is (0.5, 0.5). Use the bottom center for a walking figure.</p>
+<p>Example — <code>s.Pivot(0.5, 1)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-pivotx">
+<h3 id="cls-sprite2d-pivotx">Sprite2D.PivotX</h3>
+<pre class="wbm-syntax">s.PivotX</pre>
+<p>Horizontal origin as a fraction of the frame width. Zero means the left edge.</p>
+<p>Example — <code>s.PivotX = 0</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-pivoty">
+<h3 id="cls-sprite2d-pivoty">Sprite2D.PivotY</h3>
+<pre class="wbm-syntax">s.PivotY</pre>
+<p>Vertical origin as a fraction of the frame height. One means the lower edge.</p>
+<p>Example — <code>s.PivotY = 1</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-play">
+<h3 id="cls-sprite2d-play">Sprite2D.Play</h3>
+<pre class="wbm-syntax">s.Play(first, last, fps <span class="wbm-opt">[, looping, pingPong]</span>)</pre>
+<p>Advance through inclusive frame indices at a positive rate. Looping defaults to True. Ping-pong defaults to False and returns along the same frames. Reverse the indices for backward playback. Invalid frames or rates raise error 5.</p>
+<p>Example — <code>s.Play(0, 3, 12, True, True)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-playing">
+<h3 id="cls-sprite2d-playing">Sprite2D.Playing</h3>
+<pre class="wbm-syntax">s.Playing</pre>
+<p>Read whether a frame animation is active. False after a one-shot clip finishes or playback stops.</p>
+<p>Example — <code>If s.Playing Then s.StopAnimation()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-position">
+<h3 id="cls-sprite2d-position">Sprite2D.Position</h3>
+<pre class="wbm-syntax">s.Position(x, y)</pre>
+<p>Move the pivot immediately and cancel path following and position tweening. Frame playback and look effects continue.</p>
+<p>Example — <code>s.Position(160, 90)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-resetwarp">
+<h3 id="cls-sprite2d-resetwarp">Sprite2D.ResetWarp</h3>
+<pre class="wbm-syntax">s.ResetWarp()</pre>
+<p>Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale.</p>
+<p>Example — <code>s.ResetWarp()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-rotate">
+<h3 id="cls-sprite2d-rotate">Sprite2D.Rotate</h3>
+<pre class="wbm-syntax">s.Rotate(degrees)</pre>
+<p>Set an absolute clockwise angle. Cancels an active look tween.</p>
+<p>Example — <code>s.Rotate(90)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-scale">
+<h3 id="cls-sprite2d-scale">Sprite2D.Scale</h3>
+<pre class="wbm-syntax">s.Scale(sx, sy)</pre>
+<p>Set independent axis factors and cancel a look tween. Negative values reflect the image. A collapsed triangle has no collision area.</p>
+<p>Example — <code>s.Scale(-2, 1.5)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-scalex">
+<h3 id="cls-sprite2d-scalex">Sprite2D.ScaleX</h3>
+<pre class="wbm-syntax">s.ScaleX</pre>
+<p>Horizontal multiplier before rotation and the transient bump effect. Negative values flip horizontally.</p>
+<p>Example — <code>s.ScaleX = -1</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-scaley">
+<h3 id="cls-sprite2d-scaley">Sprite2D.ScaleY</h3>
+<pre class="wbm-syntax">s.ScaleY</pre>
+<p>Vertical multiplier before rotation and the transient bump effect. Negative values flip vertically.</p>
+<p>Example — <code>s.ScaleY = 2</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-shear">
+<h3 id="cls-sprite2d-shear">Sprite2D.Shear</h3>
+<pre class="wbm-syntax">s.Shear(horizontal, vertical)</pre>
+<p>Add a fraction of each local coordinate to the other. Both use the coordinates before shearing. Scaling follows this operation.</p>
+<p>Example — <code>s.Shear(0.3, 0)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-shearx">
+<h3 id="cls-sprite2d-shearx">Sprite2D.ShearX</h3>
+<pre class="wbm-syntax">s.ShearX</pre>
+<p>Fraction of the local y coordinate added to x. Defaults to zero.</p>
+<p>Example — <code>s.ShearX = 0.2</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-sheary">
+<h3 id="cls-sprite2d-sheary">Sprite2D.ShearY</h3>
+<pre class="wbm-syntax">s.ShearY</pre>
+<p>Fraction of the local x coordinate added to y. Defaults to zero.</p>
+<p>Example — <code>s.ShearY = -0.15</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-stopanimation">
+<h3 id="cls-sprite2d-stopanimation">Sprite2D.StopAnimation</h3>
+<pre class="wbm-syntax">s.StopAnimation()</pre>
+<p>Freeze the current frame. The path, position and look clocks continue.</p>
+<p>Example — <code>s.StopAnimation()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-stoppath">
+<h3 id="cls-sprite2d-stoppath">Sprite2D.StopPath</h3>
+<pre class="wbm-syntax">s.StopPath()</pre>
+<p>Detach from the path and keep the current position and angle.</p>
+<p>Example — <code>s.StopPath()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-turn">
+<h3 id="cls-sprite2d-turn">Sprite2D.Turn</h3>
+<pre class="wbm-syntax">s.Turn(degrees)</pre>
+<p>Add a clockwise rotation to the current angle. Cancels a look tween.</p>
+<p>Example — <code>s.Turn(-15)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-tweenlook">
+<h3 id="cls-sprite2d-tweenlook">Sprite2D.TweenLook</h3>
+<pre class="wbm-syntax">s.TweenLook(sx, sy, angle, seconds <span class="wbm-opt">[, curve]</span>)</pre>
+<p>Interpolate to absolute scale factors and an angle independently of position. Turn off path alignment for independent rotation. Use a positive duration and a curve from <a class="wbm-xref" href="#cls-sprite2d-ease" data-anchor="cls-sprite2d-ease">Sprite2D.Ease</a>.</p>
+<p>Example — <code>s.TweenLook(2, 2, 360, 1.5, 2)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-tweento">
+<h3 id="cls-sprite2d-tweento">Sprite2D.TweenTo</h3>
+<pre class="wbm-syntax">s.TweenTo(x, y, seconds <span class="wbm-opt">[, curve]</span>)</pre>
+<p>Move the pivot to a target, replacing any path or previous position tween. A nonpositive duration or invalid curve raises error 5. The curve defaults to smoothstep.</p>
+<p>Example — <code>s.TweenTo(320, 100, 0.7, 4)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-update">
+<h3 id="cls-sprite2d-update">Sprite2D.Update</h3>
+<pre class="wbm-syntax">s.Update(seconds)</pre>
+<p>Advance movement, playback, look and bump effects together. Negative time steps raise error 5. Call once per simulation step before checking contacts and drawing.</p>
+<p>Example — <code>s.Update(DeltaTime())</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-warp">
+<h3 id="cls-sprite2d-warp">Sprite2D.Warp</h3>
+<pre class="wbm-syntax">s.Warp(index, dx, dy)</pre>
+<p>Set a corner offset in source pixels before shear and scaling. Number corners 0 through 3 from the top left clockwise. Other indices raise error 9.</p>
+<p>Example — <code>s.Warp(1, 6, -2)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-x">
+<h3 id="cls-sprite2d-x">Sprite2D.X</h3>
+<pre class="wbm-syntax">s.X</pre>
+<p>World x coordinate of the pivot. Active movement may overwrite a direct assignment. Use <a class="wbm-xref" href="#cls-sprite2d-position" data-anchor="cls-sprite2d-position">Sprite2D.Position</a> to stop it.</p>
+<p>Example — <code>s.X = 120</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-y">
+<h3 id="cls-sprite2d-y">Sprite2D.Y</h3>
+<pre class="wbm-syntax">s.Y</pre>
+<p>World y coordinate of the pivot. Positive y points down before camera transforms.</p>
+<p>Example — <code>s.Y = 80</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-zoom">
+<h3 id="cls-sprite2d-zoom">Sprite2D.Zoom</h3>
+<pre class="wbm-syntax">s.Zoom(factor)</pre>
+<p>Set both scale factors together and cancel a look tween. One restores the original size.</p>
+<p>Example — <code>s.Zoom(2)</code></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath">
+<h2 id="cls-spritepath">SpritePath</h2>
+<p>A reusable route of straight segments and sampled cubic curves. Sprites sharing the same route can travel at different speeds or in opposite directions. The snippets use <code>route</code> for an existing path. See <a class="wbm-xref" href="#images" data-anchor="images">images</a> for a complete program.</p>
+<section class="wbm-entry" data-anchor="cls-spritepath-angleat">
+<h3 id="cls-spritepath-angleat">SpritePath.AngleAt</h3>
+<pre class="wbm-syntax">route.AngleAt(distance)</pre>
+<p>Return the clockwise direction of the current segment in degrees. The positive x direction is 0. An empty path returns 0.</p>
+<p>Example — <code>Print route.AngleAt(12)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-close">
+<h3 id="cls-spritepath-close">SpritePath.Close</h3>
+<pre class="wbm-syntax">route.Close()</pre>
+<p>Add a straight segment to the initial point. Calling Close on an already closed path adds no length.</p>
+<p>Example — <code>route.Close()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-curveto">
+<h3 id="cls-spritepath-curveto">SpritePath.CurveTo</h3>
+<pre class="wbm-syntax">route.CurveTo(bx, by, cx, cy, x, y <span class="wbm-opt">[, segments]</span>)</pre>
+<p>Add a cubic Bézier curve from the previous point to (x, y) using two control points. The default is 48 straight segments. Use 1 to 4096 segments. Other counts raise error 5.</p>
+<p>Example — <code>route.CurveTo(30, 0, 80, 50, 90, 90)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-length">
+<h3 id="cls-spritepath-length">SpritePath.Length</h3>
+<pre class="wbm-syntax">route.Length</pre>
+<p>Read the total length of the sampled route in world pixels. Divide by the absolute speed to obtain travel time in seconds.</p>
+<p>Example — <code>Print route.Length</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-lineto">
+<h3 id="cls-spritepath-lineto">SpritePath.LineTo</h3>
+<pre class="wbm-syntax">route.LineTo(x, y)</pre>
+<p>Extend the path to a world position with a straight line. The path ignores consecutive duplicate positions.</p>
+<p>Example — <code>route.LineTo(100, 50)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-new">
+<h3 id="cls-spritepath-new">SpritePath.New</h3>
+<pre class="wbm-syntax">New SpritePath(x, y)</pre>
+<p>Start an empty route at the specified world position. Add a nonzero segment before calling <a class="wbm-xref" href="#cls-sprite2d-follow" data-anchor="cls-sprite2d-follow">Sprite2D.Follow</a>.</p>
+<p>Example — <code>Dim track As New SpritePath(25, 30)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-xat">
+<h3 id="cls-spritepath-xat">SpritePath.XAt</h3>
+<pre class="wbm-syntax">route.XAt(distance)</pre>
+<p>Read the horizontal position by distance from the start. Distances are clamped to the route endpoints.</p>
+<p>Example — <code>Print route.XAt(route.Length / 2)</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritepath-yat">
+<h3 id="cls-spritepath-yat">SpritePath.YAt</h3>
+<pre class="wbm-syntax">route.YAt(distance)</pre>
+<p>Read the vertical position by distance from the start. Interpolation is linear within each sampled segment.</p>
+<p>Example — <code>Print route.YAt(20)</code></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-sqr">
 <h2 id="ref-sqr">Sqr</h2>
 <div class="wbm-sig">

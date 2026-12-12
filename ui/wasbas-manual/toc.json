@@ -2780,6 +2780,21 @@
               "level": 2
             },
             {
+              "id": "images--moving-and-deforming-a-sprite2d",
+              "title": "Moving and deforming a Sprite2D",
+              "level": 2
+            },
+            {
+              "id": "images--paths-frame-animation-and-effects",
+              "title": "Paths, frame animation and effects",
+              "level": 2
+            },
+            {
+              "id": "images--precise-collisions",
+              "title": "Precise collisions",
+              "level": 2
+            },
+            {
               "id": "images--freeing-an-image",
               "title": "Freeing an image",
               "level": 2
@@ -5362,6 +5377,11 @@
               "level": 2
             },
             {
+              "id": "ref-drawspritequad",
+              "title": "DrawSpriteQuad",
+              "level": 2
+            },
+            {
               "id": "ref-drawtext",
               "title": "DrawText",
               "level": 2
@@ -5802,6 +5822,21 @@
             {
               "id": "ref-for",
               "title": "For … Next",
+              "level": 2
+            },
+            {
+              "id": "ref-framecount",
+              "title": "FrameCount",
+              "level": 2
+            },
+            {
+              "id": "ref-frameheight",
+              "title": "FrameHeight",
+              "level": 2
+            },
+            {
+              "id": "ref-framewidth",
+              "title": "FrameWidth",
               "level": 2
             },
             {
@@ -7160,6 +7195,241 @@
               "id": "ref-space",
               "title": "Space",
               "level": 2
+            },
+            {
+              "id": "cls-sprite2d",
+              "title": "Sprite2D",
+              "level": 2
+            },
+            {
+              "id": "cls-sprite2d-angle",
+              "title": "Sprite2D.Angle",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-bump",
+              "title": "Sprite2D.Bump",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-contains",
+              "title": "Sprite2D.Contains",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-cornerx",
+              "title": "Sprite2D.CornerX",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-cornery",
+              "title": "Sprite2D.CornerY",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-draw",
+              "title": "Sprite2D.Draw",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-ease",
+              "title": "Sprite2D.Ease",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-follow",
+              "title": "Sprite2D.Follow",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-following",
+              "title": "Sprite2D.Following",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-frame",
+              "title": "Sprite2D.Frame",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-hits",
+              "title": "Sprite2D.Hits",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-new",
+              "title": "Sprite2D.New",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-overlaps",
+              "title": "Sprite2D.Overlaps",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-pivot",
+              "title": "Sprite2D.Pivot",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-pivotx",
+              "title": "Sprite2D.PivotX",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-pivoty",
+              "title": "Sprite2D.PivotY",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-play",
+              "title": "Sprite2D.Play",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-playing",
+              "title": "Sprite2D.Playing",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-position",
+              "title": "Sprite2D.Position",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-resetwarp",
+              "title": "Sprite2D.ResetWarp",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-rotate",
+              "title": "Sprite2D.Rotate",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-scale",
+              "title": "Sprite2D.Scale",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-scalex",
+              "title": "Sprite2D.ScaleX",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-scaley",
+              "title": "Sprite2D.ScaleY",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-shear",
+              "title": "Sprite2D.Shear",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-shearx",
+              "title": "Sprite2D.ShearX",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-sheary",
+              "title": "Sprite2D.ShearY",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-stopanimation",
+              "title": "Sprite2D.StopAnimation",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-stoppath",
+              "title": "Sprite2D.StopPath",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-turn",
+              "title": "Sprite2D.Turn",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-tweenlook",
+              "title": "Sprite2D.TweenLook",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-tweento",
+              "title": "Sprite2D.TweenTo",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-update",
+              "title": "Sprite2D.Update",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-warp",
+              "title": "Sprite2D.Warp",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-x",
+              "title": "Sprite2D.X",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-y",
+              "title": "Sprite2D.Y",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-zoom",
+              "title": "Sprite2D.Zoom",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath",
+              "title": "SpritePath",
+              "level": 2
+            },
+            {
+              "id": "cls-spritepath-angleat",
+              "title": "SpritePath.AngleAt",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-close",
+              "title": "SpritePath.Close",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-curveto",
+              "title": "SpritePath.CurveTo",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-length",
+              "title": "SpritePath.Length",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-lineto",
+              "title": "SpritePath.LineTo",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-new",
+              "title": "SpritePath.New",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-xat",
+              "title": "SpritePath.XAt",
+              "level": 3
+            },
+            {
+              "id": "cls-spritepath-yat",
+              "title": "SpritePath.YAt",
+              "level": 3
             },
             {
               "id": "ref-sqr",

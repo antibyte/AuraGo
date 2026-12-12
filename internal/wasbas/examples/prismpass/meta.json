@@ -1,0 +1,16 @@
+{
+  "id": "prismpass",
+  "order": 39,
+  "tags": [
+    "sprites",
+    "graphics"
+  ],
+  "title": {
+    "en": "Prism Pass",
+    "de": "Prism Pass"
+  },
+  "description": {
+    "en": "Steer a glider through rotating neon gates. Compare actual opaque contacts with the geometric outline using Space.",
+    "de": "Steuere den Gleiter durch rotierende Neonringe. Vergleiche mit der Leertaste die sichtbaren Treffer mit den geometrischen Umrissen."
+  }
+}

@@ -407,5 +407,6 @@
   "wasbas.network.scope": "プログラムが終了するまで、この宛先とメソッドでデータを送受信できます。拒否すると以降のリクエストもブロックされます。",
   "wasbas.network.cookies": "WebSocket ではブラウザーが宛先の Cookie を送信することがあります。",
   "wasbas.network.deny": "拒否",
-  "wasbas.network.allow": "許可"
+  "wasbas.network.allow": "許可",
+  "wasbas.group.sprites": "スプライトとアニメーション"
 }

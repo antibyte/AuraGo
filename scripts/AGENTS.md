@@ -36,6 +36,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 ## Verification
 
+- WasBas sprite fixtures compare deterministic graphics logs in all build profiles. Keep each gallery `expect.log` tracked alongside its `expect.json` even where Git ignores logs. Regenerate only named fixtures with `go test ./internal/wasbas/examples -run '^TestDemos$/^all$/^koigarden$' -count=1 -update` after checking the rendering.
 - `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
 - `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, collisions and read-only folder actions. The live Desktop handlers are covered by `TestWasBasProjectLibraryBrowser`.
 - Load `gui.js`, `data.js` and `net.js` after storage in the WasBas Node host. Keep property defaults, form theme names, invalid-theme errors and the headless close event aligned with the interpreter. Verify the frozen module list, window ownership, independent radio groups and per-form limits in `node scripts/wasbas/test-runtime-unit.mjs`. Test offline networking and bounded document parsing through `data_web_documents` without fetching external resources. Use `node scripts/wasbas/test-editor-unit.mjs` for multi-form round trips and event generation.

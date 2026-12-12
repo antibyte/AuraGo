@@ -10,12 +10,41 @@ import (
 	"github.com/go-rod/rod/lib/launcher"
 )
 
-// TestWasBasGfxDevicesBrowser is the browser check of the WasBas WebGL2 device (P5b Part 0 §17.7, §17.9 J2). The P3
-// smoke program of TestWasBasGraphicsBrowser runs in the real IDE and runner page, once on the WebGL2 device and once
+// The green patch appears only after two overlapping hulls pass the live
+// transparent-mask checks. Both devices must map frame 1 of the sheet.
+const wbgfxSpriteProgram = `Screen 320, 180
+Dim dot = LoadImage("assets/dot.png")
+Dim blip = LoadSound("assets/blip.wav")
+PlaySound blip
+Dim sheet = CreateImage(16, 8)
+SetFrames sheet, 8, 8
+Dim x, y As Integer
+For y = 0 To 7
+    For x = 8 To 15
+        SetPixel sheet, x, y, RGB(0,255,0)
+    Next
+Next
+Dim tile As New Sprite2D(sheet, 45, 50)
+Dim probe As New Sprite2D(dot, 45, 50)
+tile.Scale(-6, 5)
+tile.Rotate(18)
+tile.Warp(1, 2, -2)
+If Not tile.Overlaps(probe) OrElse tile.Hits(probe) Then End
+tile.Frame = 1
+If Not tile.Hits(probe) Then End
+Do
+    Cls RGB(16, 32, 64)
+    tile.Draw()
+    DrawSprite dot, 200, 125, 0, 6
+    Flip
+Loop
+`
+
+// TestWasBasGfxDevicesBrowser exercises the real IDE and runner, once on the WebGL2 device and once
 // on the Canvas2D device, in Chrome with SwiftShader WebGL (the flags of ui/webgl_smoke_browser_test.go). The runner
 // URL carries the init option ?gfx=<mode>: the fixture page adds it to the IDE's runner frame address before the app
 // opens. Each run must name the requested device in data-gfx on the runner canvas, so a silent fallback fails, and
-// must show the green box and the magenta sprite with the colour counts of the P3 test. Gated by
+// must show the warped green sprite and the magenta sprite with the colour counts of the P3 test. Gated by
 // AURAGO_RUN_BROWSER_SMOKE=1:
 //
 //	AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestWasBasGfxDevicesBrowser -count=1 -timeout 15m
@@ -30,7 +59,7 @@ func TestWasBasGfxDevicesBrowser(t *testing.T) {
 	dir := filepath.Join(s.Cfg.VirtualDesktop.WorkspaceDir, "WasBas", "gfxdev")
 	for name, data := range map[string][]byte{
 		"wasbas.json":     []byte(wbnbManifest),
-		"src/main.bas":    []byte(wbgfxProgram),
+		"src/main.bas":    []byte(wbgfxSpriteProgram),
 		"assets/dot.png":  wbgfxDotPNG(t),
 		"assets/blip.wav": wbgfxBlipWAV(),
 	} {
@@ -59,7 +88,7 @@ func TestWasBasGfxDevicesBrowser(t *testing.T) {
 				t.Fatalf("the runner draws with %q, want %q (runner query %q)\nstate: %s", kind, mode, frame.MustEval(`()=>location.search`).String(), wbnbDump(page))
 			}
 
-			// The green box and the magenta sprite are drawn within 10 s.
+			// The warped green sprite and the magenta sprite are drawn within 10 s.
 			var shot wbgfxShot
 			for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(250 * time.Millisecond) {
 				if st := wbnbState(t, page); st.Seq != before {

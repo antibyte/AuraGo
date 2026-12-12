@@ -1,0 +1,16 @@
+{
+  "id": "silksky",
+  "order": 40,
+  "tags": [
+    "sprites",
+    "graphics"
+  ],
+  "title": {
+    "en": "Silk Sky",
+    "de": "Silk Sky"
+  },
+  "description": {
+    "en": "Ride the wind above a mountain sunrise. Click to guide the balloon and press Space to change the gusts.",
+    "de": "Gleite im Sonnenaufgang über ein Gebirge. Klicke, um den Ballon zu lenken, und ändere mit der Leertaste die Windstärke."
+  }
+}

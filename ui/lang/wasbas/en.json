@@ -407,5 +407,6 @@
   "wasbas.network.scope": "The program can send and read data at this destination with this method until it stops. Denying blocks further requests.",
   "wasbas.network.cookies": "For WebSockets the browser may send cookies for this destination.",
   "wasbas.network.deny": "Deny",
-  "wasbas.network.allow": "Allow"
+  "wasbas.network.allow": "Allow",
+  "wasbas.group.sprites": "Sprites & animation"
 }

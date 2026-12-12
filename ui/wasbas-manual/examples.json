@@ -10174,7 +10174,73 @@
       "id": "images-5",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 157,
+      "line": 155,
+      "title": "A sprite sharing one sheet across three poses",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 320, 150\nCls RGB(13, 26, 48)\nDim tile As Integer = CreateImage(16, 16)\nDim x, y As Integer\nFor y = 0 To 15\n    For x = 0 To 15\n        If (x-7)*(x-7) + (y-7)*(y-7) <= 56 Then\n            SetPixel tile, x, y, RGB(40 + x*12, 210, 248 - y*9)\n        End If\n    Next\nNext\nDim gem As New Sprite2D(tile, 54, 75)\ngem.Zoom(4)\ngem.Draw()\ngem.Position(156, 75)\ngem.Scale(4, 2)\ngem.Turn(35)\ngem.Draw()\ngem.Position(255, 75)\ngem.Rotate(0)\ngem.Scale(-4, 4)\ngem.Warp(1, 4, -5)\ngem.Shear(0.25, 0)\ngem.Draw()\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ff907f0ee97caab3.png"
+    },
+    {
+      "id": "images-6",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 198,
+      "title": "Example 26.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim route As New SpritePath(0, 0)\nroute.LineTo(60, 0)\nroute.CurveTo(90, 0, 120, 30, 120, 60)\nDim strip As Integer = CreateImage(32, 8)\nSetFrames strip, 8, 8\nDim runner As New Sprite2D(strip)\nrunner.Follow(route, 40, False, True)\nrunner.Play(0, 3, 8, True, True)\nrunner.Update(0.25)\nPrint \"x=\" & runner.X & \" frame=\" & runner.Frame\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x=10 frame=2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-7",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 227,
+      "title": "Example 26.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim mask As Integer = CreateImage(8, 8)\nSetPixel mask, 2, 2, 0\nDim a As New Sprite2D(mask, 10, 10)\nDim b As New Sprite2D(mask, 12, 10)\nIf a.Overlaps(b) Then Print \"hulls overlap\"\nIf Not a.Hits(b) Then Print \"pixels apart\"\nb.TweenTo(10, 10, 0.25)\nb.Update(0.25)\nIf a.Hits(b) Then Print \"contact\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hulls overlap\npixels apart\ncontact\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-8",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 260,
       "title": "Creating and freeing images in turn",
       "files": [
         {
@@ -10193,10 +10259,10 @@
       "image": ""
     },
     {
-      "id": "images-6",
+      "id": "images-9",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 180,
+      "line": 283,
       "title": "A path outside the assets folder",
       "files": [
         {
@@ -10215,10 +10281,10 @@
       "image": ""
     },
     {
-      "id": "images-7",
+      "id": "images-10",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 192,
+      "line": 295,
       "title": "A picture that is not in the project",
       "files": [
         {
@@ -10237,10 +10303,10 @@
       "image": ""
     },
     {
-      "id": "images-8",
+      "id": "images-11",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 205,
+      "line": 308,
       "title": "A freed image",
       "files": [
         {
@@ -10259,10 +10325,10 @@
       "image": ""
     },
     {
-      "id": "images-9",
+      "id": "images-12",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 219,
+      "line": 322,
       "title": "One image too many",
       "files": [
         {
@@ -10281,10 +10347,10 @@
       "image": ""
     },
     {
-      "id": "images-10",
+      "id": "images-13",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 256,
+      "line": 359,
       "title": "Solution 1: a checkerboard, four times",
       "files": [
         {
@@ -10303,10 +10369,10 @@
       "image": "img/ex-5c747c6f3e018d21.png"
     },
     {
-      "id": "images-11",
+      "id": "images-14",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 283,
+      "line": 386,
       "title": "Solution 2: the ball at eight angles",
       "files": [
         {
@@ -10325,10 +10391,10 @@
       "image": "img/ex-6440dbcd9615fe09.png"
     },
     {
-      "id": "images-12",
+      "id": "images-15",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 306,
+      "line": 409,
       "title": "Solution 3: transparent pixels",
       "files": [
         {
@@ -10347,10 +10413,10 @@
       "image": ""
     },
     {
-      "id": "images-13",
+      "id": "images-16",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 332,
+      "line": 435,
       "title": "Solution 4: frames of a small image",
       "files": [
         {
@@ -10369,10 +10435,10 @@
       "image": ""
     },
     {
-      "id": "images-14",
+      "id": "images-17",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 349,
+      "line": 452,
       "title": "Solution 5: frame 2, scaled",
       "files": [
         {
@@ -19902,6 +19968,28 @@
       "chapter": "reference-d",
       "source": "en/ref/d.md",
       "line": 740,
+      "title": "Mapping a checkerboard to a sail",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 240, 150\nCls RGB(13, 24, 50)\nDim tile As Integer = CreateImage(8, 8)\nDim x, y As Integer\nFor y = 0 To 7\n    For x = 0 To 7\n        SetPixel tile, x, y, RGB(235, 80 + ((x+y) Mod 2)*130, 70)\n    Next\nNext\nDrawSpriteQuad tile, 30, 20, 200, 36, 166, 101, 42, 138\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ee224330a3da9a17.png"
+    },
+    {
+      "id": "reference-d-22",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 778,
       "title": "Text in two sizes",
       "files": [
         {
@@ -21441,8 +21529,74 @@
       "id": "reference-f-9",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 393,
+      "line": 390,
       "title": "Example F.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim sheet As Integer = CreateImage(67, 25)\nSetFrames sheet, 16, 12\nPrint FrameCount(sheet)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-10",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 421,
+      "title": "Example F.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim sheet As Integer = CreateImage(67, 25)\nSetFrames sheet, 16, 12\nPrint FrameHeight(sheet)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-11",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 452,
+      "title": "Example F.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim sheet As Integer = CreateImage(67, 25)\nSetFrames sheet, 16, 12\nPrint FrameWidth(sheet)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 16\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-12",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 486,
+      "title": "Example F.12",
       "files": [
         {
           "name": "main.bas",
@@ -21460,11 +21614,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-10",
+      "id": "reference-f-13",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 406,
-      "title": "Example F.10",
+      "line": 499,
+      "title": "Example F.13",
       "files": [
         {
           "name": "main.bas",
@@ -21482,11 +21636,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-11",
+      "id": "reference-f-14",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 436,
-      "title": "Example F.11",
+      "line": 529,
+      "title": "Example F.14",
       "files": [
         {
           "name": "main.bas",
@@ -21504,11 +21658,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-12",
+      "id": "reference-f-15",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 472,
-      "title": "Example F.12",
+      "line": 565,
+      "title": "Example F.15",
       "files": [
         {
           "name": "main.bas",
@@ -21526,11 +21680,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-13",
+      "id": "reference-f-16",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 510,
-      "title": "Example F.13",
+      "line": 603,
+      "title": "Example F.16",
       "files": [
         {
           "name": "main.bas",
@@ -21548,11 +21702,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-14",
+      "id": "reference-f-17",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 543,
-      "title": "Example F.14",
+      "line": 636,
+      "title": "Example F.17",
       "files": [
         {
           "name": "main.bas",
@@ -21570,11 +21724,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-15",
+      "id": "reference-f-18",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 555,
-      "title": "Example F.15",
+      "line": 648,
+      "title": "Example F.18",
       "files": [
         {
           "name": "main.bas",
@@ -21592,11 +21746,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-16",
+      "id": "reference-f-19",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 608,
-      "title": "Example F.16",
+      "line": 701,
+      "title": "Example F.19",
       "files": [
         {
           "name": "main.bas",
@@ -27975,7 +28129,7 @@
       "id": "reference-s-54",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1637,
+      "line": 2095,
       "title": "Example S.54",
       "files": [
         {
@@ -27997,7 +28151,7 @@
       "id": "reference-s-55",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1647,
+      "line": 2105,
       "title": "Example S.55",
       "files": [
         {
@@ -28019,7 +28173,7 @@
       "id": "reference-s-56",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1681,
+      "line": 2139,
       "title": "Example S.56",
       "files": [
         {
@@ -28041,7 +28195,7 @@
       "id": "reference-s-57",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1723,
+      "line": 2181,
       "title": "Example S.57",
       "files": [
         {
@@ -28063,7 +28217,7 @@
       "id": "reference-s-58",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1756,
+      "line": 2214,
       "title": "Example S.58",
       "files": [
         {
@@ -28085,7 +28239,7 @@
       "id": "reference-s-59",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1790,
+      "line": 2248,
       "title": "Example S.59",
       "files": [
         {
@@ -28107,7 +28261,7 @@
       "id": "reference-s-60",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1824,
+      "line": 2282,
       "title": "Example S.60",
       "files": [
         {
@@ -28129,7 +28283,7 @@
       "id": "reference-s-61",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1861,
+      "line": 2319,
       "title": "Example S.61",
       "files": [
         {
@@ -28151,7 +28305,7 @@
       "id": "reference-s-62",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1873,
+      "line": 2331,
       "title": "Example S.62",
       "files": [
         {
@@ -28173,7 +28327,7 @@
       "id": "reference-s-63",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1907,
+      "line": 2365,
       "title": "Example S.63",
       "files": [
         {
@@ -28195,7 +28349,7 @@
       "id": "reference-s-64",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1948,
+      "line": 2406,
       "title": "Example S.64",
       "files": [
         {
@@ -28217,7 +28371,7 @@
       "id": "reference-s-65",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2001,
+      "line": 2459,
       "title": "Example S.65",
       "files": [
         {
@@ -28239,7 +28393,7 @@
       "id": "reference-s-66",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2044,
+      "line": 2502,
       "title": "Example S.66",
       "files": [
         {
@@ -28261,7 +28415,7 @@
       "id": "reference-s-67",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2081,
+      "line": 2539,
       "title": "Example S.67",
       "files": [
         {
@@ -28283,7 +28437,7 @@
       "id": "reference-s-68",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2092,
+      "line": 2550,
       "title": "Example S.68",
       "files": [
         {
@@ -28305,7 +28459,7 @@
       "id": "reference-s-69",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2129,
+      "line": 2587,
       "title": "Example S.69",
       "files": [
         {
@@ -28327,7 +28481,7 @@
       "id": "reference-s-70",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2144,
+      "line": 2602,
       "title": "Example S.70",
       "files": [
         {
@@ -28349,7 +28503,7 @@
       "id": "reference-s-71",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2190,
+      "line": 2648,
       "title": "Example S.71",
       "files": [
         {
@@ -28371,7 +28525,7 @@
       "id": "reference-s-72",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2239,
+      "line": 2697,
       "title": "Example S.72",
       "files": [
         {
@@ -28393,7 +28547,7 @@
       "id": "reference-s-73",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2280,
+      "line": 2738,
       "title": "Example S.73",
       "files": [
         {
@@ -28415,7 +28569,7 @@
       "id": "reference-s-74",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2295,
+      "line": 2753,
       "title": "Example S.74",
       "files": [
         {
@@ -28437,7 +28591,7 @@
       "id": "reference-s-75",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2319,
+      "line": 2777,
       "title": "Example S.75",
       "files": [
         {

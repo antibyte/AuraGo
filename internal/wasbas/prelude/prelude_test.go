@@ -14,6 +14,8 @@ import (
 // names, so that the inclusion scan (P4a-8) selects the module; an empty
 // program would include nothing. Part E adds "exceptions".
 var uses = map[string]string{
+	"sprites": "Dim track As New SpritePath(0, 0)\nDim ship As New Sprite2D(CreateImage(6, 8))\n" +
+		"track.LineTo(60, 10)\nship.Follow(track, 90)\nship.Update(0.1)\nship.Draw()\n",
 	"collections": "Dim xs As New List(Of Integer)\n" +
 		"xs.Add(3)\n" +
 		"xs.Sort(Function(a, b) a - b)\n" +

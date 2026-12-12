@@ -407,5 +407,6 @@
   "wasbas.network.scope": "Programmet kan sende og læse data på denne adresse med denne metode, indtil det stopper. Afvisning blokerer flere anmodninger.",
   "wasbas.network.cookies": "Ved WebSocket kan browseren sende cookies for denne adresse.",
   "wasbas.network.deny": "Afvis",
-  "wasbas.network.allow": "Tillad"
+  "wasbas.network.allow": "Tillad",
+  "wasbas.group.sprites": "Sprites og animation"
 }

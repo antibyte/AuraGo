@@ -368,6 +368,99 @@ Earth has 5 letters
 #### See also
 [[loops|Chapter 7: Repeating things]] · [[Do]] · [[While]] · [[Exit]] · [[Continue]]
 
+## FrameCount {#ref-framecount}
+
+{{signatures FrameCount}}
+
+Counts complete frames of a sprite sheet.
+
+#### Parameters
+- *image* — a live image handle from [[CreateImage]] or [[LoadImage]].
+
+#### Returns
+An Integer.
+
+#### Errors
+Runtime error 5 for an invalid image handle.
+
+#### Remarks
+Before [[SetFrames]], the image is one complete frame. Incomplete cells at the right and bottom edges are ignored.
+
+#### Example
+```basic
+Dim sheet As Integer = CreateImage(67, 25)
+SetFrames sheet, 16, 12
+Print FrameCount(sheet)
+```
+```output
+ 8
+```
+
+#### See also
+[[images]] · [[DrawSprite]] · [[SetFrames]] · [[DrawSpriteQuad]]
+
+## FrameHeight {#ref-frameheight}
+
+{{signatures FrameHeight}}
+
+Returns the height of one sprite frame in pixels.
+
+#### Parameters
+- *image* — a live image handle from [[CreateImage]] or [[LoadImage]].
+
+#### Returns
+An Integer.
+
+#### Errors
+Runtime error 5 for an invalid image handle.
+
+#### Remarks
+Before [[SetFrames]], the image is one complete frame. Incomplete cells at the right and bottom edges are ignored.
+
+#### Example
+```basic
+Dim sheet As Integer = CreateImage(67, 25)
+SetFrames sheet, 16, 12
+Print FrameHeight(sheet)
+```
+```output
+ 12
+```
+
+#### See also
+[[images]] · [[DrawSprite]] · [[SetFrames]] · [[DrawSpriteQuad]]
+
+## FrameWidth {#ref-framewidth}
+
+{{signatures FrameWidth}}
+
+Returns the width of one sprite frame in pixels.
+
+#### Parameters
+- *image* — a live image handle from [[CreateImage]] or [[LoadImage]].
+
+#### Returns
+An Integer.
+
+#### Errors
+Runtime error 5 for an invalid image handle.
+
+#### Remarks
+Before [[SetFrames]], the image is one complete frame. Incomplete cells at the right and bottom edges are ignored.
+
+#### Example
+```basic
+Dim sheet As Integer = CreateImage(67, 25)
+SetFrames sheet, 16, 12
+Print FrameWidth(sheet)
+```
+```output
+ 16
+```
+
+#### See also
+[[images]] · [[DrawSprite]] · [[SetFrames]] · [[DrawSpriteQuad]]
+
 ## FreeEntity {#ref-freeentity}
 
 {{signatures FreeEntity}}

@@ -407,5 +407,6 @@
   "wasbas.network.scope": "Do czasu zakończenia program może wysyłać i odczytywać dane pod tym adresem za pomocą tej metody. Odmowa zablokuje kolejne żądania.",
   "wasbas.network.cookies": "W przypadku WebSocket przeglądarka może wysłać pliki cookie tego adresu.",
   "wasbas.network.deny": "Odmów",
-  "wasbas.network.allow": "Zezwól"
+  "wasbas.network.allow": "Zezwól",
+  "wasbas.group.sprites": "Duszki i animacja"
 }

@@ -25,6 +25,13 @@ See the handbook's **Using HTTP, WebSockets and structured data** section and re
 - The player asks for a method and origin grant per run. It passes approved requests through a private message port to an opaque transport iframe. The main runner retains its network restrictions. No AuraGo proxy, raw TCP or UDP sockets are involved. A standalone HTML file embeds the optional transport only when it imports networking.
 - The browser accepts HTTPS and WSS, plus HTTP and WS for 127.0.0.1 and localhost. Use an endpoint separate from the application host. HTTP requires CORS for an opaque origin, omits browser credentials and rejects redirects. WebSockets carry text and can include destination cookies. Avoid embedding secrets. Stop and restart clear permissions and abort active work.
 
+## Animated sprites
+
+See [Images and sprites](wasbas-manual/en/26-images.md) for the API, runnable examples and collision rules.
+Koi Garden (38) animates a school of fish along a Bézier route. Prism Pass (39) compares hulls with opaque pixels and uses simulation substeps. Silk Sky (40) joins deformed strips and combines steering, tweens and bumps.
+
+The compiler includes `sprites.bas` when a program names `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
+
 ## Internals
 
 ### Pipeline
@@ -170,7 +177,7 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
   - `createHost` returns the import object `host.imports` = `{wb, wb_gfx, wb_in, wb_snd}`. `R.defineImport` installs each import. Without the command log and without a String parameter, the import is the plain function, so a call allocates nothing.
 - **Devices.** Drawing, sound and gamepads go through optional devices passed to `createHost`. Node passes none, so its runs are headless: state, validation and the command log, no pixels.
   - `R.createCanvasDevice(canvas)` draws with Canvas2D into an off-screen back buffer. `Flip` waits for the next animation frame (and for `SetFPS`), advances the frame and presents the back buffer. Before the first `Flip`, every render tick presents it. Images are canvases filled from binary-alpha pixels (alpha ≥ 128 is opaque).
-  - `R.createWebGLDevice(canvas)` (`gfx-webgl.js`, P5b) has the same 18 methods and draws with WebGL2 into a persistent multisampled back buffer. On each `Flip`, `present()` clears the browser's canvas before copying the picture to it, even when a 3D frame has no 2D overlay. The back buffer survives until the program draws over it. Sprites and images are batched per image and blend mode. Alpha and the camera are applied to the vertices, so 10,000 sprites of one image can share one draw call. Shapes become triangles, and text is a Canvas2D glyph texture per string, size and colour. Edges of ellipses, lines, triangles and fractional rectangles are anti-aliased differently from Canvas2D. Images are uploaded from their pixel mirrors, so they come back after a lost and restored WebGL context. The screen stays black until the next draws.
+  - `R.createWebGLDevice(canvas)` (`gfx-webgl.js`, P5b) shares the 19 Canvas2D device methods and draws with WebGL2 into a persistent multisampled back buffer. On each `Flip`, `present()` clears the browser's canvas before copying the picture to it, even when a 3D frame has no 2D overlay. The back buffer survives until the program draws over it. Sprites and images are batched per image and blend mode. Alpha and the camera are applied to the vertices, so 10,000 sprites of one image can share one draw call. Shapes become triangles, and text is a Canvas2D glyph texture per string, size and colour. Edges of ellipses, lines, triangles and fractional rectangles are anti-aliased differently from Canvas2D. Images are uploaded from their pixel mirrors, so they come back after a lost and restored WebGL context. The screen stays black until the next draws.
   - The runner picks the device with `R.createGfxDevice(canvas, mode)`: WebGL2, or Canvas2D on a fresh canvas when the browser gives no WebGL2 context. The runner page URL may carry `?gfx=auto`, `?gfx=webgl2` or `?gfx=2d`; the IDE never sets it, tests do. The runner canvas names the device that runs in `data-gfx` (`webgl2` or `2d`). The QB screen and the handbook screenshots stay on Canvas2D.
   - `R.createAudioDevice()` plays up to 32 sound effect voices and the queued tones of `Sound` and `Beep` with Web Audio. A context that is still suspended 250 ms after it was created is reported once per run (`wb:audio-blocked`). The next key or pointer press in the runner resumes it.
   - The runner passes `navigator.getGamepads` as the gamepad source and feeds key, pointer and wheel events to `host.input`.
@@ -251,7 +258,7 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
     - Those statements store a pending action, which the end of the `Finally` dispatches.
     - `$wb_exc` stays clear while a `Finally` runs.
   - **Uncatchable.** Stack overflow (28), out of memory (7), `Stop`, `End`, input exhaustion, the step, time and frame limits, and traps stay fatal and skip `Finally`.
-- **Prelude.** `internal/wasbas/prelude` embeds three WasBas modules: `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`) and `vec` (`Vec2`, `Vec3`).
+- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`) and `g3d`.
   - **Inclusion.** A module takes part only when a user module mentions one of its public names, case-insensitively. `exceptions` is also included when a user module contains `Try` or `Throw`. A program that mentions none compiles byte for byte as before.
   - **Names.** The module key is `@prelude/<name>`, the IR prefix `@<name>`, and the source path `@prelude/<name>.bas`.
     - Public prelude names are found after local, module and imported names and before builtins; a user declaration with the same name wins.

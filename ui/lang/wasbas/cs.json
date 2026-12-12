@@ -407,5 +407,6 @@
   "wasbas.network.scope": "Program může touto metodou odesílat a číst data na této adrese až do ukončení. Odmítnutí zablokuje další požadavky.",
   "wasbas.network.cookies": "U připojení WebSocket může prohlížeč odeslat soubory cookie cílové adresy.",
   "wasbas.network.deny": "Odmítnout",
-  "wasbas.network.allow": "Povolit"
+  "wasbas.network.allow": "Povolit",
+  "wasbas.group.sprites": "Sprity a animace"
 }

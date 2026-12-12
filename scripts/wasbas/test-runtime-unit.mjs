@@ -887,6 +887,15 @@ check('gfx-webgl: a Rect between two sprite runs ends the first run and is drawn
   assert.ok(draws[0].texture === draws[2].texture && draws[1].texture !== draws[0].texture, 'image, white shape texture, image');
 });
 
+check('gfx-webgl: mirrored and warped quads share the sprite texture batch', () => {
+  const { dev, draws, img } = webglWithImage();
+  dev.sprite(img, 0, 0, 8, 8, 20, 20, 0, 1);
+  dev.spriteQuad(img, 0, 0, 8, 8, 16, 0, 0, 0, 0, 16, 16, 16);
+  dev.spriteQuad(img, 0, 0, 8, 8, 0, 0, 18, 3, 10, 13, 1, 16);
+  dev.present();
+  assert.deepEqual(draws.map((draw) => draw.count), [18]);
+});
+
 check('gfx-webgl: createGfxDevice falls back to the 2D device on a fresh canvas when getContext(webgl2) is null; mode 2d never asks for WebGL2', () => {
   const glCanvas = fakeGLCanvas(true).canvas;
   const webgl = R.createGfxDevice(glCanvas, 'auto');
@@ -898,13 +907,13 @@ check('gfx-webgl: createGfxDevice falls back to the 2D device on a fresh canvas 
     assert.deepEqual(canvas.asked, ['webgl2'], mode);
     assert.ok(got.canvas !== canvas && canvas.replacedBy === got.canvas, mode + ': a fresh canvas takes its place');
     assert.equal(got.canvas.attrs.class, 'wb-canvas', mode + ': with the same attributes');
-    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).filter((k) => !EXTERNAL_HOOKS.includes(k)).sort(), mode + ': the same 18 methods besides the external hooks');
+    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).filter((k) => !EXTERNAL_HOOKS.includes(k)).sort(), mode + ': the same 19 methods besides the external hooks');
   }
   const { canvas } = fakeGLCanvas(false);
   const plain = R.createGfxDevice(canvas, '2d');
   assert.ok(plain.kind === '2d' && plain.canvas === canvas && canvas.replacedBy === null, 'mode 2d keeps the canvas');
   assert.deepEqual(canvas.asked, ['2d']);
-  assert.equal(Object.keys(plain.device).length, 18);
+  assert.equal(Object.keys(plain.device).length, 19);
 });
 
 check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffer and blending after foreign GL calls; drawLayer draws at once (P6 C1)', () => {

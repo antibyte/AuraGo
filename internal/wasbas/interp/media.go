@@ -23,7 +23,8 @@ func (it *interp) mediaCall(mc *host.Machine, h *ir.HostImport, args []any) ([]a
 	}
 	isIO := h.Registry >= host.IdxIoOpen && h.Registry <= host.IdxIoDeleteData
 	isLive := h.Registry >= host.IdxSndLoopSound && h.Registry <= host.IdxGfxSIMDActive
-	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent && !isIO && !isLive {
+	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent && !isIO && !isLive &&
+		(h.Registry < host.IdxGfxFrameWidth || h.Registry > host.IdxGfxDrawSpriteQuad) {
 		return nil, false
 	}
 	md := mc.Media
@@ -114,6 +115,12 @@ func (it *interp) media(md *host.Media, idx int, args []any) []any {
 	case host.IdxGfxImageHeight:
 		v, rc := md.ImageHeight(argI32(args, 0))
 		return it.stmtValue(v, rc, args)
+	case host.IdxGfxFrameWidth, host.IdxGfxFrameHeight, host.IdxGfxFrameCount:
+		w, h, n, rc := md.FrameSize(argI32(args, 0))
+		return it.stmtValue([3]int32{w, h, n}[idx-host.IdxGfxFrameWidth], rc, args)
+	case host.IdxGfxDrawSpriteQuad:
+		// Headless rendering validates the same image and frame as DrawSprite.
+		return resI32(md.DrawSprite(argI32(args, 0), 0, 0, 0, 1, argI32(args, 9)))
 	case host.IdxGfxSetFrames:
 		return resI32(md.SetFrames(argI32(args, 0), argI32(args, 1), argI32(args, 2)))
 	case host.IdxGfxDrawImage:

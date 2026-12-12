@@ -2121,6 +2121,18 @@
       "chapter": "images",
       "title": "Sprite sheets and frames"
     },
+    "images--moving-and-deforming-a-sprite2d": {
+      "chapter": "images",
+      "title": "Moving and deforming a Sprite2D"
+    },
+    "images--paths-frame-animation-and-effects": {
+      "chapter": "images",
+      "title": "Paths, frame animation and effects"
+    },
+    "images--precise-collisions": {
+      "chapter": "images",
+      "title": "Precise collisions"
+    },
     "images--freeing-an-image": {
       "chapter": "images",
       "title": "Freeing an image"
@@ -6057,6 +6069,34 @@
       "chapter": "reference-d",
       "title": "See also"
     },
+    "ref-drawspritequad": {
+      "chapter": "reference-d",
+      "title": "DrawSpriteQuad"
+    },
+    "ref-drawspritequad--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-drawspritequad--returns": {
+      "chapter": "reference-d",
+      "title": "Returns"
+    },
+    "ref-drawspritequad--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-drawspritequad--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-drawspritequad--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-drawspritequad--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
     "ref-drawtext": {
       "chapter": "reference-d",
       "title": "DrawText"
@@ -7662,6 +7702,90 @@
       "title": "Example"
     },
     "ref-for--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-framecount": {
+      "chapter": "reference-f",
+      "title": "FrameCount"
+    },
+    "ref-framecount--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-framecount--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-framecount--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-framecount--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-framecount--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-framecount--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-frameheight": {
+      "chapter": "reference-f",
+      "title": "FrameHeight"
+    },
+    "ref-frameheight--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-frameheight--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-frameheight--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-frameheight--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-frameheight--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-frameheight--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-framewidth": {
+      "chapter": "reference-f",
+      "title": "FrameWidth"
+    },
+    "ref-framewidth--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-framewidth--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-framewidth--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-framewidth--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-framewidth--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-framewidth--see-also": {
       "chapter": "reference-f",
       "title": "See also"
     },
@@ -13577,6 +13701,194 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "cls-sprite2d": {
+      "chapter": "reference-s",
+      "title": "Sprite2D"
+    },
+    "cls-sprite2d-angle": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Angle"
+    },
+    "cls-sprite2d-bump": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Bump"
+    },
+    "cls-sprite2d-contains": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Contains"
+    },
+    "cls-sprite2d-cornerx": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.CornerX"
+    },
+    "cls-sprite2d-cornery": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.CornerY"
+    },
+    "cls-sprite2d-draw": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Draw"
+    },
+    "cls-sprite2d-ease": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Ease"
+    },
+    "cls-sprite2d-follow": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Follow"
+    },
+    "cls-sprite2d-following": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Following"
+    },
+    "cls-sprite2d-frame": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Frame"
+    },
+    "cls-sprite2d-hits": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Hits"
+    },
+    "cls-sprite2d-new": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.New"
+    },
+    "cls-sprite2d-overlaps": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Overlaps"
+    },
+    "cls-sprite2d-pivot": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Pivot"
+    },
+    "cls-sprite2d-pivotx": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.PivotX"
+    },
+    "cls-sprite2d-pivoty": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.PivotY"
+    },
+    "cls-sprite2d-play": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Play"
+    },
+    "cls-sprite2d-playing": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Playing"
+    },
+    "cls-sprite2d-position": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Position"
+    },
+    "cls-sprite2d-resetwarp": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ResetWarp"
+    },
+    "cls-sprite2d-rotate": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Rotate"
+    },
+    "cls-sprite2d-scale": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Scale"
+    },
+    "cls-sprite2d-scalex": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ScaleX"
+    },
+    "cls-sprite2d-scaley": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ScaleY"
+    },
+    "cls-sprite2d-shear": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Shear"
+    },
+    "cls-sprite2d-shearx": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ShearX"
+    },
+    "cls-sprite2d-sheary": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ShearY"
+    },
+    "cls-sprite2d-stopanimation": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.StopAnimation"
+    },
+    "cls-sprite2d-stoppath": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.StopPath"
+    },
+    "cls-sprite2d-turn": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Turn"
+    },
+    "cls-sprite2d-tweenlook": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.TweenLook"
+    },
+    "cls-sprite2d-tweento": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.TweenTo"
+    },
+    "cls-sprite2d-update": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Update"
+    },
+    "cls-sprite2d-warp": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Warp"
+    },
+    "cls-sprite2d-x": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.X"
+    },
+    "cls-sprite2d-y": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Y"
+    },
+    "cls-sprite2d-zoom": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Zoom"
+    },
+    "cls-spritepath": {
+      "chapter": "reference-s",
+      "title": "SpritePath"
+    },
+    "cls-spritepath-angleat": {
+      "chapter": "reference-s",
+      "title": "SpritePath.AngleAt"
+    },
+    "cls-spritepath-close": {
+      "chapter": "reference-s",
+      "title": "SpritePath.Close"
+    },
+    "cls-spritepath-curveto": {
+      "chapter": "reference-s",
+      "title": "SpritePath.CurveTo"
+    },
+    "cls-spritepath-length": {
+      "chapter": "reference-s",
+      "title": "SpritePath.Length"
+    },
+    "cls-spritepath-lineto": {
+      "chapter": "reference-s",
+      "title": "SpritePath.LineTo"
+    },
+    "cls-spritepath-new": {
+      "chapter": "reference-s",
+      "title": "SpritePath.New"
+    },
+    "cls-spritepath-xat": {
+      "chapter": "reference-s",
+      "title": "SpritePath.XAt"
+    },
+    "cls-spritepath-yat": {
+      "chapter": "reference-s",
+      "title": "SpritePath.YAt"
+    },
     "ref-sqr": {
       "chapter": "reference-s",
       "title": "Sqr"
@@ -18285,6 +18597,7 @@
     "draw": "ref-draw",
     "drawimage": "ref-drawimage",
     "drawsprite": "ref-drawsprite",
+    "drawspritequad": "ref-drawspritequad",
     "drawtext": "ref-drawtext",
     "ellipse": "ref-ellipse",
     "else": "ref-else",
@@ -18370,6 +18683,9 @@
     "fixedstep": "ref-fixedstep",
     "flip": "ref-flip",
     "for": "ref-for",
+    "framecount": "ref-framecount",
+    "frameheight": "ref-frameheight",
+    "framewidth": "ref-framewidth",
     "freeentity": "ref-freeentity",
     "freefile": "ref-freefile",
     "freeimage": "ref-freeimage",
@@ -18729,6 +19045,53 @@
     "soundlistener": "ref-soundlistener",
     "space": "ref-space",
     "space$": "ref-space",
+    "sprite2d": "cls-sprite2d",
+    "sprite2d.angle": "cls-sprite2d-angle",
+    "sprite2d.bump": "cls-sprite2d-bump",
+    "sprite2d.contains": "cls-sprite2d-contains",
+    "sprite2d.cornerx": "cls-sprite2d-cornerx",
+    "sprite2d.cornery": "cls-sprite2d-cornery",
+    "sprite2d.draw": "cls-sprite2d-draw",
+    "sprite2d.ease": "cls-sprite2d-ease",
+    "sprite2d.follow": "cls-sprite2d-follow",
+    "sprite2d.following": "cls-sprite2d-following",
+    "sprite2d.frame": "cls-sprite2d-frame",
+    "sprite2d.hits": "cls-sprite2d-hits",
+    "sprite2d.new": "cls-sprite2d-new",
+    "sprite2d.overlaps": "cls-sprite2d-overlaps",
+    "sprite2d.pivot": "cls-sprite2d-pivot",
+    "sprite2d.pivotx": "cls-sprite2d-pivotx",
+    "sprite2d.pivoty": "cls-sprite2d-pivoty",
+    "sprite2d.play": "cls-sprite2d-play",
+    "sprite2d.playing": "cls-sprite2d-playing",
+    "sprite2d.position": "cls-sprite2d-position",
+    "sprite2d.resetwarp": "cls-sprite2d-resetwarp",
+    "sprite2d.rotate": "cls-sprite2d-rotate",
+    "sprite2d.scale": "cls-sprite2d-scale",
+    "sprite2d.scalex": "cls-sprite2d-scalex",
+    "sprite2d.scaley": "cls-sprite2d-scaley",
+    "sprite2d.shear": "cls-sprite2d-shear",
+    "sprite2d.shearx": "cls-sprite2d-shearx",
+    "sprite2d.sheary": "cls-sprite2d-sheary",
+    "sprite2d.stopanimation": "cls-sprite2d-stopanimation",
+    "sprite2d.stoppath": "cls-sprite2d-stoppath",
+    "sprite2d.turn": "cls-sprite2d-turn",
+    "sprite2d.tweenlook": "cls-sprite2d-tweenlook",
+    "sprite2d.tweento": "cls-sprite2d-tweento",
+    "sprite2d.update": "cls-sprite2d-update",
+    "sprite2d.warp": "cls-sprite2d-warp",
+    "sprite2d.x": "cls-sprite2d-x",
+    "sprite2d.y": "cls-sprite2d-y",
+    "sprite2d.zoom": "cls-sprite2d-zoom",
+    "spritepath": "cls-spritepath",
+    "spritepath.angleat": "cls-spritepath-angleat",
+    "spritepath.close": "cls-spritepath-close",
+    "spritepath.curveto": "cls-spritepath-curveto",
+    "spritepath.length": "cls-spritepath-length",
+    "spritepath.lineto": "cls-spritepath-lineto",
+    "spritepath.new": "cls-spritepath-new",
+    "spritepath.xat": "cls-spritepath-xat",
+    "spritepath.yat": "cls-spritepath-yat",
     "sqr": "ref-sqr",
     "stack": "cls-stack",
     "stack.clear": "cls-stack-clear",

@@ -407,5 +407,6 @@
   "wasbas.network.scope": "Il programma può inviare e leggere dati a questa destinazione con questo metodo fino al termine. Il rifiuto blocca le richieste successive.",
   "wasbas.network.cookies": "Con WebSocket il browser può inviare i cookie della destinazione.",
   "wasbas.network.deny": "Rifiuta",
-  "wasbas.network.allow": "Consenti"
+  "wasbas.network.allow": "Consenti",
+  "wasbas.group.sprites": "Sprite e animazioni"
 }

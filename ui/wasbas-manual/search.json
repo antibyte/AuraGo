@@ -4239,7 +4239,31 @@
       "kind": "section",
       "title": "Sprite sheets and frames",
       "text": "A sprite sheet is one image that holds several pictures of the same size, such as the poses of a character. SetFrames img, frameWidth, frameHeight cuts the image into cells of that size. The cells are numbered from 0, starting in the top left corner, and they run row by row from left to right. An i…",
-      "words": "not cut has frame whole drawsprite draws cell call x y angle scale centers on point turns it clockwise degrees scales last two arguments optional defaults 1 must be number minus any other raises runtime error 5 or less nothing next program paints four different colors then shows after another with new every animation picture 40 which uses because multiple 4 each block color here makes change clear real drawn changes animate drawing images follow camera like all sets its own transform for explains"
+      "words": "not cut has frame whole drawsprite draws cell call x y angle scale centers on point turns it clockwise degrees scales last three arguments optional defaults 1 must be number minus any other raises runtime error 5 or less nothing next program paints four different colors then shows after another with new every animation picture 40 which uses because multiple 4 each block color here makes change clear real drawn changes animate drawing images follow camera like all sets its own transform for explains"
+    },
+    {
+      "id": "images--moving-and-deforming-a-sprite2d",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Moving and deforming a Sprite2D",
+      "text": "For a single stamp use DrawSprite. For a moving object create a Sprite2D from an image handle. Multiple objects can share the same sheet. Each has its own pose, animation clock and path. Call Update(seconds) once per simulation step, then Draw() whenever you want to display the current pose. Use De…",
+      "words": "deltatime real time or fixed reproducible motion first flip presents frame x y position place pivot in world space also stops tween u v uses fractions of default is 0 5 at center character standing on ground try 1 zoom factor sets both axes scale sx sy accepts independent factors negative values mirror rotate degrees absolute clockwise angle turn adds it write scalex scaley pivotx pivoty shearx sheary directly warp index dx dy offset one corner source pixels indices are top left right 2 bottom 3 shear horizontal vertical fraction coordinate other resetwarp clears offsets come bump effect rotation translation read resulting coordinates with cornerx cornery join strips cloth pass shared corners drawspritequad as silk sky"
+    },
+    {
+      "id": "images--paths-frame-animation-and-effects",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Paths, frame animation and effects",
+      "text": "Start a SpritePath at a point. Add straight sections with LineTo(x, y) and cubic curves with CurveTo(bx, by, cx, cy, x, y [, segments]). The two control points bend the section toward the endpoint. Each curve is sampled once into 48 segments by default, adjustable from 1 to 4096. Close() adds a lin…",
+      "words": "line back read length xat distance yat or angleat sample route repeated are ignored follow path speed looping align moves in world pixels per second alignment tangent true starting defaults 0 use negative as for reverse travel non stops check following call stoppath play first last fps pingpong uses inclusive zero based frames indices run backwards ping pong false playing tells you if clock active stopanimation freezes current next update can advance several time has passed tweento seconds replaces movement tweenlook sx sy angle changes appearance independently disable on when tweening rotation calling zoom scale rotate turn cancels look tween linear smoothstep 2 ease out 3 overshoot 4 damped spring custom interpolation sprite2d t progress bump amount decaying squash stretch defaulting 32 over 34 it leaves base intact positive durations rates an invalid empty step segment count raises error 5 bad corner index 9"
+    },
+    {
+      "id": "images--precise-collisions",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Precise collisions",
+      "text": "a.Overlaps(b) tests the transformed triangles, including transparent areas. a.Hits(b) also checks the opaque pixels of the active frames. a.Contains(x, y) tests a world point. Pass False as the final argument to Hits or Contains for geometry alone. Collisions use world coordinates before the camera…",
+      "words": "holes frame changes mirroring rotation shear corner offsets and bump affect result global drawing opacity blend modes do not modify source mask shared edge has zero area collision check current pose with fast motion smaller simulation steps test each one in prism koi garden shows how combine path animation pointer"
     },
     {
       "id": "images--freeing-an-image",
@@ -8194,6 +8218,14 @@
       "words": "turn in a that defaults to positive angles clockwise size factor 1 2 makes twice large number integer are row runtime error rt5 illegal function call when is not live below less than cuts into same then them which how sheet animation used at so drawn half its width left height above drawimage whole corner without chapter images shows sprite sheets"
     },
     {
+      "id": "ref-drawspritequad",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DrawSpriteQuad",
+      "text": "Maps a frame to four world corners in top-left, top-right, bottom-right, bottom-left order. image — a live image handle from CreateImage or LoadImage. ax, ay, bx, by, cx, cy, dx, dy — the four world positions in texture order. frame — the zero-based frame number, default 0. None. Runtime error 5 fo…",
+      "words": "for an invalid diagonal splits into two affine triangles keep corner consistent when joining several strips current camera opacity and blend apply images drawsprite setframes framecount"
+    },
+    {
       "id": "ref-drawtext",
       "chapter": "reference-d",
       "kind": "ref",
@@ -8888,6 +8920,30 @@
       "title": "For … Next",
       "text": "Statement Repeats statements with a counter that runs through a range of numbers. As For Each, it repeats them once for every element of an array or a collection. counter — a numeric variable, declared before the loop. It cannot be an array element or a field, and For cannot declare it. start, end…",
       "words": "first value limit converted to type step amount added after pass 1 when omitted may negative single double fractional item without name is not yet becomes new which exists only inside source any rank literal such 2 3 list class integer count default property compile error wb2115 wb1015 differs from wb2129 gets walk wb1027 starts line if option checked overflows its raises runtime 6 overflow are evaluated changing used in does change tested 0 more while at most least whose already past zero times ends on own holds failed test exit keeps current whatever so assigning body changes passes follow never moves forever unless leaves innermost continue goes walks arrays storage order row by reads qbasic s j i closes two loops wasbas needs one per visual basic net can 10 dim accept chapter 7 repeating things do"
+    },
+    {
+      "id": "ref-framecount",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FrameCount",
+      "text": "Counts complete frames of a sprite sheet. image — a live image handle from CreateImage or LoadImage. An Integer. Runtime error 5 for an invalid image handle. Before SetFrames, the image is one complete frame. Incomplete cells at the right and bottom edges are ignored. images · DrawSprite · SetFrame…",
+      "words": "drawspritequad"
+    },
+    {
+      "id": "ref-frameheight",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FrameHeight",
+      "text": "Returns the height of one sprite frame in pixels. image — a live image handle from CreateImage or LoadImage. An Integer. Runtime error 5 for an invalid image handle. Before SetFrames, the image is one complete frame. Incomplete cells at the right and bottom edges are ignored. images · DrawSprite ·…",
+      "words": "drawspritequad"
+    },
+    {
+      "id": "ref-framewidth",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FrameWidth",
+      "text": "Returns the width of one sprite frame in pixels. image — a live image handle from CreateImage or LoadImage. An Integer. Runtime error 5 for an invalid image handle. Before SetFrames, the image is one complete frame. Incomplete cells at the right and bottom edges are ignored. images · DrawSprite · S…",
+      "words": "drawspritequad"
     },
     {
       "id": "ref-freeentity",
@@ -10976,6 +11032,382 @@
       "title": "Space",
       "text": "Returns a string of n spaces. Space$ is an alias that returns the same text. n — the number of spaces, an Integer. A String of n characters. Space(0) is the empty string. Runtime error 5 (Illegal function call) when n is negative. See rt5. Runtime error 7 (Out of memory) when n is more than 1677721…",
       "words": "16777216 longest program can make rt7 as 32 because code unit use to pad column width example does len str strings"
+    },
+    {
+      "id": "cls-sprite2d",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D",
+      "text": "A drawable object with a shared image, an independent pose and animation clocks. No import is needed. See images for runnable examples of drawing, playback and pixel collision. The examples below use s for the sprite, wall for a second sprite, tile for a live image and route for a SpritePath.",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-angle",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Angle",
+      "text": "Clockwise rotation in degrees. Follow with alignment or a look tween can change it on Update. Example — s.Angle = 45",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-bump",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Bump",
+      "text": "Start a decaying stretch along one axis and compression along the other. The defaults are 0.32 and 0.34 seconds. The effect leaves the underlying scale intact. Example — s.Bump(0.25, 0.4)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-contains",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Contains",
+      "text": "Return True when the world point falls on an opaque pixel in this frame. Pass False to include transparent areas. Apply the inverse camera transform first for screen coordinates. Example — If s.Contains(80, 60) Then s.Bump()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-cornerx",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.CornerX",
+      "text": "Return the transformed horizontal position in world space. Corner 0 is the source top left, followed clockwise by 1, 2 and 3. Invalid indices raise error 9. Example — Print s.CornerX(0)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-cornery",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.CornerY",
+      "text": "Return the transformed vertical position in world space. Corner indices match Sprite2D.Warp. Invalid indices raise error 9. Example — Print s.CornerY(2)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-draw",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Draw",
+      "text": "Draw the current frame at its transformed corners with DrawSpriteQuad. The camera and drawing state apply. Drawing never advances the animation. Example — s.Draw()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-ease",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Ease",
+      "text": "Return eased progress for t from 0 to 1. Curves are linear (0), smoothstep (1, default), cubic out (2), overshoot (3) and spring (4). Values outside the time range return the corresponding endpoint. Unknown curves raise error 5. Example — Print Sprite2D.Ease(0.5, 1)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-follow",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Follow",
+      "text": "Start at the given distance along a SpritePath, default 0. Speed is in world pixels per second. Looping and alignment default to True. Negative speeds reverse travel. This replaces a position tween. A missing or empty path raises error 5. Example — s.Follow(route, 80, True, True)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-following",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Following",
+      "text": "Read whether the sprite is attached to a path. A non-looping path detaches at the destination. Example — If s.Following Then s.StopPath()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-frame",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Frame",
+      "text": "Zero-based index into the shared sheet. An invalid frame raises error 5 when the pose is prepared. Stop playback to keep a manually selected frame. Example — s.Frame = 0",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-hits",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Hits",
+      "text": "Return True for positive-area contact between opaque source pixels of the two current frames. Passing False selects geometric overlap. Check both objects after moving them. Use substeps for fast motion. Example — If s.Hits(wall) Then s.Bump()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.New",
+      "text": "Create an independent sprite with its pivot at the supplied position, default (0, 0). The image must be live. Scale begins at 1 on each axis and frame and angle at 0. Example — Dim hero As New Sprite2D(tile, 80, 60)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-overlaps",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Overlaps",
+      "text": "Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area. Example — If s.Overlaps(wall) Then Print \"overlap\"",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-pivot",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Pivot",
+      "text": "Set the local origin in fractions of a frame before scaling and rotation. The default center is (0.5, 0.5). Use the bottom center for a walking figure. Example — s.Pivot(0.5, 1)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-pivotx",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.PivotX",
+      "text": "Horizontal origin as a fraction of the frame width. Zero means the left edge. Example — s.PivotX = 0",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-pivoty",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.PivotY",
+      "text": "Vertical origin as a fraction of the frame height. One means the lower edge. Example — s.PivotY = 1",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-play",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Play",
+      "text": "Advance through inclusive frame indices at a positive rate. Looping defaults to True. Ping-pong defaults to False and returns along the same frames. Reverse the indices for backward playback. Invalid frames or rates raise error 5. Example — s.Play(0, 3, 12, True, True)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-playing",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Playing",
+      "text": "Read whether a frame animation is active. False after a one-shot clip finishes or playback stops. Example — If s.Playing Then s.StopAnimation()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-position",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Position",
+      "text": "Move the pivot immediately and cancel path following and position tweening. Frame playback and look effects continue. Example — s.Position(160, 90)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-resetwarp",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ResetWarp",
+      "text": "Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale. Example — s.ResetWarp()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-rotate",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Rotate",
+      "text": "Set an absolute clockwise angle. Cancels an active look tween. Example — s.Rotate(90)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-scale",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Scale",
+      "text": "Set independent axis factors and cancel a look tween. Negative values reflect the image. A collapsed triangle has no collision area. Example — s.Scale(-2, 1.5)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-scalex",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ScaleX",
+      "text": "Horizontal multiplier before rotation and the transient bump effect. Negative values flip horizontally. Example — s.ScaleX = -1",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-scaley",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ScaleY",
+      "text": "Vertical multiplier before rotation and the transient bump effect. Negative values flip vertically. Example — s.ScaleY = 2",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-shear",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Shear",
+      "text": "Add a fraction of each local coordinate to the other. Both use the coordinates before shearing. Scaling follows this operation. Example — s.Shear(0.3, 0)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-shearx",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ShearX",
+      "text": "Fraction of the local y coordinate added to x. Defaults to zero. Example — s.ShearX = 0.2",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-sheary",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ShearY",
+      "text": "Fraction of the local x coordinate added to y. Defaults to zero. Example — s.ShearY = -0.15",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-stopanimation",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.StopAnimation",
+      "text": "Freeze the current frame. The path, position and look clocks continue. Example — s.StopAnimation()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-stoppath",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.StopPath",
+      "text": "Detach from the path and keep the current position and angle. Example — s.StopPath()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-turn",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Turn",
+      "text": "Add a clockwise rotation to the current angle. Cancels a look tween. Example — s.Turn(-15)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-tweenlook",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.TweenLook",
+      "text": "Interpolate to absolute scale factors and an angle independently of position. Turn off path alignment for independent rotation. Use a positive duration and a curve from Sprite2D.Ease. Example — s.TweenLook(2, 2, 360, 1.5, 2)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-tweento",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.TweenTo",
+      "text": "Move the pivot to a target, replacing any path or previous position tween. A nonpositive duration or invalid curve raises error 5. The curve defaults to smoothstep. Example — s.TweenTo(320, 100, 0.7, 4)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-update",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Update",
+      "text": "Advance movement, playback, look and bump effects together. Negative time steps raise error 5. Call once per simulation step before checking contacts and drawing. Example — s.Update(DeltaTime())",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-warp",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Warp",
+      "text": "Set a corner offset in source pixels before shear and scaling. Number corners 0 through 3 from the top left clockwise. Other indices raise error 9. Example — s.Warp(1, 6, -2)",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-x",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.X",
+      "text": "World x coordinate of the pivot. Active movement may overwrite a direct assignment. Use Sprite2D.Position to stop it. Example — s.X = 120",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-y",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Y",
+      "text": "World y coordinate of the pivot. Positive y points down before camera transforms. Example — s.Y = 80",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-zoom",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Zoom",
+      "text": "Set both scale factors together and cancel a look tween. One restores the original size. Example — s.Zoom(2)",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath",
+      "text": "A reusable route of straight segments and sampled cubic curves. Sprites sharing the same route can travel at different speeds or in opposite directions. The snippets use route for an existing path. See images for a complete program.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-angleat",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.AngleAt",
+      "text": "Return the clockwise direction of the current segment in degrees. The positive x direction is 0. An empty path returns 0. Example — Print route.AngleAt(12)",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-close",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.Close",
+      "text": "Add a straight segment to the initial point. Calling Close on an already closed path adds no length. Example — route.Close()",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-curveto",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.CurveTo",
+      "text": "Add a cubic Bézier curve from the previous point to (x, y) using two control points. The default is 48 straight segments. Use 1 to 4096 segments. Other counts raise error 5. Example — route.CurveTo(30, 0, 80, 50, 90, 90)",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-length",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.Length",
+      "text": "Read the total length of the sampled route in world pixels. Divide by the absolute speed to obtain travel time in seconds. Example — Print route.Length",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-lineto",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.LineTo",
+      "text": "Extend the path to a world position with a straight line. The path ignores consecutive duplicate positions. Example — route.LineTo(100, 50)",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.New",
+      "text": "Start an empty route at the specified world position. Add a nonzero segment before calling Sprite2D.Follow. Example — Dim track As New SpritePath(25, 30)",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-xat",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.XAt",
+      "text": "Read the horizontal position by distance from the start. Distances are clamped to the route endpoints. Example — Print route.XAt(route.Length / 2)",
+      "words": ""
+    },
+    {
+      "id": "cls-spritepath-yat",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpritePath.YAt",
+      "text": "Read the vertical position by distance from the start. Interpolation is linear within each sampled segment. Example — Print route.YAt(20)",
+      "words": ""
     },
     {
       "id": "ref-sqr",

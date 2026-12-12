@@ -1614,6 +1614,464 @@ before
 #### See also
 [[String]] · [[Len]] · [[Str]] · [[strings]]
 
+## Sprite2D {#cls-sprite2d}
+
+A drawable object with a shared image, an independent pose and animation clocks. No import is needed. See [[images]] for runnable examples of drawing, playback and pixel collision. The examples below use `s` for the sprite, `wall` for a second sprite, `tile` for a live image and `route` for a [[SpritePath]].
+
+### Sprite2D.Angle {#cls-sprite2d-angle}
+
+```syntax
+s.Angle
+```
+
+Clockwise rotation in degrees. Follow with alignment or a look tween can change it on Update.
+
+Example — `s.Angle = 45`
+
+### Sprite2D.Bump {#cls-sprite2d-bump}
+
+```syntax
+s.Bump([amount, seconds])
+```
+
+Start a decaying stretch along one axis and compression along the other. The defaults are 0.32 and 0.34 seconds. The effect leaves the underlying scale intact.
+
+Example — `s.Bump(0.25, 0.4)`
+
+### Sprite2D.Contains {#cls-sprite2d-contains}
+
+```syntax
+s.Contains(x, y [, pixels])
+```
+
+Return True when the world point falls on an opaque pixel in this frame. Pass False to include transparent areas. Apply the inverse camera transform first for screen coordinates.
+
+Example — `If s.Contains(80, 60) Then s.Bump()`
+
+### Sprite2D.CornerX {#cls-sprite2d-cornerx}
+
+```syntax
+s.CornerX(index)
+```
+
+Return the transformed horizontal position in world space. Corner 0 is the source top left, followed clockwise by 1, 2 and 3. Invalid indices raise error 9.
+
+Example — `Print s.CornerX(0)`
+
+### Sprite2D.CornerY {#cls-sprite2d-cornery}
+
+```syntax
+s.CornerY(index)
+```
+
+Return the transformed vertical position in world space. Corner indices match [[Sprite2D.Warp]]. Invalid indices raise error 9.
+
+Example — `Print s.CornerY(2)`
+
+### Sprite2D.Draw {#cls-sprite2d-draw}
+
+```syntax
+s.Draw()
+```
+
+Draw the current frame at its transformed corners with [[DrawSpriteQuad]]. The camera and drawing state apply. Drawing never advances the animation.
+
+Example — `s.Draw()`
+
+### Sprite2D.Ease {#cls-sprite2d-ease}
+
+```syntax
+Sprite2D.Ease(t [, curve])
+```
+
+Return eased progress for t from 0 to 1. Curves are linear (0), smoothstep (1, default), cubic out (2), overshoot (3) and spring (4). Values outside the time range return the corresponding endpoint. Unknown curves raise error 5.
+
+Example — `Print Sprite2D.Ease(0.5, 1)`
+
+### Sprite2D.Follow {#cls-sprite2d-follow}
+
+```syntax
+s.Follow(path, speed [, looping, align, distance])
+```
+
+Start at the given distance along a [[SpritePath]], default 0. Speed is in world pixels per second. Looping and alignment default to True. Negative speeds reverse travel. This replaces a position tween. A missing or empty path raises error 5.
+
+Example — `s.Follow(route, 80, True, True)`
+
+### Sprite2D.Following {#cls-sprite2d-following}
+
+```syntax
+s.Following
+```
+
+Read whether the sprite is attached to a path. A non-looping path detaches at the destination.
+
+Example — `If s.Following Then s.StopPath()`
+
+### Sprite2D.Frame {#cls-sprite2d-frame}
+
+```syntax
+s.Frame
+```
+
+Zero-based index into the shared sheet. An invalid frame raises error 5 when the pose is prepared. Stop playback to keep a manually selected frame.
+
+Example — `s.Frame = 0`
+
+### Sprite2D.Hits {#cls-sprite2d-hits}
+
+```syntax
+s.Hits(other [, pixels])
+```
+
+Return True for positive-area contact between opaque source pixels of the two current frames. Passing False selects geometric overlap. Check both objects after moving them. Use substeps for fast motion.
+
+Example — `If s.Hits(wall) Then s.Bump()`
+
+### Sprite2D.New {#cls-sprite2d-new}
+
+```syntax
+New Sprite2D(image [, x, y])
+```
+
+Create an independent sprite with its pivot at the supplied position, default (0, 0). The image must be live. Scale begins at 1 on each axis and frame and angle at 0.
+
+Example — `Dim hero As New Sprite2D(tile, 80, 60)`
+
+### Sprite2D.Overlaps {#cls-sprite2d-overlaps}
+
+```syntax
+s.Overlaps(other)
+```
+
+Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area.
+
+Example — `If s.Overlaps(wall) Then Print "overlap"`
+
+### Sprite2D.Pivot {#cls-sprite2d-pivot}
+
+```syntax
+s.Pivot(u, v)
+```
+
+Set the local origin in fractions of a frame before scaling and rotation. The default center is (0.5, 0.5). Use the bottom center for a walking figure.
+
+Example — `s.Pivot(0.5, 1)`
+
+### Sprite2D.PivotX {#cls-sprite2d-pivotx}
+
+```syntax
+s.PivotX
+```
+
+Horizontal origin as a fraction of the frame width. Zero means the left edge.
+
+Example — `s.PivotX = 0`
+
+### Sprite2D.PivotY {#cls-sprite2d-pivoty}
+
+```syntax
+s.PivotY
+```
+
+Vertical origin as a fraction of the frame height. One means the lower edge.
+
+Example — `s.PivotY = 1`
+
+### Sprite2D.Play {#cls-sprite2d-play}
+
+```syntax
+s.Play(first, last, fps [, looping, pingPong])
+```
+
+Advance through inclusive frame indices at a positive rate. Looping defaults to True. Ping-pong defaults to False and returns along the same frames. Reverse the indices for backward playback. Invalid frames or rates raise error 5.
+
+Example — `s.Play(0, 3, 12, True, True)`
+
+### Sprite2D.Playing {#cls-sprite2d-playing}
+
+```syntax
+s.Playing
+```
+
+Read whether a frame animation is active. False after a one-shot clip finishes or playback stops.
+
+Example — `If s.Playing Then s.StopAnimation()`
+
+### Sprite2D.Position {#cls-sprite2d-position}
+
+```syntax
+s.Position(x, y)
+```
+
+Move the pivot immediately and cancel path following and position tweening. Frame playback and look effects continue.
+
+Example — `s.Position(160, 90)`
+
+### Sprite2D.ResetWarp {#cls-sprite2d-resetwarp}
+
+```syntax
+s.ResetWarp()
+```
+
+Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale.
+
+Example — `s.ResetWarp()`
+
+### Sprite2D.Rotate {#cls-sprite2d-rotate}
+
+```syntax
+s.Rotate(degrees)
+```
+
+Set an absolute clockwise angle. Cancels an active look tween.
+
+Example — `s.Rotate(90)`
+
+### Sprite2D.Scale {#cls-sprite2d-scale}
+
+```syntax
+s.Scale(sx, sy)
+```
+
+Set independent axis factors and cancel a look tween. Negative values reflect the image. A collapsed triangle has no collision area.
+
+Example — `s.Scale(-2, 1.5)`
+
+### Sprite2D.ScaleX {#cls-sprite2d-scalex}
+
+```syntax
+s.ScaleX
+```
+
+Horizontal multiplier before rotation and the transient bump effect. Negative values flip horizontally.
+
+Example — `s.ScaleX = -1`
+
+### Sprite2D.ScaleY {#cls-sprite2d-scaley}
+
+```syntax
+s.ScaleY
+```
+
+Vertical multiplier before rotation and the transient bump effect. Negative values flip vertically.
+
+Example — `s.ScaleY = 2`
+
+### Sprite2D.Shear {#cls-sprite2d-shear}
+
+```syntax
+s.Shear(horizontal, vertical)
+```
+
+Add a fraction of each local coordinate to the other. Both use the coordinates before shearing. Scaling follows this operation.
+
+Example — `s.Shear(0.3, 0)`
+
+### Sprite2D.ShearX {#cls-sprite2d-shearx}
+
+```syntax
+s.ShearX
+```
+
+Fraction of the local y coordinate added to x. Defaults to zero.
+
+Example — `s.ShearX = 0.2`
+
+### Sprite2D.ShearY {#cls-sprite2d-sheary}
+
+```syntax
+s.ShearY
+```
+
+Fraction of the local x coordinate added to y. Defaults to zero.
+
+Example — `s.ShearY = -0.15`
+
+### Sprite2D.StopAnimation {#cls-sprite2d-stopanimation}
+
+```syntax
+s.StopAnimation()
+```
+
+Freeze the current frame. The path, position and look clocks continue.
+
+Example — `s.StopAnimation()`
+
+### Sprite2D.StopPath {#cls-sprite2d-stoppath}
+
+```syntax
+s.StopPath()
+```
+
+Detach from the path and keep the current position and angle.
+
+Example — `s.StopPath()`
+
+### Sprite2D.Turn {#cls-sprite2d-turn}
+
+```syntax
+s.Turn(degrees)
+```
+
+Add a clockwise rotation to the current angle. Cancels a look tween.
+
+Example — `s.Turn(-15)`
+
+### Sprite2D.TweenLook {#cls-sprite2d-tweenlook}
+
+```syntax
+s.TweenLook(sx, sy, angle, seconds [, curve])
+```
+
+Interpolate to absolute scale factors and an angle independently of position. Turn off path alignment for independent rotation. Use a positive duration and a curve from [[Sprite2D.Ease]].
+
+Example — `s.TweenLook(2, 2, 360, 1.5, 2)`
+
+### Sprite2D.TweenTo {#cls-sprite2d-tweento}
+
+```syntax
+s.TweenTo(x, y, seconds [, curve])
+```
+
+Move the pivot to a target, replacing any path or previous position tween. A nonpositive duration or invalid curve raises error 5. The curve defaults to smoothstep.
+
+Example — `s.TweenTo(320, 100, 0.7, 4)`
+
+### Sprite2D.Update {#cls-sprite2d-update}
+
+```syntax
+s.Update(seconds)
+```
+
+Advance movement, playback, look and bump effects together. Negative time steps raise error 5. Call once per simulation step before checking contacts and drawing.
+
+Example — `s.Update(DeltaTime())`
+
+### Sprite2D.Warp {#cls-sprite2d-warp}
+
+```syntax
+s.Warp(index, dx, dy)
+```
+
+Set a corner offset in source pixels before shear and scaling. Number corners 0 through 3 from the top left clockwise. Other indices raise error 9.
+
+Example — `s.Warp(1, 6, -2)`
+
+### Sprite2D.X {#cls-sprite2d-x}
+
+```syntax
+s.X
+```
+
+World x coordinate of the pivot. Active movement may overwrite a direct assignment. Use [[Sprite2D.Position]] to stop it.
+
+Example — `s.X = 120`
+
+### Sprite2D.Y {#cls-sprite2d-y}
+
+```syntax
+s.Y
+```
+
+World y coordinate of the pivot. Positive y points down before camera transforms.
+
+Example — `s.Y = 80`
+
+### Sprite2D.Zoom {#cls-sprite2d-zoom}
+
+```syntax
+s.Zoom(factor)
+```
+
+Set both scale factors together and cancel a look tween. One restores the original size.
+
+Example — `s.Zoom(2)`
+
+## SpritePath {#cls-spritepath}
+
+A reusable route of straight segments and sampled cubic curves. Sprites sharing the same route can travel at different speeds or in opposite directions. The snippets use `route` for an existing path. See [[images]] for a complete program.
+
+### SpritePath.AngleAt {#cls-spritepath-angleat}
+
+```syntax
+route.AngleAt(distance)
+```
+
+Return the clockwise direction of the current segment in degrees. The positive x direction is 0. An empty path returns 0.
+
+Example — `Print route.AngleAt(12)`
+
+### SpritePath.Close {#cls-spritepath-close}
+
+```syntax
+route.Close()
+```
+
+Add a straight segment to the initial point. Calling Close on an already closed path adds no length.
+
+Example — `route.Close()`
+
+### SpritePath.CurveTo {#cls-spritepath-curveto}
+
+```syntax
+route.CurveTo(bx, by, cx, cy, x, y [, segments])
+```
+
+Add a cubic Bézier curve from the previous point to (x, y) using two control points. The default is 48 straight segments. Use 1 to 4096 segments. Other counts raise error 5.
+
+Example — `route.CurveTo(30, 0, 80, 50, 90, 90)`
+
+### SpritePath.Length {#cls-spritepath-length}
+
+```syntax
+route.Length
+```
+
+Read the total length of the sampled route in world pixels. Divide by the absolute speed to obtain travel time in seconds.
+
+Example — `Print route.Length`
+
+### SpritePath.LineTo {#cls-spritepath-lineto}
+
+```syntax
+route.LineTo(x, y)
+```
+
+Extend the path to a world position with a straight line. The path ignores consecutive duplicate positions.
+
+Example — `route.LineTo(100, 50)`
+
+### SpritePath.New {#cls-spritepath-new}
+
+```syntax
+New SpritePath(x, y)
+```
+
+Start an empty route at the specified world position. Add a nonzero segment before calling [[Sprite2D.Follow]].
+
+Example — `Dim track As New SpritePath(25, 30)`
+
+### SpritePath.XAt {#cls-spritepath-xat}
+
+```syntax
+route.XAt(distance)
+```
+
+Read the horizontal position by distance from the start. Distances are clamped to the route endpoints.
+
+Example — `Print route.XAt(route.Length / 2)`
+
+### SpritePath.YAt {#cls-spritepath-yat}
+
+```syntax
+route.YAt(distance)
+```
+
+Read the vertical position by distance from the start. Interpolation is linear within each sampled segment.
+
+Example — `Print route.YAt(20)`
+
 ## Sqr {#ref-sqr}
 
 {{signatures Sqr}}

@@ -107,7 +107,7 @@ frameWidth, frameHeight` cuts the image into cells of that size. The cells are n
 and they run row by row from left to right. An image that is not cut by `SetFrames` has one frame, the whole image.
 
 `DrawSprite` draws one cell. The call `DrawSprite img, x, y, angle, scale, frame` centers the cell on the point (x, y), turns it
-clockwise by *angle* degrees, and scales it by *scale*. The last two arguments are optional: `angle` defaults to 0, `scale`
+clockwise by *angle* degrees, and scales it by *scale*. The last three arguments are optional: `angle` defaults to 0, `scale`
 defaults to 1, and `frame` defaults to 0. The frame must be from 0 to the number of cells minus 1; any other frame raises runtime
 error 5. A scale of 0 or less draws nothing.
 
@@ -143,6 +143,109 @@ change clear. A real sprite sheet holds drawn cells, and the program changes the
 
 Images follow the camera like all other drawing, and `DrawSprite` sets its own transform for each cell. [[camera]] explains the
 camera.
+
+## Moving and deforming a Sprite2D
+
+For a single stamp use [[DrawSprite]]. For a moving object create a `Sprite2D` from an image handle.
+Multiple objects can share the same sheet. Each has its own pose, animation clock and path. Call
+`Update(seconds)` once per simulation step, then `Draw()` whenever you want to display the current pose.
+Use [[DeltaTime]] for real time or a fixed step for reproducible motion. The first call to [[Flip]]
+presents the first frame.
+
+```basic graphics title="A sprite sharing one sheet across three poses"
+Screen 320, 150
+Cls RGB(13, 26, 48)
+Dim tile As Integer = CreateImage(16, 16)
+Dim x, y As Integer
+For y = 0 To 15
+    For x = 0 To 15
+        If (x-7)*(x-7) + (y-7)*(y-7) <= 56 Then
+            SetPixel tile, x, y, RGB(40 + x*12, 210, 248 - y*9)
+        End If
+    Next
+Next
+Dim gem As New Sprite2D(tile, 54, 75)
+gem.Zoom(4)
+gem.Draw()
+gem.Position(156, 75)
+gem.Scale(4, 2)
+gem.Turn(35)
+gem.Draw()
+gem.Position(255, 75)
+gem.Rotate(0)
+gem.Scale(-4, 4)
+gem.Warp(1, 4, -5)
+gem.Shear(0.25, 0)
+gem.Draw()
+Flip
+```
+
+- `X`, `Y` and `Position(x, y)` place the pivot in world space. Position also stops a path or position tween.
+- `Pivot(u, v)` uses fractions of the frame. The default is (0.5, 0.5) at its center. For a character standing on the ground try (0.5, 1).
+- `Zoom(factor)` sets both axes. `Scale(sx, sy)` accepts independent factors. Negative values mirror the image.
+- `Rotate(degrees)` sets an absolute clockwise angle. `Turn(degrees)` adds to it. You can also write `ScaleX`, `ScaleY`, `Angle`, `PivotX`, `PivotY`, `ShearX` and `ShearY` directly.
+- `Warp(index, dx, dy)` sets the offset of one corner in source pixels. The indices are 0 top left, 1 top right, 2 bottom right and 3 bottom left. `Shear(horizontal, vertical)` adds a fraction of each coordinate to the other. `ResetWarp()` clears offsets and shear.
+- Offsets and pivot come first, then shear, scale, the bump effect, rotation and translation. Read the resulting world coordinates with `CornerX(index)` and `CornerY(index)`. To join strips of cloth, pass shared corners to [[DrawSpriteQuad]] as in Silk Sky.
+
+## Paths, frame animation and effects
+
+Start a `SpritePath` at a point. Add straight sections with `LineTo(x, y)` and cubic curves with
+`CurveTo(bx, by, cx, cy, x, y [, segments])`. The two control points bend the section toward the
+endpoint. Each curve is sampled once into 48 segments by default, adjustable from 1 to 4096.
+`Close()` adds a line back to the start. Read `Length`, `XAt(distance)`, `YAt(distance)` or
+`AngleAt(distance)` to sample the route. Repeated points are ignored.
+
+```basic
+Dim route As New SpritePath(0, 0)
+route.LineTo(60, 0)
+route.CurveTo(90, 0, 120, 30, 120, 60)
+Dim strip As Integer = CreateImage(32, 8)
+SetFrames strip, 8, 8
+Dim runner As New Sprite2D(strip)
+runner.Follow(route, 40, False, True)
+runner.Play(0, 3, 8, True, True)
+runner.Update(0.25)
+Print "x=" & runner.X & " frame=" & runner.Frame
+```
+```output
+x=10 frame=2
+```
+
+- `Follow(path, speed [, looping, align, distance])` moves in world pixels per second. Looping and alignment to the tangent default to True. The starting distance defaults to 0. Use a negative speed and the path length as starting distance for reverse travel. Non-looping travel stops at the endpoint. Check `Following` or call `StopPath()`.
+- `Play(first, last, fps [, looping, pingPong])` uses inclusive, zero-based frames. Reverse the indices to run backwards. Looping defaults to True and ping-pong to False. `Playing` tells you if the clock is active. `StopAnimation()` freezes the current `Frame`. The next update can advance several frames if time has passed.
+- `TweenTo(x, y, seconds [, curve])` replaces path movement. `TweenLook(sx, sy, angle, seconds [, curve])` changes appearance independently. Disable alignment on the path when tweening rotation. Calling Zoom, Scale, Rotate or Turn cancels a look tween.
+- Curves are 0 linear, 1 smoothstep (default), 2 cubic ease-out, 3 overshoot and 4 damped spring. For custom interpolation call `Sprite2D.Ease(t, curve)` with progress from 0 to 1.
+- `Bump([amount, seconds])` adds a decaying squash and stretch, defaulting to 0.32 over 0.34 seconds. It leaves the base scale intact.
+- Use positive durations and frame rates. An invalid curve, empty route, invalid frame, negative time step or invalid segment count raises error 5. A bad corner index raises error 9.
+
+## Precise collisions
+
+`a.Overlaps(b)` tests the transformed triangles, including transparent areas. `a.Hits(b)`
+also checks the opaque pixels of the active frames. `a.Contains(x, y)` tests a world point.
+Pass False as the final argument to Hits or Contains for geometry alone.
+
+```basic
+Dim mask As Integer = CreateImage(8, 8)
+SetPixel mask, 2, 2, 0
+Dim a As New Sprite2D(mask, 10, 10)
+Dim b As New Sprite2D(mask, 12, 10)
+If a.Overlaps(b) Then Print "hulls overlap"
+If Not a.Hits(b) Then Print "pixels apart"
+b.TweenTo(10, 10, 0.25)
+b.Update(0.25)
+If a.Hits(b) Then Print "contact"
+```
+```output
+hulls overlap
+pixels apart
+contact
+```
+
+Collisions use world coordinates before the camera. Transparent holes, frame changes, mirroring,
+rotation, shear, corner offsets and bump affect the result. Global drawing opacity and blend modes
+do not modify the source mask. A shared edge alone has zero area. Collision tests check the current
+pose. With fast motion, use smaller simulation steps and test each one, as in Prism Pass.
+Koi Garden shows how to combine a path, frame animation and pointer hits.
 
 ## Freeing an image
 

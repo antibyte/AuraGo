@@ -285,6 +285,11 @@ var Registry = []Import{
 	{Module: "wb_net", Name: "net_state", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Reads pending, done, open, closed, error or offline."},
 	{Module: "wb_net", Name: "net_error", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "net.js", Phase: 7, Doc: "Reads the last transport error or an empty string."},
 	{Module: "wb_net", Name: "net_close", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "net.js", Phase: 7, Doc: "Cancels a request or closes a socket and releases its handle."},
+	// Sprite sheet queries and two-triangle rendering, indexes 241..244.
+	{Module: "wb_gfx", Name: "frame_width", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Returns the width of one sprite frame in pixels."},
+	{Module: "wb_gfx", Name: "frame_height", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Returns the height of one sprite frame in pixels."},
+	{Module: "wb_gfx", Name: "frame_count", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Counts complete frames of a sprite sheet."},
+	{Module: "wb_gfx", Name: "draw_sprite_quad", Params: []ValType{VI32, VF64, VF64, VF64, VF64, VF64, VF64, VF64, VF64, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 7, Doc: "Maps a frame to four world corners in top-left, top-right, bottom-right, bottom-left order."},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -553,6 +558,10 @@ const (
 	IdxNetState
 	IdxNetError
 	IdxNetClose
+	IdxGfxFrameWidth
+	IdxGfxFrameHeight
+	IdxGfxFrameCount
+	IdxGfxDrawSpriteQuad
 )
 
 var index = func() map[string]int {

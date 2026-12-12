@@ -1,5 +1,5 @@
 // WasBas 2D graphics (P3 Part 0 §7.1, §7.2, §7.5, §7.9). Classic script loaded after core.js and console.js: the
-// screen, image and frame state, its checks and the 32 imports of module "wb_gfx", plus the runner's Canvas2D
+// screen, image and frame state, its checks and the imports of module "wb_gfx", plus the runner's Canvas2D
 // device. DOM-free at load time, so Node loads it through vm. Without options.gfxDevice (Node) the imports keep
 // only the state of §7.1, §7.2 and §7.5 and draw nothing; with the device (R.createCanvasDevice in the runner)
 // they also draw into its back buffer. Flip suspends; host.performers.flip completes it (§7.5): headless at once
@@ -236,6 +236,25 @@
       const im = images.get(img);
       if (!im) throw new R.WasBasRuntimeError(5, stmt);
       return im.h;
+    });
+    function sheet(img, stmt) {
+      const im = images.get(img);
+      if (!im) throw new R.WasBasRuntimeError(5, stmt);
+      return im;
+    }
+    def('frame_width', 'it', (img, stmt) => sheet(img, stmt).fw);
+    def('frame_height', 'it', (img, stmt) => sheet(img, stmt).fh);
+    def('frame_count', 'it', (img, stmt) => sheet(img, stmt).count);
+    def('draw_sprite_quad', 'iddddddddi', function (img, ax, ay, bx, by, cx, cy, dx, dy, frame) {
+      g.open = true;
+      const im = images.get(img);
+      if (!im || frame < 0 || frame >= im.count) return 5;
+      if (dev && finite2(ax, ay) && finite2(bx, by) && finite2(cx, cy) && finite2(dx, dy)) {
+        sync(im);
+        dev.spriteQuad(im.token, (frame % im.cols) * im.fw, Math.floor(frame / im.cols) * im.fh,
+          im.fw, im.fh, ax, ay, bx, by, cx, cy, dx, dy);
+      }
+      return 0;
     });
     def('set_frames', 'iii', function (img, fw, fh) {
       const im = images.get(img);
@@ -491,6 +510,32 @@
       drawImage: function (c, x, y) {
         if (!world()) return;
         ctx.drawImage(c, x, y);
+      },
+      // Match the A-C diagonal and UVs used by WebGL and Sprite2D.Hits.
+      // Keep ordinary rotation, scale and shear on a single unclipped blit.
+      spriteQuad: function (image, sx, sy, sw, sh, ax, ay, bx, by, cx, cy, dx, dy) {
+        if (!world()) return;
+        function blit(ux, uy, vx, vy, side) {
+          if (ux * vy === uy * vx) return;
+          ctx.save();
+          if (side) {
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(side === 1 ? bx : dx, side === 1 ? by : dy);
+            ctx.lineTo(cx, cy);
+            ctx.closePath();
+            ctx.clip();
+          }
+          ctx.transform(ux / sw, uy / sw, vx / sh, vy / sh, ax, ay);
+          ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+          ctx.restore();
+        }
+        if (Math.abs(ax + cx - bx - dx) + Math.abs(ay + cy - by - dy) < 1e-8) {
+          blit(bx - ax, by - ay, dx - ax, dy - ay, 0);
+        } else {
+          blit(bx - ax, by - ay, cx - bx, cy - by, 1);
+          blit(cx - dx, cy - dy, dx - ax, dy - ay, 2);
+        }
       },
       // sprite draws the frame (sx, sy, sw, sh) of c centred on (x, y), rotated by angle degrees clockwise and
       // scaled by scale, under the camera: one setTransform and one drawImage, no allocation.

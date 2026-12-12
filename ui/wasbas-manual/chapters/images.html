@@ -85,7 +85,7 @@ frames across 3, down 2</pre>
 <p>A <em>sprite sheet</em> is one image that holds several pictures of the same size, such as the poses of a character. <code>SetFrames img, frameWidth, frameHeight</code> cuts the image into cells of that size. The cells are numbered from 0, starting in the top left corner,
 and they run row by row from left to right. An image that is not cut by <code>SetFrames</code> has one frame, the whole image.</p>
 <p><code>DrawSprite</code> draws one cell. The call <code>DrawSprite img, x, y, angle, scale, frame</code> centers the cell on the point (x, y), turns it
-clockwise by <em>angle</em> degrees, and scales it by <em>scale</em>. The last two arguments are optional: <code>angle</code> defaults to 0, <code>scale</code>
+clockwise by <em>angle</em> degrees, and scales it by <em>scale</em>. The last three arguments are optional: <code>angle</code> defaults to 0, <code>scale</code>
 defaults to 1, and <code>frame</code> defaults to 0. The frame must be from 0 to the number of cells minus 1; any other frame raises runtime
 error 5. A scale of 0 or less draws nothing.</p>
 <p>The next program paints four cells of different colors into one image. It then shows one cell after another, with a new cell in
@@ -119,6 +119,101 @@ sheet <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span 
 change clear. A real sprite sheet holds drawn cells, and the program changes the cell to animate the drawing.</p>
 <p>Images follow the camera like all other drawing, and <code>DrawSprite</code> sets its own transform for each cell. <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a> explains the
 camera.</p>
+<h2 id="images--moving-and-deforming-a-sprite2d">Moving and deforming a Sprite2D</h2>
+<p>For a single stamp use <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>. For a moving object create a <code>Sprite2D</code> from an image handle.
+Multiple objects can share the same sheet. Each has its own pose, animation clock and path. Call
+<code>Update(seconds)</code> once per simulation step, then <code>Draw()</code> whenever you want to display the current pose.
+Use <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> for real time or a fixed step for reproducible motion. The first call to <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>
+presents the first frame.</p>
+<figure class="wbm-example" data-example="images-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A sprite sharing one sheet across three poses</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">150</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">13</span>, <span class="hl-num">26</span>, <span class="hl-num">48</span>)
+<span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">16</span>, <span class="hl-num">16</span>)
+<span class="hl-kw">Dim</span> x, y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">15</span>
+    <span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">15</span>
+        <span class="hl-kw">If</span> (x<span class="hl-op">-</span><span class="hl-num">7</span>)<span class="hl-op">*</span>(x<span class="hl-op">-</span><span class="hl-num">7</span>) <span class="hl-op">+</span> (y<span class="hl-op">-</span><span class="hl-num">7</span>)<span class="hl-op">*</span>(y<span class="hl-op">-</span><span class="hl-num">7</span>) <span class="hl-op">&lt;=</span> <span class="hl-num">56</span> <span class="hl-kw">Then</span>
+            <span class="hl-fn">SetPixel</span> tile, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">40</span> <span class="hl-op">+</span> x<span class="hl-op">*</span><span class="hl-num">12</span>, <span class="hl-num">210</span>, <span class="hl-num">248</span> <span class="hl-op">-</span> y<span class="hl-op">*</span><span class="hl-num">9</span>)
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> gem <span class="hl-kw">As</span> <span class="hl-kw">New</span> Sprite2D(tile, <span class="hl-num">54</span>, <span class="hl-num">75</span>)
+gem.Zoom(<span class="hl-num">4</span>)
+gem.Draw()
+gem.Position(<span class="hl-num">156</span>, <span class="hl-num">75</span>)
+gem.Scale(<span class="hl-num">4</span>, <span class="hl-num">2</span>)
+gem.Turn(<span class="hl-num">35</span>)
+gem.Draw()
+gem.Position(<span class="hl-num">255</span>, <span class="hl-num">75</span>)
+gem.Rotate(<span class="hl-num">0</span>)
+gem.Scale(<span class="hl-op">-</span><span class="hl-num">4</span>, <span class="hl-num">4</span>)
+gem.Warp(<span class="hl-num">1</span>, <span class="hl-num">4</span>, <span class="hl-op">-</span><span class="hl-num">5</span>)
+gem.Shear(<span class="hl-num">0.25</span>, <span class="hl-num">0</span>)
+gem.Draw()
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-ff907f0ee97caab3.png" alt="Screenshot of A sprite sharing one sheet across three poses" width="320" height="150">
+</figure>
+<ul>
+<li><code>X</code>, <code>Y</code> and <code>Position(x, y)</code> place the pivot in world space. Position also stops a path or position tween.</li>
+<li><code>Pivot(u, v)</code> uses fractions of the frame. The default is (0.5, 0.5) at its center. For a character standing on the ground try (0.5, 1).</li>
+<li><code>Zoom(factor)</code> sets both axes. <code>Scale(sx, sy)</code> accepts independent factors. Negative values mirror the image.</li>
+<li><code>Rotate(degrees)</code> sets an absolute clockwise angle. <code>Turn(degrees)</code> adds to it. You can also write <code>ScaleX</code>, <code>ScaleY</code>, <code>Angle</code>, <code>PivotX</code>, <code>PivotY</code>, <code>ShearX</code> and <code>ShearY</code> directly.</li>
+<li><code>Warp(index, dx, dy)</code> sets the offset of one corner in source pixels. The indices are 0 top left, 1 top right, 2 bottom right and 3 bottom left. <code>Shear(horizontal, vertical)</code> adds a fraction of each coordinate to the other. <code>ResetWarp()</code> clears offsets and shear.</li>
+<li>Offsets and pivot come first, then shear, scale, the bump effect, rotation and translation. Read the resulting world coordinates with <code>CornerX(index)</code> and <code>CornerY(index)</code>. To join strips of cloth, pass shared corners to <a class="wbm-xref" href="#ref-drawspritequad" data-anchor="ref-drawspritequad">DrawSpriteQuad</a> as in Silk Sky.</li>
+</ul>
+<h2 id="images--paths-frame-animation-and-effects">Paths, frame animation and effects</h2>
+<p>Start a <code>SpritePath</code> at a point. Add straight sections with <code>LineTo(x, y)</code> and cubic curves with
+<code>CurveTo(bx, by, cx, cy, x, y [, segments])</code>. The two control points bend the section toward the
+endpoint. Each curve is sampled once into 48 segments by default, adjustable from 1 to 4096.
+<code>Close()</code> adds a line back to the start. Read <code>Length</code>, <code>XAt(distance)</code>, <code>YAt(distance)</code> or
+<code>AngleAt(distance)</code> to sample the route. Repeated points are ignored.</p>
+<figure class="wbm-example" data-example="images-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 26.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> route <span class="hl-kw">As</span> <span class="hl-kw">New</span> SpritePath(<span class="hl-num">0</span>, <span class="hl-num">0</span>)
+route.LineTo(<span class="hl-num">60</span>, <span class="hl-num">0</span>)
+route.CurveTo(<span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">120</span>, <span class="hl-num">30</span>, <span class="hl-num">120</span>, <span class="hl-num">60</span>)
+<span class="hl-kw">Dim</span> strip <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">32</span>, <span class="hl-num">8</span>)
+<span class="hl-fn">SetFrames</span> strip, <span class="hl-num">8</span>, <span class="hl-num">8</span>
+<span class="hl-kw">Dim</span> runner <span class="hl-kw">As</span> <span class="hl-kw">New</span> Sprite2D(strip)
+runner.Follow(route, <span class="hl-num">40</span>, <span class="hl-kw">False</span>, <span class="hl-kw">True</span>)
+runner.Play(<span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">8</span>, <span class="hl-kw">True</span>, <span class="hl-kw">True</span>)
+runner.Update(<span class="hl-num">0.25</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x=&quot;</span> <span class="hl-op">&amp;</span> runner.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot; frame=&quot;</span> <span class="hl-op">&amp;</span> runner.Frame</code></pre>
+<pre class="wbm-output">x=10 frame=2</pre>
+</figure>
+<ul>
+<li><code>Follow(path, speed [, looping, align, distance])</code> moves in world pixels per second. Looping and alignment to the tangent default to True. The starting distance defaults to 0. Use a negative speed and the path length as starting distance for reverse travel. Non-looping travel stops at the endpoint. Check <code>Following</code> or call <code>StopPath()</code>.</li>
+<li><code>Play(first, last, fps [, looping, pingPong])</code> uses inclusive, zero-based frames. Reverse the indices to run backwards. Looping defaults to True and ping-pong to False. <code>Playing</code> tells you if the clock is active. <code>StopAnimation()</code> freezes the current <code>Frame</code>. The next update can advance several frames if time has passed.</li>
+<li><code>TweenTo(x, y, seconds [, curve])</code> replaces path movement. <code>TweenLook(sx, sy, angle, seconds [, curve])</code> changes appearance independently. Disable alignment on the path when tweening rotation. Calling Zoom, Scale, Rotate or Turn cancels a look tween.</li>
+<li>Curves are 0 linear, 1 smoothstep (default), 2 cubic ease-out, 3 overshoot and 4 damped spring. For custom interpolation call <code>Sprite2D.Ease(t, curve)</code> with progress from 0 to 1.</li>
+<li><code>Bump([amount, seconds])</code> adds a decaying squash and stretch, defaulting to 0.32 over 0.34 seconds. It leaves the base scale intact.</li>
+<li>Use positive durations and frame rates. An invalid curve, empty route, invalid frame, negative time step or invalid segment count raises error 5. A bad corner index raises error 9.</li>
+</ul>
+<h2 id="images--precise-collisions">Precise collisions</h2>
+<p><code>a.Overlaps(b)</code> tests the transformed triangles, including transparent areas. <code>a.Hits(b)</code>
+also checks the opaque pixels of the active frames. <code>a.Contains(x, y)</code> tests a world point.
+Pass False as the final argument to Hits or Contains for geometry alone.</p>
+<figure class="wbm-example" data-example="images-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 26.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> mask <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-fn">SetPixel</span> mask, <span class="hl-num">2</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Sprite2D(mask, <span class="hl-num">10</span>, <span class="hl-num">10</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Sprite2D(mask, <span class="hl-num">12</span>, <span class="hl-num">10</span>)
+<span class="hl-kw">If</span> a.Overlaps(b) <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;hulls overlap&quot;</span>
+<span class="hl-kw">If</span> <span class="hl-kw">Not</span> a.Hits(b) <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;pixels apart&quot;</span>
+b.TweenTo(<span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">0.25</span>)
+b.Update(<span class="hl-num">0.25</span>)
+<span class="hl-kw">If</span> a.Hits(b) <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;contact&quot;</span></code></pre>
+<pre class="wbm-output">hulls overlap
+pixels apart
+contact</pre>
+</figure>
+<p>Collisions use world coordinates before the camera. Transparent holes, frame changes, mirroring,
+rotation, shear, corner offsets and bump affect the result. Global drawing opacity and blend modes
+do not modify the source mask. A shared edge alone has zero area. Collision tests check the current
+pose. With fast motion, use smaller simulation steps and test each one, as in Prism Pass.
+Koi Garden shows how to combine a path, frame animation and pointer hits.</p>
 <h2 id="images--freeing-an-image">Freeing an image</h2>
 <p><code>FreeImage img</code> releases an image and the memory it uses. Its handle becomes invalid, and every later use of that handle raises
 runtime error 5. A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (<a class="wbm-xref" href="#rt-7" data-anchor="rt-7">Out of memory</a>), so
@@ -126,7 +221,7 @@ free the images that a finished level or a finished screen no longer needs.</p>
 <p>WasBas does not reuse handle numbers. Every new image gets the next number, even when an earlier image has been freed. All
 images are freed when the program ends. The next program creates and frees 5000 images, one after another. The limit of 1024
 live images is never reached, because each image is freed before the next one is made:</p>
-<figure class="wbm-example" data-example="images-5" data-mode="run">
+<figure class="wbm-example" data-example="images-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Creating and freeing images in turn</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Only one image is alive at a time, so the limit is never reached</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -144,7 +239,7 @@ live images is never reached, because each image is freed before the next one is
 <h3 id="images--a-path-that-does-not-begin-with-assets">A path that does not begin with assets</h3>
 <p>A path for <code>LoadImage</code> must begin with <code>&quot;assets/&quot;</code>. A file name without that folder is not a valid path, and the call raises
 runtime error 52:</p>
-<figure class="wbm-example" data-example="images-6" data-mode="runtime-error">
+<figure class="wbm-example" data-example="images-9" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A path outside the assets folder</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the path must begin with assets/</span>
 <span class="hl-kw">Dim</span> picture <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -154,7 +249,7 @@ picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span 
 <p>Write the path as <code>&quot;assets/hero.png&quot;</code>. The file must sit in the assets folder of the project.</p>
 <h3 id="images--a-picture-that-is-not-in-the-project">A picture that is not in the project</h3>
 <p>When the file does not exist, <code>LoadImage</code> raises runtime error 53, and the program stops at that line:</p>
-<figure class="wbm-example" data-example="images-7" data-mode="runtime-error">
+<figure class="wbm-example" data-example="images-10" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A picture that is not in the project</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The project has no file named missing.png, so loading it fails</span>
 <span class="hl-kw">Dim</span> picture <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -165,7 +260,7 @@ picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span 
 <p>Check the spelling of the file name, including upper and lower case, against the file in the assets folder.</p>
 <h3 id="images--drawing-with-a-freed-image">Drawing with a freed image</h3>
 <p>After <code>FreeImage</code>, the handle names no image. Drawing with it raises runtime error 5:</p>
-<figure class="wbm-example" data-example="images-8" data-mode="runtime-error">
+<figure class="wbm-example" data-example="images-11" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A freed image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: a freed image has no handle any more</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -177,7 +272,7 @@ img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span cl
 <p>Keep each handle until you have drawn the last time with it, and then free it.</p>
 <h3 id="images--one-image-too-many">One image too many</h3>
 <p>A program can hold 1024 images at the same time. This loop keeps every image, so the 1025th <code>CreateImage</code> raises runtime error 7:</p>
-<figure class="wbm-example" data-example="images-9" data-mode="runtime-error">
+<figure class="wbm-example" data-example="images-12" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">One image too many</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each CreateImage adds a live image; the 1025th one has no room</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -211,7 +306,7 @@ img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span cl
 <h3 id="images--exercise-1">Exercise 1</h3>
 <p>The checkerboard is painted with two loops and a test on the sum of the coordinates. The four copies are drawn in a row, 40
 pixels apart:</p>
-<figure class="wbm-example" data-example="images-10" data-mode="graphics">
+<figure class="wbm-example" data-example="images-13" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a checkerboard, four times</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An 8 x 8 checkerboard image, drawn four times</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">200</span>, <span class="hl-num">60</span>
@@ -237,7 +332,7 @@ board <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span 
 </figure>
 <h3 id="images--exercise-2">Exercise 2</h3>
 <p>The loop turns the ball by 45 degrees each time, and the scale of 2 keeps the balls large enough to see:</p>
-<figure class="wbm-example" data-example="images-11" data-mode="graphics">
+<figure class="wbm-example" data-example="images-14" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: the ball at eight angles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The ball turned in steps of 45 degrees</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">80</span>
@@ -259,7 +354,7 @@ ball <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 </figure>
 <h3 id="images--exercise-3">Exercise 3</h3>
 <p>Each of the 25 pixels is read once, and the five painted ones are not transparent, so 20 pixels are counted:</p>
-<figure class="wbm-example" data-example="images-12" data-mode="run">
+<figure class="wbm-example" data-example="images-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: transparent pixels</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Paint the diagonal of a 5 by 5 image and count the transparent pixels</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -281,7 +376,7 @@ img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span cl
 </figure>
 <h3 id="images--exercise-4">Exercise 4</h3>
 <p>A 4 by 4 image holds two frames across and two down, because 4 divided by 2 is 2 in each direction:</p>
-<figure class="wbm-example" data-example="images-13" data-mode="run">
+<figure class="wbm-example" data-example="images-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: frames of a small image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Cut a 4 x 4 image into 2 x 2 frames and count them</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -294,7 +389,7 @@ img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span cl
 <h3 id="images--exercise-5">Exercise 5</h3>
 <p>The sheet is built as in the sprite sheet example. Frame 2 is the third cell, because frames count from 0. The scale of 5 makes each
 cell 40 pixels wide:</p>
-<figure class="wbm-example" data-example="images-14" data-mode="graphics">
+<figure class="wbm-example" data-example="images-17" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: frame 2, scaled</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Frame 2 of a sheet of four cells, drawn at the center of the screen</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>

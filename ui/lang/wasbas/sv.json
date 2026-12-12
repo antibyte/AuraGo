@@ -407,5 +407,6 @@
   "wasbas.network.scope": "Programmet kan skicka och läsa data på den här adressen med den här metoden tills det stoppas. Ett nej blockerar ytterligare förfrågningar.",
   "wasbas.network.cookies": "Vid WebSocket kan webbläsaren skicka kakor för den här adressen.",
   "wasbas.network.deny": "Neka",
-  "wasbas.network.allow": "Tillåt"
+  "wasbas.network.allow": "Tillåt",
+  "wasbas.group.sprites": "Sprajtar och animering"
 }
