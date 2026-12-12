@@ -135,10 +135,18 @@ async function checkComposerPaste(page) {
         input.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, bubbles:true, cancelable:true}));
     });
     assert.equal(await page.locator('[data-chips="to"] [role="listitem"]').count(), 2);
+    await page.locator('[data-add-copy="cc"]').click();
+    const cc = page.locator('[data-recipient-input="cc"]');
+    await cc.fill('team@example.test');
     await editor.fill('Review clipboard draft');
-    const saved = page.waitForResponse(response => response.url().endsWith('/drafts') && response.request().method() === 'POST');
+    const saved = page.waitForResponse(response => /\/drafts(?:\/[^/]+)?$/.test(response.url()) &&
+        ['POST','PUT'].includes(response.request().method()) && response.request().postDataJSON().text.includes('Review clipboard draft'));
     await editor.press('Control+s');
-    assert.deepEqual((await saved).request().postDataJSON().to, ['kai@example.test', 'alex@example.test']);
+    const draft = (await saved).request().postDataJSON();
+    assert.deepEqual(draft.to, ['kai@example.test', 'alex@example.test']);
+    assert.deepEqual(draft.cc, ['team@example.test']);
+    assert.equal(await cc.inputValue(), '');
+    assert(await editor.evaluate(element => element.contains(document.activeElement)));
     const upload = page.waitForResponse(response => response.url().includes('/attachments') && response.request().method() === 'POST');
     await editor.evaluate(input => {
         const data = new DataTransfer();

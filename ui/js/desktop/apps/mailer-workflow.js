@@ -466,7 +466,7 @@
 
     // File-only clipboard data goes through the same revisioned queue as
     // dropped files. Leave rich text and ordinary pastes to the editor.
-    function bindComposer(inst, { listen, validAddress, editingLocked, addRecipient, trackUpload }) {
+    function bindComposer(inst, { listen, validAddress, editingLocked, addRecipient, renderRecipients, changed, trackUpload }) {
         const form = inst.host.querySelector('[data-compose-form]');
         const save = form.querySelector('[data-save-now]');
         save.setAttribute('aria-keyshortcuts', 'Control+S Meta+S');
@@ -476,6 +476,19 @@
             event.preventDefault();
             if (!editingLocked(inst) && !event.repeat) save.click();
         }, true);
+        listen(inst, form, 'keydown', event => {
+            const input = event.target.closest('[data-recipient-input]');
+            if (!input || event.isComposing || editingLocked(inst)) return;
+            const field = input.dataset.recipientInput;
+            if (event.key === 'Enter' || event.key === ',' || event.key === ';') {
+                event.preventDefault(); addRecipient(inst, field, input.value);
+            } else if (event.key === 'Backspace' && !input.value && inst.recipients[field].length) {
+                inst.recipients[field].pop(); renderRecipients(inst); changed(inst);
+            } else if (event.key === 'ArrowDown') {
+                const first = form.querySelector(`[data-suggestions="${field}"] button`);
+                if (first) { event.preventDefault(); first.focus(); }
+            }
+        });
         listen(inst, form, 'paste', event => {
             const data = event.clipboardData;
             if (!data || editingLocked(inst)) return;
@@ -488,7 +501,7 @@
                 // Accept the entire list or let the user edit the original input.
                 if (!addresses.length || !addresses.every(validAddress)) return;
                 event.preventDefault();
-                for (const address of addresses) addRecipient(inst, input.dataset.recipientInput, address);
+                addRecipient(inst, input.dataset.recipientInput, addresses);
                 return;
             }
             if (!event.target.closest('[data-compose-body]') || !data.files.length ||

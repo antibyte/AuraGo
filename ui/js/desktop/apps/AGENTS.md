@@ -6177,7 +6177,7 @@ registration lives in `internal/desktop/types.go`.
   `parseSender`, `formatDate`, `formatBytes`, avatar, empty state, skeleton),
   `mailer-compose.js`, `mailer-settings.js`, `mailer-stickers.js`,
   `mailer-workflow.js` (search, selection, layout, shortcuts, busy feedback,
-  clipboard input and snooze), and
+  recipient keyboard input, clipboard input and snooze), and
   `mailer-api.js`. The loader order is `mailer-api` → `mailer-views` →
   `mailer-workflow` → `mailer-stickers` → `mailer-session-actions` → `mailer-compose` → `mailer-settings`
   → `mailer`; views and workflow must load before the shell. Keeping workflow
@@ -6224,8 +6224,10 @@ registration lives in `internal/desktop/types.go`.
 - Reply and forward controls below a message use that message's recipients,
   references, body and attachments. Header actions target the newest message.
   Organizational actions affect whole conversations. Composer file pastes
-  use the private upload queue. Address lists go through normal validation
-  and Ctrl/Cmd+S uses the draft save action. See `scripts/test-mailer-browser.mjs`.
+  use the private upload queue. Validate a pasted address list as a whole
+  and render it once. Manual save (including Ctrl/Cmd+S) and send accept
+  valid pending addresses. Autosave leaves in-progress input alone. See
+  `scripts/test-mailer-browser.mjs`.
 - Mailer keyboard workflow (`mailer-workflow.js`, `shortcutKey`): `J`/`K` or arrow keys
   move the row focus, `Enter` opens it, `S` toggles its star, `E` archives it,
   `M` toggles read state, `X` selects the row, `C` composes, `/` focuses search,

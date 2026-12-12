@@ -292,7 +292,7 @@
     function bind(inst) {
         const host = inst.host;
         const form = host.querySelector('[data-compose-form]');
-        window.MailerWorkflow?.bindComposer(inst, { listen, validAddress, editingLocked, addRecipient, trackUpload });
+        window.MailerWorkflow.bindComposer(inst, { listen, validAddress, editingLocked, addRecipient, renderRecipients, changed, trackUpload });
         listen(inst, form, 'input', event => {
             if (event.target.matches('[data-subject]')) changed(inst);
             if (event.target.matches('[data-recipient-input]')) showSuggestions(inst, event.target.dataset.recipientInput);
@@ -312,19 +312,6 @@
             if (event.target.matches('[data-assist-provider]')) syncAssistReview(inst);
             if (event.target.matches('[data-insert-template]')) insertTemplate(inst, event.target.value);
             if (event.target.matches('[data-insert-signature]')) insertSignature(inst, event.target.value);
-        });
-        listen(inst, form, 'keydown', event => {
-            const input = event.target.closest('[data-recipient-input]');
-            if (!input) return;
-            const field = input.dataset.recipientInput;
-            if (event.key === 'Enter' || event.key === ',' || event.key === ';') {
-                event.preventDefault(); addRecipient(inst, field, input.value);
-            } else if (event.key === 'Backspace' && !input.value && inst.recipients[field].length) {
-                inst.recipients[field].pop(); renderRecipients(inst); changed(inst);
-            } else if (event.key === 'ArrowDown') {
-                const first = host.querySelector(`[data-suggestions="${field}"] button`);
-                if (first) { event.preventDefault(); first.focus(); }
-            }
         });
         listen(inst, form, 'submit', event => { event.preventDefault(); send(inst); });
         listen(inst, form, 'click', event => {
@@ -347,7 +334,10 @@
             if (event.target.closest('[data-attach]')) { host.querySelector('[data-file-input]').click(); return; }
             const format = event.target.closest('[data-format]');
             if (format) { applyFormat(inst, format.dataset.format); return; }
-            if (event.target.closest('[data-save-now]')) { save(inst).catch(error => setStatus(inst, errorText(inst, error), true)); return; }
+            if (event.target.closest('[data-save-now]')) {
+                if (!editingLocked(inst) && commitRecipients(inst)) save(inst).catch(error => setStatus(inst, errorText(inst, error), true));
+                return;
+            }
             if (event.target.closest('[data-discard-draft]')) { discard(inst); return; }
             if (event.target.closest('[data-assist-open]')) { const panel = host.querySelector('[data-assist-panel]'); panel.hidden = !panel.hidden; if (!panel.hidden) { syncAssistReview(inst); panel.querySelector('[data-assist-action]').focus(); } return; }
             if (event.target.closest('[data-convert-html]')) { convertForeignHTML(inst); return; }
@@ -380,18 +370,28 @@
         });
     }
 
-    function addRecipient(inst, field, value) {
-        if (editingLocked(inst)) return;
-        const address = String(value || '').trim().replace(/[;,]+$/, '');
+    function commitRecipients(inst) {
+        return Array.from(inst.host.querySelectorAll('[data-recipient-input]')).every(input =>
+            !input.value.trim() || addRecipient(inst, input.dataset.recipientInput, input.value, false));
+    }
+
+    function addRecipient(inst, field, value, focus = true) {
+        if (editingLocked(inst)) return false;
+        const addresses = Array.isArray(value) ? value : [String(value || '').trim().replace(/[;,]+$/, '')];
         const input = inst.host.querySelector(`[data-recipient-input="${field}"]`);
-        if (!address) return;
-        if (!validAddress(address)) { input.setCustomValidity(t(inst.ctx, 'invalid_address')); input.reportValidity(); input.setCustomValidity(''); return; }
-        if (!inst.recipients[field].some(existing => existing.toLowerCase() === address.toLowerCase())) inst.recipients[field].push(address);
+        if (!addresses[0]) return false;
+        if (!addresses.every(validAddress)) { input.setCustomValidity(t(inst.ctx, 'invalid_address')); input.reportValidity(); input.setCustomValidity(''); return false; }
+        const unique = new Map();
+        for (const address of inst.recipients[field].concat(addresses)) {
+            if (!unique.has(address.toLowerCase())) unique.set(address.toLowerCase(), address);
+        }
+        inst.recipients[field] = [...unique.values()];
         input.value = '';
         renderRecipients(inst);
         hideSuggestions(inst, field);
-        input.focus();
+        if (focus) input.focus();
         changed(inst);
+        return true;
     }
 
     function editingLocked(inst) {
@@ -906,12 +906,7 @@
     }
 
     async function send(inst) {
-        if (inst.readonly || inst.committed || inst.sending) return;
-        for (const input of inst.host.querySelectorAll('[data-recipient-input]')) {
-            if (!input.value.trim()) continue;
-            addRecipient(inst, input.dataset.recipientInput, input.value);
-            if (input.value.trim()) return;
-        }
+        if (editingLocked(inst) || !commitRecipients(inst)) return;
         const recipients = [...inst.recipients.to, ...inst.recipients.cc, ...inst.recipients.bcc];
         if (!recipients.length) { inst.host.querySelector('[data-recipient-input="to"]').focus(); setStatus(inst, t(inst.ctx, 'recipient_required'), true); return; }
         if (recipients.some(address => !validAddress(address))) { setStatus(inst, t(inst.ctx, 'invalid_address'), true); return; }
