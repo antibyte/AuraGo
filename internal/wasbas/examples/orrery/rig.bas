@@ -6,14 +6,12 @@ Import orrery
 
 Public Const OPENING = 16
 Const D2R = 0.0174532925199433
-Const SINY = 0.573576436351046
-Const COSY = 0.819152044288992
-Const ORBR = 1.6776
+Const HOMEYAW = 35
+Const HOMEPITCH = 28
+Const HOMEDIST = 1.9
 Public Dim cam As Integer
 Public Dim orbit As Boolean
 Public Dim focus As Integer = -1
-Dim shot As Integer = -1
-Dim ex, ey, ez, tx, ty, tz, rx, ry, rz, qx, qy, qz As Double
 Dim yaw, pit, dist, distT, vy, vp, idle, blend As Double
 Dim cx, cy, cz, bx, by, bz As Double
 Dim focusDist() As Double = {0.62, 0.22, 0.26, 0.3, 0.2, 0.26, 0.45, 0.5}
@@ -35,10 +33,10 @@ End Function
 ' auto-turn starts at once; after a skip it waits for four quiet seconds.
 Public Sub StartOrbit(drift As Boolean)
     orbit = True
-    yaw = 35
-    pit = 28
-    dist = 1.9
-    distT = 1.9
+    yaw = HOMEYAW
+    pit = HOMEPITCH
+    dist = HOMEDIST
+    distT = HOMEDIST
     vy = 0
     vp = 0
     blend = 1
@@ -55,7 +53,7 @@ Public Sub SetFocus(i As Integer)
     bz = cz
     blend = 0
     idle = 0
-    If i >= 0 Then distT = focusDist(i) Else distT = 1.9
+    If i >= 0 Then distT = focusDist(i) Else distT = HOMEDIST
 End Sub
 
 ' OrbitInput: while held, a drag of dx, dy pixels turns the view and sets the spin it leaves behind;
@@ -101,67 +99,35 @@ Sub OrbitCamera(dt As Double)
     CameraFOV cam, 42
 End Sub
 
-' UpdateCamera places the camera for show time st: the opening's three shots, then the orbit. A new
-' shot is a cut (the crane glides on from the ride); within a shot the eye and the aim ease along.
+' Interpolate the aim and the camera's offset from it separately. The offset always points
+' into the same quadrant, even if the Earth and the orbit start on opposite sides of the Sun.
+' This keeps the view direction defined and the camera above the moving arms on both passes.
 Public Sub UpdateCamera(st As Double, dt As Double)
-    Dim s As Integer = 2
-    Dim u, k, fov, h0, hx, hz, h1 As Double
-    Dim p, d, eye, aim As Vec3
+    Dim u, ride, lift, arc, radius, fov As Double
+    Dim aim, offset, home As Vec3
     If orbit Then
         OrbitCamera dt
         Exit Sub
     End If
-    If st < 12 Then s = 1
-    If st < 5.5 Then s = 0
-    Select Case s
-        Case 0
-            u = Ease(st / 5.5)
-            eye = Vec3(1.55 - 0.6 * u, 0.2 + 0.1 * u, 1.25 - 0.5 * u)
-            aim = Vec3(0, 0.36 + 0.06 * u, 0)
-            fov = 34
-        Case 1
-            p = PlanetPos(3)
-            d = Vec3(p.X, 0, p.Z)
-            If d.Length() < 0.01 Then d = Vec3(1, 0, 0) Else d = d.Normalized()
-            eye = Vec3(p.X - d.Z * 0.22 + d.X * 0.04, 0.58, p.Z + d.X * 0.22 + d.Z * 0.04)
-            aim = Vec3(p.X, 0.43, p.Z)
-            fov = 44
-        Case 2
-            u = Ease((st - 12) / 4)
-            h0 = Sqr(rx * rx + rz * rz)
-            hx = rx / h0 + (SINY - rx / h0) * u
-            hz = rz / h0 + (COSY - rz / h0) * u
-            h1 = Sqr(hx * hx + hz * hz)
-            If h1 < 0.2 Then
-                hx = SINY
-                hz = COSY
-                h1 = 1
-            End If
-            h1 = (h0 + (ORBR - h0) * u) / h1
-            eye = Vec3(hx * h1, ry + (1.192 - ry) * u, hz * h1)
-            k = Ease((u - 0.3) / 0.7)
-            aim = Vec3(qx * (1 - k), qy + (0.3 - qy) * k, qz * (1 - k))
-            fov = 44 - 2 * u
-    End Select
-    k = Min(1.0, dt * 4)
-    If s <> shot AndAlso s <> 2 Then k = 1
-    If s = 2 Then k = 1
-    shot = s
-    ex += (eye.X - ex) * k
-    ey += (eye.Y - ey) * k
-    ez += (eye.Z - ez) * k
-    tx += (aim.X - tx) * k
-    ty += (aim.Y - ty) * k
-    tz += (aim.Z - tz) * k
-    If s = 1 Then
-        rx = ex
-        ry = ey
-        rz = ez
-        qx = tx
-        qy = ty
-        qz = tz
+    u = Ease(st / 5.5)
+    aim = Vec3(0, 0.35 + 0.04 * u, 0)
+    offset = Vec3(0.52 + 0.18 * u, -0.13 + 0.39 * u, 1.97 - 0.69 * u)
+    fov = 36
+    If st > 4.8 Then
+        ride = Ease((st - 4.8) / 2.4)
+        arc = Ease((st - 6) / 6)
+        aim = aim * (1 - ride) + PlanetPos(3) * ride
+        offset = offset * (1 - ride) + Vec3(0.24 - 0.15 * arc, 0.13, 0.06 + 0.15 * arc) * ride
+        fov += 6 * ride
     End If
-    PositionEntity cam, ex, ey, ez
-    LookAt cam, tx, ty, tz
+    If st > 12 Then
+        lift = Ease((st - 12) / (OPENING - 12))
+        radius = Cos(HOMEPITCH * D2R) * HOMEDIST
+        home = Vec3(Sin(HOMEYAW * D2R) * radius, Sin(HOMEPITCH * D2R) * HOMEDIST, Cos(HOMEYAW * D2R) * radius)
+        aim = aim * (1 - lift) + Vec3(0, 0.3, 0) * lift
+        offset = offset * (1 - lift) + home * lift
+    End If
+    PositionEntity cam, aim.X + offset.X, aim.Y + offset.Y, aim.Z + offset.Z
+    LookAt cam, aim.X, aim.Y, aim.Z
     CameraFOV cam, fov
 End Sub

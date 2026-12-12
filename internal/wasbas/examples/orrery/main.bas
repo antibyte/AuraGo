@@ -12,11 +12,13 @@
 ' use the wheel to zoom, click a planet to follow it and keys 1-3 to set the
 ' speed; F shows the frame times, Space skips the opening, Esc quits.
 Import room
+Import night
+Import study
 Import lights
 Import orrery
 Import rig
 
-Dim st, dt, hintT As Double
+Dim st, dt, frameTime, hintT As Double
 Dim hud, wasDown, dragged, lampOn, sunOn As Boolean
 Dim cue, t0, t1, tick, ringAt, cpuSum, pressX, pressY, lastMX, lastMY, lastWheel As Integer
 Dim cpuRing(63) As Integer
@@ -224,6 +226,8 @@ End Sub
 ' Flip to the end of the 2D layer (section 10.3).
 Screen 1280, 720
 BuildRoom
+BuildWindow
+Furnish
 BuildLights
 BuildOrrery
 MakeCamera
@@ -232,7 +236,8 @@ Do
     tick = Millisecs()
     Sample t1 - t0, tick - t0
     t0 = tick
-    dt = Min(0.05, DeltaTime())
+    frameTime = DeltaTime()
+    dt = Min(0.05, frameTime)
     st += dt
     hintT += dt
     If KeyHit(KEY_F) Then hud = Not hud
@@ -245,8 +250,10 @@ Do
         EnterOrbit st >= OPENING
     End If
     Cues
+    UpdateNight st
+    UpdateClockFace st
     If st >= 1.2 Then UpdateDust dt
-    UpdateClock dt
+    UpdateClock dt, frameTime
     UpdateCamera st, dt
     RenderWorld cam
     DrawOverlay

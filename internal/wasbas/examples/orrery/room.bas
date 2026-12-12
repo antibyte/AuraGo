@@ -1,5 +1,5 @@
 ' room.bas - the study around the orrery: a round mahogany table under the lamp, a dark floor,
-' panelled walls, a moonlit window in the north wall and a bookshelf on the west wall. The books'
+' panelled walls and a bookshelf on the west wall. The north wall is in night.bas. The books'
 ' sizes and colours come from the demo's own LCG, so every run builds the same room.
 
 Import paint
@@ -7,8 +7,10 @@ Import paint
 Public Dim rng As Integer = 1874
 Dim bookMaster(5) As Integer
 Dim leather() As Integer = {RGB(112, 30, 28), RGB(36, 72, 46), RGB(34, 42, 80), RGB(150, 104, 60), RGB(30, 28, 26), RGB(168, 132, 52)}
-Dim walnut As Integer = RGB(70, 46, 32)
-Dim darkWood As Integer = RGB(26, 20, 16)
+Public Dim walnut As Integer = RGB(106, 57, 34)
+Public Dim darkWood As Integer = RGB(48, 24, 19)
+Public Dim plaster As Integer = RGB(49, 88, 98)
+Public Dim brass As Integer = RGB(226, 170, 82)
 
 ' NextRandom is the demo's own LCG (no Rnd): 0 .. span - 1.
 Public Function NextRandom(span As Integer) As Integer
@@ -23,7 +25,7 @@ Public Function Ease(u As Double) As Double
 End Function
 
 ' Box makes a cube sx x sy x sz centred at x, y, z with colour c and roughness rough.
-Function Box(x As Double, y As Double, z As Double, sx As Double, sy As Double, sz As Double, c As Integer, rough As Double) As Integer
+Public Function Box(x As Double, y As Double, z As Double, sx As Double, sy As Double, sz As Double, c As Integer, rough As Double) As Integer
     Dim e As Integer = CreateCube()
     ScaleEntity e, sx, sy, sz
     PositionEntity e, x, y, z
@@ -54,29 +56,20 @@ Function PaintTable() As Integer
     Return CreateTexture(img)
 End Function
 
-' PaintWindow paints the night in the window pane (128 x 192, top row first): a navy gradient, a few
-' stars and a pale moon in the upper left pane. The pane's emissive intensity sets the brightness.
-Function PaintWindow() As Integer
-    Dim img As Integer = CreateImage(128, 192)
-    Dim x, y, k, v, d, dx, dy, tone As Integer
-    For y = 0 To 191
-        For x = 0 To 127
-            SetPixel img, x, y, RGB(6 + 16 * y \ 191, 10 + 24 * y \ 191, 30 + 40 * y \ 191)
-        Next
-    Next
-    For k = 1 To 40
-        x = Rand(128)
-        y = Rand(192)
-        v = 200 + Rand(56)
-        SetPixel img, x, y, RGB(v, v, v)
-    Next
-    For dy = -11 To 11
-        For dx = -11 To 11
-            d = dx * dx + dy * dy
-            If d <= 121 Then
-                tone = 244 - (dx + dy) \ 3
-                SetPixel img, 32 + dx, 36 + dy, RGB(tone, tone - 6, tone - 24)
+' A shared leather binding per colour, with gilt bands and a small spine label.
+Function Binding(c As Integer) As Integer
+    Dim img As Integer = CreateImage(16, 64)
+    Dim x, y, ink As Integer
+    For y = 0 To 63
+        For x = 0 To 15
+            ink = c
+            If x < 2 OrElse x > 13 Then ink = darkWood
+            If y = 4 OrElse y = 7 OrElse y = 54 OrElse y = 58 Then ink = brass
+            If x > 2 AndAlso x < 13 AndAlso y >= 13 AndAlso y < 25 Then
+                ink = darkWood
+                If y = 13 OrElse y = 24 OrElse (x > 4 AndAlso x < 11 AndAlso (y = 17 OrElse y = 20)) Then ink = brass
             End If
+            SetPixel img, x, y, ink
         Next
     Next
     Return CreateTexture(img)
@@ -131,7 +124,8 @@ Sub BuildShelf()
                 z += 0.07
             Else
                 If bookMaster(b) = 0 Then
-                    e = Box(0, 0, 0, 1, 1, 1, leather(b), 0.75)
+                    e = Box(0, 0, 0, 1, 1, 1, RGB(255, 255, 255), 0.75)
+                    EntityTexture e, Binding(leather(b))
                     bookMaster(b) = e
                 Else
                     e = CopyEntity(bookMaster(b))
@@ -144,11 +138,36 @@ Sub BuildShelf()
     Next
 End Sub
 
-' BuildRoom builds the table, the floor, four walls 6.5 m apart up to 2.9 m, the window with its
-' frame and cross (a pane lit by the night outside, luminance 0.17), and the shelf.
+' Recessed walnut panels, a brass fillet and a projecting ledge along all four walls.
+Sub Panelling()
+    Dim img As Integer = CreateImage(64, 64)
+    Dim x, y, edge, t, tex, e, side As Integer
+    For y = 0 To 63
+        For x = 0 To 63
+            edge = Min(Min(x, 63 - x), Min(y, 63 - y))
+            t = 75 + rt((x * 19 + y \ 9) And 1023) \ 10
+            If edge < 5 Then t += 26
+            If edge = 5 OrElse edge = 9 Then t = 158
+            If edge = 6 OrElse edge = 7 Then t = 42
+            SetPixel img, x, y, RGB(t, t * 5 \ 9, t \ 3)
+        Next
+    Next
+    tex = CreateTexture(img)
+    TextureRepeat tex, 10, 1
+    For side = -1 To 1 Step 2
+        e = Box(0, -0.39, side * 3.17, 6.4, 0.74, 0.08, RGB(255, 255, 255), 0.55)
+        EntityTexture e, tex
+        e = Box(side * 3.17, -0.39, 0, 0.08, 0.74, 6.4, RGB(255, 255, 255), 0.55)
+        EntityTexture e, tex
+        e = Box(0, -0.04, side * 3.13, 6.4, 0.09, 0.15, walnut, 0.4)
+        e = Box(side * 3.13, -0.04, 0, 0.15, 0.09, 6.4, walnut, 0.4)
+        e = Box(0, -0.065, side * 3.05, 6.2, 0.012, 0.012, brass, 0.4)
+        e = Box(side * 3.05, -0.065, 0, 0.012, 0.012, 6.2, brass, 0.4)
+    Next
+End Sub
+
 Public Sub BuildRoom()
     Dim e As Integer
-    Dim wall As Integer = RGB(110, 84, 62)
     BuildTable
     e = CreatePlane()
     ScaleEntity e, 6.5, 1, 6.5
@@ -156,18 +175,9 @@ Public Sub BuildRoom()
     EntityColor e, RGB(54, 40, 32)
     EntityPBR e, 0, 0.5
     EntityShadow e, False, True
-    e = Box(0, 1.07, -3.25, 6.6, 3.66, 0.1, wall, 0.8)
-    e = Box(0, 1.07, 3.25, 6.6, 3.66, 0.1, wall, 0.8)
-    e = Box(-3.25, 1.07, 0, 0.1, 3.66, 6.6, wall, 0.8)
-    e = Box(3.25, 1.07, 0, 0.1, 3.66, 6.6, wall, 0.8)
-    e = Box(0.9, 1.0, -3.19, 1.4, 2.0, 0.02, RGB(20, 28, 44), 0.2)
-    EntityTexture e, PaintWindow(), "emissive"
-    EntityEmissive e, RGB(255, 255, 255), 1.2
-    e = Box(0.9, 2.02, -3.17, 1.56, 0.08, 0.04, darkWood, 0.5)
-    e = Box(0.9, -0.02, -3.17, 1.56, 0.08, 0.04, darkWood, 0.5)
-    e = Box(0.16, 1.0, -3.17, 0.08, 2.12, 0.04, darkWood, 0.5)
-    e = Box(1.64, 1.0, -3.17, 0.08, 2.12, 0.04, darkWood, 0.5)
-    e = Box(0.9, 1.0, -3.165, 0.04, 2.0, 0.03, darkWood, 0.5)
-    e = Box(0.9, 1.3, -3.165, 1.4, 0.04, 0.03, darkWood, 0.5)
+    e = Box(0, 1.07, 3.25, 6.6, 3.66, 0.1, plaster, 0.8)
+    e = Box(-3.25, 1.07, 0, 0.1, 3.66, 6.6, plaster, 0.8)
+    e = Box(3.25, 1.07, 0, 0.1, 3.66, 6.6, plaster, 0.8)
+    Panelling
     BuildShelf
 End Sub

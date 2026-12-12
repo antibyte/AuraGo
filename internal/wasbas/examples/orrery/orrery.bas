@@ -16,7 +16,7 @@ Dim pitches() As Double = {0.5, 2.0, 1.6667, 1.5, 2.5, 1.25, 1.0, 0.75}
 Dim speeds() As Double = {0.25, 1.0, 4.0}
 Dim sTick, sChime As Integer
 Dim pulseI As Integer = -1
-Dim spd, spdT, pulseT, sunLevel As Double
+Dim spd, spdT, clipSpeed, pulseT, sunLevel As Double
 Dim ticking As Boolean
 Const SUNI = 0.12
 Public Const SUNPEAK = 2.4
@@ -233,14 +233,19 @@ Sub Glow(i As Integer, v As Double)
     End If
 End Sub
 
-' UpdateClock eases the clip's speed to the target (Animate with the same clip only changes its
-' speed) and fades a picked part's pulse over 1.2 s.
-Public Sub UpdateClock(dt As Double)
-    Dim u As Double
+' RenderWorld advances the clip by the full frame time. Match the camera's capped time step
+' on slow frames without restarting the clip. Fade a picked part's pulse over 1.2 s.
+Public Sub UpdateClock(dt As Double, frameTime As Double)
+    Dim u, rate As Double
     If spd <> spdT Then
         spd += (spdT - spd) * Min(1.0, dt * 2.2)
         If Abs(spdT - spd) < 0.002 Then spd = spdT
-        Animate orr, 0, spd
+    End If
+    rate = spd
+    If frameTime > dt Then rate = spd * dt / frameTime
+    If rate <> clipSpeed Then
+        clipSpeed = rate
+        Animate orr, 0, rate
     End If
     If pulseI >= 0 Then
         pulseT += dt

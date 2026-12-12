@@ -1,8 +1,8 @@
 {
-  "frames": 120,
+  "frames": 990,
   "key_events": [
     {"frame": 20, "key": "F", "hold": 1},
-    {"frame": 60, "key": "3", "hold": 1},
-    {"frame": 100, "key": "SPACE", "hold": 1}
+    {"frame": 60, "key": "F", "hold": 1},
+    {"frame": 965, "key": "3", "hold": 1}
   ]
 }

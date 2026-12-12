@@ -638,6 +638,11 @@
       present: function () {
         if (lost) return;
         flush();
+        // After the runner waits for an animation frame, Chromium can present black
+        // if RenderWorld or Clear left no batch to flush. Initialize only the discarded
+        // canvas before the blits. The persistent back buffer must survive Flip.
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.clear(gl.COLOR_BUFFER_BIT);
         if (gpu.resolve) {
           gl.bindFramebuffer(gl.READ_FRAMEBUFFER, gpu.back);
           gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, gpu.resolve);
