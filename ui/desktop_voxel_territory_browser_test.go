@@ -157,6 +157,15 @@ await start();window.loaded=true;
 	page.MustWait(`()=>vt()?.actors===16&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`)
 	check()
 	shot("play")
+	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
+	page.Timeout(6 * time.Second).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
+	shot("engineer")
+	page.MustEval(`()=>{const c=document.querySelector('.vt-canvas');
+        for(const type of ['mousedown','mouseup']) c.dispatchEvent(new MouseEvent(type,{bubbles:true,button:0}))}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>vt().mineCount>=1 && vt().player.charge<.7`)
+	page.MustEval(`()=>{key("Digit2");key("Digit2",false)}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===2&&vt().player.pistol===8`)
+	page.MustEval(`()=>{key("Digit3");key("Digit3",false)}`)
 	if !page.MustEval(`()=>vt().player.role===2`).Bool() {
 		t.Fatal("class selection lost on deployment")
 	}
@@ -189,6 +198,15 @@ await start();window.loaded=true;
 		page.MustEval(`()=>click('.vt-launch')`)
 		page.MustWait(`i=>vt().index===i&&vt().team===1&&vt().player?.role===i&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`, i)
 		shot(fmt.Sprintf("action-%d", i))
+		if i == 4 {
+			page.MustEval(`()=>{key("KeyB");key("KeyB",false)}`)
+			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===7 && !!document.querySelector('.vt-optics')`)
+			shot("binoculars")
+			page.MustEval(`()=>{key("Digit3");key("Digit3",false);document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:2}))}`)
+			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===3 && !!document.querySelector('.vt-scope')`)
+			shot("scope")
+			page.MustEval(`()=>document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent("mouseup",{bubbles:true,button:2}))`)
+		}
 		if i == 1 || i == 3 {
 			page.MustEval(`()=>{key("Digit6");key("Digit6",false)}`)
 			page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===6 && /Medipack|Munition/.test(document.querySelector('.vt-count').textContent)`)
@@ -214,6 +232,11 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-launch')`)
 	page.MustWait(`()=>vt().index===5&&vt().tick>10`)
 	shot("winter-play")
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);document.querySelectorAll('.vt-choices')[2].children[0].click();click('.vt-launch')}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt()?.player?.role===0&&vt().tick>10`)
+	page.MustEval(`()=>{key("Digit5");key("Digit5",false)}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>vt().player.slot===5 && /Panzerfaust/.test(document.querySelector('.vt-count').textContent)`)
+	shot("launcher")
 	t.Log("Six missions loaded")
 	for i, mode := range []string{"stopwatch", "survival"} {
 		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)

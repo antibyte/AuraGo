@@ -1,3 +1,4 @@
+import { slots as itemSlots } from './loadout.js';
 import { createView } from './scene.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
@@ -264,10 +265,10 @@ export async function mountGame(host, ctx) {
         const action =
             Object.keys(opts.keys).find((k) => opts.keys[k] === e.code) ||
             { KeyM: 'map', Enter: 'use', KeyC: 'duck' }[e.code];
-        if (mode === 'play' && !action && (/^Digit[03567]$/.test(e.code) || e.code === 'KeyB')) {
+        if (mode === 'play' && !action && (/^Digit[0234567]$/.test(e.code) || e.code === 'KeyB')) {
             e.preventDefault();
             e.stopPropagation();
-            if (down && !e.repeat) send('slot', { slot: e.code === 'KeyB' ? 7 : Number(e.code.slice(5)) || 3 });
+            if (down && !e.repeat) send('slot', { slot: e.code === 'KeyB' ? 9 : Number(e.code.slice(5)) || 3 });
             return;
         }
         if (!action) return;
@@ -294,9 +295,10 @@ export async function mountGame(host, ctx) {
             if (mode !== 'play' || !state) return;
             e.preventDefault();
             const p = state.actors[state.player];
-            const slots = p.role === 3 ? [3, 6] : p.role === 1 ? [3, 5, 6] : [3, 5];
+            const slots = itemSlots(p.role, state.xp);
             const i = slots.indexOf(p.slot === 8 ? 5 : p.slot);
-            send('slot', { slot: slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length] });
+            const slot = slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length];
+            send('slot', { slot: slot === 7 ? 9 : slot });
         },
         { passive: false },
     );
@@ -327,7 +329,11 @@ export async function mountGame(host, ctx) {
     });
     on(document, 'mousemove', (e) => {
         if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
-        const factor = 0.0022 * opts.sensitivity * (zoom ? 0.62 : 1);
+        const p = state?.actors[state.player];
+        const factor =
+            0.0022 *
+            opts.sensitivity *
+            (p?.slot === 7 ? 0.34 : zoom ? (p?.role === 4 && p?.slot === 3 ? 0.255 : 0.62) : 1);
         send('look', { dx: e.movementX * factor, dy: -e.movementY * factor });
     });
     function suspend() {
@@ -363,7 +369,7 @@ export async function mountGame(host, ctx) {
             frames++;
             sound.consume(events, s, view.world(), hud.caption);
             if (events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
-            hud.update(s, view);
+            hud.update(s, view, zoom);
         }
         frame = requestAnimationFrame(update);
     }
@@ -401,6 +407,8 @@ export async function mountGame(host, ctx) {
                       leg: state.leg,
                       baseSpawn: state.baseSpawn,
                       packCount: state.packs.length,
+                      mineCount: state.mineCount,
+                      broken: state.broken.length,
                       player: state.actors[state.player],
                       order: state.order,
                   }

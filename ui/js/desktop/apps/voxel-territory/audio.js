@@ -158,6 +158,20 @@ export function createAudio(asset, options) {
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + 0.12;
                 subtitle(e, wait);
                 play('radio/' + clip, 0.95, 0, false, wait);
+            } else if ((e.type === 'launch' || e.type === 'blast') && dist < 62) {
+                const blast = e.type === 'blast';
+                const own = !blast && e.id === p.id;
+                play(
+                    blast ? 'foley/shot3' : 'foley/shot2',
+                    own ? 0.98 : Math.min(0.96, gain * 1.65),
+                    pan,
+                    false,
+                    0,
+                    blast ? 0.48 : 0.73,
+                    true,
+                    own,
+                );
+                if (blast) play('foley/stone1', gain * 0.83, pan, false, 0.079, 0.69, true);
             } else if (e.type === 'shot' && dist < 53) {
                 const own = e.id === s.player;
                 const clip = s.actors[e.id].role % 3;

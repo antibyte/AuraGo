@@ -18,6 +18,9 @@ import {
 } from './rules.js';
 import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
 
+import { climbAccess } from './landscape.js';
+import { loadout, primary, profile, slots, finishReload, reload } from './loadout.js';
+import { activate, equipmentView, equipmentTick } from './devices.js';
 const names = [
     'Rook',
     'Moss',
@@ -68,6 +71,8 @@ export function createMatch({
         botsOnly,
         baseSpawn: false,
         ...provisions(index),
+        devices: [],
+        shells: [],
         stage: 0,
         progress: 0,
         flag: -1,
@@ -137,7 +142,7 @@ function spawn(g, a) {
     const limit = a.role === 1 ? (rank(a.xp[1]) >= 2 ? 12 : 10) : 0;
     const extra = +(rank(a.xp[ACCURACY]) >= 1) + +(a.role === 1 && rank(a.xp[1]) >= 1);
     Object.assign(a, pos, {
-        y: floorAt(g.world, pos.x, pos.z, 3.2),
+        y: floorAt(g.world, pos.x, pos.z, 3.2, true),
         vy: 0,
         height: 1.75,
         yaw: forward ? 0 : Math.PI,
@@ -148,9 +153,7 @@ function spawn(g, a) {
         fall: null,
         slot: 3,
         releaseFire: false,
-        ammo: 36,
-        capacity: 108 + 36 * extra,
-        reserve: (a.role === 1 ? 0 : 72) + 36 * extra,
+        ...loadout(a, extra),
         limit,
         syringes: limit,
         pickupAt: 0,
@@ -291,13 +294,16 @@ function finish(g, team) {
 }
 export function fire(g, a, spread = 0) {
     if (a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
-    if (!a.ammo) {
+    if (!(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
         return;
     }
-    a.ammo--;
+    const gun = profile(a);
+    if (a.slot === 2) a.pistol--;
+    else a.ammo--;
+    spread *= gun.spread;
     a.lastShot = g.time;
-    a.next = g.time + (a.role === 0 ? 0.125 : 0.16);
+    a.next = g.time + gun.delay;
     a.shield = 0;
     if (rank(a.xp[ACCURACY]) >= 3) spread *= 0.65;
     const yaw = a.yaw + (g.random() - 0.5) * spread,
@@ -334,9 +340,7 @@ function fallenContact(a, b, dx, dy, dz, range) {
     if (t > 0 && t < range && (rx - dx * t) ** 2 + (rz - dz * t) ** 2 + ((ry - dy * t) * 2) ** 2 < 0.48 ** 2)
         return { zone: 'down', range: t };
 }
-function reload(a) {
-    if (a.ammo < 36 && a.reserve > 0 && !a.reload) a.reload = rank(a.xp[ACCURACY]) >= 2 ? 0.95 : 1.45;
-}
+
 export function ability(g, a) {
     const r = a.role;
     if (a.skillAt > g.time || a.hp <= 0) return false;
@@ -376,6 +380,11 @@ export function move(g, a, dx, dz, dt, climb = 0) {
     // centimetres of every step would be pulled back to the bottom rung.
     const ladder =
         climb && (climb < 0 || a.y < 3.19) && g.world.ladders.find((l) => Math.hypot(a.x - l.x, a.z - l.z) < 1.25);
+    a.climbing = climbAccess(g.world, a, climb, dt);
+    if (a.climbing) {
+        a.speed = 0;
+        return;
+    }
     if (ladder) {
         a.y = clamp(a.y + climb * dt * 3.6, 0, 3.2);
         a.vy = 0;
@@ -454,10 +463,12 @@ function control(g, p, c) {
         return;
     }
     if (c.slot) {
-        if (c.slot === 5 && p.role === 1 && p.slot === 5 && rank(p.xp[1]) >= 4) p.slot = 8;
-        else if (c.slot === 7 && (p.role === 4 || rank(p.xp[SENSE]) >= 1)) p.slot = p.slot === 7 ? 3 : 7;
-        else if (c.slot === 3 || (c.slot === 5 && p.role !== 3) || (c.slot === 6 && [1, 3].includes(p.role)))
-            p.slot = c.slot;
+        const request = c.slot === 7 && p.role === 2 ? 10 : c.slot === 9 ? 7 : c.slot;
+        if (request === 5 && p.role === 1 && p.slot === 5 && rank(p.xp[1]) >= 4) p.slot = 8;
+        else if (slots(p.role, p.xp).includes(request)) {
+            if (p.slot !== request) p.reload = 0;
+            p.slot = request === 7 && p.slot === 7 ? 3 : request;
+        }
         c.slot = 0;
     }
     p.using = !!c.use || (p.role === 2 && p.slot === 5 && !!c.shoot && !p.lean);
@@ -486,10 +497,17 @@ function control(g, p, c) {
     } else p.disguiseTime = 0;
     if (!c.shoot) p.releaseFire = false;
     if (c.shoot && !p.lean && !p.releaseFire) {
-        if (p.slot === 3) fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
+        if (p.slot === 2 || p.slot === 3) fire(g, p, (c.zoom ? 0.002 : 0.009) * (p.prone ? 0.45 : c.duck ? 0.7 : 1));
         else if (p.slot === 7) {
             if (p.role === 4) ability(g, p);
-        } else if (p.slot === 6) dropPack(g, p);
+        } else if (
+            p.slot === 4 ||
+            (p.slot === 5 && [0, 3, 4].includes(p.role)) ||
+            (p.slot === 6 && [2, 4].includes(p.role)) ||
+            p.slot === 10
+        )
+            activate(g, p);
+        else if (p.slot === 6) dropPack(g, p);
         else if (p.slot === 8) {
             if (p.syringes && p.charge >= 1 && g.time >= p.skillAt) {
                 p.syringes--;
@@ -502,7 +520,7 @@ function control(g, p, c) {
         } else if (p.role === 1) revive(g, p);
         else if (p.role !== 2) ability(g, p);
     }
-    if (c.reload && p.slot === 3) reload(p);
+    if (c.reload && (p.slot === 2 || p.slot === 3)) reload(p);
     if (c.skill && !p.lean) {
         if (p.role === 1 || p.role === 3) p.slot = 6;
         else ability(g, p);
@@ -567,7 +585,7 @@ function objectiveTick(g, dt) {
     o.contested = enemies > 0 && allies > 0;
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
-    const pacing = [11.0, 9.85, 12.65, 11.5, 12.25, 12.9][g.index];
+    const pacing = [9.85, 8.35, 10.8, 10.25, 8.9, 12.25][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -644,19 +662,16 @@ export function step(g, c = {}) {
         a.charge = Math.min(1, a.charge + (dt * (g.post.owner === a.team ? 1.35 : 1)) / chargeTimes[a.role]);
         if (a.reload > 0) {
             a.reload = Math.max(0, a.reload - dt);
-            if (a.reload === 0) {
-                const amount = Math.min(36 - a.ammo, a.reserve);
-                a.ammo += amount;
-                a.reserve -= amount;
-            }
+            if (a.reload === 0) finishReload(a);
         }
         if (a.human) control(g, a, c);
         else {
             if (g.tick % 24 === a.id) think(g, a);
             steer(g, a, dt);
-            if (a.ammo < 6 && !a.target) reload(a);
+            if (a.ammo < primary[a.role].clip * 0.2 && !a.target) reload(a);
         }
     }
+    if (g.tick % 4 === 0) equipmentTick(g, 4 * STEP);
     if (g.tick % 6 === 0) {
         collect(g);
         if (g.mode === 'survival') {
@@ -685,6 +700,12 @@ export function snapshot(g) {
         max: a.max,
         base: a.base,
         slot: a.slot,
+        pistol: a.pistol,
+        spare: a.spare,
+        grenades: a.grenades,
+        rockets: a.rockets,
+        scan: a.id === g.player ? a.scan : 0,
+        climbing: a.climbing,
         lean: a.lean,
         usedAt: a.skillAt - 0.85,
         helmet: a.helmet,
@@ -723,6 +744,7 @@ export function snapshot(g) {
     }));
     return {
         tick: g.tick,
+        ...equipmentView(g, player),
         mode: g.mode,
         leg: g.leg,
         first: g.first,

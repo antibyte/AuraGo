@@ -134,6 +134,7 @@ export function town(w, root, mat, lightMat) {
     const L = (...v) => lit.box(...v);
     // Thick footings, passing doorways, shutters, cornices and rooflines.
     for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
+        if (w.homes.includes(i)) continue;
         const stucco = wallColors[(i + w.index) % wallColors.length],
             trim = south ? 0x9c6c47 : 0x594538;
         const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
@@ -332,6 +333,7 @@ export function town(w, root, mat, lightMat) {
     }
     // Sagging cables between the facades. Emit in short voxel runs.
     for (let i = 1; i < site.blocks.length; i++) {
+        if (w.homes.includes(i - 1) || w.homes.includes(i)) continue;
         const [x, z, , , h] = site.blocks[i - 1],
             [u, v, , , k] = site.blocks[i];
         const steps = Math.ceil(Math.hypot(u - x, v - z) * 4);
@@ -351,17 +353,7 @@ export function town(w, root, mat, lightMat) {
         }
     }
     for (const a of w.walls) {
-        if (a.kind === 'crate') {
-            for (const s of [-1, 1]) {
-                const x = a.x + s * 0.6;
-                B(x, 0.73, a.z, 1.18, 1.46, 1.5, wood);
-                for (const k of [-1, 1]) {
-                    B(x + k * 0.46, 0.75, a.z, 0.115, 1.5, 1.61, brass);
-                    B(x, 0.75, a.z + k * 0.74, 1.16, 0.13, 0.12, 0xb58654);
-                }
-                for (let j = 1; j < 6; j++) B(x, j * 0.24, a.z, 1.185, 0.018, 1.52, 0x482f23);
-            }
-        } else if (a.kind === 'support') B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
+        if (a.kind === 'support') B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
     }
     for (const a of w.decks) {
         for (let i = 0; i < 20; i++)

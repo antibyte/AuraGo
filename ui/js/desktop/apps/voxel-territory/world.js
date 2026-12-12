@@ -1,5 +1,6 @@
 import { sites, clamp } from './maps.js';
 
+import { landscape, terrainFor, terrace } from './landscape.js';
 // One collision description drives movement, line tests, route planning and the scene.
 export const WIDTH = 121,
     HEIGHT = 81;
@@ -18,8 +19,10 @@ export function makeWorld(index) {
         for (let i = Math.max(-60, Math.floor(a.x0 - 1)); i <= Math.min(60, a.x1 + 1); i++)
             for (let j = Math.max(-40, Math.floor(a.z0 - 1)); j <= Math.min(40, a.z1 + 1); j++)
                 bins[cell(i, j)].push(a);
+        return a;
     }
-    for (const [x, z, w, d, h] of site.blocks) {
+    for (const [i, [x, z, w, d, h]] of site.blocks.entries()) {
+        if (terrainFor(index).homes.includes(i)) continue;
         for (const k of [-1, 1]) {
             for (const sign of [-1, 1]) {
                 box(x + (k * w) / 2, z + (sign * (d + 3)) / 4, 0.42, (d - 3) / 2, h, 'wall');
@@ -42,7 +45,17 @@ export function makeWorld(index) {
     }
     const [gx, gz] = site.gate;
     box(gx, gz, 2, 9, 3.8, 'gate');
+    const terrain = landscape(index, site, box);
+    const fragile = walls.filter((a) => a.kind === 'panel' || a.kind === 'crate');
+    fragile.forEach((b, id) => {
+        b.id = id;
+        b.gone = false;
+    });
     const world = {
+        ...terrain,
+        fragile,
+        broken: [],
+        smoke: [],
         site,
         index,
         walls,
@@ -56,18 +69,25 @@ export function makeWorld(index) {
     rebuild(world);
     return world;
 }
-export function floorAt(w, x, z, oldY = 0) {
+export function floorAt(w, x, z, oldY = 0, groundOnly = false) {
     for (const a of w.decks) {
         if (Math.abs(z - a.z) > 1.4 || x < a.start || x > a.start + a.length) continue;
         const h = ceiling * Math.min(1, (x - a.start) / 6);
         if (x - a.start < 6 || oldY > h - 0.46) return h;
     }
-    return 0;
+    return terrace(w, x, z, oldY, groundOnly);
 }
 export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
     if (Math.abs(x) > 58.5 || z < -37.5 || z > w.maxZ) return false;
     for (const a of w.bins[cell(x, z)]) {
-        if ((a.kind === 'gate' && w.open) || a.y >= y + h || a.y + a.h <= y + 0.06) continue;
+        if (
+            a.gone ||
+            (a.kind === 'hill' && y + 0.295 >= a.h) ||
+            (a.kind === 'gate' && w.open) ||
+            a.y >= y + h ||
+            a.y + a.h <= y + 0.06
+        )
+            continue;
         if (a.kind === 'stairs' && y + 0.37 >= ceiling * clamp((x - a.x0) / 6, 0, 1)) continue;
         if (x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r) return false;
     }
@@ -95,7 +115,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit) {
         az = 1 / (dz || 1e-10),
         ay = 1 / (dy || 1e-10);
     const test = (a) => {
-        if (a.kind === 'gate' && w.open) return;
+        if (a.gone || (a.kind === 'gate' && w.open)) return;
         const l = (a.x0 - x) * ax,
             r = (a.x1 - x) * ax,
             b = (a.z0 - z) * az,
@@ -138,6 +158,21 @@ export function visible(w, a, b) {
         dz = b.z - a.z,
         dy = b.y + b.height * 0.7 - a.y - a.height * 0.9;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+    for (const puff of w.smoke) {
+        const t = clamp(
+            ((puff.x - a.x) * dx + (puff.y - a.y - a.height * 0.9) * dy + (puff.z - a.z) * dz) / (d * d),
+            0,
+            1,
+        );
+        if (
+            (a.x + dx * t - puff.x) ** 2 +
+                (a.z + dz * t - puff.z) ** 2 +
+                (a.y + a.height * 0.9 + dy * t - puff.y) ** 2 <
+                puff.radius ** 2 &&
+            d > 2.3
+        )
+            return false;
+    }
     return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d) >= d - 0.02;
 }
 export function rebuild(w) {
@@ -146,7 +181,7 @@ export function rebuild(w) {
     const level = (w.level = new Float32Array(walk.length));
     for (let i = 0; i < walk.length; i++) {
         const { x, z } = point(i);
-        const y = (level[i] = floorAt(w, x, z, ceiling));
+        const y = (level[i] = floorAt(w, x, z, ceiling, true));
         walk[i] = +clear(w, x, z, y, 0.45);
     }
     w.links = Array.from(walk, () => []);

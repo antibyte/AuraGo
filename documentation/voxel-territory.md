@@ -32,11 +32,12 @@ Attackers must complete all three objectives before time expires. Defenders win 
 | --- | --- |
 | W A S D, mouse | Move and look |
 | Left click, right click | Use selected item, zoom |
-| 3 or 0, 5, 6, wheel | Primary equipment, class tool, supply pack, cycle available equipment |
-| B or 7 | Binoculars for scouts and players with the first battle sense upgrade |
+| 2, 3 or 0, 4 | Sidearm, primary, grenade |
+| 5, 6, 7, wheel | Class items, cycle available equipment |
+| B | Binoculars for scouts, field support and anyone with the first battle sense upgrade |
 | Q, E | Lean left or right. Release before firing. |
 | Shift, Space, Ctrl, Z | Sprint, jump, crouch, toggle prone |
-| F or Enter | Interact. Hold with W to climb a ladder. |
+| F or Enter | Interact. Hold with W to climb a ladder or S to descend. |
 | R, X | Reload, class shortcut |
 | G or M | Open the tactical map. Click a base symbol to choose deployment, or another location to send two teammates. |
 | V | Ask for a medic, supplies, a regroup or help at the objective |
@@ -46,11 +47,31 @@ Attackers must complete all three objectives before time expires. Defenders win 
 
 The map, radio, scores and class screens pause the local match. Use the same key or the return button to continue. Losing focus pauses the game. Click **Resume** to recapture the pointer. In settings, click a binding and press the desired key. Reusing an assigned key swaps the bindings. Escape cancels a binding change. Graphics quality, motion, volume, mouse sensitivity and field of view are adjustable.
 
+### Class equipment
+
+The numbers in the class panel select items. Left click activates the selected item. Equipment, charge and ammunition are separate. The sidearm and primary keep independent magazines when you switch.
+
+| Class | 3 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- |
+| Soldier | Heavy machine gun | Launcher | — | Binoculars after the first battle sense upgrade |
+| Medic | Compact automatic | Syringe | Medipack | Binoculars after the first battle sense upgrade |
+| Engineer | Carbine | Tools | Timed charge | Mine |
+| Field support | Compact automatic | Air support | Ammo pack | Binoculars |
+| Scout | Scoped rifle | Smoke | Remote charge, then trigger | Binoculars |
+
+Each team can have ten active mines. Allied mines appear on the map. A scout holding a visible opposing mine in the binocular view completes a short scan and marks it for the team. Level four battle sense reveals nearby outlines only to that player. Engineers can clear revealed devices with their class tool. Bot decisions use the same team knowledge. A new match or the next stopwatch leg resets all devices.
+
+### Heights and cover
+
+Gold ladder symbols on **G** lead to two lookout towers and two houses per map. Each house has three upper floors, accessible from a ladder in the corner. Keep holding to continue at the next landing, or release to step off. The steps in the landscape are walkable. Contour squares identify three hills per mission.
+
+Crates and the brick sections with pale stripes beside some archways break under heavy effects from launchers, timed and remote charges or air support. A breach clears the collision geometry, sight lines and navigation together. Other building walls, structural supports, mission gates and terrain remain intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
+
 ### Damage and reinforcement
 
 The health and stamina bars are separate. Sprinting and jumping spend stamina. Crouch or lie still while prone to improve accuracy. Double-tap forward while crouching to lie down. Crawling prevents shooting, equipment changes and reloading.
 
-Each medic adds ten team health points, up to 125 before skill bonuses. A normal body hit removes 18 or 23 points at short range. A leg hit removes less. The first head hit removes 40 points with a helmet, subsequent ones 50, before temporary protection. A medic regenerates three points per second below regular health and two per second up to 112% of it. Other classes need a pack.
+Each medic adds ten team health points, up to 125 before skill bonuses. Damage depends on the selected item, range and hit zone. Leg hits do less damage. Head hits apply double damage with a minimum of 50 points. The first hit on a helmet reduces that value by 20% before temporary protection. A medic regenerates three points per second below regular health and two per second up to 112% of it. Other classes need a pack.
 
 At zero health, wait for a medic or use **V** to call for one. The red cross marks a teammate who can be revived. Press the jump key to give up and join the next 16-second reinforcement wave. Further damage can also end the opportunity to revive. A human can wait across waves. Bots give up after ten seconds. A revive keeps the current class and equipment. Regular deployment restores the helmet and applies the selected class. A lost forward position falls back to the available spawn.
 
@@ -59,7 +80,7 @@ At zero health, wait for a medic or use **V** to call for one. The red cross mar
 Each site has five supply racks and two additional first-aid bags. Follow the green crosses and amber bars on the map. Walk over a pack to use it. It stays there if the relevant supplies are already full. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
 
 - Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes.
-- Support selects **6** and clicks to drop ammunition. A pack provides 36 reserve rounds and replenishes a medic's syringe stock by one. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
+- Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine, sidearm ammunition and one grenade up to each limit. It replenishes a medic's syringe stock by one and the soldier's launcher reserve by one. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
 - Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
 - Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.
 - Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.

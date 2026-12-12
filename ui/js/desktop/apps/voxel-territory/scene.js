@@ -3,6 +3,7 @@ import { sites, random, clamp } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { fallMotion } from './fall.js';
 import { town, machinery, masonry } from './scenery.js';
+import { highGround } from './landview.js';
 import { armory } from './units.js';
 import { fieldStores, handTools } from './equipment.js';
 
@@ -176,11 +177,11 @@ function atmosphere(w, scene) {
 }
 const tours = [
     [-23, 4, 16, -3, 4, 0],
-    [-20, 6, 12, 0, 6, 15],
+    [17, 10.1, 0, -5, 4.3, 0],
     [11, 10, 6, 33, 9, -14],
     [-27, 5, 11, -7, 4, 22],
     [13, 9, 10, 32, 8, 22],
-    [8, 8, 2, 27, 6, -21],
+    [11, 10.1, 0, -13, 4.3, -8],
 ];
 export function createView(canvas, kit) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -209,6 +210,7 @@ export function createView(canvas, kit) {
         sky,
         stage,
         stores,
+        land,
         preview,
         arms,
         units = [],
@@ -231,6 +233,7 @@ export function createView(canvas, kit) {
         const mat = masonry(),
             light = new T.MeshBasicMaterial({ vertexColors: true });
         const lights = town(world, scene, mat, light);
+        land = highGround(world, scene, mat, light, lights);
         glows(lights, scene);
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index);
@@ -278,7 +281,16 @@ export function createView(canvas, kit) {
         resize(options.quality);
         load(s.index);
         const binoculars = !menu && s.actors[s.player].slot === 7;
-        camera.fov = menu ? 66 : binoculars ? options.fov * 0.34 : zoom ? options.fov * 0.62 : options.fov;
+        const scoped = !menu && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
+        camera.fov = menu
+            ? 66
+            : scoped
+              ? options.fov * 0.255
+              : binoculars
+                ? options.fov * 0.34
+                : zoom
+                  ? options.fov * 0.62
+                  : options.fov;
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
         if (menu) {
@@ -319,7 +331,7 @@ export function createView(canvas, kit) {
             camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, reduced ? 0 : tilt - p.lean * 0.32, 'YXZ');
             if (preview) preview.root.visible = false;
             arms = display(arms, p.team, p.role, 0, true);
-            arms.root.visible = !tools(p, s.time, bob) && !!p.hp && !binoculars;
+            arms.root.visible = !tools(p, s.time, bob) && !!p.hp && !binoculars && !scoped;
             arms.update(p, s.time, zoom);
             lamp.intensity = s.time - p.shot < 0.055 ? 1.2 : 0;
             for (const a of s.actors) {
@@ -349,6 +361,8 @@ export function createView(canvas, kit) {
         world.lights.sort((a, b) => byDist(a) - byDist(b));
         spots.forEach((v, i) => v.position.set(...world.lights[i]));
         world.open = s.stage >= 2 || s.mode === 'survival';
+        world.smoke = menu ? [] : s.smoke;
+        land(s, t, events, menu);
         stores(s, t);
         stage(s, t);
         weather(t, dt, camera, events, reduced, s.stage);

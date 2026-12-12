@@ -1,6 +1,8 @@
 import { dist, wrap, clamp, rank } from './maps.js';
 import { visible, nearest, point, nextStep, floorAt } from './world.js';
 import { ability, move, fire } from './match.js';
+import { station, platformStep, botGear, avoid } from './vantage.js';
+import { primary } from './loadout.js';
 import { wants } from './supplies.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
@@ -13,7 +15,7 @@ function perceive(g, a) {
         const dx = b.x - a.x,
             dz = b.z - a.z,
             ds = dx * dx + dz * dz;
-        if (ds > 38 * 38) continue;
+        if (ds > (a.role === 4 && a.y >= 3.2 ? 52 : 38) ** 2) continue;
         if (b.disguise > g.time && b.mark <= g.time && ds > 9 && !(a.role === 3 && rank(a.xp[3]) >= 4)) continue;
         const bearing = wrap(Math.atan2(dz, dx) - a.yaw);
         const heard = ds < 18 ** 2 && g.time - b.lastShot < 0.5;
@@ -74,7 +76,7 @@ export function think(g, a) {
                         : b.hp && b.hp < b.max * 0.6
                           ? 75
                           : 0
-                    : b.hp && b.reserve < 40 && a.charge >= 0.5
+                    : b.hp && b.reserve < primary[b.role].clip + 1 && a.charge >= 0.5
                       ? 77
                       : 0;
             const d = dist(a, b);
@@ -85,13 +87,16 @@ export function think(g, a) {
     const empty = !a.ammo && !a.reserve;
     const holding = !attack && dist(a, o) < 6 && a.target && a.hp > 35 && !empty;
     const hurt = a.hp < a.max * 0.72;
-    if (!holding && (hurt || a.reserve < 36 || (a.role === 1 && !a.syringes))) {
+    if (!holding && (hurt || a.reserve < primary[a.role].clip || (a.role === 1 && !a.syringes))) {
         for (const p of g.packs) {
             if (p.ready > g.time || !wants(a, p.kind)) continue;
             const d = dist(a, p);
             if (p.kind === 'health' && hurt && d < (a.hp < 32 ? 16 : 9))
                 propose((a.hp < 32 ? 96 : 78) - d * 1.6, 'pickup', p);
-            if (p.kind === 'ammo' && (empty || (d < 8 && (a.reserve < 36 || (!a.syringes && a.role === 1)))))
+            if (
+                p.kind === 'ammo' &&
+                (empty || (d < 8 && (a.reserve < primary[a.role].clip || (!a.syringes && a.role === 1))))
+            )
                 propose(empty ? 107 - d * 0.25 : 74 - d * 1.3, 'pickup', p);
         }
     }
@@ -135,7 +140,8 @@ export function think(g, a) {
         // When under pressure choose a nearby screened position on the objective side.
         let best = Infinity,
             cover = null;
-        for (const [x, z] of g.world.site.cover) {
+        for (const { x, z, kind, gone } of g.world.fragile) {
+            if (gone || kind !== 'crate') continue;
             const d = Math.hypot(a.x - x, a.z - z);
             if (d > 7) continue;
             const angle = Math.atan2(z - a.target.z, x - a.target.x);
@@ -152,11 +158,19 @@ export function think(g, a) {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;
     }
+    const watch = station(g, a, job, goal);
+    if (watch) {
+        goal = watch;
+        job = a.perch.rescue ? job : 'watch';
+        a.recover = null;
+    }
     const pos = point(nearest(g.world, goal.x, goal.z));
     if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9) a.way = null;
     a.job = job;
     a.goal = pos;
+    botGear(g, a);
     if (a.role === 1 || a.role === 3 || (a.role === 2 && attack) || a.target) ability(g, a);
+    if (watch && (a.y > 0.05 || dist(a, goal) < 1.1)) return;
     if (a.timeCheck === undefined || a.timeCheck <= g.time) {
         if (Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 && dist(a, pos) > 2) {
             a.stuck++;
@@ -187,7 +201,9 @@ export function steer(g, a, dt) {
     let dx = 0,
         dz = 0,
         climb = 0;
-    if (dist(a, goal) > 0.52) {
+    const platform = a.perch && platformStep(a, dt);
+    if (platform) [dx, dz, climb] = platform;
+    else if (dist(a, goal) > 0.52) {
         if (!a.way || dist(a, a.way) < 0.25) a.way = nextStep(g.world, a, goal);
         const k = a.way;
         if (k.y > a.y + 1) climb = 1;
@@ -232,7 +248,7 @@ export function steer(g, a, dt) {
                         }
                     }
                 if (!blocked) fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
-                a.next = g.time + 0.21 + g.random() * 0.16;
+                a.next = Math.max(a.next, g.time + 0.21 + g.random() * 0.16);
             } else a.target = null;
         }
     }
@@ -245,5 +261,6 @@ export function steer(g, a, dt) {
             dz += ((a.z - b.z) * (0.82 - d) * 4) / d;
         }
     }
+    if (!climb && g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
     move(g, a, dx, dz, dt, climb);
 }

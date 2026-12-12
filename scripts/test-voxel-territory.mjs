@@ -124,6 +124,8 @@ if (!isMainThread) {
     await checkPresentation();
     const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');
     checkTeamRules();
+    const { checkSpecialists } = await import('./test-voxel-territory-specialists.mjs');
+    checkSpecialists();
     checkContent();
     checkControls();
     for (let index = 0; index < 6; index++) {

@@ -320,6 +320,7 @@
     white-space: pre-wrap;
 }
 .vt-game .vt-roleDesc {
+    white-space: pre-line;
     color: #d7caa8;
     font:
         15px/1.3 VTHead,
@@ -597,6 +598,18 @@
     inset: 0;
     background: radial-gradient(transparent 25%, #ac261dc9);
 }
+.vt-game .vt-scope::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(#1b1a15, #1b1a15) center/100% 1px no-repeat,
+        linear-gradient(#1b1a15, #1b1a15) center/1px 100% no-repeat,
+        radial-gradient(circle closest-side at center, transparent 78%, #13202077 88%, #070b0b 90%);
+}
+.vt-game .vt-scope .vt-reticle {
+    opacity: 0;
+}
 .vt-game .vt-optics::before {
     content: '';
     position: absolute;
@@ -663,6 +676,31 @@
     }
     .vt-game .vt-chapter {
         font-size: 16px;
+    }
+}
+@container vt (max-height:590px) {
+    .vt-game .vt-sheet {
+        gap: 4px;
+        margin-top: 6px;
+        padding-bottom: 0;
+    }
+    .vt-game .vt-roleDesc {
+        font-size: 14px;
+    }
+    .vt-game .vt-lobby {
+        padding-block: 7px;
+    }
+}
+@container vt (max-width:1010px) {
+    .vt-game .vt-count {
+        font-size: 1.14em;
+    }
+    .vt-game .vt-ability {
+        font-size: 0.79em;
+        bottom: 7.6%;
+    }
+    .vt-game .vt-vitals {
+        font-size: 0.94em;
     }
 }
 @container vt (max-width:780px) {

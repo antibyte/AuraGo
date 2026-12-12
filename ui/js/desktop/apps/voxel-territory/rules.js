@@ -1,4 +1,5 @@
 import { rank, clamp } from './maps.js';
+import { profile } from './loadout.js';
 
 export const ACCURACY = 5,
     SENSE = 6,
@@ -75,15 +76,19 @@ export function incapacitate(g, b, attacker, head) {
 export function damage(g, b, attacker, zone, range) {
     const head = zone === 'head';
     const scale = clamp(1 - (range - 15) / 95, 0.58, 1);
-    let loss = (attacker.role === 4 ? 23 : 18) * scale;
+    let loss = profile(attacker).power * (attacker.role === 4 && attacker.slot === 3 ? Math.max(0.92, scale) : scale);
     if (head) {
         loss = Math.max(50, loss * 2) * (b.helmet ? 0.8 : 1);
         b.helmet = false;
     } else if (zone === 'legs') loss *= 0.72;
+    suffer(g, b, attacker, loss, head, attacker);
+}
+
+export function suffer(g, b, attacker, loss, head, source) {
     if (b.braced > g.time) loss *= b.role === 1 ? 0.5 : 0.65;
     b.hp = Math.max(0, b.hp - Math.round(loss));
     b.hitAt = g.time;
-    b.hitYaw = Math.atan2(attacker.z - b.z, attacker.x - b.x);
+    b.hitYaw = Math.atan2(source.z - b.z, source.x - b.x);
     b.alert = g.time + 2;
     if (attacker.team !== b.team) {
         b.taken = attacker.dealt = true;

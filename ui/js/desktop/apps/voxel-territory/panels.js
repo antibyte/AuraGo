@@ -1,3 +1,6 @@
+import { primary, items, gear } from './loadout.js';
+import { mineLimit, costFor } from './devices.js';
+import { terrainFor } from './landscape.js';
 import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
 import { bindings } from './store.js';
 import { visible } from './world.js';
@@ -30,6 +33,24 @@ export const missionKeys = [
     ['hall', 'crane', 'cargo'],
     ['valley', 'cable', 'evacuate'],
 ];
+function specialties(role, tr, menu = false) {
+    return Object.entries(items[role])
+        .filter(([slot]) => slot !== '8' && slot !== '7')
+        .map(([slot, kind]) => (slot === '10' ? '7' : slot) + '  ' + tr(kind))
+        .join(menu ? ' · ' : '   ');
+}
+function kitText(role, tr, details = false) {
+    return [
+        '2 ' + tr('pistol'),
+        '3 ' + tr(primary[role].key),
+        '4 ' + tr('grenade'),
+        details && role === 1 ? '' : details && role === 3 ? '5 ' + tr('support') : specialties(role, tr, true),
+        role === 4 ? 'B ' + tr('spot') : '',
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
 export function mapView(canvas, index, s, heading = false, survival = s?.mode === 'survival') {
     const ctx = canvas.getContext('2d'),
         site = sites[index];
@@ -55,15 +76,36 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         ctx.lineTo(60, i);
         ctx.stroke();
     }
-    for (const [x, z, width, depth] of site.blocks) {
+    const terrain = terrainFor(index);
+    for (const [x, z] of terrain.hills)
+        for (let k = 0; k < 3; k++) {
+            ctx.strokeStyle = heading ? '#87ae8c' : '#686f40';
+            ctx.lineWidth = 0.38;
+            ctx.strokeRect(x - 5 + k * 1.6, z - 5 + k * 1.6, 10 - k * 3.2, 10 - k * 3.2);
+        }
+    for (const [i, [x, z, width, depth]] of site.blocks.entries()) {
         ctx.fillStyle = heading ? '#667770' : '#796e53';
         ctx.fillRect(x - width / 2, z - depth / 2, width, depth);
         ctx.strokeStyle = heading ? '#c5c6b8' : '#e0d1a7';
         ctx.lineWidth = 0.42;
         ctx.strokeRect(x - width / 2, z - depth / 2, width, depth);
+        if (terrain.homes.includes(i)) ladder(x + width / 2 - 1.09, z + depth / 2 - 1.09);
     }
+    function ladder(x, z) {
+        ctx.fillStyle = '#283838';
+        ctx.fillRect(x - 1.64, z - 2.03, 3.28, 4.06);
+        ctx.fillStyle = '#ffc764';
+        for (const k of [-1, 1]) ctx.fillRect(x + k - 0.19, z - 1.7, 0.38, 3.4);
+        for (let i = -1; i < 2; i++) ctx.fillRect(x - 1, z + i - 0.14, 2, 0.28);
+    }
+    for (const [x, z] of terrain.towers) ladder(x, z);
     ctx.fillStyle = heading ? '#999e8c' : '#756444';
-    for (const [x, z] of site.cover) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
+    for (const [i, [x, z]] of site.cover.entries()) if (!s?.broken?.includes(i)) ctx.fillRect(x - 1, z - 0.8, 2, 1.6);
+    for (const m of s?.devices || []) {
+        if (m.local || m.kind !== 'mine') continue;
+        dot(m.x, m.z, 1.03, '#192323');
+        dot(m.x, m.z, 0.69, m.team === s.team ? '#6cfaac' : '#ff5844');
+    }
     const [gx, gz] = site.gate;
     if (!survival && (!s || s.stage < 2)) {
         ctx.fillStyle = '#952e22';
@@ -356,7 +398,10 @@ export function createPanels(root, tr, actions, profile) {
             el(
                 'div',
                 'roleDesc',
-                ([1, 3].includes(m.role) ? '' : keyName(opts.keys.skill) + '  /  ') + tr(roles[m.role] + 'Info'),
+                kitText(m.role, tr, true) +
+                    '\n' +
+                    ([1, 2, 3].includes(m.role) ? '' : keyName(opts.keys.skill) + '  /  ') +
+                    tr(roles[m.role] + 'Info'),
             ),
             toggles,
         );
@@ -434,7 +479,7 @@ export function createPanels(root, tr, actions, profile) {
             roles.forEach((role, i) =>
                 panel.append(
                     button(
-                        tr(role) + ' · ' + tr(role + 'Info'),
+                        tr(role) + ' · ' + kitText(i, tr),
                         () => actions.role(i, base.checked),
                         'option',
                         i === s.role,
@@ -545,7 +590,7 @@ export function createHud(root, tr, opts) {
     function caption(e, delay) {
         queue.push({ ...e, from: e.time + delay, until: e.time + delay + 2.35 });
     }
-    function update(s, view) {
+    function update(s, view, zoom = false) {
         const a = s.actors[s.player],
             o = s.objective;
         const d = Math.hypot(o.x - a.x, o.z - a.z);
@@ -598,44 +643,40 @@ export function createHud(root, tr, opts) {
         labels.vitals.classList.toggle('vt-wounded', a.hp < a.max * 0.5);
         labels.vitals.style.setProperty('--life', (100 * a.hp) / a.max + '%');
         labels.vitals.style.setProperty('--stamina', 100 * a.energy + '%');
-        const medic = a.role === 1,
-            supplies = medic || a.role === 3;
+        const medic = a.role === 1;
         root.classList.toggle('vt-optics', a.hp > 0 && a.slot === 7);
-        const tool =
-            a.slot === 7
-                ? tr('optics')
-                : a.slot === 6
-                  ? tr(medic ? 'health' : 'ammo')
-                  : a.slot === 5 && medic
-                    ? tr('syringe')
-                    : a.slot === 8
-                      ? tr('adrenaline')
-                      : a.slot === 5
-                        ? tr(roles[a.role])
-                        : '';
+        root.classList.toggle('vt-scope', a.hp > 0 && a.slot === 3 && a.role === 4 && zoom);
+        const item = gear(a);
+        const tool = [2, 3].includes(a.slot)
+            ? ''
+            : tr(item === 'binoculars' ? 'optics' : item === 'satchel' && s.remote ? 'detonate' : item);
+        const count =
+            item === 'launcher'
+                ? a.rockets
+                : item === 'grenade'
+                  ? a.grenades
+                  : item === 'mine'
+                    ? s.mineCount + '/' + mineLimit
+                    : (a.slot === 5 || a.slot === 8) && medic
+                      ? a.syringes
+                      : null;
+        const num = a.slot === 8 ? '5 × 2' : a.slot === 7 ? 'B' : a.slot === 10 ? '7' : a.slot;
         write(
             'count',
             !a.hp
                 ? ''
                 : tool
-                  ? (a.slot === 8 ? '5 × 2' : a.slot === 7 ? 'B' : a.slot) +
-                    '  ' +
-                    tool +
-                    ((a.slot === 5 || a.slot === 8) && medic ? '  ×' + a.syringes : '')
+                  ? num + '  ' + tool + (item === 'mine' ? '   ◈ ' + count : count !== null ? '  ×' + count : '')
                   : a.reload
                     ? tr('reload') + '…'
-                    : a.ammo + '  /  ' + a.reserve,
+                    : tr(item) + '   ' + (a.slot === 2 ? a.pistol + ' / ' + a.spare : a.ammo + ' / ' + a.reserve),
         );
         labels.count.hidden = !a.hp;
-        const slots = medic
-            ? '5  ' + tr('syringe') + '   6  ' + tr('health')
-            : supplies
-              ? '6  ' + tr('ammo')
-              : key('skill') + '  ' + tr(roles[a.role]);
+        const slots = specialties(a.role, tr);
         write(
             'ability',
             a.hp
-                ? (tool ? '3  ↩    ' : '') +
+                ? (a.slot !== 3 ? '3  ↩    ' : '') +
                       slots +
                       '    ' +
                       Math.floor(a.charge * 100) +
@@ -655,7 +696,7 @@ export function createHud(root, tr, opts) {
               : '';
         write('gain', a.hp && got && s.time - got.time < 1.6 ? delta : '');
         const hurt = a.hp < a.base;
-        const needAmmo = a.reserve < 36;
+        const needAmmo = a.reserve < primary[a.role].clip;
         if (s.time >= next) {
             const items = s.packs.filter(
                 (p) => p.ready <= s.time && (p.owner === -1 || s.actors[p.owner].team === a.team),
@@ -674,7 +715,7 @@ export function createHud(root, tr, opts) {
         }
         write(
             'guide',
-            (a.role === 4 || rank(s.xp[6]) >= 1 ? 'B ' + tr('optics') + '    ' : '') +
+            ([3, 4].includes(a.role) || rank(s.xp[6]) >= 1 ? 'B ' + tr('optics') + '    ' : '') +
                 keyName(opts.keys.radio) +
                 ' ' +
                 tr('radio') +
@@ -724,7 +765,7 @@ export function createHud(root, tr, opts) {
         }
         if (a.lean)
             action = key(a.lean < 0 ? 'leanLeft' : 'leanRight') + '  ' + tr(a.lean < 0 ? 'leanLeft' : 'leanRight');
-        if (a.hp && a.slot === 6 && a.charge < 0.5) action = tr('charge') + '   ≥ 50%';
+        if (a.hp && [1, 3].includes(a.role) && a.slot === 6 && a.charge < 0.5) action = tr('charge') + '   ≥ 50%';
         if (
             a.hp &&
             medic &&
@@ -746,6 +787,40 @@ export function createHud(root, tr, opts) {
                 )
             )
                 action = key('use') + '  ' + tr('disguise') + '   ' + Math.floor((a.disguiseTime / 1.8) * 100) + '%';
+        }
+        const w = view.world();
+        if (a.hp && (w.access.some((l) => dist(a, l) < 1.9) || w.ladders.some((l) => dist(a, l) < 1.55))) {
+            action =
+                key('use') +
+                ' + ' +
+                key('up') +
+                ' / ' +
+                key('down') +
+                '   ' +
+                tr('climb') +
+                '   ' +
+                Math.round(a.y * 10) / 10 +
+                ' m';
+        }
+        if (a.hp && a.slot === 7 && a.role === 4) action = tr('spot');
+        if (a.hp && a.scan) action = tr(a.role === 2 ? 'defuse' : 'spot') + '   ' + Math.round(a.scan * 100) + '%';
+        if (
+            a.hp &&
+            a.slot === 5 &&
+            a.role === 2 &&
+            !a.scan &&
+            s.devices.some((m) => m.team !== s.team && m.kind !== 'support' && dist(a, m) < 1.8)
+        )
+            action = '◉  ' + tr('defuse');
+        if (
+            a.hp &&
+            ['mine', 'satchel', 'bomb', 'launcher', 'smoke', 'support'].includes(item) &&
+            !(item === 'satchel' && s.remote)
+        ) {
+            const need = costFor(item, rank(s.xp[a.role]));
+            if (a.charge < need) action = tr('charge') + '   ≥ ' + Math.ceil(need * 100) + '%';
+            if (item === 'mine' && s.mineCount >= mineLimit)
+                action = tr('mine') + '   ' + mineLimit + ' / ' + mineLimit;
         }
         write('notice', action);
         for (const actor of s.actors) {

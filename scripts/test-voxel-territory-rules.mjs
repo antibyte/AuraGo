@@ -219,7 +219,7 @@ function motionAndKit() {
     const scout = setup({ role: 4 });
     step(scout.g, { slot: 7, shoot: true });
     assert.equal(scout.p.slot, 7);
-    assert.equal(scout.p.ammo, 36);
+    assert.equal(scout.p.ammo, 10, 'binoculars preserve the precision rifle clip');
     step(scout.g, { slot: 3 });
     assert.equal(scout.p.slot, 3);
     const { g: rescue, p: helper, engineer } = setup({ role: 1 });

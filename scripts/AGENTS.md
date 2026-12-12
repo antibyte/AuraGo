@@ -54,8 +54,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   YuE2 master and title request hashes aligned with the full menu loop in
   `assets/voxel-territory/music/` and `ui/3d/voxel-territory/music/`. The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
-  It runs `test-voxel-territory-presentation.mjs` and `test-voxel-territory-rules.mjs`
-  once before the match workers for facade, animation, audio, class and format checks.
+  It runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs` and
+  `test-voxel-territory-specialists.mjs` once before the match workers for presentation,
+  class actions, formats, team visibility and traversal checks.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance. See
   `../ui/js/desktop/apps/voxel-territory/AGENTS.md` for behavior and browser coverage.

@@ -1,0 +1,78 @@
+import { rank } from './maps.js';
+
+// Arcade game values. The simulation owns ammunition even while another item is selected.
+export const primary = [
+    { key: 'heavy', clip: 60, delay: 0.116, power: 18, spread: 1.55, grenades: 4 },
+    { key: 'compact', clip: 36, delay: 0.15, power: 18, spread: 1, grenades: 1 },
+    { key: 'carbine', clip: 20, delay: 0.245, power: 22, spread: 0.65, grenades: 4 },
+    { key: 'compact', clip: 36, delay: 0.15, power: 18, spread: 1, grenades: 1 },
+    { key: 'scope', clip: 10, delay: 0.53, power: 37, spread: 0.47, grenades: 2 },
+];
+const sidearm = { key: 'pistol', clip: 8, delay: 0.23, power: 15, spread: 1.15 };
+export const profile = (a) => (a.slot === 2 ? sidearm : primary[a.role]);
+export const items = [
+    { 5: 'launcher' },
+    { 5: 'syringe', 6: 'health', 8: 'adrenaline' },
+    { 5: 'tool', 6: 'bomb', 10: 'mine' },
+    { 5: 'support', 6: 'ammo' },
+    { 5: 'smoke', 6: 'satchel', 7: 'binoculars' },
+];
+export const gear = (a) =>
+    a.slot === 7 ? 'binoculars' : a.slot === 4 ? 'grenade' : items[a.role][a.slot] || profile(a).key;
+export const slots = (role, xp) => [
+    2,
+    3,
+    4,
+    5,
+    ...(role !== 0 ? [6] : []),
+    ...(role === 2 ? [10] : []),
+    ...(role === 4 || role === 3 || rank(xp[6]) >= 1 ? [7] : []),
+];
+export function loadout(a, extra) {
+    const { clip, grenades } = primary[a.role];
+    return {
+        ammo: clip,
+        capacity: clip * (3 + extra),
+        reserve: clip * (a.role === 1 ? extra : 2 + extra),
+        pistol: 8,
+        spare: 24,
+        grenades,
+        rockets: a.role === 0 ? 3 : 0,
+        scan: 0,
+        focusMine: null,
+        perch: null,
+        perchUntil: 0,
+        seekAt: 0,
+        deviceAt: 0,
+        climbing: false,
+    };
+}
+export function reload(a) {
+    const second = a.slot === 2;
+    if ((a.ammo < primary[a.role].clip && a.reserve > 0 && !second) || (second && a.pistol < 8 && a.spare > 0)) {
+        if (a.reload) return;
+        a.second = second;
+        a.reload = (second ? 0.96 : a.role === 0 ? 2 : 1.45) * (rank(a.xp[5]) >= 2 ? 0.65 : 1);
+    }
+}
+export function finishReload(a) {
+    if (a.second) {
+        const n = Math.min(8 - a.pistol, a.spare);
+        a.pistol += n;
+        a.spare -= n;
+    } else {
+        const n = Math.min(primary[a.role].clip - a.ammo, a.reserve);
+        a.ammo += n;
+        a.reserve -= n;
+    }
+}
+export function resupply(a, p) {
+    const type = primary[a.role];
+    const factor = p.amount === 72 ? 2 : 1;
+    a.reserve = Math.min(a.capacity, a.reserve + type.clip * factor);
+    a.spare = Math.min(24, a.spare + 8 * factor);
+    a.grenades = Math.min(type.grenades, a.grenades + 1);
+    if (a.role === 0) a.rockets = Math.min(3, a.rockets + 1);
+    a.syringes = Math.min(a.limit, a.syringes + 1);
+    if (!a.ammo && a.slot === 3) reload(a);
+}

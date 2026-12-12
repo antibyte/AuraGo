@@ -1,3 +1,4 @@
+import { primary, resupply } from './loadout.js';
 import { rank, dist, clamp } from './maps.js';
 import { floorAt, clear, visible } from './world.js';
 import { event, points } from './rules.js';
@@ -92,7 +93,13 @@ export function provisions(index) {
 
 export function wants(a, kind) {
     if (!a.hp) return false;
-    return kind === 'health' ? a.hp < a.max : a.reserve < a.capacity || a.syringes < a.limit;
+    return kind === 'health'
+        ? a.hp < a.max
+        : a.reserve < a.capacity ||
+              a.syringes < a.limit ||
+              a.spare < 24 ||
+              a.grenades < primary[a.role].grenades ||
+              (a.role === 0 && a.rockets < 3);
 }
 
 export function packCost(a) {
@@ -234,9 +241,7 @@ export function collect(g) {
             syringes = a.syringes;
         if (p.kind === 'health') a.hp = Math.min(a.max, a.hp + 20);
         else {
-            a.reserve = Math.min(a.capacity, a.reserve + (p.amount || 36));
-            a.syringes = Math.min(a.limit, a.syringes + 1);
-            if (!a.ammo && !a.reload && a.reserve) a.reload = 1.45;
+            resupply(a, p);
         }
         a.pickupAt = g.time + 0.18;
         a.received = { time: g.time, hp: a.hp - before, ammo: a.reserve - stock, syringes: a.syringes - syringes };
