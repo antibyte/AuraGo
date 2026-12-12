@@ -37,6 +37,18 @@ for (const c of fixture.notLinks) {
     });
 }
 
+test('checklists match the Go index, preserve duplicates and point to UTF-16 checkbox offsets', () => {
+    const text = '---\r\nitems:\r\n  - [ ] metadata\r\n---\r\n# Board 🗂️\r\n' +
+        '- [ ] First @2027-02-01\r\n  * [X] Nested\r\n> 1. [x] Quoted\r\n' +
+        '\r\n~~~md\r\n- [ ] example\r\n~~~\r\n<!--\r\n- [ ] hidden\r\n-->\r\n' +
+        '\r\n    - [ ] code\r\n- [ ] \r\n- [x](url)\r\n- [ ]last\r\n- [ ] First @2027-02-01';
+    const tasks = json(N.extract(text).tasks);
+    assert.deepEqual(tasks.map(t => [t.text, t.done, text[t.pos]]), [
+        ['First @2027-02-01', false, ' '], ['Nested', true, 'X'], ['Quoted', true, 'x'], ['First @2027-02-01', false, ' ']
+    ]);
+    assert.equal(tasks[3].pos, text.lastIndexOf('[ ]') + 1);
+});
+
 test('adversarial input extracts quickly', () => {
     const size = 2 << 20;
     const units = ['](', '](<', '](a ', '[[', '![[x', '[[x]', '#', '`', '`a', '<!--', ']](a.md)', '[a](b ', '> - ', 'x](\n'];
@@ -87,6 +99,34 @@ function makeStore() {
     });
     return { store, calls, changes };
 }
+
+test('link suggestions reward shared destinations and tags, prioritizing live content', async () => {
+    const {store, calls} = makeStore();
+    await store.load();
+    const from = P + 'Draft.md';
+    store.data.notes = [...store.notes(),
+        {path: from, tags:['work']},
+        {path:P+'Templates/Skipped.md', tags:['work']},
+        {path:P+'Not#Linkable.md', tags:['work']},
+        {path:P+'Garden.md', tags:['work'], title:'Garden'}
+    ];
+    const {related, links} = store.linkSuggestions(from, '---\ntags: [work]\n---\n[[Ideen]] [[Ideen]]');
+    assert.equal(links.length, 2);
+    assert.deepEqual(json(related).map(item => [item.value, item.reasons]), [
+        ['Plan', ['#work','↗ Ideen']], ['Garden', ['#work']]
+    ]);
+    assert.equal(store.linkSuggestions(from, 'No overlap').related.length, 0);
+    assert.equal(store.linkSuggestions(from, '#misc').related[0].value, 'Ideen');
+    assert.equal(calls.length, 1, 'recommendations must never download note bodies');
+});
+
+test('the task preview preserves Unicode and the deadline suffix', () => {
+    const suffix = ' @2027-01-03';
+    const preview = N.taskPreview('🍅'.repeat(300) + suffix);
+    assert.equal(Array.from(preview).length, 240);
+    assert.ok(preview.endsWith(suffix));
+    assert.deepEqual(json(N.tasks('---\ntitle: Demo\n---\n- [ ] Plant 🍅')), [{text:'Plant 🍅', done:false, pos:23}]);
+});
 
 test('store queries', async () => {
     const { store, calls, changes } = makeStore();

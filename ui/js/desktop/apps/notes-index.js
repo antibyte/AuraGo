@@ -396,9 +396,9 @@
     }
 
     // ---- extraction ----
-    function extract(content) {
+    function extract(content, tasksOnly = false) {
         content = String(content == null ? '' : content);
-        var refs = { title: '', aliases: [], tags: [], links: [] };
+        var refs = { title: '', aliases: [], tags: [], links: [], tasks: [] };
         var seen = {};
         function addTag(tag) {
             tag = tag.trim().replace(/^#+/, '').toLowerCase();
@@ -406,7 +406,8 @@
         }
         var bodyStart = 0, fmTitle = '';
         var fm = splitFrontmatter(content);
-        if (fm) {
+        if (fm && tasksOnly) bodyStart = fm.bodyStart;
+        else if (fm) {
             bodyStart = fm.bodyStart;
             var data = parseFrontmatter(fm.meta);
             if (typeof data.title === 'string') fmTitle = data.title.trim();
@@ -417,10 +418,13 @@
         var heading = '', firstLine = '', leaf = null, listCtx = 0;
         var para = { pieces: [], quote: 0 };
         function flush() {
-            if (para.pieces.length) { scanParagraph(para.pieces.join('\n'), refs, addTag); para.pieces = []; }
+            if (para.pieces.length) {
+                if (!tasksOnly) scanParagraph(para.pieces.join('\n'), refs, addTag);
+                para.pieces = [];
+            }
         }
         for (var pos = bodyStart; pos < content.length;) {
-            var nlAt = content.indexOf('\n', pos);
+            var lineStart = pos, nlAt = content.indexOf('\n', pos);
             var lineEnd = nlAt < 0 ? content.length : nlAt;
             var trimmed = content.slice(pos, lineEnd).replace(/\r+$/, '');
             pos = nlAt < 0 ? content.length : nlAt + 1;
@@ -476,6 +480,10 @@
             rest = trimmed.slice(off);
             var cur = indentOf(rest), t = rest.slice(cur.bytes);
             if (cur.bytes >= rest.length) { flush(); continue; }
+            if (newItem && cur.cols < 4 && !ops[ops.length - 1].quote && /^\[[ xX]\][ \t]/.test(t)) {
+                var label = t.slice(4).trim();
+                if (label) refs.tasks.push({text: label, done: t[1] !== ' ', pos: lineStart + off + cur.bytes + 1});
+            }
             if (cur.cols < 4) {
                 var fence = fenceOpener(t);
                 if (fence) { flush(); leaf = { kind: 'fence', char: fence.char, count: fence.count, ops: ops }; continue; }
@@ -507,6 +515,7 @@
         }
         flush();
 
+        if (tasksOnly) return refs;
         if (fmTitle) refs.title = fmTitle;
         else if (heading) refs.title = heading;
         else if (firstLine) refs.title = firstLine;
@@ -720,10 +729,38 @@
             });
             return out.sort(function (a, b) { return a.title.localeCompare(b.title) || (a.path < b.path ? -1 : 1); });
         };
-        store.outgoing = function (path, content) {
-            return extract(content).links.map(function (l) {
+        function resolveLinks(path, refs) {
+            return refs.links.map(function (l) {
                 return { value: l.value, path: getLookup().resolve(path, l.kind, l.value, l.embed), embed: l.embed, kind: l.kind };
             });
+        }
+        store.outgoing = function (path, content) {
+            return resolveLinks(path, extract(content));
+        };
+        // Use the unsaved note as the query. Only indexed metadata is needed for candidates.
+        // A shared destination is more specific than a shared tag. Repeated links count once.
+        store.linkSuggestions = function (path, content) {
+            const refs = extract(content), links = resolveLinks(path, refs), related = [];
+            const tags = new Set(refs.tags);
+            const targets = new Set(links.map(link => link.path).filter(p => p && p !== path && /\.md$/i.test(p)));
+            if (!tags.size && !targets.size) return {links, related};
+            for (const note of store.notes()) {
+                if (note.path === path || targets.has(note.path) || note.path.startsWith('Documents/Notes/Templates/')) continue;
+                const shared = (note.tags || []).filter(tag => tags.has(tag));
+                const common = new Set();
+                if (targets.size) for (const link of note.links || []) {
+                    const target = linkPath(note, link);
+                    if (targets.has(target)) common.add(target);
+                }
+                if (!shared.length && !common.size) continue;
+                const value = store.linkText(note.path);
+                if (!value || /[#^|\[\]\r\n]/.test(value) || runeCount(value) > MAX_WIKI_RUNES || store.resolve(path, value) !== note.path) continue;
+                const reasons = shared.map(tag => '#' + tag);
+                for (const target of common) reasons.push('↗ ' + pathBase(target).replace(/\.md$/i, ''));
+                related.push({path: note.path, title: note.title || value, value, reasons, score: shared.length + 2 * common.size});
+            }
+            related.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title) || a.path.localeCompare(b.path));
+            return {links, related: related.slice(0, 4)};
         };
         store.tags = function () {
             var counts = {};
@@ -760,6 +797,15 @@
     return {
         parseWikiValue: parseWikiValue,
         extract: extract,
+        tasks: function (content) {
+            return /\[[ xX]\][ \t]/.test(content) ? extract(content, true).tasks : [];
+        },
+        // Keep this preview identical to NoteRefs.addTask before acting on an index row.
+        taskPreview: function (text) {
+            if (text.length <= 240) return text;
+            const chars = Array.from(text);
+            return chars.length <= 240 ? text : chars.slice(0, 216).join('') + '…' + chars.slice(-23).join('');
+        },
         createLookup: createLookup,
         fuzzy: fuzzy,
         create: create

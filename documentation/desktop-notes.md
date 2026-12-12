@@ -12,6 +12,39 @@ Markdown files under `Documents/Notes` remain authoritative. Tags live in frontm
 
 The library searches the same complete corpus used by the agent. Search is paginated and cancellable; no former 500-note index cap applies. It currently scans files directly. Add a derived FTS index only if measured corpus latency requires one.
 
+## Tasks and deadlines
+
+Open **Tasks** from the status bar, View menu or command palette. The shortcut is
+`Ctrl+Shift+K` (use Command on macOS). The status bar shows completed tasks
+over the total for the open note.
+
+- Write `- [ ] Order seeds @2027-03-15` or add a task in **This note**. Focus the
+  new task field for Today, Tomorrow and the date picker. Press Enter to append
+  it to the note. A trailing `📅 2027-03-15` also works. Dates follow the local
+  calendar. The app groups tasks by deadline without scheduling reminders.
+- **Today** includes overdue items. **All notes** searches task text, note titles
+  and paths together. It excludes trash and the Templates folder. The open note
+  contributes live edits. Other notes contribute the first 256 nonempty tasks
+  each. A notice identifies a partial list. Open the source note to see all its
+  tasks. Use **Load more** for the next 60 matches.
+- Click the task text to jump to the matching item. Check or reopen it with the
+  box or `Ctrl+Enter` at the cursor. For another note the app first opens the
+  file through the normal save and recovery flow. A changed version or recovered
+  draft requires a fresh selection. Undo, autosave and read-only mode still apply.
+
+The existing `GET /api/desktop/notes?index=1` returns optional `tasks`,
+`task_count` and `task_version` on each note. Task previews contain `text` and
+`done` in document order. Long previews keep both ends within 240 Unicode
+characters. Markdown files remain the only task store.
+
+## Link suggestions
+
+Open **Outgoing links** or type `[[` to see up to four suggestions from shared
+tags and links to the same notes. The reasons appear below each title. The app
+uses the local index and the current editor text. Each shared destination counts
+twice as much as a shared tag. Repeated links count once. The plus button inserts
+the selected link at the cursor. No model or external service is involved.
+
 ## Saving and recovery
 
 `/api/desktop/notes` uses existing authentication, CSRF and Desktop permission gates:
@@ -46,6 +79,7 @@ This is not a host administrator security boundary: pre-existing unrestricted pr
 - `go test ./internal/server -run 'TestDesktopNotes|TestDesktopOffice'`
 - `go test ./ui`
 - `node scripts/test-writer-session.mjs`
+- `node --test ui/js/desktop/apps/notes*.test.cjs`
 - `node scripts/build-ui-bundles.js --check`
 - Chrome: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopNotesAppBrowser$' -count=1`.
 - Actual Desktop theme matrix: additionally set `AURAGO_NOTES_MATRIX=1` and run `TestDesktopAuroraBrowser`.

@@ -8215,7 +8215,8 @@ registration lives in `internal/desktop/types.go`.
   description per catalog entry) in all 16 desktop locales. Package contracts:
   `internal/retronet/AGENTS.md`; operator docs: `documentation/retro-net.md`.
   No child DOX file needed.
-- Notes uses the compact Autor-style shell with library, outline/info/search/AI panels,
+- Notes uses the compact Autor-style shell with library, links, graph, outline, tasks,
+  info and AI panels, an inline find bar,
   global Fruity menus and a responsive flowing note surface. Markdown stays authoritative
   under Documents/Notes. notes.js owns each window, versioned /api/desktop/notes I/O,
   explicit IndexedDB recovery and the shared OfficeSession close/save lifecycle.
@@ -8223,7 +8224,16 @@ registration lives in `internal/desktop/types.go`.
   and the existing CodeMirror bundle. Rich editing is default; unsupported syntax and
   notes above 200k characters remain in source mode. notes-frontmatter.js preserves
   unknown fields and line endings while updating tags. No obsolete NotesList or
-  NotesToolbar runtime remains. Load order: frontmatter, writer-session, editor, entry.
+  NotesToolbar runtime remains. Load order: frontmatter, index, templates, writer-session,
+  editor, panels, sidebar, palette, graph, entry.
+- Notes task rows come from the live editor and versioned index previews. Keep the
+  scanner in notes-index.js aligned with internal/desktop/notes_scan.go. Check the
+  original version, draft state and task identity after guarded navigation. Change
+  checkboxes through undoable editor transactions only. The all-notes view excludes
+  templates and trash. Local dates use a trailing `@YYYY-MM-DD` or `📅 YYYY-MM-DD`.
+  Related notes use current tags and shared destinations without fetching note bodies.
+  Only explicit insertions change text. Verify the notes-*.test.cjs suite and
+  testdata/notes-tasks-functional.js through TestDesktopNotesAppBrowser.
 - The notes.meta.json sidecar keeps version/pinned/sort/last_note. Full-text search is
   server-side, shared with desktop_notes; no browser 500-file index. Relative attachments
   and link destinations survive moves; user trash preserves original folder paths.

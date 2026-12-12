@@ -302,6 +302,72 @@
             else view.dispatch(view.state.tr.setSelection(lib.TextSelection.near(view.state.doc.resolve(pos+1))).scrollIntoView());
             focus();
         }
+        // The source offsets are UTF-16 indices, while rich transactions need positions in
+        // the live document. Reuse a snapshot only while that exact document is current.
+        let taskDoc, taskPrefix, taskRows;
+        function tasks(markdown) {
+            const doc = sourceMode ? source.state.doc : view.state.doc;
+            if (taskDoc === doc && taskPrefix === prefix) return taskRows;
+            taskDoc = doc;
+            taskPrefix = prefix;
+            taskRows = NotesIndex.tasks(markdown ?? content());
+            if (!sourceMode && taskRows.length) {
+                const items = [];
+                doc.descendants((node, pos) => {
+                    if (node.type.name === 'list_item' && typeof node.attrs.checked === 'boolean' && node.firstChild?.content.size) {
+                        items.push({pos, end: pos + node.nodeSize, done: node.attrs.checked});
+                    }
+                });
+                // Unsupported list syntax can parse differently. Never guess which box to edit.
+                if (items.length === taskRows.length && items.every((item, i) => item.done === taskRows[i].done)) {
+                    taskRows.forEach((row, i) => { row.rich = items[i]; });
+                }
+            }
+            return taskRows;
+        }
+        function useTask(row, toggle) {
+            if (disposed || !row || (toggle && options.readonly) || !tasks().includes(row)) return false;
+            if (sourceMode) {
+                if (toggle) source.dispatch({changes: {from: row.pos, to: row.pos + 1, insert: row.done ? ' ' : 'x'}, userEvent: 'input.task'});
+                else jump(row.pos + 2);
+            } else {
+                if (!row.rich) return false;
+                if (toggle) view.dispatch(lib.closeHistory(view.state.tr).setNodeAttribute(row.rich.pos, 'checked', !row.done));
+                else jump(row.rich.pos + 1);
+            }
+            return true;
+        }
+        function toggleTaskAtCursor() {
+            if (disposed || options.readonly) return false;
+            const {from, to} = selection();
+            if (from !== to) return false;
+            const line = sourceMode && source.state.doc.lineAt(from);
+            const row = tasks().findLast(item => sourceMode ? item.pos >= line.from && item.pos <= line.to :
+                item.rich && item.rich.pos < from && item.rich.end > from);
+            return useTask(row, true);
+        }
+        function appendTask(text) {
+            if (disposed || options.readonly || !text.trim() || /[\r\n]/.test(text)) return false;
+            if (sourceMode) {
+                const before = content(), gap = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+                const insert = gap + '- [ ] ' + text;
+                // An unfinished code block or comment would swallow the new task.
+                if (NotesIndex.tasks(before + insert).at(-1)?.pos !== before.length + gap.length + 3) return false;
+                source.dispatch({changes: {from: before.length, insert}, userEvent: 'input.task'});
+            } else {
+                const {doc, schema} = view.state, nodes = schema.nodes;
+                const item = nodes.list_item.create({checked: false}, nodes.paragraph.create(null, schema.text(text)));
+                // Crepe keeps an empty paragraph after a list for the caret. Inserting after
+                // it serializes a literal <br /> and forces source mode on the next open.
+                const trailing = doc.lastChild?.type === nodes.paragraph && !doc.lastChild.content.size;
+                const end = doc.content.size - (trailing ? doc.lastChild.nodeSize : 0);
+                const last = trailing ? doc.maybeChild(doc.childCount - 2) : doc.lastChild;
+                const join = last?.type === nodes.bullet_list && typeof last.lastChild?.attrs.checked === 'boolean';
+                const target = join ? item : nodes.bullet_list.create(null, item);
+                view.dispatch(lib.closeHistory(view.state.tr).insert(end - (join ? 1 : 0), target));
+            }
+            return true;
+        }
         // Forward search starts after the selection, backward ends before it (both wrap); incremental keeps the current match.
         function findText(query, replacement, all = false, caseSensitive = false, backward = false, incremental = false) {
             if(!query)return 0;
@@ -350,6 +416,7 @@
         muted=false;
         if(needsSource(raw))await mode(true);
         return {content,setContent,relocateLinks,mode,selection,replaceSelection,insert,command,insertWiki,insertCallout,refreshDecorations,outline,jump,findText,focus,
+            tasks, useTask, toggleTaskAtCursor, appendTask,
             get sourceMode(){return sourceMode;},get view(){return view;},
             get text(){return sourceMode?NotesFrontmatter.strip(content()):view.state.doc.textBetween(0,view.state.doc.content.size,'\n');},
             async destroy(){disposed=true;closeSuggest();source?.destroy();await crepe.destroy();}

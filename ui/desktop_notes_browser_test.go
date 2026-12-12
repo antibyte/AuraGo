@@ -20,6 +20,26 @@ import (
 	"github.com/go-rod/rod/lib/launcher"
 )
 
+func TestDesktopNotesTaskTranslations(t *testing.T) {
+	keys := strings.Fields("panel here new due search open today tomorrow done overdue future undated progress empty none stale limit source append_failed shortcut")
+	for _, lang := range strings.Fields("cs da de el en es fr hi it ja nl no pl pt sv zh") {
+		data, err := os.ReadFile(filepath.Join("lang", "desktop", lang+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var labels map[string]string
+		if err := json.Unmarshal(data, &labels); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range keys {
+			value := labels["desktop.notes_task_"+key]
+			if strings.TrimSpace(value) == "" || key == "progress" && (!strings.Contains(value, "{{done}}") || !strings.Contains(value, "{{total}}")) {
+				t.Errorf("%s missing task translation or placeholders for %s", lang, key)
+			}
+		}
+	}
+}
+
 func TestDesktopNotesAppBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	bin, ok := browserExecutable()
@@ -99,6 +119,9 @@ func TestDesktopNotesAppBrowser(t *testing.T) {
 					title = refs.Title
 				}
 				entry := desktop.NoteIndexEntry{Path: notePath, Title: title, Aliases: refs.Aliases, Tags: refs.Tags, Links: []desktop.NoteIndexLink{}, Modified: time.Date(2026, 9, 10, 10, 0, 0, 0, time.UTC), Size: int64(len(raw))}
+				if refs.TaskCount > 0 {
+					entry.Tasks, entry.TaskCount, entry.TaskVersion = refs.Tasks, refs.TaskCount, desktop.NoteVersion([]byte(raw))
+				}
 				if entry.Aliases == nil {
 					entry.Aliases = []string{}
 				}
@@ -350,6 +373,22 @@ const labels={...await(await fetch('/notes-extra-labels')).json(),...await(await
 	if err := os.MkdirAll(out, 0755); err != nil {
 		t.Fatal(err)
 	}
+	taskScript, err := os.ReadFile("testdata/notes-tasks-functional.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.MustSetViewport(1366, 768, 1, false)
+	t.Log("Notes tasks:", page.MustEval(string(taskScript)).JSON("", ""))
+	page.MustScreenshot(filepath.Join(out, "tasks-1366x768.png"))
+	page.MustEval("()=>{document.querySelector('.notes-tasks [data-scope=task_here]').click();document.querySelector('.notes-tasks [data-capture]').focus();window.checkTaskLayout()}")
+	page.MustScreenshot(filepath.Join(out, "tasks-current-1366x768.png"))
+	page.MustEval("async()=>{const app=NotesApp.instances.get('test');await app.act('outgoing');if(!document.querySelector('.notes-related-insert'))throw Error('Missing suggestions')}")
+	page.MustScreenshot(filepath.Join(out, "suggestions-1366x768.png"))
+	page.MustEval("async()=>{await NotesApp.instances.get('test').act('task_panel');document.querySelector('.notes-tasks [data-scope=all_notes]').click()}")
+	page.MustSetViewport(430, 932, 1, true)
+	page.MustEval("async()=>{document.body.dataset.theme='fruity';document.body.dataset.fruityMode='light';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));window.checkTaskLayout()}")
+	page.MustScreenshot(filepath.Join(out, "tasks-light-430x932.png"))
+	page.MustEval("async()=>{await window.finishTaskChecks();document.body.dataset.theme='default';document.body.dataset.fruityMode='dark'}")
 	// Writing scenes: properties bar on the aurora note, daily note with its navigation, callout type menu.
 	page.MustSetViewport(1366, 768, 1, false)
 	page.MustEval(`async()=>{

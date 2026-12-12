@@ -23,6 +23,40 @@ type NoteRefs struct {
 	Aliases     []string
 	Tags        []string // lowercased, de-duplicated, frontmatter first then inline order
 	Links       []NoteRefLink
+	Tasks       []NoteTask
+	TaskCount   int
+}
+
+// NoteTask is a preview in document order. Only the editor modifies the original Markdown.
+type NoteTask struct {
+	Text string `json:"text"`
+	Done bool   `json:"done"`
+}
+
+const maxIndexedNoteTasks = 256
+
+func (refs *NoteRefs) addTask(line string) {
+	if len(line) < 5 || line[0] != '[' || line[2] != ']' || (line[3] != ' ' && line[3] != '\t') {
+		return
+	}
+	if line[1] != ' ' && line[1] != 'x' && line[1] != 'X' {
+		return
+	}
+	text := strings.TrimSpace(line[4:])
+	if text == "" {
+		return
+	}
+	refs.TaskCount++
+	if refs.TaskCount > maxIndexedNoteTasks {
+		return
+	}
+	// Keep trailing dates visible without pinning a whole note in the index cache.
+	if len(text) > 240 {
+		if runes := []rune(text); len(runes) > 240 {
+			text = string(runes[:216]) + "…" + string(runes[len(runes)-23:])
+		}
+	}
+	refs.Tasks = append(refs.Tasks, NoteTask{Text: strings.Clone(text), Done: line[1] != ' '})
 }
 
 // WikiValue is the parsed inner text of [[target#subpath|alias]].

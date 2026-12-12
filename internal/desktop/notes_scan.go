@@ -493,7 +493,7 @@ func noteATXHeading(t string) bool {
 	return n >= 1 && n <= 6 && (n == len(t) || t[n] == ' ' || t[n] == '\t')
 }
 
-// ExtractNoteRefs returns title, aliases, tags and links of a Markdown note.
+// ExtractNoteRefs returns title, aliases, tags, links and task previews of a Markdown note.
 // Frontmatter, code (fenced, indented, spans), HTML blocks and comments are not scanned for inline syntax.
 func ExtractNoteRefs(content string) NoteRefs {
 	refs, _ := ExtractNoteRefsContext(context.Background(), content)
@@ -627,6 +627,9 @@ func ExtractNoteRefsContext(ctx context.Context, content string) (NoteRefs, erro
 			continue
 		}
 		t := rest[nb:]
+		if newItem && cols < 4 && !ops[len(ops)-1].quote {
+			refs.addTask(t)
+		}
 		if cols < 4 {
 			if char, count, ok := noteFenceOpener(t); ok {
 				flush()

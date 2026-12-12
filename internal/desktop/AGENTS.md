@@ -12,6 +12,12 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- The Notes index carries the first 256 nonempty Markdown tasks per note in source order,
+  the full task count and the file's content version when tasks exist. Keep the Go and
+  browser scanners aligned. Previews retain the first 216 and last 23 runes around an
+  ellipsis for labels longer than 240 runes. Never use previews as write payloads.
+  Verify `TestNotesIndexTaskPreviews` and `ui/js/desktop/apps/notes-index.test.cjs`.
+
 - Leafy uses a single versioned plant in `desktop_meta`. `plant_pests.go`
   derives outbreaks, hatching, spotting and recovery from the planted seed
   and biological time. GET stays side-effect free. Keep treatment in the

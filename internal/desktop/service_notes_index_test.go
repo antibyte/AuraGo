@@ -76,6 +76,43 @@ func TestNotesIndexLinksTagsAndCache(t *testing.T) {
 	}
 }
 
+func TestNotesIndexTaskPreviews(t *testing.T) {
+	svc := testService(t)
+	const path = "Documents/Notes/board.md"
+	content := "---\r\nitems:\r\n  - [ ] metadata\r\n---\r\n# Board\r\n" +
+		"- [ ] First @2027-02-01\r\n  * [X] Nested\r\n> 1. [x] Quoted\r\n" +
+		"\r\n~~~md\r\n- [ ] example\r\n~~~\r\n<!--\r\n- [ ] hidden\r\n-->\r\n" +
+		"\r\n    - [ ] code\r\n- [ ] \r\n- [x](url)\r\n- [ ]last\r\n"
+	writeIndexNote(t, svc, path, content)
+	read := func() NoteIndexEntry {
+		t.Helper()
+		index, err := svc.NotesIndex(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return indexEntry(t, index, path)
+	}
+	for range 2 {
+		n := read()
+		if n.TaskVersion != NoteVersion([]byte(content)) || n.TaskCount != 3 || len(n.Tasks) != 3 ||
+			n.Tasks[0] != (NoteTask{Text: "First @2027-02-01"}) || n.Tasks[1] != (NoteTask{Text: "Nested", Done: true}) ||
+			n.Tasks[2] != (NoteTask{Text: "Quoted", Done: true}) {
+			t.Fatalf("unexpected task previews: %+v", n)
+		}
+	}
+	content = "- [ ] " + strings.Repeat("ü", 300) + " @2027-04-04\n" + strings.Repeat("- [ ] More\n", maxIndexedNoteTasks)
+	writeIndexNote(t, svc, path, content)
+	n := read()
+	if n.TaskVersion != NoteVersion([]byte(content)) || n.TaskCount != maxIndexedNoteTasks+1 || len(n.Tasks) != maxIndexedNoteTasks ||
+		len([]rune(n.Tasks[0].Text)) != 240 || !strings.HasSuffix(n.Tasks[0].Text, " @2027-04-04") {
+		t.Fatal("task bounds, date preservation or invalidation failed")
+	}
+	writeIndexNote(t, svc, path, "# No tasks")
+	if n = read(); n.TaskVersion != "" || n.TaskCount != 0 || len(n.Tasks) != 0 {
+		t.Fatal("stale tasks in cache")
+	}
+}
+
 func TestSearchNotesInlineTag(t *testing.T) {
 	svc := testService(t)
 	writeIndexNote(t, svc, "Documents/Notes/a.md", "# A\n[[b]] #tag")

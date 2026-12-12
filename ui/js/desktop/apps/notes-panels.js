@@ -1,4 +1,4 @@
-/* Right-sidebar panels of the Notes app that need the link index: backlinks and outgoing links.
+/* Right-sidebar panels of the Notes app that need the note index: tasks, backlinks and outgoing links.
    Outline, info and assistant stay in notes.js. Rows use data-note-path (opens the note), data-create-wiki
    (creates the missing note) and data-attachment-path (opens an attachment), handled by the app's click handler. */
 (function () {
@@ -114,12 +114,13 @@
         if (kept && kept.path === path && kept.open) details.open = true;
     }
 
-    // opts: {tr, esc, index, path, content}
+    // opts: {tr, esc, index, path, content, icon, insert}
     function outgoing(container, opts) {
         const alive = begin(container), esc = opts.esc || escapeHTML, tr = opts.tr, index = opts.index;
         if (!opts.path || !index) { container.textContent = ''; return; }
         const seen = new Set(), items = [];
-        for (const link of index.outgoing(opts.path, opts.content || '')) {
+        const {links, related} = index.linkSuggestions(opts.path, opts.content || '');
+        for (const link of links) {
             const key = link.kind + '|' + link.value + '|' + link.embed;
             if (!seen.has(key)) { seen.add(key); items.push(link); }
         }
@@ -135,7 +136,199 @@
             }).join('') + '</section>' +
             (missing.length ? '<section data-unresolved><h3>' + esc(tr('unresolved_links')) + ' <span class="notes-count">' + missing.length + '</span></h3>' +
                 missing.map(link => row(esc, 'data-unresolved-link data-create-wiki="' + esc(link.value) + '" title="' + esc(tr('create_note_hint')) + '"', label(link), tr('create_note'), embedTag(link))).join('') + '</section>' : '');
+        if (!related.length) return;
+        const section = document.createElement('section');
+        section.className = 'notes-related';
+        section.innerHTML = '<h3>' + esc(tr('suggest_links')) + '</h3>';
+        for (const item of related) {
+            const line = document.createElement('div');
+            line.className = 'notes-related-row';
+            line.innerHTML = row(esc, 'data-note-path="' + esc(item.path) + '" title="' + esc(item.path) + '"',
+                item.title, item.reasons.slice(0, 3).join(' · '));
+            if (opts.insert) {
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.className = 'notes-related-insert';
+                add.title = tr('palette_link') + ' · ' + item.title;
+                add.setAttribute('aria-label', add.title);
+                add.innerHTML = opts.icon('plus');
+                add.addEventListener('click', () => { if (alive()) opts.insert(item); });
+                line.append(add);
+            }
+            section.append(line);
+        }
+        container.append(section);
     }
 
-    window.NotesPanels = {backlinks, backlinksSignature, outgoing, contexts, contextHtml};
+    // Store dates in portable Markdown, independent of the UI language or time zone.
+    function taskDate(text) {
+        const match = /(?:^|\s)(?:@|📅\s?)(\d{4}-\d{2}-\d{2})$/u.exec(text);
+        if (!match || NotesTemplates.shiftDay(match[1], 0) !== match[1]) return {label: text, date: ''};
+        return {label: text.slice(0, match.index).trim() || text, date: match[1]};
+    }
+
+    function taskGroup(done, date, today) {
+        if (done) return 'done';
+        if (!date) return 'undated';
+        return date < today ? 'overdue' : date === today ? 'today' : 'future';
+    }
+
+    function taskPanel({tr, icon, getState, activate, append}) {
+        const esc = escapeHTML, pageSize = 60;
+        const panel = document.createElement('div');
+        panel.className = 'notes-tasks';
+        const segment = (name, keys) => '<div class="notes-task-segment">' + keys.map(key =>
+            '<button type="button" data-' + name + '="' + key + '">' + esc(tr(key)) + '</button>').join('') + '</div>';
+        const input = (attr, key, type) => '<input data-' + attr + ' type="' + type + '" autocomplete="off" placeholder="' +
+            esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">';
+        panel.innerHTML = segment('scope', ['task_here', 'all_notes']) +
+            '<div class="notes-task-progress"><span data-progress role="status"></span><progress aria-label="' + esc(tr('task_panel')) + '"></progress></div>' +
+            '<form class="notes-task-compose"><div>' + input('capture', 'task_new', 'text') +
+            '<button type="submit" title="' + esc(tr('task_new')) + '" aria-label="' + esc(tr('task_new')) + '">' + icon('plus') + '</button></div>' +
+            '<div class="notes-task-date">' + ['today','tomorrow'].map(key =>
+                '<button type="button" data-day="' + key + '">' + esc(tr('task_' + key)) + '</button>').join('') +
+            input('due', 'task_due', 'date') + '</div></form>' +
+            input('query', 'task_search', 'search') + segment('filter', ['task_open', 'task_today', 'task_done']) +
+            '<p class="notes-muted" data-warning role="status" hidden></p><div data-rows></div>' +
+            '<p class="notes-muted" data-task-tip>' + esc(tr('task_shortcut')) + '</p>';
+        const find = sel => panel.querySelector(sel);
+        const form = find('form'), capture = find('[data-capture]'), due = find('[data-due]'), query = find('[data-query]');
+        const results = find('[data-rows]'), warning = find('[data-warning]');
+        const todayKey = () => NotesTemplates.formatDate(new Date(), 'YYYY-MM-DD');
+        const formatter = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {day:'numeric', month:'short', year:'numeric'});
+        let scope = 'task_here', filter = 'task_open', limit = pageSize, visible = [], path, pending = false;
+        const tomorrowKey = () => NotesTemplates.shiftDay(todayKey(), 1);
+        function dates() {
+            form.querySelectorAll('[data-day]').forEach(button => button.setAttribute('aria-pressed',
+                String(due.value === (button.dataset.day === 'today' ? todayKey() : tomorrowKey()))));
+        }
+        function update() {
+            if (!panel.isConnected) return;
+            const state = getState(), all = scope === 'all_notes';
+            const today = todayKey(), tomorrow = tomorrowKey();
+            if (path !== state.path) {
+                path = state.path;
+                form.reset();
+                if (!all) { limit = pageSize; query.value = ''; }
+            }
+            dates();
+            form.hidden = all || state.readonly;
+            find('[data-task-tip]').hidden = state.readonly;
+            form.querySelectorAll('input,button').forEach(el => { el.disabled = state.busy; });
+            query.hidden = !all && state.tasks.length < 6 && !query.value;
+            panel.querySelectorAll('[data-scope],[data-filter]').forEach(button =>
+                button.setAttribute('aria-pressed', String(button.dataset.scope === scope || button.dataset.filter === filter)));
+            const terms = query.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+            const groups = {overdue: [], today: [], future: [], undated: [], done: []};
+            let total = 0, done = 0, partial = false;
+            function collect(note, active) {
+                const tasks = note.tasks || [];
+                if (note.task_count > tasks.length) partial = true;
+                tasks.forEach((task, index) => {
+                    if (terms.length) {
+                        const haystack = (task.text + ' ' + note.title + ' ' + note.path).toLocaleLowerCase();
+                        if (!terms.every(term => haystack.includes(term))) return;
+                    }
+                    total++;
+                    if (task.done) done++;
+                    const {label, date} = taskDate(task.text), group = taskGroup(task.done, date, today);
+                    if ((filter === 'task_done') !== task.done || (filter === 'task_today' && group !== 'today' && group !== 'overdue')) return;
+                    groups[group].push({task, index, label, date, path:note.path, title:note.title, version:note.task_version, active});
+                });
+            }
+            if (!all || (!path.startsWith('Trash/') && !path.startsWith(NotesTemplates.TEMPLATE_DIR + '/'))) collect(state, true);
+            if (all) for (const note of state.notes) {
+                if (note.path !== path && !note.path.startsWith(NotesTemplates.TEMPLATE_DIR + '/') && !note.path.startsWith('Trash/')) collect(note, false);
+            }
+            find('[data-progress]').textContent = tr('task_progress', {done, total});
+            find('progress').max = total || 1;
+            find('progress').value = done;
+            warning.hidden = !partial && (!all || state.ready);
+            warning.textContent = partial ? tr('task_limit') : tr('request_failed');
+            const focused = document.activeElement, focusIndex = focused?.closest('[data-task-row]')?.dataset.taskRow;
+            visible = [];
+            let html = '', count = 0;
+            for (const [group, items] of Object.entries(groups)) {
+                count += items.length;
+                if (!items.length || visible.length >= limit) continue;
+                if (group === 'overdue' || group === 'future') items.sort((a, b) => a.date.localeCompare(b.date));
+                html += '<section class="notes-task-group" data-group="' + group + '"><h3>' + esc(tr('task_' + group)) +
+                    '<span class="notes-count">' + items.length + '</span></h3>';
+                for (const item of items) {
+                    if (visible.length >= limit) break;
+                    const {label, date, task} = item;
+                    const dateLabel = !date ? '' : date === tomorrow ? tr('task_tomorrow') :
+                        date === today ? tr('task_today') : formatter.format(new Date(date + 'T12:00:00'));
+                    const disabled = pending || state.busy;
+                    const location = folderOf(item.path);
+                    html += '<div class="notes-task-row" data-task-row="' + visible.length + '">' +
+                        '<label><input type="checkbox" aria-label="' + esc(label) + '"' + (task.done ? ' checked' : '') +
+                        (disabled || state.readonly ? ' disabled' : '') + '></label>' +
+                        '<button type="button" title="' + esc(item.path) + '"' + (disabled ? ' disabled' : '') + '>' +
+                        '<span class="notes-task-label">' + esc(label) + '</span>' +
+                        (all ? '<small>' + esc((location ? location + ' / ' : '') + (item.title || noteName(item.path))) + '</small>' : '') +
+                        (dateLabel && group !== 'today' ? '<time datetime="' + date + '">' + esc(dateLabel) + '</time>' : '') +
+                        '</button></div>';
+                    visible.push(item);
+                }
+                html += '</section>';
+            }
+            if (!count) html = '<p class="notes-task-empty">' + icon('check-square') + '<span>' +
+                esc(total || terms.length ? tr('task_none') : tr('task_empty')) + '</span></p>';
+            if (count > limit) html += '<button type="button" data-more>' + esc(tr('load_more')) + '</button>';
+            results.innerHTML = html;
+            if (focusIndex !== undefined) {
+                const index = Math.min(Number(focusIndex), visible.length - 1);
+                const next = find('[data-task-row="' + index + '"] ' + (focused.matches('input') ? 'input' : 'button'));
+                (next || find('[data-filter][aria-pressed=true]')).focus({preventScroll:true});
+            }
+        }
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const text = capture.value.trim();
+            if (!text || !append(text + (due.value ? ' @' + due.value : ''))) return;
+            form.reset();
+            filter = 'task_open';
+            query.value = '';
+            update();
+            capture.focus();
+        });
+        due.addEventListener('input', dates);
+        query.addEventListener('input', () => { limit = pageSize; update(); });
+        panel.addEventListener('click', async event => {
+            const button = event.target.closest('button, input[type=checkbox]');
+            if (!button || button.disabled) return;
+            const {day, filter:pick, scope:source, more} = button.dataset;
+            if (day) {
+                const value = day === 'today' ? todayKey() : tomorrowKey();
+                due.value = due.value === value ? '' : value;
+                dates();
+                capture.focus();
+            } else if (pick || source) {
+                if (source) { scope = source; query.value = ''; }
+                if (pick) filter = pick;
+                limit = pageSize;
+                update();
+            } else if (more !== undefined) {
+                limit += pageSize;
+                update();
+            } else if (button.closest('[data-task-row]') && !pending) {
+                const position = Number(button.closest('[data-task-row]').dataset.taskRow);
+                const item = visible[position], keepFocus = button.type === 'checkbox' && document.activeElement === button;
+                pending = true;
+                try { await activate(item, button.type === 'checkbox'); }
+                finally {
+                    pending = false;
+                    update();
+                    if (keepFocus && panel.isConnected && document.activeElement === document.body) {
+                        const next = find('[data-task-row="' + Math.min(position, visible.length - 1) + '"] input');
+                        (next || find('[data-filter][aria-pressed=true]')).focus({preventScroll:true});
+                    }
+                }
+            }
+        });
+        return {mount(container) { if (panel.parentNode !== container) container.replaceChildren(panel); update(); }, update};
+    }
+
+    window.NotesPanels = {backlinks, backlinksSignature, outgoing, contexts, contextHtml, taskPanel, taskDate, taskGroup};
 })();

@@ -22,13 +22,16 @@ type NoteIndexLink struct {
 }
 
 type NoteIndexEntry struct {
-	Path     string          `json:"path"`
-	Title    string          `json:"title"`
-	Aliases  []string        `json:"aliases"`
-	Tags     []string        `json:"tags"`
-	Links    []NoteIndexLink `json:"links"`
-	Modified time.Time       `json:"modified"`
-	Size     int64           `json:"size"`
+	Path        string          `json:"path"`
+	Title       string          `json:"title"`
+	Aliases     []string        `json:"aliases"`
+	Tags        []string        `json:"tags"`
+	Links       []NoteIndexLink `json:"links"`
+	Tasks       []NoteTask      `json:"tasks,omitempty"`
+	TaskCount   int             `json:"task_count,omitempty"`
+	TaskVersion string          `json:"task_version,omitempty"`
+	Modified    time.Time       `json:"modified"`
+	Size        int64           `json:"size"`
 }
 
 type NotesIndexResult struct {
@@ -47,12 +50,13 @@ type NoteLinkUpdates struct {
 }
 
 type notesIndexCacheEntry struct {
-	mod  time.Time
-	size int64
-	refs NoteRefs
+	mod         time.Time
+	size        int64
+	refs        NoteRefs
+	taskVersion string
 }
 
-// NotesIndex walks Documents/Notes and returns titles, aliases, tags and resolved links.
+// NotesIndex walks Documents/Notes and returns titles, aliases, tags, resolved links and versioned task previews.
 // Parsed files are cached by path + mtime + size; entries of vanished files are dropped.
 func (s *Service) NotesIndex(ctx context.Context) (NotesIndexResult, error) {
 	result := NotesIndexResult{Notes: []NoteIndexEntry{}, Folders: []string{}, Attachments: []string{}}
@@ -127,6 +131,9 @@ func (s *Service) NotesIndex(ctx context.Context) (NotesIndexResult, error) {
 				return err
 			}
 			cached = notesIndexCacheEntry{mod: info.ModTime(), size: info.Size(), refs: refs}
+			if refs.TaskCount > 0 {
+				cached.taskVersion = NoteVersion(data)
+			}
 			s.notesIndexCache[rel] = cached
 		}
 		title := strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name()))
@@ -134,8 +141,12 @@ func (s *Service) NotesIndex(ctx context.Context) (NotesIndexResult, error) {
 			title = cached.refs.Title
 		}
 		notes = append(notes, parsed{
-			entry: NoteIndexEntry{Path: rel, Title: title, Aliases: cached.refs.Aliases, Tags: cached.refs.Tags, Links: []NoteIndexLink{}, Modified: info.ModTime(), Size: info.Size()},
-			refs:  cached.refs,
+			entry: NoteIndexEntry{
+				Path: rel, Title: title, Aliases: cached.refs.Aliases, Tags: cached.refs.Tags,
+				Links: []NoteIndexLink{}, Modified: info.ModTime(), Size: info.Size(),
+				Tasks: cached.refs.Tasks, TaskCount: cached.refs.TaskCount, TaskVersion: cached.taskVersion,
+			},
+			refs: cached.refs,
 		})
 		return nil
 	})
