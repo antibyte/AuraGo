@@ -209,7 +209,7 @@ Optional layers sit on top. The **LLM router** sends tasks to different models p
 
 ## What do I need to run it?
 
-**A Linux box and a little room for a gopher.** A Debian-based distribution is ideal. A small **Ryzen 5 or Ryzen 7 mini PC**, or a **Proxmox LXC container**, makes a great home for AuraGo.
+**A Linux box with room for a gopher.** A Debian-based distribution is ideal. A small **Ryzen 5 or Ryzen 7 mini PC**, or a **Proxmox LXC container**, makes a great home for AuraGo.
 
 [![The AuraGo gopher setting up a Linux mini PC beside a Proxmox LXC host, with RAM, an SSD and an optional GPU on the workbench](assets/readme/gopher-hardware.webp)](assets/readme/gopher-hardware.webp)
 
@@ -217,7 +217,7 @@ Optional layers sit on top. The **LLM router** sends tasks to different models p
 | --- | --- |
 | Dual-core CPU | Quad-core CPU |
 | 2 GB RAM | 8 GB RAM |
-| 2 GB free storage | 20+ GB SSD |
+| 6 GB free for installation | 20+ GB SSD |
 
 **A GPU is not strictly required but recommended.** A Ryzen Zen 2/3 generation iGPU or an older 6+ GB card may work for most features that need a GPU.
 
@@ -229,6 +229,9 @@ Optional layers sit on top. The **LLM router** sends tasks to different models p
 > **Still a work in progress.** One maintainer, uneven test coverage, occasional rough edges. Linux comes first; Windows and macOS builds are less tested. Features depend on permissions, providers, hardware and sometimes Docker or extra downloads.
 
 ### Linux
+
+> [!IMPORTANT]
+> **Start with at least 6 GB of free disk space.** AuraGo is a big project. With a full desktop, creative studios and an arcade, the base install takes **about 2.5 GB**. The installer temporarily keeps a second copy of the web assets. Leave extra room for updates, local models and your own data.
 
 **Install (no Go or Cosign setup).** Download the official installer over HTTPS. It automatically checks the release signature and all downloaded application files:
 
