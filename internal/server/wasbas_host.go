@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"aurago/internal/desktop"
 	"aurago/internal/wasbas/service"
 	"aurago/internal/wbapp"
 )
@@ -20,12 +21,14 @@ var wasbasApps = sync.OnceValues(wasbasApplications)
 // A random handle binds subsequent calls to this immutable snapshot. The
 // runner cannot select a different root, redefine queries or extend a grant.
 type wasbasRun struct {
-	dir        string
-	temporary  bool
-	definition wbapp.Definition
-	tools      []string
-	ctx        context.Context
-	stop       context.CancelFunc
+	dir          string
+	temporary    bool
+	definition   wbapp.Definition
+	assets       map[string][]byte
+	packageBytes int
+	tools        []string
+	ctx          context.Context
+	stop         context.CancelFunc
 }
 
 func (s *Server) wasbasInfo() wbapp.Info {
@@ -91,10 +94,12 @@ func registerWasBasHost(mux *http.ServeMux, s *Server) {
 		}
 		var body struct {
 			wbapp.Request
-			Files []service.File `json:"files"`
-			Token string         `json:"token"`
-			Root  string         `json:"root"`
-			Tools []string       `json:"tools"`
+			Files    []service.File `json:"files"`
+			Token    string         `json:"token"`
+			Root     string         `json:"root"`
+			Tools    []string       `json:"tools"`
+			App      string         `json:"app"`
+			Revision string         `json:"revision"`
 		}
 		if !decodeWasBasJSON(w, r, &body, wasbasProjectBodyLimit) {
 			return
@@ -120,12 +125,29 @@ func registerWasBasHost(mux *http.ServeMux, s *Server) {
 				writeWasBasError(w, 403, "invalid_root", "")
 				return
 			}
-			d, e := wbapp.Compile(r.Context(), body.Files)
-			if e != nil {
-				writeWasBasError(w, 400, "invalid_backend", e.Error())
-				return
-			}
+			var d wbapp.Definition
+			var assets map[string][]byte
+			var e error
 			dir := ""
+			if body.App != "" {
+				if body.Root != "" || len(body.Files) != 0 || len(body.Tools) != 0 || body.Revision == "" {
+					writeWasBasError(w, 400, "invalid_input", "")
+					return
+				}
+				pkg, revision, err := readWasBasPackage(s, r, body.App)
+				if err != nil || revision != body.Revision {
+					writeWasBasError(w, 403, "invalid_package", "")
+					return
+				}
+				dir = filepath.Join(base, desktop.WasBasDataDir, body.App)
+				d, assets = pkg.Backend, pkg.Client.Assets
+			} else {
+				d, e = wbapp.Compile(r.Context(), body.Files)
+				if e != nil {
+					writeWasBasError(w, 400, "invalid_backend", e.Error())
+					return
+				}
+			}
 			if body.Root != "" {
 				dir = filepath.Join(base, filepath.FromSlash(body.Root))
 				root, e := wbapp.OpenDir(dir)
@@ -139,7 +161,7 @@ func registerWasBasHost(mux *http.ServeMux, s *Server) {
 					writeWasBasError(w, 404, "unsaved_project", "")
 					return
 				}
-			} else {
+			} else if dir == "" {
 				dir, e = os.MkdirTemp("", "wasbas-run-")
 				if e != nil {
 					writeWasBasError(w, 500, "storage_failed", "")
@@ -148,9 +170,21 @@ func registerWasBasHost(mux *http.ServeMux, s *Server) {
 			}
 			token := wbapp.Key()
 			ctx, stop := context.WithTimeout(context.Background(), 4*time.Hour)
-			session := &wasbasRun{dir: dir, temporary: body.Root == "", definition: d, ctx: ctx, stop: stop, tools: body.Tools}
+			session := &wasbasRun{dir: dir, temporary: body.Root == "" && body.App == "", definition: d, assets: assets, ctx: ctx, stop: stop, tools: body.Tools}
+			// A large collection of installed apps must not pin the maximum
+			// asset allowance in every host session for four hours.
+			for _, data := range assets {
+				session.packageBytes += len(data)
+			}
+			for _, action := range d.Actions {
+				session.packageBytes += len(action.Image)
+			}
 			mu.Lock()
-			if len(runs) >= 32 {
+			total := session.packageBytes
+			for _, active := range runs {
+				total += active.packageBytes
+			}
+			if len(runs) >= 32 || total > 128<<20 {
 				mu.Unlock()
 				stop()
 				if session.temporary {
@@ -235,7 +269,7 @@ func (s *Server) wasbasDo(ctx context.Context, run *wasbasRun, q wbapp.Request, 
 	if ctx.Err() != nil || !allow(cap) {
 		return wbapp.Fail("denied")
 	}
-	store := wbapp.Store{Dir: run.dir, Schema: run.definition.Schema, Allow: allow}
+	store := wbapp.Store{Dir: run.dir, Assets: run.assets, Schema: run.definition.Schema, Allow: allow}
 	if strings.HasPrefix(cap, "database.") || strings.HasPrefix(cap, "files.") {
 		return store.Do(ctx, q)
 	}

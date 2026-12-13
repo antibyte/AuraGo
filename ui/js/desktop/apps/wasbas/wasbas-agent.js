@@ -14,8 +14,7 @@
             '<h2>' + esc(text('create')) + '</h2>' +
             '<div class="wb-agent-step" data-agent="setup">' +
             '<label class="wb-export-name">' + esc(text('description')) +
-            '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label>' +
-            '<label class="wb-agent-consent"><input type="checkbox" data-agent="cost"><span>' + esc(text('cost')) + '</span></label></div>' +
+            '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label></div>' +
             '<div class="wb-agent-step" data-agent="result" hidden>' +
             '<label class="wb-export-name">src/main.bas<textarea data-agent="source" rows="14" readonly spellcheck="false" dir="ltr"></textarea></label>' +
             '<label class="wb-agent-consent" data-agent="risk" hidden><input type="checkbox" data-agent="review"><span>' +
@@ -28,7 +27,6 @@
             '</div></form>';
         const part = name => dialog.querySelector('[data-agent="' + name + '"]');
         const prompt = part('prompt');
-        const cost = part('cost');
         const review = part('review');
         const submit = part('submit');
         const status = part('status');
@@ -42,11 +40,10 @@
             part('setup').hidden = !!draft;
             part('result').hidden = part('back').hidden = !draft;
             prompt.disabled = !!draft || pending;
-            cost.disabled = pending || !ready;
             submit.textContent = text(draft ? 'open' : 'generate');
             submit.disabled = pending || !ready || (draft
                 ? draft.review.length > 0 && !review.checked
-                : !cost.checked || !prompt.value.trim());
+                : !prompt.value.trim());
         }
 
         function message(key, error = false) {
@@ -58,7 +55,7 @@
         function resetDraft() {
             draft = null;
             part('source').value = part('imports').textContent = '';
-            review.checked = cost.checked = false;
+            review.checked = false;
             message('');
             update();
         }
@@ -128,11 +125,10 @@
             const { signal } = controller;
             const description = prompt.value.trim();
             pending = true;
-            cost.checked = false;
             message('working');
             update();
             try {
-                const result = await post('generate', { prompt: description, confirm_cost: true }, signal);
+                const result = await post('generate', { prompt: description }, signal);
                 if (signal.aborted) return;
                 if (!result.source || !Array.isArray(result.review)) throw new Error('invalid draft');
                 draft = result;
@@ -160,7 +156,7 @@
             event.stopImmediatePropagation();
         }
         root.addEventListener('keydown', guard, true);
-        prompt.oninput = cost.onchange = review.onchange = update;
+        prompt.oninput = review.onchange = update;
         part('cancel').onclick = close;
         part('back').onclick = () => { resetDraft(); prompt.focus(); };
         dialog.oncancel = event => { event.preventDefault(); close(); };

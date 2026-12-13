@@ -6,11 +6,23 @@ WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (Was
 
 In the AuraGo IDE, choose **Create with agent** on the welcome screen, in the project sidebar or through the command palette (Ctrl+Shift+P). This requires administrator access, a writable desktop and a configured model. Describe what the program should do, including its inputs and expected results. For example, try “Make a multiplication quiz with five questions, a running score and a restart button.”
 
-Review the cost notice and select **Generate program**. The configured model receives your description. Omit credentials and private information. The agent has no tools or access to the open project or private chat. AuraGo compiles the returned BASIC in memory. If compilation fails, it can send the generated draft and compiler diagnostics back for one correction. Both generations can incur charges. Cancelling stops further work but a provider may already have processed a request.
+Select **Generate program**. The configured model receives your description. Omit credentials and private information. The agent has no tools or access to the open project or private chat. AuraGo compiles the returned BASIC in memory. If compilation fails, it can send the generated draft and compiler diagnostics back for one correction. Both generations can incur charges. Cancelling stops further work but a provider may already have processed a request.
 
 Review the source of `src/main.bas` before choosing **Open in editor**. Compilation checks the syntax and build, but cannot verify that the program is correct or safe. The dialog flags compiler imports for host services, storage, network access, speech synthesis and microphone input. Acknowledge these only after checking the code. This does not grant any runtime permissions.
 
 The IDE asks before discarding unsaved changes. The new program opens as an editable, unsaved preview. Use **Run** to start it and **Ctrl+S** to save it under a new project name. Generation is available inside AuraGo only. Exported programs do not include the generator.
+
+## Install on the virtual desktop
+
+Open your program in WasBas and choose **Install** next to **Export**, or use the command palette. Enter the app name and select its assets. The installer uses your current editor buffers, including unsaved edits. You can also install an agent draft after opening it in the editor. Save the project separately if you want to edit it later.
+
+Installation requires administrator access, a writable virtual desktop and `virtual_desktop.allow_generated_apps`. Check any highlighted commands before you confirm. Running a program can send data to other services, incur costs or change its files. The app runs in the WasBas sandbox with AuraGo's current integration permissions. It receives no optional agent tools. Microphone and network access still use the player's permission checks.
+
+Double-click the desktop icon or find the app under **Installed** in the Start menu. It opens in its own window. The signed package contains the compiled program, its selected assets and any compiled server functions. It contains no copy of the editor project or its saved data. Asset limits are 16 MiB per file and 64 MiB total. The encoded package must fit both the desktop file limit and the 96 MiB package limit.
+
+To publish changes locally, install again under the same name and choose **Update**. Close and reopen the app to load the new version. Choosing a different name creates an independent app. Each installation keeps its own files, databases and game saves under `WasBasData/<app-id>/`. The ID matches the directory under `Apps/`. Back up this data before updating a program that changes its database schema.
+
+Removing the shortcut leaves the app installed. Use the desktop's app manager to uninstall it. Uninstalling removes the package and its shortcuts and leaves the data directory intact. Reinstalling after removal creates a new ID and a fresh data directory.
 
 ## Forms and events
 

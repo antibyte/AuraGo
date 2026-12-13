@@ -70,6 +70,8 @@ type wasbasErrorBody struct {
 }
 
 func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
+	mux.Handle("/api/wasbas/install", requireAdmin(s, handleWasBasInstall(s)))
+	mux.Handle("/api/wasbas/launch", requireAdmin(s, handleWasBasLaunch(s)))
 	mux.Handle("/api/wasbas/generate", requireAdmin(s, handleWasBasGenerate(s)))
 	mux.HandleFunc(wasbasCheckPath, handleWasBasCheck(s))
 	mux.HandleFunc(wasbasBuildPath, handleWasBasBuild(s))

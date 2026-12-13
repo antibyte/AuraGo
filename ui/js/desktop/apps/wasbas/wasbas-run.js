@@ -688,8 +688,8 @@
                 // Each transfer detaches its buffer. Keep the original for reloads and restarts.
                 return bytes ? reply(bytes.slice().buffer, null) : reply(null, 'not_found');
             }
-            if (o.embedded) {
-                const assets = o.embedded.assets;
+            if (o.installed || o.embedded) {
+                const assets = o.installed ? o.installed.client.assets : o.embedded.assets;
                 if (!Object.prototype.hasOwnProperty.call(assets, path)) return reply(null, 'not_found');
                 return reply(base64Buffer(assets[path]), null);
             }
@@ -733,7 +733,10 @@
             if (req.entry) payload.entry = req.entry;
             let resp;
             try {
-                if (o.embedded) {
+                if (o.installed) {
+                    const { imports, wasm_b64 } = o.installed.client;
+                    resp = { ok: true, profile: 'ide', imports, wasm_b64 };
+                } else if (o.embedded) {
                     const build = payload.simd && o.embedded.simd || o.embedded.scalar;
                     resp = { ok: true, profile: 'release', imports: build.imports, wasm_b64: build.wasm_b64 };
                 } else {
@@ -774,7 +777,8 @@
                 try {
                     const { token, ...info } = o.embedded ? await (await fetch('/wb/info')).json()
                         : await api('/api/wasbas/host/open', { method:'POST', headers:{ 'Content-Type':'application/json' },
-                            body:JSON.stringify({ root:root || '', files:req.files, tools:o.agentTools?.() || [] }) });
+                            body:JSON.stringify(o.installed ? { app:o.installed.id, revision:o.installed.revision }
+                                : { root:root || '', files:req.files, tools:o.agentTools?.() || [] }) });
                     if (mine !== seq || disposed) { release(token); return; }
                     if (!token) throw new Error('unavailable');
                     service = { token, imports };

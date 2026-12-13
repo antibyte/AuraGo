@@ -101,7 +101,7 @@ func (s *Service) signDesktopIntegrity(kind, id string, hashes map[string]string
 	return base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, payload)), nil
 }
 
-func (s *Service) verifyDesktopIntegrity(kind, id, baseRel string, integrity *IntegrityData) string {
+func (s *Service) verifyDesktopSignature(kind, id string, integrity *IntegrityData) string {
 	if integrity == nil || len(integrity.Hashes) == 0 {
 		return ""
 	}
@@ -122,6 +122,13 @@ func (s *Service) verifyDesktopIntegrity(kind, id, baseRel string, integrity *In
 	signature, err := base64.StdEncoding.DecodeString(strings.TrimSpace(integrity.Signature.Value))
 	if err != nil || !ed25519.Verify(publicKey, payload, signature) {
 		return "integrity_signature_invalid"
+	}
+	return ""
+}
+
+func (s *Service) verifyDesktopIntegrity(kind, id, baseRel string, integrity *IntegrityData) string {
+	if reason := s.verifyDesktopSignature(kind, id, integrity); reason != "" || integrity == nil {
+		return reason
 	}
 	for rel, want := range integrity.Hashes {
 		cleanRel := cleanDesktopPathSlash(rel)

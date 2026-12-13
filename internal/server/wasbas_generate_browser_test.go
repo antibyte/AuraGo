@@ -33,12 +33,9 @@ func TestWasBasGenerateBrowser(t *testing.T) {
 	click := func(sel string) { t.Helper(); wbnbClick(t, page, sel, sel) }
 	describe := func(text string) {
 		t.Helper()
-		wbnbWait(t, page, "generator available", `()=>!!document.querySelector('.wb-agent[open] [data-agent=cost]:enabled')`)
+		wbnbWait(t, page, "generator available", `()=>!!document.querySelector('.wb-agent[open] [data-agent=prompt]:enabled') && !document.querySelector('[data-agent=cost]') && !!document.querySelector('[data-agent=submit]:disabled')`)
 		page.MustEval(`text=>{const el=document.querySelector('[data-agent=prompt]');el.value=text;el.dispatchEvent(new Event('input'))}`, text)
-		if !page.MustEval(`()=>document.querySelector('[data-agent=submit]').disabled && !document.querySelector('[data-agent=cost]').checked`).Bool() {
-			t.Fatal("model call enabled without fresh consent")
-		}
-		click("[data-agent=cost]")
+		wbnbWait(t, page, "description enables generation", `()=>!!document.querySelector('[data-agent=submit]:enabled')`)
 		click("[data-agent=submit]")
 		wbnbWait(t, page, "compiler result", `()=>!document.querySelector('[data-agent=result]').hidden || document.querySelector('[data-agent=status]').dataset.error==='true'`)
 		if msg := page.MustEval(`()=>document.querySelector('[data-agent=status][data-error=true]')?.textContent||''`).String(); msg != "" {

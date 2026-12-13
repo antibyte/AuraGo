@@ -32,6 +32,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"aurago/internal/desktop"
 	"aurago/internal/fileutil"
 	"aurago/internal/wasbas/host"
 )
@@ -76,7 +77,7 @@ func handleWasBasSave(s *Server) http.HandlerFunc {
 			return
 		}
 		root := r.URL.Query().Get("root")
-		if !validWasBasSaveRoot(root) {
+		if !validWasBasSaveRoot(root) && !desktop.IsWasBasDataRoot(root) {
 			writeWasBasError(w, http.StatusBadRequest, "bad_path", "")
 			return
 		}

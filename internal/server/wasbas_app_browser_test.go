@@ -111,11 +111,29 @@ func wbnbPageWith(t *testing.T, s *Server, tune func(*launcher.Launcher)) *rod.P
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/api/desktop/bootstrap" {
-			_ = json.NewEncoder(w).Encode(map[string]any{"enabled": true, "builtin_apps": desktop.BuiltinApps(), "installed_apps": []any{}, "widgets": []any{}, "shortcuts": []any{}, "desktop_files": []any{}, "workspace": map[string]any{"readonly": false}, "settings": settings})
+			var installed []desktop.AppManifest
+			var shortcuts []desktop.Shortcut
+			if s.Cfg.VirtualDesktop.AllowGeneratedApps {
+				svc, _, err := s.getDesktopService(r.Context())
+				if err != nil {
+					t.Error(err)
+					w.WriteHeader(500)
+					return
+				}
+				boot, err := svc.Bootstrap(r.Context())
+				if err != nil {
+					t.Error(err)
+					w.WriteHeader(500)
+					return
+				}
+				installed, shortcuts = boot.InstalledApps, boot.Shortcuts
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"enabled": true, "builtin_apps": desktop.BuiltinApps(), "installed_apps": installed, "widgets": []any{}, "shortcuts": shortcuts, "desktop_files": []any{}, "workspace": map[string]any{"readonly": false}, "settings": settings})
 		} else {
 			fmt.Fprint(w, `{"status":"ok","files":[],"pets":[],"settings":{},"enabled":false}`)
 		}
 	})
+	mux.Handle("/api/desktop/apps", handleDesktopApps(s))
 	mux.Handle("/api/desktop/files", handleDesktopFiles(s))
 	mux.Handle("/api/desktop/file", handleDesktopFile(s))
 	mux.Handle("/api/desktop/upload", handleDesktopUpload(s))

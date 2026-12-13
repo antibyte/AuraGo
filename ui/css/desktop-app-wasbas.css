@@ -162,7 +162,7 @@
 .wb-app[data-view="preview"] .wb-stage { grid-column: 2; }
 .wb-app[data-view="preview"] .wb-main, .wb-app[data-view="code"] .wb-stage, .wb-app:not([data-view="split"]) .wb-divider { display: none; }
 .wb-app[data-welcome="true"] { grid-template-rows: auto auto minmax(0, 1fr) 0 0; }
-.wb-app[data-welcome="true"] :is(.wb-controls, .wb-views, [data-wb="export"], .wb-main, .wb-divider, .wb-stage, .wb-console-divider, .wb-console), .wb-app[data-welcome="false"] .wb-welcome { display: none; }
+.wb-app[data-welcome="true"] :is(.wb-controls, .wb-views, [data-wb="export"], [data-wb="install"], .wb-main, .wb-divider, .wb-stage, .wb-console-divider, .wb-console), .wb-app[data-welcome="false"] .wb-welcome { display: none; }
 
 /* Start screen. The artwork is a frame captured directly from the bundled PULSE example. */
 .wb-welcome { grid-area: 1 / 2; display: grid; overflow: auto; padding: clamp(24px, 5cqw, 80px); }
@@ -183,6 +183,14 @@
 .wb-app kbd { border: 1px solid var(--wb-line); border-bottom-width: 2px; border-radius: 5px; padding: 3px 7px; font: 12px var(--wb-mono); color: var(--vd-text); background: var(--wb-surface); }
 
 /* Standalone HTML export */
+.wb-player { grid-template-rows: auto minmax(0, 1fr) auto; }
+.wb-player .wb-stage-bar { padding: 6px 10px; flex-wrap: wrap; }
+.wb-player [role="status"] { margin-left: auto; overflow-wrap: anywhere; color: var(--vd-theme-muted); }
+.wb-player [role="alert"] { margin: 0; padding: 8px 12px; color: var(--wb-warn); overflow-wrap: anywhere; max-height: 8em; overflow: auto; user-select: text; }
+.wb-install form { grid-template-columns: minmax(0, 1fr); }
+.wb-install .wb-actions { flex-wrap: wrap; }
+.wb-install .wb-btn { height: auto; white-space: normal; }
+.wb-install p[data-update] { color: var(--wb-warn); }
 .wb-export { width: min(470px, 94vw); }
 .wb-export, .wb-agent { position: fixed; max-height: 90dvh; padding: 0; margin: auto; border: 1px solid var(--wb-line); border-radius: var(--ds-radius-lg); background: var(--vd-theme-app-bg); color: var(--vd-text); box-shadow: var(--vd-mat-shadow, none); }
 .wb-export::backdrop, .wb-agent::backdrop { background: color-mix(in srgb, var(--vd-theme-app-bg) 65%, transparent); }
@@ -248,6 +256,8 @@
     .wb-project-name { display: none; }
     .wb-app[data-welcome="true"] .wb-project-name { display: block; }
     .wb-toolbar { gap: 5px; padding: 6px; }
+    .wb-toolbar :is([data-wb="keep"], [data-wb="export"]) span { display: none; }
+    .wb-toolbar :is([data-wb="keep"], [data-wb="export"]) { padding: 0 7px; }
     .wb-flash { max-width: 19cqw; }
 }
 @container (max-width: 770px) {

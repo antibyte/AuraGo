@@ -39,7 +39,7 @@ func wasbasGeneratorServer(t *testing.T, model wasbasProgramClient) *Server {
 	return s
 }
 
-const wasbasGeneratorBody = `{"prompt":"Draw the sunset","confirm_cost":true}`
+const wasbasGeneratorBody = `{"prompt":"Draw the sunset"}`
 
 func generateWasBas(s *Server, body string) *httptest.ResponseRecorder {
 	return serveWasBas(s, http.MethodPost, "/api/wasbas/generate", body, map[string]string{"Origin": "http://example.com"})
@@ -82,9 +82,9 @@ func TestWasBasGeneratePermissions(t *testing.T) {
 		return "", nil
 	})
 	for _, body := range []string{
-		`{}`, `{"prompt":"x"}`, `{"prompt":"x","confirm_cost":false}`, `{"prompt":" ","confirm_cost":true}`,
-		`{"prompt":"x","confirm_cost":true,"files":[]}`, `{"prompt":"x","confirm_cost":true,"tools":["shell"]}`,
-		`{"prompt":"` + strings.Repeat("x", 4001) + `","confirm_cost":true}`,
+		`{}`, `{"prompt":" "}`, `{"prompt":"x\u0000"}`,
+		`{"prompt":"x","files":[]}`, `{"prompt":"x","tools":["shell"]}`,
+		`{"prompt":"` + strings.Repeat("x", 4001) + `"}`,
 	} {
 		if rr := generateWasBas(s, body); rr.Code != 400 {
 			t.Errorf("malformed request: %d", rr.Code)

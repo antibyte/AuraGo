@@ -12,6 +12,8 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- `service_wasbas.go` reserves the `wasbas@1` runtime and random `wbapp-<32 hex digits>` IDs for compiled WasBas installations. Bind updates to the previous signed package under the common mutation lock. Verify the signature and the bytes read at launch. Only the package belongs in `Apps/<id>`. Keep user files in `WasBasData/<id>` across updates and removal. Reinstallation after removal gets a new identity. Check desktop app integrity tests and `TestWasBasInstall` in the server package.
+
 - The Notes index carries the first 256 nonempty Markdown tasks per note in source order,
   the full task count and the file's content version when tasks exist. Keep the Go and
   browser scanners aligned. Previews retain the first 216 and last 23 runes around an

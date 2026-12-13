@@ -16,6 +16,14 @@ import (
 
 // InstallApp stores a generated app manifest and writes its files under Apps/<id>.
 func (s *Service) InstallApp(ctx context.Context, manifest AppManifest, files map[string]string, source string) error {
+	// Only the WasBas compiler can issue packages for the trusted player.
+	if strings.TrimSpace(manifest.Runtime) == wasBasRuntime || wasBasID.MatchString(strings.ToLower(strings.TrimSpace(manifest.ID))) {
+		return fmt.Errorf("reserved WasBas desktop app")
+	}
+	return s.installApp(ctx, manifest, files, source, "")
+}
+
+func (s *Service) installApp(ctx context.Context, manifest AppManifest, files map[string]string, source, revision string) error {
 	if err := s.ensureReady(ctx); err != nil {
 		return err
 	}
@@ -126,6 +134,11 @@ func (s *Service) InstallApp(ctx context.Context, manifest AppManifest, files ma
 	}
 	if err := validateNoSymlinkComponents(workspaceRoot, appsDir, false); err != nil {
 		return err
+	}
+	if manifest.Runtime == wasBasRuntime {
+		if err := s.prepareWasBasApp(ctx, manifest, revision, workspaceRoot, appDir); err != nil {
+			return err
+		}
 	}
 	stagingDir, err := os.MkdirTemp(appsDir, "."+manifest.ID+".install-")
 	if err != nil {

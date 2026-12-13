@@ -38,14 +38,13 @@ func handleWasBasGenerate(s *Server) http.HandlerFunc {
 			return
 		}
 		var req struct {
-			Prompt      string `json:"prompt"`
-			ConfirmCost bool   `json:"confirm_cost"`
+			Prompt string `json:"prompt"`
 		}
 		if !decodeWasBasJSON(w, r, &req, 32<<10) {
 			return
 		}
 		req.Prompt = strings.TrimSpace(req.Prompt)
-		if !req.ConfirmCost || req.Prompt == "" || utf8.RuneCountInString(req.Prompt) > 4000 || strings.ContainsRune(req.Prompt, 0) {
+		if req.Prompt == "" || utf8.RuneCountInString(req.Prompt) > 4000 || strings.ContainsRune(req.Prompt, 0) {
 			writeWasBasError(w, 400, "invalid_input", "")
 			return
 		}

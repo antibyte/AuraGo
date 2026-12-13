@@ -52,7 +52,7 @@
                     }
                 }
                 for (const key of ['new-project', 'generate', 'add-form', 'new-file', 'keep', 'save', 'format', 'run', 'stop', 'restart',
-                    'view-code', 'view-design', 'view-split', 'view-preview', 'export', 'handbook']) {
+                    'view-code', 'view-design', 'view-split', 'view-preview', 'install', 'export', 'handbook']) {
                     const el = part(key);
                     if (!el || el.hidden || el.disabled || (!state.project && key.startsWith('view-'))) continue;
                     add(el.getAttribute('aria-label') || el.title, '', () => el.click());

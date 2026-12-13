@@ -26346,6 +26346,15 @@ if (appId === 'system-info') {
                 return window.ECalcApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t }));
             }
         }
+        if (appId.startsWith('wbapp-') && allApps().some(app => app.id === appId && app.runtime === 'wasbas@1')) {
+            const container = contentEl(id);
+            window.AuraDesktopModules.loadAppAssets('wasbas-player').then(() => {
+                if (contentEl(id) !== container) return;
+                const dispose = window.WasBasIDE.playInstalled(container, appId, { api, esc, t });
+                registerWindowCleanup(id, dispose);
+            }).catch(err => renderAppError(id, appId, err));
+            return;
+        }
         if (appId === 'wasbas') {
             if (!window.WasBasApp) {
                 window.AuraDesktopModules.loadAppScript('wasbas').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
@@ -26356,7 +26365,7 @@ if (appId === 'system-info') {
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,
                 setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
-                openApp, confirmDialog, promptDialog,
+                openApp, confirmDialog, promptDialog, loadBootstrap,
                 updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
             }));
         }

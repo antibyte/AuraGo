@@ -347,6 +347,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Local Contracts
 
+- Installed WasBas apps use the desktop registry, the fixed `wasbas-player` assets in `module-loader.js` and a dedicated window through `menus-and-routing.js`. Route only the reserved runtime and ID namespace. Never load JavaScript, HTML or a path from their manifests. Keep the generated main bundle aligned and test a fresh desktop launch without the IDE. See `js/desktop/apps/AGENTS.md`.
 - WasBas `wb_host` jobs use the existing opaque iframe. The trusted parent owns credentials, CSRF, project selection and cancellation. Only return run-scoped results. Never add network access to the runner. Verify `TestWasBasHostBrowser` and both export modes.
 - WasBas `DrawSpriteQuad` maps a sheet frame to two triangles along the top-left to bottom-right diagonal, including mirrored winding and camera transforms. Preserve this mapping in the Canvas2D affine and clipped draws and the WebGL2 batch. Keep it aligned with `internal/wasbas/prelude/sprites.bas` collision tests. Check `TestWasBasGfxDevicesBrowser`.
 - WasBas WebGL2 keeps the picture in a persistent back buffer across `Flip`. Initialize only the default canvas before presenting. Verify `TestWasBasWebGLPresentBrowser` with an animation frame between drawing and presentation, including a 3D layer after its overlay disappears.

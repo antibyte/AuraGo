@@ -202,7 +202,7 @@
         return assets;
     }
 
-    function createExporter(host, { api, t, esc, lang, projects, onErrors, onSuccess }) {
+    function createExporter(host, { api, t, esc, lang, projects, desktop, onErrors, onSuccess }) {
         let active = null;
         function close() {
             if (!active) return;
@@ -212,18 +212,19 @@
             active = null;
         }
 
-        async function open({ title, files, root, gallery }) {
+        async function open({ title, files, root, gallery, install = false }) {
             if (active) return;
             const controller = new AbortController();
             const { signal } = controller;
             const dialog = document.createElement('dialog');
             active = { dialog, controller };
-            dialog.className = 'wb-export';
-            dialog.dataset.wb = 'export-dialog';
+            dialog.className = install ? 'wb-export wb-install' : 'wb-export';
+            dialog.dataset.wb = install ? 'install-dialog' : 'export-dialog';
             const word = key => esc(t('wasbas.export.' + key));
-            dialog.setAttribute('aria-label', t('wasbas.export.title'));
-            dialog.innerHTML = '<form><h2>' + word('title') + '</h2><p>' + word('description') + '</p>' +
-                '<label class="wb-export-name">' + word('name') + '<input data-wb="filename" maxlength="105" required></label>' +
+            const prefix = install ? 'wasbas.install.' : 'wasbas.export.';
+            dialog.setAttribute('aria-label', t(prefix + 'title'));
+            dialog.innerHTML = '<form><h2>' + esc(t(prefix + 'title')) + '</h2><p>' + esc(t(prefix + 'description')) + '</p>' +
+                '<label class="wb-export-name">' + esc(t(prefix + 'name')) + '<input data-wb="filename" maxlength="105" required></label>' +
                 '<label class="wb-export-name">' + word('type') + '<select data-wb="type"><option value="html">Standalone HTML</option>' +
                 '<option value="backend">' + word('backend') + '</option></select></label>' +
                 '<label class="wb-export-name" data-wb="target-row" hidden>' + word('target') +
@@ -232,6 +233,9 @@
                     ' · ' + cpu.toUpperCase() + '</option>')).join('') + '</select></label>' +
                 '<p data-wb="grants" hidden></p>' +
                 '<fieldset hidden><legend>' + word('assets') + '</legend><div class="wb-asset-list"></div></fieldset>' +
+                (install ? '<p data-update hidden>' + esc(t('wasbas.install.replace')) + '</p>' +
+                    '<label data-review class="wb-agent-consent" hidden><input type="checkbox"><span>' +
+                    esc(t('wasbas.agent.risk')) + '<code></code></span></label>' : '') +
                 '<p class="wb-progress" role="status"></p><div class="wb-actions">' +
                 '<button type="button" class="wb-btn" data-wb="cancel-export">' + word('cancel') + '</button>' +
                 '<button type="submit" class="wb-btn" data-wb="download" data-variant="primary" disabled>' + word('download') + '</button></div></form>';
@@ -253,7 +257,12 @@
                 ].filter(Boolean).join(' ');
                 name.value = filename(name.value.replace(/\.zip$/i,'')).replace(/\.html$/, backend ? '.zip' : '.html');
             };
-            mode.onchange();
+            if (install) {
+                mode.closest('label').hidden = true;
+                name.maxLength = 64;
+                name.value = String(title || '').replace(/[\\/]/g, ' ').trim().slice(0, 64);
+                find('[type=submit]').textContent = t('wasbas.install.action');
+            } else mode.onchange();
             const status = find('[role=status]');
             const submit = find('[type=submit]');
             const setStatus = (message, failed = false) => {
@@ -269,7 +278,7 @@
             };
             host.appendChild(dialog);
             dialog.showModal();
-            name.setSelectionRange(0, name.value.length - 5);
+            name.setSelectionRange(0, name.value.length - (install ? 0 : 5));
             setStatus(t('wasbas.run.loading'));
             let assets;
             try {
@@ -293,6 +302,94 @@
             } catch (err) {
                 failed(err);
                 return;
+            }
+
+            if (install) return prepareInstallation();
+
+            function prepareInstallation() {
+                const controls = find('fieldset');
+                const update = find('[data-update]');
+                const risk = find('[data-review]');
+                const accept = risk.querySelector('input');
+                let approval = '';
+                let snapshot = null;
+                function reset() {
+                    approval = '';
+                    snapshot = null;
+                    submit.textContent = t('wasbas.install.action');
+                    submit.disabled = !name.value.trim();
+                    accept.checked = false;
+                    update.hidden = risk.hidden = true;
+                    setStatus('');
+                }
+                name.oninput = controls.onchange = reset;
+                accept.onchange = () => { submit.disabled = !accept.checked; };
+                reset();
+                find('form').onsubmit = async event => {
+                    event.preventDefault();
+                    if (submit.disabled || !risk.hidden && !accept.checked) return;
+                    submit.disabled = name.disabled = controls.disabled = accept.disabled = true;
+                    setStatus(t('wasbas.run.building'));
+                    try {
+                        snapshot ||= await encodeAssets(root, assets.filter(item => item.box.checked), signal, t);
+                        signal.throwIfAborted();
+                        const result = await api('/api/wasbas/install', {
+                            method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: name.value.trim(), files, assets: snapshot, approval })
+                        });
+                        signal.throwIfAborted();
+                        if (result.diagnostics) {
+                            close();
+                            onErrors(result.diagnostics);
+                            return;
+                        }
+                        if (result.approval) {
+                            approval = result.approval;
+                            accept.checked = false;
+                            update.hidden = !result.update;
+                            risk.hidden = !result.review.length;
+                            risk.querySelector('code').textContent = result.review.join(' · ');
+                            submit.textContent = t(result.update ? 'wasbas.install.update' : 'wasbas.install.action');
+                            submit.disabled = !risk.hidden;
+                            name.disabled = controls.disabled = accept.disabled = false;
+                            setStatus('');
+                            (risk.hidden ? submit : accept).focus();
+                            return;
+                        }
+                        if (!result.id) throw new Error();
+                        // The registry has committed. A failed refresh must never repeat an install.
+                        name.closest('label').hidden = controls.hidden = update.hidden = risk.hidden = true;
+                        find('p').hidden = true;
+                        find('[data-wb="cancel-export"]').textContent = t('desktop.close');
+                        submit.hidden = true;
+                        setStatus(t(result.updated ? 'wasbas.install.updated' : result.shortcut ? 'wasbas.install.done' : 'wasbas.install.menu'));
+                        try {
+                            await desktop.loadBootstrap({ fresh: true });
+                        } catch {
+                            setStatus(t('wasbas.install.refresh'));
+                            return;
+                        }
+                        if (signal.aborted) return;
+                        submit.hidden = submit.disabled = false;
+                        submit.textContent = t('wasbas.install.open');
+                        find('form').onsubmit = e => {
+                            e.preventDefault();
+                            close();
+                            desktop.openApp(result.id);
+                        };
+                        submit.focus();
+                    } catch (err) {
+                        if (signal.aborted) return;
+                        name.disabled = controls.disabled = accept.disabled = false;
+                        reset();
+                        let reason = 'wasbas.install.failed';
+                        if (err.status === 403 || err.status === 401) reason = 'wasbas.install.disabled';
+                        if (err.status === 413 || err.message === t('wasbas.export.limit')) reason = 'wasbas.install.limit';
+                        if (err.status === 409) reason = 'wasbas.install.conflict';
+                        if (err.status === 429) reason = 'wasbas.install.busy';
+                        setStatus(t(reason), true);
+                    }
+                };
             }
 
             async function compile(vector) {

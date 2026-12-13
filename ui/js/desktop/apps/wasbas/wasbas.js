@@ -12,21 +12,20 @@
     const FLASH_MS = 4000;
     const BAS_RE = /\.bas$/i;
     const MANUAL_INDEX_URL = '/wasbas-manual/index.json';
-    // The fixed nodes of the markup, looked up once before the panels render their own data-wb hooks.
     const NODE_NAMES = [
         'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
-        'console-host', 'mic', 'server', 'export', 'play', 'ready'
+        'console-host', 'mic', 'server', 'install', 'export', 'play', 'ready'
     ];
     const instances = new Map();
     let uidCounter = 0;
     let manualNamesPromise = null;
 
-    // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
         agent: '<path d="M7 1l1.8 5.2L14 8l-5.2 1.8L7 15l-1.8-5.2L0 8l5.2-1.8zM13 0l.8 2.2L16 3l-2.2.8L13 6l-.8-2.2L10 3l2.2-.8z"/>',
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
         server: '<path fill-rule="evenodd" d="M1 1h14v6H1zm1.5 1.5v3h11v-3zM4 3.2h1.7v1.6H4zM1 9h14v6H1zm1.5 1.5v3h11v-3zM4 11.2h1.7v1.6H4z"/>',
+        install: '<path d="M1 2h14v10H9v1h3v1.5H4V13h3v-1H1zm1.5 1.5v7h11v-7zM7.25 4.4h1.5v1.85h1.85v1.5H8.75V9.6h-1.5V7.75H5.4v-1.5h1.85z" fill-rule="evenodd"/>',
         export: '<path d="M7.25 1h1.5v7L11 5.75l1 1L8 11 4 6.75l1-1L7.25 8zM1.5 10H3v3h10v-3h1.5v4.5h-13z"/>',
         side: '<path fill-rule="evenodd" d="M1 2h14v12H1zM2.5 3.5v9h2v-9zm3.5 0v9h7.5v-9z"/>',
         code: '<path d="M5 4 1 8l4 4m6-8 4 4-4 4M9 2l-2 12" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -205,7 +204,7 @@
             }
         });
         const exporter = IDE.createExporter(root, {
-            api, t, esc, lang, projects,
+            api, t, esc, lang, projects, desktop: ctx,
             onErrors(diagnostics) {
                 consolePanel.showProblems(diagnostics);
                 consolePanel.selectTab('problems');
@@ -252,6 +251,7 @@
                 '</div><span class="wb-fill"></span>' +
                 '<div class="wb-views">' + views + '</div>' +
                 iconButton('server', t('wasbas.export.server'), 'server') +
+                toolButton('install', t('wasbas.install.action'), t('wasbas.install.title'), 'install') +
                 toolButton('export', t('wasbas.export.action'), t('wasbas.export.title'), 'export') +
                 toolButton('handbook', t('wasbas.toolbar.handbook'), t('wasbas.toolbar.handbook_title'), 'handbook') +
                 '</div>' +
@@ -449,6 +449,7 @@
             const running = runner.isRunning() || root.dataset.runState !== 'idle';
             const hasBas = state.buffers.some(buf => isBas(buf.path));
             nodes.run.disabled = nodes.play.disabled = nodes.export.disabled = !hasBas;
+            nodes.install.disabled = readonly || !hasBas;
             nodes.restart.disabled = !hasBas;
             nodes.stop.disabled = !running;
             nodes.format.disabled = !editor || !state.current;
@@ -961,8 +962,8 @@
             if (!target || target.disabled || state.disposed) return;
             if (target === nodes.run || target === nodes.play) act(runProgram);
             else if (target === nodes.server) act(panel.open);
-            else if (target === nodes.export && state.project) act(() => exporter.open({
-                title: state.project.gallery?.id || state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
+            else if ((target === nodes.export || target === nodes.install) && state.project) act(() => exporter.open({
+                install: target === nodes.install, title: target === nodes.install ? state.project.title : state.project.gallery?.id || state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
             }));
             else if (target === nodes.stop) act(stopRun);
             else if (target === nodes.restart) act(restartProgram);
@@ -1085,7 +1086,6 @@
         app.dispose();
     }
 
-    // open answers the desktop's reuse branch: an already open WasBas window gets a handbook source or a launch path.
     function open(windowId, launch) {
         const app = instances.get(windowId);
         if (!app || !launch) return;
