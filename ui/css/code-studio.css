@@ -2841,6 +2841,10 @@ button.cs-sidebar-crumb:focus-visible {
 }
 
 /* ── Responsive Breakpoints ── */
+@container code-studio (max-width: 960px) {
+    .code-studio[data-git="visible"] .code-studio-sidebar { display: none; }
+}
+
 @container code-studio (max-width: 640px) {
     .code-studio-activity-bar {
         display: none;
@@ -2858,16 +2862,24 @@ button.cs-sidebar-crumb:focus-visible {
         max-width: 100%;
     }
 
-    .code-studio[data-git="visible"] .code-studio-sidebar {
+    .code-studio-body:has(.cs-diff-view) .code-studio-sidebar {
         display: none;
     }
 
+    .code-studio-body { position: relative; }
+
     .code-studio-git {
-        flex: 0 1 45%;
-        width: 45%;
-        min-width: 150px;
-        max-width: 50%;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        z-index: 2;
+        box-sizing: border-box;
     }
+
+    .code-studio[data-git="visible"] .code-studio-main { visibility: hidden; }
+    .cs-diff-view .cs-git-back { display: inline-flex; align-items: center; gap: 5px; }
 
     .cs-search-form {
         flex-wrap: wrap;
@@ -3824,6 +3836,11 @@ button.cs-git-branch:hover,
     cursor: default;
 }
 
+@container code-studio (max-width: 640px) {
+    .cs-git-row-actions { opacity: 1; }
+    .cs-git-row-action { min-width: 32px; min-height: 34px; }
+}
+
 .cs-git-dir {
     flex: 0 1 auto;
     min-width: 0;
@@ -3988,6 +4005,244 @@ button.cs-git-branch:hover,
 }
 
 /* Light themes: the warning colour tinted into the ink, as the diff lines do with accent and danger. */
+/* Source control uses the active desktop materials and keeps all panels
+   scrollable independently of the editor and terminal. */
+.code-studio-git {
+    container: git-panel / inline-size;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.code-studio-git > * {
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.code-studio-git .cs-git-head,
+.cs-diff-view .cs-diff-view-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--cs-panel);
+}
+
+.cs-git-branch span,
+.cs-git-upstream > span,
+.cs-git-stash-item > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cs-git-progress,
+.cs-git-local,
+.cs-git-sync {
+    padding: 6px 12px;
+    color: var(--cs-muted);
+    font: 11px/1.5 var(--cs-ui-font);
+    border-bottom: 1px solid var(--cs-line);
+}
+
+.cs-git-progress {
+    background: var(--cs-accent-soft);
+    color: var(--cs-text);
+    overflow-wrap: anywhere;
+}
+
+.cs-git-back { display: none; }
+.cs-diff-view .cs-diff-line.added {
+    background: color-mix(in srgb, var(--cs-success) 11%, transparent);
+    color: light-dark(color-mix(in srgb, var(--cs-success) 32%, var(--cs-text)), color-mix(in srgb, var(--cs-success) 82%, var(--cs-text)));
+}
+
+.cs-diff-view .cs-diff-line.removed {
+    color: light-dark(color-mix(in srgb, var(--cs-danger) 32%, var(--cs-text)), color-mix(in srgb, var(--cs-danger) 82%, var(--cs-text)));
+}
+
+.cs-git-upstream,
+.cs-git-tools,
+.cs-diff-nav,
+.cs-git-stash-row,
+.cs-diff-view .cs-diff-line.context {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.cs-git-upstream {
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.cs-git-upstream b,
+.cs-diff-nav,
+.cs-diff-stats {
+    flex-shrink: 0;
+    white-space: pre;
+    font: 600 11px/1.4 var(--cs-mono-font);
+    font-variant-numeric: tabular-nums;
+}
+
+.cs-git-upstream select {
+    max-width: 40%;
+    background: var(--cs-panel);
+    color: var(--cs-text);
+    border: 1px solid var(--cs-line);
+    border-radius: 4px;
+}
+
+.cs-git-tools { flex-wrap: wrap; }
+.cs-git-tools .cs-git-tool { flex: 1 1 auto; }
+
+.cs-git-tool,
+.cs-git-stash-item,
+button.cs-git-commit-file {
+    min-width: 0;
+    padding: 4px 7px;
+    font: 500 11px/1.4 var(--cs-ui-font);
+    border: 1px solid transparent;
+    border-radius: var(--cs-radius-sm);
+    color: var(--cs-text);
+    background: transparent;
+    cursor: pointer;
+    transition: background var(--cs-transition-fast), border-color var(--cs-transition-fast);
+}
+
+.cs-git-tool {
+    min-height: 26px;
+    overflow-wrap: anywhere;
+    border-color: var(--cs-line);
+    background: var(--vd-mat-field, var(--cs-panel-soft));
+}
+
+.cs-git-tool > span { margin-right: 4px; }
+.cs-git-tool:disabled { opacity: .48; cursor: default; }
+.cs-git-tool:not(:disabled):hover,
+.cs-git-stash-item:hover,
+button.cs-git-commit-file:not(:disabled):hover {
+    background: var(--cs-hover);
+    border-color: var(--cs-accent-border);
+}
+
+.code-studio-git :is(button, input, textarea, select):focus-visible,
+.cs-diff-view :is(button, select):focus-visible {
+    outline: 2px solid var(--cs-accent);
+    outline-offset: -2px;
+}
+
+.cs-git-commit-actions { align-items: center; gap: 10px; }
+.cs-git-commit-actions kbd { color: var(--cs-muted); font: 11px var(--cs-mono-font); }
+.cs-git-commit-actions .primary { flex: 1; }
+.cs-git-commit-actions .primary:disabled { opacity: .5; cursor: default; }
+.cs-git-commit-msg { resize: vertical; min-height: 50px; max-height: 200px; }
+.cs-git-filter {
+    display: block;
+    width: calc(100% - 20px);
+    margin: 6px 10px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border-radius: var(--cs-radius-sm);
+    border: 1px solid var(--vd-mat-field-border, var(--cs-line));
+    background: var(--vd-mat-field, var(--cs-panel-soft));
+    color: var(--cs-text);
+    font: 12px var(--cs-ui-font);
+}
+
+.cs-git-filter::placeholder { color: var(--cs-muted); }
+.cs-git-status.conflict,
+.cs-git-change-row.is-conflict { background: color-mix(in srgb, var(--cs-warning) 12%, transparent); }
+.cs-git-status.conflict { color: var(--cs-text); }
+.cs-git-marker { margin-inline: 3px; flex-shrink: 0; }
+.cs-git-stashes { padding: 4px 10px 8px; }
+.cs-git-stash-row { padding-block: 4px; border-bottom: 1px solid var(--cs-line); }
+.cs-git-stash-item { display: grid; text-align: left; flex: 1; gap: 3px; }
+.cs-git-stash-item small { color: var(--cs-muted); font: 10px var(--cs-mono-font); }
+.cs-git-stash-row .cs-git-tool { max-width: 45%; }
+
+.cs-diff-view {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    container: git-review / inline-size;
+}
+
+.cs-diff-view > * { flex-shrink: 0; }
+.cs-diff-view .cs-diff-view-head { flex-wrap: wrap; row-gap: 5px; }
+.cs-diff-view .cs-diff-content { flex: 1 0 auto; min-width: 0; overflow-x: auto; }
+.cs-diff-view .cs-diff-line { width: max-content; min-width: 100%; box-sizing: border-box; tab-size: 4; }
+.cs-diff-view .cs-diff-line i {
+    display: inline-block;
+    width: 4.5ch;
+    margin-right: 1ch;
+    padding-right: 1ch;
+    border-right: 1px solid var(--cs-line);
+    text-align: right;
+    color: var(--cs-muted);
+    font-size: 11px;
+    font-style: normal;
+    user-select: none;
+}
+
+.cs-diff-view .cs-diff-line.meta,
+.cs-diff-file {
+    color: var(--cs-muted);
+    font-size: 11px;
+    padding-inline: 12px;
+}
+
+.cs-diff-view .cs-diff-line.context {
+    scroll-margin-top: 85px;
+    margin-block: 5px;
+    min-height: 33px;
+    padding: 3px 8px;
+    border-block: 1px solid var(--cs-line);
+    background: var(--cs-panel-soft);
+    font-size: 11px;
+}
+
+.cs-diff-view .cs-diff-line.context.is-current {
+    box-shadow: inset 3px 0 var(--cs-accent);
+    color: var(--cs-text);
+}
+
+.cs-diff-file { font-weight: 600; scroll-margin-top: 85px; }
+.cs-diff-plain { font: inherit; margin: 0 10px; }
+.cs-diff-stats b:first-child { color: color-mix(in srgb, var(--cs-success) 70%, var(--cs-text)); }
+.cs-diff-stats b:last-child { color: color-mix(in srgb, var(--cs-danger) 70%, var(--cs-text)); }
+.cs-git-commit-facts .cs-git-hash { max-width: 100%; font-family: var(--cs-mono-font); text-align: left; white-space: normal; }
+button.cs-git-commit-file { width: 100%; text-align: left; }
+button.cs-git-commit-file:disabled { cursor: default; }
+
+@container git-panel (max-width: 245px) {
+    .cs-git-tools .cs-git-tool span,
+    .cs-git-commit-actions kbd,
+    .cs-git-dir { display: none; }
+    .cs-git-upstream { flex-wrap: wrap; }
+    .cs-git-change-row { flex-wrap: wrap; }
+    .cs-git-change-row .cs-git-change { flex-basis: 100%; }
+    .cs-git-row-actions { opacity: 1; margin-left: auto; }
+    .cs-git-head strong { overflow-wrap: anywhere; }
+}
+
+@container git-review (max-width: 520px) {
+    .cs-diff-view-head .cs-diff-view-title { flex: 1 0 100%; }
+    .cs-diff-view-head .cs-diff-view-spacer { display: none; }
+    .cs-diff-view-head select[data-diff-source] { min-width: 0; flex: 1; }
+    .cs-diff-view .cs-diff-view-head { padding: 5px; gap: 4px; }
+}
+
+@container git-review (max-width: 280px) {
+    .cs-diff-view-head .cs-diff-nav { flex-basis: 100%; }
+    .cs-diff-view .cs-diff-line i { width: 3ch; margin-right: .4ch; padding-right: .4ch; }
+}
+
+@media (pointer: coarse) {
+    .code-studio-git .cs-git-row-action, .cs-git-tool { min-width: 32px; min-height: 34px; }
+    .cs-git-row-actions { opacity: 1; }
+}
+
 .cs-git-truncated {
     padding: 6px 8px;
     color: light-dark(color-mix(in srgb, var(--cs-warning) 30%, var(--vd-text)), var(--cs-warning));

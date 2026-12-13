@@ -598,7 +598,7 @@ Server-owned HTTP and cross-component integration contracts.
 ### Code Studio
 
 - Managed terminal and Run retain the container image's environment with
-  non-login shells; Git uses the shared `execGit` argument helper. Login profiles
+  non-login shells. Git uses the backend's argument-vector Git and Exec methods. Login profiles
   must not hide installed toolchains. Explicit exec arrays stay unchanged. Verify
   `TestNormalizeCodeStudioExecCommandPreservesEnvironment` and the terminal tests.
 - Each request binds the Docker adapter and acquired container ID to the same
@@ -653,8 +653,10 @@ Server-owned HTTP and cross-component integration contracts.
   physical directory inside `/workspace` before changing session cwd; compound
   shell commands do not persist cwd. Stop on cancellation or socket failure.
   Verify `TestCodeStudioTerminal*` including the WebSocket test.
-- Git status uses porcelain v1 with NUL-delimited records, including the second
-  rename/copy path. Each change reports `staged` from the index column.
+- Code Studio Git runs on the request's Docker or SSH backend. Status uses
+  porcelain v1 with `--branch --untracked-files=all` and NUL-delimited records.
+  Keep both index/worktree columns and `original_path` for renames and copies.
+  Tracking counts are local. Only a missing repository offers initialization.
   Preserve filename bytes through diff requests and use `--literal-pathspecs` for
   Git file operands. Missing repositories and empty logs expose no Git diagnostics
   as repository data. Verify `TestCodeStudioGitFailuresAreNotRepositoryData` and
@@ -670,8 +672,8 @@ Server-owned HTTP and cross-component integration contracts.
   configured network and still returns status. Verify
   `TestCodeStudioStatusOmitsHostPathAndReportsInspectedNetwork`.
 - Git branch changes are POST. GET lists branches and returns 405 when
-  `action` is `create` or `switch`. POST runs `git checkout` or
-  `git checkout -b` with the sanitized name as its own argument. Commit stages
+  `action` is `create` or `switch`. POST runs `git switch`, `git switch -c`
+  or `git branch -d` with the sanitized name as its own argument. Commit stages
   only the given paths with `git add --`, unless `add_all` is true. A commit
   with neither stages only the index. The message is a `git commit -m`
   argument. Missing name or email returns 409 `git_identity_required`.
@@ -679,6 +681,21 @@ Server-owned HTTP and cross-component integration contracts.
   Verify `TestCodeStudioGitBranchGetDoesNotMutate`,
   `TestCodeStudioGitCommitStagesOnlyGivenPaths` and
   `TestCodeStudioGitIdentityIsLocal`.
+- `code_studio_git_patch.go` caps diffs at 512 KiB. Preview untracked files
+  through the bounded workspace reader. POST `git/hunk` re-reads one ordinary
+  text patch, checks its revision and sends the selected hunk on stdin to
+  `git apply --cached` (reverse for unstaging). Never accept a client patch.
+- `code_studio_git_sync.go` accepts explicit POST actions for configured
+  remote names only. Check branch, HEAD and tracking target before pull or
+  push. Pull requires a clean checkout and fast-forward. Push one branch,
+  never force. Keep remote URLs and network command output out of responses.
+  `code_studio_git_stash.go` lists and previews stashes by object ID. Saving
+  includes untracked files. Run stash without path operands or the global
+  `--literal-pathspecs` flag so Git can clean the saved untracked paths.
+  Applying requires a clean tree and keeps the stash.
+  All mutations require Desktop write access and a writable workspace.
+  Verify `go test ./internal/server -run '^TestCodeStudioGit' -count=1`
+  with Git installed for the local remote, stash and hunk round trips.
 - The Code Studio agent chat prepares its turn through
   `buildDesktopAgentContext`: the code-studio context states that a
   `/workspace/<name>` container path equals the workspace-relative `<name>`

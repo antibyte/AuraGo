@@ -24,8 +24,8 @@ func TestCodeStudioGitPorcelainPreservesPaths(t *testing.T) {
 		{"path": "-option.txt", "status": "??", "staged": "false", "index": "?", "worktree": "?"},
 		{"path": " spaced name ", "status": "??", "staged": "false", "index": "?", "worktree": "?"},
 		{"path": "Grüße\n文.txt", "status": "??", "staged": "false", "index": "?", "worktree": "?"},
-		{"path": "renamed.go", "status": "R", "staged": "true", "index": "R", "worktree": " "},
-		{"path": "copied.go", "status": "C", "staged": "false", "index": " ", "worktree": "C"},
+		{"path": "renamed.go", "original_path": "old.go", "status": "R", "staged": "true", "index": "R", "worktree": " "},
+		{"path": "copied.go", "original_path": "original.go", "status": "C", "staged": "false", "index": " ", "worktree": "C"},
 		{"path": "last.txt", "status": "??", "staged": "false", "index": "?", "worktree": "?"},
 	}
 	if got := parseGitPorcelain(input); !reflect.DeepEqual(got, want) {

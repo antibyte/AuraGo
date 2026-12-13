@@ -74,6 +74,7 @@
             expandedDirs: new Set(),
             treeCache: {},
             gitVisible: false,
+            gitReview: newGitReview(),
             gitBranch: '',
             gitChanges: [],
             gitLog: [],
@@ -449,7 +450,12 @@
             body: JSON.stringify({ message, context })
         }),
         gitStatus: () => api('/api/code-studio/git/status'),
-        gitDiff: (file, staged) => api('/api/code-studio/git/diff?file=' + encodeURIComponent(file || '') + '&staged=' + (staged ? 'true' : 'false')),
+        gitDiff: (file, staged, untracked) => api('/api/code-studio/git/diff?' + new URLSearchParams({ file, staged: String(!!staged), untracked: String(!!untracked) })),
+        gitHunk: selection => api('/api/code-studio/git/hunk', { method: 'POST', body: JSON.stringify(selection) }),
+        gitSync: target => api('/api/code-studio/git/sync', { method: 'POST', body: JSON.stringify(target) }),
+        gitStashes: () => api('/api/code-studio/git/stash'),
+        gitStashDiff: hash => api('/api/code-studio/git/stash?hash=' + encodeURIComponent(hash)),
+        gitStash: options => api('/api/code-studio/git/stash', { method: 'POST', body: JSON.stringify(options) }),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
         gitCommit: (message, options) => api('/api/code-studio/git/commit', {
             method: 'POST',
@@ -716,7 +722,8 @@
             control.setAttribute('aria-disabled', String(disabled));
             control.tabIndex = disabled ? -1 : 0;
         });
-        state.root.querySelectorAll('[data-terminal-add], [data-terminal-stop], [data-git-commit], [data-git-write], [data-git-identity] input, [data-git-identity] button').forEach(control => { control.disabled = !canWrite(); });
+        state.root.querySelectorAll('[data-terminal-add], [data-terminal-stop]').forEach(control => { control.disabled = !canWrite(); });
+        updateGitControls();
         state.root.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
         const message = state.root.querySelector('[data-git-commit-msg]');
         if (message) message.readOnly = !canWrite();

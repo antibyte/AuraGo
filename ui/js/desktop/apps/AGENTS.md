@@ -6055,13 +6055,21 @@ registration lives in `internal/desktop/types.go`.
 - Code Studio New File uses the file API's `create_only` mode; a conflict leaves
   the existing disk file and open editor unchanged and uses the shared localized
   `desktop.fm.paste_exists` message. Save retains overwrite semantics.
-- Code Studio Git commands run via Docker exec in the container workspace (`/workspace`).
-  Git API endpoints are in `internal/server/code_studio_handlers.go`.
-  The panel checkboxes start unchecked and the commit sends those paths with
-  `add_all: false`. A commit with no selection and no staged change stays on
-  `codeStudio.commitNeedsSelection`. HTTP 409 `git_identity_required` shows
-  name and email fields and posts `/api/code-studio/git/identity`. Branch
-  create and switch use POST.
+- Code Studio Git uses the selected Docker or SSH workspace. Keep staged,
+  unstaged and unmerged rows separate. A commit uses the index. Only an
+  explicit confirmation with an empty index sets `add_all`. HTTP 409
+  `git_identity_required` retains the draft and offers repository-local identity.
+  File and history filters, async results and mutation progress belong to the
+  window and current workspace activation. Recheck access after every dialog.
+- Only explicit actions contact a remote. Show tracking counts from local
+  refs. Confirm the branch, tip and destination before push or publication.
+  Pull is fast-forward only. Confirm stash save (including new files) and
+  apply (preserving the stash). Reload only clean tabs after workspace writes.
+  A diff stays read-only and submits only the path, source, revision and hunk
+  number for staging. Up to 640 px, give the list and diff the full pane
+  in turn and provide a way back from the review tab.
+  Verify `TestDesktopCodeStudioGit*Browser`, the diff,
+  live policy and workspace tests and all 16 desktop locale files.
 - Startup shows the container `state` and `error` in the loading view, and the
   error view when startup reports an error. The status bar shows
   `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff`
@@ -7629,9 +7637,10 @@ registration lives in `internal/desktop/types.go`.
 - `code-studio/agent.js` - Agent chat panel, proposal diff preview,
   code actions (explain/comments/tests/refactor), markdown rendering. No child
   DOX file needed.
-- `code-studio/git.js` - Git panel: branch display, change list with
-  checkboxes, diff view, selected-path commit, local identity fields, recent
-  log. No child DOX file needed.
+- `code-studio/git.js` - Source Control panel, conflicts, branches, staging,
+  commit and identity. `git-repository.js` owns mutation state, remote sync and
+  stashes. `git-review.js` owns Explorer markers and diff navigation/staging.
+  `git-history.js` owns history, commit tabs and blame.
 - `code-studio/panels.js` - Split editor (right/down) with two files or linked
   views of one tab and a resizable divider. No child DOX file needed.
 - `code-studio/shortcuts.js` - Keyboard shortcuts, shortcut overlay, command

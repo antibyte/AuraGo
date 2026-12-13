@@ -33,10 +33,10 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             const bothGroups=!!root.querySelector('[data-git-section="changes"] [data-git-file="src/util/format.py"]')&&!root.querySelector('[data-git-select]');
             step='stage';
             root.querySelector('[data-git-section="changes"] [data-git-stage="src/util/format.py"]').click();
-            await csWait(()=>posts.some(p=>p.path.endsWith('/git/stage')));
+            await csWait(()=>posts.some(p=>p.path.endsWith('/git/stage'))&&!root.querySelector('[data-git-unstage="main.go"]').disabled);
             step='unstage';
             root.querySelector('[data-git-section="staged"] [data-git-unstage="main.go"]').click();
-            await csWait(()=>posts.some(p=>p.path.endsWith('/git/unstage')));
+            await csWait(()=>posts.some(p=>p.path.endsWith('/git/unstage'))&&!root.querySelector('[data-git-commit]').disabled);
             const bodyOf=suffix=>JSON.stringify(posts.find(p=>p.path.endsWith(suffix)).body);
             const staging=bodyOf('/git/stage')==='{"paths":["src/util/format.py"]}'&&bodyOf('/git/unstage')==='{"paths":["main.go"]}';
             step='commit';

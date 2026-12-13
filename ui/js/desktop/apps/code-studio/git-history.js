@@ -31,7 +31,11 @@
         const filter = state.gitHistoryPath
             ? `<div class="cs-git-history-filter"><span title="${esc(state.gitHistoryPath)}">${esc(tr('codeStudio.gitHistoryFor', 'History of {{name}}', { name: baseName(state.gitHistoryPath) }))}</span><button type="button" data-git-history-clear title="${esc(showAll)}" aria-label="${esc(showAll)}">×</button></div>`
             : '';
-        const entries = (state.gitHistory || []).map(entry => {
+        const review = state.gitReview;
+        const search = tr('codeStudio.gitSearchHistory', 'Search subject, author or hash');
+        const query = review.historyFilter.toLowerCase().trim();
+        const entries = (state.gitHistory || []).filter(entry => !query ||
+            [entry.message, entry.author, entry.hash].some(value => String(value || '').toLowerCase().includes(query))).map(entry => {
             const hash = String(entry.hash || '');
             const meta = [entry.author || '', gitRelativeDate(entry.date)].filter(Boolean).join(' · ');
             return `<button type="button" class="cs-git-history-entry" data-git-commit-hash="${esc(hash)}" title="${esc(entry.message || '')}">
@@ -40,14 +44,24 @@
                     <span class="cs-git-history-meta">${esc(meta)}</span>
                 </button>`;
         }).join('');
-        const list = entries || `<div class="cs-git-empty">${esc(tr('codeStudio.gitNoCommits', 'No commits yet'))}</div>`;
+        const empty = review.historyError ? tr('codeStudio.gitReadFailed', 'Unable to load Git data. Refresh to try again.')
+            : query ? tr('codeStudio.noResults', 'No results found') : tr('codeStudio.gitNoCommits', 'No commits yet');
+        const list = entries || `<div class="cs-git-empty">${esc(empty)}</div>`;
+        const more = state.gitHistory.length === review.historyCount && review.historyCount < 100
+            ? `<button type="button" class="cs-git-tool" data-git-more>${esc(tr('codeStudio.gitMore', 'Load older commits'))}</button>` : '';
+        const input = state.gitHistory.length || query ? `<input class="cs-git-filter" data-git-history-filter type="search" value="${esc(review.historyFilter)}" placeholder="${esc(search)}" aria-label="${esc(search)}">` : '';
         return `<div class="cs-git-section" data-git-section="history">
                 <button type="button" class="cs-git-history-toggle" data-git-history-toggle aria-expanded="${open ? 'true' : 'false'}"><span class="cs-git-chevron" aria-hidden="true">▾</span><span>${esc(tr('codeStudio.gitHistory', 'History'))}</span></button>
-                ${open ? filter + `<div class="cs-git-history-list">${list}</div>` : ''}
+                ${open ? filter + input + `<div class="cs-git-history-list">${list}${more}</div>` : ''}
             </div>`;
     }
 
     function wireGitHistorySection(panel) {
+        wireGitFilter(panel, '[data-git-history-filter]', 'historyFilter');
+        panel.querySelector('[data-git-more]')?.addEventListener('click', bind(() => {
+            state.gitReview.historyCount = 100;
+            refreshGitHistory();
+        }));
         const toggle = panel.querySelector('[data-git-history-toggle]');
         if (toggle) toggle.addEventListener('click', bind(() => {
             state.gitHistoryOpen = state.gitHistoryOpen === false;
@@ -57,6 +71,7 @@
         const clear = panel.querySelector('[data-git-history-clear]');
         if (clear) clear.addEventListener('click', bind(() => {
             state.gitHistoryPath = '';
+            state.gitReview.historyFilter = '';
             renderGitPanel();
             refreshGitHistory();
         }));
@@ -70,26 +85,30 @@
         if (!isLiveInstance(target) || !target.gitVisible || target.gitHistoryOpen === false || target.gitIsRepo !== true) return;
         const request = target.gitHistoryRequest = Symbol();
         try {
-            const result = await apiClient.gitLog(target.gitHistoryPath, 50);
+            const result = await apiClient.gitLog(target.gitHistoryPath, target.gitReview.historyCount);
             if (!isLiveInstance(target) || target.gitHistoryRequest !== request) return;
             runWithInstance(target, () => {
                 state.gitHistory = Array.isArray(result.log) ? result.log : [];
+                state.gitReview.historyError = false;
                 renderGitPanel();
             });
         } catch (_) {
             if (!isLiveInstance(target) || target.gitHistoryRequest !== request) return;
             runWithInstance(target, () => {
                 state.gitHistory = [];
+                state.gitReview.historyError = true;
                 renderGitPanel();
             });
         }
     }
 
     // Command "Git: File History": the History list shows the commits of the active file.
-    function showGitFileHistory() {
+    function showGitFileHistory(path) {
         const tab = activeTab();
-        if (!tab || isVirtualTab(tab)) return;
-        state.gitHistoryPath = tab.path;
+        if (typeof path !== 'string' && (!tab || isVirtualTab(tab))) return;
+        state.gitHistoryPath = typeof path === 'string' ? path : tab.path;
+        state.gitReview.historyFilter = '';
+        state.gitHistory = [];
         state.gitHistoryOpen = true;
         if (!state.gitVisible) {
             toggleGitPanel();
@@ -103,6 +122,7 @@
         const target = state;
         const id = String(hash || '').trim();
         if (!isLiveInstance(target) || !/^[0-9a-fA-F]{4,40}$/.test(id) || /^0+$/.test(id)) return;
+        revealGitEditor();
         let tab = target.openTabs.find(item => item.kind === 'commit' && item.hash === id);
         if (!tab) {
             tab = { kind: 'commit', hash: id, short: id.slice(0, 7), path: 'commit ' + id.slice(0, 7), content: '', modified: false, commit: null, loading: true, error: '' };
@@ -139,12 +159,13 @@
             body = `<div class="cs-diff-content">${esc(tab.loading ? tr('codeStudio.gitLoadingCommit', 'Loading commit...') : tab.error || '')}</div>`;
         } else {
             const files = Array.isArray(commit.files) ? commit.files : [];
-            const filesHtml = files.map(file => `<div class="cs-git-commit-file"><span class="cs-git-status ${gitStatusClass(String(file.status || ''))}">${esc(file.status || '')}</span><span class="cs-git-filename">${esc(file.path || '')}</span></div>`).join('');
+            const filesHtml = files.map((file, index) => `<button type="button" class="cs-git-commit-file" data-commit-jump="${index}" title="${esc(file.path || '')}"><span class="cs-git-status ${gitStatusClass(String(file.status || ''))}">${esc(file.status || '')}</span><span class="cs-git-filename">${esc(file.path || '')}</span></button>`).join('');
             body = `<div class="cs-git-commit-meta">
                     <div class="cs-git-commit-subject">${esc(commit.subject || '')}</div>
                     ${commit.body ? `<pre class="cs-git-commit-body">${esc(commit.body)}</pre>` : ''}
                     <div class="cs-git-commit-facts">
-                        <span class="cs-git-hash">${esc(commit.hash || '')}</span>
+                        <button type="button" class="cs-git-hash cs-git-tool" data-commit-copy title="${esc(tr('desktop.copy', 'Copy'))}">${esc(commit.hash || '')} ⧉</button>
+                        ${gitDiffStatsHtml(gitPatchStats(commit.diff || ''))}
                         <span>${esc(commit.author || '')}${commit.email ? ' &lt;' + esc(commit.email) + '&gt;' : ''}</span>
                         <span title="${esc(commit.date || '')}">${esc(gitAbsoluteDate(commit.date))}</span>
                     </div>
@@ -157,13 +178,20 @@
         }
         editor.innerHTML = `<div class="cs-diff-view" data-git-commit-view>
             <div class="cs-diff-view-head">
-                <span class="cs-diff-view-title"><strong>${esc(short)}</strong><span class="cs-diff-badge">${esc(tr('codeStudio.commit', 'Commit'))} · ${esc(tr('codeStudio.readOnly', 'Read-only'))}</span></span>
+                <span class="cs-diff-view-title">${gitBackButton()}<strong>${esc(short)}</strong><span class="cs-diff-badge">${esc(tr('codeStudio.commit', 'Commit'))} · ${esc(tr('codeStudio.readOnly', 'Read-only'))}</span></span>
                 <span class="cs-diff-view-spacer"></span>
                 <button type="button" class="cs-icon-button" data-diff-close aria-label="${esc(tr('desktop.close', 'Close'))}">×</button>
             </div>
             ${body}
         </div>`;
         editor.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
+        editor.querySelector('[data-git-back]').addEventListener('click', bind(toggleGitPanel));
+        editor.querySelector('[data-commit-copy]')?.addEventListener('click', bind(() => copyTextToClipboard(commit.hash)));
+        editor.querySelectorAll('[data-commit-jump]').forEach(button => {
+            const section = editor.querySelector(`[data-diff-file="${button.dataset.commitJump}"]`);
+            button.disabled = !section;
+            if (section) button.addEventListener('click', () => section.scrollIntoView({ block: 'start', inline: 'nearest' }));
+        });
     }
 
     function gitBlameUncommitted(entry) {

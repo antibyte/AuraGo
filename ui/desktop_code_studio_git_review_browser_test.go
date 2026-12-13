@@ -1,0 +1,158 @@
+package ui
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Drive the bundled workbench with changing snapshots and delayed responses.
+// Git itself is exercised by the server integration tests with local remotes.
+func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
+	page, _ := newCodeStudioBrowser(t)
+	snapshot := func(name string) {
+		t.Helper()
+		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, name+".png"), page.MustScreenshot(), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	result, err := page.Eval(`async()=>{
+        await csWait(()=>csState()?.terminalSessions.length,20000);
+        const app=CodeStudioApp, target=csState(), root=csRoot(), id=target.windowId;
+        const hash='1'.repeat(40), rev='2'.repeat(64), posts=[], before=window.fetch;
+        const changes=[{path:'main.go',index:'M',worktree:'M'},{path:'images/icon.png',status:'??'},
+            {path:'src/util/format.py',index:'U',worktree:'U'},{path:'new.go',index:'R',worktree:' ',original_path:'old.go'}];
+        const diff='diff --git a/main.go b/main.go\nindex 0123456..abcdef0 100644\n--- a/main.go\n+++ b/main.go\n@@ -1,2 +1,2 @@\n package main\n---old\n+++new\n@@ -23 +23 @@ func main()\n-previous()\n+updated()\n';
+        const json=value=>Promise.resolve(new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}}));
+        target.containerInfo.network='bridge';
+        window.gitFixture={posts,changes,hash,rev,root,target};
+        window.fetch=(url,options)=>{
+            const path=String(url);
+            if(!path.startsWith('/api/code-studio/git/'))return before(url,options);
+            if(options?.method==='POST'){
+                posts.push({path,body:JSON.parse(options.body)});
+                if(path.endsWith('/hunk'))return new Promise(resolve=>gitFixture.finish=()=>resolve(json({status:'ok'})));
+                if(path.endsWith('/stage'))changes.splice(2,1);
+                if(path.endsWith('/commit'))return new Promise(resolve=>gitFixture.committed=()=>resolve(json({status:'ok',hash})));
+                return json({status:'ok'});
+            }
+            if(path.endsWith('/status')){
+                const status={is_repo:true,branch:'feature/git',changes,log:[{hash}],tracking:{remotes:['origin','backup'],upstream:'origin/feature/git',ahead:3,behind:1}};
+                if(gitFixture.holdStatus)return new Promise(resolve=>gitFixture.refreshed=()=>resolve(json(status)));
+                return json(status);
+            }
+            if(path.includes('/log?'))return json({log:[{hash,author:'Ada',short:'1111111',message:'Update formatter'},{hash:'b'.repeat(40),short:'bbbbbbb',author:'Kim',message:'Add tests'}]});
+            if(path.includes('/diff?'))return json({diff,revision:rev,hunks:2});
+            if(path.includes('/stash?'))return json({diff});
+            if(path.endsWith('/stash'))return json({stashes:[{hash,short:'1111111',message:'Work in progress'}]});
+            return before(url,options);
+        };
+        await app.openFile('/workspace/main.go',true,id);
+        app.command('toggleGitPanel',[],id);
+        await csWait(()=>root.querySelector('[data-git-resolve]')&&root.querySelectorAll('[data-git-commit-hash]').length===2);
+        root.querySelector('[data-git-section="changes"] [data-git-file="main.go"]').click();
+        await csWait(()=>root.querySelector('[data-git-hunk="2"]'));
+        return {counts:root.querySelector('.cs-git-upstream').textContent.includes('↑3  ↓1'),
+            conflict:root.querySelector('[data-git-commit]').disabled&&!root.querySelector('[data-git-discard="src/util/format.py"]'),
+            lines:root.querySelectorAll('.cs-diff-line.added').length===2&&root.querySelectorAll('.cs-diff-line.removed').length===2,
+            marker:!!root.querySelector('[data-file-path="/workspace/main.go"] [data-git-marker]'), errors:fixtureErrors};
+    }`)
+	if err != nil {
+		t.Fatalf("opening review: %v, errors=%s", err, page.MustEval(`()=>JSON.stringify(fixtureErrors)`))
+	}
+	snapshot("git-review")
+	for _, key := range []string{"counts", "conflict", "lines", "marker"} {
+		if !result.Value.Get(key).Bool() {
+			t.Fatalf("%s: %s", key, result.Value.JSON("", "  "))
+		}
+	}
+	result, err = page.Eval(`async()=>{
+        const {root,posts,rev,target,hash}=gitFixture;
+        const get=s=>root.querySelector(s), click=s=>get(s).click();
+        const type=(s,value)=>{const input=get(s);input.focus();input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
+        const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
+        const check=(condition,step)=>{if(!condition)throw Error(step)};
+        click('[data-diff-step="1"]');click('[data-diff-step="1"]');
+        check(get('[data-diff-hunk="2"]').classList.contains('is-current'),'hunk navigation');
+        policy(true);
+        check(get('[data-git-hunk]').disabled&&get('[data-git-sync="fetch"]').disabled,'read-only controls');
+        policy(false);
+        check(get('[data-git-commit]').disabled,'conflicts still block commits');
+        click('[data-git-hunk="2"]');click('[data-git-hunk="2"]');
+        check(posts.length===1&&posts[0].body.hunk===2&&posts[0].body.revision===rev&&posts[0].body.path==='main.go'&&!posts[0].body.staged&&!posts[0].body.diff,'one revision-bound hunk');
+        gitFixture.holdStatus=true;
+        gitFixture.finish();
+        await csWait(()=>gitFixture.refreshed);
+        check(get('[data-git-hunk]').disabled&&get('[data-git-unstage]').disabled,'hold write controls until fresh status');
+        gitFixture.holdStatus=false;
+        gitFixture.refreshed();
+        await csWait(()=>!target.gitReview.busy);
+        type('[data-git-filter]','ICON');
+        check(root.querySelectorAll('[data-git-file]').length===1&&!get('[data-git-stage-all]'),'path filter');
+        type('[data-git-filter]','');
+        type('[data-git-history-filter]','kim');
+        check(root.querySelectorAll('[data-git-commit-hash]').length===1,'author filter');
+        type('[data-git-history-filter]','');
+        click('[data-git-unstage="new.go"]');
+        await csWait(()=>!target.gitReview.busy);
+        check(posts.at(-1).body.paths.join(',')==='new.go,old.go','rename pair');
+        click('[data-git-resolve]');document.querySelector('[data-confirm]').click();
+        await csWait(()=>!get('[data-git-commit]').disabled);
+        click('[data-git-sync="push"]');
+        check(document.querySelector('.cs-modal').textContent.includes('origin/feature/git'),'push confirmation');
+        document.querySelector('[data-cancel]').click();
+        check(!posts.some(post=>post.path.endsWith('/sync')),'cancelled push');
+        click('[data-git-sync="push"]');document.querySelector('[data-confirm]').click();
+        await csWait(()=>posts.some(post=>post.path.endsWith('/sync'))&&!target.gitReview.busy);
+        const sync=posts.find(post=>post.path.endsWith('/sync')).body;
+        check(sync.action==='push'&&sync.head===hash&&sync.remote==='origin'&&sync.upstream==='origin/feature/git','explicit sync');
+        click('[data-git-stash-toggle]');
+        await csWait(()=>get('[data-git-stash-view]'));
+        click('[data-git-stash-view]');
+        await csWait(()=>get('.cs-diff-line.added')&&!get('[data-diff-source]'));
+        check(!get('[data-git-hunk]')&&get('[data-git-stash-apply]').disabled,'stash preview');
+        type('[data-git-commit-msg]','First');
+        csKey(get('[data-git-commit-msg]'),{key:'Enter',ctrlKey:true});
+        await csWait(()=>gitFixture.committed);
+        type('[data-git-commit-msg]','Next draft');
+        gitFixture.committed();
+        await csWait(()=>!target.gitReview.busy);
+        check(get('[data-git-commit-msg]').value==='Next draft','later draft');
+        return fixtureErrors;
+    }`)
+	if err != nil || len(result.Value.Arr()) != 0 {
+		t.Fatalf("review actions: %v, result=%v, browser errors=%s", err, result, page.MustEval(`()=>JSON.stringify(fixtureErrors)`))
+	}
+	page.MustSetViewport(390, 844, 1, true)
+	narrow := page.MustEval(`async()=>{
+        const {root}=gitFixture;
+        root.style.width='min(100%, 358px)';root.style.maxWidth='358px';root.style.minWidth='0';
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const panel=root.querySelector('[data-git-panel]');
+        return {width:root.clientWidth,panel:panel.clientWidth,overflow:panel.scrollWidth-panel.clientWidth,
+            right:panel.getBoundingClientRect().right,inside:panel.getBoundingClientRect().right<=root.getBoundingClientRect().right+1};
+    }`)
+	snapshot("git-review-portrait")
+	if narrow.Get("width").Int() > 390 || narrow.Get("panel").Int() < 300 || narrow.Get("overflow").Int() > 2 || !narrow.Get("inside").Bool() || narrow.Get("right").Num() > 390 {
+		t.Fatalf("narrow review: %s", narrow.JSON("", ""))
+	}
+	diff := page.MustEval(`async()=>{
+        const {root}=gitFixture;
+        root.querySelector('[data-git-section="changes"] [data-git-file="main.go"]').click();
+        await csWait(()=>root.querySelector('[data-git-hunk]'));
+        const back=root.querySelector('[data-git-back]'),view=root.querySelector('.cs-diff-view');
+        return {panel:root.dataset.git,back:back.offsetWidth,width:view.clientWidth,right:view.getBoundingClientRect().right};
+    }`)
+	snapshot("git-diff-portrait")
+	if diff.Get("panel").Str() != "hidden" || diff.Get("back").Int() == 0 || diff.Get("width").Int() < 300 || diff.Get("right").Num() > 390 {
+		t.Fatalf("diff must use the full narrow pane and offer a way back: %s", diff.JSON("", ""))
+	}
+	if !page.MustEval(`()=>{const {root}=gitFixture;root.querySelector('[data-git-back]').click();return root.dataset.git==='visible'}`).Bool() {
+		t.Fatal("Git panel did not reopen")
+	}
+}

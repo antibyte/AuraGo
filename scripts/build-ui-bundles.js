@@ -257,6 +257,8 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/replace.js',
       'ui/js/desktop/apps/code-studio/agent.js',
       'ui/js/desktop/apps/code-studio/git.js',
+      'ui/js/desktop/apps/code-studio/git-repository.js',
+      'ui/js/desktop/apps/code-studio/git-review.js',
       'ui/js/desktop/apps/code-studio/git-history.js',
       'ui/js/desktop/apps/code-studio/panels.js',
       // IDE package 1A fragments. They share the IIFE that core.js opens and shortcuts.js closes, so they sit

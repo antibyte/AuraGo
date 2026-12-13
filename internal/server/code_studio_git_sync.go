@@ -1,0 +1,217 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// The panel only needs names and local tracking information. Never return
+// remote URLs, credential helper output or the raw result of a network command.
+type codeStudioGitTracking struct {
+	Branch   string   `json:"-"`
+	Remotes  []string `json:"remotes"`
+	Upstream string   `json:"upstream"`
+	Ahead    int      `json:"ahead"`
+	Behind   int      `json:"behind"`
+	Gone     bool     `json:"gone"`
+}
+
+func (t *codeStudioGitTracking) parseHeader(header string) {
+	name, flags, _ := strings.Cut(strings.TrimPrefix(header, "## "), " [")
+	name = strings.TrimPrefix(strings.TrimPrefix(name, "No commits yet on "), "Initial commit on ")
+	if strings.Contains(name, " ") {
+		return // detached HEAD
+	}
+	t.Branch, t.Upstream, _ = strings.Cut(name, "...")
+	for _, field := range strings.Split(strings.TrimSuffix(flags, "]"), ", ") {
+		label, value, _ := strings.Cut(field, " ")
+		switch label {
+		case "ahead":
+			t.Ahead, _ = strconv.Atoi(value)
+		case "behind":
+			t.Behind, _ = strconv.Atoi(value)
+		case "gone":
+			t.Gone = true
+		}
+	}
+}
+
+func codeStudioGitRemotes(ctx context.Context, b codeStudioBackend) ([]string, error) {
+	result, err := b.Git(ctx, 10*time.Second, "remote")
+	if err != nil {
+		return nil, err
+	}
+	if result.ExitCode != 0 {
+		return nil, codeStudioBadRequest("git remote failed")
+	}
+	names := []string{}
+	for _, line := range strings.Split(result.Output, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if name, err := sanitizeGitRef(line); err == nil && name == line && name != "." && !strings.HasPrefix(name, "/") {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
+func (h codeStudioHandlers) gitWriteRequest(w http.ResponseWriter, r *http.Request, body any) bool {
+	if !h.requirePermission(w, r, desktopScopeWrite) || h.rejectReadOnly(w) {
+		return false
+	}
+	if r.Method != http.MethodPost {
+		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return false
+	}
+	if err := decodeJSONRequest(w, r, body, h.server); err != nil {
+		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+		return false
+	}
+	return true
+}
+
+type codeStudioGitSyncRequest struct {
+	Action   string `json:"action"`
+	Remote   string `json:"remote"`
+	Branch   string `json:"branch"`
+	Upstream string `json:"upstream"`
+	Head     string `json:"head"`
+}
+
+func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request) {
+	var body codeStudioGitSyncRequest
+	if !h.gitWriteRequest(w, r, &body) {
+		return
+	}
+	switch body.Action {
+	case "fetch", "pull", "push", "publish":
+	default:
+		jsonError(w, "invalid sync action", http.StatusBadRequest)
+		return
+	}
+	if remote, err := sanitizeGitRef(body.Remote); err != nil || remote != body.Remote {
+		jsonError(w, "invalid remote", http.StatusBadRequest)
+		return
+	}
+	b, err := h.backendFor(r)
+	if err != nil {
+		writeCodeStudioBackendError(w, err)
+		return
+	}
+	if err := codeStudioGitCheckRoot(r.Context(), b); err != nil {
+		writeCodeStudioOpError(w, err)
+		return
+	}
+	remotes, err := codeStudioGitRemotes(r.Context(), b)
+	if err != nil || !slices.Contains(remotes, body.Remote) {
+		jsonError(w, "git_target_changed", http.StatusConflict)
+		return
+	}
+	args := []string{"fetch", "--no-recurse-submodules", "--", body.Remote}
+	if body.Action != "fetch" {
+		args, err = body.branchCommand(r.Context(), b)
+		if err != nil {
+			writeCodeStudioOpError(w, err)
+			return
+		}
+	}
+	// Both backends run in the workspace with its own existing credentials.
+	// An explicit refspec prevents push.default and configured push refspecs
+	// from publishing other branches. Disable mirror and implicit tag pushes.
+	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs",
+		"-c", "remote." + body.Remote + ".mirror=false", "-c", "protocol.ext.allow=never"}
+	result, err := b.Exec(r.Context(), append(cmd, args...), "", nil, 90*time.Second)
+	if err != nil || result.ExitCode != 0 {
+		message := "git_sync_failed"
+		output := strings.ToLower(result.Output)
+		switch {
+		case strings.Contains(output, "fast-forward"), strings.Contains(output, "fetch first"), strings.Contains(output, "diverg"):
+			message = "git_diverged"
+		case strings.Contains(output, "authentication"), strings.Contains(output, "permission denied"), strings.Contains(output, "could not read username"):
+			message = "git_auth_failed"
+		}
+		jsonError(w, message, http.StatusBadGateway)
+		return
+	}
+	if body.Action == "pull" {
+		h.notifyWorkspaceChange(b.Info().ID)
+	}
+	writeJSON(w, map[string]string{"status": "ok"})
+}
+
+func codeStudioGitConflict(code string) error {
+	return &codeStudioStatusError{Status: http.StatusConflict, Message: code}
+}
+
+// An SSH workspace may point at a subdirectory of a larger checkout.
+// Repository-wide operations must not modify the parent project.
+func codeStudioGitCheckRoot(ctx context.Context, b codeStudioBackend) error {
+	result, err := b.Git(ctx, 10*time.Second, "rev-parse", "--show-prefix")
+	if err != nil {
+		return err
+	}
+	if result.ExitCode != 0 || strings.TrimRight(result.Output, "\r\n") != "" {
+		return codeStudioGitConflict("git_target_changed")
+	}
+	return nil
+}
+
+func codeStudioGitClean(ctx context.Context, b codeStudioBackend) error {
+	status, err := b.Git(ctx, 15*time.Second, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+	if err != nil {
+		return err
+	}
+	if status.ExitCode != 0 || status.Output != "" {
+		return codeStudioGitConflict("git_dirty")
+	}
+	return nil
+}
+
+// Recheck the branch, tip and actual upstream ref after the confirmation
+// dialog. Never derive a push destination by interpreting a ref as a URL.
+func (req codeStudioGitSyncRequest) branchCommand(ctx context.Context, b codeStudioBackend) ([]string, error) {
+	branch, err := sanitizeGitRef(req.Branch)
+	if err != nil || branch != req.Branch || !codeStudioGitIsHex(req.Head) || (len(req.Head) != 40 && len(req.Head) != 64) {
+		return nil, codeStudioBadRequest("invalid branch or commit")
+	}
+	local := "refs/heads/" + branch
+	const format = "--format=%(HEAD)%09%(refname)%09%(objectname)%09%(upstream:remotename)%09%(upstream:remoteref)"
+	result, err := b.Git(ctx, 10*time.Second, "for-each-ref", format, local)
+	if err != nil {
+		return nil, err
+	}
+	fields := strings.Split(strings.TrimRight(result.Output, "\r\n"), "\t")
+	if result.ExitCode != 0 || len(fields) != 5 || fields[0] != "*" || fields[1] != local || fields[2] != req.Head {
+		return nil, codeStudioGitConflict("git_target_changed")
+	}
+	destination := fields[4]
+	if req.Action == "publish" {
+		if req.Upstream != "" || fields[3] != "" || destination != "" {
+			return nil, codeStudioGitConflict("git_target_changed")
+		}
+		destination = local
+	} else if fields[3] != req.Remote || !strings.HasPrefix(destination, "refs/heads/") ||
+		req.Upstream != req.Remote+"/"+strings.TrimPrefix(destination, "refs/heads/") {
+		return nil, codeStudioGitConflict("git_target_changed")
+	}
+	if req.Action == "pull" {
+		if err := codeStudioGitClean(ctx, b); err != nil {
+			return nil, err
+		}
+		return []string{"pull", "--ff-only", "--no-rebase", "--no-autostash", "--no-recurse-submodules", "--", req.Remote, destination}, nil
+	}
+	// Push the confirmed object even if the terminal advances the local
+	// branch while the remote transport is connecting. Setting upstream on a
+	// new branch requires its ref name, so recheck that branch above.
+	source := req.Head
+	args := []string{"push", "--no-follow-tags", "--recurse-submodules=no"}
+	if req.Action == "publish" {
+		args = append(args, "--set-upstream")
+		source = local
+	}
+	return append(args, "--", req.Remote, fmt.Sprintf("%s:%s", source, destination)), nil
+}

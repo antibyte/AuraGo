@@ -79,6 +79,7 @@
             expandedDirs: new Set(),
             treeCache: {},
             gitVisible: false,
+            gitReview: newGitReview(),
             gitBranch: '',
             gitChanges: [],
             gitLog: [],
@@ -454,7 +455,12 @@
             body: JSON.stringify({ message, context })
         }),
         gitStatus: () => api('/api/code-studio/git/status'),
-        gitDiff: (file, staged) => api('/api/code-studio/git/diff?file=' + encodeURIComponent(file || '') + '&staged=' + (staged ? 'true' : 'false')),
+        gitDiff: (file, staged, untracked) => api('/api/code-studio/git/diff?' + new URLSearchParams({ file, staged: String(!!staged), untracked: String(!!untracked) })),
+        gitHunk: selection => api('/api/code-studio/git/hunk', { method: 'POST', body: JSON.stringify(selection) }),
+        gitSync: target => api('/api/code-studio/git/sync', { method: 'POST', body: JSON.stringify(target) }),
+        gitStashes: () => api('/api/code-studio/git/stash'),
+        gitStashDiff: hash => api('/api/code-studio/git/stash?hash=' + encodeURIComponent(hash)),
+        gitStash: options => api('/api/code-studio/git/stash', { method: 'POST', body: JSON.stringify(options) }),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
         gitCommit: (message, options) => api('/api/code-studio/git/commit', {
             method: 'POST',
@@ -721,7 +727,8 @@
             control.setAttribute('aria-disabled', String(disabled));
             control.tabIndex = disabled ? -1 : 0;
         });
-        state.root.querySelectorAll('[data-terminal-add], [data-terminal-stop], [data-git-commit], [data-git-write], [data-git-identity] input, [data-git-identity] button').forEach(control => { control.disabled = !canWrite(); });
+        state.root.querySelectorAll('[data-terminal-add], [data-terminal-stop]').forEach(control => { control.disabled = !canWrite(); });
+        updateGitControls();
         state.root.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
         const message = state.root.querySelector('[data-git-commit-msg]');
         if (message) message.readOnly = !canWrite();
@@ -2943,6 +2950,7 @@
             ${chevron}
             <span class="cs-file-icon">${icon}</span>
             <span class="cs-file-name">${esc(file.name)}</span>
+            ${isDir ? '' : gitTreeMarker(file.path)}
             <span class="cs-file-actions">
                 <span role="button" tabindex="0" class="cs-file-action" data-file-action="rename" title="${esc(tr('codeStudio.rename', 'Rename'))}">${iconMarkup('edit', 'E', 'cs-file-action-icon', 14)}</span>
                 ${!isDir ? `<span role="button" tabindex="0" class="cs-file-action" data-file-action="download" title="${esc(tr('codeStudio.download', 'Download'))}">${iconMarkup('download', 'D', 'cs-file-action-icon', 14)}</span>` : ''}
@@ -3133,6 +3141,7 @@
         const items = [];
         if (file && !isDir) items.push({ id: 'open', label: tr('desktop.file_dialog_open', 'Open'), icon: 'file', action: bind(() => openFile(file.path)) });
         if (file && !isDir) items.push({ id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'columns', action: bind(() => openToSide(file.path)) }); // IDE package 1A
+        if (file && !isDir && state.gitIsRepo) items.push(...gitTreeActions(file.path));
         if (file && !isDir && isPreviewablePath(file.path)) { // Plan B
             items.push({ id: 'preview-open', label: tr('codeStudio.previewOpenMenu', 'Open Preview'), icon: 'columns', action: bind(() => openPreview(file.path)) });
             items.push({ id: 'preview-browser-tab', label: tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), icon: 'layout', action: bind(() => openPreviewInBrowserTab(file.path)) });
@@ -6367,20 +6376,26 @@
                 worktree = status.charAt(0) || 'M';
             }
         }
-        return { path: String(change.path || ''), status, index, worktree };
+        const conflict = ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'].includes(index + worktree);
+        return { path: String(change.path || ''), original: change.original_path || '', status, index, worktree, conflict };
     }
 
     // A file that is staged and changed again in the work tree is listed in both groups.
     function gitChangeGroups() {
         const staged = [];
         const changes = [];
+        const conflicts = [];
         (state.gitChanges || []).forEach(raw => {
             const change = normalizeGitChange(raw);
             if (!change.path) return;
+            if (change.conflict) {
+                conflicts.push(change);
+                return;
+            }
             if (change.index !== ' ' && change.index !== '?') staged.push(change);
             if (change.worktree !== ' ') changes.push(change);
         });
-        return { staged, changes };
+        return { staged, changes, conflicts };
     }
 
     function gitChangeUntracked(change) {
@@ -6406,34 +6421,40 @@
     }
 
     function gitChangeRowHtml(change, staged) {
-        const code = gitStatusCode(change, staged);
+        const code = change.conflict ? '!' : gitStatusCode(change, staged);
         const trimmed = change.path.replace(/\/+$/, '');
         const slash = trimmed.lastIndexOf('/');
         const name = trimmed.slice(slash + 1) + (trimmed.length < change.path.length ? '/' : '');
-        const dir = slash > 0 ? trimmed.slice(0, slash) : '';
-        const actions = staged
+        const dir = change.original && staged ? '← ' + change.original : slash > 0 ? trimmed.slice(0, slash) : '';
+        const open = tr('desktop.file_dialog_open', 'Open');
+        const actions = change.conflict
+            ? gitRowButton('data-git-resolve', change.path, tr('codeStudio.gitResolve', 'Mark as resolved'), '✓')
+            : staged
             ? gitRowButton('data-git-unstage', change.path, tr('codeStudio.gitUnstage', 'Unstage Changes'), '−')
             : gitRowButton('data-git-discard', change.path, tr('codeStudio.discardChanges', 'Discard Changes'), '↶')
                 + gitRowButton('data-git-stage', change.path, tr('codeStudio.gitStage', 'Stage Changes'), '+');
-        return `<div class="cs-git-change-row">
+        return `<div class="cs-git-change-row${change.conflict ? ' is-conflict' : ''}">
                 <button type="button" class="cs-git-change" data-git-file="${esc(change.path)}" data-git-staged="${staged ? 'true' : 'false'}" title="${esc(change.path)}">
-                    <span class="cs-git-status ${gitStatusClass(code)}">${esc(code)}</span>
+                    <span class="cs-git-status ${change.conflict ? 'conflict' : gitStatusClass(code)}">${esc(code)}</span>
                     <span class="cs-git-filename">${esc(name)}</span>
                     ${dir ? `<span class="cs-git-dir">${esc(dir)}</span>` : ''}
                 </button>
-                <span class="cs-git-row-actions">${actions}</span>
+                <span class="cs-git-row-actions">
+                    ${code !== 'D' && change.worktree !== 'D' && !change.path.endsWith('/') ? `<button type="button" class="cs-git-row-action" data-git-open="${esc(change.path)}" title="${esc(open)}" aria-label="${esc(open)}">↗</button>` : ''}
+                    ${actions}</span>
             </div>`;
     }
 
     function gitGroupHtml(kind, title, changes, staged) {
-        const bulk = staged
+        const bulk = kind === 'conflicts' ? '' : staged
             ? gitRowButton('data-git-unstage-all', null, tr('codeStudio.gitUnstageAll', 'Unstage All Changes'), '−')
             : gitRowButton('data-git-stage-all', null, tr('codeStudio.gitStageAll', 'Stage All Changes'), '+');
-        const rows = changes.length
-            ? changes.map(change => gitChangeRowHtml(change, staged)).join('')
-            : `<div class="cs-git-empty">${esc(tr('codeStudio.noChanges', 'No changes'))}</div>`;
+        const visible = gitMatchingFiles(changes);
+        const rows = visible.length
+            ? visible.map(change => gitChangeRowHtml(change, staged)).join('')
+            : `<div class="cs-git-empty">${esc(changes.length ? tr('codeStudio.noResults', 'No results found') : tr('codeStudio.noChanges', 'No changes'))}</div>`;
         return `<div class="cs-git-section" data-git-section="${kind}">
-                <div class="cs-git-section-head"><span class="cs-git-section-title">${esc(title)}</span><span class="cs-git-count">${changes.length}</span>${changes.length ? `<span class="cs-git-section-actions">${bulk}</span>` : ''}</div>
+                <div class="cs-git-section-head"><span class="cs-git-section-title">${esc(title)}</span><span class="cs-git-count">${visible.length === changes.length ? changes.length : visible.length + '/' + changes.length}</span>${visible.length && bulk && !state.gitReview.filter ? `<span class="cs-git-section-actions">${bulk}</span>` : ''}</div>
                 <div class="cs-git-changes">${rows}</div>
             </div>`;
     }
@@ -6448,14 +6469,13 @@
         panel.hidden = false;
         // A refresh re-renders the panel: the commit message keeps focus and caret, the list its scroll position.
         const focused = document.activeElement;
-        const keepFocus = !!focused && panel.contains(focused) && focused.matches('[data-git-commit-msg]');
-        const caret = keepFocus ? [focused.selectionStart, focused.selectionEnd] : null;
+        const restore = gitPanelFocus(panel, focused);
         const scrollTop = panel.scrollTop;
         const head = `<div class="cs-git-head">
             <strong>${esc(tr('codeStudio.gitPanel', 'Source Control'))}</strong>
             <button type="button" class="cs-icon-button" data-git-refresh title="${esc(tr('codeStudio.refresh', 'Refresh'))}">${iconMarkup('refresh', 'R', 'cs-icon-button-icon', 14)}</button>
             <button type="button" class="cs-icon-button" data-git-close title="${esc(tr('codeStudio.closeTab', 'Close'))}">${iconMarkup('x', 'X', 'cs-icon-button-icon', 14)}</button>
-        </div>`;
+        </div><div class="cs-git-progress" data-git-progress role="status" hidden></div>`;
         if (workspaceIsRemote() && !workspaceHas('git')) {
             // Plan C: the host reported no git; there is nothing to initialise either.
             panel.innerHTML = `${head}
@@ -6469,7 +6489,9 @@
             updatePolicyControls();
             return;
         }
-        if (state.gitIsRepo === false) {
+        if (state.gitReview.error || state.gitIsRepo === null) {
+            panel.innerHTML = head + `<div class="cs-git-empty" role="status">${esc(state.gitReview.error || '…')}</div>`;
+        } else if (state.gitIsRepo === false) {
             panel.innerHTML = `${head}
                 <div class="cs-git-init">
                     <p>${esc(tr('codeStudio.noRepo', 'No git repository'))}</p>
@@ -6477,36 +6499,39 @@
                 </div>`;
         } else {
             const groups = gitChangeGroups();
+            const filter = tr('codeStudio.filterTabs', 'Filter by file name or path');
+            const conflicts = groups.conflicts.length ? gitGroupHtml('conflicts', tr('codeStudio.gitConflicts', 'Merge conflicts'), groups.conflicts, false) : '';
             const branchHtml = state.gitIsRepo === true
                 ? `<button type="button" class="cs-git-branch" data-git-branch title="${esc(tr('codeStudio.gitBranchMenu', 'Switch, create or delete branches'))}">${gitBranchIconMarkup(14)}<span>${esc(state.gitBranch || tr('codeStudio.gitDetached', 'Detached HEAD'))}</span></button>`
                 : '';
             const identityHtml = state.gitIdentityPrompt ? `<form class="cs-git-identity" data-git-identity>
                     <p>${esc(tr('codeStudio.gitIdentityHint', 'Git needs your name and email for this repository.'))}</p>
-                    <input name="name" value="${esc(state.gitIdentityName || '')}" placeholder="${esc(tr('codeStudio.identityName', 'Your name'))}" autocomplete="name" maxlength="200">
-                    <input name="email" type="email" value="${esc(state.gitIdentityEmail || '')}" placeholder="${esc(tr('codeStudio.identityEmail', 'Your email'))}" autocomplete="email" maxlength="200">
+                    <input name="name" value="${esc(state.gitIdentityName || '')}" placeholder="${esc(tr('codeStudio.identityName', 'Your name'))}" autocomplete="name" maxlength="200" required>
+                    <input name="email" type="email" value="${esc(state.gitIdentityEmail || '')}" placeholder="${esc(tr('codeStudio.identityEmail', 'Your email'))}" autocomplete="email" maxlength="200" required>
                     <button type="submit" class="cs-button">${esc(tr('codeStudio.saveIdentity', 'Save identity'))}</button>
                 </form>` : '';
             panel.innerHTML = `${head}
                 ${branchHtml}
+                ${gitSyncHtml(groups)}
                 <div class="cs-git-commit-area">
                     <textarea class="cs-git-commit-msg" data-git-commit-msg placeholder="${esc(tr('codeStudio.commitMessage', 'Commit message...'))}" rows="3">${esc(state.gitCommitMessage || '')}</textarea>
                     <div class="cs-git-commit-actions">
-                        <button type="button" class="cs-button primary" data-git-commit>${esc(tr('codeStudio.commit', 'Commit'))}</button>
+                        <button type="button" class="cs-button primary" data-git-commit aria-keyshortcuts="Control+Enter Meta+Enter"${conflicts || (!groups.staged.length && !groups.changes.length) ? ' data-git-blocked' : ''}>${esc(tr('codeStudio.commit', 'Commit'))}${groups.staged.length ? ' · ' + groups.staged.length : ''}</button>
+                        <kbd>Ctrl ↵</kbd>
                     </div>
                     ${identityHtml}
                 </div>
+                ${state.gitChanges.length || state.gitReview.filter ? `<input class="cs-git-filter" data-git-filter type="search" value="${esc(state.gitReview.filter)}" placeholder="${esc(filter)}" aria-label="${esc(filter)}">` : ''}
+                ${conflicts}
                 ${groups.staged.length ? gitGroupHtml('staged', tr('codeStudio.gitStagedChanges', 'Staged Changes'), groups.staged, true) : ''}
                 ${gitGroupHtml('changes', tr('codeStudio.changes', 'Changes'), groups.changes, false)}
+                ${gitStashSectionHtml(groups)}
                 ${state.gitIsRepo === true ? gitHistorySectionHtml() : ''}`;
         }
         wireGitPanel(panel);
         panel.scrollTop = scrollTop;
-        const message = panel.querySelector('[data-git-commit-msg]');
-        if (keepFocus && message) {
-            message.focus();
-            message.setSelectionRange(caret[0], caret[1]);
-        }
         updatePolicyControls();
+        restore();
     }
 
     function wireGitPanel(panel) {
@@ -6520,6 +6545,8 @@
         onClick('[data-git-commit]', commitGitChanges);
         onClick('[data-git-stage-all]', () => stageGitPaths(gitChangeGroups().changes.map(change => change.path)));
         onClick('[data-git-unstage-all]', () => unstageGitPaths(gitChangeGroups().staged.map(change => change.path)));
+        wireGitFilter(panel, '[data-git-filter]', 'filter');
+        wireGitRepository(panel);
         const branch = panel.querySelector('[data-git-branch]');
         if (branch) branch.addEventListener('click', bind(() => {
             const rect = branch.getBoundingClientRect();
@@ -6529,13 +6556,29 @@
         if (messageBox) messageBox.addEventListener('input', bind(() => {
             state.gitCommitMessage = messageBox.value;
         }));
+        messageBox?.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            panel.querySelector('[data-git-commit]')?.click();
+        }));
         const identityForm = panel.querySelector('[data-git-identity]');
+        identityForm?.addEventListener('input', bind(() => {
+            state.gitIdentityName = identityForm.elements.namedItem('name').value;
+            state.gitIdentityEmail = identityForm.elements.namedItem('email').value;
+        }));
         if (identityForm) identityForm.addEventListener('submit', bind(event => {
             event.preventDefault();
             saveGitIdentity(new FormData(event.currentTarget));
         }));
         panel.querySelectorAll('[data-git-file]').forEach(btn => {
             btn.addEventListener('click', bind(() => openGitDiff(btn.dataset.gitFile, btn.dataset.gitStaged === 'true')));
+        });
+        panel.querySelectorAll('[data-git-open]').forEach(btn => {
+            btn.addEventListener('click', bind(() => openGitSource(btn.dataset.gitOpen)));
+        });
+        panel.querySelectorAll('[data-git-resolve]').forEach(btn => {
+            btn.addEventListener('click', bind(() => resolveGitConflict(btn.dataset.gitResolve)));
         });
         panel.querySelectorAll('[data-git-stage]').forEach(btn => {
             btn.addEventListener('click', bind(() => stageGitPaths([btn.dataset.gitStage])));
@@ -6553,6 +6596,8 @@
         state.gitVisible = !state.gitVisible;
         const root = ensureShellRoot();
         if (root) root.dataset.git = state.gitVisible ? 'visible' : 'hidden';
+        if (state.gitVisible && state.agentVisible && root.clientWidth <= 840) toggleAgentPanel();
+        renderGitPanel();
         if (state.gitVisible) refreshGitStatus();
         renderActivityBar();
         renderWindowMenus();
@@ -6568,204 +6613,105 @@
         }), 200);
     }
 
-    async function refreshGitStatus() {
+    async function refreshGitStatus(owner) {
         const target = state;
-        if (!isLiveInstance(target)) return;
-        if (!workspaceHas('git', target)) {
-            // Plan C: no git calls against a host without git.
-            runWithInstance(target, () => {
-                state.gitIsRepo = null;
-                state.gitBranch = '';
-                state.gitChanges = [];
-                state.gitLog = [];
-                renderGitPanel();
-                renderActivityBar();
-                renderStatus();
-            });
-            return;
-        }
+        if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
         const request = target.gitRequest = Symbol();
+        const available = workspaceHas('git', target);
+        let result;
         try {
-            const result = await apiClient.gitStatus();
-            if (!isLiveInstance(target) || target.gitRequest !== request) return;
-            runWithInstance(target, () => {
-                state.gitIsRepo = result.is_repo !== false;
-                state.gitBranch = result.branch || '';
-                state.gitChanges = Array.isArray(result.changes) ? result.changes : [];
-                state.gitLog = Array.isArray(result.log) ? result.log : [];
-                renderGitPanel();
-                renderActivityBar();
-                renderStatus();
-                if (!state.gitIsRepo) return;
-                refreshGitHistory();
-                // A refresh follows every save, stage, commit and checkout: blame is read again
-                // for each tab that shows it and has no unsaved edits.
-                state.openTabs.forEach(tab => {
-                    if (tab.blameOn && !tab.modified) refreshGitBlame(tab);
-                });
-            });
-        } catch (err) {
-            if (isLiveInstance(target) && target.gitRequest === request) {
-                runWithInstance(target, () => {
-                    state.gitIsRepo = null;
-                    state.gitBranch = '';
-                    state.gitChanges = [];
-                    state.gitLog = [];
-                    renderGitPanel();
-                    renderStatus();
-                });
-            }
+            if (available) result = await apiClient.gitStatus();
+        } catch (_) {
+            result = null;
         }
-    }
-
-    async function openGitDiff(filePath, staged = false) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        let tab = target.openTabs.find(item => item.kind === 'diff' && item.gitPath === filePath);
-        if (!tab) {
-            tab = { kind: 'diff', gitPath: filePath, path: desktopToCodeStudioPath(filePath), content: '', modified: false, staged };
-            target.openTabs.push(tab);
-        }
-        tab.staged = staged;
-        tab.content = '';
-        tab.loading = true;
-        activateTab(target.openTabs.indexOf(tab));
-        const request = tab.diffRequest = Symbol();
-        try {
-            const result = await apiClient.gitDiff(filePath, staged);
-            if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
-            runWithInstance(target, () => {
-                tab.content = result.diff || '';
-                tab.loading = false;
-                if (activeTab() === tab) renderEditor();
+        if (!isLiveInstance(target) || target.gitRequest !== request) return;
+        runWithInstance(target, () => {
+            const review = target.gitReview;
+            const failed = available && (!result || result.status_failed);
+            review.error = failed ? tr('codeStudio.gitReadFailed', 'Unable to load Git data. Refresh to try again.') : '';
+            state.gitIsRepo = failed || !result ? null : result.is_repo !== false;
+            state.gitBranch = result?.branch || '';
+            state.gitChanges = !failed && Array.isArray(result?.changes) ? result.changes : [];
+            state.gitLog = Array.isArray(result?.log) ? result.log : [];
+            review.tracking = result?.tracking || null;
+            refreshGitMarkers();
+            renderGitPanel();
+            renderActivityBar();
+            renderStatus();
+            if (!state.gitIsRepo) return;
+            refreshGitHistory();
+            refreshGitStashes();
+            refreshGitReviews();
+            state.openTabs.forEach(tab => {
+                if (tab.blameOn && !tab.modified) refreshGitBlame(tab);
             });
-        } catch (err) {
-            if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
-            runWithInstance(target, () => {
-                tab.loading = false;
-                tab.content = err.message || String(err);
-                if (activeTab() === tab) renderEditor();
-            });
-        }
-    }
-
-    // The diff renderer of the diff tab and of the commit tab.
-    function diffLinesHtml(text) {
-        return String(text || '').split('\n').map(line => {
-            const style = line.startsWith('+') && !line.startsWith('+++') ? 'added' : line.startsWith('-') && !line.startsWith('---') ? 'removed' : line.startsWith('@@') ? 'context' : '';
-            return `<span class="cs-diff-line ${style}">${esc(line)}</span>`;
-        }).join('');
-    }
-
-    function renderGitDiffTab(editor, tab) {
-        editor.innerHTML = `<div class="cs-diff-view">
-            <div class="cs-diff-view-head">
-                <span class="cs-diff-view-title"><strong>${esc(baseName(tab.path))}</strong><span class="cs-diff-badge">${esc(tr('codeStudio.gitDiff', 'Git Diff'))} · ${esc(tr('codeStudio.readOnly', 'Read-only'))}</span></span>
-                <span class="cs-diff-view-spacer"></span>
-                <select data-diff-source aria-label="${esc(tr('codeStudio.gitDiff', 'Git Diff'))}"><option value="worktree"${tab.staged ? '' : ' selected'}>${esc(tr('codeStudio.diffWorktree', 'Working tree'))}</option><option value="index"${tab.staged ? ' selected' : ''}>${esc(tr('codeStudio.diffIndex', 'Index'))}</option></select>
-                <button type="button" class="cs-icon-button" data-diff-close aria-label="${esc(tr('desktop.close', 'Close'))}">×</button>
-            </div>
-            <div class="cs-diff-content">${tab.loading ? esc(tr('codeStudio.starting', 'Starting...')) : tab.content ? diffLinesHtml(tab.content) : esc(tr('codeStudio.noChanges', 'No changes'))}</div>
-        </div>`;
-        editor.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
-        editor.querySelector('[data-diff-source]').addEventListener('change', bind(event => openGitDiff(tab.gitPath, event.target.value === 'index')));
+        });
     }
 
     async function commitGitChanges() {
         const target = state;
-        if (!canWrite(target)) return;
+        const review = target.gitReview;
+        if (!canWrite(target) || review.busy || !target.gitIsRepo) return;
         const msgInput = shellPart('[data-git-commit-msg]');
-        const message = (msgInput ? msgInput.value : state.gitCommitMessage || '').trim();
-        state.gitCommitMessage = message;
+        const draft = msgInput ? msgInput.value : state.gitCommitMessage || '';
+        const message = draft.trim();
+        state.gitCommitMessage = draft;
         if (!message) {
-            renderStatus(tr('codeStudio.commitMessage', 'Commit message...'));
+            msgInput?.focus();
+            flashStatus(tr('codeStudio.commitMessage', 'Commit message...'));
             return;
         }
         const groups = gitChangeGroups();
-        if (!groups.staged.length && !groups.changes.length) {
-            flashStatus(tr('codeStudio.noChanges', 'No changes'));
-            return;
+        if (groups.conflicts.length || !groups.staged.length && !groups.changes.length) return;
+        const addAll = !groups.staged.length;
+        const label = tr('codeStudio.commit', 'Commit');
+        if (addAll) {
+            if (gitNeedsSave()) return;
+            const confirmed = await confirmValue(tr('codeStudio.gitStageAllAndCommit', 'Stage all changes and commit?'), { confirmLabel: label, confirmIcon: 'check-square' });
+            if (!confirmed || !gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return;
         }
-        // Commit takes the index as it is. Only with nothing staged does it offer to stage everything first.
-        let addAll = false;
-        if (!groups.staged.length) {
-            const confirmed = await confirmValue(tr('codeStudio.gitStageAllAndCommit', 'Stage all changes and commit?'), { confirmLabel: tr('codeStudio.commit', 'Commit'), confirmIcon: 'check-square' });
-            if (!confirmed || !canWrite(target)) return;
-            addAll = true;
-        }
-        try {
-            const result = await apiClient.gitCommit(message, { addAll });
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => {
-                flashStatus(tr('codeStudio.committed', 'Committed') + ': ' + (result.hash || '').slice(0, 7), 4000);
+        return runWithInstance(target, () => gitMutation(label, () => apiClient.gitCommit(message, { addAll }), result => {
+            flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + (result.hash || '').slice(0, 7), 4000);
+            if (state.gitCommitMessage === draft) {
                 state.gitCommitMessage = '';
-                state.gitIdentityPrompt = false;
                 const box = shellPart('[data-git-commit-msg]');
                 if (box) box.value = '';
-                refreshGitStatus();
-            });
-        } catch (err) {
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => {
-                if (err && err.status === 409 && err.message === 'git_identity_required') {
-                    state.gitIdentityPrompt = true;
-                    renderGitPanel();
-                    return;
-                }
-                showGitError(err);
-            });
-        }
+            }
+            state.gitIdentityPrompt = false;
+        }));
     }
 
-    async function saveGitIdentity(formData) {
-        const target = state;
-        if (!canWrite(target)) return;
+    // git_identity_required leaves the draft intact while the local identity is saved.
+    function saveGitIdentity(formData) {
         const name = String(formData.get('name') || '').trim();
         const email = String(formData.get('email') || '').trim();
-        state.gitIdentityName = name;
-        state.gitIdentityEmail = email;
         if (!name || !email) {
-            renderStatus(tr('codeStudio.gitIdentityHint', 'Git needs your name and email for this repository.'));
+            flashStatus(tr('codeStudio.gitIdentityHint', 'Git needs your name and email for this repository.'));
             return;
         }
-        try {
-            await apiClient.gitIdentity(name, email);
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => {
-                state.gitIdentityPrompt = false;
-                renderGitPanel();
-                renderStatus(tr('codeStudio.saveIdentity', 'Save identity'));
-            });
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => renderStatus(err.message || String(err)));
-        }
+        const label = tr('codeStudio.saveIdentity', 'Save identity');
+        return gitMutation(label, () => apiClient.gitIdentity(name, email), () => {
+            state.gitIdentityPrompt = false;
+            flashStatus(label + ' ✓');
+            renderGitPanel();
+        });
     }
 
-    async function runGitPathAction(action, paths) {
-        const target = state;
-        const list = (paths || []).filter(Boolean);
-        if (!canWrite(target) || !list.length) return false;
-        const request = action === 'stage' ? apiClient.gitStage : action === 'unstage' ? apiClient.gitUnstage : apiClient.gitDiscard;
-        try {
-            await request(list);
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => {
-                showGitError(err);
-                refreshGitStatus();
-            });
-            return false;
-        }
-        if (!isLiveInstance(target)) return false;
-        runWithInstance(target, () => {
-            if (action === 'discard') {
-                // IDE package 2b: the language servers re-read the restored files; a discarded untracked file is gone.
+    function runGitPathAction(action, paths) {
+        const list = [...new Set((paths || []).filter(Boolean))];
+        if (!list.length) return false;
+        const discard = action === 'discard';
+        const stage = action === 'stage';
+        const label = stage ? tr('codeStudio.gitStage', 'Stage changes') : discard ? tr('codeStudio.discardChanges', 'Discard changes') : tr('codeStudio.gitUnstage', 'Unstage changes');
+        const request = stage ? apiClient.gitStage : discard ? apiClient.gitDiscard : apiClient.gitUnstage;
+        return gitMutation(label, () => request(list), () => {
+            if (discard) {
                 const untracked = new Set(gitChangeGroups().changes.filter(gitChangeUntracked).map(change => change.path));
                 lspNotifyFilesChanged(list.map(path => ({ path, type: untracked.has(path) ? 3 : 2 })));
+                refreshGitWorkspaceView();
             }
-            refreshGitStatus();
-            if (action === 'discard') refreshGitWorkspaceView();
+            flashStatus(label + ' ✓', 3000);
         });
-        return true;
     }
 
     function stageGitPaths(paths) {
@@ -6773,143 +6719,618 @@
     }
 
     function unstageGitPaths(paths) {
-        return runGitPathAction('unstage', paths);
+        // A staged rename changes both the source and destination in the index.
+        const files = state.gitReview.files;
+        return runGitPathAction('unstage', paths.flatMap(path => {
+            const change = files.get(WORKSPACE_ROOT + '/' + path);
+            return change?.index === 'R' && change.original ? [path, change.original] : [path];
+        }));
+    }
+
+    async function resolveGitConflict(path) {
+        const target = state;
+        const review = target.gitReview;
+        if (!canWrite() || gitNeedsSave(path)) return;
+        const confirmed = await confirmValue(tr('codeStudio.gitResolveConfirm', 'Stage the saved resolution of {{path}}?', { path }),
+            { confirmLabel: tr('codeStudio.gitResolve', 'Mark as resolved'), confirmIcon: 'check-square' });
+        if (!confirmed || !gitOwnerLive(target, review)) return;
+        runWithInstance(target, () => {
+            if (!gitNeedsSave(path) && review.files.get(WORKSPACE_ROOT + '/' + path)?.conflict) stageGitPaths([path]);
+        });
     }
 
     async function discardGitChange(path) {
         const target = state;
-        if (!canWrite(target) || !path) return;
+        const review = target.gitReview;
+        if (!canWrite() || !path || gitNeedsSave(path)) return;
         const change = gitChangeGroups().changes.find(item => item.path === path);
-        const message = change && gitChangeUntracked(change)
+        if (!change) return;
+        const message = gitChangeUntracked(change)
             ? tr('codeStudio.gitDiscardUntrackedConfirm', 'The untracked file {{name}} will be deleted. This cannot be undone.', { name: path })
             : tr('codeStudio.gitDiscardConfirm', 'Discard the changes in {{name}}? This cannot be undone.', { name: path });
         const confirmed = await confirmValue(message, { confirmLabel: tr('codeStudio.discard', 'Discard'), confirmIcon: 'x' });
-        if (!confirmed || !canWrite(target)) return;
-        await runWithInstance(target, () => runGitPathAction('discard', [path]));
+        if (!confirmed || !gitOwnerLive(target, review)) return;
+        return runWithInstance(target, () => !gitNeedsSave(path) && runGitPathAction('discard', [path]));
     }
 
-    async function initGitRepository() {
-        const target = state;
-        if (!canWrite(target)) return;
-        try {
-            await apiClient.gitInit();
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => {
-                showGitError(err);
-                refreshGitStatus();
-            });
-            return;
-        }
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => {
-            flashStatus(tr('codeStudio.gitInitialized', 'Initialized an empty Git repository'), 4000);
-            refreshGitStatus();
-        });
+    function initGitRepository() {
+        return gitMutation(tr('codeStudio.gitInitRepo', 'Initialize repository'), apiClient.gitInit, () =>
+            flashStatus(tr('codeStudio.gitInitialized', 'Initialized an empty Git repository'), 4000));
     }
 
-    // Git's own message is shown verbatim: in full in the Output panel, its first line in the status bar.
     function showGitError(err) {
-        const message = String(err && err.message ? err.message : err || '').trim();
+        const message = gitErrorMessage(err).trim();
         if (!message) return;
         appendOutput(message, 'git');
         setActivePanel('output');
         flashStatus(message.split('\n')[0], 8000);
     }
 
-    // After a checkout or a discard the files on disk changed. Clean tabs read their file
-    // again; reloadCleanTabFromDisk leaves tabs with unsaved edits alone. The tree is listed again.
+    // reloadCleanTabFromDisk skips pending saves, edits and virtual tabs.
     async function refreshGitWorkspaceView() {
         const target = state;
-        if (!isLiveInstance(target)) return;
+        const review = target.gitReview;
+        const request = review.treeRequest = Symbol();
+        const current = () => gitOwnerLive(target, review) && review.treeRequest === request;
         target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
         await runAsyncStep(target, () => refreshFiles(target.currentPath));
         for (const dir of [...target.expandedDirs]) {
-            if (!isLiveInstance(target)) return;
+            if (!current()) return;
             if (dir === target.currentPath) continue;
             try {
-                const result = await apiClient.files(dir);
-                if (!isLiveInstance(target)) return;
+                const result = await runAsyncStep(target, () => apiClient.files(dir));
+                if (!current()) return;
                 target.treeCache[dir] = sortTreeEntries(result.files || []);
             } catch (_) {
-                // The folder does not exist on this branch.
+                if (!current()) return;
                 delete target.treeCache[dir];
                 target.expandedDirs.delete(dir);
             }
         }
-        if (isLiveInstance(target)) runWithInstance(target, renderSidebar);
+        if (current()) runWithInstance(target, renderSidebar);
     }
 
     async function showGitBranchMenu(x, y) {
         const target = state;
+        const review = target.gitReview;
         if (!isLiveInstance(target)) return;
         let result;
         try {
             result = await apiClient.gitBranch();
         } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showGitError(err));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
             return;
         }
-        if (!isLiveInstance(target)) return;
+        if (!gitOwnerLive(target, review)) return;
         runWithInstance(target, () => {
             const current = String(result && result.current || '');
             const local = (result && Array.isArray(result.branches) ? result.branches : [])
                 .map(name => String(name || '').trim())
-                .filter(name => name && !name.startsWith('remotes/') && !name.startsWith('('));
-            const writable = canWrite();
+                .filter(name => name && !name.startsWith('remotes/') && !name.startsWith('(') && !name.startsWith('+ '));
+            const writable = canWrite() && !review.busy;
             const items = local.map((name, index) => ({
                 id: 'git-branch-switch-' + index, label: name, icon: 'network', checked: name === current,
-                disabled: !writable || name === current, action: bind(() => changeGitBranch(name, 'switch'))
+                disabled: !writable || name === current, action: bind(() => review === state.gitReview && changeGitBranch(name, 'switch'))
             }));
             if (items.length) items.push({ separator: true });
-            items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch...'), icon: 'file-plus', disabled: !writable, action: bind(createGitBranch) });
+            items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch...'), icon: 'file-plus', disabled: !writable, action: bind(() => review === state.gitReview && createGitBranch()) });
             // The current branch is never offered for deletion.
             const removable = local.filter(name => name !== current);
             if (removable.length) items.push({ separator: true });
             removable.forEach((name, index) => items.push({
                 id: 'git-branch-delete-' + index, label: tr('codeStudio.gitDeleteBranch', 'Delete branch {{name}}', { name }), icon: 'trash',
-                disabled: !writable, action: bind(() => deleteGitBranch(name))
+                disabled: !writable, action: bind(() => review === state.gitReview && deleteGitBranch(name))
             }));
             showStudioContextMenu(x, y, items);
         });
     }
 
-    async function changeGitBranch(name, action) {
-        const target = state;
-        if (!canWrite(target) || !name) return false;
-        try {
-            const result = await apiClient.gitBranch(name, action);
-            if (!isLiveInstance(target)) return false;
-            runWithInstance(target, () => {
-                const message = action === 'delete'
-                    ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
-                    : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name });
-                flashStatus(message, 4000);
-                refreshGitStatus();
-                if (action !== 'delete') refreshGitWorkspaceView();
-                if (action === 'switch') lspNotifyBranchSwitch(); // IDE package 2b
-            });
-            return true;
-        } catch (err) {
-            // Checkout errors such as "local changes would be overwritten" are shown verbatim.
-            if (isLiveInstance(target)) runWithInstance(target, () => showGitError(err));
-            return false;
-        }
+    function changeGitBranch(name, action) {
+        if (!name || (action === 'switch' && gitNeedsSave())) return false;
+        return gitMutation(name, () => apiClient.gitBranch(name, action), result => {
+            const message = action === 'delete'
+                ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
+                : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name });
+            flashStatus(message, 4000);
+            state.gitReview.remote = '';
+        }, action !== 'delete');
     }
 
     async function createGitBranch() {
         const target = state;
+        const review = target.gitReview;
         if (!canWrite(target)) return;
         const name = String(await promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), '') || '').trim();
-        if (!name || !canWrite(target)) return;
+        if (!name || !gitOwnerLive(target, review)) return;
         await runWithInstance(target, () => changeGitBranch(name, 'create'));
     }
 
     async function deleteGitBranch(name) {
         const target = state;
+        const review = target.gitReview;
         if (!canWrite(target) || !name || name === target.gitBranch) return;
         const confirmed = await confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name }));
-        if (!confirmed || !canWrite(target)) return;
+        if (!confirmed || !gitOwnerLive(target, review)) return;
         await runWithInstance(target, () => changeGitBranch(name, 'delete'));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-repository.js */
+    // Each workspace activation gets its own request owner, even on a round trip
+    // to the same host. Never let a late mutation refresh a different checkout.
+    function newGitReview() {
+        return {
+            tracking: null, remote: '', busy: '', error: '', files: new Map(), filter: '',
+            stashOpen: false, stashes: null, stashRequest: null, stashError: false,
+            historyCount: 50, historyFilter: '', historyError: false
+        };
+    }
+
+    function gitOwnerLive(target, review) {
+        return isLiveInstance(target) && target.gitReview === review;
+    }
+
+    function updateGitControls() {
+        const busy = state.gitReview.busy;
+        const blocked = !canWrite() || !!busy;
+        state.root.querySelectorAll('[data-git-commit], [data-git-write], [data-git-identity] input, [data-git-identity] button').forEach(button => {
+            button.disabled = blocked || button.hasAttribute('data-git-blocked');
+        });
+        const progress = shellPart('[data-git-progress]');
+        if (progress) {
+            progress.hidden = !busy;
+            progress.textContent = busy;
+        }
+        const refresh = shellPart('[data-git-refresh]');
+        if (refresh) refresh.disabled = !!busy;
+    }
+
+    function gitErrorMessage(err) {
+        const detail = String(err && err.message || err || '');
+        switch (detail) {
+        case 'git_target_changed': return tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.');
+        case 'git_diff_changed': return tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.');
+        case 'git_dirty': return tr('codeStudio.gitDirty', 'Commit or stash your changes first.');
+        case 'git_auth_failed': return tr('codeStudio.gitAuthFailed', 'Check the Git credentials in this workspace.');
+        case 'git_diverged': return tr('codeStudio.gitDiverged', 'Fast-forward unavailable. Fetch and check both branches.');
+        case 'git_sync_failed': return tr('codeStudio.gitSyncFailed', 'Check the remote and network in this workspace.');
+        default: return detail;
+        }
+    }
+
+    async function gitMutation(label, execute, success, reload = false) {
+        const target = state;
+        const review = target.gitReview;
+        if (!canWrite(target) || review.busy) return false;
+        review.busy = label + '…';
+        target.gitRequest = Symbol();
+        clearTimeout(target.gitRefreshTimer);
+        updateGitControls();
+        try {
+            const result = await execute();
+            if (!gitOwnerLive(target, review)) return false;
+            runWithInstance(target, () => {
+                if (success) success(result);
+                else flashStatus(label + ' ✓', 3500);
+            });
+            return true;
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => {
+                if (err.status === 409 && err.message === 'git_identity_required') {
+                    target.gitIdentityPrompt = true;
+                    renderGitPanel();
+                } else showGitError(err);
+            });
+            return false;
+        } finally {
+            // Until the new index arrives, a second click could act on the
+            // previous list (for example, commit after unstaging a file).
+            if (gitOwnerLive(target, review)) {
+                try {
+                    if (reload) runWithInstance(target, () => {
+                        refreshGitWorkspaceView();
+                        lspNotifyBranchSwitch();
+                    });
+                    await runAsyncStep(target, () => refreshGitStatus(review));
+                } finally {
+                    if (gitOwnerLive(target, review)) {
+                        review.busy = '';
+                        runWithInstance(target, updateGitControls);
+                    }
+                }
+            }
+        }
+    }
+
+    function gitNeedsSave(path) {
+        const dirty = state.openTabs.some(tab => !isVirtualTab(tab) && tabHasLocalState(tab)
+            && (!path || tab.path === WORKSPACE_ROOT + '/' + path));
+        if (dirty) flashStatus(tr('codeStudio.gitSaveFirst', 'Save the open edits first.'), 5500);
+        return dirty;
+    }
+
+    function gitSyncLabel(action) {
+        switch (action) {
+        case 'fetch': return tr('codeStudio.gitFetch', 'Fetch');
+        case 'pull': return tr('codeStudio.gitPull', 'Pull');
+        case 'publish': return tr('codeStudio.gitPublish', 'Publish branch');
+        default: return tr('codeStudio.gitPush', 'Push');
+        }
+    }
+
+    function gitRemoteName(tracking) {
+        const remotes = tracking.remotes || [];
+        if (remotes.includes(state.gitReview.remote)) return state.gitReview.remote;
+        return remotes.find(name => (tracking.upstream || '').startsWith(name + '/'))
+            || (remotes.includes('origin') ? 'origin' : remotes[0]);
+    }
+
+    function gitSyncHtml(groups) {
+        const tracking = state.gitReview.tracking;
+        if (!tracking) return '';
+        const remote = gitRemoteName(tracking);
+        if (!remote) return `<div class="cs-git-local">${esc(tr('codeStudio.gitLocal', 'Local repository · no remote'))}</div>`;
+        const offline = !workspaceIsRemote() && state.containerInfo?.network === 'none';
+        const upstream = tracking.upstream || '';
+        const tracked = upstream.startsWith(remote + '/');
+        const detached = !state.gitBranch || !state.gitLog[0]?.hash;
+        const target = upstream || state.gitBranch && remote + '/' + state.gitBranch || remote;
+        const stats = `↑${Number(tracking.ahead) || 0}  ↓${Number(tracking.behind) || 0}`;
+        const action = (id, disabled, icon) => `<button type="button" class="cs-git-tool" data-git-sync="${id}" data-git-write${disabled || offline ? ' data-git-blocked' : ''}><span aria-hidden="true">${icon}</span>${esc(gitSyncLabel(id))}</button>`;
+        const remotes = tracking.remotes.length > 1
+            ? `<select data-git-remote aria-label="${esc(tr('codeStudio.gitRemote', 'Remote repository'))}">${tracking.remotes.map(name => `<option${name === remote ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>`
+            : '';
+        return `<div class="cs-git-sync">
+            <div class="cs-git-upstream">${remotes}<span title="${esc(target)}">${esc(target)}</span>
+                ${offline ? esc(tr('codeStudio.networkOff', 'Network off')) : tracking.gone ? esc(tr('codeStudio.gitGone', 'Upstream missing')) : upstream ? `<b>${stats}</b>` : ''}</div>
+            <div class="cs-git-tools">${action('fetch', false, '↻')}
+                ${upstream ? action('pull', !tracked || detached || tracking.gone || !!state.gitChanges.length, '↓') : ''}
+                ${action(upstream ? 'push' : 'publish', detached || (upstream && !tracked) || groups.conflicts.length, '↑')}</div>
+        </div>`;
+    }
+
+    async function gitSynchronize(action) {
+        const target = state;
+        const review = target.gitReview;
+        const tracking = review.tracking;
+        if (!tracking || !canWrite() || review.busy) return;
+        const remote = gitRemoteName(tracking);
+        const branch = target.gitBranch;
+        const head = target.gitLog[0]?.hash || '';
+        const upstream = tracking.upstream || '';
+        const label = gitSyncLabel(action);
+        if (action === 'pull' && gitNeedsSave()) return;
+        if (action === 'push' || action === 'publish') {
+            const confirmed = await confirmValue(tr('codeStudio.gitPushConfirm', 'Push {{branch}} ({{hash}}) to {{target}}?', {
+                branch, hash: head.slice(0, 8), target: upstream || remote + '/' + branch
+            }), { confirmLabel: label, confirmIcon: 'upload' });
+            if (!confirmed || !gitOwnerLive(target, review)) return;
+        }
+        return runWithInstance(target, () => gitMutation(label, () =>
+            apiClient.gitSync({ action, remote, branch, head, upstream }), null, action === 'pull'));
+    }
+
+    function gitStashSectionHtml(groups) {
+        const review = state.gitReview;
+        const title = tr('codeStudio.gitStashes', 'Stashes');
+        const save = tr('codeStudio.gitStashSave', 'Stash changes');
+        const apply = tr('codeStudio.gitStashApply', 'Apply stash');
+        const list = (review.stashes || []).map((entry, index) => {
+            const detail = [entry.short, gitRelativeDate(entry.date)].filter(Boolean).join(' · ');
+            return `<div class="cs-git-stash-row">
+                <button type="button" class="cs-git-stash-item" data-git-stash-view="${index}" title="${esc(entry.message)}">
+                    <span>${esc(entry.message)}</span><small>${esc(detail)}</small>
+                </button>
+                <button type="button" class="cs-git-tool" data-git-stash-apply="${index}" data-git-write${state.gitChanges.length ? ' data-git-blocked' : ''} title="${esc(apply)}">${esc(apply)}</button>
+            </div>`;
+        }).join('');
+        const empty = review.stashError ? tr('codeStudio.gitReadFailed', 'Unable to load Git data. Refresh to try again.')
+            : review.stashes ? tr('codeStudio.gitNoStashes', 'No stashes yet') : '…';
+        const canSave = state.gitChanges.length && !groups.conflicts.length && state.gitLog.length;
+        return `<div class="cs-git-section" data-git-section="stash">
+            <button type="button" class="cs-git-history-toggle" data-git-stash-toggle aria-expanded="${review.stashOpen}"><span class="cs-git-chevron" aria-hidden="true">▾</span>${esc(title)}</button>
+            ${review.stashOpen ? `<div class="cs-git-stashes">
+                <button type="button" class="cs-git-tool" data-git-write data-git-stash-save${canSave ? '' : ' data-git-blocked'}>＋ ${esc(save)}</button>
+                ${list || `<div class="cs-git-empty">${esc(empty)}</div>`}
+            </div>` : ''}
+        </div>`;
+    }
+
+    async function refreshGitStashes() {
+        const target = state;
+        const review = target.gitReview;
+        if (!target.gitVisible || !review.stashOpen || !target.gitIsRepo) return;
+        const request = review.stashRequest = Symbol();
+        let data;
+        try {
+            data = await apiClient.gitStashes();
+        } catch (_) {
+            data = null;
+        }
+        if (!gitOwnerLive(target, review) || request !== review.stashRequest) return;
+        review.stashes = data?.stashes || [];
+        review.stashError = !data;
+        runWithInstance(target, renderGitPanel);
+    }
+
+    async function changeGitStash(entry) {
+        const target = state;
+        const review = state.gitReview;
+        if (!canWrite() || review.busy || gitNeedsSave()) return;
+        const label = entry ? tr('codeStudio.gitStashApply', 'Apply stash') : tr('codeStudio.gitStashSave', 'Stash changes');
+        const message = entry
+            ? tr('codeStudio.gitStashApplyConfirm', 'Restore {{name}} and its staging? The stash will be kept.', { name: entry.message })
+            : tr('codeStudio.gitStashConfirm', 'Stash all changes, including new files, and return to the last commit?');
+        const confirmed = await confirmValue(message, { confirmLabel: label, confirmIcon: 'check-square' });
+        if (!confirmed || !gitOwnerLive(target, review)) return;
+        runWithInstance(target, () => {
+            if (gitNeedsSave()) return;
+            gitMutation(label, () => apiClient.gitStash(entry ? { action: 'apply', hash: entry.hash } : { action: 'save' }), null, true);
+        });
+    }
+
+    function wireGitRepository(panel) {
+        panel.querySelector('[data-git-remote]')?.addEventListener('change', bind(event => {
+            state.gitReview.remote = event.target.value;
+            renderGitPanel();
+        }));
+        panel.querySelectorAll('[data-git-sync]').forEach(button =>
+            button.addEventListener('click', bind(() => gitSynchronize(button.dataset.gitSync))));
+        panel.querySelector('[data-git-stash-toggle]')?.addEventListener('click', bind(() => {
+            state.gitReview.stashOpen = !state.gitReview.stashOpen;
+            renderGitPanel();
+            refreshGitStashes();
+        }));
+        panel.querySelector('[data-git-stash-save]')?.addEventListener('click', bind(() => changeGitStash()));
+        panel.querySelectorAll('[data-git-stash-view]').forEach(button =>
+            button.addEventListener('click', bind(() => openGitStash(state.gitReview.stashes[button.dataset.gitStashView]))));
+        panel.querySelectorAll('[data-git-stash-apply]').forEach(button =>
+            button.addEventListener('click', bind(() => changeGitStash(state.gitReview.stashes[button.dataset.gitStashApply]))));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-review.js */
+    // The diff is a virtual tab. Its only write operation changes the Git
+    // index, using a server-issued revision and a one-based hunk number.
+    function openGitSource(path, line) {
+        if (!path) return;
+        revealGitEditor();
+        return openFile(WORKSPACE_ROOT + '/' + path, true, line ? () => jumpToLine(line, 1) : undefined);
+    }
+
+    function revealGitEditor() {
+        if (state.gitVisible && state.root.clientWidth <= 640) toggleGitPanel();
+    }
+
+    function gitBackButton() {
+        return `<button type="button" class="cs-git-tool cs-git-back" data-git-back aria-label="${esc(tr('codeStudio.gitPanel', 'Source Control'))}">‹ ${gitBranchIconMarkup(14)}</button>`;
+    }
+
+    function gitTreeMarker(path) {
+        const change = state.gitReview.files.get(path);
+        if (!change) return '';
+        const code = change.conflict ? '!' : gitStatusCode(change, change.worktree === ' ');
+        const kind = change.conflict ? 'conflict' : gitStatusClass(code);
+        return `<span class="cs-git-status cs-git-marker ${kind}" data-git-marker>${esc(code)}</span>`;
+    }
+
+    function refreshGitMarkers() {
+        const files = state.gitReview.files;
+        files.clear();
+        state.gitChanges.forEach(raw => files.set(WORKSPACE_ROOT + '/' + raw.path, normalizeGitChange(raw)));
+        state.root.querySelectorAll('.cs-tree-item.is-file').forEach(row => {
+            row.querySelector('[data-git-marker]')?.remove();
+            const marker = gitTreeMarker(row.dataset.filePath);
+            if (marker) row.querySelector('.cs-file-name')?.insertAdjacentHTML('afterend', marker);
+        });
+    }
+
+    function gitTreeActions(path) {
+        const change = state.gitReview.files.get(path);
+        const items = [];
+        if (change) {
+            for (const staged of [false, true]) {
+                if (staged ? change.conflict || [' ', '?'].includes(change.index) : change.worktree === ' ') continue;
+                const label = staged ? tr('codeStudio.diffIndex', 'Index') : tr('codeStudio.diffWorktree', 'Working tree');
+                items.push({ id: 'git-diff-' + staged, label: tr('codeStudio.gitDiff', 'Git Diff') + ' · ' + label,
+                    icon: 'network', action: bind(() => openGitDiff(change.path, staged)) });
+            }
+        }
+        items.push({ id: 'git-file-history', label: tr('codeStudio.gitFileHistory', 'Git: File History'), icon: 'list',
+            action: bind(() => showGitFileHistory(path)) });
+        return items;
+    }
+
+    function gitMatchingFiles(changes) {
+        const query = state.gitReview.filter.trim().toLowerCase();
+        if (!query) return changes;
+        return changes.filter(change => [change.path, change.original].some(path => path.toLowerCase().includes(query)));
+    }
+
+    function gitPanelFocus(panel, focused) {
+        const selector = panel.contains(focused) && ['[data-git-commit-msg]', '[data-git-filter]', '[data-git-history-filter]',
+            '[data-git-identity] [name=name]', '[data-git-identity] [name=email]', '[data-git-remote]'].find(key => focused.matches(key));
+        const start = selector && focused.selectionStart;
+        const end = selector && focused.selectionEnd;
+        const positions = Array.from(panel.querySelectorAll('[data-git-section]')).map(section =>
+            [section.dataset.gitSection, section.querySelector('.cs-git-changes, .cs-git-history-list')?.scrollTop]);
+        return () => {
+            positions.forEach(([kind, top]) => {
+                const list = panel.querySelector(`[data-git-section="${kind}"] :is(.cs-git-changes, .cs-git-history-list)`);
+                if (list && top) list.scrollTop = top;
+            });
+            const next = selector && panel.querySelector(selector);
+            if (!next) return;
+            next.focus({ preventScroll: true });
+            if (typeof start === 'number') next.setSelectionRange(start, end);
+        };
+    }
+
+    function wireGitFilter(panel, selector, key) {
+        const input = panel.querySelector(selector);
+        if (!input) return;
+        input.addEventListener('input', bind(event => {
+            state.gitReview[key] = input.value;
+            if (!event.isComposing) renderGitPanel();
+        }));
+    }
+
+    function openGitDiff(filePath, staged = false) {
+        return openGitReview(filePath, staged, null);
+    }
+
+    function openGitStash(entry) {
+        return openGitReview('', false, entry);
+    }
+
+    function openGitReview(filePath, staged, stash) {
+        revealGitEditor();
+        const target = state;
+        const stashHash = stash?.hash || '';
+        let tab = target.openTabs.find(item => item.kind === 'diff' && item.gitPath === filePath && item.stashHash === stashHash);
+        if (!tab) {
+            tab = { kind: 'diff', gitPath: filePath, stashHash, path: stash ? 'stash ' + stash.short : WORKSPACE_ROOT + '/' + filePath, modified: false };
+            target.openTabs.push(tab);
+        }
+        tab.staged = staged;
+        tab.content = '';
+        tab.error = '';
+        tab.patch = null;
+        tab.loading = true;
+        activateTab(target.openTabs.indexOf(tab));
+        return loadGitReview(tab);
+    }
+
+    async function loadGitReview(tab) {
+        const target = state;
+        const review = target.gitReview;
+        const request = tab.diffRequest = Symbol();
+        const change = review.files.get(tab.path);
+        let patch;
+        let error = '';
+        try {
+            patch = tab.stashHash ? await apiClient.gitStashDiff(tab.stashHash)
+                : await apiClient.gitDiff(tab.gitPath, tab.staged, !tab.staged && change && gitChangeUntracked(change));
+        } catch (err) {
+            error = runWithInstance(target, () => gitErrorMessage(err));
+        }
+        if (!gitOwnerLive(target, review) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
+        runWithInstance(target, () => {
+            const changed = tab.loading || tab.error !== error || tab.content !== (patch?.diff || '')
+                || tab.patch?.revision !== patch?.revision || tab.patch?.truncated !== patch?.truncated || tab.patch?.binary !== patch?.binary;
+            tab.content = patch?.diff || '';
+            tab.error = error;
+            tab.patch = patch;
+            tab.loading = false;
+            tab.stale = false;
+            if (changed && activeTab() === tab) renderEditor();
+        });
+    }
+
+    function refreshGitReviews() {
+        state.openTabs.forEach(tab => {
+            if (tab.kind !== 'diff' || tab.stashHash || tab.loading) return;
+            if (tab === activeTab()) loadGitReview(tab);
+            else tab.stale = true;
+        });
+    }
+
+    function gitPatchStats(text) {
+        let added = 0, removed = 0, hunks = 0, body = false;
+        for (const line of text.split('\n')) {
+            if (line.startsWith('diff --')) body = false;
+            else if (line.startsWith('@@ ')) { body = true; hunks++; }
+            else if (body && line.startsWith('+')) added++;
+            else if (body && line.startsWith('-')) removed++;
+        }
+        return { added, removed, hunks };
+    }
+
+    function gitDiffStatsHtml(stats) {
+        return `<span class="cs-diff-stats" dir="ltr"><b>+${stats.added}</b> <b>−${stats.removed}</b></span>`;
+    }
+
+    // Keep patch bytes out of attributes. Count the two line-number columns
+    // independently, including additions beginning with "++" and removals with "--".
+    function diffLinesHtml(text, tab) {
+        const lines = String(text || '').split('\n');
+        if (lines.length > 12000) return `<pre class="cs-diff-plain">${esc(text)}</pre>`;
+        let oldLine = 0, newLine = 0, hunk = 0, file = 0, inHunk = false;
+        const selectable = tab?.patch?.revision && !tab.patch.truncated && tab.patch.hunks > 0;
+        const label = tab?.staged ? tr('codeStudio.gitUnstageHunk', 'Unstage hunk') : tr('codeStudio.gitStageHunk', 'Stage hunk');
+        const open = tr('desktop.file_dialog_open', 'Open');
+        return lines.map(line => {
+            if (line.startsWith('diff --')) {
+                inHunk = false;
+                return `<span class="cs-diff-line cs-diff-file" data-diff-file="${file++}">${esc(line)}</span>`;
+            }
+            const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+            if (header) {
+                inHunk = true;
+                hunk++;
+                oldLine = Number(header[1]);
+                newLine = Number(header[2]);
+                const action = selectable && hunk <= tab.patch.hunks
+                    ? `<button type="button" class="cs-git-tool" data-git-write data-git-hunk="${hunk}">${tab.staged ? '−' : '+'} ${esc(label)}</button>` : '';
+                const jump = tab?.gitPath && !tab.staged && newLine
+                    ? `<button type="button" class="cs-git-tool" data-diff-line="${newLine}" title="${esc(open)}">↗ ${newLine}</button>` : '';
+                return `<div class="cs-diff-line context" data-diff-hunk="${hunk}" tabindex="-1">${action}${jump}<span>${esc(line)}</span></div>`;
+            }
+            const normal = inHunk && ['+', '-', ' '].includes(line.charAt(0));
+            const style = !normal ? 'meta' : line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : '';
+            const left = normal && style !== 'added' ? oldLine++ : '';
+            const right = normal && style !== 'removed' ? newLine++ : '';
+            const gutter = normal ? `<i aria-hidden="true">${left}</i><i aria-hidden="true">${right}</i>` : '';
+            return `<span class="cs-diff-line ${style}">${gutter}${esc(line)}</span>`;
+        }).join('');
+    }
+
+    function gitJumpHunk(view, direction) {
+        const hunks = Array.from(view.querySelectorAll('[data-diff-hunk]'));
+        if (!hunks.length) return;
+        const current = hunks.findIndex(element => element.classList.contains('is-current'));
+        const next = current < 0 && direction < 0 ? hunks.length - 1 : (current + direction + hunks.length) % hunks.length;
+        hunks.forEach((element, index) => element.classList.toggle('is-current', index === next));
+        hunks[next].focus({ preventScroll: true });
+        hunks[next].scrollIntoView({ block: 'center', inline: 'nearest' });
+        view.querySelector('[data-diff-position]').textContent = (next + 1) + '/' + hunks.length;
+    }
+
+    function renderGitDiffTab(editor, tab) {
+        const stats = gitPatchStats(tab.content);
+        const title = tab.stashHash ? tab.path : baseName(tab.path);
+        const source = tab.stashHash ? '' : `<select data-diff-source aria-label="${esc(tr('codeStudio.gitDiff', 'Git Diff'))}"><option value="worktree"${tab.staged ? '' : ' selected'}>${esc(tr('codeStudio.diffWorktree', 'Working tree'))}</option><option value="index"${tab.staged ? ' selected' : ''}>${esc(tr('codeStudio.diffIndex', 'Index'))}</option></select>`;
+        const navigation = stats.hunks && tab.content.split('\n').length <= 12000 ? `<div class="cs-diff-nav">
+            <button type="button" class="cs-git-tool" data-diff-step="-1" aria-label="${esc(tr('codeStudio.findPrevious', 'Previous match'))}">↑</button>
+            <span data-diff-position>${stats.hunks}</span>
+            <button type="button" class="cs-git-tool" data-diff-step="1" aria-label="${esc(tr('codeStudio.findNext', 'Next match'))}">↓</button></div>` : '';
+        const notice = tab.loading ? '…' : tab.error || (tab.patch?.binary ? tr('codeStudio.gitBinary', 'Binary file') : '');
+        const clipped = tab.patch?.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
+        const content = notice ? esc(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : esc(tr('codeStudio.noChanges', 'No changes'));
+        editor.innerHTML = `<div class="cs-diff-view">
+            <div class="cs-diff-view-head">
+                <span class="cs-diff-view-title" title="${esc(tab.gitPath || title)}">${gitBackButton()}<strong>${esc(title)}</strong>${gitDiffStatsHtml(stats)}</span>
+                <span class="cs-diff-view-spacer"></span>${navigation}${source}
+                <button type="button" class="cs-icon-button" data-diff-close aria-label="${esc(tr('desktop.close', 'Close'))}">×</button>
+            </div>
+            <div class="cs-diff-content" dir="ltr">${content}${clipped}</div>
+        </div>`;
+        editor.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
+        editor.querySelector('[data-git-back]').addEventListener('click', bind(toggleGitPanel));
+        editor.querySelector('[data-diff-source]')?.addEventListener('change', bind(event => openGitDiff(tab.gitPath, event.target.value === 'index')));
+        const view = editor.querySelector('.cs-diff-view');
+        view.addEventListener('click', bind(event => {
+            const button = event.target.closest('button');
+            if (!button || button.disabled) return;
+            if (button.dataset.diffStep) gitJumpHunk(view, Number(button.dataset.diffStep));
+            if (button.dataset.diffLine) openGitSource(tab.gitPath, Number(button.dataset.diffLine));
+            if (button.dataset.gitHunk && tab.patch?.revision) {
+                const body = { path: tab.gitPath, staged: tab.staged, revision: tab.patch.revision, hunk: Number(button.dataset.gitHunk) };
+                gitMutation(button.textContent, () => apiClient.gitHunk(body));
+            }
+        }));
+        updateGitControls();
+        if (tab.stale) loadGitReview(tab);
     }
 
 ;
@@ -6947,7 +7368,11 @@
         const filter = state.gitHistoryPath
             ? `<div class="cs-git-history-filter"><span title="${esc(state.gitHistoryPath)}">${esc(tr('codeStudio.gitHistoryFor', 'History of {{name}}', { name: baseName(state.gitHistoryPath) }))}</span><button type="button" data-git-history-clear title="${esc(showAll)}" aria-label="${esc(showAll)}">×</button></div>`
             : '';
-        const entries = (state.gitHistory || []).map(entry => {
+        const review = state.gitReview;
+        const search = tr('codeStudio.gitSearchHistory', 'Search subject, author or hash');
+        const query = review.historyFilter.toLowerCase().trim();
+        const entries = (state.gitHistory || []).filter(entry => !query ||
+            [entry.message, entry.author, entry.hash].some(value => String(value || '').toLowerCase().includes(query))).map(entry => {
             const hash = String(entry.hash || '');
             const meta = [entry.author || '', gitRelativeDate(entry.date)].filter(Boolean).join(' · ');
             return `<button type="button" class="cs-git-history-entry" data-git-commit-hash="${esc(hash)}" title="${esc(entry.message || '')}">
@@ -6956,14 +7381,24 @@
                     <span class="cs-git-history-meta">${esc(meta)}</span>
                 </button>`;
         }).join('');
-        const list = entries || `<div class="cs-git-empty">${esc(tr('codeStudio.gitNoCommits', 'No commits yet'))}</div>`;
+        const empty = review.historyError ? tr('codeStudio.gitReadFailed', 'Unable to load Git data. Refresh to try again.')
+            : query ? tr('codeStudio.noResults', 'No results found') : tr('codeStudio.gitNoCommits', 'No commits yet');
+        const list = entries || `<div class="cs-git-empty">${esc(empty)}</div>`;
+        const more = state.gitHistory.length === review.historyCount && review.historyCount < 100
+            ? `<button type="button" class="cs-git-tool" data-git-more>${esc(tr('codeStudio.gitMore', 'Load older commits'))}</button>` : '';
+        const input = state.gitHistory.length || query ? `<input class="cs-git-filter" data-git-history-filter type="search" value="${esc(review.historyFilter)}" placeholder="${esc(search)}" aria-label="${esc(search)}">` : '';
         return `<div class="cs-git-section" data-git-section="history">
                 <button type="button" class="cs-git-history-toggle" data-git-history-toggle aria-expanded="${open ? 'true' : 'false'}"><span class="cs-git-chevron" aria-hidden="true">▾</span><span>${esc(tr('codeStudio.gitHistory', 'History'))}</span></button>
-                ${open ? filter + `<div class="cs-git-history-list">${list}</div>` : ''}
+                ${open ? filter + input + `<div class="cs-git-history-list">${list}${more}</div>` : ''}
             </div>`;
     }
 
     function wireGitHistorySection(panel) {
+        wireGitFilter(panel, '[data-git-history-filter]', 'historyFilter');
+        panel.querySelector('[data-git-more]')?.addEventListener('click', bind(() => {
+            state.gitReview.historyCount = 100;
+            refreshGitHistory();
+        }));
         const toggle = panel.querySelector('[data-git-history-toggle]');
         if (toggle) toggle.addEventListener('click', bind(() => {
             state.gitHistoryOpen = state.gitHistoryOpen === false;
@@ -6973,6 +7408,7 @@
         const clear = panel.querySelector('[data-git-history-clear]');
         if (clear) clear.addEventListener('click', bind(() => {
             state.gitHistoryPath = '';
+            state.gitReview.historyFilter = '';
             renderGitPanel();
             refreshGitHistory();
         }));
@@ -6986,26 +7422,30 @@
         if (!isLiveInstance(target) || !target.gitVisible || target.gitHistoryOpen === false || target.gitIsRepo !== true) return;
         const request = target.gitHistoryRequest = Symbol();
         try {
-            const result = await apiClient.gitLog(target.gitHistoryPath, 50);
+            const result = await apiClient.gitLog(target.gitHistoryPath, target.gitReview.historyCount);
             if (!isLiveInstance(target) || target.gitHistoryRequest !== request) return;
             runWithInstance(target, () => {
                 state.gitHistory = Array.isArray(result.log) ? result.log : [];
+                state.gitReview.historyError = false;
                 renderGitPanel();
             });
         } catch (_) {
             if (!isLiveInstance(target) || target.gitHistoryRequest !== request) return;
             runWithInstance(target, () => {
                 state.gitHistory = [];
+                state.gitReview.historyError = true;
                 renderGitPanel();
             });
         }
     }
 
     // Command "Git: File History": the History list shows the commits of the active file.
-    function showGitFileHistory() {
+    function showGitFileHistory(path) {
         const tab = activeTab();
-        if (!tab || isVirtualTab(tab)) return;
-        state.gitHistoryPath = tab.path;
+        if (typeof path !== 'string' && (!tab || isVirtualTab(tab))) return;
+        state.gitHistoryPath = typeof path === 'string' ? path : tab.path;
+        state.gitReview.historyFilter = '';
+        state.gitHistory = [];
         state.gitHistoryOpen = true;
         if (!state.gitVisible) {
             toggleGitPanel();
@@ -7019,6 +7459,7 @@
         const target = state;
         const id = String(hash || '').trim();
         if (!isLiveInstance(target) || !/^[0-9a-fA-F]{4,40}$/.test(id) || /^0+$/.test(id)) return;
+        revealGitEditor();
         let tab = target.openTabs.find(item => item.kind === 'commit' && item.hash === id);
         if (!tab) {
             tab = { kind: 'commit', hash: id, short: id.slice(0, 7), path: 'commit ' + id.slice(0, 7), content: '', modified: false, commit: null, loading: true, error: '' };
@@ -7055,12 +7496,13 @@
             body = `<div class="cs-diff-content">${esc(tab.loading ? tr('codeStudio.gitLoadingCommit', 'Loading commit...') : tab.error || '')}</div>`;
         } else {
             const files = Array.isArray(commit.files) ? commit.files : [];
-            const filesHtml = files.map(file => `<div class="cs-git-commit-file"><span class="cs-git-status ${gitStatusClass(String(file.status || ''))}">${esc(file.status || '')}</span><span class="cs-git-filename">${esc(file.path || '')}</span></div>`).join('');
+            const filesHtml = files.map((file, index) => `<button type="button" class="cs-git-commit-file" data-commit-jump="${index}" title="${esc(file.path || '')}"><span class="cs-git-status ${gitStatusClass(String(file.status || ''))}">${esc(file.status || '')}</span><span class="cs-git-filename">${esc(file.path || '')}</span></button>`).join('');
             body = `<div class="cs-git-commit-meta">
                     <div class="cs-git-commit-subject">${esc(commit.subject || '')}</div>
                     ${commit.body ? `<pre class="cs-git-commit-body">${esc(commit.body)}</pre>` : ''}
                     <div class="cs-git-commit-facts">
-                        <span class="cs-git-hash">${esc(commit.hash || '')}</span>
+                        <button type="button" class="cs-git-hash cs-git-tool" data-commit-copy title="${esc(tr('desktop.copy', 'Copy'))}">${esc(commit.hash || '')} ⧉</button>
+                        ${gitDiffStatsHtml(gitPatchStats(commit.diff || ''))}
                         <span>${esc(commit.author || '')}${commit.email ? ' &lt;' + esc(commit.email) + '&gt;' : ''}</span>
                         <span title="${esc(commit.date || '')}">${esc(gitAbsoluteDate(commit.date))}</span>
                     </div>
@@ -7073,13 +7515,20 @@
         }
         editor.innerHTML = `<div class="cs-diff-view" data-git-commit-view>
             <div class="cs-diff-view-head">
-                <span class="cs-diff-view-title"><strong>${esc(short)}</strong><span class="cs-diff-badge">${esc(tr('codeStudio.commit', 'Commit'))} · ${esc(tr('codeStudio.readOnly', 'Read-only'))}</span></span>
+                <span class="cs-diff-view-title">${gitBackButton()}<strong>${esc(short)}</strong><span class="cs-diff-badge">${esc(tr('codeStudio.commit', 'Commit'))} · ${esc(tr('codeStudio.readOnly', 'Read-only'))}</span></span>
                 <span class="cs-diff-view-spacer"></span>
                 <button type="button" class="cs-icon-button" data-diff-close aria-label="${esc(tr('desktop.close', 'Close'))}">×</button>
             </div>
             ${body}
         </div>`;
         editor.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
+        editor.querySelector('[data-git-back]').addEventListener('click', bind(toggleGitPanel));
+        editor.querySelector('[data-commit-copy]')?.addEventListener('click', bind(() => copyTextToClipboard(commit.hash)));
+        editor.querySelectorAll('[data-commit-jump]').forEach(button => {
+            const section = editor.querySelector(`[data-diff-file="${button.dataset.commitJump}"]`);
+            button.disabled = !section;
+            if (section) button.addEventListener('click', () => section.scrollIntoView({ block: 'start', inline: 'nearest' }));
+        });
     }
 
     function gitBlameUncommitted(entry) {
@@ -9061,6 +9510,11 @@
         instance.searchResults = [];
         instance.searchPerformed = false;
         instance.searchTruncated = false;
+        instance.gitReview = newGitReview();
+        instance.gitHistoryRequest = Symbol('workspace');
+        instance.gitHistoryPath = '';
+        instance.gitIdentityName = instance.gitIdentityEmail = '';
+        instance.gitIdentityPrompt = false;
         instance.gitIsRepo = null;
         instance.gitBranch = '';
         instance.gitChanges = [];

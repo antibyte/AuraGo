@@ -94,6 +94,9 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/lsp", handlers.handleLSP)
 	mux.HandleFunc("/api/code-studio/git/status", handlers.handleGitStatus)
 	mux.HandleFunc("/api/code-studio/git/diff", handlers.handleGitDiff)
+	mux.HandleFunc("/api/code-studio/git/hunk", handlers.handleGitHunk)
+	mux.HandleFunc("/api/code-studio/git/sync", handlers.handleGitSync)
+	mux.HandleFunc("/api/code-studio/git/stash", handlers.handleGitStash)
 	mux.HandleFunc("/api/code-studio/git/commit", handlers.handleGitCommit)
 	mux.HandleFunc("/api/code-studio/git/branch", handlers.handleGitBranch)
 	mux.HandleFunc("/api/code-studio/git/identity", handlers.handleGitIdentity)
@@ -634,22 +637,31 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	statusResult, err := b.Git(r.Context(), 15*time.Second, "status", "--porcelain=v1", "-z")
+	statusResult, err := b.Git(r.Context(), 15*time.Second, "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all")
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
 	changes := []map[string]string{}
-	branch := ""
+	tracking := codeStudioGitTracking{Remotes: []string{}}
+	statusFailed := false
 	logEntries := []map[string]string{}
 	// Only git's own "not a git repository" answer clears is_repo, so another failure
 	// (for example dubious ownership) never offers to initialize over a repository.
 	isRepo := true
 	if statusResult.ExitCode == 0 {
-		changes = parseGitPorcelain(statusResult.Output)
-		if result, err := b.Git(r.Context(), 10*time.Second, "branch", "--show-current"); err == nil && result.ExitCode == 0 {
-			branch = strings.TrimSpace(result.Output)
+		records := statusResult.Output
+		if header, rest, ok := strings.Cut(records, "\x00"); ok && strings.HasPrefix(header, "## ") {
+			records = rest
+			tracking.parseHeader(header)
+			if remotes, err := codeStudioGitRemotes(r.Context(), b); err == nil {
+				tracking.Remotes = remotes
+			}
+		} else if result, err := b.Git(r.Context(), 10*time.Second, "branch", "--show-current"); err == nil && result.ExitCode == 0 {
+			tracking.Branch = strings.TrimSpace(result.Output)
 		}
+		changes = parseGitPorcelain(records)
+		statusFailed = records != "" && !strings.HasSuffix(records, "\x00")
 		// A new repository has no log yet. Neither that error nor a missing
 		// repository should appear as a branch, file change or commit.
 		if result, err := b.Git(r.Context(), 10*time.Second, codeStudioGitLogArgs(10)...); err == nil && result.ExitCode == 0 {
@@ -657,14 +669,18 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		}
 	} else if codeStudioGitNotRepository(statusResult.Output) {
 		isRepo = false
+	} else {
+		statusFailed = true
 	}
 
 	writeJSON(w, map[string]interface{}{
-		"status":  "ok",
-		"branch":  branch,
-		"changes": changes,
-		"log":     logEntries,
-		"is_repo": isRepo,
+		"status":        "ok",
+		"branch":        tracking.Branch,
+		"tracking":      tracking,
+		"status_failed": statusFailed,
+		"changes":       changes,
+		"log":           logEntries,
+		"is_repo":       isRepo,
 	})
 }
 
@@ -678,28 +694,29 @@ func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request
 	}
 	file := r.URL.Query().Get("file")
 	staged := r.URL.Query().Get("staged") == "true"
-	args := []string{"diff"}
-	if staged {
-		args = append(args, "--staged")
-	}
 	if file != "" {
-		args = append(args, "--", file)
+		rel, err := codeStudioGitAddPath(file)
+		if err != nil {
+			jsonError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		file = rel
 	}
 	b, err := h.backendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	result, err := b.Git(r.Context(), 30*time.Second, args...)
+	if file != "" && !staged && r.URL.Query().Get("untracked") == "true" {
+		h.previewGitUntracked(w, r, b, file)
+		return
+	}
+	patch, err := readCodeStudioGitPatch(r.Context(), b, file, staged)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
-	if result.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(result.Output, "git diff failed"), http.StatusBadRequest)
-		return
-	}
-	writeJSON(w, map[string]interface{}{"status": "ok", "diff": result.Output})
+	writeJSON(w, patch)
 }
 
 func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Request) {
@@ -1082,12 +1099,14 @@ func parseGitPorcelain(output string) []map[string]string {
 		if statusCode == "" || path == "" {
 			continue
 		}
+		change := map[string]string{"path": path, "index": line[:1], "worktree": line[1:2]}
 		if strings.ContainsAny(line[:2], "RC") {
 			// Porcelain -z emits destination first, followed by the original path.
 			i++
 			if i >= len(lines)-1 || lines[i] == "" {
 				break
 			}
+			change["original_path"] = lines[i]
 		}
 		status := statusCode
 		if statusCode != "??" {
@@ -1097,7 +1116,8 @@ func parseGitPorcelain(output string) []map[string]string {
 		if line[0] != ' ' && line[0] != '?' {
 			staged = "true"
 		}
-		changes = append(changes, map[string]string{"path": path, "status": status, "staged": staged, "index": line[:1], "worktree": line[1:2]})
+		change["status"], change["staged"] = status, staged
+		changes = append(changes, change)
 	}
 	return changes
 }
