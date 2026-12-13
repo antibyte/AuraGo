@@ -4,8 +4,7 @@ export const ULTRA = 3,
     AUTO = 4,
     TARGET_FPS = 60;
 export const qualityNames = ['low', 'normal', 'high', 'ultra', 'automatic'];
-// Begin at one internal pixel per CSS pixel. High-DPI displays can use their
-// native density after the first stable interval, up to the manual Ultra cap.
+// Automatic starts with the best supported effects and a bounded pixel budget.
 const steps = [
     { level: ULTRA, scale: 1.6 },
     { level: ULTRA, scale: 1 },
@@ -21,7 +20,7 @@ const firstClassic = steps.findIndex((step) => step.level !== ULTRA);
 
 export function graphicsControl(ultraAvailable, software = false) {
     const standard = ultraAvailable ? 1 : firstClassic;
-    const initial = software ? steps.length - 1 : standard;
+    const initial = software ? (ultraAvailable ? firstClassic - 1 : steps.length - 1) : standard;
     // Back off only at the boundary that proved too expensive.
     const failures = new Uint8Array(steps.length);
     let best = standard;
@@ -66,7 +65,10 @@ export function graphicsControl(ultraAvailable, software = false) {
             if (step >= steps.length - 1) return;
             if (now - promoted < 6) failures[step] = Math.min(5, failures[step] + 1);
             // Under acute pressure skip an intermediate resolution.
-            step = Math.min(steps.length - 1, step + (sustained < 32 ? 2 : 1));
+            step =
+                software && sustained < 32
+                    ? steps.length - 1
+                    : Math.min(steps.length - 1, step + (sustained < 32 ? 2 : 1));
             promoted = -Infinity;
             suspend();
         } else if (step > best && fast >= (fps > 75 ? 5 : 10) + 10 * failures[step - 1]) {
@@ -79,7 +81,7 @@ export function graphicsControl(ultraAvailable, software = false) {
     function frame(selected, now, w, h, dpr, menu) {
         if (choice !== selected) {
             choice = selected;
-            step = initial;
+            step = !software && ultraAvailable && dpr > 1 ? 0 : initial;
             fps = 0;
             failures.fill(0);
             promoted = -Infinity;
@@ -99,6 +101,7 @@ export function graphicsControl(ultraAvailable, software = false) {
         if (choice === AUTO) {
             ({ level, scale } = steps[step]);
             if (step === 0) scale = Math.min(scale, density);
+            if (software && step === initial) scale = 0.5;
         } else {
             level = selected === ULTRA && !ultraAvailable ? 2 : selected;
             scale = level === 0 ? 0.73 : level === 1 ? 1 : Math.min(1.6, dpr || 1);

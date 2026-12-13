@@ -1,0 +1,212 @@
+import { random, clamp } from './maps.js';
+import { floorAt, clear } from './world.js';
+import { fallMotion, heading } from './fall.js';
+
+// All randomness is cosmetic. Derive trajectories once from world coordinates,
+// then sample on the match clock so pauses and graphics switches preserve motion.
+function spray(world, target, time, x, y, z, fromX, fromZ) {
+    const rnd = random(Math.floor(x * 307 + z * 557 + time * 120));
+    const direction = Math.atan2(fromZ - z, fromX - x);
+    const floor = floorAt(world, x, z, y);
+    const drops = [];
+    for (let i = 0; i < 15; i++) {
+        const angle = direction + (rnd() - 0.5) * 3.3;
+        const speed = 0.45 + rnd() * 2.2;
+        drops.push({
+            vx: Math.cos(angle) * speed,
+            vz: Math.sin(angle) * speed,
+            vy: rnd() * 2.6 - 0.42,
+            size: 0.022 + rnd() * 0.029,
+            color: [0x8a090f, 0xcb171b, 0x990711, 0xed3630][i % 4],
+        });
+    }
+    return { time, target, x, y, z, floor, drops };
+}
+
+function scatter(world, e) {
+    const boxes = e.masonry.pieces?.slice() || [];
+    // Panels disappear as a whole instead of going through the box cutter.
+    for (const id of e.masonry.panels) {
+        const b = world.fragile[id];
+        boxes.push([b.x0, b.y, b.z0, b.x1, b.y + b.h, b.z1, 0xaf6246]);
+    }
+    if (!boxes.length) return [];
+    let volume = 0;
+    const limits = boxes.map((b) => (volume += (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])));
+    const count = Math.ceil(clamp(volume * 52, 12, 236));
+    const rnd = random(Math.floor(e.x * 351 + e.z * 131 + e.time * 120));
+    const stones = [];
+    for (let i = 0; i < count; i++) {
+        // Sample by volume so that a dozen narrow trim strips do not drown
+        // out plaster and brick. The shorter horizontal side is the face normal.
+        const pick = rnd() * volume;
+        const b = boxes[limits.findIndex((limit) => limit >= pick)];
+        const x = b[0] + rnd() * (b[3] - b[0]),
+            y = b[1] + rnd() * (b[4] - b[1]),
+            z = b[2] + rnd() * (b[5] - b[2]);
+        const acrossX = b[3] - b[0] > b[5] - b[2];
+        const outward = acrossX ? Math.sign(e.z - (b[2] + b[5]) / 2) : Math.sign(e.x - (b[0] + b[3]) / 2);
+        const side = (outward || 1) * (rnd() < 0.78 ? 1 : -1);
+        const size = 0.04 + Math.pow(rnd(), 2.1) * 0.19;
+        const speed = (0.8 + rnd() * 0.64) * (1.14 - size);
+        const normal = side * (1.15 + rnd() * 4.55) * speed;
+        const tangent = ((acrossX ? x - e.x : z - e.z) * 1.6 + rnd() * 4 - 2) * speed;
+        const vy = (0.7 + (y - e.y) * 1.8 + rnd() * 4.4) * speed;
+        const floor = Math.min(y, floorAt(world, x, z, y)) + size * 0.38;
+        const impact = (vy + Math.sqrt(vy * vy + 24 * Math.max(0, y - floor))) / 12;
+        stones.push({
+            x,
+            y,
+            z,
+            vx: acrossX ? tangent : normal,
+            vz: acrossX ? normal : tangent,
+            vy,
+            floor,
+            impact,
+            bounce: clamp((12 * impact - vy) * 0.21, 0.45, 2.1),
+            size,
+            spin: (rnd() - 0.5) * 18,
+            color: b[6],
+        });
+    }
+    return stones;
+}
+
+// Flat voxel patches share the fall animation's final facing and floor.
+// Test every tile at creation so edges stop at walls and platform drops.
+function stain(world, a, motion, ground) {
+    const free = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
+    const yaw = a.yaw - (motion.prone ? 0 : heading(a, motion, ground, free));
+    const offset = motion.prone ? 1.12 : motion.back ? -0.32 : 0.36;
+    const x = a.x + Math.cos(yaw) * offset,
+        z = a.z + Math.sin(yaw) * offset;
+    const rnd = random(a.id * 5437 + a.deaths * 83);
+    const phase = rnd() * Math.PI * 2;
+    const tiles = [];
+    const pitch = 0.092;
+    for (let i = -7; i <= 7; i++)
+        for (let j = -7; j <= 7; j++) {
+            const angle = Math.atan2(j, i);
+            const rim = 0.85 + 0.12 * Math.sin(angle * 3 + phase) + 0.08 * Math.sin(angle * 5 - phase);
+            const radial = Math.hypot(i / 6.7, j / 5.45) / rim + rnd() * 0.15;
+            if (radial > 1 && (radial > 1.3 || rnd() > 0.064)) continue;
+            const px = x + i * pitch,
+                pz = z + j * pitch;
+            const y = ground(px, pz, motion.floor);
+            if (Math.abs(y - motion.floor) > 0.14 || !clear(world, px, pz, y, 0.04, 0.12)) continue;
+            const surface = world.carving?.surface(px, pz, y) ?? y;
+            const size = radial <= 1 ? pitch : pitch * (0.32 + rnd() * 0.43);
+            const color = radial > 0.92 ? 0x9e1114 : rnd() < 0.42 ? 0x6a0710 : 0x83090f;
+            tiles.push({ x: px, y: surface + 0.007 + rnd() * 0.002, z: pz, size, color, step: Math.ceil(radial * 8) });
+        }
+    return { life: a.life, hit: a.hit, tiles };
+}
+
+export function impactEffects(world, pool, voxel, history) {
+    const drops = pool(16 * 15),
+        stains = pool(16 * 225),
+        rubble = pool(4 * 236);
+    drops.name = 'Blood droplets';
+    stains.name = 'Blood pools';
+    rubble.name = 'Masonry fragments';
+    const ground = (x, z, y) => floorAt(world, x, z, y);
+    const patches = new Map();
+    let { sprays = [], showers = [] } = history;
+    function pools(actors, t, reduced) {
+        let dirty = false;
+        for (const a of actors) {
+            let patch = patches.get(a.id);
+            if (a.hp || !a.fall || t - a.hit > 40) {
+                if (patches.delete(a.id)) dirty = true;
+                continue;
+            }
+            if (!patch || patch.life !== a.life || patch.hit !== a.hit) {
+                if (patches.delete(a.id)) dirty = true;
+                const m = fallMotion(a, t, ground);
+                if (m.land < 0.97 || m.y > m.floor + 0.015) continue;
+                patch = stain(world, a, m, ground);
+                patches.set(a.id, patch);
+            }
+            const step = reduced ? 11 : clamp(Math.floor((t - a.hit - 0.55) * 4), 2, 11);
+            if (patch.step !== step) {
+                patch.step = step;
+                dirty = true;
+            }
+        }
+        if (!dirty) return;
+        stains.count = 0;
+        for (const { tiles, step } of patches.values())
+            for (const cell of tiles) {
+                if (cell.step <= step) voxel(stains, cell.x, cell.y, cell.z, cell.size, 0.012, cell.size, cell.color);
+            }
+        upload(stains);
+    }
+    function upload(mesh) {
+        if (!mesh.count) return;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
+    }
+    return (s, t, events, reset, reduced) => {
+        if (reset) {
+            patches.clear();
+            stains.count = 0;
+            sprays = [];
+            showers = [];
+        }
+        drops.count = rubble.count = 0;
+        if (!s) {
+            Object.assign(history, { sprays, showers });
+            return;
+        }
+        pools(s.actors, t, reduced);
+        if (reduced) {
+            sprays = [];
+            showers = [];
+        } else
+            for (const e of events) {
+                if (e.type === 'shot' && e.hit) sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
+                if (e.type !== 'blast') continue;
+                for (const b of e.strikes || []) sprays.push(spray(world, b.id, e.time, b.x, b.y, b.z, e.x, e.z));
+                if (e.masonry) {
+                    const stones = scatter(world, e);
+                    if (stones.length) showers.push({ time: e.time, stones });
+                }
+            }
+        sprays = sprays.filter((p) => t - p.time < 0.44).slice(-16);
+        showers = showers.filter((p) => t - p.time < 2.1).slice(-4);
+        Object.assign(history, { sprays, showers });
+        for (const p of sprays) {
+            if (s.player === p.target) continue;
+            const age = Math.max(0, t - p.time);
+            for (const b of p.drops) {
+                const y = p.y + age * (b.vy - 6.8 * age);
+                if (y <= p.floor) continue;
+                const r = b.size * (1 - age / 0.44);
+                voxel(drops, p.x + age * b.vx, y, p.z + age * b.vz, r, r, r, b.color, age * 9);
+            }
+        }
+        for (const p of showers) {
+            const age = Math.max(0, t - p.time);
+            for (const b of p.stones) {
+                const after = Math.max(0, age - b.impact);
+                const travel = Math.min(b.impact, age) + 0.34 * Math.min(after, b.bounce / 6);
+                const y =
+                    after > 0 ? b.floor + Math.max(0, after * (b.bounce - 6 * after)) : b.y + age * (b.vy - 6 * age);
+                const size = b.size * Math.min(1, (2.1 - age) / 0.43);
+                voxel(
+                    rubble,
+                    b.x + b.vx * travel,
+                    y,
+                    b.z + b.vz * travel,
+                    size,
+                    size * 0.78,
+                    size * 0.93,
+                    b.color,
+                    b.spin * travel,
+                );
+            }
+        }
+        upload(drops);
+        upload(rubble);
+    };
+}

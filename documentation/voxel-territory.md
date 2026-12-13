@@ -49,13 +49,15 @@ The map, radio, scores and class screens pause the local match. Use the same key
 
 ### Graphics and performance
 
-New profiles start with **Automatic · 60 FPS**. Select it in **Settings → Graphics** to enable it for an existing profile. The game keeps your previous manual setting until you change it.
+New profiles start with **Automatic · 60 FPS** and Ultra effects wherever supported. Select it in **Settings → Graphics** to enable it for an existing profile. The game keeps your previous manual setting until you change it.
 
-Automatic measures active play in one-second windows. Software renderers start at the lowest setting. On high-density screens, sustained headroom allows extra resolution up to 160% of the window dimensions. It first adjusts the internal rendering resolution, then reduces effects if performance stays low. After a sustained recovery it tries a higher setting. Menus and pauses do not count. Open Settings from the pause screen to see the current quality, render scale and latest measured frame rate. The 60 FPS target depends on the display refresh rate and available hardware. The controller leaves faster displays uncapped.
+Automatic measures active play in one-second windows. On high-density screens it starts at native resolution up to 160% of the window dimensions. Software rendering starts at half resolution and can step down to the lightest preset under sustained load. It first adjusts the internal rendering resolution, then reduces effects if performance stays low. After a sustained recovery it tries a higher setting. Menus and pauses do not count. Open Settings from the pause screen to see the current quality, render scale and latest measured frame rate. The 60 FPS target depends on the display refresh rate and available hardware. The controller leaves faster displays uncapped.
 
 **Ultra** adds light filtered through the voxel scenery, contact shading, sunbeams, highlights, denser foliage and layered smoke. Wet patches in Hafenfeuer, Regental and Gießerei 7 reflect visible scenery, lights and fires. Water reflections use the same screen-space effect. Reflections fade near the edges of the view. It needs a compatible WebGL 2 device with floating-point render targets and large 3D textures. If unavailable, a saved Ultra setting runs at High. Selecting a fixed level disables automatic changes. Graphics settings leave simulation speed, visibility rules and the HUD layout unchanged.
 
 Each mission has its own shop signs and skyline. Look for the harbour tug, wind pump, observatory telescope, waterwheel, foundry galleries and cable car. **Reduced motion** holds the flames and smoke still, removes flying embers and precipitation and stops decorative machinery. Mission objects still follow the match.
+
+A hit briefly tints your view red for 0.3 seconds. Hits on other players scatter small red voxels. Blood pools spread under fallen players after ground contact and clear on revival or respawn. Breaching a building with the launcher throws fragments in the colours of the destroyed wall. Reduced motion softens the red tint, keeps the pools still and suppresses airborne fragments and droplets.
 
 ### Class equipment
 
@@ -100,7 +102,7 @@ Each site has five supply racks and two additional first-aid bags. Follow the gr
 - Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes. The revival radio line plays only when you revive someone or receive a revive, at most once every 35 seconds.
 - Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine, sidearm ammunition and one grenade up to each limit. It replenishes a medic's syringe stock by one and the soldier's launcher reserve by one. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
 - Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
-- Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.
+- Scouts have smoke on **5**. Its cloud obscures sight for up to eleven seconds and also affects bots. Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.
 - Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.
 
 ### Gameplay references

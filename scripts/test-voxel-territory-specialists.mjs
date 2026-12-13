@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createMatch, step, move, snapshot, fire } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { clear, floorAt, trace, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { clear, floorAt, trace, field, nearest, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { terrainFor, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { activate, blast, equipmentTick, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { profile, gear, slots } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
@@ -42,8 +42,19 @@ function kits() {
         if (i === 3 || i === 4) {
             step(g, { shoot: true });
             for (let j = 0; j < 35; j++) equipmentTick(g, 1 / 30);
-            if (i === 4) assert.equal(g.world.smoke.length, 1);
-            else assert.equal(g.devices.filter((m) => m.kind === 'support').length, 3);
+            if (i === 4) {
+                assert.equal(g.world.smoke.length, 1);
+                const cloud = g.world.smoke[0];
+                const from = { x: cloud.x, y: 0, z: cloud.z - 1.35, height: 1.75 };
+                const to = { ...from, z: cloud.z + 1.35 };
+                assert.equal(visible(g.world, from, to), false, 'smoke failed to obscure distant actors');
+                assert.equal(snapshot(g).smoke.length, 1);
+                assert.equal(cloud.until, g.time + 11);
+                g.time = cloud.until;
+                equipmentTick(g, 1 / 30);
+                assert.equal(visible(g.world, from, to), true, 'vision did not return');
+                assert.equal(snapshot(g).smoke.length, 0);
+            } else assert.equal(g.devices.filter((m) => m.kind === 'support').length, 3);
         }
     }
     const { g, p } = setup(2);
@@ -341,6 +352,11 @@ function materialLoss() {
     const before = w.walk;
     assert.equal(clear(w, -51.4, -12), false);
     blast(g, {owner: p.id, team: p.team, x: -51.4, y: 1.15, z: -11.65, kind: 'launcher'});
+    const impact = g.events.find(e => e.type === 'blast');
+    assert.equal(impact.masonry.first, 4);
+    assert.ok(impact.masonry.end > impact.masonry.first);
+    assert.equal(impact.masonry.end, w.cuts.length);
+    assert.ok(impact.strikes.some(hit => hit.id === p.id));
     assert.ok(clear(w, -51.4, -12), 'breach still blocked');
     assert.ok(!clear(w, -54.4, -12), 'undamaged wall lost');
     assert.notEqual(w.walk, before);

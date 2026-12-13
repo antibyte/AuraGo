@@ -85,7 +85,9 @@ export function damage(g, b, attacker, zone, range) {
 
 export function suffer(g, b, attacker, loss, head, source) {
     if (b.braced > g.time) loss *= b.role === 1 ? 0.5 : 0.65;
-    b.hp = Math.max(0, b.hp - Math.round(loss));
+    const amount = Math.round(loss);
+    if (amount <= 0) return;
+    b.hp = Math.max(0, b.hp - amount);
     b.hitAt = g.time;
     b.hitYaw = Math.atan2(source.z - b.z, source.x - b.x);
     b.alert = g.time + 2;

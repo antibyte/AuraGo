@@ -31,7 +31,7 @@ export function fallMotion(a, time, ground) {
 
 // Prefer the direction of impact, but roll along a wall instead of through it.
 // Both the head and the boots must fit on the same level of a walkway.
-function heading(a, motion, ground, clear) {
+export function heading(a, motion, ground, clear) {
     const { floor, side, back, run } = motion;
     const angle = (a.fall?.from ?? a.yaw) - a.yaw;
     const turn = (back ? 1 : -1) * side * (0.17 + Math.abs(Math.sin(angle)) * 0.74 + run * 0.12);

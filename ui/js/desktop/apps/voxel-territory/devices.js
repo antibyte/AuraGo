@@ -33,14 +33,19 @@ export function blast(g, p) {
     const w = g.world,
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
-    event(g, 'blast', owner, p.kind, { x: p.x, y: p.y, z: p.z, radius: range });
+    // Resolve the event before casualties, then attach the actual cuts and hit positions.
+    const masonry = p.kind === 'launcher' ? { first: w.cuts.length } : null;
+    const strikes = [];
+    event(g, 'blast', owner, p.kind, { x: p.x, y: p.y, z: p.z, radius: range, masonry, strikes });
     for (const b of g.actors) {
         if (!b.hp || b.shield > g.time || (b !== owner && !g.friendly && b.team === p.team)) continue;
         const y = b.y + b.height * 0.48;
         const d = Math.hypot(b.x - p.x, b.z - p.z, y - p.y);
         if (d > range || !endpoint(w, p, b.x, y, b.z)) continue;
         const loss = power * clamp((range - d) / (range - 1), 0, 1);
+        const before = b.hp;
         suffer(g, b, owner, loss, false, p);
+        if (b.hp < before) strikes.push({ x: b.x, y, z: b.z, id: b.id });
     }
     if (p.kind === 'mine') return;
     const destroyed = [];
@@ -53,6 +58,10 @@ export function blast(g, p) {
         destroyed.push(b);
     }
     const opened = breach(w, p);
+    if (masonry) {
+        masonry.end = w.cuts.length;
+        masonry.panels = destroyed.filter((b) => b.kind === 'panel').map((b) => b.id);
+    }
     breakCover(g, destroyed, opened);
 }
 

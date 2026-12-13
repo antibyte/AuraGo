@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { impactEffects } from './impact.js';
 import { wisps } from './plumes.js';
 import { clamp } from './maps.js';
 
@@ -7,6 +8,7 @@ import { clamp } from './maps.js';
 export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history) {
     const clock = { value: 0 };
     const cuts = pool(1536);
+    const impacts = impactEffects(world, pool, voxel, history);
     const smoke = pool(1160),
         dust = pool(768),
         amber = pool(860, true),
@@ -151,6 +153,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
     }
     return (s, t, events, menu, reduced) => {
         let dirty = false;
+        impacts(menu ? null : s, t, events, t < last || menu, reduced);
         if (t < last || menu) {
             bursts = [];
             splinters = [];

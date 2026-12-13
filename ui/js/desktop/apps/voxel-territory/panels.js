@@ -272,7 +272,8 @@ export function createPanels(root, tr, actions, profile) {
             const lines = [];
             if (opts.quality === AUTO) {
                 lines.push(tr('autoInfo'));
-                if (current.choice === AUTO && current.fps)
+                if (current.choice !== AUTO || !current.fps) lines.push(choices[current.ultraAvailable ? ULTRA : 2]);
+                else
                     lines.push(
                         choices[current.level] +
                             ' · ' +
@@ -581,6 +582,7 @@ export function createPanels(root, tr, actions, profile) {
 export function createHud(root, tr, opts) {
     const labels = {};
     for (const id of [
+        'flash',
         'objective',
         'meter',
         'guide',
@@ -591,7 +593,6 @@ export function createHud(root, tr, opts) {
         'ability',
         'marker',
         'reticle',
-        'flash',
         'timer',
         'roster',
         'notice',
@@ -867,7 +868,10 @@ export function createHud(root, tr, opts) {
             tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ff6151') : '#ff6e54';
             tag.hidden = false;
         }
-        labels.flash.style.opacity = String(Math.max(0, 1 - (s.time - a.hit) * 2.5));
+        // Damage belongs to the local player. Do not replay a teammate's hit on a camera switch.
+        const age = s.time - self.hit;
+        const pulse = watching || age < 0 ? 0 : 1 - clamp((age - 0.05) / 0.25, 0, 1);
+        labels.flash.style.opacity = String(pulse * pulse * (3 - 2 * pulse) * (opts.reduced ? 0.32 : 1));
         labels.reticle.classList.toggle('vt-hit', s.time - lastEvent < 0.18);
         queue = queue.filter((q) => q.until > s.time);
         const call = queue.filter((q) => q.from <= s.time).at(-1);

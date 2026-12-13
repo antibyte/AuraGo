@@ -213,7 +213,14 @@ function atmosphere(w, scene, post) {
             else if (post) post.uniforms.tide.value = n.position.y;
         }
         for (const e of events)
-            if (e.type === 'shot' && Number.isFinite(e.tx) && !reduced) {
+            if (
+                e.type === 'shot' &&
+                e.surface &&
+                e.cut !== 'cracked' &&
+                e.cut !== 'shattered' &&
+                Number.isFinite(e.tx) &&
+                !reduced
+            ) {
                 for (let k = 0; k < 5 && sparks.length < 220; k++)
                     sparks.push({
                         x: e.tx,
@@ -408,7 +415,7 @@ export function createView(canvas, kit, posters) {
         world.leg = s.leg;
         if (!menu && s.cuts?.length > world.cuts.length) {
             world.prints(s.cuts, world.cuts.length);
-            world.carving.sync(s.cuts);
+            world.carving.sync(s.cuts, options.reduced ? [] : events);
         }
         const climbing = !menu && s.actors[s.player].climbing;
         if (climbing) zoom = false;

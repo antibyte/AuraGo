@@ -337,7 +337,7 @@ export function fire(g, a, spread = 0) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    event(g, 'shot', a, zone, { ...contact, hit: !!canHit });
+    event(g, 'shot', a, zone, { ...contact, hit: !!canHit, victim: canHit ? victim.id : undefined });
     if (!canHit) return;
     if (victim.hp) damage(g, victim, a, zone, range);
     else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);

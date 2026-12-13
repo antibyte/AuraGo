@@ -608,7 +608,9 @@
 }
 .vt-game .vt-flash {
     inset: 0;
-    background: radial-gradient(transparent 25%, #ac261dc9);
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at center, #eb171426 0%, #ed201437 35%, #c8100d88 74%, #700500ce 100%);
 }
 .vt-game .vt-scope::before {
     content: '';

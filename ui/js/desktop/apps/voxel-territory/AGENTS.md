@@ -16,6 +16,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
   posters and enamel signs. `aftermath.js` draws shards, marks and blast effects.
+  `impact.js` places droplets, blood pools and masonry fragments from the live hit
+  events, fall poses and the removed pieces recorded by `excavation.js`.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `match.js` owns the match clock, formats, objectives and seeded state.
@@ -66,7 +68,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   frame cadence. Ignore pauses, menus and isolated stalls. Reduce resolution before
   dropping effects and wait for sustained recovery before increasing quality.
   Keep HUD text at display resolution and gameplay independent of rendering.
-  For software renderers start Automatic at minimum load and allow normal recovery.
+  Start Automatic on Ultra when supported. Use up to 160% scale on high-DPI screens.
+  Start software rendering at 50% scale and keep the adaptive recovery path.
   Fall back to High when Ultra is unavailable. Release render targets and the light
   volume on shutdown or downgrade. Keep movable and breakable props out of the bake.
 
@@ -92,6 +95,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
   A second glass hit opens the pane. Preserve open windows and printed wall bays.
+- Tint only the local view for 0.3 seconds on damage. Match pool height to the
+  rendered pavement or storey and clear the pool when the casualty returns.
+  Suppress droplets and flying masonry with reduced motion. Replay existing
+  cuts without launching more fragments. Keep particle limits and randomness
+  independent of match decisions.
 - Keep facade fires on sealed decorative windows. Leave arches, upper window
   openings and breach centres clear. Only simulation break IDs create temporary
   debris fires. Bound them to five, preserve their ages across tier changes and
@@ -114,7 +122,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
   fall damage, revival radio and sight lines. Presentation checks cover facade clearance,
   mesh subtraction, camera cycling, pose interpolation, district geometry, motion settings, fire lifetimes, climbing, falling, revival,
-  audio priority, automatic quality and effects across switches.
+  audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise the graphics selector and report the active scale and tier
   with `AURAGO_VT_BENCHMARK=1`.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.

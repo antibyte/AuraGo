@@ -49,6 +49,10 @@ window.Worker=class extends Worker {
         this.addEventListener('message',({data:s})=>{
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
+            if(window.casualty==='hit'||window.casualty==='faded'){
+                p.hit=s.time-(window.casualty==='hit'?0:.32);
+                return;
+            }
             Object.assign(p,{hp:0,down:down?s.time+30:0,respawn:down?0:s.time+10,hit:s.time-2});
             window.teammates=s.actors.filter(a=>a.hp&&a.team===p.team).map(a=>a.id);
         });
@@ -159,7 +163,8 @@ await start();window.loaded=true;
 	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===17`)
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('60 FPS')&&
-            q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0}`).Bool() {
+            q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0&&
+            (!vt().graphics.ultraAvailable||vt().graphics.level===3)}`).Bool() {
 		t.Fatal("automatic graphics, renderer capabilities or menu timing mismatch")
 	}
 	shot("graphics")
@@ -220,6 +225,11 @@ await start();window.loaded=true;
 	page.MustWait(`()=>vt().mode==='radio'`)
 	page.MustEval(`()=>click('.vt-modal button')`)
 	page.MustWait(`()=>vt().order?.code==='medic'`)
+	page.MustEval(`()=>{window.casualty='hit'}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>Number(getComputedStyle(document.querySelector('.vt-flash')).opacity)>.3`)
+	shot("damage")
+	page.MustEval(`()=>{window.casualty='faded'}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>getComputedStyle(document.querySelector('.vt-flash')).opacity==='0'`)
 	page.MustEval(`()=>{window.casualty='down'}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&/30 s[\s\S]*Leertaste/.test(document.querySelector('.vt-status').textContent)`)
 	shot("wounded")

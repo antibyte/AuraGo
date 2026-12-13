@@ -31,7 +31,7 @@ export function excavation(world, Batch, scene) {
             });
         }
     }
-    function remove(cut) {
+    function remove(cut, masonry) {
         const seen = new Set();
         visit(cut, (id) => {
             const entries = tiles.get(id);
@@ -47,7 +47,26 @@ export function excavation(world, Batch, scene) {
                     index.addUpdateRange(e.i * 36, 36);
                     index.needsUpdate = true;
                 }
-                changed.set(e, subtract(current || [e.box.slice(0, 6)], cut));
+                const pieces = current || [e.box.slice(0, 6)];
+                // Only material actually present before this cut can shed fragments.
+                // Keep position and colour local to the renderer, off the worker channel.
+                if (masonry && mesh.castShadow) {
+                    const piecesRemoved = (masonry.pieces ??= []);
+                    for (const box of pieces) {
+                        if (piecesRemoved.length >= 384) break;
+                        if (!overlaps(box, cut)) continue;
+                        piecesRemoved.push([
+                            Math.max(box[0], cut[0]),
+                            Math.max(box[1], cut[1]),
+                            Math.max(box[2], cut[2]),
+                            Math.min(box[3], cut[3]),
+                            Math.min(box[4], cut[4]),
+                            Math.min(box[5], cut[5]),
+                            e.box[6],
+                        ]);
+                    }
+                }
+                changed.set(e, subtract(pieces, cut));
                 dirty.add(e.group);
             }
         });
@@ -123,15 +142,45 @@ export function excavation(world, Batch, scene) {
         cracks.set(shards, b);
         scene.add(shards);
     }
-    function sync(log) {
+    function sync(log, events = []) {
         if (!log || world.cuts.length === log.length) return;
+        // Replaying the edit log on a tier change must not replay old blasts.
+        const impacts = events.filter((e) => e.masonry);
         for (let i = world.cuts.length; i < log.length; i++) {
             applyCut(world, log[i]);
-            remove(log[i]);
+            const hit = log[i][7] === 2 && impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
+            remove(log[i], hit?.masonry);
             if (scene && (log[i][8] || log[i][7])) glass(log[i]);
         }
         for (const group of dirty) refresh(group);
         dirty.clear();
     }
-    return { register, sync };
+    // Resolve the visible top of paving and steps above the smooth walking
+    // surface. Only query the local tile when a floor effect is created.
+    function surface(x, z, y) {
+        const entries = tiles.get(Math.floor(x / 6) * 512 + Math.floor(z / 6));
+        let top = y;
+        if (!entries) return top;
+        function consider(b) {
+            if (b[4] > top && b[4] <= y + 0.165 && x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5]) top = b[4];
+        }
+        for (const e of entries) {
+            const b = e.box;
+            if (
+                x < b[0] ||
+                x > b[3] ||
+                z < b[2] ||
+                z > b[5] ||
+                b[1] > y + 0.165 ||
+                b[4] <= top ||
+                !e.group.mesh.parent?.visible
+            )
+                continue;
+            const pieces = e.group.changed.get(e);
+            if (pieces) for (const piece of pieces) consider(piece);
+            else consider(b);
+        }
+        return top;
+    }
+    return { register, sync, surface };
 }

@@ -9,6 +9,7 @@ import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territ
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
+import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { Batch, machinery, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
@@ -49,8 +50,10 @@ function graphics() {
         assert.equal(fixed.scale, scale);
     }
     const cpu = graphicsControl(true, true);
-    assert.equal(run(3, 3, AUTO, true, cpu).level, 0, 'heavy first frame on software renderer');
+    assert.deepEqual(run(3, 3, AUTO, true, cpu), { ...best, scale: 0.5 }, 'automatic startup on software');
+    assert.equal(run(3, 12, AUTO, false, cpu).level, 0, 'sustained overload on software');
     assert.equal(run(12, 90, AUTO, false, cpu).scale, 0.73, 'software hint blocks recovery');
+    assert.equal(run(1, 60, AUTO, true, graphicsControl(true), 1.5).scale, 1.5, 'initial Ultra density');
     assert.equal(run(2, 20, ULTRA, false, cpu).level, ULTRA, 'software hint overrides a manual choice');
     const fallback = graphicsControl(false);
     assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
@@ -435,7 +438,96 @@ function meshCuts() {
     scene.traverse(m => m.geometry?.dispose());
     material.dispose();
 }
+function impacts() {
+    const g = createMatch({index: 0}), view = createMatch({index: 0}).world;
+    const scene = new Scene(), material = new MeshBasicMaterial(), history = {};
+    const render = highGround(view, scene, material, material, [], null, history);
+    const cut = view.carving = excavation(view, Batch);
+    const pavement = new Batch(null, cut);
+    pavement.box(-55, .035, 0, 3, .07, 3, 0x888888);
+    pavement.finish(scene, material);
+    const drops = scene.getObjectByName('Blood droplets');
+    const pools = scene.getObjectByName('Blood pools');
+    const rubble = scene.getObjectByName('Masonry fragments');
+    const [player, victim] = g.actors;
+    Object.assign(player, {x: -56, z: 0, yaw: 0, pitch: 0});
+    Object.assign(victim, {x: -55, z: 0, yaw: Math.PI, shield: 0, hp: 1});
+    fire(g, player);
+    const s = snapshot(g), a = s.actors[1];
+    assert.equal(a.hp, 0);
+    render(s, .09, s.events, false);
+    assert.ok(drops.count && !pools.count, 'blood must start at the hit, not the floor');
+    render(s, .16, [], false, true);
+    assert.equal(drops.count, 0);
+    render(s, 1, [], false);
+    const early = pools.count;
+    render(s, 4, [], false);
+    assert.ok(early > 0 && pools.count > early);
+    for (let i = 0; i < pools.count; i++) {
+        const height = pools.instanceMatrix.array[16 * i + 13];
+        assert.ok(height > .07 && height < .09, 'pool hidden by pavement');
+    }
+    const version = pools.instanceMatrix.version;
+    render(s, 9, [], false);
+    assert.equal(pools.instanceMatrix.version, version, 'settled pool changed');
+    a.hp = 60;
+    render(s, 10, [], false);
+    assert.equal(pools.count, 0, 'pool survived a revival');
+    const house = view.structures.find(b => !b.tower);
+    const deck = view.decks[0];
+    for (const [x, y, z] of [[house.x, house.levels[1], house.z], [deck.start + 3, 1.6, deck.z]]) {
+        Object.assign(a, {x, y, z, hp: 0, hit: 11, life: a.life + 1});
+        render(s, 14, [], false);
+        assert.ok(pools.count > 0);
+        for (let i = 0; i < pools.count; i++) {
+            const m = pools.instanceMatrix.array;
+            const floor = x === house.x ? y : (m[16 * i + 12] - deck.start) * 3.2 / 6;
+            assert.ok(Math.abs(m[16 * i + 13] - floor) < .02, 'stain above or below the floor');
+        }
+    }
+    const batch = new Batch(null, cut);
+    batch.box(-52.25, 3.5, -12, 5.5, 7, .42, 0x915c35);
+    batch.finish(scene, material);
+    g.time = 16;
+    blast(g, {owner: 0, team: 0, kind: 'launcher', x: -51.4, y: 1.15, z: -11.65});
+    const hit = snapshot(g);
+    cut.sync(hit.cuts, hit.events);
+    render(hit, 16.25, hit.events, false);
+    assert.ok(rubble.count > 100 && rubble.count <= 236);
+    assert.ok(history.showers[0].stones.every(stone => stone.color === 0x915c35));
+    const switched = new Scene();
+    const update = highGround(view, switched, material, material, [], null, history);
+    update(hit, 16.25, [], false);
+    assert.equal(switched.getObjectByName('Masonry fragments').count, rubble.count);
+    switched.traverse(m => {
+        m.geometry?.dispose();
+        if (m.isInstancedMesh) {
+            m.material.dispose();
+            m.dispose();
+        }
+    });
+    const poses = rubble.instanceMatrix.array.slice();
+    render(hit, 16.54, [], false);
+    assert.notDeepEqual(poses, rubble.instanceMatrix.array);
+    render(hit, 18.2, [], false);
+    assert.equal(rubble.count, 0);
+    g.time = 19;
+    blast(g, {owner: 0, team: 0, kind: 'launcher', x: -51.4, y: 1.15, z: -11.65});
+    const repeat = snapshot(g);
+    cut.sync(repeat.cuts, repeat.events);
+    render(repeat, 19.2, repeat.events, false);
+    assert.equal(rubble.count, 0, 'empty opening shed new material');
+    render(s, 0, [], true);
+    assert.equal(pools.count + drops.count + rubble.count, 0);
+    scene.traverse(m => {
+        m.geometry?.dispose();
+        m.material?.dispose();
+        if (m.isInstancedMesh) m.dispose();
+    });
+}
+
 export async function checkPresentation() {
+    impacts();
     cameras();
     meshCuts();
     graphics();

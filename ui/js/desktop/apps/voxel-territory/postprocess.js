@@ -158,7 +158,7 @@ const grade =
  }
 `;
 // A CPU renderer can expose the same extensions as a GPU yet take seconds
-// to draw a menu frame. Only use this hint for the initial automatic level.
+// to draw a menu frame. Limit its initial resolution in Automatic only.
 export function softwareRenderer(renderer) {
     const gl = renderer.getContext();
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
