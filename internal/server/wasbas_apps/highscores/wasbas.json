@@ -1,0 +1,31 @@
+{
+  "entry": "src/main.bas",
+  "backend": {
+    "tables": {
+      "game": {
+        "scores": {
+          "points": "INTEGER"
+        }
+      }
+    },
+    "queries": {
+      "top_scores": "SELECT points FROM scores ORDER BY points DESC"
+    },
+    "actions": {
+      "add_score": {
+        "source": "server/api.bas",
+        "function": "AddScore",
+        "fields": {
+          "points": "number"
+        },
+        "grants": [
+          "database.open",
+          "database.create",
+          "database.insert",
+          "database.read",
+          "database.named_queries"
+        ]
+      }
+    }
+  }
+}

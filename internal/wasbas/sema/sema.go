@@ -252,7 +252,8 @@ func unknownFields(text string) []string {
 	var out []string
 	for key, value := range top {
 		switch strings.ToLower(key) {
-		case "entry", "dialect":
+		case "entry", "dialect", "backend":
+			// wbapp validates the private backend definition separately.
 		case "options":
 			var opts map[string]json.RawMessage
 			if json.Unmarshal(value, &opts) != nil {

@@ -366,7 +366,7 @@
     }
 
     IDE.createServerPanel = function ({ api, root, t, esc, readonly, util, state, syncCurrent, findBuffer,
-        syncButtons, notifyError, showBuffer, projectFiles, assetRoot, errorText, confirmDiscard, loadProject }) {
+        syncButtons, notifyError, showBuffer, projectFiles, assetRoot, errorText, examples }) {
         let serverDialog = null;
         let enabledTools = [];
         async function openServerPanel() {
@@ -492,16 +492,14 @@
             get('read').onclick = () => preview(true);
             get('preview').onclick = () => preview(false);
             try {
-                const [info,apps] = await Promise.all([call('info'),call('examples')]);
+                const [info, apps] = await Promise.all([call('info'), examples.applications()]);
                 get('caps').textContent = 'AuraGo · ' + (info.capabilities || []).join(' · ');
-                for (const app of apps) get('apps').add(new Option(app.title));
+                for (const app of apps) get('apps').add(new Option(app.title, app.id));
                 get('example').disabled = false;
                 get('example').onclick = async () => {
                     const app = apps[get('apps').selectedIndex];
                     dialog.close();
-                    if (!await confirmDiscard('wasbas.app.switch_unsaved') || state.disposed) return;
-                    state.token++;
-                    loadProject({ root:null, single:false, preview:true, entry:'src/main.bas', title:app.title },app.files);
+                    await examples.openApplication(app);
                 };
             } catch (err) { output.textContent = errorText(err); }
         }

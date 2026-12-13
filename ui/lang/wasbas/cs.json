@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "U připojení WebSocket může prohlížeč odeslat soubory cookie cílové adresy.",
   "wasbas.network.deny": "Odmítnout",
   "wasbas.network.allow": "Povolit",
-  "wasbas.group.sprites": "Sprity a animace"
+  "wasbas.group.sprites": "Sprity a animace",
+  "wasbas.group.apps": "Aplikace a servery",
+  "wasbas.demo.assistant": "Zeptej se agenta a poslechni si odpověď.",
+  "wasbas.demo.inventory": "Spravuj zásoby v SQLite a ulož je jako JSON.",
+  "wasbas.demo.reports": "Vytvářej týdenní zprávy ve formátech DOCX, XLSX a PDF.",
+  "wasbas.demo.decisions": "Porovnej místní pravidlo s modelem Decisions.",
+  "wasbas.demo.livechat": "Vyzkoušej místní chat nebo vstup do místnosti přes WebSocket.",
+  "wasbas.demo.highscores": "Zastav ukazatel a odešli body serverové funkci v BASICu.",
+  "wasbas.demo.weather": "Porovnej ukázková data s počasím přes HTTPS.",
+  "wasbas.demo.hostscope": "Zkontroluj režim hostitele, uživatele, roli a oprávnění.",
+  "wasbas.demo.fieldnotes": "Veď deník projektu a ověřuj binární soubory.",
+  "wasbas.demo.relay": "Otestuj zprávy místně nebo přes službu WSS na serveru."
 }

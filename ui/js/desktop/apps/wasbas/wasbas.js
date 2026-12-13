@@ -187,7 +187,7 @@
             onOpen: (detail, play) => act(() => openExample(detail, play))
         });
         const panel = IDE.createServerPanel({ api, root, t, esc, readonly, util, state, syncCurrent, findBuffer, syncButtons,
-            notifyError, showBuffer, projectFiles, assetRoot, errorText, confirmDiscard, loadProject });
+            notifyError, showBuffer, projectFiles, assetRoot, errorText, examples });
         const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
             agentTools: panel.tools, micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
 

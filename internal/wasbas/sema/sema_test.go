@@ -499,7 +499,7 @@ func TestCheckSource(t *testing.T) {
 
 func TestCheckProject(t *testing.T) {
 	p := project.FromFiles([]project.File{
-		{Path: "wasbas.json", Text: `{"entry": "src/app.bas", "options": {"explicit": false, "checked": true, "fast": 1}, "extra": true}`},
+		{Path: "wasbas.json", Text: `{"entry": "src/app.bas", "backend": {"queries": {}}, "options": {"explicit": false, "checked": true, "fast": 1}, "extra": true}`},
 		{Path: "src/app.bas", Text: "x = 1\nPrint x\n"},
 		{Path: "main.bas", Text: "* 1\n"},
 	})

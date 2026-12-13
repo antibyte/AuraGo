@@ -1,6 +1,25 @@
 # WasBas application server
 
-Use **Server and data** in the WasBas toolbar to open one of seven application projects, inspect current AuraGo services and edit the backend definition in memory. Apply changes and save the project to persist them. The program and server tabs have separate compilation contexts. A preview of a saved project uses the project's real data. A preview without a saved project uses a temporary run directory.
+## Application gallery
+
+Open **Examples → Apps & servers** or use **Server and data** in the toolbar. Both views use the same ten editable form projects. The gallery starts the form immediately. The first screen uses samples or the current session’s capability list. No button grants access to a service. Keep the relevant integration and operator permissions disabled until you have reviewed the risks.
+
+| Demo | Try it | When connected |
+| --- | --- | --- |
+| Host Scope | Compare modes and inspect the user, role and capability list. | It displays the current session snapshot without probing providers. |
+| Field Notes | Add two observations and read the log. Write and verify a six-byte tag. | Uses `data/fieldnotes/`. Delete only targets a matching tag created during that run. |
+| Smart Inventory | Change the sample quantities and find items with three or more units. | **Open SQLite** switches to project stock. Add units to insert or update a product, filter with the named query, export to `data/items.json` or remove the selected row. Saving the JSON replaces its previous contents. |
+| AI Assistant | Cycle through local tips. | **Ask model** can send the prompt to a paid provider. **Speak** can send the displayed answer to AuraGo TTS. Use public test text. |
+| Decision Lab | Move the temperature slider through 14 °C to see the local rule change. | **Ask Decisions** sends a two-option question. Review the returned fields alongside the local recommendation. Provider charges may apply. |
+| Report Studio | Change the order count and check revenue. | Each enabled format creates one DOCX, XLSX or PDF under `data/`. Existing documents are protected. |
+| Online Highscores | Stop the meter near 50. | **Submit score** runs `add_score` and displays the best three scores. Scores are shared on the backend. |
+| Live Chat | Send a message locally. | Join only with public text. Map room `lobby` to `chat_message` on a server with WebSockets and server functions enabled. Other participants see your account name and message. |
+| Weather Dashboard | Cycle through three local readings. | **Live fetch** uses the named HTTPS service `weather`. It expects a JSON object such as `{"city":"Berlin","temperature":21}` in degrees Celsius. |
+| Signal Relay | Use the simulated echo. | **Connect + send** sends text to a named WSS echo service called `echo`. Read another reply or close the connection. |
+
+Save a copy **before** creating data you want to keep. Unsaved runs use temporary storage. Saving the project copies source, manifest and modules, leaving the temporary data behind. A saved project uses its real storage. HTML exports retain the local exercises. For network demos, configure only a trusted named target and keep any required key on the server. Review costs and the destination before sending anything.
+
+Use **Server and data** to inspect service availability, edit the manifest and preview actions. Apply changes and save the project to persist them. Client and server modules compile separately.
 
 The [handbook](wasbas-manual/en/45-host-data.md) covers the language, [models](wasbas-manual/en/46-host-ai.md), [documents](wasbas-manual/en/47-host-reports.md), [actions](wasbas-manual/en/48-host-actions.md), [installation](wasbas-manual/en/49-host-release.md) and [operating risks](wasbas-manual/en/50-host-security.md). The IDE shows availability in the current environment. Check `HostCan` at runtime as well. A disabled or missing provider must never trigger installation or automatic use of a different paid service.
 

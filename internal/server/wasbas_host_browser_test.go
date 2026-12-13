@@ -43,11 +43,15 @@ func TestWasBasHostBrowser(t *testing.T) {
 	wbnbWait(t, page, "open the IDE", `()=>!!document.querySelector('.wb-app [data-id=pulse]')`)
 	click := func(name string) { t.Helper(); wbnbClick(t, page, "click "+name, wbnbRoot+` [data-wb="`+name+`"]`) }
 	click("server")
-	wbnbWait(t, page, "seven local applications", `()=>document.querySelectorAll('.wb-services option').length===7`)
-	page.MustEval(`()=>{document.querySelector('[data-service=apps]').selectedIndex=5;document.querySelector('[data-service=example]').click()}`)
-	wbnbWait(t, page, "score project", `()=>!document.querySelector('[data-wb=run]').disabled && !document.querySelector('.wb-services')`)
-	click("run")
+	wbnbWait(t, page, "application gallery", `()=>document.querySelectorAll('[data-service=apps] option').length===10`)
+	page.MustEval(`()=>{document.querySelector('[data-service=apps]').value='highscores';document.querySelector('[data-service=example]').click()}`)
+	wbnbWait(t, page, "score project", `()=>document.querySelector('.wb-app[data-example=highscores]')?.dataset.runState==='running'`)
+	frame := page.MustElement(wbnbWin + " .wb-runner-frame").MustFrame()
+	wbDemoWait(t, frame, "Status", "Practice locally")
+	wbDemoClick(t, frame, "Submit")
 	wbnbWait(t, page, "host request", `()=>capture.includes("wb:host:server_call")`)
+	wbDemoWait(t, frame, "Leaders", "850 points")
+	frame.MustEval(`()=>document.querySelector('.wbf-title button').click()`)
 	wbnbWait(t, page, "completed BASIC program", `()=>document.querySelector('.wb-app').dataset.lastExit==='done'`)
 	click("server")
 	wbnbWait(t, page, "loaded action", `()=>document.querySelector('[data-service=action]')?.value==='add_score'`)
@@ -120,6 +124,11 @@ func TestWasBasHostBrowser(t *testing.T) {
 	}); err != nil {
 		t.Fatal("standalone playback", page.MustEval(`()=>JSON.stringify([location.pathname,document.body.innerText.slice(0,200),document.getElementById('package')!==null,!!window.WasBasIDE])`).String())
 	}
+	player := page.MustElement("#stage iframe").MustFrame()
+	wbDemoWait(t, player, "Mode", "BACKEND")
+	wbDemoClick(t, player, "Submit")
+	wbDemoWait(t, player, "Leaders", "850 points")
+	player.MustEval(`()=>document.querySelector('.wbf-title button').click()`)
 	if err := rod.Try(func() {
 		page.Timeout(18 * time.Second).MustWait(`()=>document.getElementById('status')?.textContent?.includes('exit code')||document.getElementById('notice')?.textContent`)
 	}); err != nil {

@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "使用 WebSocket 时，浏览器可能会发送该地址的 Cookie。",
   "wasbas.network.deny": "拒绝",
   "wasbas.network.allow": "允许",
-  "wasbas.group.sprites": "精灵与动画"
+  "wasbas.group.sprites": "精灵与动画",
+  "wasbas.group.apps": "应用与服务器",
+  "wasbas.demo.assistant": "向智能体提问并收听回答。",
+  "wasbas.demo.inventory": "用 SQLite 管理库存并保存为 JSON。",
+  "wasbas.demo.reports": "生成 DOCX、XLSX 和 PDF 格式的周报。",
+  "wasbas.demo.decisions": "比较本地规则与 Decisions 模型的判断。",
+  "wasbas.demo.livechat": "体验本地聊天或加入 WebSocket 聊天室。",
+  "wasbas.demo.highscores": "停下进度条，将得分提交给服务器上的 BASIC 函数。",
+  "wasbas.demo.weather": "比较示例数据与通过 HTTPS 获取的天气数据。",
+  "wasbas.demo.hostscope": "查看主机模式、用户、角色和权限。",
+  "wasbas.demo.fieldnotes": "记录项目日志并验证二进制文件。",
+  "wasbas.demo.relay": "在本地或通过服务器的 WSS 服务测试消息。"
 }

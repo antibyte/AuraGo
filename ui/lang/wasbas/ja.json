@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "WebSocket ではブラウザーが宛先の Cookie を送信することがあります。",
   "wasbas.network.deny": "拒否",
   "wasbas.network.allow": "許可",
-  "wasbas.group.sprites": "スプライトとアニメーション"
+  "wasbas.group.sprites": "スプライトとアニメーション",
+  "wasbas.group.apps": "アプリとサーバー",
+  "wasbas.demo.assistant": "エージェントに質問し、回答を音声で聞きます。",
+  "wasbas.demo.inventory": "SQLite で在庫を管理し、JSON で保存します。",
+  "wasbas.demo.reports": "週次レポートを DOCX、XLSX、PDF で作成します。",
+  "wasbas.demo.decisions": "ローカルルールと Decisions モデルの判断を比べます。",
+  "wasbas.demo.livechat": "ローカルチャットを試すか、WebSocket ルームに参加します。",
+  "wasbas.demo.highscores": "メーターを止めてサーバーの BASIC 関数に得点を送ります。",
+  "wasbas.demo.weather": "サンプルと HTTPS で取得した気象データを比べます。",
+  "wasbas.demo.hostscope": "ホストモード、ユーザー、役割、権限を確認します。",
+  "wasbas.demo.fieldnotes": "プロジェクトの日誌を付け、バイナリファイルを検証します。",
+  "wasbas.demo.relay": "ローカルまたはサーバーの WSS サービスでメッセージをテストします。"
 }

@@ -1,0 +1,16 @@
+{
+  "entry": "src/main.bas",
+  "backend": {
+    "actions": {
+      "chat_message": {
+        "function": "ChatMessage",
+        "fields": {
+          "text": "string"
+        },
+        "grants": [
+          "channels.broadcast"
+        ]
+      }
+    }
+  }
+}

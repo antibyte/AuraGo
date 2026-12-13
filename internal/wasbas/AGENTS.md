@@ -13,7 +13,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 ## Local Contracts
 
 - Keep the 265 earlier imports fixed. `host.Services` defines `wb_host` from index 265. Align builtins, the interpreter, `runtime/host.js`, F1 and Node checks. Never record prompts, service arguments or results in command logs.
-- The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. Keep the seven application templates separate from the 45 gallery IDs.
+- The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 45 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
 
 - Keep L0 executable before optimization and L1/L2 independently verifiable. Preserve checked errors, evaluation order, UTF-16 semantics, statement locations and Debug/IDE fuel and resume behavior.
 - Optimize array traversals only for proven, independent Release loops. Keep scalar tails in bounds and preserve live counters. Use fixed-width SIMD only in function bodies with local vector registers. Keep signatures, storage and the runtime ABI scalar. The server requires an explicit client capability. The CLI can opt out with `--passes default,-simd`.

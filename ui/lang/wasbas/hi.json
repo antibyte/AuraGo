@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "WebSocket के लिए ब्राउज़र इस पते की कुकी भेज सकता है।",
   "wasbas.network.deny": "मना करें",
   "wasbas.network.allow": "अनुमति दें",
-  "wasbas.group.sprites": "स्प्राइट और एनीमेशन"
+  "wasbas.group.sprites": "स्प्राइट और एनीमेशन",
+  "wasbas.group.apps": "ऐप और सर्वर",
+  "wasbas.demo.assistant": "एजेंट से सवाल पूछें और जवाब सुनें।",
+  "wasbas.demo.inventory": "SQLite में स्टॉक सँभालें और उसे JSON में सहेजें।",
+  "wasbas.demo.reports": "DOCX, XLSX और PDF में साप्ताहिक रिपोर्ट बनाएँ।",
+  "wasbas.demo.decisions": "स्थानीय नियम की तुलना Decisions मॉडल से करें।",
+  "wasbas.demo.livechat": "स्थानीय चैट आज़माएँ या WebSocket रूम में शामिल हों।",
+  "wasbas.demo.highscores": "मीटर रोकें और अंक सर्वर के BASIC फ़ंक्शन को भेजें।",
+  "wasbas.demo.weather": "नमूना डेटा की तुलना HTTPS से मिले मौसम के डेटा से करें।",
+  "wasbas.demo.hostscope": "होस्ट मोड, उपयोगकर्ता, भूमिका और अनुमतियाँ देखें।",
+  "wasbas.demo.fieldnotes": "प्रोजेक्ट की डायरी लिखें और बाइनरी फ़ाइलें जाँचें।",
+  "wasbas.demo.relay": "संदेश स्थानीय रूप से या सर्वर की WSS सेवा से जाँचें।"
 }

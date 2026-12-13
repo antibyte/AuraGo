@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "Med WebSocket kan nettleseren sende informasjonskapsler for denne adressen.",
   "wasbas.network.deny": "Avslå",
   "wasbas.network.allow": "Tillat",
-  "wasbas.group.sprites": "Spriter og animasjon"
+  "wasbas.group.sprites": "Spriter og animasjon",
+  "wasbas.group.apps": "Apper og servere",
+  "wasbas.demo.assistant": "Spør agenten og få svaret lest opp.",
+  "wasbas.demo.inventory": "Administrer lageret med SQLite og lagre det som JSON.",
+  "wasbas.demo.reports": "Lag ukesrapporter i DOCX, XLSX og PDF.",
+  "wasbas.demo.decisions": "Sammenlign en lokal regel med Decisions-modellen.",
+  "wasbas.demo.livechat": "Prøv lokal chat eller bli med i et WebSocket-rom.",
+  "wasbas.demo.highscores": "Stopp måleren og send poeng til en BASIC-funksjon på serveren.",
+  "wasbas.demo.weather": "Sammenlign testdata med værdata via HTTPS.",
+  "wasbas.demo.hostscope": "Se vertsmodus, bruker, rolle og tillatelser.",
+  "wasbas.demo.fieldnotes": "Før en prosjektlogg og kontroller binærfiler.",
+  "wasbas.demo.relay": "Test meldinger lokalt eller via en WSS-tjeneste på serveren."
 }

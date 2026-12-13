@@ -1,0 +1,8 @@
+{
+  "entry": "src/main.bas",
+  "backend": {
+    "queries": {
+      "in_stock": "SELECT name, units FROM items WHERE units >= :minimum"
+    }
+  }
+}

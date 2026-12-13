@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	_ "embed"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,8 +14,7 @@ import (
 	"aurago/internal/wbapp"
 )
 
-//go:embed wasbas_projects.json
-var wasbasApps []byte
+var wasbasApps = sync.OnceValues(wasbasApplications)
 
 // Only the authenticated parent selects the project and any optional tools.
 // A random handle binds subsequent calls to this immutable snapshot. The
@@ -104,7 +102,12 @@ func registerWasBasHost(mux *http.ServeMux, s *Server) {
 		action := strings.TrimPrefix(r.URL.Path, "/api/wasbas/host/")
 		info := s.wasbasInfo()
 		if action == "examples" {
-			writeWasBasBody(w, 200, wasbasApps)
+			apps, err := wasbasApps()
+			if err != nil {
+				writeWasBasError(w, 500, "examples_unavailable", "")
+				return
+			}
+			writeWasBasJSON(w, 200, apps)
 			return
 		}
 		if action == "info" {

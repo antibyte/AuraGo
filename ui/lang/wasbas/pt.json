@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "Com WebSocket, o navegador pode enviar cookies deste destino.",
   "wasbas.network.deny": "Recusar",
   "wasbas.network.allow": "Permitir",
-  "wasbas.group.sprites": "Sprites e animação"
+  "wasbas.group.sprites": "Sprites e animação",
+  "wasbas.group.apps": "Aplicativos e servidores",
+  "wasbas.demo.assistant": "Pergunte ao agente e ouça a resposta.",
+  "wasbas.demo.inventory": "Gerencie o estoque com SQLite e salve em JSON.",
+  "wasbas.demo.reports": "Crie relatórios semanais em DOCX, XLSX e PDF.",
+  "wasbas.demo.decisions": "Compare uma regra local com o modelo Decisions.",
+  "wasbas.demo.livechat": "Teste o chat local ou entre em uma sala WebSocket.",
+  "wasbas.demo.highscores": "Pare o medidor e envie pontos a uma função BASIC no servidor.",
+  "wasbas.demo.weather": "Compare dados de teste com o clima obtido via HTTPS.",
+  "wasbas.demo.hostscope": "Confira o modo do host, o usuário, a função e as permissões.",
+  "wasbas.demo.fieldnotes": "Mantenha um diário do projeto e verifique arquivos binários.",
+  "wasbas.demo.relay": "Teste mensagens localmente ou via um serviço WSS no servidor."
 }

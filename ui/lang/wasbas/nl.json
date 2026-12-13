@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "Bij WebSocket kan de browser cookies voor dit adres meesturen.",
   "wasbas.network.deny": "Weigeren",
   "wasbas.network.allow": "Toestaan",
-  "wasbas.group.sprites": "Sprites en animatie"
+  "wasbas.group.sprites": "Sprites en animatie",
+  "wasbas.group.apps": "Apps en servers",
+  "wasbas.demo.assistant": "Stel de agent een vraag en beluister het antwoord.",
+  "wasbas.demo.inventory": "Beheer voorraad met SQLite en sla die op als JSON.",
+  "wasbas.demo.reports": "Maak weekrapporten als DOCX, XLSX en PDF.",
+  "wasbas.demo.decisions": "Vergelijk een lokale regel met het Decisions-model.",
+  "wasbas.demo.livechat": "Probeer de lokale chat of ga naar een WebSocket-ruimte.",
+  "wasbas.demo.highscores": "Stop de meter en stuur punten naar een BASIC-functie op de server.",
+  "wasbas.demo.weather": "Vergelijk testgegevens met weergegevens via HTTPS.",
+  "wasbas.demo.hostscope": "Bekijk de hostmodus, gebruiker, rol en rechten.",
+  "wasbas.demo.fieldnotes": "Houd een projectlogboek bij en controleer binaire bestanden.",
+  "wasbas.demo.relay": "Test berichten lokaal of via een WSS-dienst op de server."
 }

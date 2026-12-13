@@ -425,5 +425,16 @@
   "wasbas.network.cookies": "Για WebSocket το πρόγραμμα περιήγησης μπορεί να στείλει cookie του προορισμού.",
   "wasbas.network.deny": "Απόρριψη",
   "wasbas.network.allow": "Να επιτραπεί",
-  "wasbas.group.sprites": "Γραφικά και κίνηση"
+  "wasbas.group.sprites": "Γραφικά και κίνηση",
+  "wasbas.group.apps": "Εφαρμογές και διακομιστές",
+  "wasbas.demo.assistant": "Ρώτησε τον βοηθό και άκουσε την απάντηση.",
+  "wasbas.demo.inventory": "Διαχειρίσου το απόθεμα με SQLite και αποθήκευσέ το σε JSON.",
+  "wasbas.demo.reports": "Δημιούργησε εβδομαδιαίες αναφορές σε DOCX, XLSX και PDF.",
+  "wasbas.demo.decisions": "Σύγκρινε έναν τοπικό κανόνα με το μοντέλο Decisions.",
+  "wasbas.demo.livechat": "Δοκίμασε τοπική συνομιλία ή μπες σε δωμάτιο WebSocket.",
+  "wasbas.demo.highscores": "Σταμάτησε την μπάρα και στείλε βαθμούς σε συνάρτηση BASIC του διακομιστή.",
+  "wasbas.demo.weather": "Σύγκρινε δοκιμαστικά δεδομένα με τον καιρό μέσω HTTPS.",
+  "wasbas.demo.hostscope": "Δες τη λειτουργία, τον χρήστη, τον ρόλο και τα δικαιώματα.",
+  "wasbas.demo.fieldnotes": "Κράτησε ημερολόγιο έργου και έλεγξε δυαδικά αρχεία.",
+  "wasbas.demo.relay": "Δοκίμασε μηνύματα τοπικά ή μέσω υπηρεσίας WSS του διακομιστή."
 }

@@ -1,12 +1,13 @@
-/* WasBas examples panel: the demo gallery in the left column (Part 0 §8.4). It lists GET /api/wasbas/examples?lang=
-   as buttons with title and description and, on click, fetches GET /api/wasbas/examples/<id>?lang= and hands the body
-   to onOpen as an in-memory preview. Expansion preferences are local to the browser. */
+/* The classic gallery fetches each preview on demand. The application catalog
+   already includes the editable sources and is shared with the server panel.
+   Both use in-memory previews and local expansion preferences. */
 (function () {
     'use strict';
 
     const IDE = window.WasBasIDE = window.WasBasIDE || {};
     let serial = 0;
     const groups = {
+        apps: [],
         gui: ['wavescope', 'orbitlab', 'stepgrid'],
         music: ['velvetkeys', 'nighttrain', 'coppertide', 'arcadefx', 'voicelink'],
         sprites: ['koigarden', 'prismpass', 'silksky'],
@@ -20,6 +21,7 @@
     };
 
     function category(example) {
+        if (example.tags?.includes('app')) return 'apps';
         if (example.id.startsWith('qb-')) return 'retro';
         if (example.tags?.includes('network')) return 'network';
         if (example.tags?.includes('gui')) return 'gui';
@@ -96,13 +98,31 @@
             return li;
         }
 
+        // Leave the classic gallery available without access to the host routes.
+        let catalog;
+        function applications() {
+            if (!catalog) catalog = api('/api/wasbas/host/examples', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+            }).then(apps => apps.map(app => ({
+                ...app, tags: ['app', 'gui'], description: t('wasbas.demo.' + app.id)
+            }))).catch(err => {
+                catalog = null;
+                throw err;
+            });
+            return catalog;
+        }
+
+        const previews = new Map();
         async function refresh() {
             const token = ++seq;
             list.replaceChildren();
             setNote(t('wasbas.examples.loading'));
-            let body;
+            let body, apps;
             try {
-                body = await api('/api/wasbas/examples?lang=' + encodeURIComponent(lang));
+                [body, apps] = await Promise.all([
+                    api('/api/wasbas/examples?lang=' + encodeURIComponent(lang)),
+                    applications().catch(() => [])
+                ]);
             } catch (err) {
                 if (token === seq && !disposed) setNote(t('wasbas.examples.load_failed'), 'error');
                 return;
@@ -110,6 +130,11 @@
             if (token !== seq || disposed) return;
             const examples = (Array.isArray(body && body.examples) ? body.examples : []).filter(example => example && example.id)
                 .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+            previews.clear();
+            for (const app of apps) {
+                previews.set(app.id, app);
+                examples.push(app);
+            }
             if (!examples.length) {
                 setNote(t('wasbas.examples.empty'));
                 return;
@@ -148,7 +173,7 @@
             button.setAttribute('aria-busy', 'true');
             let detail = null;
             try {
-                detail = await api('/api/wasbas/examples/' + encodeURIComponent(id) + '?lang=' + encodeURIComponent(lang));
+                detail = previews.get(id) || await api('/api/wasbas/examples/' + encodeURIComponent(id) + '?lang=' + encodeURIComponent(lang));
             } catch (err) {
                 if (!disposed) setNote(t('wasbas.examples.load_failed'), 'error');
             }
@@ -179,7 +204,7 @@
             const button = list.querySelector('[data-id="pulse"]');
             if (button) return open(button, true);
         }
-        return { refresh, showcase, dispose };
+        return { refresh, showcase, dispose, applications, openApplication: onOpen };
     }
 
     IDE.createExamples = createExamples;
