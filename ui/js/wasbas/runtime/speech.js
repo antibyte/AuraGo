@@ -5,11 +5,42 @@
   R.modules.speech = function (host, opts) {
     host.imports.wb_speech = {};
     const def = (name, sig, fn) => R.defineImport(host, 'wb_speech', name, sig, fn);
-    const api = opts.audioDevice && globalThis.speechSynthesis;
+    const remote = opts.hostInfo?.mode === 'aurago';
+    const api = opts.audioDevice && (remote ? opts.hostInfo.capabilities?.includes('speech') : globalThis.speechSynthesis);
+    let serial = 0;
+    host.speechReply = result => {
+      const job = current;
+      if (!remote || !job || job.id !== result.id) return;
+      const release = () => {
+        if (job.url) URL.revokeObjectURL(job.url);
+        job.url = '';
+      };
+      const finish = () => { release(); if (job === current) { current = null; pump(); } };
+      if (result.error) return finish();
+      try {
+        const clips = JSON.parse(result.value);
+        const play = () => {
+          if (current !== job) return;
+          const clip = clips.shift();
+          if (!clip) return finish();
+          release();
+          const bytes = Uint8Array.from(atob(clip.audio), ch => ch.charCodeAt(0));
+          job.url = URL.createObjectURL(new Blob([bytes], {type:clip.mime}));
+          const audio = job.audio = new Audio(job.url);
+          audio.volume = job.volume;
+          audio.playbackRate = job.rate;
+          audio.onended = play;
+          audio.onerror = finish;
+          audio.play().catch(finish);
+        };
+        play();
+      } catch { finish(); }
+    };
     const queue = [];
     let current, wait, listening = false;
     function voices() {
       if (!api) return [];
+      if (remote) return [{ name: opts.hostInfo.voice || 'AuraGo' }];
       try { return api.getVoices().filter(v => v.localService); }
       catch { return []; }
     }
@@ -21,6 +52,11 @@
     }
     function pump() {
       if (!queue.length || current) return;
+      if (remote) {
+        current = { ...queue.shift(), id: --serial };
+        opts.hostRequest({ id: current.id, op:'speech', args:[current.text, current.voice] });
+        return;
+      }
       const list = voices();
       if (!list.length) {
         if (!listening) {
@@ -55,8 +91,16 @@
       stopWaiting();
       queue.length = 0;
       if (!current) return;
-      current = null;
-      api.cancel();
+      if (remote) {
+        const job = current;
+        current = null;
+        job.audio?.pause();
+        if (job.url) URL.revokeObjectURL(job.url);
+        opts.hostRequest({ id: job.id, op:'cancel' });
+      } else {
+        current = null;
+        api.cancel();
+      }
     }
     function dispose() {
       stop();

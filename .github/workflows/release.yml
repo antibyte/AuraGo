@@ -83,8 +83,38 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  wasbas-native:
+    needs: verify-source
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-2022, target: windows/amd64}
+          - {runner: windows-11-arm, target: windows/arm64}
+          - {runner: ubuntu-24.04, target: linux/amd64}
+          - {runner: ubuntu-24.04-arm, target: linux/arm64}
+          - {runner: macos-15-intel, target: darwin/amd64}
+          - {runner: macos-15, target: darwin/arm64}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test CGO-free WasBas operations and native first start
+        env:
+          CGO_ENABLED: '0'
+          WASBAS_NATIVE_TARGET: ${{ matrix.target }}
+          TMPDIR: ${{ runner.temp }}
+        run: go test -count=1 -p 1 ./internal/wbapp ./internal/wbserver ./cmd/wasbas-server
+
   release:
-    needs: [verify-source, svg-runtime]
+    needs: [verify-source, svg-runtime, wasbas-native]
     runs-on: windows-latest
     timeout-minutes: 120
     permissions:

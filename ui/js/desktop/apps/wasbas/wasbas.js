@@ -22,7 +22,7 @@
     const NODE_NAMES = [
         'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
-        'console-host', 'mic', 'export', 'play', 'ready'
+        'console-host', 'mic', 'server', 'export', 'play', 'ready'
     ];
     const instances = new Map();
     let uidCounter = 0;
@@ -31,6 +31,7 @@
     // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
+        server: '<path fill-rule="evenodd" d="M1 1h14v6H1zm1.5 1.5v3h11v-3zM4 3.2h1.7v1.6H4zM1 9h14v6H1zm1.5 1.5v3h11v-3zM4 11.2h1.7v1.6H4z"/>',
         export: '<path d="M7.25 1h1.5v7L11 5.75l1 1L8 11 4 6.75l1-1L7.25 8zM1.5 10H3v3h10v-3h1.5v4.5h-13z"/>',
         side: '<path fill-rule="evenodd" d="M1 2h14v12H1zM2.5 3.5v9h2v-9zm3.5 0v9h7.5v-9z"/>',
         code: '<path d="M5 4 1 8l4 4m6-8 4 4-4 4M9 2l-2 12" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -185,8 +186,10 @@
             api, t, lang, readonly, readStore, writeStore,
             onOpen: (detail, play) => act(() => openExample(detail, play))
         });
+        const panel = IDE.createServerPanel({ api, root, t, esc, readonly, util, state, syncCurrent, findBuffer, syncButtons,
+            notifyError, showBuffer, projectFiles, assetRoot, errorText, confirmDiscard, loadProject });
         const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
-            micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
+            agentTools: panel.tools, micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
         const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
@@ -215,8 +218,6 @@
             },
             onSuccess: name => flash(t('wasbas.export.sent', { name }))
         });
-
-        // ---- Markup ----
 
         function toolButton(name, label, title, icon, variant) {
             return '<button type="button" class="wb-btn" data-wb="' + name + '"' + (variant ? ' data-variant="' + variant + '"' : '') +
@@ -254,6 +255,7 @@
                 toolButton('mic', t('wasbas.toolbar.mic'), t('wasbas.toolbar.mic_off'), 'mic') +
                 '</div><span class="wb-fill"></span>' +
                 '<div class="wb-views">' + views + '</div>' +
+                iconButton('server', t('wasbas.export.server'), 'server') +
                 toolButton('export', t('wasbas.export.action'), t('wasbas.export.title'), 'export') +
                 toolButton('handbook', t('wasbas.toolbar.handbook'), t('wasbas.toolbar.handbook_title'), 'handbook') +
                 '</div>' +
@@ -605,6 +607,7 @@
         function loadProject(project, files) {
             if (runner.isRunning()) runner.stop();
             consolePanel.clear();
+            panel.reset();
             exporter.dispose();
             state.pendingDesign = false;
             designer.reset();
@@ -891,8 +894,6 @@
             editor.revealLine(target.line, target.col);
         }
 
-        // ---- Messages and guards ----
-
         function projectErrorText(err) {
             const code = err && err.code;
             const vars = (err && err.vars) || {};
@@ -956,6 +957,7 @@
             const target = event.target && event.target.closest ? event.target.closest('[data-wb]') : null;
             if (!target || target.disabled || state.disposed) return;
             if (target === nodes.run || target === nodes.play) act(runProgram);
+            else if (target === nodes.server) act(panel.open);
             else if (target === nodes.export && state.project) act(() => exporter.open({
                 title: state.project.gallery?.id || state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
             }));
@@ -1030,6 +1032,7 @@
             state.token += 1;
             clearTimeout(state.flashTimer);
             if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, null);
+            panel.reset();
             [commands, library, designer, exporter, layout, runner, consolePanel, examples].forEach(part => {
                 try {
                     if (part && typeof part.dispose === 'function') part.dispose();

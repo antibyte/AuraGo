@@ -4902,8 +4902,125 @@
       ]
     },
     {
-      "id": "reference",
+      "id": "web",
       "numeral": "VI",
+      "title": "Web applications",
+      "color": "#16706E",
+      "chapters": [
+        {
+          "id": "host-data",
+          "label": "45",
+          "title": "Project files and databases",
+          "summary": "Store text, binary data and SQLite rows in a private project area.",
+          "file": "chapters/host-data.html",
+          "sections": [
+            {
+              "id": "host-data--waiting-for-a-result",
+              "title": "Waiting for a result",
+              "level": 2
+            },
+            {
+              "id": "host-data--paths",
+              "title": "Paths",
+              "level": 2
+            },
+            {
+              "id": "host-data--tables-and-queries",
+              "title": "Tables and queries",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "host-ai",
+          "label": "46",
+          "title": "AI and speech",
+          "summary": "Ask a project question and validate decisions with local fixtures.",
+          "file": "chapters/host-ai.html",
+          "sections": [
+            {
+              "id": "host-ai--decisions",
+              "title": "Decisions",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "host-reports",
+          "label": "47",
+          "title": "Documents and reports",
+          "summary": "Create Writer documents, spreadsheets and PDF files from structured data.",
+          "file": "chapters/host-reports.html",
+          "sections": [
+            {
+              "id": "host-reports--writer-and-sheets",
+              "title": "Writer and Sheets",
+              "level": 2
+            },
+            {
+              "id": "host-reports--pdf",
+              "title": "PDF",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "host-actions",
+          "label": "48",
+          "title": "Programming the server",
+          "summary": "Validate JSON, handle events and keep application logic private.",
+          "file": "chapters/host-actions.html",
+          "sections": [
+            {
+              "id": "host-actions--events",
+              "title": "Events",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "host-release",
+          "label": "49",
+          "title": "Deployment",
+          "summary": "Export a browser app or a two-file backend and verify its first start.",
+          "file": "chapters/host-release.html",
+          "sections": [
+            {
+              "id": "host-release--first-start",
+              "title": "First start",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "host-security",
+          "label": "50",
+          "title": "Operating safely",
+          "summary": "Protect accounts, private data, secrets and budgets before sharing an app.",
+          "file": "chapters/host-security.html",
+          "sections": [
+            {
+              "id": "host-security--permissions",
+              "title": "Permissions",
+              "level": 2
+            },
+            {
+              "id": "host-security--privacy-and-budgets",
+              "title": "Privacy and budgets",
+              "level": 2
+            },
+            {
+              "id": "host-security--backup-and-recovery",
+              "title": "Backup and recovery",
+              "level": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "numeral": "VII",
       "title": "Reference A–Z",
       "color": "#5F6B7A",
       "chapters": [
@@ -4937,6 +5054,11 @@
             {
               "id": "ref-addvertex",
               "title": "AddVertex",
+              "level": 2
+            },
+            {
+              "id": "ref-agentask",
+              "title": "AgentAsk",
               "level": 2
             },
             {
@@ -5140,6 +5262,31 @@
             {
               "id": "ref-cdbl",
               "title": "CDbl",
+              "level": 2
+            },
+            {
+              "id": "ref-channelbroadcast",
+              "title": "ChannelBroadcast",
+              "level": 2
+            },
+            {
+              "id": "ref-channelclose",
+              "title": "ChannelClose",
+              "level": 2
+            },
+            {
+              "id": "ref-channelopen",
+              "title": "ChannelOpen",
+              "level": 2
+            },
+            {
+              "id": "ref-channelreceive",
+              "title": "ChannelReceive",
+              "level": 2
+            },
+            {
+              "id": "ref-channelsend",
+              "title": "ChannelSend",
               "level": 2
             },
             {
@@ -5347,6 +5494,51 @@
               "level": 2
             },
             {
+              "id": "ref-dbclose",
+              "title": "DbClose",
+              "level": 2
+            },
+            {
+              "id": "ref-dbcreatetable",
+              "title": "DbCreateTable",
+              "level": 2
+            },
+            {
+              "id": "ref-dbdelete",
+              "title": "DbDelete",
+              "level": 2
+            },
+            {
+              "id": "ref-dbinsert",
+              "title": "DbInsert",
+              "level": 2
+            },
+            {
+              "id": "ref-dbopen",
+              "title": "DbOpen",
+              "level": 2
+            },
+            {
+              "id": "ref-dbquery",
+              "title": "DbQuery",
+              "level": 2
+            },
+            {
+              "id": "ref-dbselect",
+              "title": "DbSelect",
+              "level": 2
+            },
+            {
+              "id": "ref-dbupdate",
+              "title": "DbUpdate",
+              "level": 2
+            },
+            {
+              "id": "ref-decide",
+              "title": "Decide",
+              "level": 2
+            },
+            {
               "id": "ref-declare",
               "title": "Declare",
               "level": 2
@@ -5384,6 +5576,11 @@
             {
               "id": "ref-do",
               "title": "Do … Loop",
+              "level": 2
+            },
+            {
+              "id": "ref-docxcreate",
+              "title": "DocxCreate",
               "level": 2
             },
             {
@@ -5825,6 +6022,46 @@
               "level": 2
             },
             {
+              "id": "ref-fileappend",
+              "title": "FileAppend",
+              "level": 2
+            },
+            {
+              "id": "ref-filedelete",
+              "title": "FileDelete",
+              "level": 2
+            },
+            {
+              "id": "ref-fileexists",
+              "title": "FileExists",
+              "level": 2
+            },
+            {
+              "id": "ref-filelist",
+              "title": "FileList",
+              "level": 2
+            },
+            {
+              "id": "ref-fileread",
+              "title": "FileRead",
+              "level": 2
+            },
+            {
+              "id": "ref-filereadbytes",
+              "title": "FileReadBytes",
+              "level": 2
+            },
+            {
+              "id": "ref-filewrite",
+              "title": "FileWrite",
+              "level": 2
+            },
+            {
+              "id": "ref-filewritebytes",
+              "title": "FileWriteBytes",
+              "level": 2
+            },
+            {
               "id": "ref-finally",
               "title": "Finally",
               "level": 2
@@ -5847,6 +6084,11 @@
             {
               "id": "ref-flip",
               "title": "Flip",
+              "level": 2
+            },
+            {
+              "id": "ref-foldercreate",
+              "title": "FolderCreate",
               "level": 2
             },
             {
@@ -5955,6 +6197,41 @@
             {
               "id": "ref-hideentity",
               "title": "HideEntity",
+              "level": 2
+            },
+            {
+              "id": "ref-hostcan",
+              "title": "HostCan",
+              "level": 2
+            },
+            {
+              "id": "ref-hostclose",
+              "title": "HostClose",
+              "level": 2
+            },
+            {
+              "id": "ref-hosterror",
+              "title": "HostError",
+              "level": 2
+            },
+            {
+              "id": "ref-hostmode",
+              "title": "HostMode",
+              "level": 2
+            },
+            {
+              "id": "ref-hostresult",
+              "title": "HostResult",
+              "level": 2
+            },
+            {
+              "id": "ref-hoststate",
+              "title": "HostState",
+              "level": 2
+            },
+            {
+              "id": "ref-hostversion",
+              "title": "HostVersion",
               "level": 2
             },
             {
@@ -6815,6 +7092,11 @@
               "level": 2
             },
             {
+              "id": "ref-pdfcreate",
+              "title": "PdfCreate",
+              "level": 2
+            },
+            {
               "id": "ref-physicsgravity",
               "title": "PhysicsGravity",
               "level": 2
@@ -7104,6 +7386,46 @@
             {
               "id": "ref-select",
               "title": "Select",
+              "level": 2
+            },
+            {
+              "id": "ref-servercall",
+              "title": "ServerCall",
+              "level": 2
+            },
+            {
+              "id": "ref-serverrole",
+              "title": "ServerRole",
+              "level": 2
+            },
+            {
+              "id": "ref-serveruser",
+              "title": "ServerUser",
+              "level": 2
+            },
+            {
+              "id": "ref-servicerequest",
+              "title": "ServiceRequest",
+              "level": 2
+            },
+            {
+              "id": "ref-servicesocketclose",
+              "title": "ServiceSocketClose",
+              "level": 2
+            },
+            {
+              "id": "ref-servicesocketopen",
+              "title": "ServiceSocketOpen",
+              "level": 2
+            },
+            {
+              "id": "ref-servicesocketreceive",
+              "title": "ServiceSocketReceive",
+              "level": 2
+            },
+            {
+              "id": "ref-servicesocketsend",
+              "title": "ServiceSocketSend",
               "level": 2
             },
             {
@@ -8026,6 +8348,11 @@
           "summary": "Read, query, edit and serialize XML or combine values with Xor.",
           "file": "chapters/reference-x.html",
           "sections": [
+            {
+              "id": "ref-xlsxcreate",
+              "title": "XlsxCreate",
+              "level": 2
+            },
             {
               "id": "ref-xmlattr",
               "title": "XmlAttr",

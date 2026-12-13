@@ -327,7 +327,7 @@
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     // Never copy document contents, URLs, request headers or messages into the command trace.
-    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech';
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host';
     if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;

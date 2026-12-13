@@ -53,6 +53,37 @@ function show(host, text) {
   host.wb.print_str(SCRATCH, host.writeStr(text));
 }
 
+check('wb_host respects mode, grants, cancellation and closed handles', () => {
+  for (const mode of ['html', 'aurago', 'backend']) {
+    const requests = [];
+    const host = newHost({hostInfo: {mode, capabilities: mode === 'html' ? [] : ['agent']}, hostRequest: q => requests.push(q)});
+    const api = host.imports.wb_host;
+    const result = n => host.readStr(SCRATCH, n);
+    assert.equal(result(api.host_mode()), mode);
+    assert.equal(result(api.host_version()), '1');
+    assert.equal(api.host_can(SCRATCH, host.writeStr('agent')), mode === 'html' ? 0 : -1);
+    const id = api.agent_ask(SCRATCH, host.writeStr('private prompt'));
+    if (mode === 'html') {
+      assert.equal(result(api.host_state(id)), 'error');
+      assert.equal(result(api.host_error(id)), 'unavailable');
+      assert.equal(requests.length, 0);
+    } else {
+      assert.equal(result(api.host_state(id)), 'pending');
+      assert.equal(requests[0].args[0], 'private prompt');
+      host.serviceReply({id, value:'answer'});
+      assert.equal(result(api.host_state(id)), 'done');
+      assert.equal(result(api.host_result(id)), 'answer');
+      const pending = api.agent_ask(SCRATCH, host.writeStr('cancel this'));
+      api.host_close(pending);
+      assert.equal(requests.at(-1).op, 'cancel');
+      host.serviceReply({id:pending, value:'late'});
+      assert.equal(result(api.host_result(pending)), '');
+    }
+    api.host_close(id);
+    assert.equal(result(api.host_state(id)), 'closed');
+  }
+});
+
 check('formatDouble follows Part 0 §6.6', () => {
   const a = 0.1;
   const b = 0.2;
@@ -950,7 +981,7 @@ check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffe
 });
 
 check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
-  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js', 'data.js', 'net.js']);
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js', 'data.js', 'net.js', 'host.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
   // gfx-webgl.js holds a device, not a host module (P5b Part 0 §17.7).

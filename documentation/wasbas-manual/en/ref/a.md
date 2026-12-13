@@ -267,6 +267,26 @@ Print AddVertex(cube, 0, 0, 0)
 #### See also
 [[AddTriangle]] · [[VertexColor]] · [[CreateMesh]] · [[TextureRepeat]]
 
+## AgentAsk {#ref-agentask}
+
+{{signatures AgentAsk}}
+
+Asks the project agent or configured model. Requires `agent`.
+
+#### Parameters
+- *prompt* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print AgentAsk("Hello")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## And {#ref-and}
 
 *Operator*

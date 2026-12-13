@@ -66,6 +66,253 @@ total: 2.5</pre>
 <h4 id="ref-data--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> · <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#data" data-anchor="data">data</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-dbclose">
+<h2 id="ref-dbclose">DbClose</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbClose(database As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Releases a database after use. Requires <code>database.open</code>.</p>
+<h4 id="ref-dbclose--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+</ul>
+<h4 id="ref-dbclose--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbclose--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbClose</span>(<span class="hl-str">&quot;shop&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbclose--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbcreatetable">
+<h2 id="ref-dbcreatetable">DbCreateTable</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbCreateTable(database As String, table As String, columns As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Creates a table with a JSON column definition. Requires <code>database.create</code>.</p>
+<h4 id="ref-dbcreatetable--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+<li><em>table</em> — text.</li>
+<li><em>columns</em> — JSON string.</li>
+</ul>
+<h4 id="ref-dbcreatetable--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbcreatetable--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbCreateTable</span>(<span class="hl-str">&quot;shop&quot;</span>, <span class="hl-str">&quot;customers&quot;</span>, <span class="hl-str">&quot;{&quot;&quot;name&quot;&quot;:&quot;&quot;TEXT&quot;&quot;}&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbcreatetable--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbdelete">
+<h2 id="ref-dbdelete">DbDelete</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbDelete(database As String, table As String, filter As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Deletes matching rows. A filter is required. Requires <code>database.delete</code>.</p>
+<h4 id="ref-dbdelete--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+<li><em>table</em> — text.</li>
+<li><em>filter</em> — JSON string.</li>
+</ul>
+<h4 id="ref-dbdelete--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbdelete--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbDelete</span>(<span class="hl-str">&quot;shop&quot;</span>, <span class="hl-str">&quot;customers&quot;</span>, <span class="hl-str">&quot;{&quot;&quot;id&quot;&quot;:1}&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbdelete--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbinsert">
+<h2 id="ref-dbinsert">DbInsert</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbInsert(database As String, table As String, row As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Inserts a JSON object. Requires <code>database.insert</code>.</p>
+<h4 id="ref-dbinsert--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+<li><em>table</em> — text.</li>
+<li><em>row</em> — JSON string.</li>
+</ul>
+<h4 id="ref-dbinsert--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbinsert--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbInsert</span>(<span class="hl-str">&quot;shop&quot;</span>, <span class="hl-str">&quot;customers&quot;</span>, <span class="hl-str">&quot;{&quot;&quot;name&quot;&quot;:&quot;&quot;Max&quot;&quot;}&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbinsert--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbopen">
+<h2 id="ref-dbopen">DbOpen</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbOpen(database As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Opens a named SQLite database and applies declared tables. Requires <code>database.open</code>.</p>
+<h4 id="ref-dbopen--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+</ul>
+<h4 id="ref-dbopen--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbopen--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbOpen</span>(<span class="hl-str">&quot;shop&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbopen--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbquery">
+<h2 id="ref-dbquery">DbQuery</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbQuery(database As String, query As String, params As String = &quot;{}&quot;) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Runs a named SELECT with bound parameters. Requires <code>database.named_queries</code>.</p>
+<h4 id="ref-dbquery--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+<li><em>query</em> — text.</li>
+<li><em>params</em> — optional JSON string.</li>
+</ul>
+<h4 id="ref-dbquery--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbquery--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbQuery</span>(<span class="hl-str">&quot;shop&quot;</span>, <span class="hl-str">&quot;adults&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbquery--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbselect">
+<h2 id="ref-dbselect">DbSelect</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbSelect(database As String, table As String, filter As String = &quot;{}&quot;) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Selects rows matching a JSON filter. Requires <code>database.read</code>.</p>
+<h4 id="ref-dbselect--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+<li><em>table</em> — text.</li>
+<li><em>filter</em> — optional JSON string.</li>
+</ul>
+<h4 id="ref-dbselect--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbselect--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbSelect</span>(<span class="hl-str">&quot;shop&quot;</span>, <span class="hl-str">&quot;customers&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbselect--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dbupdate">
+<h2 id="ref-dbupdate">DbUpdate</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DbUpdate(database As String, table As String, changes As String, filter As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Updates matching rows. A filter is required. Requires <code>database.update</code>.</p>
+<h4 id="ref-dbupdate--parameters">Parameters</h4>
+<ul>
+<li><em>database</em> — text.</li>
+<li><em>table</em> — text.</li>
+<li><em>changes</em> — JSON string.</li>
+<li><em>filter</em> — JSON string.</li>
+</ul>
+<h4 id="ref-dbupdate--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-dbupdate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DbUpdate</span>(<span class="hl-str">&quot;shop&quot;</span>, <span class="hl-str">&quot;customers&quot;</span>, <span class="hl-str">&quot;{&quot;&quot;name&quot;&quot;:&quot;&quot;Kim&quot;&quot;}&quot;</span>, <span class="hl-str">&quot;{&quot;&quot;id&quot;&quot;:1}&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-dbupdate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-decide">
+<h2 id="ref-decide">Decide</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Decide(request As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Evaluates JSON questions and options. Requires <code>decisions</code>.</p>
+<h4 id="ref-decide--parameters">Parameters</h4>
+<ul>
+<li><em>request</em> — JSON string.</li>
+</ul>
+<h4 id="ref-decide--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-decide--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">Decide</span>(<span class="hl-str">&quot;{}&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-decide--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-declare">
 <h2 id="ref-declare">Declare</h2>
 <p><em>Statement</em></p>
@@ -88,8 +335,8 @@ called before its body. It checks that the declaration matches the procedure.</p
 <li>The QBasic editor wrote <code>DECLARE</code> lines on its own. Programs typed in from QBasic keep them, and WasBas checks them.</li>
 </ul>
 <h4 id="ref-declare--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' DECLARE names a SUB before its body; the parameter list must match</span>
 DECLARE <span class="hl-kw">SUB</span> Greet (who <span class="hl-kw">AS</span> <span class="hl-type">STRING</span>)
@@ -127,8 +374,8 @@ Greet <span class="hl-str">&quot;Ada&quot;</span>
 <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a>.</li>
 </ul>
 <h4 id="ref-def--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' DEF FN defines a one-line function; its name starts with FN</span>
 DEF FNsq(x) <span class="hl-op">=</span> x <span class="hl-op">*</span> x
@@ -167,8 +414,8 @@ DefStr <var>letter</var><span class="wbm-opt">[-<var>letter</var>]</span> <span 
 <li><code>DEFINT A-Z</code> on the first lines makes every plain name an <code>INTEGER</code>. Many QBasic programs start that way.</li>
 </ul>
 <h4 id="ref-defint--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' DEFINT I-K makes names that start with I, J or K INTEGER; other names stay SINGLE</span>
 DEFINT I<span class="hl-op">-</span>K
@@ -205,8 +452,8 @@ i <span class="hl-op">=</span> x
 <li><a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> stores a value and <a class="wbm-xref" href="#ref-loaddata" data-anchor="ref-loaddata">LoadData</a> reads it. All three work in both dialects.</li>
 </ul>
 <h4 id="ref-deletedata--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' After DeleteData, LoadData gives an empty String</span>
 <span class="hl-fn">SaveData</span> <span class="hl-str">&quot;name&quot;</span>, <span class="hl-str">&quot;Ada&quot;</span>
 <span class="hl-fn">DeleteData</span> <span class="hl-str">&quot;name&quot;</span>
@@ -247,13 +494,13 @@ frame rate.</li>
 <li><a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> gives the time since the program started, when the program needs a clock instead of a frame time.</li>
 </ul>
 <h4 id="ref-deltatime--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' DeltaTime before the first Flip is one frame, 1/60 second</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;frame time in ms: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">DeltaTime</span>() <span class="hl-op">*</span> <span class="hl-num">1000</span> <span class="hl-op">+</span> <span class="hl-num">0.5</span>)</code></pre>
 <pre class="wbm-output">frame time in ms: 17</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-8" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-17" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A ball moving at 120 pixels a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The ball moves 120 pixels in each second, however many frames pass</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -308,8 +555,8 @@ and later calls continue from the last value.</li>
 <li>The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> teaches <code>Dim</code> with examples, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> covers the array forms.</li>
 </ul>
 <h4 id="ref-dim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Dim declares variables, with or without a type and a start value</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> a, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -325,8 +572,8 @@ names(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="h
 <pre class="wbm-output">items: 3, 12, 0.5
 names(0) = Ada, names(2) empty: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Static keeps its value between calls; a plain Dim starts again each time</span>
 <span class="hl-kw">Sub</span> Tick()
     <span class="hl-kw">Static</span> calls <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -340,8 +587,8 @@ Tick</code></pre>
 <pre class="wbm-output">calls: 1, fresh: 1
 calls: 2, fresh: 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-11" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-20" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Dim needs a type or a start value</span>
 <span class="hl-kw">Dim</span> total
 <span class="hl-kw">Print</span> total</code></pre>
@@ -381,8 +628,8 @@ conversion to a subclass can fail.</li>
 <li>The chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the class hierarchy that these conversions follow.</li>
 </ul>
 <h4 id="ref-directcast--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' DirectCast gives an Apple reference back its real class</span>
 <span class="hl-kw">Class</span> Fruit
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -397,8 +644,8 @@ conversion to a subclass can fail.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;crate holds an apple: &quot;</span> <span class="hl-op">&amp;</span> (crate <span class="hl-kw">Is</span> basket)</code></pre>
 <pre class="wbm-output">crate holds an apple: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-d-13" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-22" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Pear is a Fruit, but it is not an Apple, so the conversion stops the program</span>
 <span class="hl-kw">Class</span> Fruit
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -456,8 +703,8 @@ usual pattern.</li>
 <li>The chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> compares the forms, with the table of the right loop for each job.</li>
 </ul>
 <h4 id="ref-do--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Do While tests before each pass; Loop Until tests after it</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
 <span class="hl-kw">Do</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">4</span>
@@ -483,6 +730,33 @@ first square above 50 is 64</pre>
 <h4 id="ref-do--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#ref-until" data-anchor="ref-until">Until</a> · <a class="wbm-xref" href="#ref-loop" data-anchor="ref-loop">Loop</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-docxcreate">
+<h2 id="ref-docxcreate">DocxCreate</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DocxCreate(path As String, document As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Creates a Writer document in data. Requires <code>docx</code>.</p>
+<h4 id="ref-docxcreate--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — text.</li>
+<li><em>document</em> — JSON string.</li>
+</ul>
+<h4 id="ref-docxcreate--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-docxcreate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">DocxCreate</span>(<span class="hl-str">&quot;data/example.txt&quot;</span>, <span class="hl-str">&quot;{}&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-docxcreate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-double">
 <h2 id="ref-double">Double</h2>
 <p><em>Type</em></p>
@@ -507,8 +781,8 @@ differ from the expected value by a tiny amount.</li>
 as Visual Basic .NET does.</p>
 </aside>
 <h4 id="ref-double--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Double stores fractions; / always gives a Double, and \ cuts off the fraction</span>
 <span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2.5</span>
 <span class="hl-kw">Dim</span> share <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -595,7 +869,7 @@ pixels, so a long path of small moves can end a pixel away from QBasic's.</li>
 <li><code>C</code>, <code>S</code>, <code>A</code> and <code>TA</code> keep their values for later <code>DRAW</code> statements until the next <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a>.</li>
 </ul>
 <h4 id="ref-draw--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-16" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-26" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A house drawn with DRAW</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Walls and roof with pen moves, a red fill with P, then a yellow door</span>
@@ -639,7 +913,7 @@ the next <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, a
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> covers images, and <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the other drawing commands.</li>
 </ul>
 <h4 id="ref-drawimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-17" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-27" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">DrawImage draws a whole image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A small checked image, drawn at the top left of the screen</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -661,8 +935,8 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <span class="hl-fn">Flip</span></code></pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-641f8be843f4cb5c.png" alt="Screenshot of DrawImage draws a whole image" width="320" height="180">
 </figure>
-<figure class="wbm-example" data-example="reference-d-18" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-28" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' DrawImage needs the handle of an image that is still in use</span>
 <span class="hl-fn">DrawImage</span> <span class="hl-num">99</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
@@ -706,7 +980,7 @@ animation frames is used.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> shows sprite sheets and frames.</li>
 </ul>
 <h4 id="ref-drawsprite--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-19" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-29" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">DrawSprite turns and scales a tile</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The same checked tile drawn once plain and once turned and scaled</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -729,8 +1003,8 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <span class="hl-fn">Flip</span></code></pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-90db5be4ca48cc87.png" alt="Screenshot of DrawSprite turns and scales a tile" width="320" height="180">
 </figure>
-<figure class="wbm-example" data-example="reference-d-20" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-d-30" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An image without SetFrames has only frame 0</span>
 <span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
@@ -766,7 +1040,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <h4 id="ref-drawspritequad--remarks">Remarks</h4>
 <p>The top left to bottom right diagonal splits the frame into two affine triangles. Keep corner order consistent when joining several strips. The current camera, opacity and blend apply.</p>
 <h4 id="ref-drawspritequad--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-21" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-31" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Mapping a checkerboard to a sail</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">240</span>, <span class="hl-num">150</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">13</span>, <span class="hl-num">24</span>, <span class="hl-num">50</span>)
@@ -812,7 +1086,7 @@ is 16 pixels when the program does not set it.</p>
 <li>The chapter <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> covers text on the graphics screen.</li>
 </ul>
 <h4 id="ref-drawtext--example">Example</h4>
-<figure class="wbm-example" data-example="reference-d-22" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-d-32" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Text in two sizes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two lines of text, the second one drawn larger</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>

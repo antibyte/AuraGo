@@ -654,11 +654,13 @@
         function buildRequest(view) {
             const given = o.getFiles() || {};
             const path = o.getPath();
+            const server = path.startsWith('server/');
             const text = view.state.doc.toString();
             const files = [];
             let seen = false;
             for (const f of list(given.files)) {
                 if (!f || typeof f.path !== 'string') continue;
+                if (server ? f.path !== path : f.path.startsWith('server/')) continue;
                 if (f.path === path) {
                     files.push({ path, text });
                     seen = true;
@@ -669,7 +671,8 @@
             if (!seen && /\.bas$/i.test(path)) files.push({ path, text });
             if (!files.length) return null;
             const request = { files };
-            if (typeof given.entry === 'string' && given.entry) request.entry = given.entry;
+            if (server) request.entry = path;
+            else if (typeof given.entry === 'string' && given.entry) request.entry = given.entry;
             return request;
         }
 

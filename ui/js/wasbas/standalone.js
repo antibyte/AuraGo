@@ -42,6 +42,11 @@
         notice.textContent = '';
         runner.run({ profile: 'release' });
     }
+    if (data.backend) byId('logout').onclick = async () => {
+        await runner.stop();
+        const info = await (await fetch('/wb/info')).json();
+        if ((await fetch('/wb/logout', {method:'POST', headers:{'X-WasBas-CSRF':info.token}})).ok) location.replace('/');
+    };
     byId('restart').onclick = play;
     stop.onclick = () => runner.stop();
     byId('full').onclick = () => runner.fullscreen();

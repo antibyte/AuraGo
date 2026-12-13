@@ -89,6 +89,27 @@ NEXT i%
 #### See also
 [[Screen]] · [[Paint]] · [[differences]]
 
+## PdfCreate {#ref-pdfcreate}
+
+{{signatures PdfCreate}}
+
+Creates an offline PDF in data. Requires `pdf`.
+
+#### Parameters
+- *path* — text.
+- *document* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print PdfCreate("data/example.txt", "{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## PhysicsGravity {#ref-physicsgravity}
 
 {{signatures PhysicsGravity}}

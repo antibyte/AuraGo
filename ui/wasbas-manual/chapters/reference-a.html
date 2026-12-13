@@ -305,6 +305,32 @@ and 1, 1 is the top right corner.</li>
 <h4 id="ref-addvertex--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> · <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-agentask">
+<h2 id="ref-agentask">AgentAsk</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>AgentAsk(prompt As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Asks the project agent or configured model. Requires <code>agent</code>.</p>
+<h4 id="ref-agentask--parameters">Parameters</h4>
+<ul>
+<li><em>prompt</em> — text.</li>
+</ul>
+<h4 id="ref-agentask--remarks">Remarks</h4>
+<p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
+<h4 id="ref-agentask--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">AgentAsk</span>(<span class="hl-str">&quot;Hello&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-agentask--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-and">
 <h2 id="ref-and">And</h2>
 <p><em>Operator</em></p>
@@ -333,8 +359,8 @@ The chapter <a class="wbm-xref" href="#operators" data-anchor="operators">operat
 <li>Both sides of <code>And</code> are always evaluated. <a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> skips the right side when the left side is <code>False</code>.</li>
 </ul>
 <h4 id="ref-and--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' And on Booleans is logical; on whole numbers it works bit by bit</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
@@ -377,8 +403,8 @@ changes it only in that case.</li>
 <li>Use <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> when both sides must be evaluated, or when the operands are whole numbers.</li>
 </ul>
 <h4 id="ref-andalso--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' AndAlso does not divide by a zero divisor, because the left side is False</span>
 <span class="hl-kw">Dim</span> divisors(<span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 divisors(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">4</span>
@@ -435,8 +461,8 @@ the copy's own clips do not move it. Load the model a second time for a second a
 <li>The interpreter and the Node model mode check the arguments but play nothing.</li>
 </ul>
 <h4 id="ref-animate--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A primitive has no clips: AnimationCount is 0 and Animate ignores clip 0</span>
 <span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;clips: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(cube)
@@ -445,8 +471,8 @@ the copy's own clips do not move it. Load the model a second time for a second a
 <pre class="wbm-output">clips: 0
 nothing to play</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-a-13" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-14" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Play the first clip of a model at half speed</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1.5</span>, <span class="hl-num">4</span>
@@ -491,8 +517,8 @@ nothing to play</pre>
 <li>In the interpreter and the Node model mode <code>AnimationCount</code> is always 0, since they do not read model files.</li>
 </ul>
 <h4 id="ref-animationcount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A pivot and a cube have no clips</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pivot: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(<span class="hl-fn">CreatePivot</span>()) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, cube: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(<span class="hl-fn">CreateCube</span>())</code></pre>
 <pre class="wbm-output">pivot: 0, cube: 0</pre>
@@ -532,8 +558,8 @@ body of 5 kg.</li>
 <li>In the interpreter and the Node model mode the push has no effect. They only check that the entity has a body.</li>
 </ul>
 <h4 id="ref-applyimpulse--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-15" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-16" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Press Space to make the ball jump</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">8</span>
@@ -553,8 +579,8 @@ body of 5 kg.</li>
     <span class="hl-fn">Flip</span>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
-<figure class="wbm-example" data-example="reference-a-16" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-17" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The cube has no body to push</span>
 <span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">ApplyImpulse</span> cube, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">0</span></code></pre>
@@ -594,8 +620,8 @@ initializer: <code>Dim n = 5</code> is an <code>Integer</code>, and <code>Dim s 
 The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> explains the conversions.</li>
 </ul>
 <h4 id="ref-as--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' As gives a variable, a parameter and a result their types</span>
 <span class="hl-kw">Function</span> Area(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, h <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> w <span class="hl-op">*</span> h
@@ -641,8 +667,8 @@ them, which is the high surrogate.</li>
 <li><code>Asc</code> reads the code of one character. To find the position of a character in a string, use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>.</li>
 </ul>
 <h4 id="ref-asc--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Asc gives the code of the first character; Chr turns a code back into a character</span>
 <span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Basic&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;first code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(word)
@@ -652,8 +678,8 @@ them, which is the high surrogate.</li>
 letter 3 code: 115
 back again: B</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-a-19" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-20" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Asc needs one character to read, and an empty string has none</span>
 <span class="hl-kw">Dim</span> empty <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(empty)</code></pre>
@@ -691,8 +717,8 @@ is about -1.5708 and 1.5708.</p>
 functions fit together.</li>
 </ul>
 <h4 id="ref-atn--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-20" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Four times Atn(1) is pi; a 45 degree slope comes out of Atn(1) too</span>
 <span class="hl-kw">Dim</span> pi <span class="hl-kw">As</span> <span class="hl-type">Double</span>
 pi <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op">*</span> <span class="hl-fn">Atn</span>(<span class="hl-num">1</span>)

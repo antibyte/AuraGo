@@ -1,0 +1,33 @@
+<article class="wbm-chapter" data-chapter="host-data" data-part="web">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 45</p><h1 id="host-data">Project files and databases</h1><p class="wbm-chapter-summary">Store text, binary data and SQLite rows in a private project area.</p></header>
+<p>An ordinary HTML export has browser storage. The existing BASIC file commands and <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> continue to use that storage. Use <a class="wbm-xref" href="#ref-hostmode" data-anchor="ref-hostmode">HostMode</a> to see where the program runs. The new project services operate in AuraGo or on a WasBas server. A preview with no saved project gets temporary storage for that run. Save the project first for persistent data.</p>
+<h2 id="host-data--waiting-for-a-result">Waiting for a result</h2>
+<p>Check <a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> first. A job returns an integer immediately. Yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> while it is pending and close the handle once you have read the result. Calling <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a> on an unfinished operation requests cancellation. A write might already have succeeded. Check before repeating it.</p>
+<figure class="wbm-example" data-example="host-data-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 45.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> job <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">If</span> <span class="hl-fn">HostCan</span>(<span class="hl-str">&quot;files.read&quot;</span>) <span class="hl-kw">Then</span>
+    job <span class="hl-op">=</span> <span class="hl-fn">FileList</span>(<span class="hl-str">&quot;data&quot;</span>)
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">HostState</span>(job) <span class="hl-op">=</span> <span class="hl-str">&quot;pending&quot;</span>
+        <span class="hl-fn">Sleep</span> <span class="hl-num">20</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">HostState</span>(job) <span class="hl-op">=</span> <span class="hl-str">&quot;done&quot;</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> <span class="hl-fn">HostResult</span>(job)
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-fn">HostError</span>(job)
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">HostClose</span> job
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<p>A handle of zero indicates the job limit. Close finished jobs to free slots. A disabled operation reports <code>unavailable</code>. Never parse error text as successful data.</p>
+<h2 id="host-data--paths">Paths</h2>
+<p>Names are relative to <code>data/</code>. Paths under <code>assets/</code> are read only. Use forward slashes. You cannot browse source, metadata, absolute paths or SQLite files. Avoid dot files and reserved device names. Use <a class="wbm-xref" href="#ref-filereadbytes" data-anchor="ref-filereadbytes">FileReadBytes</a> and <a class="wbm-xref" href="#ref-filewritebytes" data-anchor="ref-filewritebytes">FileWriteBytes</a> for Base64. A text write replaces a file atomically. Keep independent backups, particularly before granting delete access.</p>
+<h2 id="host-data--tables-and-queries">Tables and queries</h2>
+<p>Open the server panel and edit the backend definition. For example, set its tables and queries like this.</p>
+<pre class="wbm-text">{
+  &quot;tables&quot;: {&quot;shop&quot;:{&quot;customers&quot;:{&quot;id&quot;:&quot;INTEGER PRIMARY KEY&quot;,&quot;age&quot;:&quot;INTEGER&quot;,&quot;name&quot;:&quot;TEXT&quot;}}},
+  &quot;queries&quot;: {&quot;adults&quot;:&quot;SELECT name FROM customers WHERE age &gt;= :minAge ORDER BY name&quot;}
+}</pre>
+<p>Wait for <a class="wbm-xref" href="#ref-dbopen" data-anchor="ref-dbopen">DbOpen</a> with the name <code>shop</code> before inserting a row. Creation permission provisions missing tables. The column types are TEXT, REAL and INTEGER. An INTEGER or TEXT column can be a primary key. Use <a class="wbm-xref" href="#ref-dbinsert" data-anchor="ref-dbinsert">DbInsert</a> with a row such as <code>{&quot;id&quot;:1,&quot;name&quot;:&quot;Max&quot;,&quot;age&quot;:42}</code>. Read a JSON array with <a class="wbm-xref" href="#ref-dbselect" data-anchor="ref-dbselect">DbSelect</a>. Combine equality filters in one JSON object. Empty filters are forbidden for updates and deletes.</p>
+<p>Pass <code>shop</code>, <code>adults</code> and <code>{&quot;minAge&quot;:18}</code> to <a class="wbm-xref" href="#ref-dbquery" data-anchor="ref-dbquery">DbQuery</a>. A named query can select columns, aggregate values and compare bound parameters. It cannot attach files, execute arbitrary expressions or change database settings. Query time, output and total storage are bounded. Each successful mutation publishes a complete SQLite snapshot. Use a single running server per data directory.</p>
+</article>

@@ -76,6 +76,9 @@ func argI32(args []any, i int) int32 { return int32(args[i].(int64)) }
 // hostCall performs one import synchronously and returns its logical results.
 // At L2 the driver uses it to complete suspending requests; the res_* fetches are the driver's.
 func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any {
+	if h.Module == "wb_host" {
+		return it.serviceCall(h, args)
+	}
 	switch h.Registry {
 	case host.IdxPrintStr:
 		it.hostErr(mc.Print(args[0].(*strObj).u))

@@ -3745,6 +3745,74 @@
       "chapter": "3d-sound",
       "title": "Exercise 2"
     },
+    "host-data": {
+      "chapter": "host-data",
+      "title": "Project files and databases"
+    },
+    "host-data--waiting-for-a-result": {
+      "chapter": "host-data",
+      "title": "Waiting for a result"
+    },
+    "host-data--paths": {
+      "chapter": "host-data",
+      "title": "Paths"
+    },
+    "host-data--tables-and-queries": {
+      "chapter": "host-data",
+      "title": "Tables and queries"
+    },
+    "host-ai": {
+      "chapter": "host-ai",
+      "title": "AI and speech"
+    },
+    "host-ai--decisions": {
+      "chapter": "host-ai",
+      "title": "Decisions"
+    },
+    "host-reports": {
+      "chapter": "host-reports",
+      "title": "Documents and reports"
+    },
+    "host-reports--writer-and-sheets": {
+      "chapter": "host-reports",
+      "title": "Writer and Sheets"
+    },
+    "host-reports--pdf": {
+      "chapter": "host-reports",
+      "title": "PDF"
+    },
+    "host-actions": {
+      "chapter": "host-actions",
+      "title": "Programming the server"
+    },
+    "host-actions--events": {
+      "chapter": "host-actions",
+      "title": "Events"
+    },
+    "host-release": {
+      "chapter": "host-release",
+      "title": "Deployment"
+    },
+    "host-release--first-start": {
+      "chapter": "host-release",
+      "title": "First start"
+    },
+    "host-security": {
+      "chapter": "host-security",
+      "title": "Operating safely"
+    },
+    "host-security--permissions": {
+      "chapter": "host-security",
+      "title": "Permissions"
+    },
+    "host-security--privacy-and-budgets": {
+      "chapter": "host-security",
+      "title": "Privacy and budgets"
+    },
+    "host-security--backup-and-recovery": {
+      "chapter": "host-security",
+      "title": "Backup and recovery"
+    },
     "reference-a": {
       "chapter": "reference-a",
       "title": "Abs to Atn"
@@ -3874,6 +3942,26 @@
       "title": "Example"
     },
     "ref-addvertex--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-agentask": {
+      "chapter": "reference-a",
+      "title": "AgentAsk"
+    },
+    "ref-agentask--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-agentask--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-agentask--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-agentask--see-also": {
       "chapter": "reference-a",
       "title": "See also"
     },
@@ -4774,6 +4862,106 @@
       "title": "Example"
     },
     "ref-cdbl--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-channelbroadcast": {
+      "chapter": "reference-c",
+      "title": "ChannelBroadcast"
+    },
+    "ref-channelbroadcast--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-channelbroadcast--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-channelbroadcast--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-channelbroadcast--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-channelclose": {
+      "chapter": "reference-c",
+      "title": "ChannelClose"
+    },
+    "ref-channelclose--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-channelclose--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-channelclose--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-channelclose--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-channelopen": {
+      "chapter": "reference-c",
+      "title": "ChannelOpen"
+    },
+    "ref-channelopen--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-channelopen--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-channelopen--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-channelopen--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-channelreceive": {
+      "chapter": "reference-c",
+      "title": "ChannelReceive"
+    },
+    "ref-channelreceive--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-channelreceive--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-channelreceive--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-channelreceive--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-channelsend": {
+      "chapter": "reference-c",
+      "title": "ChannelSend"
+    },
+    "ref-channelsend--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-channelsend--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-channelsend--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-channelsend--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -5833,6 +6021,186 @@
       "chapter": "reference-d",
       "title": "See also"
     },
+    "ref-dbclose": {
+      "chapter": "reference-d",
+      "title": "DbClose"
+    },
+    "ref-dbclose--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbclose--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbclose--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbclose--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbcreatetable": {
+      "chapter": "reference-d",
+      "title": "DbCreateTable"
+    },
+    "ref-dbcreatetable--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbcreatetable--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbcreatetable--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbcreatetable--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbdelete": {
+      "chapter": "reference-d",
+      "title": "DbDelete"
+    },
+    "ref-dbdelete--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbdelete--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbdelete--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbdelete--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbinsert": {
+      "chapter": "reference-d",
+      "title": "DbInsert"
+    },
+    "ref-dbinsert--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbinsert--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbinsert--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbinsert--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbopen": {
+      "chapter": "reference-d",
+      "title": "DbOpen"
+    },
+    "ref-dbopen--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbopen--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbopen--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbopen--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbquery": {
+      "chapter": "reference-d",
+      "title": "DbQuery"
+    },
+    "ref-dbquery--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbquery--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbquery--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbquery--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbselect": {
+      "chapter": "reference-d",
+      "title": "DbSelect"
+    },
+    "ref-dbselect--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbselect--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbselect--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbselect--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dbupdate": {
+      "chapter": "reference-d",
+      "title": "DbUpdate"
+    },
+    "ref-dbupdate--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dbupdate--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dbupdate--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dbupdate--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-decide": {
+      "chapter": "reference-d",
+      "title": "Decide"
+    },
+    "ref-decide--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-decide--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-decide--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-decide--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
     "ref-declare": {
       "chapter": "reference-d",
       "title": "Declare"
@@ -6026,6 +6394,26 @@
       "title": "Example"
     },
     "ref-do--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-docxcreate": {
+      "chapter": "reference-d",
+      "title": "DocxCreate"
+    },
+    "ref-docxcreate--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-docxcreate--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-docxcreate--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-docxcreate--see-also": {
       "chapter": "reference-d",
       "title": "See also"
     },
@@ -7601,6 +7989,166 @@
       "chapter": "reference-f",
       "title": "See also"
     },
+    "ref-fileappend": {
+      "chapter": "reference-f",
+      "title": "FileAppend"
+    },
+    "ref-fileappend--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fileappend--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fileappend--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fileappend--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-filedelete": {
+      "chapter": "reference-f",
+      "title": "FileDelete"
+    },
+    "ref-filedelete--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-filedelete--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-filedelete--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-filedelete--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-fileexists": {
+      "chapter": "reference-f",
+      "title": "FileExists"
+    },
+    "ref-fileexists--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fileexists--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fileexists--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fileexists--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-filelist": {
+      "chapter": "reference-f",
+      "title": "FileList"
+    },
+    "ref-filelist--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-filelist--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-filelist--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-filelist--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-fileread": {
+      "chapter": "reference-f",
+      "title": "FileRead"
+    },
+    "ref-fileread--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fileread--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fileread--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fileread--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-filereadbytes": {
+      "chapter": "reference-f",
+      "title": "FileReadBytes"
+    },
+    "ref-filereadbytes--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-filereadbytes--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-filereadbytes--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-filereadbytes--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-filewrite": {
+      "chapter": "reference-f",
+      "title": "FileWrite"
+    },
+    "ref-filewrite--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-filewrite--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-filewrite--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-filewrite--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-filewritebytes": {
+      "chapter": "reference-f",
+      "title": "FileWriteBytes"
+    },
+    "ref-filewritebytes--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-filewritebytes--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-filewritebytes--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-filewritebytes--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
     "ref-finally": {
       "chapter": "reference-f",
       "title": "Finally"
@@ -7726,6 +8274,26 @@
       "title": "Example"
     },
     "ref-flip--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-foldercreate": {
+      "chapter": "reference-f",
+      "title": "FolderCreate"
+    },
+    "ref-foldercreate--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-foldercreate--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-foldercreate--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-foldercreate--see-also": {
       "chapter": "reference-f",
       "title": "See also"
     },
@@ -8194,6 +8762,138 @@
       "title": "Example"
     },
     "ref-hideentity--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hostcan": {
+      "chapter": "reference-h",
+      "title": "HostCan"
+    },
+    "ref-hostcan--parameters": {
+      "chapter": "reference-h",
+      "title": "Parameters"
+    },
+    "ref-hostcan--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hostcan--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hostcan--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hostclose": {
+      "chapter": "reference-h",
+      "title": "HostClose"
+    },
+    "ref-hostclose--parameters": {
+      "chapter": "reference-h",
+      "title": "Parameters"
+    },
+    "ref-hostclose--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hostclose--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hostclose--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hosterror": {
+      "chapter": "reference-h",
+      "title": "HostError"
+    },
+    "ref-hosterror--parameters": {
+      "chapter": "reference-h",
+      "title": "Parameters"
+    },
+    "ref-hosterror--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hosterror--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hosterror--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hostmode": {
+      "chapter": "reference-h",
+      "title": "HostMode"
+    },
+    "ref-hostmode--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hostmode--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hostmode--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hostresult": {
+      "chapter": "reference-h",
+      "title": "HostResult"
+    },
+    "ref-hostresult--parameters": {
+      "chapter": "reference-h",
+      "title": "Parameters"
+    },
+    "ref-hostresult--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hostresult--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hostresult--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hoststate": {
+      "chapter": "reference-h",
+      "title": "HostState"
+    },
+    "ref-hoststate--parameters": {
+      "chapter": "reference-h",
+      "title": "Parameters"
+    },
+    "ref-hoststate--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hoststate--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hoststate--see-also": {
+      "chapter": "reference-h",
+      "title": "See also"
+    },
+    "ref-hostversion": {
+      "chapter": "reference-h",
+      "title": "HostVersion"
+    },
+    "ref-hostversion--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hostversion--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hostversion--see-also": {
       "chapter": "reference-h",
       "title": "See also"
     },
@@ -11853,6 +12553,26 @@
       "chapter": "reference-p",
       "title": "See also"
     },
+    "ref-pdfcreate": {
+      "chapter": "reference-p",
+      "title": "PdfCreate"
+    },
+    "ref-pdfcreate--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-pdfcreate--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-pdfcreate--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-pdfcreate--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
     "ref-physicsgravity": {
       "chapter": "reference-p",
       "title": "PhysicsGravity"
@@ -13106,6 +13826,158 @@
       "title": "Example"
     },
     "ref-select--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-servercall": {
+      "chapter": "reference-s",
+      "title": "ServerCall"
+    },
+    "ref-servercall--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-servercall--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-servercall--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-servercall--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-serverrole": {
+      "chapter": "reference-s",
+      "title": "ServerRole"
+    },
+    "ref-serverrole--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-serverrole--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-serverrole--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-serveruser": {
+      "chapter": "reference-s",
+      "title": "ServerUser"
+    },
+    "ref-serveruser--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-serveruser--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-serveruser--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-servicerequest": {
+      "chapter": "reference-s",
+      "title": "ServiceRequest"
+    },
+    "ref-servicerequest--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-servicerequest--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-servicerequest--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-servicerequest--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-servicesocketclose": {
+      "chapter": "reference-s",
+      "title": "ServiceSocketClose"
+    },
+    "ref-servicesocketclose--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-servicesocketclose--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-servicesocketclose--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-servicesocketclose--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-servicesocketopen": {
+      "chapter": "reference-s",
+      "title": "ServiceSocketOpen"
+    },
+    "ref-servicesocketopen--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-servicesocketopen--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-servicesocketopen--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-servicesocketopen--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-servicesocketreceive": {
+      "chapter": "reference-s",
+      "title": "ServiceSocketReceive"
+    },
+    "ref-servicesocketreceive--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-servicesocketreceive--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-servicesocketreceive--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-servicesocketreceive--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-servicesocketsend": {
+      "chapter": "reference-s",
+      "title": "ServiceSocketSend"
+    },
+    "ref-servicesocketsend--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-servicesocketsend--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-servicesocketsend--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-servicesocketsend--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -16469,6 +17341,26 @@
       "chapter": "reference-x",
       "title": "XmlAttr to Xor"
     },
+    "ref-xlsxcreate": {
+      "chapter": "reference-x",
+      "title": "XlsxCreate"
+    },
+    "ref-xlsxcreate--parameters": {
+      "chapter": "reference-x",
+      "title": "Parameters"
+    },
+    "ref-xlsxcreate--remarks": {
+      "chapter": "reference-x",
+      "title": "Remarks"
+    },
+    "ref-xlsxcreate--example": {
+      "chapter": "reference-x",
+      "title": "Example"
+    },
+    "ref-xlsxcreate--see-also": {
+      "chapter": "reference-x",
+      "title": "See also"
+    },
     "ref-xmlattr": {
       "chapter": "reference-x",
       "title": "XmlAttr"
@@ -19085,6 +19977,7 @@
     "addpoint": "ref-addpoint",
     "addtriangle": "ref-addtriangle",
     "addvertex": "ref-addvertex",
+    "agentask": "ref-agentask",
     "and": "ref-and",
     "andalso": "ref-andalso",
     "animate": "ref-animate",
@@ -19122,6 +20015,11 @@
     "catch": "ref-catch",
     "cbyte": "ref-cbyte",
     "cdbl": "ref-cdbl",
+    "channelbroadcast": "ref-channelbroadcast",
+    "channelclose": "ref-channelclose",
+    "channelopen": "ref-channelopen",
+    "channelreceive": "ref-channelreceive",
+    "channelsend": "ref-channelsend",
     "chr": "ref-chr",
     "chr$": "ref-chr",
     "cint": "ref-cint",
@@ -19162,6 +20060,15 @@
     "ctype": "ref-ctype",
     "cushort": "ref-cushort",
     "data": "ref-data",
+    "dbclose": "ref-dbclose",
+    "dbcreatetable": "ref-dbcreatetable",
+    "dbdelete": "ref-dbdelete",
+    "dbinsert": "ref-dbinsert",
+    "dbopen": "ref-dbopen",
+    "dbquery": "ref-dbquery",
+    "dbselect": "ref-dbselect",
+    "dbupdate": "ref-dbupdate",
+    "decide": "ref-decide",
     "declare": "ref-declare",
     "def": "ref-def",
     "defdbl": "ref-defint",
@@ -19174,6 +20081,7 @@
     "dim": "ref-dim",
     "directcast": "ref-directcast",
     "do": "ref-do",
+    "docxcreate": "ref-docxcreate",
     "double": "ref-double",
     "draw": "ref-draw",
     "drawimage": "ref-drawimage",
@@ -19258,11 +20166,20 @@
     "exit": "ref-exit",
     "exp": "ref-exp",
     "false": "ref-false",
+    "fileappend": "ref-fileappend",
+    "filedelete": "ref-filedelete",
+    "fileexists": "ref-fileexists",
+    "filelist": "ref-filelist",
+    "fileread": "ref-fileread",
+    "filereadbytes": "ref-filereadbytes",
+    "filewrite": "ref-filewrite",
+    "filewritebytes": "ref-filewritebytes",
     "finally": "ref-finally",
     "findchild": "ref-findchild",
     "fix": "ref-fix",
     "fixedstep": "ref-fixedstep",
     "flip": "ref-flip",
+    "foldercreate": "ref-foldercreate",
     "for": "ref-for",
     "framecount": "ref-framecount",
     "frameheight": "ref-frameheight",
@@ -19281,6 +20198,13 @@
     "guiget": "ref-guiget",
     "guiset": "ref-guiset",
     "hideentity": "ref-hideentity",
+    "hostcan": "ref-hostcan",
+    "hostclose": "ref-hostclose",
+    "hosterror": "ref-hosterror",
+    "hostmode": "ref-hostmode",
+    "hostresult": "ref-hostresult",
+    "hoststate": "ref-hoststate",
+    "hostversion": "ref-hostversion",
     "httpbody": "ref-httpbody",
     "httpget": "ref-httpget",
     "httpheader": "ref-httpheader",
@@ -19525,6 +20449,7 @@
     "orelse": "ref-orelse",
     "paint": "ref-paint",
     "palette": "ref-palette",
+    "pdfcreate": "ref-pdfcreate",
     "physicsgravity": "ref-physicsgravity",
     "physicsstep": "ref-physicsstep",
     "pickedentity": "ref-pickedentity",
@@ -19601,6 +20526,14 @@
     "screenheight": "ref-screenheight",
     "screenwidth": "ref-screenwidth",
     "select": "ref-select",
+    "servercall": "ref-servercall",
+    "serverrole": "ref-serverrole",
+    "serveruser": "ref-serveruser",
+    "servicerequest": "ref-servicerequest",
+    "servicesocketclose": "ref-servicesocketclose",
+    "servicesocketopen": "ref-servicesocketopen",
+    "servicesocketreceive": "ref-servicesocketreceive",
+    "servicesocketsend": "ref-servicesocketsend",
     "set": "cls-set",
     "set.add": "cls-set-add",
     "set.clear": "cls-set-clear",
@@ -19928,6 +20861,7 @@
     "worldsky": "ref-worldsky",
     "worldsun": "ref-worldsun",
     "write": "ref-write",
+    "xlsxcreate": "ref-xlsxcreate",
     "xmlattr": "ref-xmlattr",
     "xmlchild": "ref-xmlchild",
     "xmlcount": "ref-xmlcount",

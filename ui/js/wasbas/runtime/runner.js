@@ -87,7 +87,7 @@
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
-    if (msg.type === 'wb:net-result' && isPlainObject(msg.result) && Number.isInteger(msg.result.id)) {
+    if ((msg.type === 'wb:net-result' || msg.type === 'wb:host-result') && isPlainObject(msg.result) && Number.isInteger(msg.result.id)) {
       return { type: msg.type, runId: msg.runId, result: msg.result };
     }
     if (msg.type === 'wb:levels') {
@@ -107,6 +107,7 @@
       debugMap: isPlainObject(msg.debugMap) ? msg.debugMap : {},
       profile: PROFILES.indexOf(msg.profile) >= 0 ? msg.profile : 'ide',
       fuel: Number.isInteger(msg.fuel) && msg.fuel >= 1 && msg.fuel <= FUEL_MAX ? msg.fuel : R.DEFAULT_FUEL,
+      ...(isPlainObject(msg.hostInfo) ? { hostInfo: msg.hostInfo } : {}),
       store: isPlainObject(msg.store) && msg.store.version === 1 ? msg.store : null,
     };
   }
@@ -613,6 +614,8 @@
           recordCommands: false,
           gfxDevice: env.gfxDevice || null,
           guiCanvas: env.guiCanvas || null,
+          hostInfo: msg.hostInfo,
+          hostRequest: request => post({ type:'wb:host', runId:r.id, request }),
           network: request => post({ type:'wb:net', runId:r.id, request }),
           qbDevice: env.qbDevice || null,
           audioDevice: env.audioDevice || null,
@@ -657,6 +660,13 @@
       const msg = checkRunnerMessage(raw);
       if (!msg) return undefined;
       if (msg.type === 'wb:run') return start(msg);
+      if (msg.type === 'wb:host-result') {
+        if (run && run.id === msg.runId && !run.ended) {
+          if (msg.result.id < 0) run.host?.speechReply?.(msg.result);
+          else run.host?.serviceReply?.(msg.result);
+        }
+        return undefined;
+      }
       if (msg.type === 'wb:net-result') {
         if (run && run.id === msg.runId && !run.ended) run.host?.networkReply?.(msg.result);
         return undefined;

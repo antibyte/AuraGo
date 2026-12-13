@@ -36,6 +36,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 ## Verification
 
+- `make_release.ps1` builds six CGO-free WasBas servers before the AuraGo binaries. Pin each SHA-256 inside AuraGo, list each binary in the required assets and signed checksums, and upload all six with the same tag. Never publish from a test build.
 - WasBas sprite fixtures compare deterministic graphics logs in all build profiles. Keep each gallery `expect.log` tracked alongside its `expect.json` even where Git ignores logs. Regenerate only named fixtures with `go test ./internal/wasbas/examples -run '^TestDemos$/^all$/^koigarden$' -count=1 -update` after checking the rendering.
 - `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
 - `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, collisions and read-only folder actions. The live Desktop handlers are covered by `TestWasBasProjectLibraryBrowser`.

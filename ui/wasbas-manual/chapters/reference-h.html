@@ -51,6 +51,180 @@ transform builtins still work.</li>
 <h4 id="ref-hideentity--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-showentity" data-anchor="ref-showentity">ShowEntity</a> · <a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> · <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-hostcan">
+<h2 id="ref-hostcan">HostCan</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostCan(capability As String) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Checks availability for the current run.</p>
+<h4 id="ref-hostcan--parameters">Parameters</h4>
+<ul>
+<li><em>capability</em> — text.</li>
+</ul>
+<h4 id="ref-hostcan--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hostcan--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HostCan</span>(<span class="hl-str">&quot;files.read&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-hostcan--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-hostclose">
+<h2 id="ref-hostclose">HostClose</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostClose handle As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Cancels a pending job or releases its result.</p>
+<h4 id="ref-hostclose--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — job number.</li>
+</ul>
+<h4 id="ref-hostclose--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hostclose--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">HostClose</span> <span class="hl-num">0</span></code></pre>
+</figure>
+<h4 id="ref-hostclose--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-hosterror">
+<h2 id="ref-hosterror">HostError</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostError(handle As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the error code of a failed job.</p>
+<h4 id="ref-hosterror--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — job number.</li>
+</ul>
+<h4 id="ref-hosterror--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hosterror--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HostError</span>(<span class="hl-num">0</span>)</code></pre>
+</figure>
+<h4 id="ref-hosterror--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-hostmode">
+<h2 id="ref-hostmode">HostMode</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostMode As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns aurago, html, backend or offline.</p>
+<h4 id="ref-hostmode--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hostmode--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HostMode</span>()</code></pre>
+</figure>
+<h4 id="ref-hostmode--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-hostresult">
+<h2 id="ref-hostresult">HostResult</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostResult(handle As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the completed result as text.</p>
+<h4 id="ref-hostresult--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — job number.</li>
+</ul>
+<h4 id="ref-hostresult--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hostresult--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HostResult</span>(<span class="hl-num">0</span>)</code></pre>
+</figure>
+<h4 id="ref-hostresult--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-hoststate">
+<h2 id="ref-hoststate">HostState</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostState(handle As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads pending, done, error or closed.</p>
+<h4 id="ref-hoststate--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — job number.</li>
+</ul>
+<h4 id="ref-hoststate--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hoststate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HostState</span>(<span class="hl-num">0</span>)</code></pre>
+</figure>
+<h4 id="ref-hoststate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-hostversion">
+<h2 id="ref-hostversion">HostVersion</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>HostVersion As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the host protocol version.</p>
+<h4 id="ref-hostversion--remarks">Remarks</h4>
+<p>This is a synchronous host operation.</p>
+<h4 id="ref-hostversion--example">Example</h4>
+<figure class="wbm-example" data-example="reference-h-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HostVersion</span>()</code></pre>
+</figure>
+<h4 id="ref-hostversion--see-also">See also</h4>
+<p><a class="wbm-xref" href="#host-data" data-anchor="host-data">host-data</a> · <a class="wbm-xref" href="#host-actions" data-anchor="host-actions">host-actions</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-httpbody">
 <h2 id="ref-httpbody">HttpBody</h2>
 <div class="wbm-sig">
@@ -74,8 +248,8 @@ transform builtins still work.</li>
 <h4 id="ref-httpbody--remarks">Remarks</h4>
 <p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
 <h4 id="ref-httpbody--example">Example</h4>
-<figure class="wbm-example" data-example="reference-h-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-h-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">HttpBody</span>(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
 <pre class="wbm-output">[]</pre>
 </figure>
@@ -105,8 +279,8 @@ transform builtins still work.</li>
 <h4 id="ref-httpget--remarks">Remarks</h4>
 <p>The browser requires approval and a server that allows cross-origin reads. GET and POST time out after 15 seconds. The example runs offline.</p>
 <h4 id="ref-httpget--example">Example</h4>
-<figure class="wbm-example" data-example="reference-h-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-h-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpGet</span>(<span class="hl-str">&quot;https://example.org/&quot;</span>)</code></pre>
 <pre class="wbm-output"> 0</pre>
 </figure>
@@ -137,8 +311,8 @@ transform builtins still work.</li>
 <h4 id="ref-httpheader--remarks">Remarks</h4>
 <p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
 <h4 id="ref-httpheader--example">Example</h4>
-<figure class="wbm-example" data-example="reference-h-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-h-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">HttpHeader</span>(<span class="hl-num">0</span>, <span class="hl-str">&quot;content-type&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
 <pre class="wbm-output">[]</pre>
 </figure>
@@ -169,8 +343,8 @@ transform builtins still work.</li>
 <h4 id="ref-httppost--remarks">Remarks</h4>
 <p>For JSON, set Content-Type to application/json using <a class="wbm-xref" href="#ref-httprequest" data-anchor="ref-httprequest">HttpRequest</a>. The example runs offline.</p>
 <h4 id="ref-httppost--example">Example</h4>
-<figure class="wbm-example" data-example="reference-h-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-h-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpPost</span>(<span class="hl-str">&quot;https://example.org/&quot;</span>, <span class="hl-str">&quot;Hello&quot;</span>)</code></pre>
 <pre class="wbm-output"> 0</pre>
 </figure>
@@ -204,8 +378,8 @@ transform builtins still work.</li>
 <h4 id="ref-httprequest--remarks">Remarks</h4>
 <p>Use HTTPS with CORS allowing the opaque origin. The loopback hosts localhost and 127.0.0.1 also accept HTTP. The application host is blocked. No redirects, browser credentials or referrer are sent. Allowed headers include Accept, Accept-Language, Content-Type, If-None-Match, If-Modified-Since, Authorization and custom X- headers except method overrides. Never embed secrets in source or exports. The body and decoded response are bounded to 1 MiB each. The example runs offline.</p>
 <h4 id="ref-httprequest--example">Example</h4>
-<figure class="wbm-example" data-example="reference-h-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-h-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpRequest</span>(<span class="hl-str">&quot;GET&quot;</span>, <span class="hl-str">&quot;https://example.org/&quot;</span>, <span class="hl-str">&quot;{}&quot;</span>, <span class="hl-str">&quot;&quot;</span>, <span class="hl-num">5000</span>)</code></pre>
 <pre class="wbm-output"> 0</pre>
 </figure>
@@ -235,8 +409,8 @@ transform builtins still work.</li>
 <h4 id="ref-httpstatus--remarks">Remarks</h4>
 <p>The example output is for the offline interpreter. In the browser yield with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> and check <a class="wbm-xref" href="#ref-netstate" data-anchor="ref-netstate">NetState</a> before reading results.</p>
 <h4 id="ref-httpstatus--example">Example</h4>
-<figure class="wbm-example" data-example="reference-h-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-h-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example H.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">HttpStatus</span>(<span class="hl-num">0</span>)</code></pre>
 <pre class="wbm-output"> 0</pre>
 </figure>

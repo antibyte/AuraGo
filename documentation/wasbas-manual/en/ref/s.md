@@ -376,6 +376,163 @@ else: Mango
 #### See also
 [[Case]] · [[Is]] · [[To]] · [[Exit]] · [[If]] · [[control-flow]]
 
+## ServerCall {#ref-servercall}
+
+{{signatures ServerCall}}
+
+Calls a declared BASIC action with JSON. Requires `server`.
+
+#### Parameters
+- *action* — text.
+- *payload* — optional JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ServerCall("score")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ServerRole {#ref-serverrole}
+
+{{signatures ServerRole}}
+
+Returns the authenticated role.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print ServerRole()
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## ServerUser {#ref-serveruser}
+
+{{signatures ServerUser}}
+
+Returns the current user name.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print ServerUser()
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## ServiceRequest {#ref-servicerequest}
+
+{{signatures ServiceRequest}}
+
+Calls a configured HTTPS service. Requires `network.https`.
+
+#### Parameters
+- *service* — text.
+- *body* — optional text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ServiceRequest("weather")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ServiceSocketClose {#ref-servicesocketclose}
+
+{{signatures ServiceSocketClose}}
+
+Closes the service socket. Requires `network.wss`.
+
+#### Parameters
+- *service* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ServiceSocketClose("weather")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ServiceSocketOpen {#ref-servicesocketopen}
+
+{{signatures ServiceSocketOpen}}
+
+Opens a configured secure WebSocket. Requires `network.wss`.
+
+#### Parameters
+- *service* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ServiceSocketOpen("weather")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ServiceSocketReceive {#ref-servicesocketreceive}
+
+{{signatures ServiceSocketReceive}}
+
+Polls the next service message. Requires `network.wss`.
+
+#### Parameters
+- *service* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ServiceSocketReceive("weather")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ServiceSocketSend {#ref-servicesocketsend}
+
+{{signatures ServiceSocketSend}}
+
+Sends text to a service socket. Requires `network.wss`.
+
+#### Parameters
+- *service* — text.
+- *message* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ServiceSocketSend("weather", "{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## Set {#cls-set}
 
 ```syntax

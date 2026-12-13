@@ -76,7 +76,8 @@ func TestTableOrder(t *testing.T) {
 		names[i] = b.Name
 	}
 	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive GuiAdd GuiSet GuiGet GuiEvent JsonValid JsonError JsonType JsonHas JsonGet JsonValue JsonCount JsonKey JsonSet JsonRemove JsonQuote JsonPretty JsonCompact XmlValid XmlError XmlName XmlText XmlAttr XmlCount XmlChild XmlGet XmlSetText XmlSetAttr XmlEscape UrlEncode UrlDecode HttpGet HttpPost HttpRequest HttpStatus HttpBody HttpHeader SocketOpen SocketSend SocketAvailable SocketReceive NetState NetError NetClose FrameWidth FrameHeight FrameCount DrawSpriteQuad " +
-		"SynthPatch SynthEnvelope SynthFilter SynthEffect SynthNote SynthStop MidiMessage LoadMidi LoadMod ModRow ModOrder LoadBfxr Bfxr SoundPlaying SoundPosition SoundDuration Speak Speaking StopSpeech SpeechVoice " + p4bOrder
+		"SynthPatch SynthEnvelope SynthFilter SynthEffect SynthNote SynthStop MidiMessage LoadMidi LoadMod ModRow ModOrder LoadBfxr Bfxr SoundPlaying SoundPosition SoundDuration Speak Speaking StopSpeech SpeechVoice " +
+		"HostCan HostMode HostVersion HostState HostResult HostError HostClose AgentAsk Decide FileRead FileWrite FileAppend FileExists FileList FileDelete FolderCreate FileReadBytes FileWriteBytes DbOpen DbClose DbCreateTable DbInsert DbSelect DbUpdate DbDelete DbQuery DocxCreate XlsxCreate PdfCreate ServerCall ServerUser ServerRole ServiceRequest ServiceSocketOpen ServiceSocketSend ServiceSocketReceive ServiceSocketClose ChannelOpen ChannelSend ChannelReceive ChannelBroadcast ChannelClose " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
@@ -98,7 +99,7 @@ func TestLookup(t *testing.T) {
 }
 
 func TestRegistryInvariants(t *testing.T) {
-	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true, "3d": true, "physics": true, "gui": true, "network": true}
+	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true, "3d": true, "physics": true, "gui": true, "network": true, "host": true}
 	known := map[string]bool{}
 	for _, n := range strings.Fields(hostNames) {
 		known["wb."+n] = true

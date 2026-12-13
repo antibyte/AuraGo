@@ -6,6 +6,27 @@ summary: Read, query, edit and serialize XML or combine values with Xor.
 
 Use `/` for the root or an absolute path like `/feed/item[2]/title`. Names are case-sensitive. Brackets count matching siblings from one. Without brackets the first match wins. [[XmlChild]] instead indexes all element children from zero. The XML subset accepts ASCII names with literal prefixes, quoted attributes, CDATA, numeric references and the five predefined entities. Comments and processing instructions are discarded. DTDs and external entities are rejected. Limits are 1 MiB of UTF-8, 64 levels and 16384 elements.
 
+## XlsxCreate {#ref-xlsxcreate}
+
+{{signatures XlsxCreate}}
+
+Creates a workbook in data. Requires `xlsx`.
+
+#### Parameters
+- *path* — text.
+- *workbook* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print XlsxCreate("data/example.txt", "{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## XmlAttr {#ref-xmlattr}
 
 {{signatures XmlAttr}}

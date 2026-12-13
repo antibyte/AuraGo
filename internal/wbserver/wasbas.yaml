@@ -1,0 +1,120 @@
+# WasBas standalone server. Read every warning before enabling a feature.
+# First start writes only this file. Keep the installation private to the
+# service account. Never place this directory inside a public web root.
+# Do not store API keys here or in BASIC. Supply secrets via the named environment variables.
+# Compare the digest against the one displayed by the exporting IDE.
+# WARNING: Changing this pin authorizes new server code with your current grants.
+package_sha256: ""
+# WARNING: Set true only after reviewing the package, identity and limits.
+setup_complete: false
+server:
+  # Bind only to an IP controlled by this host. Do not expose a test instance.
+  listen: "127.0.0.1:8080"
+  # Exact browser origin, without a trailing slash. Include a non-default port.
+  origin: "http://127.0.0.1:8080"
+  # WARNING: Internet exposure invites abuse. Use HTTPS with a matching origin.
+  public_access: false
+  # PEM certificate chain for direct HTTPS. Leave empty for a trusted proxy.
+  tls_cert: ""
+  # Private PEM key path. Restrict its permissions to the server identity.
+  tls_key: ""
+  # WARNING: This loopback proxy must enforce TLS and REPLACE all forwarded headers.
+  # Never share its loopback trust boundary with untrusted local users.
+  trusted_tls_proxy: ""
+  # WARNING: Anyone can use your public actions, consume quotas and see public assets.
+  anonymous_access: false
+files:
+  # WARNING: Programs may read private user files and transmit their contents.
+  read: false
+  # WARNING: Writes can replace files or fill the disk.
+  write: false
+  # WARNING: Deletion is permanent. Keep independent backups.
+  delete: false
+  # Maximum ordinary file size, up to 1 MiB. Keep requests small.
+  max_file_bytes: 1048576
+  # Aggregate file and SQLite quota per user or shared action store.
+  max_storage_bytes: 67108864
+database:
+  # WARNING: Creation consumes space and may add tables to existing databases.
+  create: false
+  # WARNING: Reading rows may disclose personal information.
+  read: false
+  # WARNING: Inserts persist untrusted input.
+  insert: false
+  # WARNING: Updates may overwrite many matching rows.
+  update: false
+  # WARNING: Deletes permanently remove matching rows.
+  delete: false
+  # WARNING: Named queries may expose additional tables and consume CPU.
+  named_queries: false
+  # Each database snapshot occupies memory during a request. Maximum 32 MiB.
+  max_database_bytes: 16777216
+llm:
+  # WARNING: Prompts leave this host. Requests may incur charges. Set spending
+  # limits with your provider too. All four positive daily caps are required.
+  enabled: false
+  # Trusted provider base ending in /v1. Never embed credentials or a query.
+  base_url: ""
+  # Explicit model identifier. Verify its privacy policy and price first.
+  model: ""
+  # Name of a dedicated key variable. Never paste the key into YAML.
+  api_key_env: "WASBAS_LLM_API_KEY"
+  # WARNING: Local inference grants access to the configured loopback endpoint.
+  allow_loopback: false
+  # UTC application ceiling. Zero fails validation when enabled.
+  max_requests_per_day: 0
+  # Daily requests per identity. All guests share one identity.
+  per_user: 0
+  # Daily requests per source address. Consider shared networks.
+  per_ip: 0
+  # Daily requests per named action. Direct calls share a separate bucket.
+  per_action: 0
+  # Maximum completion tokens per request. Input tokens may cost extra.
+  max_tokens: 512
+decisions:
+  # WARNING: External decisions can disclose state and incur model charges.
+  # Never use a model decision as authorization.
+  enabled: false
+  # Trusted provider base ending in /v1. Never embed credentials or a query.
+  base_url: ""
+  # Explicit model identifier. Verify its privacy policy and price first.
+  model: ""
+  # Name of a dedicated key variable. Never paste the key into YAML.
+  api_key_env: "WASBAS_DECISIONS_API_KEY"
+  # WARNING: Enables requests to a loopback model on this machine.
+  allow_loopback: false
+  # UTC application ceiling. Zero fails validation when enabled.
+  max_requests_per_day: 0
+  # Daily requests per identity. All guests share one identity.
+  per_user: 0
+  # Daily requests per source address. Consider shared networks.
+  per_ip: 0
+  # Daily requests per named action. Direct calls share a separate bucket.
+  per_action: 0
+  # Maximum completion tokens per request. Input tokens may cost extra.
+  max_tokens: 256
+network:
+  # WARNING: Sending data to external services can leak user information.
+  outbound_https: false
+  # WARNING: Persistent outbound connections can relay data and consume resources.
+  outbound_websockets: false
+  # WARNING: Each named URL grants access to that service with its configured credentials.
+  # Example entry: weather: {url: "https://example.org/forecast", method: GET, key_env: ""}
+  allowed_services: {}
+services:
+  # WARNING: Server functions can access shared data using the grants above.
+  server_functions: false
+  # WARNING: Each listed action is callable by every signed-in user.
+  allowed_actions: []
+  # WARNING: Listed actions can be called anonymously, including paid model calls.
+  public_actions: []
+  # WARNING: External senders may trigger server actions without a browser.
+  webhooks: false
+  # WARNING: Each entry maps an action to an environment variable holding a
+  # unique high-entropy signing secret of at least 32 bytes.
+  webhook_keys: {}
+  # WARNING: Incoming messages can trigger code and public broadcasts.
+  websockets: false
+  # WARNING: Every signed-in participant in a room sees its broadcasts.
+  # Example: {lobby: chat_message}
+  rooms: {}

@@ -76,6 +76,199 @@ first: 7
 #### See also
 [[Read]] · [[Restore]] · [[Dim]] · [[data]]
 
+## DbClose {#ref-dbclose}
+
+{{signatures DbClose}}
+
+Releases a database after use. Requires `database.open`.
+
+#### Parameters
+- *database* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbClose("shop")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbCreateTable {#ref-dbcreatetable}
+
+{{signatures DbCreateTable}}
+
+Creates a table with a JSON column definition. Requires `database.create`.
+
+#### Parameters
+- *database* — text.
+- *table* — text.
+- *columns* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbCreateTable("shop", "customers", "{""name"":""TEXT""}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbDelete {#ref-dbdelete}
+
+{{signatures DbDelete}}
+
+Deletes matching rows. A filter is required. Requires `database.delete`.
+
+#### Parameters
+- *database* — text.
+- *table* — text.
+- *filter* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbDelete("shop", "customers", "{""id"":1}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbInsert {#ref-dbinsert}
+
+{{signatures DbInsert}}
+
+Inserts a JSON object. Requires `database.insert`.
+
+#### Parameters
+- *database* — text.
+- *table* — text.
+- *row* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbInsert("shop", "customers", "{""name"":""Max""}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbOpen {#ref-dbopen}
+
+{{signatures DbOpen}}
+
+Opens a named SQLite database and applies declared tables. Requires `database.open`.
+
+#### Parameters
+- *database* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbOpen("shop")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbQuery {#ref-dbquery}
+
+{{signatures DbQuery}}
+
+Runs a named SELECT with bound parameters. Requires `database.named_queries`.
+
+#### Parameters
+- *database* — text.
+- *query* — text.
+- *params* — optional JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbQuery("shop", "adults")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbSelect {#ref-dbselect}
+
+{{signatures DbSelect}}
+
+Selects rows matching a JSON filter. Requires `database.read`.
+
+#### Parameters
+- *database* — text.
+- *table* — text.
+- *filter* — optional JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbSelect("shop", "customers")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## DbUpdate {#ref-dbupdate}
+
+{{signatures DbUpdate}}
+
+Updates matching rows. A filter is required. Requires `database.update`.
+
+#### Parameters
+- *database* — text.
+- *table* — text.
+- *changes* — JSON string.
+- *filter* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DbUpdate("shop", "customers", "{""name"":""Kim""}", "{""id"":1}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## Decide {#ref-decide}
+
+{{signatures Decide}}
+
+Evaluates JSON questions and options. Requires `decisions`.
+
+#### Parameters
+- *request* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print Decide("{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## Declare {#ref-declare}
 
 *Statement*
@@ -510,6 +703,27 @@ first square above 50 is 64
 
 #### See also
 [[Exit]] · [[Continue]] · [[While]] · [[Until]] · [[Loop]] · [[loops]]
+
+## DocxCreate {#ref-docxcreate}
+
+{{signatures DocxCreate}}
+
+Creates a Writer document in data. Requires `docx`.
+
+#### Parameters
+- *path* — text.
+- *document* — JSON string.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print DocxCreate("data/example.txt", "{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
 
 ## Double {#ref-double}
 

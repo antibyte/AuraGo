@@ -27,6 +27,7 @@ const (
 
 // Options configure a run. Zero values select the defaults of Part 0 §4.9.
 type Options struct {
+	Platform   *Platform
 	Stdin      []string
 	Keys       string
 	Chaos      bool

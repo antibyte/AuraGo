@@ -48,6 +48,140 @@ HideEntity door
 #### See also
 [[ShowEntity]] · [[EntityAlpha]] · [[FreeEntity]] · [[3d-scenes]]
 
+## HostCan {#ref-hostcan}
+
+{{signatures HostCan}}
+
+Checks availability for the current run.
+
+#### Parameters
+- *capability* — text.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print HostCan("files.read")
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## HostClose {#ref-hostclose}
+
+{{signatures HostClose}}
+
+Cancels a pending job or releases its result.
+
+#### Parameters
+- *handle* — job number.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+HostClose 0
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## HostError {#ref-hosterror}
+
+{{signatures HostError}}
+
+Reads the error code of a failed job.
+
+#### Parameters
+- *handle* — job number.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print HostError(0)
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## HostMode {#ref-hostmode}
+
+{{signatures HostMode}}
+
+Returns aurago, html, backend or offline.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print HostMode()
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## HostResult {#ref-hostresult}
+
+{{signatures HostResult}}
+
+Reads the completed result as text.
+
+#### Parameters
+- *handle* — job number.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print HostResult(0)
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## HostState {#ref-hoststate}
+
+{{signatures HostState}}
+
+Reads pending, done, error or closed.
+
+#### Parameters
+- *handle* — job number.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print HostState(0)
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
+## HostVersion {#ref-hostversion}
+
+{{signatures HostVersion}}
+
+Returns the host protocol version.
+
+#### Remarks
+This is a synchronous host operation.
+
+#### Example
+```basic
+Print HostVersion()
+```
+
+#### See also
+[[host-data]] · [[host-actions]]
+
 ## HttpBody {#ref-httpbody}
 
 {{signatures HttpBody}}

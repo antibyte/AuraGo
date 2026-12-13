@@ -7490,6 +7490,142 @@
       "words": ""
     },
     {
+      "id": "host-data",
+      "chapter": "host-data",
+      "kind": "chapter",
+      "title": "Project files and databases",
+      "text": "Store text, binary data and SQLite rows in a private project area.",
+      "words": ""
+    },
+    {
+      "id": "host-data--waiting-for-a-result",
+      "chapter": "host-data",
+      "kind": "section",
+      "title": "Waiting for a result",
+      "text": "Check HostCan first. A job returns an integer immediately. Yield with Sleep while it is pending and close the handle once you have read the result. Calling HostClose on an unfinished operation requests cancellation. A write might already have succeeded. Check before repeating it. A handle of zero i…",
+      "words": "indicates limit finished jobs to free slots disabled reports unavailable never parse error text as successful data"
+    },
+    {
+      "id": "host-data--paths",
+      "chapter": "host-data",
+      "kind": "section",
+      "title": "Paths",
+      "text": "Names are relative to data/. Paths under assets/ are read only. Use forward slashes. You cannot browse source, metadata, absolute paths or SQLite files. Avoid dot files and reserved device names. Use FileReadBytes and FileWriteBytes for Base64. A text write replaces a file atomically. Keep independ…",
+      "words": "independent backups particularly before granting delete access"
+    },
+    {
+      "id": "host-data--tables-and-queries",
+      "chapter": "host-data",
+      "kind": "section",
+      "title": "Tables and queries",
+      "text": "Open the server panel and edit the backend definition. For example, set its tables and queries like this. Wait for DbOpen with the name shop before inserting a row. Creation permission provisions missing tables. The column types are TEXT, REAL and INTEGER. An INTEGER or TEXT column can be a primary…",
+      "words": "key use dbinsert such as id 1 max age 42 read json array dbselect combine equality filters in one object empty forbidden updates deletes pass adults minage 18 to dbquery named query select columns aggregate values compare bound parameters it cannot attach files execute arbitrary expressions change database settings time output total storage bounded each successful mutation publishes complete sqlite snapshot single running per data directory"
+    },
+    {
+      "id": "host-ai",
+      "chapter": "host-ai",
+      "kind": "chapter",
+      "title": "AI and speech",
+      "text": "Ask a project question and validate decisions with local fixtures.",
+      "words": ""
+    },
+    {
+      "id": "host-ai--decisions",
+      "chapter": "host-ai",
+      "kind": "section",
+      "title": "Decisions",
+      "text": "Pass a JSON request to Decide. Include a state and a questions array. Give every question and every candidate a stable ID. A question can have options such as [{\"id\":\"go\",\"label\":\"Continue\",\"value\":1},{\"id\":\"wait\",\"label\":\"Wait\",\"value\":0}]. Read the chosen ID under /answers/<id>/decision with Json…",
+      "words": "jsonget use confidence only if present standalone provider must return an allowed never authorize operations based on generated aurago uses ready service in backend export each inference has its own chat completions base url key variable model limits user ip shares application budget timeout may still cost money"
+    },
+    {
+      "id": "host-reports",
+      "chapter": "host-reports",
+      "kind": "chapter",
+      "title": "Documents and reports",
+      "text": "Create Writer documents, spreadsheets and PDF files from structured data.",
+      "words": ""
+    },
+    {
+      "id": "host-reports--writer-and-sheets",
+      "chapter": "host-reports",
+      "kind": "section",
+      "title": "Writer and Sheets",
+      "text": "For DocxCreate, send {\"title\":\"Week 1\",\"text\":\"Three orders\"}. Use a Writer delta for formatted runs, for example {\"delta\":{\"ops\":[{\"insert\":\"Total\",\"attributes\":{\"bold\":true}}]}}. For XlsxCreate use {\"sheets\":[{\"name\":\"Sales\",\"rows\":[[{\"value\":\"Total\",\"format\":{\"bold\":true}},{\"value\":\"3\"}]]}]}. Fo…",
+      "words": "formulas are disabled keep values separate from commands links"
+    },
+    {
+      "id": "host-reports--pdf",
+      "chapter": "host-reports",
+      "kind": "section",
+      "title": "PDF",
+      "text": "Pass a title, content and optionally Document Creator sections to PdfCreate. Remote resources remain blocked. For example, {\"title\":\"Stock\",\"content\":\"Apples: 12\"} needs no external fonts or images. If you see unavailable, display the same report as text. No document service is included with the st…",
+      "words": "standalone server"
+    },
+    {
+      "id": "host-actions",
+      "chapter": "host-actions",
+      "kind": "chapter",
+      "title": "Programming the server",
+      "text": "Validate JSON, handle events and keep application logic private.",
+      "words": ""
+    },
+    {
+      "id": "host-actions--events",
+      "chapter": "host-actions",
+      "kind": "section",
+      "title": "Events",
+      "text": "Signed-in clients can POST JSON to /api/score with their session cookie, exact Origin and the X-WasBas-CSRF token from /wb/info. A named room maps to an action. Use ChannelOpen, ChannelSend with JSON, ChannelReceive and ChannelClose. An action with the channels.broadcast grant can call ChannelBroad…",
+      "words": "channelbroadcast websocket client also connect rooms lobby on same bound your message size poll at reasonable interval for browser independent map webhook dedicated signing key body hooks send unix seconds time hexadecimal hmac sha256 of raw signature valid signatures expire after five minutes repeated deliveries are rejected even restart rotate keys privately servicerequest uses fixed https endpoint servicesocketopen wss operator chooses url method credential variable name granted service supply content configure narrow read only credentials"
+    },
+    {
+      "id": "host-release",
+      "chapter": "host-release",
+      "kind": "chapter",
+      "title": "Deployment",
+      "text": "Export a browser app or a two-file backend and verify its first start.",
+      "words": ""
+    },
+    {
+      "id": "host-release--first-start",
+      "chapter": "host-release",
+      "kind": "section",
+      "title": "First start",
+      "text": "Extract the executable and app.wbpack into their own private directory. Keep both out of any web root. On Unix make the server executable if needed. Run the server as an unprivileged user. The first run writes wasbas.yaml and exits without listening. Compare the SHA-256 of the archive with the dige…",
+      "words": "digest shown by exporting ide through a trusted channel review project before entering that in package_sha256 read warnings leave unused capabilities disabled set setup_complete to true use add alice unique password change it or remove revoke access check config open exact configured origin local default is http 127 0 1 8080 treat upgrade new authorization decision stop old process back up state code changing pin never replaces your configuration"
+    },
+    {
+      "id": "host-security",
+      "chapter": "host-security",
+      "kind": "chapter",
+      "title": "Operating safely",
+      "text": "Protect accounts, private data, secrets and budgets before sharing an app.",
+      "words": ""
+    },
+    {
+      "id": "host-security--permissions",
+      "chapter": "host-security",
+      "kind": "section",
+      "title": "Permissions",
+      "text": "All risky server features start disabled. Enable just the operations you need. Database creation, reading, insertion, update, deletion and named queries are separate grants. Direct file and database commands use private per-account storage. Action data is shared. Check ownership before returning ro…",
+      "words": "rows restrict both operator list grant a public reachable by strangers with guest session malicious can consume time money never anonymous access simply to skip login"
+    },
+    {
+      "id": "host-security--privacy-and-budgets",
+      "chapter": "host-security",
+      "kind": "section",
+      "title": "Privacy and budgets",
+      "text": "Use environment variables supplied by a protected service manager. Keep secrets out of BASIC, assets, logs and YAML. Set hard spending limits with each provider as well as positive application, action, IP and user quotas. Requests reserve capacity before transmission. Avoid sending personal records…",
+      "words": "to providers network firewall in addition the allowlist"
+    },
+    {
+      "id": "host-security--backup-and-recovery",
+      "chapter": "host-security",
+      "kind": "section",
+      "title": "Backup and recovery",
+      "text": "Stop writes before taking an encrypted backup of .wasbas-state, the approved archive and configuration. Back up secret material separately with restricted access. Test restoring to an isolated loopback instance. Removing an account does not erase its files. Review retention and purge data before re…",
+      "words": "reusing a name monitor disk usage failed logins blocked requests without recording bodies or credentials"
+    },
+    {
       "id": "reference-a",
       "chapter": "reference-a",
       "kind": "chapter",
@@ -7536,6 +7672,14 @@
       "title": "AddVertex",
       "text": "Adds a corner point to a mesh from CreateMesh and returns its index. AddTriangle joins three indexes into a triangle. mesh — the handle of a mesh from CreateMesh. x, y, z — the position in metres, in the mesh's own space. u, v — the texture coordinates, Double values that default to 0. 0, 0 is the…",
       "words": "bottom left 1 top right an integer new vertex first next so on runtime error rt5 illegal function call when not live rt7 out memory already has 000 vertices white vertexcolor gives it colour entitycolor tints whole add once use several triangles then share texturerepeat"
+    },
+    {
+      "id": "ref-agentask",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AgentAsk",
+      "text": "Asks the project agent or configured model. Requires agent. prompt — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
     },
     {
       "id": "ref-and",
@@ -7848,6 +7992,46 @@
       "title": "CDbl",
       "text": "Converts x to a Double. An Integer and a Single are widened to a Double without loss, a Long keeps every digit up to 2^53, and a Boolean becomes -1 for True and 0 for False. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. A Double. None. / always gives a Double, or a…",
       "words": "when both sides so is rarely needed before division use it store whole number as must keep type converted with rounding had was see csng no function string val read from text cint clng math"
+    },
+    {
+      "id": "ref-channelbroadcast",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "ChannelBroadcast",
+      "text": "Publishes a room message from a server action. Requires channels.broadcast. room — text. message — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-channelclose",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "ChannelClose",
+      "text": "Leaves the room. Requires channels. room — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-channelopen",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "ChannelOpen",
+      "text": "Joins an authorized room. Requires channels. room — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-channelreceive",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "ChannelReceive",
+      "text": "Polls the next room message. Requires channels. room — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-channelsend",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "ChannelSend",
+      "text": "Sends a message to the room handler. Requires channels. room — text. message — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
     },
     {
       "id": "ref-chr",
@@ -8170,6 +8354,78 @@
       "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
     },
     {
+      "id": "ref-dbclose",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbClose",
+      "text": "Releases a database after use. Requires database.open. database — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-dbcreatetable",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbCreateTable",
+      "text": "Creates a table with a JSON column definition. Requires database.create. database — text. table — text. columns — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-dbdelete",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbDelete",
+      "text": "Deletes matching rows. A filter is required. Requires database.delete. database — text. table — text. filter — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-dbinsert",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbInsert",
+      "text": "Inserts a JSON object. Requires database.insert. database — text. table — text. row — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-dbopen",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbOpen",
+      "text": "Opens a named SQLite database and applies declared tables. Requires database.open. database — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-dbquery",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbQuery",
+      "text": "Runs a named SELECT with bound parameters. Requires database.named_queries. database — text. query — text. params — optional JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClo…",
+      "words": "hostclose"
+    },
+    {
+      "id": "ref-dbselect",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbSelect",
+      "text": "Selects rows matching a JSON filter. Requires database.read. database — text. table — text. filter — optional JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-dbupdate",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DbUpdate",
+      "text": "Updates matching rows. A filter is required. Requires database.update. database — text. table — text. changes — JSON string. filter — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError…",
+      "words": "hostclose"
+    },
+    {
+      "id": "ref-decide",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Decide",
+      "text": "Evaluates JSON questions and options. Requires decisions. request — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
       "id": "ref-declare",
       "chapter": "reference-d",
       "kind": "ref",
@@ -8232,6 +8488,14 @@
       "title": "Do … Loop",
       "text": "Statement Repeats statements until the loop is left. A condition can stand after Do, which tests it before each pass, or after Loop, which tests it after each pass. Without a condition, the loop repeats until an Exit Do or an End statement, or a jump, leaves it. condition — a Boolean or numeric exp…",
       "words": "expression while body true and becomes compile error wb1016 when stands both wb1013 has no matching wb1020 outside wb1021 continue be tested first so may not run at all runs least once are same with test reversed x endless ends chapter loops shows usual pattern skips rest of again wend older describes compares forms table right for job"
+    },
+    {
+      "id": "ref-docxcreate",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DocxCreate",
+      "text": "Creates a Writer document in data. Requires docx. path — text. document — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
     },
     {
       "id": "ref-double",
@@ -8922,6 +9186,70 @@
       "words": "without leading space qbasic has type its programs often declare const wasbas keeps numbers visual basic cint"
     },
     {
+      "id": "ref-fileappend",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileAppend",
+      "text": "Appends UTF-8 text. Requires files.write. path — text. text — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-filedelete",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileDelete",
+      "text": "Deletes one data file. Requires files.delete. path — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-fileexists",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileExists",
+      "text": "Checks whether a project file exists. Requires files.read. path — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-filelist",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileList",
+      "text": "Lists entries in a project folder. Requires files.read. path — optional text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-fileread",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileRead",
+      "text": "Reads a UTF-8 project file. Requires files.read. path — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-filereadbytes",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileReadBytes",
+      "text": "Reads file bytes as Base64. Requires files.read. path — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-filewrite",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileWrite",
+      "text": "Atomically writes UTF-8 text. Requires files.write. path — text. text — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-filewritebytes",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FileWriteBytes",
+      "text": "Writes Base64-encoded bytes. Requires files.write. path — text. base64 — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
       "id": "ref-finally",
       "chapter": "reference-f",
       "kind": "ref",
@@ -8960,6 +9288,14 @@
       "title": "Flip",
       "text": "Shows the frame drawn so far and waits until it is time for the next one. None. Drawing commands paint a frame that nobody sees yet. Flip puts that frame on the screen, then waits for the display's next refresh, or longer when SetFPS limits the frame rate. A game loop calls Flip once per pass, afte…",
       "words": "after whole clear draw everything program first wasbas its without still picture needs no has called changes only at each adds duration to deltatime fixedstep read run such as handbook checks counts every 1 60 second 30 last qbasic smooth animation there page pcopy in does work cls"
+    },
+    {
+      "id": "ref-foldercreate",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FolderCreate",
+      "text": "Creates a folder below data. Requires files.write. path — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
     },
     {
       "id": "ref-for",
@@ -9120,6 +9456,62 @@
       "title": "HideEntity",
       "text": "Hides an entity and everything below it. A hidden entity is not drawn, and CameraPick does not hit it. entity — the handle of an entity. Runtime error rt5 (Illegal function call) when the entity does not exist. ShowEntity shows the entity again. The handle stays valid all the time. Hiding stops onl…",
       "words": "only drawing body still moves collides sound from emitsound plays transform builtins work light gives no particles emitter are children stay even one them interpreter node model mode record visibility entityalpha freeentity 3d scenes"
+    },
+    {
+      "id": "ref-hostcan",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostCan",
+      "text": "Checks availability for the current run. capability — text. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-hostclose",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostClose",
+      "text": "Cancels a pending job or releases its result. handle — job number. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-hosterror",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostError",
+      "text": "Reads the error code of a failed job. handle — job number. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-hostmode",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostMode",
+      "text": "Returns aurago, html, backend or offline. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-hostresult",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostResult",
+      "text": "Reads the completed result as text. handle — job number. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-hoststate",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostState",
+      "text": "Reads pending, done, error or closed. handle — job number. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-hostversion",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HostVersion",
+      "text": "Returns the host protocol version. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
     },
     {
       "id": "ref-httpbody",
@@ -10442,6 +10834,14 @@
       "words": "runtime error 5 illegal function call screen for an outside and a negative or above see rt5 compile wb4105 using pixels already drawn change too on vga card changing frame animates still picture is widened 255 display paint differences"
     },
     {
+      "id": "ref-pdfcreate",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PdfCreate",
+      "text": "Creates an offline PDF in data. Requires pdf. path — text. document — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
       "id": "ref-physicsgravity",
       "chapter": "reference-p",
       "kind": "ref",
@@ -10888,6 +11288,70 @@
       "title": "Select",
       "text": "Statement Runs the statements of the first Case clause with an item that matches subject. Each item can be a value, a range written with To, or a comparison written with Is. Case Else runs when no clause matches. subject — any expression. It is evaluated once, before the first Case. item — one of t…",
       "words": "three forms which equals last at least and most op true operator code may empty none wb1010 line after not has followed by wb1017 follows includes second wb1013 block end wb2102 cannot compared for example string integer wb1028 stands outside only matching later would also match skipped appears in two clauses error are tested from top bottom items left right rest its below implies using common type both itself never converted double as ends whose above nothing strings compare unit time ordinal order upper letters sort lower so mango less than must come other matched without body exit leaves innermost early wb1020 nested often placed inside loop repeats whole taught examples control flow on compares them if"
+    },
+    {
+      "id": "ref-servercall",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServerCall",
+      "text": "Calls a declared BASIC action with JSON. Requires server. action — text. payload — optional JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-serverrole",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServerRole",
+      "text": "Returns the authenticated role. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-serveruser",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServerUser",
+      "text": "Returns the current user name. This is a synchronous host operation. host-data · host-actions",
+      "words": ""
+    },
+    {
+      "id": "ref-servicerequest",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServiceRequest",
+      "text": "Calls a configured HTTPS service. Requires network.https. service — text. body — optional text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-servicesocketclose",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServiceSocketClose",
+      "text": "Closes the service socket. Requires network.wss. service — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-servicesocketopen",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServiceSocketOpen",
+      "text": "Opens a configured secure WebSocket. Requires network.wss. service — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-servicesocketreceive",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServiceSocketReceive",
+      "text": "Polls the next service message. Requires network.wss. service — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
+    },
+    {
+      "id": "ref-servicesocketsend",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ServiceSocketSend",
+      "text": "Sends text to a service socket. Requires network.wss. service — text. message — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
+      "words": ""
     },
     {
       "id": "cls-set",
@@ -12327,6 +12791,14 @@
       "kind": "chapter",
       "title": "XmlAttr to Xor",
       "text": "Read, query, edit and serialize XML or combine values with Xor.",
+      "words": ""
+    },
+    {
+      "id": "ref-xlsxcreate",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "XlsxCreate",
+      "text": "Creates a workbook in data. Requires xlsx. path — text. workbook — JSON string. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
       "words": ""
     },
     {

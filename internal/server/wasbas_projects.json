@@ -1,0 +1,101 @@
+[
+  {
+    "title": "AI Assistant",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {}\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' AI Assistant · WasBas\nDim job As Integer\nDim answer As String\nPrint \"AI Assistant\"\nPrint HostMode()\njob = AgentAsk(\"Give one short tip for taking better notes.\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Use one heading per idea and add a concrete example.\"\nEnd If\nPrint answer\nHostClose job\nSpeak answer\nDo While Speaking()\n    Sleep 20\nLoop\n"
+      }
+    ]
+  },
+  {
+    "title": "Smart Inventory",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {\n    \"tables\": {\n      \"stock\": {\n        \"items\": {\n          \"id\": \"INTEGER PRIMARY KEY\",\n          \"name\": \"TEXT\",\n          \"units\": \"INTEGER\"\n        }\n      }\n    },\n    \"queries\": {\n      \"in_stock\": \"SELECT name, units FROM items WHERE units >= :minimum\"\n    }\n  }\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' Smart Inventory · WasBas\nDim job As Integer\nDim answer As String\nPrint \"Smart Inventory\"\nPrint HostMode()\njob = DbOpen(\"stock\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"stock\"\nEnd If\nPrint answer\nHostClose job\njob = DbInsert(\"stock\", \"items\", \"{\"\"id\"\":1,\"\"name\"\":\"\"Brush\"\",\"\"units\"\":3}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Brush × 3\"\nEnd If\nPrint answer\nHostClose job\njob = DbUpdate(\"stock\", \"items\", \"{\"\"units\"\":4}\", \"{\"\"id\"\":1}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Brush × 4\"\nEnd If\nPrint answer\nHostClose job\njob = DbSelect(\"stock\", \"items\", \"{\"\"name\"\":\"\"Brush\"\"}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"[{\"\"name\"\":\"\"Brush\"\",\"\"units\"\":4}]\"\nEnd If\nPrint answer\nHostClose job\nIf HostCan(\"files.write\") Then\n    job = FileWrite(\"data/items.json\", answer)\n    Do While HostState(job) = \"pending\"\n        Sleep 20\n    Loop\n    If HostState(job) = \"done\" Then\n        answer = HostResult(job)\n    Else\n        Print HostError(job)\n        answer = \"\"\n    End If\n    Print answer\n    HostClose job\nEnd If\njob = DbQuery(\"stock\", \"in_stock\", \"{\"\"minimum\"\":1}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Brush × 4\"\nEnd If\nPrint answer\nHostClose job\njob = DbDelete(\"stock\", \"items\", \"{\"\"id\"\":1}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Demo complete\"\nEnd If\nPrint answer\nHostClose job\njob = DbClose(\"stock\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"\"\nEnd If\nPrint answer\nHostClose job\n"
+      }
+    ]
+  },
+  {
+    "title": "Report Studio",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {}\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' Report Studio · WasBas\nDim job As Integer\nDim answer As String\nPrint \"Report Studio\"\nPrint HostMode()\njob = DocxCreate(\"data/sales.docx\", \"{\"\"title\"\":\"\"Sales\"\",\"\"text\"\":\"\"Sales: 42\"\"}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Sales: 42\"\nEnd If\nPrint answer\nHostClose job\njob = XlsxCreate(\"data/sales.xlsx\", \"{\"\"sheets\"\":[{\"\"name\"\":\"\"Sales\"\",\"\"rows\"\":[[{\"\"value\"\":\"\"Orders\"\",\"\"format\"\":{\"\"bold\"\":true}},{\"\"value\"\":\"\"42\"\"}]]}]}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Orders | 42\"\nEnd If\nPrint answer\nHostClose job\njob = PdfCreate(\"data/sales.pdf\", \"{\"\"title\"\":\"\"Sales\"\",\"\"content\"\":\"\"Orders this week: 42\"\"}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Orders this week: 42\"\nEnd If\nPrint answer\nHostClose job\n"
+      }
+    ]
+  },
+  {
+    "title": "Decision Lab",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {}\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' Decision Lab · WasBas\nDim job As Integer\nDim answer As String\nPrint \"Decision Lab\"\nPrint HostMode()\njob = Decide(\"{\"\"state\"\":{\"\"temperature\"\":24},\"\"questions\"\":[{\"\"id\"\":\"\"coat\"\",\"\"type\"\":\"\"choice\"\",\"\"instructions\"\":\"\"Which coat fits the weather?\"\",\"\"options\"\":[{\"\"id\"\":\"\"light\"\",\"\"label\"\":\"\"Light coat\"\",\"\"value\"\":1},{\"\"id\"\":\"\"warm\"\",\"\"label\"\":\"\"Warm coat\"\",\"\"value\"\":2}]}]}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"{\"\"answers\"\":{\"\"coat\"\":{\"\"decision\"\":\"\"light\"\",\"\"choice\"\":\"\"Light coat\"\",\"\"score\"\":1}}}\"\nEnd If\nPrint answer\nHostClose job\nPrint JsonGet(answer, \"/answers/coat/choice\")\n"
+      }
+    ]
+  },
+  {
+    "title": "Live Chat",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {\n    \"actions\": {\n      \"chat_message\": {\n        \"function\": \"ChatMessage\",\n        \"fields\": {\n          \"text\": \"string\"\n        },\n        \"grants\": [\n          \"channels.broadcast\"\n        ]\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' Live Chat · WasBas\nDim job As Integer\nDim answer As String\nPrint \"Live Chat\"\nPrint HostMode()\nPrint ServerUser()\njob = ChannelOpen(\"lobby\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Joined the lobby\"\nEnd If\nPrint answer\nHostClose job\njob = ChannelSend(\"lobby\", \"{\"\"text\"\":\"\"Hello!\"\"}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Message sent\"\nEnd If\nPrint answer\nHostClose job\njob = ChannelReceive(\"lobby\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Guest: Hello!\"\nEnd If\nPrint answer\nHostClose job\njob = ChannelClose(\"lobby\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"Left the lobby\"\nEnd If\nPrint answer\nHostClose job\n"
+      },
+      {
+        "path": "server/api.bas",
+        "text": "Function ChatMessage(payload As String) As String\n    Dim ticket As Integer\n    ticket = ChannelBroadcast(\"lobby\", ServerUser() & \": \" & JsonGet(payload, \"/text\"))\n    Return \"{\"\"ok\"\":true}\"\nEnd Function\n"
+      }
+    ]
+  },
+  {
+    "title": "Online Highscores",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {\n    \"tables\": {\n      \"game\": {\n        \"scores\": {\n          \"points\": \"INTEGER\"\n        }\n      }\n    },\n    \"queries\": {\n      \"top_scores\": \"SELECT points FROM scores ORDER BY points DESC\"\n    },\n    \"actions\": {\n      \"add_score\": {\n        \"source\": \"server/api.bas\",\n        \"function\": \"AddScore\",\n        \"fields\": {\n          \"points\": \"number\"\n        },\n        \"grants\": [\n          \"database.open\",\n          \"database.create\",\n          \"database.insert\",\n          \"database.read\",\n          \"database.named_queries\"\n        ]\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' Online Highscores · WasBas\nDim job As Integer\nDim answer As String\nPrint \"Online Highscores\"\nPrint HostMode()\njob = ServerCall(\"add_score\", \"{\"\"points\"\":850}\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"[{\"\"points\"\":850}]\"\nEnd If\nPrint answer\nHostClose job\n"
+      },
+      {
+        "path": "server/api.bas",
+        "text": "Function AddScore(payload As String) As String\n    Dim points As Integer\n    Dim ticket As Integer\n    points = Val(JsonGet(payload, \"/points\"))\n    If points < 0 Or points > 100000 Then\n        Return \"{\"\"error\"\":\"\"invalid_score\"\"}\"\n    End If\n    ticket = DbOpen(\"game\")\n    If HostState(ticket) <> \"done\" Then Return \"{\"\"error\"\":\"\"storage\"\"}\"\n    HostClose ticket\n    ticket = DbInsert(\"game\", \"scores\", payload)\n    If HostState(ticket) <> \"done\" Then Return \"{\"\"error\"\":\"\"insert\"\"}\"\n    HostClose ticket\n    ticket = DbQuery(\"game\", \"top_scores\")\n    If HostState(ticket) <> \"done\" Then Return \"{\"\"error\"\":\"\"read\"\"}\"\n    Return HostResult(ticket)\nEnd Function\n"
+      }
+    ]
+  },
+  {
+    "title": "Weather Dashboard",
+    "files": [
+      {
+        "path": "wasbas.json",
+        "text": "{\n  \"entry\": \"src/main.bas\",\n  \"backend\": {}\n}\n"
+      },
+      {
+        "path": "src/main.bas",
+        "text": "' Weather Dashboard · WasBas\nDim job As Integer\nDim answer As String\nPrint \"Weather Dashboard\"\nPrint HostMode()\njob = ServiceRequest(\"weather\")\nDo While HostState(job) = \"pending\"\n    Sleep 20\nLoop\nIf HostState(job) = \"done\" Then\n    answer = HostResult(job)\nElse\n    Print HostError(job)\n    answer = \"{\"\"city\"\":\"\"Berlin\"\",\"\"temperature\"\":21}\"\nEnd If\nPrint answer\nHostClose job\nPrint JsonGet(answer, \"/city\")\nPrint JsonGet(answer, \"/temperature\")\n"
+      }
+    ]
+  }
+]

@@ -852,6 +852,108 @@ CDbl(True) = -1
 #### See also
 [[CSng]] · [[CInt]] · [[CLng]] · [[Val]] · [[math]]
 
+## ChannelBroadcast {#ref-channelbroadcast}
+
+{{signatures ChannelBroadcast}}
+
+Publishes a room message from a server action. Requires `channels.broadcast`.
+
+#### Parameters
+- *room* — text.
+- *message* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ChannelBroadcast("lobby", "{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ChannelClose {#ref-channelclose}
+
+{{signatures ChannelClose}}
+
+Leaves the room. Requires `channels`.
+
+#### Parameters
+- *room* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ChannelClose("lobby")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ChannelOpen {#ref-channelopen}
+
+{{signatures ChannelOpen}}
+
+Joins an authorized room. Requires `channels`.
+
+#### Parameters
+- *room* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ChannelOpen("lobby")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ChannelReceive {#ref-channelreceive}
+
+{{signatures ChannelReceive}}
+
+Polls the next room message. Requires `channels`.
+
+#### Parameters
+- *room* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ChannelReceive("lobby")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## ChannelSend {#ref-channelsend}
+
+{{signatures ChannelSend}}
+
+Sends a message to the room handler. Requires `channels`.
+
+#### Parameters
+- *room* — text.
+- *message* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print ChannelSend("lobby", "{}")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## Chr {#ref-chr}
 
 {{signatures Chr}}

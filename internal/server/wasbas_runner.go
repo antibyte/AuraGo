@@ -43,6 +43,7 @@ func WasBasRunnerPage(origin string) string {
 		`<script src="` + o + `/js/wasbas/runtime/gui.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/data.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/net.js"></script>` +
+		`<script src="` + o + `/js/wasbas/runtime/host.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/screen-view.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/runner.js"></script>` +
 		`</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>`

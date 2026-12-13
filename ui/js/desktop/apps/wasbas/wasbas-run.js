@@ -100,6 +100,7 @@
         if (typeof msg.runId !== 'string') return null;
         const base = { type: msg.type, runId: msg.runId };
         switch (msg.type) {
+            case 'wb:host':
             case 'wb:net':
                 return isObject(msg.request) ? Object.assign(base, { request:msg.request }) : null;
             case 'wb:started':
@@ -423,7 +424,47 @@
         let lastRequest = null;
         let stopping = null;
         let network = null;
+        // The parent alone knows the run token, project root and CSRF secret.
+        let service = null;
+        const serviceJobs = new Map();
+        async function serviceRequest(msg) {
+            const { id, op, args } = msg.request;
+            if (!service || !Number.isSafeInteger(id) || !id || stopping) return;
+            if (op === 'cancel') { serviceJobs.get(id)?.abort(); return; }
+            if (!service.imports.has(op === 'speech' ? 'wb_speech.speak' : 'wb_host.' + op) ||
+                !Array.isArray(args) || args.length > 4 || !args.every(a => typeof a === 'string' && a.length <= 1500000) ||
+                serviceJobs.has(id) || serviceJobs.size >= 33) return;
+            const controller = new AbortController();
+            serviceJobs.set(id, controller);
+            const { token } = service;
+            const headers = { 'Content-Type': 'application/json' };
+            const options = { method: 'POST', headers, signal: controller.signal, body: JSON.stringify({ op, args }) };
+            let reply;
+            try {
+                if (o.embedded) {
+                    headers['X-WasBas-CSRF'] = token;
+                    const res = await fetch('/wb/call', options);
+                    reply = res.ok ? await res.json() : { error: 'denied' };
+                } else {
+                    options.body = JSON.stringify({ op, args, token });
+                    reply = await api('/api/wasbas/host/call', options);
+                }
+            } catch { reply = { error: 'request_failed' }; }
+            if (serviceJobs.get(id) !== controller) return;
+            serviceJobs.delete(id);
+            if (running && currentRunId === msg.runId && !controller.signal.aborted) {
+                post({ type:'wb:host-result', runId:msg.runId, result:{ id, error:reply.error, value:reply.value } });
+            }
+        }
+        function release(token) {
+            if (token && !o.embedded) api('/api/wasbas/host/close', { method:'POST',
+                headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ token }) }).catch(() => {});
+        }
         function closeNetwork() {
+            for (const job of serviceJobs.values()) job.abort();
+            serviceJobs.clear();
+            release(service?.token);
+            service = null;
             network?.dispose();
             network = null;
         }
@@ -530,6 +571,7 @@
                 return;
             }
             if (!running || msg.runId !== currentRunId) return;
+            if (msg.type === 'wb:host') { serviceRequest(msg); return; }
             if (msg.type === 'wb:net') {
                 if (stopping) return;
                 network ||= networkAccess(t, o.embedded, result => {
@@ -686,7 +728,7 @@
             const mine = ++seq;
             building = true;
             emit('onStatus', 'building');
-            const payload = { files: req.files, profile: req.profile };
+            const payload = { files: req.files.filter(file => !file.path?.startsWith('server/')), profile: req.profile };
             if (req.profile === 'release' && supportsSIMD()) payload.simd = true;
             if (req.entry) payload.entry = req.entry;
             let resp;
@@ -726,6 +768,23 @@
             }
             const loaded = await loadStore(root);
             if (mine !== seq || disposed) return;
+            let hostInfo = o.embedded ? { mode:'html', capabilities:[] } : undefined;
+            const imports = new Set(resp.imports || []);
+            if (o.embedded?.backend || (!o.embedded && [...imports].some(i => /^(wb_host|wb_speech)\./.test(i)))) {
+                try {
+                    const { token, ...info } = o.embedded ? await (await fetch('/wb/info')).json()
+                        : await api('/api/wasbas/host/open', { method:'POST', headers:{ 'Content-Type':'application/json' },
+                            body:JSON.stringify({ root:root || '', files:req.files, tools:o.agentTools?.() || [] }) });
+                    if (mine !== seq || disposed) { release(token); return; }
+                    if (!token) throw new Error('unavailable');
+                    service = { token, imports };
+                    hostInfo = info;
+                } catch (error) {
+                    if (mine !== seq || disposed) return;
+                    endRun({ status:'trap', detail:requestErrorText(error) });
+                    return;
+                }
+            }
             building = false;
             runCount++;
             currentRunId = 'run-' + runCount + '-' + Math.random().toString(36).slice(2, 10);
@@ -737,7 +796,7 @@
             if (mic && Array.isArray(resp.imports) && resp.imports.includes('wb_snd.mic_level')) mic.enable();
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
-            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, store: loaded.store }, [wasm]);
+            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store }, [wasm]);
             if (loaded.failed) reportStoreError(currentRunId);
             focus();
         }

@@ -199,6 +199,23 @@
 .wb-progress:empty { display: none; }
 .wb-progress[data-error="true"] { color: var(--wb-err); }
 .wb-export .wb-actions { justify-content: flex-end; }
+.wb-export [hidden] { display: none; }
+.wb-export select, .wb-services textarea, .wb-services input:not([type=checkbox]) {
+    min-width: 0; max-width: 100%; padding: 7px; color: var(--vd-text); background: var(--vd-theme-app-bg);
+    border: 1px solid var(--wb-line); border-radius: var(--ds-radius-sm);
+}
+.wb-export p, .wb-services .wb-results { overflow-wrap: anywhere; user-select: text; }
+.wb-services { width: min(720px, 94vw); overflow: auto; }
+.wb-services .wb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wb-services .wb-actions :is(select,input) { flex: 1 1 120px; }
+.wb-services details { border-top: 1px solid var(--wb-line); padding: 12px 0; }
+.wb-services summary { font-weight: 600; cursor: pointer; }
+.wb-services label { display: block; margin: 10px 0; }
+.wb-services textarea { display: block; width: 100%; resize: vertical; font: 13px/1.5 monospace; box-sizing: border-box; }
+.wb-services .wb-results { max-height: 28vh; overflow: auto; white-space: pre-wrap; }
+.wb-services table { width: 100%; border-collapse: collapse; }
+.wb-services tr:first-child { font-weight: bold; }
+.wb-services td { padding: 5px 8px; border: 1px solid var(--wb-line); }
 
 @container (max-width: 1150px) {
     .wb-views .wb-btn span, .wb-toolbar [data-wb="handbook"] span { display: none; }

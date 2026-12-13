@@ -12,6 +12,66 @@
     const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
         "frame-src about:; connect-src data: blob:; media-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'";
 
+    // The server still authorizes each operation independently. This list is
+    // advisory and never grants permissions to a downloaded program.
+    const HOST_COMMANDS = {
+        AgentAsk: 'agent',
+        Decide: 'decisions',
+        FileRead: 'files.read',
+        FileWrite: 'files.write',
+        FileAppend: 'files.write',
+        FileExists: 'files.read',
+        FileList: 'files.read',
+        FileDelete: 'files.delete',
+        FolderCreate: 'files.write',
+        FileReadBytes: 'files.read',
+        FileWriteBytes: 'files.write',
+        DbOpen: 'database.open',
+        DbClose: 'database.open',
+        DbCreateTable: 'database.create',
+        DbInsert: 'database.insert',
+        DbSelect: 'database.read',
+        DbUpdate: 'database.update',
+        DbDelete: 'database.delete',
+        DbQuery: 'database.named_queries',
+        DocxCreate: 'docx',
+        XlsxCreate: 'xlsx',
+        PdfCreate: 'pdf',
+        ServerCall: 'server',
+        ServiceRequest: 'network.https',
+        ServiceSocketOpen: 'network.wss',
+        ServiceSocketSend: 'network.wss',
+        ServiceSocketReceive: 'network.wss',
+        ServiceSocketClose: 'network.wss',
+        ChannelOpen: 'channels',
+        ChannelSend: 'channels',
+        ChannelReceive: 'channels',
+        ChannelBroadcast: 'channels.broadcast',
+        ChannelClose: 'channels'
+    };
+    function requestedServices(files, backend) {
+        const source = files.filter(f => /\.bas$/i.test(f.path)).map(f => f.text).join('\n');
+        const requested = new Set();
+        const unavailable = new Set();
+        for (const [command, grant] of Object.entries(HOST_COMMANDS)) {
+            if (!new RegExp('\\b' + command + '\\s*\\(', 'i').test(source)) continue;
+            if (!backend || ['docx','xlsx','pdf'].includes(grant)) unavailable.add(command);
+            else requested.add(grant);
+        }
+        if (backend) {
+            const manifest = files.find(f => f.path === 'wasbas.json');
+            if (manifest) {
+                try {
+                    const actions = JSON.parse(manifest.text).backend?.actions || {};
+                    for (const action of Object.values(actions)) {
+                        for (const grant of action.grants || []) requested.add(grant);
+                    }
+                } catch { unavailable.add('wasbas.json'); }
+            }
+        }
+        return { requested:[...requested].sort(), unavailable:[...unavailable] };
+    }
+
     function filename(value) {
         const name = String(value).replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, '_')
             .trim().replace(/\.(?:html?|bas)$/i, '').slice(0, 100).replace(/[. ]+$/, '');
@@ -69,6 +129,7 @@
             Promise.all([source('/css/wasbas-runner.css'), forms ? source('/css/wasbas-forms.css') : '']).then(parts => parts.join('\n')),
             Promise.all([
                 ...BASE.map(name => script(name, 'runtime')),
+                ...(uses('wb_host') ? [script('host', 'runtime')] : []),
                 ...(forms ? [script('gui', 'runtime')] : []),
                 ...(data ? [script('data', 'runtime')] : []),
                 ...(net ? [script('net', 'runtime')] : []),
@@ -92,7 +153,11 @@
         const labels = { 'desktop.app_wasbas': 'WasBas' };
         for (const key of RUN_LABELS) labels['wasbas.run.' + key] = t('wasbas.run.' + key);
         for (const key of TOOL_LABELS) labels['wasbas.toolbar.' + key] = t('wasbas.toolbar.' + key);
-        const policy = resources.transport ? POLICY.replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : POLICY;
+        let policy = resources.transport ? POLICY.replace('connect-src data: blob:', 'connect-src data: blob: https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*') : POLICY;
+        if (data.backend) {
+            policy = policy.replace('connect-src data:', "connect-src 'self' data:");
+            labels['wasbas.toolbar.logout'] = t('wasbas.export.logout');
+        }
         if (resources.transport) {
             for (const key of ['title','scope','cookies','allow','deny']) labels['wasbas.network.' + key] = t('wasbas.network.' + key);
         }
@@ -111,7 +176,7 @@
             '<title>', esc(title), '</title><style>', resources.style, '</style></head><body>',
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
             '<header><strong>', esc(title), '</strong><span id="status"></span><nav>',
-            button('mic', 'mic'), button('restart', 'restart'), button('stop', 'stop'), button('full', 'fullscreen'),
+            button('mic', 'mic'), button('restart', 'restart'), button('stop', 'stop'), button('full', 'fullscreen'), data.backend ? button('logout', 'logout') : '',
             '</nav></header><div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
             inline(resources.bridge), inline(resources.player), '</body></html>'
@@ -159,6 +224,13 @@
             dialog.setAttribute('aria-label', t('wasbas.export.title'));
             dialog.innerHTML = '<form><h2>' + word('title') + '</h2><p>' + word('description') + '</p>' +
                 '<label class="wb-export-name">' + word('name') + '<input data-wb="filename" maxlength="105" required></label>' +
+                '<label class="wb-export-name">' + word('type') + '<select data-wb="type"><option value="html">Standalone HTML</option>' +
+                '<option value="backend">' + word('backend') + '</option></select></label>' +
+                '<label class="wb-export-name" data-wb="target-row" hidden>' + word('target') +
+                '<select data-wb="target">' + ['windows', 'linux', 'darwin'].flatMap(os => ['amd64','arm64'].map(cpu =>
+                    '<option value="' + os + '_' + cpu + '">' + ({ windows:'Windows', linux:'Linux', darwin:'macOS' })[os] +
+                    ' · ' + cpu.toUpperCase() + '</option>')).join('') + '</select></label>' +
+                '<p data-wb="grants" hidden></p>' +
                 '<fieldset hidden><legend>' + word('assets') + '</legend><div class="wb-asset-list"></div></fieldset>' +
                 '<p class="wb-progress" role="status"></p><div class="wb-actions">' +
                 '<button type="button" class="wb-btn" data-wb="cancel-export">' + word('cancel') + '</button>' +
@@ -166,6 +238,22 @@
             const find = selector => dialog.querySelector(selector);
             const name = find('input');
             name.value = filename(title);
+            const mode = find('[data-wb="type"]');
+            const target = find('[data-wb="target"]');
+            const grants = find('[data-wb="grants"]');
+            mode.onchange = () => {
+                const backend = mode.value === 'backend';
+                find('[data-wb="target-row"]').hidden = !backend;
+                const {requested,unavailable} = requestedServices(files,backend);
+                grants.hidden = !backend && !unavailable.length;
+                grants.textContent = [
+                    backend ? t('wasbas.export.risk') : '',
+                    requested.join(' · '),
+                    unavailable.length ? t('wasbas.rt.73') + ' · ' + unavailable.join(', ') : ''
+                ].filter(Boolean).join(' ');
+                name.value = filename(name.value.replace(/\.zip$/i,'')).replace(/\.html$/, backend ? '.zip' : '.html');
+            };
+            mode.onchange();
             const status = find('[role=status]');
             const submit = find('[type=submit]');
             const setStatus = (message, failed = false) => {
@@ -208,7 +296,7 @@
             }
 
             async function compile(vector) {
-                const request = { profile: 'release', files };
+                const request = { profile: 'release', files:files.filter(file => !file.path.startsWith('server/')) };
                 if (vector) request.simd = true;
                 const result = await api('/api/wasbas/build', { method: 'POST', signal,
                     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) });
@@ -228,6 +316,8 @@
                 submit.disabled = name.disabled = find('fieldset').disabled = true;
                 setStatus(t('wasbas.run.building'));
                 try {
+                    const backend = mode.value === 'backend';
+                    const platform = target.value;
                     const selected = assets.filter(item => item.box.checked);
                     if (selected.some(item => item.size > 16 * MiB) || selected.reduce((sum, item) => sum + item.size, 0) > 64 * MiB) {
                         throw new Error(t('wasbas.export.limit'));
@@ -242,8 +332,19 @@
                     const encoded = await encodeAssets(root, selected, signal, t);
                     signal.throwIfAborted();
                     const link = document.createElement('a');
-                    link.download = filename(name.value);
-                    const file = application(link.download.slice(0, -5), lang, { scalar, simd, assets: encoded }, resources, t, esc);
+                    link.download = filename(name.value.replace(/\.zip$/i,''));
+                    let file = application(link.download.slice(0, -5), lang, { scalar, simd, assets: encoded, ...(backend ? {backend:true} : {}) }, resources, t, esc);
+                    if (backend) {
+                        const form = new FormData();
+                        form.append('files', JSON.stringify(files));
+                        form.append('page', file, 'index.html');
+                        const res = await fetch('/api/wasbas/export?target=' + platform, { method:'POST', signal, body:form });
+                        if (!res.ok) throw new Error((await res.json()).error || 'export_failed');
+                        file = await res.blob();
+                        link.download = link.download.replace(/\.html$/, '.zip');
+                        setStatus('app.wbpack · SHA-256 ' + res.headers.get('X-WasBas-SHA256'));
+                        mode.onchange();
+                    }
                     const url = URL.createObjectURL(file);
                     try {
                         link.href = url;
@@ -251,7 +352,8 @@
                     } finally {
                         setTimeout(() => URL.revokeObjectURL(url), 30000);
                     }
-                    close();
+                    if (!backend) close();
+                    else submit.disabled = name.disabled = find('fieldset').disabled = false;
                     onSuccess(link.download);
                 } catch (err) {
                     if (signal.aborted) return;
@@ -262,6 +364,153 @@
         }
         return { open, dispose: close };
     }
+
+    IDE.createServerPanel = function ({ api, root, t, esc, readonly, util, state, syncCurrent, findBuffer,
+        syncButtons, notifyError, showBuffer, projectFiles, assetRoot, errorText, confirmDiscard, loadProject }) {
+        let serverDialog = null;
+        let enabledTools = [];
+        async function openServerPanel() {
+            if (serverDialog || state.disposed) return;
+            syncCurrent();
+            const p = state.project;
+            const key = name => t('wasbas.export.' + name);
+            const call = (action, data = {}) => api('/api/wasbas/host/' + action, {
+                method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(data)
+            });
+            const manifest = findBuffer('wasbas.json');
+            let config;
+            try { config = JSON.parse(manifest?.text || util.MANIFEST_TEXT); }
+            catch { notifyError('wasbas.json · ' + key('invalid')); return; }
+            const backend = config.backend || {};
+            const dialog = serverDialog = document.createElement('dialog');
+            dialog.className = 'wb-export wb-services';
+            dialog.setAttribute('aria-label', key('server'));
+            const label = name => esc(key(name));
+            const btn = (id, name) => '<button class="wb-btn" type="button" data-service="' + id + '">' + label(name) + '</button>';
+            const area = (id, title) => '<label>' + esc(title) + '<textarea spellcheck="false" data-service="' + id + '" rows="6"></textarea></label>';
+            const field = (id,title) => '<input data-service="' + id + '" aria-label="' + esc(title) + '" placeholder="' + esc(title) + '">';
+            dialog.innerHTML = '<form><h2>' + label('server') + '</h2><p data-service="caps"></p>' +
+                '<div class="wb-actions"><select aria-label="' + label('examples') + '" data-service="apps"></select>' +
+                btn('example','examples') + '</div><section>' +
+                '<details open><summary>' + label('routes') + '</summary>' + area('routes','/api/ · /hooks/') +
+                '<div class="wb-actions">' + btn('source','source') + field('action','ServerCall') + btn('preview','preview') +
+                '</div>' + area('payload','JSON') + '</details>' +
+                '<details><summary>SQLite</summary>' + area('tables',key('tables')) + area('queries',key('queries')) +
+                '<div class="wb-actions">' + field('database','DbOpen') + field('table','DbSelect') + btn('read','read') + '</div></details>' +
+                '<details><summary>AgentAsk</summary><p>' + label('tools') + '</p>' +
+                ['web_search','system_metrics'].map(tool => '<label><input type="checkbox" value="' + tool + '"' +
+                    (enabledTools.includes(tool) ? ' checked' : '') + '> ' + tool + '</label>').join('') +
+                '</details></section><div class="wb-results" role="status"></div><div class="wb-actions">' +
+                btn('cancel','cancel') + btn('apply','apply') + '</div></form>';
+            const get = id => dialog.querySelector('[data-service="' + id + '"]');
+            const output = dialog.querySelector('[role=status]');
+            dialog.onclose = () => { dialog.remove(); if (serverDialog === dialog) serverDialog = null; };
+            dialog.onkeydown = event => event.stopPropagation();
+            dialog.querySelector('form').onsubmit = event => event.preventDefault();
+            get('cancel').onclick = () => dialog.close();
+            for (const id of ['routes','tables','queries']) {
+                get(id).value = JSON.stringify(backend[id === 'routes' ? 'actions' : id] || {},null,2);
+            }
+            const first = Object.keys(backend.actions || {})[0] || '';
+            get('action').value = first;
+            get('payload').value = JSON.stringify(Object.fromEntries(Object.entries(backend.actions?.[first]?.fields || {})
+                .map(([k,type]) => [k, ({number:0,string:'',boolean:false,array:[],object:{}})[type]])),null,2);
+            const db = Object.keys(backend.tables || {})[0] || '';
+            get('database').value = db;
+            get('table').value = Object.keys(backend.tables?.[db] || {})[0] || '';
+            const disabled = !p || p.single || readonly;
+            dialog.querySelector('section').hidden = !p || !!p.single;
+            get('apply').disabled = disabled;
+            get('source').disabled = disabled && !findBuffer('server/api.bas');
+            get('preview').disabled = disabled;
+            get('read').disabled = !p;
+            get('example').disabled = true;
+            root.appendChild(dialog);
+            dialog.showModal();
+            const definition = () => {
+                const value = { ...backend };
+                for (const id of ['routes','tables','queries']) {
+                    const v = JSON.parse(get(id).value);
+                    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(key('invalid'));
+                    value[id === 'routes' ? 'actions' : id] = v;
+                }
+                return JSON.stringify({ ...config, backend:value }, null, 2) + '\n';
+            };
+            const tools = () => Array.from(dialog.querySelectorAll('input:checked'), el => el.value);
+            function commitPanel() {
+                const text = definition();
+                if (manifest) manifest.text = text;
+                else state.buffers.push({ path:'wasbas.json', text, saved:'', version:'' });
+                enabledTools = tools();
+                state.lastRunKey = '';
+                syncButtons();
+            }
+            get('apply').onclick = () => {
+                try { commitPanel(); dialog.close(); }
+                catch { output.textContent = key('invalid'); }
+            };
+            get('source').onclick = () => {
+                const path = 'server/api.bas';
+                try { if (!disabled) commitPanel(); }
+                catch { output.textContent = key('invalid'); return; }
+                if (!findBuffer(path)) state.buffers.push({ path, version:'', saved:'',
+                    text:'Function Hello(payload As String) As String\n    Return "{""ok"":true}"\nEnd Function\n' });
+                dialog.close();
+                showBuffer(path);
+            };
+            async function preview(isTable) {
+                let token;
+                output.textContent = '…';
+                get('read').disabled = get('preview').disabled = true;
+                try {
+                    const files = projectFiles().files.filter(f => f.path !== 'wasbas.json');
+                    files.unshift({ path:'wasbas.json', text:definition() });
+                    ({token} = await call('open',{root:assetRoot() || '', files, tools:tools()}));
+                    const op = isTable ? 'db_select' : 'server_call';
+                    const args = isTable ? [get('database').value,get('table').value,'{}'] : [get('action').value,get('payload').value];
+                    const result = await call('call',{token,op,args});
+                    if (result.error) throw new Error(result.error);
+                    output.textContent = result.value;
+                    if (isTable) {
+                        const rows = JSON.parse(result.value);
+                        if (!rows.length) return;
+                        const table = document.createElement('table');
+                        const columns = Object.keys(rows[0]);
+                        for (const row of [columns,...rows.map(v => columns.map(k => v[k]))]) {
+                            const tr = table.insertRow();
+                            for (const item of row) tr.insertCell().textContent = String(item);
+                        }
+                        output.replaceChildren(table);
+                    }
+                } catch (err) { output.textContent = errorText(err); }
+                finally {
+                    if (token) call('close',{token}).catch(() => {});
+                    get('read').disabled = false;
+                    get('preview').disabled = disabled;
+                }
+            }
+            get('read').onclick = () => preview(true);
+            get('preview').onclick = () => preview(false);
+            try {
+                const [info,apps] = await Promise.all([call('info'),call('examples')]);
+                get('caps').textContent = 'AuraGo · ' + (info.capabilities || []).join(' · ');
+                for (const app of apps) get('apps').add(new Option(app.title));
+                get('example').disabled = false;
+                get('example').onclick = async () => {
+                    const app = apps[get('apps').selectedIndex];
+                    dialog.close();
+                    if (!await confirmDiscard('wasbas.app.switch_unsaved') || state.disposed) return;
+                    state.token++;
+                    loadProject({ root:null, single:false, preview:true, entry:'src/main.bas', title:app.title },app.files);
+                };
+            } catch (err) { output.textContent = errorText(err); }
+        }
+        return {
+            open: openServerPanel,
+            tools: () => enabledTools.slice(),
+            reset() { enabledTools = []; serverDialog?.close(); }
+        };
+    };
 
     IDE.createExporter = createExporter;
 })();

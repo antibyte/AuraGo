@@ -300,6 +300,26 @@ function Build-Binary {
     }
 }
 
+# Build portable servers before AuraGo. The signed release manifest covers
+# the published files. The verified AuraGo binary pins each exact digest.
+$wasbasAssets = @()
+$wasbasPins = @($Version)
+$env:CGO_ENABLED = "0"
+foreach ($os in @('windows', 'darwin', 'linux')) {
+    foreach ($arch in @('amd64', 'arm64')) {
+        $env:GOOS = $os
+        $env:GOARCH = $arch
+        $targetName = "${os}_${arch}"
+        $asset = "deploy\wasbas-server_$targetName"
+        if ($os -eq 'windows') { $asset += '.exe' }
+        Build-Binary -Output $asset -Target './cmd/wasbas-server/'
+        $wasbasAssets += $asset
+        $digest = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
+        $wasbasPins += "$targetName=$digest"
+    }
+}
+$mainLdFlags += " -X aurago/internal/server.wasbasRuntimePins=$($wasbasPins -join ',')"
+
 # ── Linux amd64 ──
 Write-Host "  Linux amd64..." -ForegroundColor Cyan
 $env:GOOS = "linux"
@@ -369,6 +389,7 @@ $requiredPortableAssets = @(
 )
 $requiredPortableAssets += $webReleaseAssets
 $requiredPortableAssets += $diskServiceAssets
+$requiredPortableAssets += $wasbasAssets
 foreach ($file in $requiredPortableAssets) {
     $fullPath = Join-Path $scriptDir $file
     $minimumBytes = if ($file -eq 'deploy\web-assets.json') { 64 } else { 1024 }
@@ -406,6 +427,7 @@ $rotationAssets = @('deploy\release-keyring.json', 'deploy\release-keyring.json.
 $checksumFiles += $rotationAssets
 $checksumFiles += $webReleaseAssets
 $checksumFiles += $diskServiceAssets
+$checksumFiles += $wasbasAssets
 $checksumLines = foreach ($file in $checksumFiles) {
     $fullPath = Join-Path $scriptDir $file
     if (Test-Path $fullPath) {
@@ -479,6 +501,7 @@ $assetPaths += @($verifierPackages | ForEach-Object { 'deploy\release-verifier\'
 $assetPaths += $rotationAssets
 $assetPaths += $webReleaseAssets
 $assetPaths += $diskServiceAssets
+$assetPaths += $wasbasAssets
 foreach ($path in $assetPaths) {
     $fullPath = Join-Path $scriptDir $path
     if (Test-Path $fullPath) {

@@ -48,6 +48,169 @@ Not False is True
 #### See also
 [[True]] · [[Not]] · [[Boolean]] · [[CInt]]
 
+## FileAppend {#ref-fileappend}
+
+{{signatures FileAppend}}
+
+Appends UTF-8 text. Requires `files.write`.
+
+#### Parameters
+- *path* — text.
+- *text* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileAppend("data/example.txt", "Hi")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileDelete {#ref-filedelete}
+
+{{signatures FileDelete}}
+
+Deletes one data file. Requires `files.delete`.
+
+#### Parameters
+- *path* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileDelete("data/example.txt")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileExists {#ref-fileexists}
+
+{{signatures FileExists}}
+
+Checks whether a project file exists. Requires `files.read`.
+
+#### Parameters
+- *path* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileExists("data/example.txt")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileList {#ref-filelist}
+
+{{signatures FileList}}
+
+Lists entries in a project folder. Requires `files.read`.
+
+#### Parameters
+- *path* — optional text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileList()
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileRead {#ref-fileread}
+
+{{signatures FileRead}}
+
+Reads a UTF-8 project file. Requires `files.read`.
+
+#### Parameters
+- *path* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileRead("data/example.txt")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileReadBytes {#ref-filereadbytes}
+
+{{signatures FileReadBytes}}
+
+Reads file bytes as Base64. Requires `files.read`.
+
+#### Parameters
+- *path* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileReadBytes("data/example.txt")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileWrite {#ref-filewrite}
+
+{{signatures FileWrite}}
+
+Atomically writes UTF-8 text. Requires `files.write`.
+
+#### Parameters
+- *path* — text.
+- *text* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileWrite("data/example.txt", "Hi")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
+## FileWriteBytes {#ref-filewritebytes}
+
+{{signatures FileWriteBytes}}
+
+Writes Base64-encoded bytes. Requires `files.write`.
+
+#### Parameters
+- *path* — text.
+- *base64* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FileWriteBytes("data/example.txt", "SGk=")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
+
 ## Finally {#ref-finally}
 
 *Keyword*
@@ -288,6 +451,26 @@ The picture shows frame 30, the last one.
 
 #### See also
 [[FixedStep]] · [[Cls]] · [[SetFPS]] · [[DeltaTime]]
+
+## FolderCreate {#ref-foldercreate}
+
+{{signatures FolderCreate}}
+
+Creates a folder below data. Requires `files.write`.
+
+#### Parameters
+- *path* — text.
+
+#### Remarks
+Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.
+
+#### Example
+```basic
+Print FolderCreate("data/example.txt")
+```
+
+#### See also
+[[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
 
 ## For … Next {#ref-for}
 

@@ -344,6 +344,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Local Contracts
 
+- WasBas `wb_host` jobs use the existing opaque iframe. The trusted parent owns credentials, CSRF, project selection and cancellation. Only return run-scoped results. Never add network access to the runner. Verify `TestWasBasHostBrowser` and both export modes.
 - WasBas `DrawSpriteQuad` maps a sheet frame to two triangles along the top-left to bottom-right diagonal, including mirrored winding and camera transforms. Preserve this mapping in the Canvas2D affine and clipped draws and the WebGL2 batch. Keep it aligned with `internal/wasbas/prelude/sprites.bas` collision tests. Check `TestWasBasGfxDevicesBrowser`.
 - WasBas WebGL2 keeps the picture in a persistent back buffer across `Flip`. Initialize only the default canvas before presenting. Verify `TestWasBasWebGLPresentBrowser` with an animation frame between drawing and presentation, including a 3D layer after its overlay disappears.
 - WasBas Release builds advertise `simd: true` only when the current browser validates the SIMD128 probe in `wasbas-run.js`. Leave the field absent on probe failure, Debug and IDE runs. Verify with `node scripts/wasbas/test-runner-unit.mjs` and `TestWasBasBuildSIMDNegotiation`.
