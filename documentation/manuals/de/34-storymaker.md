@@ -92,6 +92,8 @@ die Storymaker-Werkzeuge seines aktuellen Schritts benutzen.
   ihn, öffnet ihn in der App und listet die Projekte. "Mach mir ein Erklärvideo über Backups" genügt als Start. Das
   Werkzeug braucht `storymaker.enabled`, `storymaker.agent.enabled` und den Virtual Desktop (siehe [Kapitel
   22](./22-internal-tools.md)).
+- **Regie.** Beschreibe den Einstieg, die Zielgruppe und wiederkehrende Motive. Du kannst ohne Stimme starten, eigene Zeichnungen mit sprechenden Figuren kombinieren und einzelne Szenen nachträglich einfügen lassen. Automatisch eingesetzte Platzhalter bleiben als offene Arbeit markiert.
+- **Export.** Du kannst im Chat Untertitel, hohe Qualität und getrennte Tonspuren anfordern. Der Chat meldet Exportfehler separat. Möchtest Du in Video Studio weiterarbeiten, öffnet sich der passende Export. Dort startest Du den Import per Klick.
 - **Unbeaufsichtigte Läufe.** Ist `agent.action_policy` eingeschaltet, brauchen Missionen, Flows, geplante Läufe und
   Co-Agenten eine Administratorregel, um `create`, `revise` oder `render` aufzurufen. An Chats, an denen du selbst
   beteiligt bist, braucht es keine Regel. Die Regel ist standardmäßig aus.
@@ -145,7 +147,7 @@ Die Prüfung kennt dazu diese Befunde. Hinweise blockieren das Ergebnis nie:
 der Geschichte, und jede Szene bekommt einen kurzen Text im Bild. Um zu exportieren, richte eine Stimme ein und drücke
 **Sprachausgabe erzeugen**, oder drücke **Ohne Stimme exportieren**. Diese Schaltfläche markiert die Szenen als stumm,
 gibt jeder eine Lesezeit und macht aus Sprechblasen Text im Bild. **Sprache wiederherstellen** macht das rückgängig,
-solange seine Kopie `story.before-silent.json` existiert; aus dem Chat tut `render` mit `silent: true` dasselbe.
+solange seine Kopie `story.before-silent.json` existiert. Im Chat entfernt `render` mit `silent: true` die Sprache nur aus der exportierten Kopie. Dein Projekt behält seine Sprachaufnahmen.
 
 **Musik.** Der KI-Autor macht keine Musik. Eine Bitte um Musik bekommt die Antwort, dass er das nicht kann, und der
 Musik-Reiter bleibt bei dir. Er bietet keine Musik, KI-erzeugte Musik (nur wenn die Musikgenerierung eingerichtet ist)

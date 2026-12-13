@@ -132,6 +132,7 @@ func (v *validator) story() {
 	v.style()
 	v.checkVoice("/voice", s.Voice)
 	v.music()
+	v.drawings()
 	v.castList()
 	v.scenes()
 	v.glyphs()

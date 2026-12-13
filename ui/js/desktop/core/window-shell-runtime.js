@@ -1764,7 +1764,7 @@
             }
             if (appId === 'easydrag' && context && window.EasyDragApp && typeof window.EasyDragApp.open === 'function') window.EasyDragApp.open(existing.id, context);
             if (appId === 'retro-games' && context && context.game && window.RetroGamesApp && typeof window.RetroGamesApp.open === 'function') window.RetroGamesApp.open(existing.id, context);
-            if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId);
+            if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId, context.storymakerExport);
             if (appId === 'ecalc' && context && context.launch && window.ECalcApp && typeof window.ECalcApp.launch === 'function') window.ECalcApp.launch(existing.id, context.launch);
             if (appId === 'wasbas' && context && context.path != null && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { path: context.path });
             if (appId === 'wasbas' && context && context.source && typeof context.source === 'object' && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { source: context.source });

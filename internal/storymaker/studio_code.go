@@ -54,7 +54,14 @@ func (s *Studio) runCode(ctx context.Context, op string, args map[string]any) St
 		rev = MustNotExist
 	}
 	if op == "get_code" {
-		return sceneWriteAnswer(op, "ok", id, map[string]any{"scene_id": id, "kind": scene.Kind, "rev": rev, "source": string(previous), "max_bytes": StudioCodeBytes})
+		fields := map[string]any{"scene_id": id, "kind": scene.Kind, "rev": rev, "source": string(previous), "max_bytes": StudioCodeBytes}
+		if s.freeMode() {
+			p := s.deps.Projects
+			if data, _, err := p.st.ReadFile(ctx, p.codePath(s.job.ProjectID, id, ".before-fallback.txt")); err == nil && len(data) <= StudioCodeBytes {
+				fields["before_fallback_source"] = string(data)
+			}
+		}
+		return sceneWriteAnswer(op, "ok", id, fields)
 	}
 	data, _ := args["data"].(map[string]any)
 	source, ok := data["source"].(string)
@@ -118,9 +125,12 @@ func (s *Studio) runCode(ctx context.Context, op string, args map[string]any) St
 	s.codeChanges[id] = change
 	s.checkClean, s.compileETag = false, ""
 	next := "The source is bundled. Run storymaker_check after editing."
+	if s.phase == PhaseFill {
+		next = "Source saved. Stop if the scene is active."
+	}
 	if scene.Kind != "code" {
 		next = "Activate it with put_scene and data.kind code. Keep the narration; omit actors, props and beats."
-		if s.job.Mode == ModeFree {
+		if s.job.Mode == ModeFree || s.phase == PhaseCheck {
 			// The free check phase has no put_scene, and a free scene has no actors, props or beats to omit.
 			next = `Activate it with patch_scene and data {"kind":"code"}. Keep the narration.`
 		}

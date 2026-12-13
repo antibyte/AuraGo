@@ -111,7 +111,7 @@ func TestStorymakerFacadeDailyLimitFailsClosedAndReadOnly(t *testing.T) {
 	}
 }
 
-func TestStorymakerRenderSilentRestoresOnRefusal(t *testing.T) {
+func TestStorymakerRenderSilentPreservesSourceOnRefusal(t *testing.T) {
 	s, _, writeToken := storymakerAPIFixture(t)
 	on := *s.ConfigSnapshot()
 	on.Storymaker.Agent.Enabled = true
@@ -153,18 +153,15 @@ func TestStorymakerRenderSilentRestoresOnRefusal(t *testing.T) {
 		t.Fatalf("a refused silent export left a backup: %v %v", has, err)
 	}
 
-	// The restore that runs after a refused save: the kept copy goes back with the normal save and is removed.
-	if err := rt.projects.SaveSilentBackup(ctx, projectID, before); err != nil {
+	// A prior app backup must also survive a refused chat export.
+	backup := []byte("existing app backup")
+	if err := rt.projects.SaveSilentBackup(ctx, projectID, backup); err != nil {
 		t.Fatal(err)
 	}
-	_, etag, err := rt.projects.LoadStory(ctx, projectID)
-	if err != nil {
+	if _, _, err := f.RenderSilent(ctx, projectID); storymakerFacadeCode(err) != render.CodeFFmpegUnavailable {
 		t.Fatal(err)
 	}
-	if err := storymakerRestoreSilent(ctx, &storymakerAccess{rt: rt}, projectID, etag); err != nil {
-		t.Fatal(err)
-	}
-	if has, err := rt.projects.HasSilentBackup(ctx, projectID); has || err != nil {
-		t.Fatalf("restore left the backup: %v %v", has, err)
+	if got, err := rt.projects.LoadSilentBackup(ctx, projectID); err != nil || string(got) != string(backup) {
+		t.Fatalf("app backup changed: %q, %v", got, err)
 	}
 }

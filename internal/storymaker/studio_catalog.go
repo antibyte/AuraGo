@@ -25,6 +25,8 @@ type catalogHit struct {
 	UsageExample json.RawMessage `json:"usage_example,omitempty"`
 	Spots        []string        `json:"spots,omitempty"`
 	Variants     []string        `json:"variants,omitempty"`
+	Fit          string          `json:"fit,omitempty"`
+	Thumbnail    bool            `json:"thumbnail,omitempty"`
 }
 
 type catalogVoiceHit struct {
@@ -75,6 +77,9 @@ func (s *Studio) runCatalog(ctx context.Context, op string, args map[string]any)
 		}
 		return s.catalogDescribe(target, kind)
 	}
+	if args["subjects"] != nil && !s.freeMode() {
+		return s.catalogSubjects(args, kind)
+	}
 	if query == "" {
 		query = id
 	}
@@ -84,13 +89,70 @@ func (s *Studio) runCatalog(ctx context.Context, op string, args map[string]any)
 	}
 	results := make([]catalogHit, 0, len(hits))
 	for _, e := range hits {
-		results = append(results, s.catalogHitOf(e))
+		hit := s.catalogHitOf(e)
+		if images, _ := args["thumbnails"].(bool); images && len(results) < 3 {
+			hit.Thumbnail = s.catalogThumb(e)
+		}
+		results = append(results, hit)
 	}
 	return catalogOpAnswer(op, "ok", map[string]any{"results": results})
 }
 
 // freeMode reports whether the job is a free project.
 func (s *Studio) freeMode() bool { return EffectiveMode(s.job.Mode) == ModeFree }
+
+// subjects keeps separate objects from competing for the same result slots.
+func (s *Studio) catalogSubjects(args map[string]any, kind string) StudioResult {
+	raw, _ := json.Marshal(args["subjects"])
+	var terms []string
+	if json.Unmarshal(raw, &terms) != nil || len(terms) == 0 || len(terms) > 4 {
+		return catalogOpRefused("search", "Use one to four subjects.", "Each subject is a short phrase.")
+	}
+	groups := []map[string]any{}
+	images, _ := args["thumbnails"].(bool)
+	for _, term := range terms {
+		term = strings.TrimSpace(term)
+		if term == "" || runeLen(term) > 60 {
+			return catalogOpRefused("search", "Invalid subject.", "Use a phrase of 1 to 60 characters.")
+		}
+		hits := []catalogHit{}
+		for _, e := range s.deps.Catalog.Search(term, kind, 12) {
+			fit := "exact"
+			for _, w := range strings.Fields(strings.ToLower(term)) {
+				if termScore(e, w) < 4 && !containsName(strings.Split(strings.ToLower(e.ID), "-"), w) && !strings.HasSuffix(e.ID, "."+w) {
+					fit = ""
+					break
+				}
+			}
+			if fit == "" {
+				continue
+			}
+			hit := s.catalogHitOf(e)
+			hit.Fit = fit
+			if len(hits) == 0 && images {
+				hit.Thumbnail = s.catalogThumb(e)
+			}
+			hits = append(hits, hit)
+			if len(hits) >= 3 {
+				break
+			}
+		}
+		groups = append(groups, map[string]any{"subject": term, "results": hits})
+	}
+	return catalogOpAnswer("search", "ok", map[string]any{"subjects": groups})
+}
+
+func (s *Studio) catalogThumb(e Entry) bool {
+	if s.deps.Thumbnail == nil || s.deps.Screenshot == nil || s.thumbnails >= 12 || e.Thumb == "" {
+		return false
+	}
+	if image, ok := s.deps.Thumbnail(e); ok {
+		s.pendingImages = append(s.pendingImages, image)
+		s.thumbnails++
+		return true
+	}
+	return false
+}
 
 func (s *Studio) catalogDescribe(target, kind string) StudioResult {
 	const op = "describe"
@@ -132,6 +194,14 @@ func (s *Studio) catalogMiss(op, query, kind string) StudioResult {
 	nextAction := catalogMissNextAction
 	if kind == "prop" || (kind == "" && strings.HasPrefix(query, "prop.")) {
 		nextAction = catalogPropMissNextAction
+		switch s.phase {
+		case PhaseCast:
+			nextAction = "Search one concrete English synonym or leave the motif for fill, where the author can draw SVG paths with g.path or reuse a project drawing."
+		case PhaseCheck:
+			nextAction = "Search one concrete synonym or patch the scene using existing assets. For a code scene, read reference topic code and use get_code and put_code."
+		case PhaseFill, PhaseRevise:
+			nextAction += " A reusable put_drawing icon can also share the stage with an actor."
+		}
 	}
 	if s.freeMode() {
 		nextAction = catalogFreeMissNextAction

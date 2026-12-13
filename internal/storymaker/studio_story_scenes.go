@@ -20,6 +20,8 @@ func init() {
 	registerStudioOp(ToolStory, "dry_run", studioSceneOp("dry_run"))
 	registerStudioOp(ToolStory, "remove_scene", studioSceneOp("remove_scene"))
 	registerStudioOp(ToolStory, "move_scene", studioSceneOp("move_scene"))
+	registerStudioOp(ToolStory, "insert_code_scene", studioSceneOp("insert_code_scene"))
+	registerStudioOp(ToolStory, "undo_scene", studioUndoScene)
 }
 
 // studioSceneOp returns the handler of one scene operation.
@@ -37,6 +39,8 @@ func (s *Studio) runSceneOp(ctx context.Context, op string, args map[string]any)
 		return *refused
 	}
 	switch op {
+	case "insert_code_scene":
+		return s.insertCode(ctx, sceneID, args, false)
 	case "put_scene", "patch_scene":
 		s.pendingRepairs = nil // repairs left by a refused outline call must not be reported by this write
 		res := s.writeScene(ctx, op, sceneID, args)
@@ -130,7 +134,7 @@ func (s *Studio) writeScene(ctx context.Context, op, sceneID string, args map[st
 	if ev.errors == 0 {
 		if ev.scene.Kind == "code" {
 			if _, err := s.deps.Projects.LoadCodeBundle(ctx, s.job.ProjectID, sceneID); err != nil {
-				return sceneWriteRefused(op, sceneID, CodeCodeError, "A code scene needs a successfully bundled source first.", "Call get_code, then put_code, then repeat this scene write.", nil)
+				return sceneWriteRefused(op, sceneID, CodeCodeError, "A code scene needs a successfully bundled source first.", s.codeNext(sceneID, &story), nil)
 			}
 		}
 		s.writes[sceneID]++
@@ -181,12 +185,19 @@ func (s *Studio) dryRunScene(ctx context.Context, sceneID string, args map[strin
 		return sceneWriteRefused(op, sceneID, "invalid_data", "data must be an object with the scene fields.",
 			"Send data as an object, for example "+s.sceneDataExample()+".", nil)
 	}
+	s.draftPreview = nil
 	mode := sceneWriteArg(args, "op")
 	if mode == "" {
 		mode = "put_scene"
+		if s.phase == PhaseCheck {
+			mode = "patch_scene"
+		}
 	}
-	if mode != "put_scene" && mode != "patch_scene" {
-		return sceneWriteRefused(op, sceneID, "invalid_data", "op must be put_scene or patch_scene.", "Send op put_scene or patch_scene.", nil)
+	if mode == "insert_code_scene" && s.phase == PhaseRevise && sceneID != "" {
+		return s.insertCode(ctx, sceneID, args, true)
+	}
+	if !containsName(PhaseOperationsFor(s.job.Mode, s.phase, ToolStory), mode) || (mode != "put_scene" && mode != "patch_scene") {
+		return sceneWriteRefused(op, sceneID, "invalid_data", "That write is unavailable in this phase.", "Choose an available scene write.", nil)
 	}
 	target := sceneID
 	if target == "" {
@@ -195,9 +206,25 @@ func (s *Studio) dryRunScene(ctx context.Context, sceneID string, args map[strin
 	if s.dryRunsJob >= StudioDryRunsPerJob || s.dryRunsScene[target] >= StudioDryRunsPerScene {
 		return sceneWriteRefused(op, sceneID, "dry_runs_exhausted", "No dry run is left.", "Call put_scene or patch_scene directly.", nil)
 	}
-	story, _, refused := s.loadSceneStory(ctx, op, sceneID, args)
+	story, etag, refused := s.loadSceneStory(ctx, op, sceneID, args)
 	if refused != nil {
 		return *refused
+	}
+	var previewBundle []byte
+	if raw, ok := data["source"].(string); ok {
+		if sceneID == "" || sceneWriteIndex(&story, target) < 0 || strings.TrimSpace(raw) == "" || len(raw) > StudioCodeBytes || (s.freeMode() && freeAPIAddCall.MatchString(raw)) {
+			return sceneWriteRefused(op, target, "invalid_data", "A source preview requires an existing scene and permitted code within 8 KiB.", "Use insert_code_scene for a new scene in revise.", nil)
+		}
+		bundle := BundleCodeScene([]byte(raw), target, s.deps.Limits.MaxCodeBytes)
+		if len(bundle.Errors) > 0 {
+			s.dryRunsJob++
+			s.dryRunsScene[target]++
+			return sceneWriteRefused(op, target, CodeCodeError, "The preview source did not bundle.", "Fix the source and retry.", map[string]any{"errors": bundle.Errors[:min(4, len(bundle.Errors))]})
+		}
+		previewBundle = bundle.Code
+		data = maps.Clone(data)
+		delete(data, "source")
+		data["kind"] = "code"
 	}
 	fields, refused := s.sceneWriteFields(op, mode, target, data, &story)
 	if refused != nil {
@@ -205,13 +232,24 @@ func (s *Studio) dryRunScene(ctx context.Context, sceneID string, args map[strin
 	}
 	s.dryRunsJob++
 	s.dryRunsScene[target]++
+	s.repairSceneFields(fields)
+	defer s.takeRepairs()
 	cueNotes, cueRefusal := resolveCuePhrases(fields)
 	if cueRefusal != nil {
 		return sceneWriteRefused(op, sceneID, cueRefusal.Code, cueRefusal.Message, cueRefusal.Next, nil)
 	}
 	ev := s.evaluateSceneWrite(story, target, fields)
+	if len(previewBundle) == 0 && ev.errors == 0 && ev.scene.Kind == "code" {
+		if _, err := s.deps.Projects.LoadCodeBundle(ctx, s.job.ProjectID, target); err != nil {
+			return sceneWriteRefused(op, sceneID, CodeCodeError, "No bundled source for this scene.", s.codeNext(target, &story), nil)
+		}
+	}
+	if ev.errors == 0 {
+		s.draftPreview = &ScenePreview{ETag: etag, Story: ev.story, ID: target, Bundle: previewBundle}
+	}
 	body := map[string]any{
 		"issues":           sceneWriteIssues(ev.issues, false),
+		"preview_ready":    s.draftPreview != nil,
 		"defaults_applied": append([]DefaultApplied{}, ev.defaults...),
 	}
 	if next := withCueNotes("", cueNotes); next != "" {
@@ -249,7 +287,7 @@ func (s *Studio) removeScene(ctx context.Context, sceneID string, args map[strin
 	if err != nil {
 		return sceneWriteSaveRefused(op, sceneID, err)
 	}
-	return sceneWriteOK(op, sceneID, newETag, nil, fmt.Sprintf("Scene %s is removed from the story for good. To rewrite a scene, use put_scene on its id instead of removing it.", sceneID))
+	return sceneWriteOK(op, sceneID, newETag, nil, fmt.Sprintf("Scene %s was removed. undo_scene can restore the last edit. Use put_scene to rewrite a scene in place.", sceneID))
 }
 
 func (s *Studio) moveScene(ctx context.Context, sceneID string, args map[string]any) StudioResult {
@@ -364,6 +402,12 @@ func (s *Studio) sceneWriteFields(answerOp, mode, sceneID string, data map[strin
 	if s.job.Mode == ModeFree {
 		fields["kind"] = "code" // every scene of a free project is a code scene, even when the model leaves kind out
 	}
+	if s.job.Silent {
+		fields["silent"] = true
+		if fields["duration"] == nil && index >= 0 {
+			fields["duration"] = saved["duration"]
+		}
+	}
 	fields["id"] = sceneID
 	return fields, nil
 }
@@ -425,6 +469,15 @@ func (s *Studio) evaluateSceneWrite(story Story, sceneID string, fields map[stri
 			ev.errors = 1
 		}
 		return ev
+	}
+	if s.job.Silent {
+		for _, beat := range scene.Beats {
+			if beat.Do == "say" {
+				ev.errors = 1
+				ev.issues = []Issue{{Severity: SeverityError, SceneID: sceneID, Code: CodeInvalidJSON, Message: "A silent project cannot contain spoken dialogue.", Fix: "Use a show beat with text."}}
+				return ev
+			}
+		}
 	}
 	index := sceneWriteIndex(&story, sceneID)
 	if index < 0 {

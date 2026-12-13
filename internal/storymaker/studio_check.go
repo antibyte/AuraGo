@@ -46,6 +46,9 @@ type CheckScene struct {
 	NarrationSeconds float64
 	EndSeconds       float64
 	CueTimes         []float64
+	StartSeconds     float64
+	LocalCues        []float64
+	Compiled         bool
 }
 
 func init() {
@@ -57,6 +60,9 @@ type checkSceneAnswer struct {
 	NarrationSeconds float64   `json:"narration_seconds"`
 	EndSeconds       float64   `json:"end_seconds"`
 	CueTimes         []float64 `json:"cue_times,omitempty"`
+	StartSeconds     float64   `json:"start_seconds"`
+	LocalCues        []float64 `json:"local_cues,omitempty"`
+	Compiled         bool      `json:"compiled"`
 }
 
 type checkEnvironmentAnswer struct {
@@ -331,9 +337,10 @@ func studioValidateOp(ctx context.Context, s *Studio, _ map[string]any) StudioRe
 	for _, is := range report.Environment {
 		environment = append(environment, checkEnvironmentAnswer{Code: is.Code, Message: is.Message})
 	}
-	scenes := make([]checkSceneAnswer, 0, len(report.Scenes))
-	for _, sc := range report.Scenes {
-		scenes = append(scenes, checkSceneAnswer{ID: sc.ID, NarrationSeconds: sc.NarrationSeconds, EndSeconds: sc.EndSeconds, CueTimes: sc.CueTimes})
+	scenes := timingRows(report.Scenes)
+	var audio map[string]any
+	if st, tag, err := s.loadStory(ctx); err == nil && tag == etag {
+		audio = s.audioNotes(ctx, st)
 	}
 	next := "Fix each issue with storymaker_story operation patch_scene, then call storymaker_check again."
 	if !clean && s.issuesHitCodeScene(ctx, report.Issues) {
@@ -353,6 +360,8 @@ func studioValidateOp(ctx context.Context, s *Studio, _ map[string]any) StudioRe
 		"advice":         append([]Issue{}, CapIssues(report.Advice, checkMaxAdvice)...),
 		"environment":    environment,
 		"scenes":         scenes,
+		"audio":          audio,
+		"budget":         s.remaining(""),
 		"total_seconds":  report.TotalSeconds,
 		"target_seconds": report.TargetSeconds,
 		"compile":        report.Compile,
@@ -573,8 +582,8 @@ func (s *Studio) checkOverTarget(total float64) *Issue {
 	return nil
 }
 
-// checkTiming estimates 2.3 words per second and replaces the estimate with compiled times where
-// the compile check ran.
+// NarrationSeconds remains a word-count estimate. Compiled start, end and
+// cue positions use the player clock, including any overlapping cuts.
 func checkTiming(story *Story, summary CompileSummary) ([]CheckScene, float64) {
 	compiled := map[string]CompileScene{}
 	if summary.Available {
@@ -594,12 +603,17 @@ func checkTiming(story *Story, summary CompileSummary) ([]CheckScene, float64) {
 		if d := sc.Duration; d != nil && !d.Auto && len(d.Invalid) == 0 && d.Seconds > 0 {
 			length = d.Seconds
 		}
+		row := CheckScene{ID: sc.ID, NarrationSeconds: checkRound(speech), StartSeconds: checkRound(clock)}
 		clock += length
-		row := CheckScene{ID: sc.ID, NarrationSeconds: checkRound(speech), EndSeconds: checkRound(clock)}
+		row.EndSeconds = checkRound(clock)
 		if c, ok := compiled[sc.ID]; ok {
-			row.EndSeconds = checkRound(float64(c.EndMS) / 1000)
+			row.Compiled = true
+			row.StartSeconds = checkRound(float64(c.StartMS) / 1000)
+			clock = float64(c.EndMS) / 1000
+			row.EndSeconds = checkRound(clock)
 			for _, cue := range c.CuesMS {
 				row.CueTimes = append(row.CueTimes, checkRound(float64(c.StartMS+cue.AtMS)/1000))
+				row.LocalCues = append(row.LocalCues, checkRound(float64(cue.AtMS)/1000))
 			}
 		}
 		out = append(out, row)

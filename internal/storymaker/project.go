@@ -77,7 +77,11 @@ type Project struct {
 	Template      string            `json:"template,omitempty"`
 	Logline       string            `json:"logline,omitempty"` // the film in one sentence, from the latest accepted outline
 	Intents       map[string]string `json:"intents,omitempty"` // scene id to intent (feeling and camera), from the same outline
-	Mode          string            `json:"mode,omitempty"`    // "free" or empty (catalog); set at creation only
+	Brief         string            `json:"brief,omitempty"`
+	Silent        bool              `json:"silent,omitempty"`
+	Plan          CreativePlan      `json:"plan,omitempty"`
+	Boards        map[string]string `json:"pending_boards,omitempty"`
+	Mode          string            `json:"mode,omitempty"` // "free" or empty (catalog); set at creation only
 }
 
 // CodeSceneStatus is the bundle state of one code scene.
@@ -343,6 +347,10 @@ func (p *ProjectStore) SaveCodeScene(ctx context.Context, id, sceneID string, so
 	}
 	p.codeMu.Lock()
 	defer p.codeMu.Unlock()
+	return p.saveCodeLocked(ctx, id, sceneID, source, ifMatch)
+}
+
+func (p *ProjectStore) saveCodeLocked(ctx context.Context, id, sceneID string, source []byte, ifMatch string) (string, BundleResult, error) {
 	if p.lim.MaxCodeBytes > 0 && len(source) > p.lim.MaxCodeBytes {
 		return "", BundleResult{}, fmt.Errorf("%w: the code scene is %d bytes, the limit is %d", ErrTooLarge, len(source), p.lim.MaxCodeBytes)
 	}

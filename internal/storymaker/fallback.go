@@ -70,8 +70,8 @@ func ApplyFallbackBoard(sc *Scene, headline, mode string) (source string) {
 }
 
 // FallbackBoards gives each listed scene that is still empty a board with its key sentence, so the film has no blank
-// frame, and returns the ids that got one. A free scene first saves its source (replacing a saved one that was never
-// activated); a scene whose source does not save is skipped. The story is saved once. A read-only job changes nothing.
+// frame. Before replacing unactivated code, keep a separate, non-executable copy.
+// A failed backup or source save skips this scene. A read-only job changes nothing.
 func (s *Studio) FallbackBoards(ctx context.Context, sceneIDs []string) ([]string, error) {
 	if len(sceneIDs) == 0 || (s.deps.ReadOnly != nil && s.deps.ReadOnly()) {
 		return nil, nil
@@ -96,7 +96,20 @@ func (s *Studio) FallbackBoards(ctx context.Context, sceneIDs []string) ([]strin
 		source := ApplyFallbackBoard(&board, headline, s.job.Mode)
 		if source != "" {
 			match := MustNotExist
-			if _, existing, err := s.deps.Projects.LoadCodeSource(ctx, s.job.ProjectID, id); err == nil {
+			if previous, existing, err := s.deps.Projects.LoadCodeSource(ctx, s.job.ProjectID, id); err == nil {
+				if len(previous) > StudioCodeBytes {
+					continue
+				}
+				if string(previous) != source {
+					p := s.deps.Projects
+					backup := p.codePath(s.job.ProjectID, id, ".before-fallback.txt")
+					if _, saveErr := p.st.WriteFile(ctx, backup, previous, MustNotExist); saveErr != nil {
+						saved, _, readErr := p.st.ReadFile(ctx, backup)
+						if readErr != nil || string(saved) != string(previous) {
+							continue
+						}
+					}
+				}
 				match = existing
 			} else if !errors.Is(err, fs.ErrNotExist) {
 				continue
@@ -110,6 +123,10 @@ func (s *Studio) FallbackBoards(ctx context.Context, sceneIDs []string) ([]strin
 	}
 	if len(done) == 0 {
 		return nil, nil
+	}
+	ApplyDefaults(st)
+	if err := s.markBoards(ctx, st, done); err != nil {
+		return nil, err
 	}
 	if _, err := s.saveStory(ctx, st, etag); err != nil {
 		return nil, err

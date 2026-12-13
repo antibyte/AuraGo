@@ -109,6 +109,11 @@ func (v *validator) iconBlock(bb string, b *Beat) {
 
 // checkIcon reports an icon id the catalog does not know.
 func (v *validator) checkIcon(path, id string) {
+	for _, d := range v.s.Drawings {
+		if d.ID == id {
+			return
+		}
+	}
 	if v.cat == nil {
 		return
 	}

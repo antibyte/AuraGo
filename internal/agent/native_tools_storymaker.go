@@ -84,6 +84,8 @@ func StorymakerViewToolSchema() openai.Tool {
 			"operation": storymakerEnum("screenshot"),
 			"scene_ids": map[string]interface{}{"type": "array", "maxItems": 4, "items": storymakerTyped("string")},
 			"at_s":      map[string]interface{}{"type": "number", "minimum": 0},
+			"times_s":   map[string]interface{}{"type": "array", "maxItems": 4, "items": storymakerTyped("number")},
+			"draft":     prop("boolean", "Preview the last successful dry_run without saving."),
 		}, "operation"))
 	params := definition.Function.Parameters.(map[string]interface{})
 	normalizeProviderFragileObjectSchemas(params)
@@ -131,9 +133,23 @@ func storymakerStoryTool(mode, phase string, compact bool, names StorymakerNames
 	}
 	if slices.Contains(operations, "move_scene") {
 		properties["after"] = storymakerTyped("string")
+		fields := properties["data"].(map[string]interface{})["properties"].(map[string]interface{})
+		for _, key := range []string{"direction", "motifs", "palette", "visual"} {
+			fields[key] = storymakerTyped("string")
+		}
 	}
 	if slices.Contains(operations, "dry_run") {
-		properties["op"] = storymakerEnum("put_scene", "patch_scene")
+		modes := []string{"patch_scene"}
+		if slices.Contains(operations, "put_scene") {
+			modes = append(modes, "put_scene")
+		}
+		if slices.Contains(operations, "insert_code_scene") {
+			modes = append(modes, "insert_code_scene")
+		}
+		properties["op"] = storymakerEnum(modes...)
+		if compact && phase == storymaker.PhaseRevise {
+			properties["op"] = storymakerTyped("string")
+		}
 	}
 	description := "Job storyboard via data; positions: spot or x,y 0..100."
 	if storymaker.EffectiveMode(mode) == storymaker.ModeFree {
@@ -165,12 +181,14 @@ func storymakerCatalogTool(mode, phase string, compact bool) openai.Tool {
 	return tool(storymaker.ToolCatalog,
 		"Find exact asset ids, or read the animation/code reference with operation reference and topic. Search terms are English.",
 		schema(map[string]interface{}{
-			"operation": storymakerEnum(storymaker.PhaseOperationsFor(mode, phase, storymaker.ToolCatalog)...),
-			"topic":     storymakerEnum("animation", "code"),
-			"query":     storymakerTyped("string"),
-			"id":        storymakerTyped("string"),
-			"limit":     map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 12},
-			"kind":      storymakerEnum(kinds...),
+			"operation":  storymakerEnum(storymaker.PhaseOperationsFor(mode, phase, storymaker.ToolCatalog)...),
+			"topic":      storymakerEnum("animation", "code"),
+			"query":      storymakerTyped("string"),
+			"subjects":   map[string]interface{}{"type": "array", "maxItems": 4, "items": storymakerTyped("string")},
+			"thumbnails": prop("boolean", "Include verified public thumbnails on visual routes."),
+			"id":         storymakerTyped("string"),
+			"limit":      map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 12},
+			"kind":       storymakerEnum(kinds...),
 		}, "operation"))
 }
 
@@ -192,6 +210,7 @@ func storymakerDataProperties(mode, phase string, compact bool, names Storymaker
 		case storymaker.PhaseRevise:
 			properties := storymakerFreeSceneProperties()
 			properties["title"] = storymakerTyped("string")
+			properties["style"] = storymakerMetaProperties(compact, names)["style"]
 			return properties
 		default:
 			return storymakerFreeSceneProperties()
@@ -207,6 +226,14 @@ func storymakerDataProperties(mode, phase string, compact bool, names Storymaker
 		for key, value := range storymakerMetaProperties(compact, names) {
 			properties[key] = value
 		}
+		if compact {
+			// The revision packet provides all beat names. Keep the same fields and
+			// let the validator report unknown values without a second vocabulary.
+			beats := properties["beats"].(map[string]interface{})["items"].(map[string]interface{})["properties"].(map[string]interface{})
+			beats["pose"] = storymakerTyped("string")
+			beats["do"] = storymakerTyped("string")
+			beats["entry"] = storymakerTyped("string")
+		}
 		return properties
 	default:
 		return storymakerSceneProperties(compact, names)
@@ -218,7 +245,7 @@ func storymakerDataProperties(mode, phase string, compact bool, names Storymaker
 func storymakerFreeSceneProperties() map[string]interface{} {
 	return map[string]interface{}{
 		"kind":       storymakerEnum("code"),
-		"source":     map[string]interface{}{"type": "string", "maxLength": storymaker.StudioCodeBytes, "description": "put_code only; expected_rev is code_rev from the context"},
+		"source":     map[string]interface{}{"type": "string", "maxLength": storymaker.StudioCodeBytes, "description": "put_code or insert_code_scene"},
 		"narration":  storymakerTyped("string"),
 		"transition": storymakerEnum("cut", "fade", "slide-left", "wipe"),
 		"duration":   prop("string", "auto or seconds"),
@@ -230,10 +257,12 @@ func storymakerOutlineProperties() map[string]interface{} {
 		"id":        storymakerTyped("string"),
 		"narration": storymakerTyped("string"),
 		"intent":    prop("string", "feeling and camera (wide, medium or close), at most 80 characters"),
+		"visual":    prop("string", "Subject, before, cue, after and continuity, 240 characters"),
 	}, "id", "narration")
 	return map[string]interface{}{
-		"logline":        prop("string", "the film in one sentence, at most 160 characters"),
-		"template":       storymakerEnum("product_explainer", "how_to", "concept_explainer", "dialogue_story", "data_story", "onboarding"),
+		"logline":   prop("string", "the film in one sentence, at most 160 characters"),
+		"template":  storymakerEnum("product_explainer", "how_to", "concept_explainer", "dialogue_story", "data_story", "onboarding", "custom"),
+		"direction": storymakerTyped("string"), "motifs": storymakerTyped("string"), "palette": storymakerTyped("string"),
 		"target_seconds": storymakerTyped("integer"),
 		"scenes":         map[string]interface{}{"type": "array", "minItems": 2, "maxItems": 24, "items": scene},
 	}
@@ -258,16 +287,15 @@ func storymakerMetaProperties(compact bool, names StorymakerNames) map[string]in
 		"title": storymakerTyped("string"),
 		"cast":  storymakerArray(schema(member)),
 		"style": schema(map[string]interface{}{
-			"rhythm":   rhythm,
-			"auto_sfx": storymakerTyped("boolean"),
+			"rhythm":       rhythm,
+			"auto_sfx":     storymakerTyped("boolean"),
+			"music_volume": storymakerTyped("number"),
+			"palette":      storymakerTyped("string"), "captions": storymakerTyped("boolean"),
 		}),
 	}
 	if !compact {
 		member["voice"] = storymakerVoiceSchema()
 		properties["voice"] = storymakerVoiceSchema()
-		fields := properties["style"].(map[string]interface{})["properties"].(map[string]interface{})
-		fields["palette"] = prop("string", "Palette name from the catalog")
-		fields["captions"] = storymakerTyped("boolean")
 	}
 	return properties
 }
@@ -297,7 +325,7 @@ func storymakerSceneProperties(compact bool, names StorymakerNames) map[string]i
 		// The compact schema has no descriptions and leaves short closed names to the validator, which lists the valid ones.
 		variant, transition, framing, facing, layer = storymakerTyped("string"), storymakerTyped("string"), storymakerTyped("string"), storymakerTyped("string"), storymakerTyped("string")
 	} else {
-		source["description"] = "put_code only"
+		source["description"] = "JavaScript or put_drawing JSON"
 		duration = prop("string", "auto or seconds")
 	}
 	return map[string]interface{}{

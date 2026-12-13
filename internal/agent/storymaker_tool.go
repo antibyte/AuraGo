@@ -32,6 +32,9 @@ type storymakerChatArgs struct {
 	ProjectID     string
 	Instruction   string
 	Silent        bool
+	Export        storymaker.AgentExportOptions
+	MusicTrack    string
+	Handoff       bool
 }
 
 // decodeStorymakerArgs reads params only: ToolCall.UnmarshalJSON copies every top-level key of a
@@ -49,6 +52,17 @@ func decodeStorymakerArgs(tc ToolCall) storymakerChatArgs {
 		Instruction:   toolArgString(tc.Params, "instruction"),
 	}
 	args.Silent, _ = toolArgBool(tc.Params, "silent")
+	args.MusicTrack = strings.TrimSpace(toolArgString(tc.Params, "music_track"))
+	args.Handoff, _ = toolArgBool(tc.Params, "video_studio")
+	args.Export.Silent = args.Silent
+	args.Export.SRT, _ = toolArgBool(tc.Params, "srt")
+	args.Export.VTT, _ = toolArgBool(tc.Params, "vtt")
+	args.Export.Stems, _ = toolArgBool(tc.Params, "stems")
+	if burn, ok := toolArgBool(tc.Params, "burn_in_captions"); ok {
+		args.Export.BurnInCaptions = &burn
+	}
+	args.Export.Quality = toolArgString(tc.Params, "quality")
+	args.Export.RequestID = toolArgString(tc.Params, "request_id")
 	if voice := toolArgInterfaceMap(tc.Params, "voice"); voice != nil {
 		if id := strings.TrimSpace(toolArgString(voice, "voice")); id != "" {
 			args.Voice = &storymaker.Voice{Provider: strings.TrimSpace(toolArgString(voice, "provider")), Voice: id, Language: args.Language}
@@ -116,7 +130,7 @@ func dispatchStorymaker(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 	case "render":
 		return storymakerToolRender(ctx, facade, args)
 	}
-	return storymakerToolOpen(ctx, facade, args.ProjectID, dc)
+	return storymakerToolOpen(ctx, facade, args.ProjectID, dc, args.Handoff)
 }
 
 func storymakerToolCreate(ctx context.Context, facade storymaker.AgentFacade, args storymakerChatArgs) string {
@@ -128,6 +142,7 @@ func storymakerToolCreate(ctx context.Context, facade storymaker.AgentFacade, ar
 		Mode:          args.Mode,
 		LengthSeconds: args.LengthSeconds,
 		Voice:         args.Voice,
+		Silent:        args.Silent, MusicTrack: args.MusicTrack,
 	})
 	if err != nil {
 		return storymakerToolFailure(err)
@@ -162,6 +177,25 @@ func storymakerToolStatus(ctx context.Context, facade storymaker.AgentFacade, pr
 	if status.PollAfterSeconds > 0 {
 		fields["poll_after_seconds"] = status.PollAfterSeconds
 	}
+	if status.RenderJobID != "" {
+		fields["render_job_id"], fields["render_state"] = status.RenderJobID, status.RenderState
+	}
+	if status.RenderRevision != "" {
+		fields["render_revision"] = status.RenderRevision
+		fields["render_stale"] = status.RenderStale
+	}
+	if status.HandoffAvailable {
+		fields["video_studio_available"] = true
+	}
+	if status.RenderErrorCode != "" {
+		fields["render_error_code"] = status.RenderErrorCode
+	}
+	if len(status.ExportWarnings) > 0 {
+		fields["render_warnings"] = status.ExportWarnings
+	}
+	if len(status.ExportFiles) > 0 {
+		fields["export_files"] = status.ExportFiles
+	}
 	if status.OutputPath != "" {
 		fields["output_path"] = status.OutputPath
 	}
@@ -186,21 +220,23 @@ func storymakerToolRevise(ctx context.Context, facade storymaker.AgentFacade, ar
 }
 
 func storymakerToolRender(ctx context.Context, facade storymaker.AgentFacade, args storymakerChatArgs) string {
-	if !args.Silent {
-		id, err := facade.Render(ctx, args.ProjectID)
+	if exporter, ok := facade.(storymaker.AgentExporter); ok {
+		id, n, err := exporter.Export(ctx, args.ProjectID, args.Export)
 		if err != nil {
 			return storymakerToolFailure(err)
 		}
-		return storymakerToolAnswer(map[string]any{"status": "success", "render_job_id": id})
+		return storymakerToolAnswer(map[string]any{"status": "success", "render_job_id": id, "speech_removed": n > 0, "snapshot_only": true, "scenes_changed": 0, "next_action": "Use status to confirm render_state and output_path."})
 	}
-	id, changed, err := facade.RenderSilent(ctx, args.ProjectID)
+	// Older in-process adapters have no snapshot path. Never silently drop
+	// options or let one of these adapters rewrite the user's source.
+	if args.Export != (storymaker.AgentExportOptions{}) {
+		return storymakerToolRefusal("error", "export_options_unavailable", "This adapter does not support export options.", "Use the Storymaker app.")
+	}
+	id, err := facade.Render(ctx, args.ProjectID)
 	if err != nil {
 		return storymakerToolFailure(err)
 	}
-	return storymakerToolAnswer(map[string]any{
-		"status": "success", "render_job_id": id, "speech_removed": changed > 0, "scenes_changed": changed,
-		"note": "Speech was removed from the changed scenes for this export. Tell the user; the Storymaker app can restore it with Restore speech.",
-	})
+	return storymakerToolAnswer(map[string]any{"status": "success", "render_job_id": id})
 }
 
 func storymakerToolList(ctx context.Context, facade storymaker.AgentFacade) string {
@@ -222,7 +258,7 @@ func storymakerToolList(ctx context.Context, facade storymaker.AgentFacade) stri
 }
 
 // storymakerToolOpen asks the desktop to open the project, with the same gate and event as retro_games.
-func storymakerToolOpen(ctx context.Context, facade storymaker.AgentFacade, projectID string, dc *DispatchContext) string {
+func storymakerToolOpen(ctx context.Context, facade storymaker.AgentFacade, projectID string, dc *DispatchContext, handoff bool) string {
 	cfg := dc.Cfg
 	if cfg == nil || !cfg.VirtualDesktop.Enabled {
 		return storymakerToolRefusal("error", "desktop_unavailable", "The virtual desktop is switched off, so nothing can be opened.", "Tell the user.")
@@ -230,16 +266,24 @@ func storymakerToolOpen(ctx context.Context, facade storymaker.AgentFacade, proj
 	if !cfg.VirtualDesktop.AllowAgentControl || !cfg.Tools.VirtualDesktop.Enabled {
 		return storymakerToolRefusal("policy_denied", "desktop_agent_control_disabled", "The user has not allowed the agent to control the desktop.", "Tell the user the project can be opened in the Storymaker app.")
 	}
-	if _, err := facade.Status(ctx, projectID); err != nil {
+	status, err := facade.Status(ctx, projectID)
+	if err != nil {
 		return storymakerToolFailure(err)
+	}
+	if handoff && (!status.HandoffAvailable || cfg.VirtualDesktop.ReadOnly || status.RenderJobID == "") {
+		return storymakerToolRefusal("error", "handoff_unavailable", "A writable desktop and a completed export with stems are required.", "Check status before requesting handoff.")
 	}
 	if dc.Broker == nil {
 		return storymakerToolRefusal("error", "desktop_unavailable", "This run has no desktop to open the project on.", "Tell the user the project can be opened in the Storymaker app.")
 	}
+	launch := map[string]any{"app_id": "storymaker", "project_id": projectID}
+	if handoff {
+		launch["storymaker_export"] = status.RenderJobID
+	}
 	event := &desktop.Event{
 		ID:        rand.Text(),
 		Type:      "open_app",
-		Payload:   map[string]any{"app_id": "storymaker", "project_id": projectID},
+		Payload:   launch,
 		CreatedAt: time.Now().UTC(),
 	}
 	payload, err := json.Marshal(struct {
@@ -250,5 +294,8 @@ func storymakerToolOpen(ctx context.Context, facade storymaker.AgentFacade, proj
 		return storymakerToolFailure(err)
 	}
 	dc.Broker.SendJSON(string(payload))
+	if handoff {
+		return storymakerToolAnswer(map[string]any{"status": "success", "project_id": projectID, "handoff_requested": true, "next_action": "Use Open in Video Studio in the displayed export. An import is only confirmed by the desktop."})
+	}
 	return storymakerToolAnswer(map[string]any{"status": "success", "project_id": projectID, "opened": true})
 }

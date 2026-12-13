@@ -49,6 +49,31 @@
         story = story || {};
         var P = SM.plan, issues = [], needs = {};
         var cat = SM.scene.indexCatalog(catalog);
+        // Project drawings stay local to this compilation. The host can receive
+        // unsaved drafts, so enforce the same bounds as the story validator.
+        if (Array.isArray(story.drawings) && story.drawings.length <= 24) {
+            var hex = function (v) { return typeof v === 'string' && /^#[a-fA-F0-9]{6}$/.test(v); };
+            var validPath = function (v) {
+                if (typeof v !== 'string' || v.length > 512) return false;
+                var parts = v.trim().split(/\s+/), sizes = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+                if (parts[0] !== 'M' || parts.length < 6) return false;
+                for (var i = 0; i < parts.length;) {
+                    var n = sizes[parts[i++]];
+                    if (typeof n !== 'number' || i + n > parts.length) return false;
+                    for (var j = 0; j < n; j++, i++) if (!/^[0-9]{1,2}(\.[0-9]{1,3})?$/.test(parts[i]) || Number(parts[i]) > 24) return false;
+                }
+                return true;
+            };
+            story.drawings.forEach(function (d) {
+                if (!d || typeof d.id !== 'string' || !/^icon\.project-[a-z0-9-]{1,40}$/.test(d.id) || cat.icons[d.id]) return;
+                var paths = d.paths || [], motion = d.motion || [], pixels = d.pixels || [], colors = d.colors || [];
+                if (!Array.isArray(paths) || paths.length > 12 || !paths.every(validPath) || (d.color && !hex(d.color))) return;
+                if (!Array.isArray(colors) || colors.length > 16 || !colors.every(hex) || !Array.isArray(pixels) || pixels.length > 48 || !pixels.length && !paths.length) return;
+                if (!pixels.every(function (s) { return typeof s === 'string' && s.length === pixels.length && /^[.0-9a-f]+$/.test(s) && Array.from(s).every(function (v) { return v === '.' || parseInt(v, 16) < colors.length; }); })) return;
+                if (!Array.isArray(motion) || motion.length > 8 || !motion.every(function (pt) { return Array.isArray(pt) && pt.length === 2 && pt.every(function (n) { return Number.isFinite(n) && Math.abs(n) <= 6; }); })) return;
+                cat.icons[d.id] = { paths: paths, fills: d.fill === true ? paths : [], color: d.color, motion: motion, pixels: pixels, colors: colors };
+            });
+        }
         var fmt = P.normaliseFormat(story, opts);
         var fps = fmt.fps;
         var palette = P.pickPalette(story, cat, issues);

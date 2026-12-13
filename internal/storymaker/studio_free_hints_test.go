@@ -66,7 +66,7 @@ func TestFreePutCodeNextActionNamesPatchScene(t *testing.T) {
 		t.Fatalf("patch_scene = %v", got)
 	}
 	again := codeCall(t, s, "put_code", "s1", map[string]any{"source": strings.Replace(freeMotionExample, "api.duration(8)", "api.duration(9)", 1)}, write["rev"].(string))
-	if again["status"] != "ok" || again["next_action"] != "The source is bundled. Run storymaker_check after editing." {
+	if again["status"] != "ok" || again["next_action"] != "Source saved. Stop if the scene is active." {
 		t.Errorf("put_code on a code scene = %v", again)
 	}
 }

@@ -125,7 +125,7 @@ func TestStudioFallbackBoards(t *testing.T) {
 			t.Errorf("scenes = %+v", st.Scenes)
 		}
 		check(t, &st, loadReal(t))
-		// A source the model saved but never activated is replaced.
+		// A source that was saved but never activated remains available for repair.
 		if _, res, err := ps.SaveCodeScene(ctx, id, "s1", []byte("export default function scene(api) { api.duration(3); }\n"), MustNotExist); err != nil || len(res.Errors) != 0 {
 			t.Fatalf("SaveCodeScene: %v %+v", err, res)
 		}
@@ -134,6 +134,10 @@ func TestStudioFallbackBoards(t *testing.T) {
 		}
 		if src, _, _ = ps.LoadCodeSource(ctx, id, "s1"); !strings.Contains(string(src), "api.headline(") {
 			t.Errorf("source = %q", src)
+		}
+		backup, _, err := ps.st.ReadFile(ctx, ps.codePath(id, "s1", ".before-fallback.txt"))
+		if err != nil || string(backup) != "export default function scene(api) { api.duration(3); }\n" {
+			t.Errorf("original source not preserved: %q, %v", backup, err)
 		}
 	})
 

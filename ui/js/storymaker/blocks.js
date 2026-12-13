@@ -318,7 +318,8 @@
         var end = st.t0 + st.dur;
         for (var k = 0; st.reveals && k < st.reveals.length; k++) if (st.reveals[k] + ITEM_SPAN > end) end = st.reveals[k] + ITEM_SPAN;
         var moving = st.time < end || !!st.mark || !!(st.block.diagram && st.block.diagram.flow === true);
-        return JSON.stringify([st.id, st.x, st.y, st.alpha, st.scale, st.rot, st.block, st.w, st.h, st.surface, st.t0, st.dur, st.entry, st.reveals, st.mark, st.highlight || null, moving ? st.time : 0]);
+        // A settled frame must never reuse the zero-progress overlay when seeking across a reveal.
+        return JSON.stringify([st.id, st.x, st.y, st.alpha, st.scale, st.rot, st.block, st.w, st.h, st.surface, st.t0, st.dur, st.entry, st.reveals, st.mark, st.highlight || null, moving ? st.time : null]);
     }
 
     // ---- path length

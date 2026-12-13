@@ -11,6 +11,8 @@ type AgentCreateRequest struct {
 	Mode                              string // ModeCatalog, ModeFree or empty (catalog)
 	LengthSeconds                     int
 	Voice                             *Voice
+	Silent                            bool
+	MusicTrack                        string
 }
 
 // AgentJobRef names a queued agent job.
@@ -22,16 +24,32 @@ type AgentJobRef struct {
 
 // AgentStatus is what the chat tool reports about the latest agent job of a project.
 type AgentStatus struct {
-	State                   string
-	Phase                   string
-	ScenesDone, ScenesTotal int
-	OpenChecks              []AgentCheck
-	ErrorCode, NextAction   string
-	PollAfterSeconds        int
-	OutputPath              string
-	ChangedScenes           []string
-	UnchangedScenes         []string
-	RemovedScenes           []string
+	State                                     string
+	Phase                                     string
+	ScenesDone, ScenesTotal                   int
+	OpenChecks                                []AgentCheck
+	ErrorCode, NextAction                     string
+	PollAfterSeconds                          int
+	OutputPath                                string
+	RenderJobID, RenderState, RenderErrorCode string
+	RenderRevision                            string
+	RenderStale                               bool
+	ExportFiles                               map[string]string
+	ExportWarnings                            []string
+	HandoffAvailable                          bool
+	ChangedScenes                             []string
+	UnchangedScenes                           []string
+	RemovedScenes                             []string
+}
+
+// AgentExportOptions never include a file path or a destination.
+type AgentExportOptions struct {
+	Silent, SRT, VTT, Stems bool
+	BurnInCaptions          *bool
+	Quality, RequestID      string
+}
+type AgentExporter interface {
+	Export(context.Context, string, AgentExportOptions) (string, int, error)
 }
 
 // AgentProjectRow is one row of the chat tool's list.
@@ -48,7 +66,7 @@ type AgentFacade interface {
 	Status(ctx context.Context, projectID string) (AgentStatus, error)
 	Revise(ctx context.Context, projectID, instruction string) (AgentJobRef, error)
 	Render(ctx context.Context, projectID string) (renderJobID string, err error)
-	// RenderSilent removes the speech like the make-silent route, then queues the export.
+	// RenderSilent excludes speech from the export snapshot.
 	RenderSilent(ctx context.Context, projectID string) (renderJobID string, scenesChanged int, err error)
 	List(ctx context.Context) ([]AgentProjectRow, error)
 }

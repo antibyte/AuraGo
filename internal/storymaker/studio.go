@@ -66,30 +66,30 @@ var studioPhaseTools = map[string][]string{
 // studioPhaseOperations lists the operations of each tool in each phase.
 var studioPhaseOperations = map[string]map[string][]string{
 	PhaseOutline: {
-		ToolStory: {"outline", "get"},
+		ToolStory: {"outline", "get", "get_plan"},
 	},
 	PhaseCast: {
 		ToolCatalog: {"search", "describe", "reference"},
-		ToolStory:   {"set_meta", "get"},
+		ToolStory:   {"set_meta", "get", "get_plan"},
 	},
 	PhaseFill: {
 		ToolCatalog: {"search", "describe", "reference"},
-		ToolStory:   {"put_scene", "patch_scene", "dry_run", "get", "get_code", "put_code"},
+		ToolStory:   {"put_scene", "patch_scene", "dry_run", "get", "get_code", "put_code", "get_plan", "put_drawing"},
 	},
 	PhaseCheck: {
 		ToolCheck:   {"validate"},
-		ToolStory:   {"patch_scene", "get", "get_code", "put_code"},
-		ToolCatalog: {"reference"},
+		ToolStory:   {"patch_scene", "get", "get_code", "put_code", "get_plan", "undo_scene", "dry_run"},
+		ToolCatalog: {"reference", "search", "describe"},
 	},
 	PhaseRevise: {
 		ToolCatalog: {"search", "describe", "reference"},
-		ToolStory:   {"get", "put_scene", "patch_scene", "remove_scene", "move_scene", "set_meta", "dry_run", "get_code", "put_code"},
+		ToolStory:   {"get", "put_scene", "patch_scene", "remove_scene", "move_scene", "set_meta", "dry_run", "get_code", "put_code", "get_plan", "patch_plan", "insert_code_scene", "accept_board", "undo_scene", "put_drawing"},
 		ToolCheck:   {"validate"},
 	},
 }
 
 // studioFreePhaseTools and studioFreePhaseOperations are the tables of a free project. Its scenes are code scenes that draw
-// everything, so the catalog offers its reference only, and there is no cast phase.
+// everything. The catalog offers code help and icon search. There is no cast phase.
 var studioFreePhaseTools = map[string][]string{
 	PhaseOutline: {ToolStory},
 	PhaseFill:    {ToolCatalog, ToolStory},
@@ -99,26 +99,26 @@ var studioFreePhaseTools = map[string][]string{
 
 var studioFreePhaseOperations = map[string]map[string][]string{
 	PhaseOutline: {
-		ToolStory: {"outline", "get"},
+		ToolStory: {"outline", "get", "get_plan"},
 	},
 	PhaseFill: {
 		ToolCatalog: {"search", "reference"},
-		ToolStory:   {"put_scene", "patch_scene", "dry_run", "get", "get_code", "put_code"},
+		ToolStory:   {"put_scene", "patch_scene", "dry_run", "get", "get_code", "put_code", "get_plan"},
 	},
 	PhaseCheck: {
 		ToolCheck:   {"validate"},
-		ToolStory:   {"patch_scene", "get", "get_code", "put_code"},
+		ToolStory:   {"patch_scene", "get", "get_code", "put_code", "get_plan", "undo_scene", "dry_run"},
 		ToolCatalog: {"reference"},
 	},
 	PhaseRevise: {
 		ToolCatalog: {"search", "reference"},
-		ToolStory:   {"get", "put_scene", "patch_scene", "remove_scene", "move_scene", "set_meta", "dry_run", "get_code", "put_code"},
+		ToolStory:   {"get", "put_scene", "patch_scene", "remove_scene", "move_scene", "set_meta", "dry_run", "get_code", "put_code", "get_plan", "patch_plan", "insert_code_scene", "accept_board", "undo_scene"},
 		ToolCheck:   {"validate"},
 	},
 }
 
 // studioWriteOps change the story, so a read-only desktop refuses them.
-var studioWriteOps = nameSet("outline", "set_meta", "put_scene", "patch_scene", "remove_scene", "move_scene", "put_code")
+var studioWriteOps = nameSet("outline", "set_meta", "put_scene", "patch_scene", "remove_scene", "move_scene", "put_code", "patch_plan", "insert_code_scene", "accept_board", "undo_scene", "put_drawing")
 
 // PhaseTools returns the tool names of a phase, or nil for an unknown phase.
 func PhaseTools(phase string) []string {
@@ -172,6 +172,8 @@ type StudioDeps struct {
 	MaxDurationSeconds int
 	// Screenshot takes pictures of the saved story in the real player. Nil means the model has no vision.
 	Screenshot func(ctx context.Context, projectID string, shots []ShotRequest, sheet bool) (CompileSummary, error)
+	Thumbnail  func(Entry) (StudioImage, bool)
+	MusicKey   MusicKeyResolver
 }
 
 // StudioJob is what the server binds to a job. The model never names any of it.
@@ -179,6 +181,9 @@ type StudioJob struct {
 	JobID, ProjectID, Kind string // Kind is AgentKindCreate or AgentKindRevise
 	Mode                   string // ModeCatalog, ModeFree or empty (catalog); the server takes it from the project
 	Language, Audience     string
+	Brief                  string
+	Silent                 bool
+	MusicTrack             string
 	TargetSeconds          int
 	VoiceAvailable         bool
 }
@@ -262,7 +267,9 @@ type Studio struct {
 	lastCodeIssueCount map[string]int
 	dryRunsScene       map[string]int
 	dryRunsJob         int
-
+	undo               map[string]sceneUndo
+	edits              []string
+	draftPreview       *ScenePreview
 	// Check state.
 	checkRounds    int
 	checkClean     bool
@@ -272,6 +279,7 @@ type Studio struct {
 
 	// Screenshots: looks that reached the player, and the pictures not yet handed to the model.
 	screenshots   int
+	thumbnails    int
 	pendingImages []StudioImage
 }
 
@@ -314,6 +322,7 @@ func (s *Studio) SetPhase(phase, sceneID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.phase = phase
+	s.draftPreview = nil
 	s.sceneID = sceneID
 }
 
@@ -377,6 +386,9 @@ func (s *Studio) route(ctx context.Context, tool, operation string, args map[str
 	}
 	if tool == ToolStory {
 		args = repairStoryArgs(args)
+	}
+	if tool == ToolStory && s.phase != PhaseFill && containsName([]string{"put_scene", "patch_scene", "insert_code_scene", "move_scene", "remove_scene", "put_code"}, operation) {
+		return s.recordEdit(ctx, operation, args, op)
 	}
 	return op(ctx, s, args)
 }

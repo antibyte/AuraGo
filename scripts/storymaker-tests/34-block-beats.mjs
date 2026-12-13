@@ -96,3 +96,20 @@ check('block beats: a beat that aims at "board" aims at the centre of the board 
         }
     }
 });
+
+check('project drawings share the actor stage, stay local and reject malformed paths', () => {
+    const drawing = { id: 'icon.project-key', paths: ['M 4 8 L 20 8 L 20 12'], color: '#b87333', motion: [[-5, 0], [0, 0]] };
+    const scene = { id: 'a', environment: 'env.office', speaker: 'sam', actors: [{ cast: 'sam', at: 'left' }], narration: 'Der {1} Schlüssel.', beats: [{ do: 'show', icon: drawing.id, style: 'line', entry: 'draw', at: 'board', cue: 1 }] };
+    for (const aspect of ['16:9','9:16','1:1']) {
+        const out = SM.compile({ format: { aspect }, cast: [{ id: 'sam', character: 'char.punk' }], drawings: [drawing], scenes: [scene] }, {}, realCatalog());
+        assert.equal(blocksOf(out)[0].block.icon, drawing.id);
+        const block = blocksOf(out)[0];
+        const frameKey = t => SM.blocks.cacheKey(SM.scene.evalEntity(block, t));
+        assert.notEqual(frameKey(0), frameKey(3));
+        assert.equal(frameKey(3), frameKey(4));
+        assert.equal(out.timeline.cat.icons[drawing.id].color, drawing.color);
+        assert.ok(out.timeline.scenes[0].entities.some(e => e.cast === 'sam'));
+    }
+    const other = SM.compile({ drawings: [{ ...drawing, paths: ['M 0 0 L 500 2'] }], scenes: [scene] }, {}, catalog);
+    assert.equal(other.timeline.cat.icons[drawing.id], undefined);
+});

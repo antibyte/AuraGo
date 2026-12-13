@@ -12,7 +12,6 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/storymaker"
 	"aurago/internal/storymaker/render"
-	"aurago/internal/videostudio"
 )
 
 const (
@@ -188,6 +187,14 @@ func (f *storymakerAgentFacade) Create(ctx context.Context, req storymaker.Agent
 	if err != nil {
 		return storymaker.AgentJobRef{}, storymakerFacadeRefusal("invalid_mode", "mode must be catalog or free.", "Send catalog or free, or leave mode out.")
 	}
+	if req.MusicTrack != "" {
+		if f.s.MediaRegistryDB == nil {
+			return storymaker.AgentJobRef{}, storymakerFacadeRefusal("invalid_music_track", "The music registry is unavailable.", "Use an available local music ID.")
+		}
+		if _, err := f.s.storymakerMusicKey(ctx, &storymaker.Music{Mode: "file", Track: req.MusicTrack}); err != nil {
+			return storymaker.AgentJobRef{}, storymakerFacadeRefusal("invalid_music_track", "That registered music track is unavailable.", "Use an available local music ID.")
+		}
+	}
 	if err := f.reserveDaily(acc); err != nil {
 		return storymaker.AgentJobRef{}, err
 	}
@@ -207,6 +214,8 @@ func (f *storymakerAgentFacade) Create(ctx context.Context, req storymaker.Agent
 		Model:         acc.cfg.Storymaker.Agent.Model,
 		LengthSeconds: length,
 		Voice:         req.Voice,
+		MusicTrack:    req.MusicTrack,
+		Silent:        req.Silent,
 	})
 	if err != nil {
 		f.releaseDaily(acc)
@@ -274,33 +283,9 @@ func storymakerFacadeRenderNextAction(code string) string {
 	return "Tell the user the code; the Storymaker app shows the details."
 }
 
-// storymakerExportPreflight runs the FFmpeg and browser gates that storymakerEnqueueRender runs first. A silent
-// export calls it before the speech is removed, so a refused export never touches the story. The enqueue runs the
-// same gates again.
-func storymakerExportPreflight(ctx context.Context, acc *storymakerAccess) error {
-	if ff := videostudio.CheckRuntime(ctx, acc.cfg.VideoStudio.FFmpegPath); !ff.Ready {
-		return storymakerFacadeRefusal(render.CodeFFmpegUnavailable, "FFmpeg is not ready: "+ff.Error, storymakerFacadeRenderNextAction(render.CodeFFmpegUnavailable))
-	}
-	if b := acc.rt.browsers.Status(ctx, acc.cfg.Storymaker.Render.BrowserPath); !b.Ready && !b.CanDownload {
-		return storymakerFacadeRefusal(render.CodeBrowserUnavailable, b.Issue, storymakerFacadeRenderNextAction(render.CodeBrowserUnavailable))
-	}
-	return nil
-}
-
-// storymakerRestoreSilent puts back the speech that a silent export removed. It saves the kept copy with the normal
-// story save, against the etag of the silent save, and then removes the copy.
-func storymakerRestoreSilent(ctx context.Context, acc *storymakerAccess, projectID, ifMatch string) error {
-	backup, err := acc.rt.projects.LoadSilentBackup(ctx, projectID)
-	if err != nil {
-		return err
-	}
-	if _, err := acc.rt.projects.SaveStory(ctx, projectID, backup, ifMatch); err != nil {
-		return err
-	}
-	return acc.rt.projects.RemoveSilentBackup(ctx, projectID)
-}
-
-func (f *storymakerAgentFacade) render(ctx context.Context, projectID string, silent bool) (string, int, error) {
+// Export delegates preflight and snapshot creation to the same queue as the app.
+// Only the prepared export may change speech, captions or output quality.
+func (f *storymakerAgentFacade) Export(ctx context.Context, projectID string, request storymaker.AgentExportOptions) (string, int, error) {
 	acc, err := f.access(ctx, true)
 	if err != nil {
 		return "", 0, err
@@ -314,48 +299,47 @@ func (f *storymakerAgentFacade) render(ctx context.Context, projectID string, si
 	if err := f.reserveDaily(acc); err != nil {
 		return "", 0, err
 	}
-	if err := storymakerExportPreflight(ctx, acc); err != nil {
-		f.releaseDaily(acc)
-		return "", 0, err
+	opts, _ := render.ParseRenderOptions(nil)
+	if request.Quality != "" {
+		opts.Quality = request.Quality
 	}
-	opts, err := render.ParseRenderOptions(nil)
-	if err != nil {
+	opts.SRT, opts.VTT, opts.Stems, opts.BurnInCaptions, opts.Silent = request.SRT, request.VTT, request.Stems, request.BurnInCaptions, request.Silent
+	if (opts.Quality != "standard" && opts.Quality != "high") || len(request.RequestID) > 96 {
 		f.releaseDaily(acc)
 		return "", 0, storymakerFacadeRefusal("invalid_request", "The export options are invalid.", "Tell the user.")
 	}
-	_, etag, err := acc.rt.projects.LoadStory(ctx, projectID)
+	raw, etag, err := acc.rt.projects.LoadStory(ctx, projectID)
 	if err != nil {
 		f.releaseDaily(acc)
 		return "", 0, storymakerFacadeStoreError(err)
 	}
 	changed := 0
-	if silent {
-		etag, _, changed, err = storymakerMakeSilent(ctx, acc, projectID, etag)
-		if err != nil {
-			f.releaseDaily(acc)
-			return "", 0, storymakerFacadeStoreError(err)
+	if request.Silent {
+		if story, _, decodeErr := storymaker.DecodeStory(raw, storymakerLimits(acc.cfg)); decodeErr == nil {
+			changed = storymaker.SilenceSnapshot(&story)
 		}
 	}
-	job, _, refusal := f.s.storymakerEnqueueRender(ctx, acc, projectID, etag, "", opts)
-	if refusal != nil {
+	key := ""
+	if request.RequestID != "" {
+		key = "chat-" + storymaker.ETag([]byte(projectID+"\x00"+request.RequestID))
+	}
+	job, replayed, refusal := f.s.storymakerEnqueueRender(ctx, acc, projectID, etag, key, opts)
+	if refusal != nil || replayed {
 		f.releaseDaily(acc)
-		if changed > 0 {
-			// The export was refused after the speech was removed, so the speech goes back. If the restore fails,
-			// the kept copy stays for the Restore speech action.
-			_ = storymakerRestoreSilent(ctx, acc, projectID, etag)
-		}
+	}
+	if refusal != nil {
 		return "", 0, storymakerFacadeRefusal(refusal.Code, refusal.Message, storymakerFacadeRenderNextAction(refusal.Code))
 	}
 	return job.ID, changed, nil
 }
 
 func (f *storymakerAgentFacade) Render(ctx context.Context, projectID string) (string, error) {
-	id, _, err := f.render(ctx, projectID, false)
+	id, _, err := f.Export(ctx, projectID, storymaker.AgentExportOptions{})
 	return id, err
 }
 
 func (f *storymakerAgentFacade) RenderSilent(ctx context.Context, projectID string) (string, int, error) {
-	return f.render(ctx, projectID, true)
+	return f.Export(ctx, projectID, storymaker.AgentExportOptions{Silent: true})
 }
 
 func storymakerFacadeLatestAgentJob(rt *storymakerRuntime, id string) (render.Job, bool) {
@@ -390,20 +374,62 @@ func storymakerFacadeJobState(job render.Job) (string, string) {
 	return job.Status, ""
 }
 
-// storymakerFacadeRenderState looks at the newest export, but not one older than the agent job: that
-// film no longer shows the story.
-func storymakerFacadeRenderState(rt *storymakerRuntime, id string, since time.Time) (bool, string) {
+// Export state is independent of the authoring job, including for manual projects.
+func storymakerAttachRender(ctx context.Context, st *storymaker.AgentStatus, rt *storymakerRuntime, id string, since time.Time) {
+	if rt.jobs == nil {
+		return
+	}
 	jobs := rt.jobs.List(id)
 	if len(jobs) == 0 || jobs[0].CreatedAt.Before(since) {
-		return false, ""
+		return
 	}
-	if !jobs[0].Terminal() {
-		return true, ""
+	j := jobs[0]
+	st.RenderJobID, st.RenderState = j.ID, j.Status
+	st.RenderRevision = j.SourceRevision
+	for _, w := range j.Warnings {
+		st.ExportWarnings = append(st.ExportWarnings, w.Code)
 	}
-	if jobs[0].Status == render.StatusSucceeded && jobs[0].Output != nil {
-		return false, jobs[0].Output.Path
+	switch {
+	case !j.Terminal():
+		st.PollAfterSeconds = storymakerFacadePollSeconds
+		st.NextAction = storymakerFacadeNextAction(st.State, st.OpenChecks, true)
+	case j.Status == render.StatusSucceeded && j.Output != nil:
+		o := j.Output
+		st.OutputPath = o.Path
+		st.HandoffAvailable = o.Stems != nil
+		for _, w := range j.Warnings {
+			if w.Code == "stem_failed" {
+				st.HandoffAvailable = false
+			}
+		}
+		st.ExportFiles = map[string]string{}
+		if o.SRT != "" {
+			st.ExportFiles["srt"] = o.SRT
+		}
+		if o.VTT != "" {
+			st.ExportFiles["vtt"] = o.VTT
+		}
+		if o.Stems != nil {
+			for k, v := range map[string]string{"music": o.Stems.Music, "narration": o.Stems.Narration, "sfx": o.Stems.SFX} {
+				if v != "" {
+					st.ExportFiles[k] = v
+				}
+			}
+		}
+		st.NextAction = "The export finished. Share output_path and any warnings. Open the handoff only on request."
+		if j.SourceRevision != "" {
+			current, err := rt.projects.CurrentFilmRevision(ctx, id)
+			if err != nil || current != j.SourceRevision {
+				st.RenderStale, st.HandoffAvailable = true, false
+				st.NextAction = "The export belongs to an earlier or unconfirmed revision. Review the current film before exporting again."
+			}
+		}
+	case j.Error != nil:
+		st.RenderErrorCode = j.Error.Code
+		st.NextAction = "Report render_error_code. " + storymakerFacadeRenderNextAction(j.Error.Code)
+	default:
+		st.NextAction = "The export stopped without a film. Report render_state."
 	}
-	return false, ""
 }
 
 func storymakerFacadeNextAction(state string, checks []storymaker.AgentCheck, rendering bool) string {
@@ -437,7 +463,9 @@ func (f *storymakerAgentFacade) Status(ctx context.Context, projectID string) (s
 	}
 	job, found := storymakerFacadeLatestAgentJob(acc.rt, projectID)
 	if !found {
-		return storymaker.AgentStatus{State: storymakerFacadeNoJobState, NextAction: "This project has no agent job. Call revise to change it, or open to show it."}, nil
+		status := storymaker.AgentStatus{State: storymakerFacadeNoJobState, NextAction: "This project has no agent job. Call revise to change it, or open to show it."}
+		storymakerAttachRender(ctx, &status, acc.rt, projectID, time.Time{})
+		return status, nil
 	}
 	state, code := storymakerFacadeJobState(job)
 	status := storymaker.AgentStatus{State: state, ErrorCode: code}
@@ -453,12 +481,11 @@ func (f *storymakerAgentFacade) Status(ctx context.Context, projectID string) (s
 			status.OpenChecks = status.OpenChecks[:storymakerFacadeMaxChecks]
 		}
 	}
-	rendering, output := storymakerFacadeRenderState(acc.rt, projectID, job.CreatedAt)
-	status.OutputPath = output
-	if !job.Terminal() || rendering {
+	if !job.Terminal() {
 		status.PollAfterSeconds = storymakerFacadePollSeconds
 	}
-	status.NextAction = storymakerFacadeNextAction(state, status.OpenChecks, rendering)
+	status.NextAction = storymakerFacadeNextAction(state, status.OpenChecks, false)
+	storymakerAttachRender(ctx, &status, acc.rt, projectID, job.CreatedAt)
 	return status, nil
 }
 

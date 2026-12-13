@@ -90,6 +90,25 @@
         ctx.save();
         ctx.translate(cx - size / 2, cy - size / 2);
         ctx.scale(size / 24, size / 24);
+        if (icon.motion && icon.motion.length) {
+            var t = Math.min(1, Math.max(0, p)) * (icon.motion.length - 1);
+            var first = Math.floor(t), a = icon.motion[first], b = icon.motion[Math.ceil(t)];
+            // Shrink the drawing so the entire motion stays inside its measured box.
+            ctx.translate(6 + a[0] + (b[0] - a[0]) * (t - first), 6 + a[1] + (b[1] - a[1]) * (t - first));
+            ctx.scale(0.5, 0.5);
+        }
+        if (icon.pixels && icon.pixels.length) {
+            var unit = 24 / icon.pixels.length;
+            for (var row = 0; row < icon.pixels.length; row++) {
+                for (var col = 0; col < Math.min(icon.pixels.length, p * icon.pixels.length); col++) {
+                    var v = icon.pixels[row][col];
+                    if (v === '.') continue;
+                    ctx.fillStyle = icon.colors[parseInt(v, 16)];
+                    ctx.fillRect(col * unit, row * unit, unit, unit);
+                }
+            }
+        }
+        color = icon.color || color;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 2;

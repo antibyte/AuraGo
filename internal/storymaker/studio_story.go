@@ -32,7 +32,7 @@ const (
 	metaExample    = `{"title":"Sicher im Netz","cast":[{"id":"anna","name":"Anna","character":"char.office-woman-1"}]}`
 )
 
-var studioTemplates = []string{"product_explainer", "how_to", "concept_explainer", "dialogue_story", "data_story", "onboarding"}
+var studioTemplates = []string{"product_explainer", "how_to", "concept_explainer", "dialogue_story", "data_story", "onboarding", "custom"}
 
 func outlineTargetWords(target int) int {
 	return int(math.Round(float64(target) * outlineWordsPerSecond))
@@ -173,15 +173,19 @@ func studioGet(ctx context.Context, s *Studio, args map[string]any) StudioResult
 // a weak model should not spend a round on it. target_seconds is not read, because the length of
 // the job binds and the model cannot stretch the film.
 type outlineInput struct {
-	Template string          `json:"template"`
-	Logline  json.RawMessage `json:"logline"`
-	Scenes   []outlineScene  `json:"scenes"`
+	Template  string          `json:"template"`
+	Logline   json.RawMessage `json:"logline"`
+	Scenes    []outlineScene  `json:"scenes"`
+	Direction string          `json:"direction"`
+	Motifs    string          `json:"motifs"`
+	Palette   string          `json:"palette"`
 }
 
 type outlineScene struct {
 	ID        string          `json:"id"`
 	Narration string          `json:"narration"`
 	Intent    json.RawMessage `json:"intent"`
+	Visual    string          `json:"visual"`
 }
 
 // Limits of the planning text of an outline, in characters. Longer text is clipped, never refused.
@@ -287,6 +291,10 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 			intents[id] = intent
 		}
 		sc := Scene{ID: id, Narration: s.repairText(strings.TrimSpace(row.Narration))}
+		sc.Silent = s.job.Silent
+		if s.job.Silent {
+			sc.Duration = SecondsDuration(max(1, float64(s.job.TargetSeconds)/float64(len(in.Scenes))))
+		}
 		if s.job.Mode == ModeFree {
 			// A free film starts on the drawn board; ApplyDefaults passes it on to scenes that name no environment.
 			sc.Environment = BoardEnvironmentID
@@ -328,6 +336,9 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	}
 
 	st.Scenes = scenes
+	if s.job.MusicTrack != "" {
+		st.Music = &Music{Mode: "file", Track: s.job.MusicTrack}
+	}
 	ApplyDefaults(st)
 	found := studioIssuesAt(Validate(st, s.deps.Catalog, s.deps.Limits), "/scenes")
 	if HasErrors(found) {
@@ -340,9 +351,21 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	}
 	s.outlineSaved = true
 	s.template = template
-	// The story is the checkpoint and this is only a record, so like touch a failure is not reported.
-	_ = s.deps.Projects.SetAgentMeta(ctx, s.job.ProjectID, target, s.job.Audience, template)
-	_ = s.deps.Projects.SetAgentPlan(ctx, s.job.ProjectID, logline, intents)
+	// Keep all outline notes in one optimistic project update.
+	if err := s.deps.Projects.editPlan(ctx, s.job.ProjectID, func(p *Project) error {
+		p.TargetSeconds, p.Audience, p.Template = target, s.job.Audience, template
+		p.Logline, p.Intents = logline, intents
+		p.Brief, p.Silent = clip(s.job.Brief, 2000), s.job.Silent
+		p.Plan = CreativePlan{Direction: clip(in.Direction, 400), Motifs: clip(in.Motifs, 240), Palette: clip(in.Palette, 120), Visual: map[string]string{}}
+		for _, row := range in.Scenes {
+			if row.Visual != "" {
+				p.Plan.Visual[strings.TrimSpace(row.ID)] = clip(row.Visual, 240)
+			}
+		}
+		return nil
+	}); err != nil {
+		answer["plan_warning"] = "The story was saved, but project notes could not be saved."
+	}
 
 	warnings := studioNonErrors(found)
 	if over {
@@ -367,8 +390,7 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	return studioOK(answer)
 }
 
-// metaInput is the data of set_meta. There is no music field: music stays the user's choice in this
-// slice, so the strict decode refuses it and the model can say so.
+// set_meta can adjust the volume of the selected track. Sources stay user-controlled.
 type metaInput struct {
 	Title *string       `json:"title"`
 	Style *metaStyle    `json:"style"`
@@ -377,10 +399,11 @@ type metaInput struct {
 }
 
 type metaStyle struct {
-	Palette  *string `json:"palette"`
-	Captions *bool   `json:"captions"`
-	Rhythm   *string `json:"rhythm"`
-	AutoSFX  *bool   `json:"auto_sfx"`
+	Palette     *string  `json:"palette"`
+	Captions    *bool    `json:"captions"`
+	Rhythm      *string  `json:"rhythm"`
+	AutoSFX     *bool    `json:"auto_sfx"`
+	MusicVolume *float64 `json:"music_volume"`
 }
 
 // studioSetMeta changes the fields the data names. cast is replaced whole.
@@ -394,7 +417,7 @@ func studioSetMeta(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil {
 		return studioRefused("invalid_data", "set_meta takes only title, style, voice and cast: "+clip(err.Error(), 200),
-			"Send only these fields. Music is not available to you. Example: "+metaExample)
+			"Send only these fields. Only the selected music volume is editable. Example: "+metaExample)
 	}
 	if in.Title == nil && in.Style == nil && in.Voice == nil && in.Cast == nil {
 		return studioRefused("invalid_data", "set_meta needs at least one of title, style, voice and cast.", "Example: "+metaExample)
@@ -406,8 +429,8 @@ func studioSetMeta(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	if in.Title != nil && !hasLetterOrDigit(*in.Title) {
 		return studioRefused("invalid_data", "The title has no letters or digits.", "Write a short title in real words, not dots or placeholders.")
 	}
-	if s.phase == PhaseCast && (in.Cast == nil || len(*in.Cast) == 0) {
-		return studioRefused("invalid_data", "This phase needs a cast with at least one member.", "Example: "+metaExample)
+	if s.phase == PhaseCast && in.Cast == nil {
+		return studioRefused("invalid_data", "Include cast, using [] for a film without people.", "Example: "+metaExample)
 	}
 
 	st, etag, err := s.loadStory(ctx)
@@ -421,6 +444,12 @@ func studioSetMeta(ctx context.Context, s *Studio, args map[string]any) StudioRe
 		st.Title = strings.TrimSpace(*in.Title)
 	}
 	if in.Style != nil {
+		if vol := in.Style.MusicVolume; vol != nil {
+			if st.Music == nil || st.Music.Mode == "none" || *vol < 0 || *vol > 1 {
+				return studioRefused("invalid_data", "A volume needs an attached music track and a value between 0 and 1.", "Keep the existing source.")
+			}
+			st.Music.Volume = vol
+		}
 		if in.Style.Rhythm != nil {
 			st.Style.Rhythm = strings.TrimSpace(*in.Style.Rhythm)
 		}
@@ -458,7 +487,7 @@ func studioSetMeta(ctx context.Context, s *Studio, args map[string]any) StudioRe
 		return studioSaveFailed(err)
 	}
 	answer := map[string]any{"rev": studioRev(newTag), "issues": CapIssues(studioNonErrors(found), MaxModelIssues)}
-	if in.Cast != nil && len(*in.Cast) > 0 {
+	if in.Cast != nil {
 		s.castSaved = true
 		if s.phase == PhaseCast {
 			answer["next_action"] = "The cast is saved. This phase is done: stop."

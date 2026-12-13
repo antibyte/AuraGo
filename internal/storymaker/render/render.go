@@ -64,6 +64,7 @@ type Publisher interface {
 
 // Settings are the render settings of one job, read when it starts.
 type Settings struct {
+	Preview            *storymaker.ScenePreview
 	TimeoutSeconds     int
 	MaxDurationSeconds int
 	BrowserPath        string
@@ -193,6 +194,15 @@ func (r *Runner) prepareCore(ctx context.Context, projectID, ifMatch string, st 
 	if ifMatch != "" && ifMatch != etag {
 		return nil, &PrepareError{Code: "stale_story", Message: "The story changed since it was loaded.", Stale: true}
 	}
+	if st.Preview != nil {
+		if st.Preview.ETag != etag || gate != nil {
+			return nil, &PrepareError{Code: "stale_story", Message: "Draft preview expired.", Stale: true}
+		}
+		data, err = storymaker.CanonicalJSON(st.Preview.Story)
+		if err != nil {
+			return nil, err
+		}
+	}
 	story, issues, err := storymaker.DecodeStory(data, st.Limits)
 	if err != nil {
 		var de *storymaker.DecodeError
@@ -204,11 +214,17 @@ func (r *Runner) prepareCore(ctx context.Context, projectID, ifMatch string, st 
 	_ = issues
 	storymaker.ApplyDefaults(&story)
 	storymaker.ApplyPhononVoices(&story, r.deps.Catalog)
+	if opts.Silent {
+		storymaker.SilenceSnapshot(&story)
+	}
 	storymaker.ApplyCaptionOverride(&story, opts.BurnInCaptions)
 	issues = storymaker.Validate(&story, r.deps.Catalog, st.Limits)
 	status, err := r.deps.Projects.CodeSceneStatus(ctx, projectID)
 	if err != nil {
 		return nil, err
+	}
+	if st.Preview != nil && len(st.Preview.Bundle) > 0 {
+		status = append(status, storymaker.CodeSceneStatus{SceneID: st.Preview.ID, OK: true})
 	}
 	issues = append(issues, storymaker.CodeSceneIssues(&story, status)...)
 	if storymaker.HasErrors(issues) {
@@ -249,6 +265,10 @@ func (r *Runner) prepareCore(ctx context.Context, projectID, ifMatch string, st 
 	bundles := map[string][]byte{}
 	for _, sc := range story.Scenes {
 		if sc.Kind != "code" {
+			continue
+		}
+		if st.Preview != nil && sc.ID == st.Preview.ID && len(st.Preview.Bundle) > 0 {
+			bundles[sc.ID] = st.Preview.Bundle
 			continue
 		}
 		b, err := r.deps.Projects.LoadCodeBundle(ctx, projectID, sc.ID)

@@ -197,6 +197,26 @@ function setup(listJobs) {
   eq(runs, [], 'nothing runs');
   exporter.dispose();
 
+  // Broadcasts may reach multiple windows. Only the exact latest render is
+  // presented and a real button click is required to start the import.
+  inst = setup(answering([finished('current'), finished('old')]));
+  exporter = S.createExport(inst);
+  await exporter.present('old');
+  eq(exporter.job(), null, 'earlier export rejected');
+  inst.readonly = true;
+  await exporter.present('current');
+  eq(exporter.job(), null, 'read-only handoff rejected');
+  inst.readonly = false;
+  await exporter.present('current');
+  await settle();
+  eq(exporter.job().id, 'current', 'the matching export is shown');
+  eq(runs, [], 'broadcast creates no project');
+  one(exporter.el, 'export-handoff').click();
+  await settle();
+  eq(runs, ['current'], 'one deliberate import');
+  exporter.dispose();
+  runs.length = 0;
+
   // A replayed finished job with a wish runs the handoff once, and the wish is used up.
   inst = setup(answering([]));
   inst.handoffWish.add('wished');

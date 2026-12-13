@@ -46,6 +46,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   remain writable. Do not claim that cancellation undoes completed tool effects.
 
 - Storymaker job schemas (`native_tools_storymaker.go`) follow `../storymaker/AGENTS.md`, stay outside the ordinary catalog/strict projection and bind no model-selected project. Compact schemas retain animation timing, easing, SFX, rhythm and revision-bound code access; avoid duplicate enums to meet the existing 900-token bound. The ordinary chat facade still delegates authoring to the isolated job.
+- Keep the six public Storymaker operations separate from phase-local tools. Chat `create` can set silence or an explicit local music ID. `render` accepts quality, caption, subtitle, stem and snapshot-only speech overrides. Report render state, revision, errors and deliverables separately. `open` with `video_studio` requires the existing desktop control grants and a current successful export with stems.
 - `storymaker_forma` is a private catalog authoring tool for fill, revise and
   writable check phases. Offer it in both native and text profiles only with
   the Forma Storymaker grant. Bind reference and generation to the running

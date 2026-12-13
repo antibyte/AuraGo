@@ -147,23 +147,24 @@ type JobWarning struct {
 
 // Job is the public job document (contract section 5).
 type Job struct {
-	ID          string       `json:"id"`
-	ProjectID   string       `json:"project_id"`
-	Kind        string       `json:"kind"`
-	Status      string       `json:"status"`
-	Progress    float64      `json:"progress"`
-	Phase       string       `json:"phase,omitempty"`
-	FramesDone  int          `json:"frames_done"`
-	FramesTotal int          `json:"frames_total"`
-	PiecesDone  int          `json:"pieces_done,omitempty"`
-	PiecesTotal int          `json:"pieces_total,omitempty"`
-	Output      *Output      `json:"output,omitempty"`
-	Warnings    []JobWarning `json:"warnings,omitempty"`
-	Error       *JobError    `json:"error,omitempty"`
-	CreatedAt   time.Time    `json:"created_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
-	StartedAt   *time.Time   `json:"started_at,omitempty"`
-	FinishedAt  *time.Time   `json:"finished_at,omitempty"`
+	ID             string       `json:"id"`
+	ProjectID      string       `json:"project_id"`
+	SourceRevision string       `json:"source_revision,omitempty"`
+	Kind           string       `json:"kind"`
+	Status         string       `json:"status"`
+	Progress       float64      `json:"progress"`
+	Phase          string       `json:"phase,omitempty"`
+	FramesDone     int          `json:"frames_done"`
+	FramesTotal    int          `json:"frames_total"`
+	PiecesDone     int          `json:"pieces_done,omitempty"`
+	PiecesTotal    int          `json:"pieces_total,omitempty"`
+	Output         *Output      `json:"output,omitempty"`
+	Warnings       []JobWarning `json:"warnings,omitempty"`
+	Error          *JobError    `json:"error,omitempty"`
+	CreatedAt      time.Time    `json:"created_at"`
+	UpdatedAt      time.Time    `json:"updated_at"`
+	StartedAt      *time.Time   `json:"started_at,omitempty"`
+	FinishedAt     *time.Time   `json:"finished_at,omitempty"`
 
 	// Agent is the state of an agent job. A queued job has none until its run reports it.
 	Agent *storymaker.AgentJobInfo `json:"agent,omitempty"`
@@ -205,7 +206,8 @@ type RunFunc func(ctx context.Context, job Job, payload any, h *Handle) (Output,
 
 // EnqueueRequest describes a job to queue.
 type EnqueueRequest struct {
-	ProjectID string
+	ProjectID      string
+	SourceRevision string
 	// Kind is the job kind; "" means the first of ManagerOptions.Kinds. A kind this manager does not run is an error.
 	Kind string
 	// Coalesce returns a queued or running job of this project and kind, with replayed true, instead of a new one.
@@ -473,7 +475,8 @@ func (m *Manager) Enqueue(req EnqueueRequest) (job Job, replayed bool, err error
 	r := &record{
 		Job: Job{
 			ID: m.opts.NewID(), ProjectID: req.ProjectID, Kind: kind, Status: StatusQueued,
-			CreatedAt: now, UpdatedAt: now,
+			SourceRevision: req.SourceRevision,
+			CreatedAt:      now, UpdatedAt: now,
 		},
 		KeyHash: keyHash, Fingerprint: req.Fingerprint,
 	}

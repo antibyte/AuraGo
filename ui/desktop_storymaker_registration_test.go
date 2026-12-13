@@ -73,8 +73,9 @@ func TestDesktopStorymakerRegistration(t *testing.T) {
 		{"routing", routing, "window.StorymakerApp.render(contentEl(id), id, Object.assign({}, context || {}, {"},
 		{"size", shell, "storymaker: { width: 1320, height: 840 },"},
 		{"min size", shell, "if (appId === 'storymaker') return { width: 640, height: 480 };"},
-		{"running window launch", shell, "if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId);"},
+		{"running window launch", shell, "if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId, context.storymakerExport);"},
 		{"launch event", bootstrap, "launch.projectId = event.payload.project_id;"},
+		{"launch export", bootstrap, "launch.storymakerExport = event.payload.storymaker_export;"},
 	} {
 		if !strings.Contains(m.source, m.marker) {
 			t.Errorf("%s lacks %q", m.name, m.marker)

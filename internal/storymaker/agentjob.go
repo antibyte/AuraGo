@@ -32,6 +32,27 @@ type AgentCheck struct {
 	Detail string `json:"detail,omitempty"`
 }
 
+// SilenceSnapshot also mutes off-screen code narration. Keep the saved
+// source and the timing of explicitly timed scenes intact.
+func SilenceSnapshot(st *Story) int {
+	if st == nil {
+		return 0
+	}
+	changed := makeSilent(st, true)
+	for i := range st.Scenes {
+		sc := &st.Scenes[i]
+		if sc.Kind != "code" || sc.Silent || StripMarkers(sc.Narration) == "" {
+			continue
+		}
+		sc.Silent = true
+		if sc.Duration == nil || sc.Duration.Auto {
+			sc.Duration = SecondsDuration(max(1, float64(WordCount(StripMarkers(sc.Narration)))/silentWordsPerSecond+silentPadSeconds))
+		}
+		changed++
+	}
+	return changed
+}
+
 // AgentJobInfo is the agent part of a job record. Kind is create or revise. Phase is outline, cast, fill, check,
 // revise or narrating. Request holds the first 200 runes of the request, scrubbed.
 type AgentJobInfo struct {
@@ -70,6 +91,7 @@ type OutcomeInput struct {
 	TimedOut   bool
 	ModelError bool
 	Narration  string
+	Music      string
 	// Fallback lists the scenes the server gave a board at the end of the job because the model never filled them.
 	Fallback []string
 }
@@ -99,6 +121,9 @@ func DecideOutcome(in OutcomeInput) (outcome string, checks []AgentCheck) {
 				checks[i].Detail = in.Check.CompileReason
 			}
 		}
+	}
+	if in.Music != "" {
+		add(in.Music, "")
 	}
 	if in.Narration != "" {
 		add(in.Narration, "")
@@ -172,7 +197,7 @@ func ChangedScenes(before, after *Story, codeScenes ...string) (changed, unchang
 	old := map[string]string{}
 	if before != nil {
 		for i := range before.Scenes {
-			old[before.Scenes[i].ID] = sceneFingerprint(&before.Scenes[i])
+			old[before.Scenes[i].ID] = sceneFingerprint(before, &before.Scenes[i])
 		}
 	}
 	seen := map[string]bool{}
@@ -180,7 +205,7 @@ func ChangedScenes(before, after *Story, codeScenes ...string) (changed, unchang
 		for i := range after.Scenes {
 			sc := &after.Scenes[i]
 			seen[sc.ID] = true
-			if prev, had := old[sc.ID]; had && prev == sceneFingerprint(sc) && !codeChanged[sc.ID] {
+			if prev, had := old[sc.ID]; had && prev == sceneFingerprint(after, sc) && !codeChanged[sc.ID] {
 				unchanged = append(unchanged, sc.ID)
 			} else {
 				changed = append(changed, sc.ID)
@@ -197,9 +222,19 @@ func ChangedScenes(before, after *Story, codeScenes ...string) (changed, unchang
 	return changed, unchanged, removed
 }
 
-// sceneFingerprint is the JSON encoding of a scene. The position of the scene in the story is not part of it.
-func sceneFingerprint(sc *Scene) string {
-	raw, _ := json.Marshal(sc)
+// Include only shared artwork that actually appears in this scene.
+func sceneFingerprint(st *Story, sc *Scene) string {
+	artwork := map[string]string{}
+	for _, d := range st.Drawings {
+		if usesDrawing(sc, d.ID) {
+			raw, _ := json.Marshal(d)
+			artwork[d.ID] = ETag(raw)
+		}
+	}
+	raw, _ := json.Marshal(struct {
+		Scene   *Scene
+		Artwork map[string]string
+	}{sc, artwork})
 	return string(raw)
 }
 
@@ -208,6 +243,10 @@ func sceneFingerprint(sc *Scene) string {
 // each say with text into a show beat. Code scenes stay as they are. The caller applies the defaults again, which
 // gives the new show beats their ids. A second call changes nothing.
 func MakeSilent(st *Story) int {
+	return makeSilent(st, false)
+}
+
+func makeSilent(st *Story, keepTiming bool) int {
 	if st == nil {
 		return 0
 	}
@@ -241,7 +280,9 @@ func MakeSilent(st *Story) int {
 			b.Cue = 0
 		}
 		sc.Silent = true
-		sc.Duration = SecondsDuration(max(1, float64(words)/silentWordsPerSecond+silentPadSeconds))
+		if !keepTiming || sc.Duration == nil || sc.Duration.Auto {
+			sc.Duration = SecondsDuration(max(1, float64(words)/silentWordsPerSecond+silentPadSeconds))
+		}
 		changed++
 	}
 	return changed

@@ -977,6 +977,16 @@ func TestPrepareCollectsCodeSceneBundles(t *testing.T) {
 	if len(plan.Bundles) != 1 || !bytes.Contains(plan.Bundles["s3"], []byte("__smScene")) {
 		t.Fatalf("bundles = %v", plan.Bundles)
 	}
+	snapshot := storymaker.FilmRevision(plan.StoryETag, plan.Bundles)
+	if rev, err := fx.projects.CurrentFilmRevision(ctx, fx.projectID); err != nil || rev != snapshot {
+		t.Fatalf("revision differs before edit: %q, %v", rev, err)
+	}
+	if _, res, err := fx.projects.SaveCodeScene(ctx, fx.projectID, "s3", []byte("export default function scene(api){api.duration(4)}"), ""); err != nil || len(res.Errors) > 0 {
+		t.Fatal(err, res.Errors)
+	}
+	if rev, err := fx.projects.CurrentFilmRevision(ctx, fx.projectID); err != nil || rev == snapshot {
+		t.Fatalf("code edit lost: %q, %v", rev, err)
+	}
 }
 
 // The browser setup of a first export (the pinned Chromium download) runs before the render clock

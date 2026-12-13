@@ -69,7 +69,7 @@ func TestStudioScreenshot(t *testing.T) {
 			deps  func(context.Context, string, []ShotRequest, bool) (CompileSummary, error)
 		}{
 			{PhaseCheck, nil},
-			{PhaseFill, func(context.Context, string, []ShotRequest, bool) (CompileSummary, error) { return okSummary, nil }},
+			{PhaseCast, func(context.Context, string, []ShotRequest, bool) (CompileSummary, error) { return okSummary, nil }},
 		} {
 			s := shotRig(t, tc.phase, tc.deps)
 			got := viewCall(t, s, map[string]any{"scene_ids": []any{"s1"}})

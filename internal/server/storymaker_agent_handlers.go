@@ -249,6 +249,7 @@ type storymakerAgentStartRequest struct {
 	Aspect        string            `json:"aspect"`
 	Language      string            `json:"language"`
 	Voice         *storymaker.Voice `json:"voice"`
+	Silent        bool              `json:"silent"`
 	ProjectID     string            `json:"project_id"`
 	Mode          string            `json:"mode"`
 }
@@ -265,7 +266,7 @@ func handleStorymakerAgentJobs(s *Server, w http.ResponseWriter, r *http.Request
 		return
 	}
 	var req storymakerAgentStartRequest
-	if !decodeStorymakerAgentBody(w, r, &req, `{"topic": ..., "audience"?: ..., "length_seconds"?: ..., "aspect"?: ..., "language"?: ..., "voice"?: ..., "project_id"?: ..., "mode"?: ...}`) {
+	if !decodeStorymakerAgentBody(w, r, &req, `{"topic": ..., "audience"?: ..., "length_seconds"?: ..., "aspect"?: ..., "language"?: ..., "silent"?: ..., "voice"?: ..., "project_id"?: ..., "mode"?: ...}`) {
 		return
 	}
 	topic := strings.TrimSpace(req.Topic)
@@ -310,7 +311,7 @@ func handleStorymakerAgentJobs(s *Server, w http.ResponseWriter, r *http.Request
 	}
 	payload := storymakerAgentPayload{
 		Kind: storymaker.AgentKindCreate, ProjectID: projectID, Topic: topic, Audience: audience,
-		Language: req.Language, LengthSeconds: req.LengthSeconds, Voice: req.Voice,
+		Language: req.Language, LengthSeconds: req.LengthSeconds, Voice: req.Voice, Silent: req.Silent,
 	}
 	job, err := s.storymakerStartAgentJob(ctx, acc, payload)
 	if err != nil {
@@ -401,7 +402,7 @@ func handleStorymakerAgentRevise(s *Server, w http.ResponseWriter, r *http.Reque
 // storymakerMakeSilent turns the speech of a story into on-screen text (decision 11). Before it saves, it keeps the
 // story as the speech backup, which restore-speech puts back. ifMatch is the etag the caller read. It returns the new
 // etag, the story and the number of scenes changed. Nothing is written when no scene has speech, so an older backup
-// stays. The make-silent route and chat render with silent both call it.
+// stays. Chat exports mute only their snapshot.
 func storymakerMakeSilent(ctx context.Context, acc *storymakerAccess, projectID, ifMatch string) (string, storymaker.Story, int, error) {
 	// Read, backup and save are one step: a second request with the same etag must fail the etag
 	// check before it touches the backup the first one depends on.

@@ -167,14 +167,15 @@ func DefaultLimits() Limits {
 
 // Story is the storymaker/1 document. Field order is the key order of story.json.
 type Story struct {
-	Schema string       `json:"schema"`
-	Title  string       `json:"title"`
-	Format Format       `json:"format"`
-	Style  Style        `json:"style"`
-	Voice  *Voice       `json:"voice"`
-	Music  *Music       `json:"music"`
-	Cast   []CastMember `json:"cast"`
-	Scenes []Scene      `json:"scenes"`
+	Schema   string       `json:"schema"`
+	Title    string       `json:"title"`
+	Format   Format       `json:"format"`
+	Style    Style        `json:"style"`
+	Voice    *Voice       `json:"voice"`
+	Music    *Music       `json:"music"`
+	Cast     []CastMember `json:"cast"`
+	Drawings []Drawing    `json:"drawings,omitempty"`
+	Scenes   []Scene      `json:"scenes"`
 }
 
 // Format is the canvas: aspect 16:9 (1920x1080), 9:16 (1080x1920) or 1:1 (1080x1080).

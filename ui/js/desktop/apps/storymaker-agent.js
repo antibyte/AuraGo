@@ -212,6 +212,8 @@
         const length = el('input', { class: 'stm-input', type: 'number', id: lengthId, min: String(MIN_SECONDS), max: String(max), step: '5', value: String(Math.min(DEFAULT_SECONDS, max)), dataset: { stm: prefix + '-length' } });
         const language = el('select', { class: 'stm-select', id: languageId, dataset: { stm: prefix + '-language' } }, LANGUAGES.map(code => el('option', { value: code, text: languageName(code) })));
         language.value = uiLanguage();
+        const silent = el('input', { type: 'checkbox', dataset: { stm: prefix + '-silent' } });
+        const silentField = el('label', { class: 'stm-label' }, silent, el('span', { text: t('storymaker.projects.create_without_voice') }));
         const lengthField = el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: lengthId, text: t('storymaker.agent.length') }), length);
         const languageField = el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: languageId, text: t('storymaker.agent.language') }), language);
         const model = createModelField(inst, prefix);
@@ -219,9 +221,10 @@
             lengthField,
             languageField,
             modelField: model.field,
+            silentField, silent: () => silent.checked,
             seconds: () => Math.round(S.clamp(length.value, MIN_SECONDS, max)),
             language: () => language.value,
-            setDisabled(off) { length.disabled = off; language.disabled = off; model.setDisabled(off); },
+            setDisabled(off) { silent.disabled = off; length.disabled = off; language.disabled = off; model.setDisabled(off); },
             dispose() { model.dispose(); }
         };
     }
@@ -254,7 +257,7 @@
         const startButton = el('button', { type: 'submit', class: 'stm-btn stm-btn-primary', dataset: { stm: 'agent-start', mode: 'start' } }, icon('sparkle'), startLabel);
         const row = el('div', { class: 'stm-agent-row' }, fields.lengthField, fields.languageField);
         const form = el('form', { class: 'stm-agent-form', onSubmit: event => { event.preventDefault(); start(); } },
-            el('div', { class: 'stm-field' }, promptLabel, promptBox), row, fields.modelField, el('div', { class: 'stm-actions' }, startButton));
+            el('div', { class: 'stm-field' }, promptLabel, promptBox), row, fields.silentField, fields.modelField, el('div', { class: 'stm-actions' }, startButton));
         const errorLine = el('p', { class: 'stm-form-error', role: 'alert', hidden: true, dataset: { stm: 'agent-error' } });
         const routeLine = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: 'agent-route' } });
         const stateLine = el('p', { class: 'stm-hint', role: 'status', hidden: true, dataset: { stm: 'agent-state', state: 'idle' } });
@@ -298,7 +301,7 @@
                 if (!(await inst.flushEdits())) { setError(t('storymaker.agent.save_first')); return; }
                 if (disposed) return;
                 const answer = storyIsBlank(inst.story)
-                    ? await inst.api.agentStart({ topic: text, length_seconds: fields.seconds(), language: fields.language(), project_id: inst.projectId })
+                    ? await inst.api.agentStart({ topic: text, ...(fields.silent() ? { silent: true } : {}), length_seconds: fields.seconds(), language: fields.language(), project_id: inst.projectId })
                     : await inst.api.agentRevise(inst.projectId, text);
                 if (disposed) return;
                 promptBox.value = '';
@@ -571,6 +574,7 @@
             unavailableLine.hidden = !enabled || usable;
             form.hidden = !enabled;
             row.hidden = revise;
+            fields.silentField.hidden = revise;
             promptLabel.textContent = t(revise ? 'storymaker.agent.prompt_revise' : 'storymaker.agent.prompt_start');
             promptBox.placeholder = revise ? '' : t('storymaker.projects.new_title_placeholder');
             promptBox.disabled = inst.readonly;
@@ -633,6 +637,7 @@
             fields.modelField,
             fields.lengthField, fields.languageField,
             el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: aspectId, text: t('storymaker.projects.new_format') }), aspect),
+            fields.silentField,
             el('div', { class: 'stm-actions' }, startButton),
             note, errorLine);
 
@@ -661,6 +666,7 @@
             refresh();
             try {
                 const spec = { topic: text, length_seconds: fields.seconds(), language: fields.language(), aspect: aspect.value };
+                if (fields.silent()) spec.silent = true;
                 if (typeof getMode === 'function' && getMode() === 'free') spec.mode = 'free';
                 await inst.startAgent(spec);
             } catch (err) {

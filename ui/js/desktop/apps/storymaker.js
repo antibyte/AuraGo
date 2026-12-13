@@ -29,6 +29,7 @@
             catalog: null, thumbs: new Map(), dirty: false, disposed: false, loadSeq: 0, thumbSeq: 0, conflict: false,
             wantFrame: null, seekBusy: false, seekSent: -1, seekTimer: 0,
             handoffWish: new Set(), projectEpoch: 0, editRevision: 0,
+            launchExport: c.storymakerExport || '',
             agentLocked: false, silentBackup: false,
             view: 'loading', parts: {}, root: null, content: null, liveTimer: 0, launchProjectId: typeof c.projectId === 'string' ? c.projectId : ''
         };
@@ -116,8 +117,11 @@
     // A launch that names a project opens it directly. A project that is gone falls back to the list.
     async function openLaunchProject(inst) {
         const id = inst.launchProjectId;
-        inst.launchProjectId = '';
-        return id ? openProject(inst, id) : false;
+        const renderId = inst.launchExport;
+        inst.launchProjectId = inst.launchExport = '';
+        if (!id || !(await openProject(inst, id))) return false;
+        if (renderId && inst.projectId === id) inst.parts.exporter.present(renderId);
+        return true;
     }
 
     async function showProjects(inst) {
@@ -1048,13 +1052,15 @@
 
     // A running window opens the project a launch names. Typed edits are saved first; if that fails the
     // user decides, and a refusal keeps the current project open.
-    async function open(windowId, projectId) {
+    async function open(windowId, projectId, renderId) {
         const inst = instances.get(windowId);
         if (!inst || typeof projectId !== 'string' || !projectId) return false;
-        if (inst.view === 'loading') { inst.launchProjectId = projectId; return true; }
-        if (inst.view === 'editor' && inst.projectId === projectId) return true;
-        if (!(await beforeClose(inst)) || inst.disposed) return false;
-        return openProject(inst, projectId);
+        if (inst.view === 'loading') { inst.launchProjectId = projectId; inst.launchExport = renderId; return true; }
+        if (inst.view !== 'editor' || inst.projectId !== projectId) {
+            if (!(await beforeClose(inst)) || inst.disposed || !(await openProject(inst, projectId))) return false;
+        }
+        if (renderId && inst.projectId === projectId) inst.parts.exporter.present(renderId);
+        return true;
     }
 
     window.StorymakerApp = { render, dispose, open };

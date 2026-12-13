@@ -522,6 +522,23 @@
             close,
             job: () => job,
             apply,
+            // A broadcast may reach several desktops. Present the server result
+            // and keep the import on the existing, explicit handoff button.
+            async present(renderId) {
+                const id = inst.projectId;
+                let jobs;
+                try { jobs = await inst.api.listJobs(id); } catch (_) { jobs = []; }
+                if (disposed || id !== inst.projectId) return;
+                const latest = jobs.find(item => item.kind === 'render');
+                if (isActive() || handingOff || inst.readonly || !latest || latest.id !== renderId || latest.project_id !== id ||
+                    latest.status !== 'succeeded' || !latest.output?.stems || S.handoff.stemFailed(latest)) {
+                    inst.notify(t('storymaker.handoff.unavailable'), 'error');
+                    return;
+                }
+                job = null;
+                apply(latest, true);
+                openPanel();
+            },
             dispose() {
                 clearTimeout(pollTimer);
                 disposed = true;

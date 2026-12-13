@@ -16,6 +16,7 @@ type fakeStorymakerFacade struct {
 	available bool
 	created   storymaker.AgentCreateRequest
 	renderErr error
+	exported  storymaker.AgentExportOptions
 }
 
 func (f *fakeStorymakerFacade) Available() bool { return f.available }
@@ -27,7 +28,8 @@ func (f *fakeStorymakerFacade) Create(_ context.Context, req storymaker.AgentCre
 
 func (f *fakeStorymakerFacade) Status(context.Context, string) (storymaker.AgentStatus, error) {
 	return storymaker.AgentStatus{
-		State:           storymaker.OutcomeReadyUnverified,
+		State:       storymaker.OutcomeReadyUnverified,
+		RenderJobID: "12345678-2222-4333-8444-555555555555", HandoffAvailable: true,
 		ChangedScenes:   []string{"s2"},
 		UnchangedScenes: []string{"s1"},
 		RemovedScenes:   []string{"s3"},
@@ -44,6 +46,13 @@ func (f *fakeStorymakerFacade) Render(context.Context, string) (string, error) {
 
 func (f *fakeStorymakerFacade) RenderSilent(context.Context, string) (string, int, error) {
 	return "render-2", 3, nil
+}
+func (f *fakeStorymakerFacade) Export(_ context.Context, _ string, opts storymaker.AgentExportOptions) (string, int, error) {
+	f.exported = opts
+	if opts.Silent {
+		return "render-2", 3, nil
+	}
+	return "render-1", 0, f.renderErr
 }
 
 func (f *fakeStorymakerFacade) List(context.Context) ([]storymaker.AgentProjectRow, error) {
@@ -128,14 +137,34 @@ func TestStorymakerChatToolDispatchesAndOpens(t *testing.T) {
 		t.Fatalf("a refused open must not broadcast, got %d", broadcastCount)
 	}
 
+	cfg.VirtualDesktop.AllowAgentControl = true
+	handoff := map[string]any{"operation": "open", "project_id": storymakerToolTestProject, "video_studio": true}
+	cfg.VirtualDesktop.ReadOnly = true
+	if got := storymakerToolCall(t, dc, handoff); got["code"] != "handoff_unavailable" {
+		t.Fatalf("read-only handoff: %v", got)
+	}
+	cfg.VirtualDesktop.ReadOnly = false
+	if got := storymakerToolCall(t, dc, handoff); got["handoff_requested"] != true {
+		t.Fatalf("handoff: %v", got)
+	}
+	broker.mu.Lock()
+	broadcasts = append([]string(nil), broker.json...)
+	broker.mu.Unlock()
+	if len(broadcasts) != 2 || json.Unmarshal([]byte(broadcasts[1]), &msg) != nil || msg.Payload.Payload["storymaker_export"] != "12345678-2222-4333-8444-555555555555" {
+		t.Fatal("missing or duplicate handoff event")
+	}
+
 	fake.renderErr = &storymaker.AgentError{Code: "narration_incomplete", Message: "m", NextAction: "call render with silent:true"}
 	refused := storymakerToolCall(t, dc, map[string]interface{}{"operation": "render", "project_id": storymakerToolTestProject})
 	if refused["status"] != "error" || refused["code"] != "narration_incomplete" || !strings.Contains(refused["next_action"].(string), "silent") {
 		t.Fatalf("refused render = %v", refused)
 	}
-	silent := storymakerToolCall(t, dc, map[string]interface{}{"operation": "render", "project_id": storymakerToolTestProject, "silent": true})
-	if silent["render_job_id"] != "render-2" || silent["speech_removed"] != true || silent["scenes_changed"] != float64(3) {
+	silent := storymakerToolCall(t, dc, map[string]interface{}{"operation": "render", "project_id": storymakerToolTestProject, "silent": true, "srt": true, "vtt": true, "quality": "high", "stems": true, "burn_in_captions": false, "request_id": "cut-2"})
+	if silent["render_job_id"] != "render-2" || silent["speech_removed"] != true || silent["scenes_changed"] != float64(0) || silent["snapshot_only"] != true {
 		t.Fatalf("silent render = %v", silent)
+	}
+	if got := fake.exported; !got.SRT || !got.VTT || !got.Stems || got.BurnInCaptions == nil || *got.BurnInCaptions || got.Quality != "high" || got.RequestID != "cut-2" {
+		t.Fatalf("export options %+v", got)
 	}
 
 	storymaker.SetAgentFacade(nil)

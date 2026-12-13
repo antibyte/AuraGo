@@ -19,7 +19,7 @@ const storymakerFreeHouseRules = `## House rules
 1. One idea and one motif per scene. A scene is about 8 seconds of speech, about 19 words.
 2. One palette for the whole film: a dark ink colour, a light background and one or two accents, reused in every scene.
 3. Reveal each thing when the narration names it: write {1} in the narration before that word and start the shape's motion on that cue.
-4. On-screen text is at most five words, real text, never the narration word for word. No bullet lists, no three equal cards in a row.
+4. Keep text readable. Use repeated shapes or layouts when the subject calls for them.
 5. The first frame already shows a picture. Shapes move for a reason, then hold still. Keep the lower part free for captions.`
 
 const storymakerFreeHouseStyle = `## House style (free drawing)
@@ -30,7 +30,7 @@ const storymakerFreeHouseStyle = `## House style (free drawing)
 - The first frame already shows a picture, never an empty screen. Let shapes move with a purpose (enter, grow, travel, highlight), then hold still.
 - Vary the compositions: change where the main motif sits and how it enters from scene to scene.
 - Keep the picture inside the safe area of the format named in the context and leave the lower part free for captions.
-- Banned: bullet lists, three equal cards in a row, glow and neon looks, a title that keeps moving after it has landed.`
+- Match the requested style. Let legibility and narrative purpose guide visual repetition and motion.`
 
 const storymakerFreeCodeGuide = `## Drawing and animation in code
 - The fill context has api_card (the code API in short), code_rev and safe_box. Read storymaker_catalog operation reference, topic code only when the card is not enough.
@@ -48,17 +48,17 @@ One visual idea per scene. Pick it from what the narration says; the context may
 - numbers: api.chart (bar, line or pie), or counter for one number.
 - a thing or a concept: api.icon(id, {style:'card', label}) (find the id with storymaker_catalog kind icon and one English word), or shapes you draw.
 - the key sentence: api.headline('Small models are *fast*', {at:'top'}).
-Variety: never the same block type in three scenes in a row. In a film of 7 scenes make 1 to 3 scenes a full board (a diagram or chart at 'full'); draw the others yourself with shapes and text. Limits: a node label of 1 to 3 words, a headline of at most 8 words.
+For variety, usually avoid the same block type in three scenes in a row. In a film of 7 scenes try 1 to 3 scenes a full board (a diagram or chart at 'full'); draw the others yourself with shapes and text. Limits: a node label of 1 to 3 words, a headline of at most 8 words.
 Example: const d = api.diagram({layout:'flow', nodes:[{id:'in',label:'Paket'},{id:'fw',label:'Firewall'},{id:'net',label:'Netz'}]}, {at:'full', reveals:[0.8, 2.4, 4]}); d.highlight('fw', {start: 2.4});
 Use api.cue(n) only for markers {n} that exist in the narration.`
 
 const storymakerFreeOutlineWorkflow = `## Outline
-1. Choose one template: product_explainer, how_to, concept_explainer, dialogue_story, data_story or onboarding. You will draw every scene, so plan one picture for each idea.
-2. Build the arc hook, problem, solution, how, benefit, close, using suggested_scenes.
+1. Respect the target time and the audience. If the treatment is open, consider two or three distinct ways to show the change, choose the clearest original idea and start. Use the specified treatment directly when given.
+2. Pick a template from templates or custom. Plan each visual change with the sound or motion that motivates the cut. For a silent film write short visual descriptions as narration for timing only.
 - Write the narration of the last scene first, so that the first scenes set up the ending.
 - Narration adds what the picture cannot show. It never describes what is on screen, and you may place {1} markers before key reveal words.
 - Read it once more and cut every word the film does not need.
-3. Call storymaker_story with operation outline once: data has template, target_seconds and scenes, each with a short id such as s1 and its narration. Add logline: the film in one sentence. Give each scene an intent: the feeling and the camera (wide, medium or close).
+3. Call storymaker_story with operation outline once: data has template, target_seconds and scenes, each with a short id such as s1 and its narration. Add logline: the film in one sentence. Give each scene an intent: the feeling and the camera (wide, medium or close). Include optional direction (up to 400 characters), motifs (240), palette (120) and each scene's visual (240, subject, opening, cue, end, protected details).
 4. If the answer says the text is too long, shorten it and call outline again. An accepted outline ends this phase: stop.`
 
 const storymakerFreeFillWorkflow = `## Fill one scene
@@ -78,7 +78,9 @@ When nothing is left to fix, answer with one short sentence for the user about t
 const storymakerFreeReviseWorkflow = `## Revise
 The context has the instruction, the story summary and any unfilled scenes.
 1. Read only the scenes you need with storymaker_story: get with scene_id, get_code for the source of a scene.
-2. Make the smallest change that satisfies the instruction, one scene per call. A scene's picture changes with put_code; its narration or transition with patch_scene. Fill a scene listed in unfilled as in the fill workflow. A new scene is a code scene too.
+2. Make the smallest change that satisfies the instruction, one scene per call. A scene's picture changes with put_code; its narration or transition with patch_scene. Repair only the requested scenes.
+- Use get_plan to read the brief, plan_rev, changes, scene budgets and adjacent states. patch_plan takes expected_rev=plan_rev and data.direction, motifs, palette or visual with scene_id. The original brief stays intact.
+- Use insert_code_scene for a new illustration with a fresh scene_id, optional after, data.narration and data.source together. Preview with dry_run and op insert_code_scene. undo_scene restores the last matching edit of a scene in this job. Repair pending_boards inside scope. Only accept_board if explicitly asked to keep that board.
 3. Run storymaker_check once, fix what it lists.
 4. Answer with one short line for each thing the instruction asks, in the user's language: done, done differently because of a reason, or open because of a reason. Then stop.
 If the instruction asks for something these tools cannot do, mark that line as open.`

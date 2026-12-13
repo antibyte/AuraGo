@@ -27,6 +27,7 @@ type RenderOptions struct {
 	VTT            bool   `json:"vtt"`
 	Stems          bool   `json:"stems"`
 	Quality        string `json:"quality"` // standard | high
+	Silent         bool   `json:"-"`       // chat-only snapshot option
 }
 
 // ParseRenderOptions reads the request body. An empty body gives the defaults, and an unknown field,
@@ -58,6 +59,9 @@ func (o RenderOptions) Fingerprint() string {
 	}
 	text := "burn=" + burn + ";srt=" + strconv.FormatBool(o.SRT) + ";vtt=" + strconv.FormatBool(o.VTT) +
 		";stems=" + strconv.FormatBool(o.Stems) + ";quality=" + o.Quality
+	if o.Silent {
+		text += ";silent=true"
+	}
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
 }

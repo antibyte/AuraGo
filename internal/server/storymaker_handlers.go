@@ -711,7 +711,9 @@ func (s *Server) storymakerEnqueueRender(ctx context.Context, acc *storymakerAcc
 	if active, running := storymakerRunningAgentJob(acc.rt, id); running {
 		return render.Job{}, false, &storymakerRefusal{Status: http.StatusConflict, Code: "agent_job_active", Message: storymakerAgentActiveMessage, Extra: map[string]any{"job_id": active.ID}}
 	}
-	job, replayed, err := acc.rt.jobs.Enqueue(render.EnqueueRequest{ProjectID: id, Key: key, Fingerprint: id + "\x00" + ifMatch + "\x00" + opts.Fingerprint(), Payload: plan})
+	revision := storymaker.FilmRevision(plan.StoryETag, plan.Bundles)
+	fingerprint := id + "\x00" + revision + "\x00" + storymaker.ETag(plan.AudioJSON) + "\x00" + opts.Fingerprint()
+	job, replayed, err := acc.rt.jobs.Enqueue(render.EnqueueRequest{ProjectID: id, SourceRevision: revision, Key: key, Fingerprint: fingerprint, Payload: plan})
 	switch {
 	case errors.Is(err, render.ErrBusy):
 		return render.Job{}, false, &storymakerRefusal{Status: http.StatusTooManyRequests, Code: render.CodeBusy, Message: "Sixteen exports are already waiting. Try again when one has finished."}

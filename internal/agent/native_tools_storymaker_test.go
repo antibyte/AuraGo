@@ -83,14 +83,14 @@ func TestStorymakerPhaseSchemasFollowThePhaseTable(t *testing.T) {
 	catalogOps := []string{"search", "describe", "reference"}
 	checkOps := []string{"validate"}
 	table := map[string]map[string][]string{
-		storymaker.PhaseOutline: {storymaker.ToolStory: {"outline", "get"}},
-		storymaker.PhaseCast:    {storymaker.ToolCatalog: catalogOps, storymaker.ToolStory: {"set_meta", "get"}},
-		storymaker.PhaseFill:    {storymaker.ToolCatalog: catalogOps, storymaker.ToolStory: {"put_scene", "patch_scene", "dry_run", "get", "get_code", "put_code"}},
-		storymaker.PhaseCheck:   {storymaker.ToolCheck: checkOps, storymaker.ToolCatalog: {"reference"}, storymaker.ToolStory: {"patch_scene", "get", "get_code", "put_code"}},
+		storymaker.PhaseOutline: {storymaker.ToolStory: {"outline", "get", "get_plan"}},
+		storymaker.PhaseCast:    {storymaker.ToolCatalog: catalogOps, storymaker.ToolStory: {"set_meta", "get", "get_plan"}},
+		storymaker.PhaseFill:    {storymaker.ToolCatalog: catalogOps, storymaker.ToolStory: {"put_scene", "patch_scene", "dry_run", "get", "get_code", "put_code", "get_plan", "put_drawing"}},
+		storymaker.PhaseCheck:   {storymaker.ToolCheck: checkOps, storymaker.ToolCatalog: {"reference", "search", "describe"}, storymaker.ToolStory: {"patch_scene", "get", "get_code", "put_code", "get_plan", "undo_scene", "dry_run"}},
 		storymaker.PhaseRevise: {
 			storymaker.ToolCatalog: catalogOps,
 			storymaker.ToolCheck:   checkOps,
-			storymaker.ToolStory:   {"get", "put_scene", "patch_scene", "remove_scene", "move_scene", "set_meta", "dry_run", "get_code", "put_code"},
+			storymaker.ToolStory:   {"get", "put_scene", "patch_scene", "remove_scene", "move_scene", "set_meta", "dry_run", "get_code", "put_code", "get_plan", "patch_plan", "insert_code_scene", "accept_board", "undo_scene", "put_drawing"},
 		},
 	}
 	type fields struct{ present, absent []string }

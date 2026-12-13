@@ -92,6 +92,8 @@ project and can use only the Storymaker tools of its current step.
   opens it in the app and lists projects. "Mach mir ein Erklärvideo über Backups" is enough to start.
   The tool needs `storymaker.enabled`, `storymaker.agent.enabled` and the Virtual Desktop (see
   [Chapter 22](./22-internal-tools.md)).
+- **Creative direction.** Describe the opening, audience and recurring motifs. You can start without speech, combine drawings with speaking characters or ask for one extra scene. The author keeps unfinished fallback scenes on its list.
+- **Export options.** Ask for subtitles, high quality or separate audio tracks. Chat reports export errors separately. A request to continue in Video Studio opens the matching export with its import button.
 - **Unattended runs.** With `agent.action_policy` switched on, missions, flows, scheduled runs and
   co-agents need an administrator rule to call `create`, `revise` or `render`. Chats you take part in
   need no rule. The policy is off by default.
@@ -146,7 +148,7 @@ The check adds these findings. Advice never blocks the outcome:
 story, and each scene gets a short on-screen text. To export, either install a voice and press
 **Generate narration**, or press **Export without voice**. That button marks the scenes silent, gives
 each a reading time and turns speech bubbles into on-screen text. **Restore speech** undoes it while
-its copy, `story.before-silent.json`, exists. From chat, `render` with `silent: true` does the same.
+its copy, `story.before-silent.json`, exists. From chat, `render` with `silent: true` mutes only the exported copy. Your project keeps its speech.
 
 **Music.** The AI author does not do music. A request for music gets an answer that it cannot do
 this, and the Music tab stays with you. The Music tab offers none, AI-generated music (only when

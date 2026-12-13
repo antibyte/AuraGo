@@ -39,7 +39,9 @@ The agent writes a film from a topic: first the outline, then the cast, then one
 
 The author receives animation instructions in both normal and compact modes and can read the bundled animation/code references through its catalog tool. These cover staged movement, expressions, cues, overlapping actions, duration/easing, camera, highlights, sound effects and rhythm. Rig motion, blinking, breathing, storyboard lip-sync and background parallax are automatic.
 
-The author plans a meaningful focal asset and supporting objects for each idea, searches concrete catalog concepts and checks whether they fit the explanation. It avoids unrelated decoration and scenes made only of labels. If a motif is missing, it can draw it as SVG path data with the existing code-scene drawing API and combine it with catalog props. The bundled examples show particles and a custom charge controller between a solar panel and battery. Paths stay editable in the scene source; this is not an arbitrary SVG-file importer.
+The author carries the brief and audience through each phase. It can choose a custom treatment, keep a continuous location, create a cast-free sequence or animate a project drawing beside a speaking actor. A revision can insert an illustrated cutaway without rebuilding the surrounding scenes. A generated fallback board remains unfinished until replaced or explicitly accepted. The last matching scene edit in the current job can be undone if no intervening save conflicts with it.
+
+For a new motif, search by subject or add a reusable drawing with `put_drawing`. Its `data.source` is a JSON string containing an ID like `icon.project-key`, up to twelve absolute paths using space-separated M, L, Q, C and Z commands on a 24-unit grid, optional `color`, `fill` and up to eight translation points in `motion`. A square indexed image uses up to 48 rows of `pixels`, dots for transparency and hexadecimal indices into up to 16 `colors`. Reference the ID from `show` or a diagram node. The same ID can recur throughout the film. There is no arbitrary file or URL access.
 
 Code writes require a current revision, stay within 8 KiB and preserve saved source/bundles on syntax errors; larger user code stays for manual editing. Code is bundled before a scene is activated. This grants no direct PixiJS/GSAP, DOM or network access. Speaking actors use storyboard scenes; code scenes support off-screen narration but have no dialogue/lip-sync binding. Pixel layout still needs review, and real model output may need correction.
 
@@ -47,6 +49,8 @@ Code writes require a current revision, stay within 8 KiB and preserve saved sou
 
 - **In the app.** The project list has a start form. Inside a project, open the **AI author** side tab of the editor. It holds the prompt, length, language, **Write the story** or **Revise the story**, a progress list, an animated progress bar while the author works (it shows scene progress as soon as the scenes are counted), **Stop the author** (cancel), the outcome card, **Export without voice** and **Restore speech**.
 - **From chat.** The `storymaker` tool can create a film, report its status, revise it, export it, open it in the app and list projects. "Mach mir ein Erklärvideo über Backups" is enough to start.
+- **Direction and sound.** Use `silent: true` during creation to plan reading time without speech. A registered local track can be selected explicitly with `music_track`. Its ID selects an existing entry and starts no generation. Where audio is available, the author sees measured block lengths, levels and pauses. The player supplies film and scene cue times. Speech length derived from word count remains an estimate.
+- **Export from chat.** Choose `quality` (`standard` or `high`), `srt`, `vtt`, `burn_in_captions`, `stems` and optional `request_id` for retries. `status` reports authoring and rendering separately, including output files, warnings, failures and stale revisions. Use `open` with `video_studio: true` to present a current export with stems. Confirm the import in the app.
 - **Unattended runs.** With `agent.action_policy` switched on, missions, flows, scheduled runs and co-agents need an administrator rule to call `create`, `revise` or `render`. Chats you take part in need no rule. The policy is off by default. A run that is not watched is then limited only by `storymaker.agent.max_daily_jobs` and the normal job/runtime limits.
 - **While a job runs.** The editor is locked and shows a banner. Saving, narration and export are refused for that project. A job cannot start while a render, narration or music job of the project runs. One job runs at a time, and eight can wait.
 - **Language.** The request can name a language. Otherwise the job uses the language of the interface. Narration, title and on-screen text are written in that language.
@@ -60,6 +64,8 @@ Code writes require a current revision, stay within 8 KiB and preserve saved sou
 | The agent could not write this story. | No outline was saved. The card names the kind of failure in one line. |
 
 Watch every film once: when the compile check runs, the layout run flags captions over an actor's feet, props that are too small, boxes outside the frame and an actor that hides a prop or a text. A film reads `ready` only when no check is left open. Scenes that look alike (three or more in a row) are flagged as `scenes_look_alike`. The job card links the contact sheet of the last check. A film may run a little longer than asked, which is listed and is not a failure. Without a browser the compile check is skipped and reported as `compile_unverified`. The job still finishes.
+
+With a visual model, a successful dry run can be inspected before saving. One look can include four scene-local samples, for example the opening, keyword, hold and cut. Comparing two variants at the same times costs two looks. Only sampled frames have been seen. The model can also request verified catalog thumbnails or reuse the current review sheet. Models without vision receive measurements and issue reports.
 
 **Measured checks.** The compile check measures picture findings without a vision model. Each finding names a scene and a path, and its class decides what happens to it:
 
@@ -92,7 +98,7 @@ The 9:16 zone is the union of the TikTok, Reels and Shorts overlays. The 16:9 an
 
 **Cue phrases.** A beat in `put_scene`, `patch_scene` or `dry_run` may carry `cue_phrase` (1 to 60 characters) instead of `cue`. Both on one beat are refused (`cue_phrase_conflict`). The Studio finds the phrase in the scene's narration. Case, punctuation and repeated spaces are ignored, and the phrase must start and end at word boundaries, except in CJK text. The first match wins, and the answer says so when the phrase occurs more than once. The Studio inserts a `{n}` marker before the match, reusing a marker that already stands there, and sets `cue: n`. A phrase that is not found is refused with `cue_phrase_not_found`; the answer names the closest word sequence of the same word count in that narration. A refusal counts as a write. The saved story stays plain `storymaker/1`, and code scenes keep `api.cue(n)`.
 
-**No voice.** A job on a box with no ready voice still finishes. The narration text stays in the story, and each scene gets a short on-screen text. To export, either repair the Phonon resources/select a supported speech language and press **Generate narration**, or press **Export without voice**. That button marks the scenes silent, gives each a reading time and turns speech bubbles into on-screen text. **Restore speech** undoes it while its copy, `story.before-silent.json`, exists. From chat, `render` with `silent: true` does the same and says that speech was removed.
+**No voice.** A job on a box with no ready voice still finishes. The narration text stays in the story, and each scene gets a short on-screen text. To export, either repair the Phonon resources/select a supported speech language and press **Generate narration**, or press **Export without voice**. That button marks the scenes silent, gives each a reading time and turns speech bubbles into on-screen text. **Restore speech** undoes it while its copy, `story.before-silent.json`, exists. From chat, `render` with `silent: true` removes speech from the export snapshot only. The saved project and its backup are untouched.
 
 **Narration and cost.** A job narrates by itself at its end, under the character limits above, so a finished job can export. Cloud voices can cost money. **Music** is not part of the agent: a request for music gets an answer that it cannot do this, and the Music tab stays with you.
 
@@ -247,7 +253,7 @@ Checks:
 
 Outline data:
 
-- `Project.Logline` and `Project.Intents` (scene id to intent) are written to `project.json` by the outline, next to the template. The story format does not change.
+- `project.json` carries the brief, audience, logline, per-scene intents, optional direction, palette, recurring motifs and visual notes. Use `get_plan` with a scene ID for its adjacent states. A `patch_plan` edit uses the plan revision and leaves the original request intact.
 - Limits are 160 and 80 characters (`outlineLoglineRunes`, `outlineIntentRunes`). Longer text is clipped at a word, with a repair note.
 - In catalog fill, a single camera word (wide, medium or close, whole word, any case) in an intent replaces that scene's `direction.framing`.
 
@@ -311,12 +317,9 @@ export. If you ticked **Open in Video Studio** in the dialog and only left the p
 With the `png` transport the export draws frames in several workers: `(CPUs - 2) / 3`, rounded down, between 1 and 6, and fewer
 when free memory is short. A machine with 8 logical CPUs uses 2 workers. The frames are identical to a serial export.
 
-## Not yet in Storymaker
+## Review limits
 
-The asset generator, the agent's layout checks and still review, charts and diagrams, most other transitions (cut, fade, slide-left and wipe
-exist) and drag and drop staging. The story format already accepts the fields of later phases; the editor shows them as "not
-supported yet" and the player ignores them. Nobody has listened to the voices yet, so every provider and language shows a
-`not tested` mark.
+Inspect custom drawings, transitions and sound in playback. Layout checks measure storyboard boxes. They cannot establish that an illustration explains the intended idea, that every frame is legible or that the voice sounds right. An unverified film remains editable.
 
 ## For developers
 

@@ -3436,7 +3436,8 @@
         var end = st.t0 + st.dur;
         for (var k = 0; st.reveals && k < st.reveals.length; k++) if (st.reveals[k] + ITEM_SPAN > end) end = st.reveals[k] + ITEM_SPAN;
         var moving = st.time < end || !!st.mark || !!(st.block.diagram && st.block.diagram.flow === true);
-        return JSON.stringify([st.id, st.x, st.y, st.alpha, st.scale, st.rot, st.block, st.w, st.h, st.surface, st.t0, st.dur, st.entry, st.reveals, st.mark, st.highlight || null, moving ? st.time : 0]);
+        // A settled frame must never reuse the zero-progress overlay when seeking across a reveal.
+        return JSON.stringify([st.id, st.x, st.y, st.alpha, st.scale, st.rot, st.block, st.w, st.h, st.surface, st.t0, st.dur, st.entry, st.reveals, st.mark, st.highlight || null, moving ? st.time : null]);
     }
 
     // ---- path length
@@ -3742,6 +3743,25 @@
         ctx.save();
         ctx.translate(cx - size / 2, cy - size / 2);
         ctx.scale(size / 24, size / 24);
+        if (icon.motion && icon.motion.length) {
+            var t = Math.min(1, Math.max(0, p)) * (icon.motion.length - 1);
+            var first = Math.floor(t), a = icon.motion[first], b = icon.motion[Math.ceil(t)];
+            // Shrink the drawing so the entire motion stays inside its measured box.
+            ctx.translate(6 + a[0] + (b[0] - a[0]) * (t - first), 6 + a[1] + (b[1] - a[1]) * (t - first));
+            ctx.scale(0.5, 0.5);
+        }
+        if (icon.pixels && icon.pixels.length) {
+            var unit = 24 / icon.pixels.length;
+            for (var row = 0; row < icon.pixels.length; row++) {
+                for (var col = 0; col < Math.min(icon.pixels.length, p * icon.pixels.length); col++) {
+                    var v = icon.pixels[row][col];
+                    if (v === '.') continue;
+                    ctx.fillStyle = icon.colors[parseInt(v, 16)];
+                    ctx.fillRect(col * unit, row * unit, unit, unit);
+                }
+            }
+        }
+        color = icon.color || color;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 2;
@@ -5638,6 +5658,31 @@
         story = story || {};
         var P = SM.plan, issues = [], needs = {};
         var cat = SM.scene.indexCatalog(catalog);
+        // Project drawings stay local to this compilation. The host can receive
+        // unsaved drafts, so enforce the same bounds as the story validator.
+        if (Array.isArray(story.drawings) && story.drawings.length <= 24) {
+            var hex = function (v) { return typeof v === 'string' && /^#[a-fA-F0-9]{6}$/.test(v); };
+            var validPath = function (v) {
+                if (typeof v !== 'string' || v.length > 512) return false;
+                var parts = v.trim().split(/\s+/), sizes = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+                if (parts[0] !== 'M' || parts.length < 6) return false;
+                for (var i = 0; i < parts.length;) {
+                    var n = sizes[parts[i++]];
+                    if (typeof n !== 'number' || i + n > parts.length) return false;
+                    for (var j = 0; j < n; j++, i++) if (!/^[0-9]{1,2}(\.[0-9]{1,3})?$/.test(parts[i]) || Number(parts[i]) > 24) return false;
+                }
+                return true;
+            };
+            story.drawings.forEach(function (d) {
+                if (!d || typeof d.id !== 'string' || !/^icon\.project-[a-z0-9-]{1,40}$/.test(d.id) || cat.icons[d.id]) return;
+                var paths = d.paths || [], motion = d.motion || [], pixels = d.pixels || [], colors = d.colors || [];
+                if (!Array.isArray(paths) || paths.length > 12 || !paths.every(validPath) || (d.color && !hex(d.color))) return;
+                if (!Array.isArray(colors) || colors.length > 16 || !colors.every(hex) || !Array.isArray(pixels) || pixels.length > 48 || !pixels.length && !paths.length) return;
+                if (!pixels.every(function (s) { return typeof s === 'string' && s.length === pixels.length && /^[.0-9a-f]+$/.test(s) && Array.from(s).every(function (v) { return v === '.' || parseInt(v, 16) < colors.length; }); })) return;
+                if (!Array.isArray(motion) || motion.length > 8 || !motion.every(function (pt) { return Array.isArray(pt) && pt.length === 2 && pt.every(function (n) { return Number.isFinite(n) && Math.abs(n) <= 6; }); })) return;
+                cat.icons[d.id] = { paths: paths, fills: d.fill === true ? paths : [], color: d.color, motion: motion, pixels: pixels, colors: colors };
+            });
+        }
         var fmt = P.normaliseFormat(story, opts);
         var fps = fmt.fps;
         var palette = P.pickPalette(story, cat, issues);

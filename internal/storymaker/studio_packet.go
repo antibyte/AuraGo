@@ -21,7 +21,7 @@ const (
 	packetNarrationRunes = 120
 )
 
-var packetTemplates = []string{"product_explainer", "how_to", "concept_explainer", "dialogue_story", "data_story", "onboarding"}
+var packetTemplates = studioTemplates
 
 // packetState reads the session fields of the packet. It takes s.mu and releases it before it returns,
 // so Packet can call Check and Progress, which lock.
@@ -31,9 +31,8 @@ func (s *Studio) packetState() (phase, sceneID string, job StudioJob, deps Studi
 	return s.phase, s.sceneID, s.job, s.deps
 }
 
-// Packet builds the context packet of the current phase from the saved story. The server adds request and instruction,
-// because the session does not hold the user's text. Normal fill and check packets add the story summary, which compact
-// ones leave out.
+// Packet carries the persisted brief and creative choices. The server adds
+// the current request or revision scope. Compact fill and check omit the full story.
 func (s *Studio) Packet(ctx context.Context, compact bool) (map[string]any, error) {
 	phase, sceneID, job, deps := s.packetState()
 	story, err := packetStory(ctx, deps, job.ProjectID)
@@ -47,6 +46,9 @@ func (s *Studio) Packet(ctx context.Context, compact bool) (map[string]any, erro
 		"aspect":          story.Format.Aspect,
 		"voice_available": job.VoiceAvailable,
 		"budget":          packetBudget(ctx, phase),
+	}
+	if err := s.addProjectContext(ctx, packet, story, sceneID); err != nil {
+		return nil, err
 	}
 	switch phase {
 	case PhaseOutline:
@@ -88,6 +90,10 @@ func (s *Studio) Packet(ctx context.Context, compact bool) (map[string]any, erro
 		if err != nil {
 			return nil, err
 		}
+		packet["total_seconds"] = report.TotalSeconds
+		packet["compile"] = report.Compile
+		packet["rounds_left"] = report.RoundsLeft
+		packet["timing"] = timingRows(report.Scenes)
 		packet["issues"] = append([]Issue{}, CapIssues(report.Issues, MaxModelIssues)...)
 		packet["advice"] = append([]Issue{}, CapIssues(report.Advice, packetAdviceLimit)...)
 		if !free {
@@ -103,7 +109,7 @@ func (s *Studio) Packet(ctx context.Context, compact bool) (map[string]any, erro
 			return nil, err
 		}
 		packet["story"] = packetSummaryFor(story, job.Mode)
-		packet["unfilled"] = append([]string{}, progress.Unfilled...)
+		packet["unfilled"] = append(append([]string{}, progress.Unfilled...), packet["pending_boards"].([]string)...)
 		packet["issues"] = packetIssues(story, deps, "", job.Mode)
 		if !free {
 			packet["cast"] = packetCast(story)
@@ -246,13 +252,20 @@ func packetFill(ctx context.Context, packet map[string]any, story *Story, sceneI
 			"narration": clip(StripMarkers(next.Narration), packetNarrationRunes),
 		}
 	}
-	if props := packetSuggestedProps(deps.Catalog, sc.Narration); len(props) > 0 {
+	props := packetSuggestedProps(deps.Catalog, project.Plan.Visual[sc.ID])
+	if len(props) == 0 {
+		props = packetSuggestedProps(deps.Catalog, sc.Narration)
+	}
+	if len(props) > 0 {
 		packet["suggested_props"] = props
 	}
 	packet["cast"] = packetCast(story)
 	packet["environments"] = packetEnvironments(deps.Catalog)
 	packet["open_issues"] = packetIssues(story, deps, sc.ID, job.Mode)
 	direction := DirectionPlan(story, project.Template, deps.Catalog)[index]
+	if len(props) > 0 && sc.Kind != "code" {
+		direction.HeroProp = props[0]
+	}
 	if framing := intentFraming(project.Intents[sc.ID]); framing != "" {
 		direction.Framing = framing // the outline's camera word beats the role; DirectionPlan and the craft lint keep the role plan
 	}
@@ -262,7 +275,7 @@ func packetFill(ctx context.Context, packet map[string]any, story *Story, sceneI
 	}
 	packet["direction"] = dirPacket
 	packet["example"] = packetFillExample(story.Cast, direction, SuggestedBlock(sc.Narration, job.Language), job.Language)
-	if !job.VoiceAvailable {
+	if !job.VoiceAvailable && !job.Silent {
 		packet["note"] = packetNoVoiceNote
 	}
 	return nil
@@ -355,7 +368,7 @@ func packetFreeFill(ctx context.Context, packet map[string]any, story *Story, sc
 	packet["safe_box"] = box
 	packet["api_card"] = FreeAPICard(tokens, box)
 	packet["next"] = `put_code with expected_rev = code_rev and data.source (get_code only to read a saved source or after rev_mismatch), then put_scene with data {"kind":"code"}`
-	if !job.VoiceAvailable {
+	if !job.VoiceAvailable && !job.Silent {
 		packet["note"] = packetFreeNoVoiceNote
 	}
 	return nil
@@ -463,15 +476,7 @@ func packetSuggestedProps(cat *Catalog, narration string) []string {
 	if cat == nil {
 		return nil
 	}
-	hits := cat.Search(StripMarkers(narration), "prop", 6)
-	if len(hits) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(hits))
-	for _, h := range hits {
-		out = append(out, h.ID)
-	}
-	return out
+	return relevantProps(cat, StripMarkers(narration))
 }
 
 func packetStory(ctx context.Context, deps StudioDeps, projectID string) (*Story, error) {
