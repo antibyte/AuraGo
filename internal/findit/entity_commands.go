@@ -821,6 +821,9 @@ func archiveItemTx(ctx context.Context, tx *sql.Tx, id string, expected int64) (
 	if _, err := tx.ExecContext(ctx, `UPDATE items SET archived=1,version=version+1,updated_at=? WHERE id=? AND version=?`, nowString(), id, expected); err != nil {
 		return nil, mapWriteError(err, "archive item")
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM item_favorites WHERE item_id=?`, id); err != nil {
+		return nil, mapWriteError(err, "remove archived favorite")
+	}
 	if err := refreshItemFTS(ctx, tx, id); err != nil {
 		return nil, wrapError("unavailable", "update FindIt search index", err)
 	}

@@ -120,7 +120,11 @@ func backupDatabase(db *sql.DB) error {
 	if path == "" {
 		return nil
 	}
-	backup := fmt.Sprintf("%s.findit-v%d-%s.bak", path, SchemaVersion, uid.New())
+	var version int
+	if err := db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
+		return err
+	}
+	backup := fmt.Sprintf("%s.findit-v%d-%s.bak", path, version, uid.New())
 	if _, err := dbutil.BackupSQLite(context.Background(), db, backup); err != nil {
 		return err
 	}
@@ -183,6 +187,9 @@ var finditSchema = []string{
 		image_id TEXT NOT NULL DEFAULT '', icon_id TEXT NOT NULL DEFAULT '', track_serials INTEGER NOT NULL DEFAULT 0,
 		properties_json TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0,
 		created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+	)`,
+	`CREATE TABLE IF NOT EXISTS item_favorites (
+		item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE
 	)`,
 	`CREATE TABLE IF NOT EXISTS item_properties (
 		item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE, field_key TEXT NOT NULL, value_type TEXT NOT NULL,

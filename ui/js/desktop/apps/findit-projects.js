@@ -50,10 +50,6 @@
             popup.document.write(`<!doctype html><html lang="${M.esc(ctx.lang || 'de')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${M.esc(tr('stock_holds'))} · ${M.esc(project.name)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:14px/1.45 system-ui,sans-serif;color:#20252a;margin:0}h1{font-size:24px;margin:0 0 4px}p{color:#59636e;margin:0 0 20px}.group{break-inside:avoid;margin:18px 0}.group h2{font-size:15px;padding:8px 0;border-bottom:2px solid #394d48;margin:0 0 5px}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid #d7dcda}.row small{display:block;color:#66716e;font-size:11px}.qty{font-weight:700;white-space:nowrap}@media print{.group{break-inside:avoid}}</style></head><body><h1>${M.esc(project.name)}</h1><p>${M.esc(tr('stock_holds'))} · ${M.esc(new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date()))}</p>${groups.map(group => `<section class="group"><h2>${M.esc(group.label)}</h2>${group.entries.map(entry => { const unit = entry.unit ? tr('unit_' + String(entry.unit).toLowerCase().replace(/[^a-z0-9]+/g, '_'), entry.unit) : ''; return `<div class="row"><span>${M.esc(entry.label)}<small>${M.esc(entry.partNumber)}</small></span><span class="qty">${M.esc(compactNumber(entry.quantity))} ${M.esc(unit)}</span></div>`; }).join('')}</section>`).join('')}</body></html>`);
             popup.document.close();
         }
-        function renderLocations() {
-            const rows = asList(state.locations), selected = state.locationSelected?.id === state.locationId ? state.locationSelected : rows.find(item => item.id === state.locationId);
-            return `<div class="fi-page-toolbar"><div><p class="fi-eyebrow">${M.esc(tr('storage_map'))}</p><h1>${M.esc(tr('locations'))}</h1><p>${M.esc(tr('locations_intro'))}</p></div><div class="fi-page-actions">${canWrite() ? `<button type="button" class="fi-primary" data-action="new-location">${icon('plus', 16)}${M.esc(tr('new_location'))}</button>` : ''}</div></div><div class="fi-entity-layout ${state.mobilePanel === 'detail' ? 'fi-show-detail' : ''}"><section class="fi-entity-list">${rows.length ? rows.map(item => `<button type="button" data-select-location="${M.esc(item.id)}" class="fi-entity-row ${selected?.id === item.id ? 'is-selected' : ''}"><span class="fi-location-mark">${icon('pin', 17)}</span><span><b>${M.esc(item.name)}</b><small>${M.esc(item.kind || tr('storage_location'))}${item.parent_id ? ` · ${M.esc(rows.find(row => row.id === item.parent_id)?.name || '')}` : ''}</small></span><i>${M.esc(String(item.item_count ?? ''))}</i></button>`).join('') : `<div class="fi-empty-compact"><p>${M.esc(tr('no_locations'))}</p></div>`}</section><section class="fi-entity-detail">${selected ? `<button type="button" class="fi-mobile-back" data-action="back-locations">${icon('back', 16)}${M.esc(tr('back_to_list'))}</button><div class="fi-location-hero"><span>${icon('pin', 28)}</span><div><p class="fi-eyebrow">${M.esc(tr('storage_location'))}</p><h2>${M.esc(selected.name)}</h2><p>${M.esc(selected.kind || '')}</p></div></div><div class="fi-detail-toolbar"><button type="button" class="fi-tool-button" data-action="print-location-label" ${canPrint() ? '' : 'disabled'}>${icon('barcode', 15)}${M.esc(tr('print_location_label'))}</button>${canWrite() ? `<button type="button" class="fi-tool-button" data-action="edit-location">${icon('edit', 15)}${M.esc(tr('edit'))}</button><button type="button" class="fi-danger-button" data-action="archive-location">${M.esc(tr('archive_location'))}</button>` : ''}</div><dl class="fi-detail-fields"><div><dt>${M.esc(tr('parent_location'))}</dt><dd>${M.esc(rows.find(row => row.id === selected.parent_id)?.name || tr('root_location'))}</dd></div><div><dt>${M.esc(tr('items_stored'))}</dt><dd>${M.esc(String(selected.item_count ?? '—'))}</dd></div></dl>${selected.description ? `<p class="fi-description">${M.esc(selected.description)}</p>` : ''}</section>` : `<section class="fi-entity-detail"><div class="fi-detail-empty"><div class="fi-detail-empty-icon">${icon('pin', 25)}</div><h2>${M.esc(tr('select_location'))}</h2><p>${M.esc(tr('select_location_help'))}</p></div></section>`}</div>`;
-        }
         async function chooseItem() {
             const dialog = document.createElement('dialog'); dialog.className = 'fi-dialog fi-picker-dialog';
             const titleId = 'fi-' + crypto.randomUUID() + '-picker-title';
@@ -220,33 +216,7 @@
             }
             return saved;
         }
-        async function locationForm(location = null, retryValues = null) {
-            if (!canWrite()) return false;
-            const result = await D.openForm(dialogOptions({ title: location ? 'edit_location' : 'new_location', fields: [
-                { key: 'name', label: 'location', type: 'text', required: true },
-                { key: 'kind', label: 'location_kind', type: 'select', options: ['room', 'cabinet', 'shelf', 'drawer', 'box', 'rack', 'other'] },
-                { key: 'parent_id', label: 'parent_location', type: 'select', allowEmpty: true, emptyLabel: 'root_location', options: asList(state.locations).filter(item => item.id !== location?.id).map(item => ({ value: item.id, label: item.name })) },
-                { key: 'description', label: 'description', type: 'textarea', wide: true }
-            ], values: retryValues || { name: location?.name || '', kind: location?.kind || 'box', parent_id: location?.parent_id || '', description: location?.description || '' }, submitLabel: location ? 'save' : 'create_location' }));
-            if (!result) return false;
-            let commandAcknowledged = false;
-            const saved = await withBusy(async () => {
-                await apiCommand({ operation: location ? 'update' : 'create', entity: 'locations', id: location?.id, expected_version: location?.version, data: result });
-                commandAcknowledged = true;
-                state.notice = location ? tr('location_saved') : tr('location_created'); await loadLocations(); draw();
-            });
-            if (!saved && !commandAcknowledged && canWrite() && !state.disposed && !state.signal.aborted) return locationForm(location, result);
-            return saved;
-        }
-        async function archiveLocation() {
-            const location = state.locations.find(item => item.id === state.locationId); if (!location) return;
-            if (!await D.openConfirm(dialogOptions({ title: 'archive_location', confirmLabel: 'archive' }))) return;
-            await withBusy(async () => {
-                await apiCommand({ operation: 'archive', entity: 'locations', id: location.id, expected_version: location.version, data: {} });
-                state.locationId = ''; state.notice = tr('location_archived'); await loadLocations(); await loadItems();
-            });
-        }
-        return { renderProjects, renderLocations, projectForm, addProjectLine, removeProjectLine, updateProject, projectStatus, reserveLine, reservationAction, locationForm, archiveLocation, printPickList };
+        return { renderProjects, projectForm, addProjectLine, removeProjectLine, updateProject, projectStatus, reserveLine, reservationAction, printPickList };
     }
     window.FindItProjects = { create };
 })();

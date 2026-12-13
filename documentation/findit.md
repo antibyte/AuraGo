@@ -14,6 +14,14 @@ Templates provide typed fields without inventing specifications. Electronic func
 
 Archiving preserves history. An archived custom template remains readable on existing items but cannot be assigned to new ones. Items used by an active project BOM must be removed from that BOM before archiving. Empty stock positions remain available for returns and inventory corrections.
 
+## Favorites, comparison and location contents
+
+Use the star beside an item in the list, on a tile or in its details to add it to **Favorites** for everyone using this inventory. Changes require write access. Other devices see them when they reload. If another user has changed an item, review the refreshed entry before trying again. The Favorites filter combines with search and other filters. Open **More actions** beside the view switch to choose columns, save or reopen searches and access CSV. Saved searches remain local to the browser.
+
+Select the two-column comparison icon on two to four items, even on different pages, then choose **Compare** in the bottom bar. The comparison reads current records and highlights differences. **Differences only** hides matching rows. Missing values are unknown. Specifications with incompatible types or units are separate rows. Scroll horizontally on small screens. Remove individual items from the bar or clear the selection. Each window has its own comparison.
+
+Select a location or confirm a location QR scan to see its contents. **Include sublocations** counts each article once across that storage branch. **This location only** excludes all child locations. On-hand, reserved and available quantities apply to the displayed scope. The workbench and article details give totals across the inventory. Follow the path or a child location, search within it and open an item. Use the location name above the item to return.
+
 ## Stock and projects
 
 Stock quantities use exact decimals with up to six fractional digits. Pieces require integers; serialized stock is one piece per unique serial number. An item has one unit. On-hand minus active reservations is available stock.
@@ -45,6 +53,8 @@ The native `findit` tool has four operations: `search`, `get`, `availability` an
 The store is `data/findit.db` relative to the configured data directory; normalized images are in `data/findit-images`. The existing `.ago` backup includes both under a common capture boundary. Restore follows AuraGo's staged restore/restart workflow. Schema upgrades back up the existing database before migration. Data-directory changes require a restart.
 
 Runtime JavaScript, CSS, translations and original sprite assets ship in the verified version-bound web resource set. Ordinary operation needs no extra server, container or internet service. This version does not implement purchasing, supplier catalog synchronization, native CAD import, automatic datasheet extraction or offline write queues.
+
+Schema version 2 adds a shared favorites table. The first upgrade saves a private v1 database backup before applying the change. Older executables reject newer schemas. To roll back, use the matching pre-upgrade backup and account for changes since that snapshot.
 
 ## Verification
 

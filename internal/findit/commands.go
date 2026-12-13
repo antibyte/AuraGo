@@ -100,7 +100,7 @@ func (s *Store) Execute(ctx context.Context, req CommandRequest) (any, error) {
 		return nil, domainError("unavailable", "FindIt is unavailable")
 	}
 	switch req.Operation {
-	case "stock", "reserve", "release", "consume", "project_status":
+	case "stock", "reserve", "release", "consume", "project_status", "set_favorite":
 		return s.executeIdempotent(ctx, req)
 	case "create", "update", "archive":
 		if req.RequestID != "" {
@@ -273,6 +273,8 @@ func (s *Store) executeIdempotent(ctx context.Context, req CommandRequest) (any,
 
 func executeCommandTx(ctx context.Context, tx *sql.Tx, req CommandRequest) (any, error) {
 	switch req.Operation {
+	case "set_favorite":
+		return setFavoriteTx(ctx, tx, req)
 	case "create":
 		switch req.Entity {
 		case "items":

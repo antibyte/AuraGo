@@ -1085,6 +1085,8 @@ var desktopLocalI18nHelpers = map[string]localI18nHelper{
 	"js/desktop/apps/findit-model.js":                       {name: "t", prefix: "findit."},
 	"js/desktop/apps/findit-dialogs.js":                     {name: "t", prefix: "findit."},
 	"js/desktop/apps/findit-projects.js":                    {name: "tr", prefix: "findit."},
+	"js/desktop/apps/findit-compare.js":                     {name: "tr", prefix: "findit."},
+	"js/desktop/apps/findit-locations.js":                   {name: "tr", prefix: "findit."},
 	"js/desktop/apps/findit-templates.js":                   {name: "tr", prefix: "findit."},
 	"js/desktop/apps/findit-workflows.js":                   {name: "tr", prefix: "findit."},
 	"js/desktop/apps/gog-sources.js":                        {name: "tr", prefix: "desktop.gog."},

@@ -26,7 +26,15 @@ func (s *Store) Query(ctx context.Context, req QueryRequest) (any, error) {
 }
 
 func (s *Store) query(ctx context.Context, db queryer, req QueryRequest) (any, error) {
+	if req.FavoritesOnly && (req.Operation != "search" || req.Entity != "items") {
+		return nil, domainError("invalid", "favorites_only requires item search")
+	}
+	if req.LocationScope != "" && req.Operation != "location_contents" {
+		return nil, domainError("invalid", "location_scope requires location contents")
+	}
 	switch req.Operation {
+	case "location_contents":
+		return locationContents(ctx, db, req)
 	case "search":
 		return s.search(ctx, db, req)
 	case "get":
@@ -105,24 +113,16 @@ func pagination(limit, offset int) (int, int, error) {
 func searchItems(ctx context.Context, db queryer, req QueryRequest, limit, offset int) (SearchResult, error) {
 	where := []string{"i.archived=0"}
 	args := []any{}
-	match := BuildMatch(req.Query)
-	if prefix, requested, err := queryIDPrefix(req.Query); err != nil {
+	if req.FavoritesOnly {
+		where = append(where, "i.id IN (SELECT item_id FROM item_favorites)")
+	}
+	match, matchArgs, err := itemMatch(req.Query)
+	if err != nil {
 		return SearchResult{}, err
-	} else if requested {
-		where = append(where, "i.id>=? AND i.id<?")
-		args = append(args, prefix, prefix+"\uffff")
-	} else if match != "" {
-		textClause := "i.id IN (SELECT f.item_id FROM findit_items_fts f WHERE findit_items_fts MATCH ?)"
-		if quantityClause, quantityArgs, ok := quantitySearchClause(req.Query); ok {
-			where = append(where, "("+textClause+" OR "+quantityClause+")")
-			// Numeric properties are compared exactly, without case-folding SI
-			// prefixes or trusting stale derived aliases in older FTS rows.
-			args = append(args, "- properties : ("+match+")")
-			args = append(args, quantityArgs...)
-		} else {
-			where = append(where, textClause)
-			args = append(args, match)
-		}
+	}
+	if match != "" {
+		where = append(where, match)
+		args = append(args, matchArgs...)
 	}
 	if req.LocationID != "" {
 		if err := validateID(req.LocationID, "location id", true); err != nil {
@@ -520,10 +520,11 @@ func getItemWithoutAvailability(ctx context.Context, db queryer, id string) (Ite
 	var pitch, length, width, height sql.NullFloat64
 	var track, archived int
 	err := db.QueryRowContext(ctx, `SELECT id,version,name,description,category,template_id,manufacturer,part_number,unit,minimum_stock_micro,package_family,pin_count,
-		pitch_mm,length_mm,width_mm,height_mm,package_size,size_system,tags_json,datasheet_urls_json,image_id,icon_id,track_serials,properties_json,archived,created_at,updated_at
+		pitch_mm,length_mm,width_mm,height_mm,package_size,size_system,tags_json,datasheet_urls_json,image_id,icon_id,track_serials,properties_json,archived,created_at,updated_at,
+		EXISTS(SELECT 1 FROM item_favorites f WHERE f.item_id=items.id)
 		FROM items WHERE id=?`, id).Scan(&item.ID, &item.Version, &item.Name, &item.Description, &item.Category, &item.TemplateID, &item.Manufacturer, &item.PartNumber,
 		&item.Unit, &minimum, &item.PackageFamily, &item.PinCount, &pitch, &length, &width, &height, &item.PackageSize, &item.SizeSystem,
-		&tags, &datasheets, &item.ImageID, &item.IconID, &track, &properties, &archived, &item.CreatedAt, &item.UpdatedAt)
+		&tags, &datasheets, &item.ImageID, &item.IconID, &track, &properties, &archived, &item.CreatedAt, &item.UpdatedAt, &item.Favorite)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Item{}, ErrNotFound
 	}

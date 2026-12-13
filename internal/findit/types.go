@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	SchemaVersion = 1
+	SchemaVersion = 2
 	quantityScale = int64(1_000_000)
 	defaultLimit  = 50
 	maxLimit      = 200
@@ -80,6 +80,8 @@ type QueryRequest struct {
 	Package       string           `json:"package,omitempty"`
 	AvailableOnly bool             `json:"available_only,omitempty"`
 	LowStock      bool             `json:"low_stock,omitempty"`
+	FavoritesOnly bool             `json:"favorites_only,omitempty"`
+	LocationScope string           `json:"location_scope,omitempty"`
 	Filters       []PropertyFilter `json:"filters,omitempty"`
 	Limit         int              `json:"limit,omitempty"`
 	Offset        int              `json:"offset,omitempty"`
@@ -158,6 +160,7 @@ type CatalogData struct {
 
 type Item struct {
 	ID             string           `json:"id"`
+	Favorite       bool             `json:"favorite"`
 	Version        int64            `json:"version"`
 	Name           string           `json:"name"`
 	Description    string           `json:"description,omitempty"`

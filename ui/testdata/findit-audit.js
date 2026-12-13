@@ -35,7 +35,7 @@ async () => {
   };
   const submitAndWait = async () => {
     const dialog = openDialog(); submit(dialog);
-    await wait(() => !dialog.isConnected && !app.busy, 'dialog submission');
+    await wait(() => !dialog.isConnected && !app.busy && !app.actionBusy, 'dialog submission');
   };
   const command = payload => FindItModel.command({ ...payload, request_id: crypto.randomUUID() });
   const unwrap = (value, key) => value?.[key] || value;
@@ -420,7 +420,8 @@ async () => {
     assert(!openDialog().querySelector('[name="quantity"]'), 'An uncertain opening-stock receipt must not be editable before replay');
     assert(openDialog().textContent.includes('7'), 'Retry confirmation must show the saved opening quantity');
     await submitAndWait();
-    await wait(() => !app.pendingInitialStocks.length && !app.busy, 'opening-stock retry acknowledged');
+    // The receipt clears before the item's availability has finished reloading.
+    await wait(() => !app.pendingInitialStocks.length && !app.busy && !app.actionBusy, 'opening-stock retry acknowledged');
     assert(lostResponseBody?.request_id === retryBody?.request_id && lostResponseBody?.request_id === receiptId, 'Reopened retry changed its request ID');
     assert(JSON.stringify(lostResponseBody) === JSON.stringify(retryBody), 'Reopened retry changed the committed command payload');
     const recovered = await FindItModel.query({ operation: 'availability', entity: 'items', id: itemId });
@@ -452,7 +453,7 @@ async () => {
       await wait(() => !app.pendingInitialStocks.length && !!app.error && !app.busy && !app.actionBusy, 'definitive opening-stock rejection handled');
       assert(rejectedResponse?.status === 404 && rejectedResponse.body?.code === 'not_found', `Expected definitive archived-location rejection, got ${JSON.stringify(rejectedResponse)}`);
       assert(!host.querySelector('[data-action="retry-initial-stock"]'), 'A definitively rejected receipt must be removed from recovery');
-      const capture = host.querySelector('[data-action="capture"]');
+      const capture = host.querySelector('[data-action="new-item"]');
       assert(capture && !capture.disabled, `A definitive rejection must unblock normal item entry (status=${JSON.stringify({ can_write: app.status?.can_write, readonly: app.status?.readonly, context_readonly: app.ctx?.readonly, pending: app.pendingInitialStocks.length })})`);
       assert((await findRecord('items', rejectedItem.id))?.id === rejectedItem.id, 'Rejected opening stock must leave its item saved');
     } finally { window.fetch = fetchBeforeRejection; }

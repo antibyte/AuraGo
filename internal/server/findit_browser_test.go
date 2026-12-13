@@ -37,7 +37,7 @@ func TestDesktopFindItBrowser(t *testing.T) {
 </head><body class="desktop-body" data-theme="standard" data-scheme="dark"><div id="findit-fixture-root"></div>
 <script>window.errors=[];window.failedRequests=[];const realFetch=window.fetch;window.fetch=async(...args)=>{const response=await realFetch(...args);if(!response.ok)failedRequests.push([String(args[0]),response.status,(await response.clone().text()).slice(0,500)]);return response};addEventListener('error',e=>errors.push(e.error?.stack||e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));</script>
 <script src="/js/desktop/shared/qr-dialog.js"></script>
-<script src="/js/desktop/apps/findit-model.js"></script><script src="/js/desktop/apps/findit-dialogs.js"></script><script src="/js/desktop/apps/findit-csv.js"></script><script src="/js/desktop/apps/findit-items.js"></script><script src="/js/desktop/apps/findit-projects.js"></script><script src="/js/desktop/apps/findit-templates.js"></script><script src="/js/desktop/apps/findit-workflows.js"></script><script src="/js/desktop/apps/findit.js"></script>
+<script src="/js/desktop/apps/findit-model.js"></script><script src="/js/desktop/apps/findit-dialogs.js"></script><script src="/js/desktop/apps/findit-csv.js"></script><script src="/js/desktop/apps/findit-items.js"></script><script src="/js/desktop/apps/findit-projects.js"></script><script src="/js/desktop/apps/findit-compare.js"></script><script src="/js/desktop/apps/findit-locations.js"></script><script src="/js/desktop/apps/findit-templates.js"></script><script src="/js/desktop/apps/findit-workflows.js"></script><script src="/js/desktop/apps/findit.js"></script>
 <script>window.ready=(async()=>{const labels={...(await(await fetch('/lang/desktop/de.json')).json()),...(await(await fetch('/lang/findit/de.json')).json())};window.findItContext={t:(key,params)=>String(labels[key]||key.split('.').reduce((value,part)=>value?.[part],labels)||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),confirmDialog:async()=>true,setWindowBeforeClose:(id,fn)=>window.closeGuard=fn,setWindowMenus:(id,menus)=>window.menus=menus};window.app=FindItApp.render(document.getElementById('findit-fixture-root'),'test',findItContext);})();</script></body></html>`)
 	})
 	origin := httptest.NewServer(mux)
@@ -94,6 +94,16 @@ func TestDesktopFindItBrowser(t *testing.T) {
 		t.Fatalf("FindIt audit: %v; diagnostics=%s", err, page.MustEval(`()=>({errors:window.errors,requests:window.failedRequests,appError:window.app.error})`).JSON("", ""))
 	}
 	t.Log("FindIt audit:", auditResult.Value.JSON("", ""))
+	workbench, err := os.ReadFile(filepath.Join("..", "..", "ui", "testdata", "findit-workbench.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	workbenchResult, err := page.Eval(string(workbench))
+	if err != nil {
+		page.MustScreenshot(filepath.Join(out, "failure-workbench.png"))
+		t.Fatalf("FindIt workbench: %v; diagnostics=%s", err, page.MustEval(`()=>({errors:window.errors,requests:window.failedRequests.slice(-3),appError:window.app.error})`).JSON("", ""))
+	}
+	t.Log("FindIt workbench:", workbenchResult.Value)
 	page.MustElement(`[data-action="new-item"]`).MustClick()
 	page.MustElement(`dialog[open] input[name="name"]`).MustFocus()
 	page.Keyboard.MustType(input.Tab)
@@ -119,7 +129,7 @@ func TestDesktopFindItBrowser(t *testing.T) {
 			if theme == "standard" && scheme == "light" {
 				continue
 			}
-			for _, width := range []int{360, 768, 1440} {
+			for _, width := range []int{360, 768, 1024, 1440} {
 				page.MustSetViewport(width, 900, 1, false)
 				page.MustEval(`(theme,scheme)=>{document.body.dataset.theme=theme;document.body.dataset.scheme=scheme;document.body.dataset.fruityMode=scheme}`, theme, scheme)
 				page.MustEval(`async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}`)
@@ -127,6 +137,28 @@ func TestDesktopFindItBrowser(t *testing.T) {
 					t.Fatalf("horizontal overflow: %s/%s/%d", theme, scheme, width)
 				}
 				page.MustScreenshot(filepath.Join(out, fmt.Sprintf("%s-%s-%d.png", theme, scheme, width)))
+				if width <= 1040 {
+					page.MustEval(`()=>document.querySelector('[data-action="back-list"]').click()`)
+					page.MustScreenshot(filepath.Join(out, fmt.Sprintf("list-%s-%s-%d.png", theme, scheme, width)))
+					if !page.MustEval(`()=>{const row=document.querySelector('[data-select-item]'), star=document.querySelector('.fi-row-actions [data-favorite]');return row.clientWidth>0 && star.clientWidth>0 && document.querySelector('.fi-options summary').clientWidth>0}`).Bool() {
+						t.Fatalf("list actions not reachable: %s/%s/%d", theme, scheme, width)
+					}
+					page.MustEval(`async()=>await window.app.openItem(window.findItReview.second)`)
+				}
+				page.MustEval(`()=>document.querySelector('[data-action="compare-open"]').click()`)
+				page.MustWait(`()=>!!document.querySelector('.fi-compare-scroll td')`)
+				if !page.MustEval(`()=>{const box=document.querySelector('.fi-compare-dialog').getBoundingClientRect();return box.left >= 0 && box.right <= innerWidth+1 && box.bottom <= innerHeight+1}`).Bool() {
+					t.Fatalf("comparison outside viewport: %s/%s/%d", theme, scheme, width)
+				}
+				page.MustScreenshot(filepath.Join(out, fmt.Sprintf("compare-%s-%s-%d.png", theme, scheme, width)))
+				page.MustEval(`()=>document.querySelector('.fi-compare-dialog [data-close]').click()`)
+				page.MustEval(`async()=>await window.app.openLocation(window.findItReview.room)`)
+				if !page.MustEval(`()=>{const pane=document.querySelector('.fi-places .fi-entity-detail');return pane.clientWidth>0 && pane.scrollWidth<=pane.clientWidth+1 && pane.querySelectorAll('[data-location-item]').length===3}`).Bool() {
+					page.MustScreenshot(filepath.Join(out, "failure-location.png"))
+					t.Fatalf("location content clipped: %s/%s/%d", theme, scheme, width)
+				}
+				page.MustScreenshot(filepath.Join(out, fmt.Sprintf("location-%s-%s-%d.png", theme, scheme, width)))
+				page.MustEval(`async()=>await window.app.openItem(window.findItReview.second)`)
 			}
 		}
 	}

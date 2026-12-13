@@ -28,6 +28,8 @@
             search: '<circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/>',
             plus: '<path d="M12 5v14M5 12h14"/>',
             pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+            star: '<path d="m12 2.8 2.9 6 6.6 1-4.8 4.6 1.15 6.55L12 17.9l-5.85 3.05L7.3 14.4 2.5 9.8l6.6-1Z"/>',
+            compare: '<rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/>',
             box: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9"/>',
             list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
             grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -171,7 +173,7 @@
             listColumns: safeLocalStorage(LIST_COLUMNS_KEY, DEFAULT_LIST_COLUMNS),
             queryText: '', offset: 0, limit: M.PAGE_SIZE, total: 0, rows: [], selected: null, selectedId: '', availability: null,
             locations: [], locationId: '', projects: [], project: null, projectShortages: null, templates: [], template: null,
-            locationSelected: null,
+            locationSelected: null, returnLocation: null, favoritesOnly: false,
             category: '', packageFamily: '', filtersOpen: false, onlyAvailable: false, lowStock: false,
             filterTemplateID: '', propertyFilters: {}, propertyFilterOperators: {},
             savedSearches: asList(safeLocalStorage(SAVED_SEARCHES_KEY, [])), busy: false, actionBusy: false, error: '', notice: '',
@@ -182,13 +184,27 @@
         };
         state.pendingInitialStock = state.pendingInitialStocks[0] || null;
         instances.set(windowId, state);
+        const compare = window.FindItCompare.create({ state, ctx, tr, sprite, icon, dialogOptions, apiQuery, draw, categoryName, noteText });
+        const places = window.FindItLocations.create({ state, tr, canWrite, canPrint, dialogOptions, draw, apiQuery, apiCommand, withBusy, loadLocations, icon, sprite, noteText: error => noteText(ctx, error) });
         const itemFeatures = window.FindItItems.create({ state, host, ctx, tr, canWrite, canPrint, dialogOptions, draw, apiQuery, apiCommand, isDefinitiveCommandRejection, withBusy, loadItems, selectItem, dispatchAction, showNotice, showError, noteText, categoryName, label, compactNumber, unitName, sprite, icon, selectedCategory });
         const projectFeatures = window.FindItProjects.create({ state, host, ctx, tr, canWrite, canPrint, dialogOptions, draw, apiQuery, apiCommand, withBusy, loadItems, loadProjects, loadLocations, selectProject, showNotice, noteText: error => noteText(ctx, error), categoryName, compactNumber, statusClass, sprite, icon });
         const templateFeatures = window.FindItTemplates.create({ state, ctx, tr, canWrite, dialogOptions, draw, apiCommand, withBusy, showNotice, categoryName, icon });
         const workflowFeatures = window.FindItWorkflows.create({ state, host, ctx, tr, canWrite, draw, apiQuery, apiCommand, withBusy, loadItems, loadProjects, selectItem, selectProject, selectLocation, showNotice: (value, error) => showNotice(value, error), noteText: error => noteText(ctx, error), icon });
-        state.features = { items: itemFeatures, projects: projectFeatures, templates: templateFeatures, workflows: workflowFeatures };
+        state.features = { compare, places, items: itemFeatures, projects: projectFeatures, templates: templateFeatures, workflows: workflowFeatures };
         const keydown = event => {
-            if (event.key === 'Escape' && state.mobilePanel === 'detail' && state.mobile) { state.mobilePanel = 'list'; draw(); }
+            if (event.defaultPrevented || event.target.closest('dialog, [role="dialog"]') || host.querySelector('dialog[open]')) return;
+            const menu = host.querySelector('.fi-options[open]');
+            if (event.key === 'Escape' && menu) {
+                event.preventDefault();
+                menu.open = false;
+                menu.querySelector('summary').focus();
+                return;
+            }
+            if (event.key === 'Escape' && state.mobilePanel === 'detail' && (state.mobile || (state.view === 'items' && host.clientWidth <= 1040))) {
+                if (state.returnLocation) void returnToLocation();
+                else { state.mobilePanel = 'list'; draw(); }
+                return;
+            }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 const search = host.querySelector('[data-search]'); if (search) { event.preventDefault(); search.focus(); }
             }
@@ -197,6 +213,10 @@
             }
         };
         host.addEventListener('keydown', keydown, { signal: state.signal });
+        document.addEventListener('pointerdown', event => {
+            const menu = host.querySelector('.fi-options[open]');
+            if (menu && !menu.contains(event.target)) menu.open = false;
+        }, { signal: state.signal });
         const updateMobileWidth = width => {
             const mobile = width > 0 && width <= 760;
             if (mobile === state.mobile) return;
@@ -462,13 +482,13 @@
             return `<header class="fi-header"><div class="fi-header-main">
                 <div class="fi-brand"><span class="fi-brand-mark">${icon('box', 19)}</span><div><strong>${M.esc(appTitle())}</strong><small>${M.esc(tr('subtitle'))}</small></div></div>
                 <nav class="fi-primary-nav" aria-label="${M.esc(tr('navigation'))}" role="tablist">${nav.map(([id, key]) => `<button type="button" role="tab" aria-selected="${state.view === id}" class="${state.view === id ? 'is-active' : ''}" data-view="${id}">${M.esc(tr(key))}</button>`).join('')}</nav>
-                <div class="fi-header-actions"><button type="button" class="fi-capture-button" data-action="capture" ${canWrite() && !state.pendingInitialStocks?.length ? '' : 'disabled'}>${icon('camera', 16)}<span>${M.esc(tr('capture'))}</span></button>${state.status?.can_manage ? `<button type="button" class="fi-icon-button" data-action="app-settings" aria-label="${M.esc(tr('findit_settings'))}" title="${M.esc(tr('findit_settings'))}">${icon('settings', 17)}</button>` : ''}<button type="button" class="fi-icon-button" data-action="scan-qr" aria-label="${M.esc(tr('scan_qr'))}" title="${M.esc(tr('scan_qr'))}">${icon('qr', 17)}</button><button type="button" class="fi-icon-button" data-action="refresh" aria-label="${M.esc(tr('refresh'))}" title="${M.esc(tr('refresh'))}">${icon('refresh', 17)}</button></div>
+                <div class="fi-header-actions">${canWrite() ? `<button type="button" class="fi-primary fi-capture-button" data-action="new-item" title="${M.esc(tr('new_item'))}" aria-label="${M.esc(tr('new_item'))}" ${state.pendingInitialStocks?.length ? 'disabled' : ''}>${icon('plus', 16)}<span>${M.esc(tr('new_item'))}</span></button>` : ''}${state.status?.can_manage ? `<button type="button" class="fi-icon-button" data-action="app-settings" aria-label="${M.esc(tr('findit_settings'))}" title="${M.esc(tr('findit_settings'))}">${icon('settings', 17)}</button>` : ''}<button type="button" class="fi-icon-button" data-action="scan-qr" aria-label="${M.esc(tr('scan_qr'))}" title="${M.esc(tr('scan_qr'))}">${icon('qr', 17)}</button><button type="button" class="fi-icon-button" data-action="refresh" aria-label="${M.esc(tr('refresh'))}" title="${M.esc(tr('refresh'))}">${icon('refresh', 17)}</button></div>
             </div>${state.status?.readonly ? `<div class="fi-banner"><span>${M.esc(tr('readonly_banner'))}</span></div>` : ''}</header>`;
         }
         function renderStatusbar() {
             const start = state.total ? state.offset + 1 : 0, end = Math.min(state.offset + state.limit, state.total);
             const stamp = state.lastLoadedAt ? new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(state.lastLoadedAt)) : '—';
-            return `<footer class="fi-statusbar"><span>${M.esc(tr('last_updated'))} ${M.esc(stamp)}</span><span>${M.esc(tr('page_range'))} ${M.esc(`${start}–${end} / ${state.total}`)}</span><span class="fi-statusbar-state"><i></i>${isBusy() ? M.esc(tr('working')) : M.esc(tr('ready'))}</span></footer>`;
+            return `<footer class="fi-statusbar"><span>${M.esc(tr('last_updated'))} ${M.esc(stamp)}</span>${state.view === 'items' ? `<span>${M.esc(tr('page_range'))} ${M.esc(`${start}–${end} / ${state.total}`)}</span>` : ''}<span class="fi-statusbar-state"><i></i>${isBusy() ? M.esc(tr('working')) : M.esc(tr('ready'))}</span></footer>`;
         }
         function renderActivation() {
             const enabled = !!state.status?.enabled, canManage = !!state.status?.can_manage;
@@ -485,7 +505,7 @@
         }
         function renderItems() { return itemFeatures.renderItems(); }
         function renderProjects() { return projectFeatures.renderProjects(); }
-        function renderLocations() { return projectFeatures.renderLocations(); }
+        function renderLocations() { return places.renderLocations(); }
         function renderTemplates() { return templateFeatures.renderTemplates(); }
         async function initialize() {
             draw(); setBusy(true); draw();
@@ -553,25 +573,36 @@
             const serial = beginRequest(); state.busy = !state.rows.length; draw();
             try {
                 const body = await apiQuery({ operation: 'search', entity: 'items', query: state.queryText, location_id: state.locationId || undefined,
-                    category: state.category || undefined, package: state.packageFamily || undefined, available_only: state.onlyAvailable, low_stock: state.lowStock,
+                    favorites_only: state.favoritesOnly, category: state.category || undefined, package: state.packageFamily || undefined, available_only: state.onlyAvailable, low_stock: state.lowStock,
                     template_id: state.filterTemplateID || undefined, filters: payloadFilters(), limit: state.limit, offset: state.offset });
                 if (!isCurrent(serial)) return;
                 state.rows = asList(body?.items); state.total = Number(body?.total) || 0;
+                if (state.offset && state.offset >= state.total) {
+                    state.offset = Math.max(0, Math.floor((state.total - 1) / state.limit) * state.limit);
+                    return loadItems();
+                }
                 state.lastLoadedAt = Date.now();
-                if (state.selectedId && !state.rows.some(item => item.id === state.selectedId)) { state.selected = null; state.selectedId = ''; state.availability = null; }
+                if (state.selectedId && state.returnLocation?.item !== state.selectedId && !state.rows.some(item => item.id === state.selectedId)) {
+                    state.selectionSerial++;
+                    state.mobilePanel = 'list'; state.selected = null; state.selectedId = ''; state.availability = null;
+                }
             } catch (error) { if (isCurrent(serial) && error?.name !== 'AbortError') state.error = noteText(ctx, error); }
             finally { if (isCurrent(serial)) { state.busy = false; draw(); } }
         }
         async function loadLocations() {
             try {
                 const locations = await searchAll('locations');
-                if (!stale()) { state.locations = locations; state.lastLoadedAt = Date.now(); draw(); }
+                if (!stale()) {
+                    state.locations = locations;
+                    if (state.locationSelected) state.locationSelected = locations.find(row => row.id === state.locationSelected.id) || null;
+                    state.lastLoadedAt = Date.now(); draw();
+                }
             } catch (error) { if (!stale() && error?.name !== 'AbortError') state.error = noteText(ctx, error); }
         }
         async function loadProjects() {
             const serial = beginRequest(); state.busy = true; draw();
             try {
-                const projects = await searchAll('projects', state.queryText);
+                const projects = await searchAll('projects');
                 if (!isCurrent(serial)) return;
                 state.projects = projects; state.lastLoadedAt = Date.now();
                 if (state.project && !state.projects.some(project => project.id === state.project.id)) state.project = null;
@@ -590,12 +621,15 @@
             if (!state.status?.enabled) return;
             if (state.view === 'items') return loadItems();
             if (state.view === 'projects') return loadProjects();
-            if (state.view === 'locations') return loadLocations();
+            if (state.view === 'locations') { await loadLocations(); return places.reload(); }
             if (state.view === 'templates') return loadTemplates();
         }
         async function selectItem(id, fromLaunch = false) {
             const safe = M.safeId(id); if (!safe) return;
             const selection = ++state.selectionSerial;
+            if (fromLaunch || state.returnLocation?.item !== safe) state.returnLocation = null;
+            state.view = 'items';
+            if (safe !== state.selectedId) { state.selected = null; state.availability = null; }
             state.selectedId = safe; state.mobilePanel = 'detail'; state.busy = true; state.error = ''; draw();
             try {
                 const [record, availability] = await Promise.all([
@@ -610,7 +644,11 @@
                 if (!isSelectionCurrent(selection)) return;
                 draw();
             } catch (error) {
-                if (isSelectionCurrent(selection)) { state.selected = null; state.selectedId = ''; state.availability = null; state.error = noteText(ctx, error); draw(); }
+                if (isSelectionCurrent(selection)) {
+                    if (state.returnLocation) await returnToLocation();
+                    else { state.selected = null; state.selectedId = ''; state.availability = null; state.mobilePanel = 'list'; }
+                    state.error = noteText(ctx, error); draw();
+                }
             } finally { if (isSelectionCurrent(selection)) { state.busy = false; draw(); } }
         }
         state.openItem = selectItem;
@@ -632,18 +670,60 @@
         async function selectLocation(id, fromLaunch = false) {
             const safe = M.safeId(id); if (!safe) return;
             const selection = ++state.selectionSerial;
-            state.view = 'locations'; state.locationId = safe; state.locationSelected = null; state.mobilePanel = 'detail'; state.busy = true; draw();
+            clearTimeout(state.searchTimer); state.requestSerial++; places.reset();
+            state.selected = null; state.selectedId = ''; state.availability = null; state.returnLocation = null;
+            state.view = 'locations'; state.locationSelected = null; state.mobilePanel = 'detail'; state.busy = true; draw();
             try {
                 const record = await apiQuery({ operation: 'get', entity: 'locations', id: safe });
                 if (!isSelectionCurrent(selection)) return;
                 state.locationSelected = record?.location || record;
                 if (fromLaunch && !state.locationSelected?.id) throw Object.assign(new Error(tr('error_not_found')), { code: 'not_found' });
-                draw();
+                await places.reload();
             } catch (error) {
-                if (isSelectionCurrent(selection)) { state.locationSelected = null; state.locationId = ''; state.error = noteText(ctx, error); draw(); }
+                if (isSelectionCurrent(selection)) { state.locationSelected = null; state.mobilePanel = 'list'; state.error = noteText(ctx, error); draw(); }
             } finally { if (isSelectionCurrent(selection)) { state.busy = false; draw(); } }
         }
         state.openLocation = selectLocation;
+        async function returnToLocation() {
+            const previous = state.returnLocation;
+            if (!previous) return;
+            state.selectionSerial++; state.requestSerial++; clearTimeout(state.searchTimer);
+            state.selected = null; state.selectedId = ''; state.availability = null;
+            state.returnLocation = null; state.view = 'locations'; state.mobilePanel = 'detail'; state.busy = false;
+            draw();
+            await places.reload();
+            if (stale() || state.view !== 'locations' || state.locationSelected?.id !== previous.id) return;
+            const detail = host.querySelector('.fi-places .fi-entity-detail');
+            if (detail) detail.scrollTop = previous.scroll;
+            detail?.querySelector('[data-location-item="' + CSS.escape(previous.item) + '"]')?.focus({ preventScroll: true });
+        }
+        async function setFavorite(id) {
+            const item = state.selected?.id === id ? state.selected : state.rows.find(row => row.id === id);
+            if (!item || item.archived || !canWrite() || isBusy()) return;
+            const selection = state.selectionSerial;
+            await withBusy(async () => {
+                let conflict;
+                try {
+                    const result = await apiCommand({ operation: 'set_favorite', entity: 'items', id,
+                        expected_version: item.version, data: { favorite: !item.favorite } });
+                    if (stale()) return;
+                    for (const record of [state.selected, ...state.rows]) {
+                        if (record?.id === id && record.version <= result.version) Object.assign(record, {
+                            version: result.version, favorite: result.favorite, updated_at: result.updated_at
+                        });
+                    }
+                } catch (error) {
+                    if (error.code !== 'conflict') throw error;
+                    conflict = error;
+                }
+                if (!isSelectionCurrent(selection) || state.view !== 'items') return;
+                if (state.favoritesOnly || conflict) {
+                    await loadItems();
+                    if (conflict && isSelectionCurrent(selection) && state.selectedId === id) await selectItem(id);
+                }
+                if (conflict) throw conflict;
+            });
+        }
         async function selectTemplate(id) {
             state.selectionSerial++;
             const template = asList(state.catalog?.templates).find(value => value.id === id) || asList(state.templates).find(value => value.id === id);
@@ -652,7 +732,8 @@
         async function setView(view) {
             if (!['items', 'projects', 'locations', 'templates'].includes(view) || state.view === view) return;
             state.selectionSerial++;
-            state.view = view; state.offset = 0; state.mobilePanel = 'list'; state.queryText = ''; state.error = ''; state.notice = '';
+            clearTimeout(state.searchTimer); state.requestSerial++; state.returnLocation = null;
+            state.view = view; state.mobilePanel = 'list'; state.error = ''; state.notice = ''; state.busy = false;
             if (view === 'items') { state.project = null; state.template = null; }
             if (view === 'projects') { state.selected = null; state.selectedId = ''; }
             if (view === 'locations') { state.selected = null; state.selectedId = ''; }
@@ -666,8 +747,8 @@
                 if (state.status.enabled) {
                     state.catalog = await M.getCatalog(state.signal);
                     await Promise.all([state.view === 'locations' ? Promise.resolve() : loadLocations(), loadViewData()]);
-                    if (state.selectedId) await selectItem(state.selectedId);
-                    else if (state.project?.id) await selectProject(state.project.id);
+                    if (state.view === 'items' && state.selectedId) await selectItem(state.selectedId);
+                    else if (state.view === 'projects' && state.project?.id) await selectProject(state.project.id);
                 }
             } catch (error) { if (!stale()) state.error = noteText(ctx, error); }
             finally { if (!stale()) { setBusy(false); draw(); } }
@@ -686,8 +767,8 @@
         async function projectStatus(status) { return projectFeatures.projectStatus(status); }
         async function reserveLine(lineId) { return projectFeatures.reserveLine(lineId); }
         async function reservationAction(action, reservationId) { return projectFeatures.reservationAction(action, reservationId); }
-        async function locationForm(location = null) { return projectFeatures.locationForm(location); }
-        async function archiveLocation() { return projectFeatures.archiveLocation(); }
+        async function locationForm(location = null) { return places.locationForm(location); }
+        async function archiveLocation() { return places.archiveLocation(); }
         async function templateForm(template = null) { return templateFeatures.templateForm(template); }
         async function archiveTemplate() { return templateFeatures.archiveTemplate(); }
         async function saveSettings(settings) {
@@ -788,13 +869,13 @@
         async function saveSearch() {
             const result = await D.openForm(dialogOptions({ title: 'save_search', fields: [{ key: 'name', label: 'search_name', type: 'text', required: true }], values: { name: state.queryText || state.category || tr('new_search') }, submitLabel: 'save' }));
             if (!result) return;
-            const saved = [...state.savedSearches, { name: result.name.trim(), query: state.queryText, category: state.category, package_family: state.packageFamily, location_id: state.locationId, available_only: state.onlyAvailable, low_stock: state.lowStock, template_id: state.filterTemplateID, property_filters: { ...state.propertyFilters }, property_filter_operators: { ...state.propertyFilterOperators } }].slice(-20);
+            const saved = [...state.savedSearches, { name: result.name.trim(), query: state.queryText, category: state.category, package_family: state.packageFamily, location_id: state.locationId, available_only: state.onlyAvailable, low_stock: state.lowStock, favorites_only: state.favoritesOnly, template_id: state.filterTemplateID, property_filters: { ...state.propertyFilters }, property_filter_operators: { ...state.propertyFilterOperators } }].slice(-20);
             state.savedSearches = saved; storeLocal(SAVED_SEARCHES_KEY, saved); draw();
         }
         function applySavedSearch(index) {
             const saved = state.savedSearches[index]; if (!saved) return;
             state.queryText = String(saved.query || ''); state.category = String(saved.category || ''); state.packageFamily = String(saved.package_family || '');
-            state.locationId = M.safeId(saved.location_id) || ''; state.onlyAvailable = !!saved.available_only; state.lowStock = !!saved.low_stock;
+            state.locationId = M.safeId(saved.location_id) || ''; state.onlyAvailable = !!saved.available_only; state.lowStock = !!saved.low_stock; state.favoritesOnly = !!saved.favorites_only;
             state.filterTemplateID = M.safeId(saved.template_id) || ''; state.propertyFilters = saved.property_filters && typeof saved.property_filters === 'object' ? { ...saved.property_filters } : {};
             state.propertyFilterOperators = saved.property_filter_operators && typeof saved.property_filter_operators === 'object' ? { ...saved.property_filter_operators } : {};
             state.offset = 0; loadItems();
@@ -807,23 +888,34 @@
         function handleClick(event) {
             const target = event.target.closest('button,[data-select-item],[data-select-project],[data-select-location],[data-select-template],[data-page]');
             if (!target || !host.contains(target)) return;
+            const menu = target.closest('.fi-options[open]');
+            if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
             if (target.dataset.pendingCommand) { void retryPendingCommand(target.dataset.pendingCommand); return; }
             if (target.dataset.view) { void setView(target.dataset.view); return; }
             if (target.dataset.mode) { state.viewMode = target.dataset.mode === 'tiles' ? 'tiles' : 'list'; storeLocal(LIST_MODE_KEY, state.viewMode); draw(); return; }
             if (target.dataset.category != null) { state.category = target.dataset.category; state.offset = 0; void loadItems(); return; }
             if (target.dataset.location != null && state.view === 'items') { state.locationId = target.dataset.location; state.offset = 0; void loadItems(); return; }
-            if (target.dataset.selectItem) { void selectItem(target.dataset.selectItem); return; }
+            if (target.dataset.favorite) { void setFavorite(target.dataset.favorite); return; }
+            if (target.dataset.compare) { compare.toggle(target.dataset.compare); return; }
+            if (target.dataset.locationItem && state.locationSelected) {
+                state.returnLocation = { id: state.locationSelected.id, item: target.dataset.locationItem, scroll: target.closest('.fi-entity-detail')?.scrollTop || 0 };
+                void selectItem(target.dataset.locationItem); return;
+            }
+            if (state.view === 'locations' && places.handle(target)) return;
+            if (target.dataset.selectItem) { state.returnLocation = null; void selectItem(target.dataset.selectItem); return; }
             if (target.dataset.selectProject) { void selectProject(target.dataset.selectProject); return; }
-            if (target.dataset.selectLocation) { state.locationId = target.dataset.selectLocation; state.locationSelected = state.locations.find(item => item.id === state.locationId) || null; state.mobilePanel = 'detail'; draw(); return; }
+            if (target.dataset.selectLocation) { void selectLocation(target.dataset.selectLocation); return; }
             if (target.dataset.selectTemplate) { void selectTemplate(target.dataset.selectTemplate); return; }
             if (target.dataset.page) { state.offset = Math.max(0, state.offset + (target.dataset.page === 'next' ? state.limit : -state.limit)); void loadItems(); return; }
             const removeSaved = event.target.closest('[data-remove-saved]');
             if (removeSaved) { event.stopPropagation(); removeSavedSearch(Number(removeSaved.dataset.removeSaved)); return; }
             if (target.dataset.savedSearch != null) { applySavedSearch(Number(target.dataset.savedSearch)); return; }
+            if (Object.keys(target.dataset).some(key => key.startsWith('clear'))) state.offset = 0;
+            if (target.dataset.clearCategory != null) { state.category = ''; void loadItems(); return; }
             if (target.dataset.clearLocation != null) { state.locationId = ''; void loadItems(); return; }
             if (target.dataset.clearPackage != null) { state.packageFamily = ''; void loadItems(); return; }
             if (target.dataset.clearTemplate != null) { state.filterTemplateID = ''; state.propertyFilters = {}; state.propertyFilterOperators = {}; void loadItems(); return; }
-            if (target.dataset.clearProperty != null) { delete state.propertyFilters[target.dataset.clearProperty]; void loadItems(); return; }
+            if (target.dataset.clearProperty != null) { delete state.propertyFilters[target.dataset.clearProperty]; delete state.propertyFilterOperators[target.dataset.clearProperty]; void loadItems(); return; }
             if (target.dataset.clearAvailable != null) { state.onlyAvailable = false; void loadItems(); return; }
             if (target.dataset.clearLowStock != null) { state.lowStock = false; void loadItems(); return; }
             if (target.dataset.itemMenu) { void showItemActions(target.dataset.itemMenu); return; }
@@ -840,7 +932,14 @@
                 case 'refresh': await refresh(); break;
                 case 'app-settings': await openSettings(); break;
                 case 'retry-initial-stock': await retryInitialStock(); break;
-                case 'capture': await editItem(true); break;
+                case 'back-location': await returnToLocation(); break;
+                case 'create-here':
+                    if (canWrite() && state.locationSelected) await itemFeatures.editItem(true, { initial_location_id: state.locationSelected.id });
+                    break;
+                case 'item-menu': if (state.selectedId) await showItemActions(state.selectedId); break;
+                case 'favorites': state.favoritesOnly = !state.favoritesOnly; state.offset = 0; await loadItems(); break;
+                case 'compare-clear': compare.clear(); break;
+                case 'compare-open': await compare.open(); break;
                 case 'new-item': await editItem(true); break;
                 case 'edit-item': await editItem(false); break;
                 case 'archive-item': await archiveItem(); break;
@@ -857,11 +956,11 @@
                 case 'scan-qr': await workflowFeatures.scanQR(); break;
                 case 'toggle-filters': state.filtersOpen = !state.filtersOpen; draw(); break;
                 case 'package-filter': state.filtersOpen = true; draw(); host.querySelector('[data-filter-package]')?.focus(); break;
-                case 'clear-filters': state.category = ''; state.packageFamily = ''; state.locationId = ''; state.onlyAvailable = false; state.lowStock = false; state.filterTemplateID = ''; state.propertyFilters = {}; state.propertyFilterOperators = {}; state.offset = 0; await loadItems(); break;
+                case 'clear-filters': clearTimeout(state.searchTimer); state.queryText = ''; state.favoritesOnly = false; state.category = ''; state.packageFamily = ''; state.locationId = ''; state.onlyAvailable = false; state.lowStock = false; state.filterTemplateID = ''; state.propertyFilters = {}; state.propertyFilterOperators = {}; state.offset = 0; await loadItems(); break;
                 case 'save-search': await saveSearch(); break;
                 case 'choose-columns': await itemFeatures.chooseColumns(); break;
                 case 'new-location': await locationForm(); break;
-                case 'edit-location': await locationForm(state.locations.find(item => item.id === state.locationId)); break;
+                case 'edit-location': if (state.locationSelected) await locationForm(state.locationSelected); break;
                 case 'archive-location': await archiveLocation(); break;
                 case 'new-project': await projectForm(); break;
                 case 'edit-project': await projectForm(state.project); break;
@@ -877,7 +976,8 @@
                 case 'import-project-csv': await workflowFeatures.csvWizard('project_lines'); break;
                 case 'export-items': await workflowFeatures.exportCSV('items'); break;
                 case 'export-project-csv': if (state.project) await workflowFeatures.exportCSV('project_lines', state.project.id); break;
-                case 'back-list': state.mobilePanel = 'list'; draw(); break;
+                case 'back-list': state.mobilePanel = 'list'; draw(); host.querySelector('[data-select-item="' + CSS.escape(state.selectedId) + '"]')?.focus({ preventScroll: true }); break;
+                case 'close-detail': state.selectionSerial++; state.selected = null; state.selectedId = ''; state.availability = null; state.mobilePanel = 'list'; draw(); break;
                 case 'back-projects': state.mobilePanel = 'list'; draw(); break;
                 case 'back-locations': state.mobilePanel = 'list'; draw(); break;
                 case 'back-templates': state.mobilePanel = 'list'; draw(); break;
@@ -886,8 +986,11 @@
         function wireEvents() {
             host.addEventListener('click', handleClick, { signal: state.signal });
             host.addEventListener('input', event => {
+                if (event.target.matches('[data-contents-search]')) { places.search(event.target.value); return; }
                 if (event.target.matches('[data-search]')) {
                     state.queryText = event.target.value; state.offset = 0; clearTimeout(state.searchTimer);
+                    if (host.clientWidth <= 1040) state.mobilePanel = 'list';
+                    state.returnLocation = null;
                     state.searchTimer = setTimeout(() => { if (!stale()) void loadItems(); }, 220);
                 } else if (event.target.matches('[data-filter-property]') && event.target.matches('input')) {
                     state.propertyFilters[event.target.dataset.filterProperty] = event.target.value; state.offset = 0; clearTimeout(state.searchTimer);

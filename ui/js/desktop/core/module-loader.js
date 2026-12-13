@@ -24,7 +24,7 @@
         qr: { styles: ['/css/desktop-qr.css'], scripts: ['/js/desktop/shared/qr-dialog.js'] },
         findit: {
             styles: appStyles('/css/desktop-app-findit.css'),
-            scripts: ['/js/desktop/apps/findit-model.js', '/js/desktop/apps/findit-dialogs.js', '/js/desktop/apps/findit-csv.js', '/js/desktop/apps/findit-items.js', '/js/desktop/apps/findit-projects.js', '/js/desktop/apps/findit-templates.js', '/js/desktop/apps/findit-workflows.js', '/js/desktop/apps/findit.js']
+            scripts: ['/js/desktop/apps/findit-model.js', '/js/desktop/apps/findit-dialogs.js', '/js/desktop/apps/findit-csv.js', '/js/desktop/apps/findit-items.js', '/js/desktop/apps/findit-projects.js', '/js/desktop/apps/findit-compare.js', '/js/desktop/apps/findit-locations.js', '/js/desktop/apps/findit-templates.js', '/js/desktop/apps/findit-workflows.js', '/js/desktop/apps/findit.js']
         },
         ecalc: {
             styles: appStyles('/css/desktop-app-ecalc.css'),

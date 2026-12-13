@@ -151,6 +151,9 @@
 
 ## FindIt
 
+- Keep a single new-item entry in the header, with column selection, saved searches and CSV in the workbench menu. Shared favorite changes use `set_favorite`, the displayed item version and the ordinary command receipt. Readers can filter and compare. Keep favorite and comparison buttons separate from the item selection control.
+- `findit-compare.js` owns the window's two-to-four item comparison across filters and pages. Fetch current items when opening, keep incompatible fields separate, display unknown values and preserve zero and false. `findit-locations.js` owns location editing and contents. Keep its search, direct/subtree scope and pagination separate from the workbench filter. QR, deep links, breadcrumbs and ordinary selection open the same view. Returning from a part restores the previous location.
+
 - Arrow/Enter/Space item navigation belongs only to the active list/grid. Ignore already-handled events, dialogs, editable elements and unrelated controls; never move background focus while a dialog is open. Verify `TestDesktopFindItBrowser`.
 
 - `findit.js` composes the lazy-loaded `findit-model.js`, dialogs, item, project, template, CSV and workflow modules. Each window owns its AbortController, drafts and observers; narrow mode follows the app host width, and close/disposal ignores late responses. Keep the list server-paginated and load complete location/template catalogs through bounded pages.

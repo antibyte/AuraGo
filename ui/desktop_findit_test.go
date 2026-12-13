@@ -83,7 +83,7 @@ func TestDesktopFindItLocalesAreComplete(t *testing.T) {
 func TestDesktopFindItCatalogAndUIContracts(t *testing.T) {
 	english := readFindItLocale(t, "en")
 	checks := map[string][]string{
-		"js/desktop/core/module-loader.js":        {"findit:", "desktop-app-findit.css", "findit-model.js", "findit-workflows.js"},
+		"js/desktop/core/module-loader.js":        {"findit:", "desktop-app-findit.css", "findit-model.js", "findit-compare.js", "findit-locations.js", "findit-workflows.js"},
 		"js/desktop/core/menus-and-routing.js":    {"appId === 'findit'", "loadAppScript('findit')"},
 		"js/desktop/core/desktop-foundation.js":   {"findit: 'FindItApp'", "params.get('item')", "params.get('location')"},
 		"js/desktop/core/window-shell-runtime.js": {"findit: { width: 1320, height: 820 }", "appId === 'findit'", "location_id"},
@@ -110,6 +110,8 @@ func TestDesktopFindItCatalogAndUIContracts(t *testing.T) {
 		"js/desktop/apps/findit-dialogs.js",
 		"js/desktop/apps/findit-items.js",
 		"js/desktop/apps/findit-projects.js",
+		"js/desktop/apps/findit-compare.js",
+		"js/desktop/apps/findit-locations.js",
 		"js/desktop/apps/findit-templates.js",
 		"js/desktop/apps/findit-csv.js",
 		"js/desktop/apps/findit-workflows.js",
