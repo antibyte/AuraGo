@@ -116,7 +116,13 @@ function place(m, limb, floor, busy, c, s) {
     f.rx = sign * Math.max(0.092, sign * (-s * dx + c * dz));
     f.rz = -c * dx - s * dz;
     const ground = floor ? floor(f.x, f.z, m.y) : m.y;
-    const base = Math.abs(ground - m.y) < 0.39 ? ground - m.y : 0;
+    // A boot crossing the edge of a ramp can sample two unrelated levels
+    // on adjacent frames. Follow the tread, but release support over a drop.
+    const delta = ground - m.y;
+    const support = m.y + delta * (1 - ease(Math.abs(delta), 0.24, 0.4));
+    const travel = Math.abs(m.slope) + m.dt * (2.8 + 7 * m.air);
+    f.ground = reset ? support : clamp(support, f.ground - travel, f.ground + travel);
+    const base = (f.ground - m.y) * (1 - m.air);
     let grade = 0,
         bank = 0;
     if (floor && m.air < 0.1) {
@@ -129,9 +135,12 @@ function place(m, limb, floor, busy, c, s) {
     }
     const air = m.air;
     f.rx = mix(f.rx, sign * 0.148, air);
-    f.rz = mix(f.rz, 0.18 + 0.29 * sign, air);
-    lift = mix(lift, 0.21 + 0.065 * sign, air);
-    roll = mix(roll, -0.43 - 0.24 * sign, air);
+    // Carry the trailing leg through takeoff instead of switching legs
+    // mid-flight whenever a run happens to leave the opposite foot behind.
+    const trail = sign * (1 - m.move + m.step * m.forward);
+    f.rz = mix(f.rz, 0.18 + 0.29 * trail, air);
+    lift = mix(lift, 0.21 + 0.065 * trail, air);
+    roll = mix(roll, -0.43 - 0.24 * trail, air);
     f.pitch = mix(grade * (1 - swing) + roll, -1.2, m.prone);
     f.bank = bank * (1 - swing) * (1 - m.prone);
     const rise = 0.02 + Math.abs(Math.sin(roll)) * (roll < 0 ? 0.2 : 0.1);
@@ -167,9 +176,9 @@ export function footwork(rig, m, floor) {
     // Follow continuous ramps at travel speed. Absorb the remaining height
     // of sudden risers through the knees, without accumulating a vertical lag.
     if (!m.reset && m.hipY !== undefined) {
-        const rise = m.dt * (1.55 + 2 * m.crouch + 8 * m.air);
+        const rise = m.dt * (1.55 + 2 * m.crouch + 8 * m.air * ease(m.flight, 0, 0.1));
         const previous = m.hipY - m.y + m.slope;
-        height = Math.min(limit, Math.max(height - 0.18, clamp(height, previous - 1.6 * rise, previous + rise)));
+        height = Math.min(limit, Math.max(height - 0.26, clamp(height, previous - 1.6 * rise, previous + rise)));
     }
     m.hipY = m.y + height;
     m.hip = height;

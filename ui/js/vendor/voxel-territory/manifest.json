@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 727775,
-      "sha256": "7be74b526319b3dd881c3051e160c71bc4fb78dbde60869d4c0238793b57b522"
+      "bytes": 728281,
+      "sha256": "1cc5cc7f73e7a5a862773f0ac517cb78e0e2e72262e4f04246bacf328db29487"
     },
     "simulation.js": {
       "bytes": 64345,

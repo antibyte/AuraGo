@@ -65,7 +65,10 @@ export function playback() {
                 // Sample foot contacts on the same timeline as position, including
                 // frames between worker messages and held poses during stalls.
                 poseTime: latest.time - (latest.tick - clamp(renderTick, left.tick, right.tick)) / 120,
-                climbing: t < 0.5 ? b.climbing : c.climbing,
+                // Start the reach as soon as the ladder pulls the actor into
+                // alignment. That displacement is not part of a stride.
+                climbing: b.climbing ? t < 0.5 || c.climbing : t > 0 && c.climbing,
+                ladderYaw: b.climbing ? b.ladderYaw : c.ladderYaw,
                 x: blend('x'),
                 y: blend('y'),
                 z: blend('z'),

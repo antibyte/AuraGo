@@ -296,8 +296,9 @@ function casualty(rig, a, time, ground, clear) {
 }
 
 // Interpolate between two different joint solutions only at a change of
-// support. Cache the outgoing pose once, never blend the previous blend.
+// support. Use the outgoing pose for positions and ordinary transitions.
 function transitions(rig) {
+    const sole = new T.Vector3();
     const joints = [
         rig.root,
         rig.body,
@@ -326,17 +327,33 @@ function transitions(rig) {
                 q.copy(node.quaternion);
             }
         }
+        const last = previous;
         state = mode;
         life = a.life;
         previous = time;
         if (!duration || time - start >= duration) return null;
         return () => {
+            const previousT = (last - start) / duration;
             const t = (time - start) / duration;
             const amount = 1 - ease(t, 0, 1);
             for (const { node, p, q } of joints) {
-                const delay = rising && (node === rig.head || node === rig.body) ? 0.18 : 0;
                 node.position.lerp(p, amount);
-                node.quaternion.slerp(q, delay ? 1 - ease(t, delay, 1) : amount);
+                if (rising) {
+                    // A turning, recovering leg can pass 180 degrees from the
+                    // fallen pose. Advance from the last rendered orientation
+                    // by the fraction of the remaining blend due this frame.
+                    const delay = node === rig.head || node === rig.body ? 0.18 : 0;
+                    const remaining = Math.max(1e-8, 1 - ease(previousT, delay, 1));
+                    node.quaternion.slerp(q, Math.min(1, (1 - ease(t, delay, 1)) / remaining));
+                    q.copy(node.quaternion);
+                } else node.quaternion.slerp(q, amount);
+            }
+            if (rising) {
+                // Let the lower boot support the body as the knees fold
+                // underneath it. Hand back to terrain contact before toe-off.
+                let lowest = rig.root.position.y;
+                for (const { boot } of rig.limbs) lowest = Math.min(lowest, boot.getWorldPosition(sole).y);
+                rig.root.position.y += (rig.root.position.y - lowest) * (1 - ease(t, 0.72, 1));
             }
             if (dismount) rig.root.position.y += 0.079 * Math.sin(Math.PI * t);
         };

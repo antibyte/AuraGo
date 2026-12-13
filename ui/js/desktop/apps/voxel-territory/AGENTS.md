@@ -156,7 +156,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
   wagon sight lines and smoke occlusion. Presentation checks cover facade clearance,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
-  rapid reversals, landing and recovery, synchronized step sounds, district
+  rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise the graphics selector and render a smoke screen

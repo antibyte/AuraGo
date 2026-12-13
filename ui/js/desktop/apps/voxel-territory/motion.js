@@ -108,7 +108,7 @@ export function movement() {
             m.sinceLand = 0;
             m.flight = 0;
         }
-        m.air = mix(m.air, gap > 0.055 ? 1 : 0, relax(gap > 0.055 ? 21 : 31));
+        m.air = mix(m.air, gap > 0.055 ? 1 : 0, relax(19));
         m.sinceLand += dt;
         m.land = m.impact * ease(m.sinceLand, 0, 0.065) * (1 - ease(m.sinceLand, 0.065, 0.34));
         m.move = ease(m.speed, 0.12, 1.28);

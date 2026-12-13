@@ -475,6 +475,32 @@ function locomotion() {
     for (let i = 1; i <= 16; i++) sample(16 + i / 60, { height: 0.68, x: i / 48 });
     assert.ok(position(head).y < 0.44 && position(feet[0]).distanceTo(start) > 0.1);
     assert.ok(new Box3().setFromObject(root, true).max.y < 0.73, 'crawl stood upright');
+    // Leave a raised tread at speed. The front foot crosses the lip first.
+    const tread = (x) => (x < 0 ? 0.38 : 0);
+    previous = null;
+    for (let i = 0; i < 55; i++) {
+        const t = (i - 26) / 60;
+        const y = Math.max(0, 0.38 - 9.5 * Math.max(0, t) ** 2);
+        sample(17 + i / 60, { x: t * 5.8, y }, tread);
+        const points = feet.map(position);
+        if (previous) points.forEach((v, j) => assert.ok(v.distanceTo(previous[j]) < 0.3, 'step off a ledge'));
+        previous = points;
+    }
+    // A turn through half a circle while getting up used to flip a knee
+    // because a live stride could cross the antipode of the fallen pose.
+    const recovering = { id: 13, life: 9, deaths: 1 };
+    sample(19, { ...down, ...recovering, fall: { from: -3.11, speed: 3.74 }, yaw: Math.PI / 2 });
+    previous = feet.map(position);
+    for (let i = 0; i < 30; i++) {
+        const t = Math.max(0, i - 2.5) / 60;
+        sample(19 + (i + 1) / 60, { ...recovering, poseTime: 19.01 + t, z: -5.6 * t, yaw: Math.PI / 2 + 5.2 * t });
+        const points = feet.map(position);
+        points.forEach((v, j) => {
+            assert.ok(v.distanceTo(previous[j]) < 0.3, 'turn during recovery');
+            assert.ok(v.y > -0.02, 'boot below ground during recovery');
+        });
+        previous = points;
+    }
     kit.dispose();
 }
 
