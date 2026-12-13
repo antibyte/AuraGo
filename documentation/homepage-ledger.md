@@ -138,7 +138,27 @@ or click its tile. For a multi-column layout, drop content into a column or
 select its numbered slot and click the next block. Use the handle to reorder
 blocks, or use the arrow buttons. Click the text on the page to edit it.
 The properties panel changes spacing, colors, links and images. Select the
-page settings to change the title, description, palette, font and width.
+page settings to change the title, description, language, palette, body
+font, heading font and width.
+
+Select words on the canvas to open the formatting bar. Apply bold, italic,
+underline, color or a link. Use Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+K for the
+keyboard shortcuts. Clear the link field to remove a link. The reset button
+in the bar clears formatting for the selected text.
+
+Open **Outline** to find and reorder sections, including content inside
+columns. Select a block and use **Copy** and **Paste** to reuse it across
+pages in the same editor window. **Paste style** keeps the destination
+content. Ctrl+C, Ctrl+V and Ctrl+Shift+V work outside text fields.
+
+Expand **Typography** to choose a heading level, type size and spacing.
+Use **Image** for cropping and focal point, or as a background with adjustable
+shading on a hero or split section. **Spacing and borders** includes column
+proportions, gaps, vertical alignment, inset, border and shadow. Use
+**Mobile and tablet** to change size, padding, visibility and stacking.
+Phone rules apply up to 640 pixels of page width and tablet rules up to 960.
+Use the outline to select a section hidden at the current width. Hidden
+content is still part of the public file.
 
 Select a banner and choose **Center** under **Layout** to center its title
 and button. A centered banner alone in a column also sits halfway down the
@@ -156,7 +176,9 @@ contains no gallery link or prompt. File uploads work independently.
 
 Use Preview and the device controls to check the layout. Use Ctrl+Z to undo,
 Ctrl+Shift+Z to redo and Ctrl+S to save. The first save creates a managed
-site with an `index.html`. Use **New subpage** to add a named HTML file.
+site with an `index.html`. Use **New subpage** to start a blank page,
+copy the navigation and footer or duplicate the current layout. These
+copies are independent. Check the links on each copy.
 Link buttons to another page, an anchor, a web address, email or telephone.
 Replace the sample contact addresses and check the links before publishing.
 Saving records project revisions. Publishing remains a separate action.
@@ -164,7 +186,21 @@ Saving records project revisions. Publishing remains a separate action.
 The editor needs no model or running container. Saving to the registry needs
 an enabled Homepage workspace and Desktop write permission. You can also
 download the current page as standalone HTML and reopen it in the builder.
-Download each page of a multi-page site under its original filename. Uploaded
+Open **Checks** for the current page or choose **Check website** to include
+the other saved pages. Select a finding to jump to it. Checks cover page
+metadata, a single main heading, example images and contacts, missing image
+descriptions, local destinations, basic text contrast and file size. Review
+image backgrounds and test external links yourself.
+
+Choose **ZIP** to download the current draft and the other saved builder
+pages together. Extract the archive and open `index.html`. The editor reads
+up to 300 top-level pages totaling 64 MiB. An unreadable or externally
+modified page stops the export. No project files are overwritten.
+
+Drag a picture from the file manager onto an existing image to replace it
+or onto an insertion line to create an image block. Review the alternative
+text after each replacement. Select **Equal height** in a multi-column row
+to line up the buttons on cards of different lengths. Uploaded
 PNG, JPEG or WebP images are resized and embedded. Keep each complete page
 within the 2 MiB revision limit. The embedded editing data is public, so
 keep sensitive information out of every field.

@@ -15,6 +15,7 @@
 .col{min-height:68px;outline:1px dashed color-mix(in srgb,var(--mark) 55%,transparent)}
 .col:empty::after{content:'+';display:grid;place-items:center;min-height:68px;color:var(--mark);font-size:28px}
 .col.active{outline:2px solid var(--mark)}
+.sheet .photo-target{outline:4px solid var(--mark);outline-offset:-4px}
 @media(hover:none){.grip{opacity:1}}
 `;
 
@@ -61,7 +62,7 @@
 
         function draw(scroll) {
             const edit = !state.preview;
-            shadow.innerHTML = '<style>' + B.styles + (edit ? editing : '') + '</style>' + B.render(state.page, edit);
+            shadow.innerHTML = '<style>' + B.styles + B.designCSS(state.page) + (edit ? editing : '') + '</style>' + B.render(state.page, edit);
             shadow.querySelectorAll('[data-grip]').forEach(grip => {
                 const b = B.locate(state.page, grip.dataset.grip).block;
                 grip.setAttribute('aria-label', label('move') + ' · ' + label(b.type));
@@ -104,7 +105,7 @@
                 const b = B.locate(page, path).block;
                 if (key.startsWith('link')) b.links[Number(key.slice(4))].label = value;
                 else if (b.items) b.items[Number(key)] = value;
-                else b[key] = value;
+                else B.editText(b, key, value);
             }, 'field:' + path + ':' + key, 'inline');
         });
         // The text editor accepts plain text only. Never allow drop navigation
@@ -144,9 +145,9 @@
             if (y < rect.top + 34) area.scrollTop -= 14;
             else if (y > rect.bottom - 34) area.scrollTop += 14;
             const inside = shadow.elementFromPoint(x, y);
-            const col = !B.columns(drag.type) && inside?.closest('[data-slot]');
+            const col = !B.columns(drag?.type) && inside?.closest('[data-slot]');
             const list = col || shadow.querySelector('.sheet');
-            const children = [...list.querySelectorAll(':scope > [data-block]')];
+            const children = [...list.querySelectorAll(':scope > [data-block]')].filter(el => el.offsetHeight);
             const before = children.find(el => {
                 const box = el.getBoundingClientRect();
                 return y < box.top + box.height / 2;
@@ -157,7 +158,8 @@
             line.style.top = (top - rect.top + area.scrollTop) + 'px';
             line.style.width = bounds.width + 'px';
             line.hidden = false;
-            slot = { path: col ? col.dataset.slot : '', index: before ? children.indexOf(before) : children.length };
+            const path = col ? col.dataset.slot : '';
+            slot = { path, index: before ? Number(before.dataset.block.split('.').at(-1)) : B.locate(state.page, B.keyOf(path, 0)).list.length };
         }
         function finish(x, y) {
             if (!drag) return;
@@ -207,25 +209,56 @@
             // dragstart. It is owned by dragend, not by the touch gesture.
             on(root, 'pointercancel', e => { if (pointer?.id === e.pointerId) end(); });
         }
+        // Desktop file drops never supply markup. Replacing an existing photo
+        // keeps the block and its layout; dropping elsewhere inserts a block.
+        function clearPhoto() {
+            shadow.querySelector('.photo-target')?.classList.remove('photo-target');
+            line.hidden = true;
+        }
+        function fileTarget(e) {
+            clearPhoto();
+            if (state.preview || !e.dataTransfer?.types.includes('Files')) return;
+            const hit = shadow.elementFromPoint(e.clientX, e.clientY);
+            const cover = hit?.closest('.hero,.split');
+            const target = cover && B.locate(state.page,cover.dataset.block).block.design?.layout === 'cover'
+                ? cover.querySelector('img,.art') : hit?.closest('img,.art');
+            const part = target?.closest('[data-block]');
+            if (part) {
+                target.classList.add('photo-target');
+                const index = [...part.querySelectorAll('img,.art')].indexOf(target);
+                return { path: part.dataset.block, suffix: index ? String(index + 1) : '' };
+            }
+            targetAt(e.clientX,e.clientY);
+            return slot && { slot };
+        }
         on(area, 'dragover', e => {
             e.preventDefault();
-            if (!drag) return;
+            if (!drag) {
+                if (fileTarget(e)) e.dataTransfer.dropEffect = 'copy';
+                return;
+            }
             e.dataTransfer.dropEffect = drag.path ? 'move' : 'copy';
             targetAt(e.clientX, e.clientY);
         });
         on(area, 'drop', e => {
             e.preventDefault();
             e.stopPropagation();
+            if (!drag) {
+                const target = fileTarget(e);
+                clearPhoto();
+                if (target) deps.dropPhoto(e.dataTransfer.files[0],target);
+                return;
+            }
             finish(e.clientX, e.clientY);
         });
-        on(area, 'dragleave', e => { if (!area.contains(e.relatedTarget)) line.hidden = true; });
+        on(area, 'dragleave', e => { if (!area.contains(e.relatedTarget)) clearPhoto(); });
 
         function insert(from, to) {
             if (state.preview || !B.types.includes(from.type) || (to.path && B.columns(from.type))) return;
             commit(page => {
                 const slot = B.locate(page, B.keyOf(to.path, to.index));
                 let at = to.index;
-                let block = B.makeBlock(from.type, label);
+                let block = from.copy || B.makeBlock(from.type, label);
                 if (from.path) {
                     const old = B.locate(page, from.path);
                     block = old.list.splice(old.index, 1)[0];
@@ -239,16 +272,16 @@
                 state.slot = '';
             });
         }
-        function add(type) {
+        function add(type, copy) {
             const nested = !B.columns(type);
             const parts = state.path.split('.');
             const path = nested ? state.slot || (parts.length === 3 ? parts.slice(0, 2).join('.') : '') : '';
             let index = state.page.blocks.length;
             if (path && state.slot) index = B.locate(state.page, path + '.0').list.length;
             else if (state.path) index = Number(path ? parts[2] : parts[0]) + 1;
-            insert({ type }, { path, index });
+            insert({ type, copy }, { path, index });
         }
-        return { draw, highlight, add, device(value) { device = value; resize(); } };
+        return { draw, highlight, add, insert, device(value) { device = value; resize(); } };
     }
 
     window.HomepageStudioCanvas = { create };

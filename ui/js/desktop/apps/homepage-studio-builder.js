@@ -2,6 +2,8 @@
 (function () {
     'use strict';
     const B = window.HomepageStudioBlocks;
+    const I = window.HomepageStudioInspector;
+    const W = window.HomepageStudioWorkspace;
     const endpoint = '/api/desktop/integrations/homepage/studio-page';
     const imageEndpoint = '/api/desktop/integrations/homepage/studio-image';
     const pageLimit = 2 * 1024 * 1024 - 128;
@@ -10,7 +12,7 @@
         heading: 'H2', text: '¶', quote: '“ ”', list: '☷', steps: '1.', button: '↗', divider: '―', space: '↕',
         image: '▧', gallery: '▦', feature: '▤', price: '€', stat: '%', faq: '?', contact: '@'
     };
-    const shortcuts = { save: 'Ctrl+S', undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' };
+    const shortcuts = { save: 'Ctrl+S', undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z', copy: 'Ctrl+C', paste: 'Ctrl+V', pasteStyle: 'Ctrl+Shift+V' };
     const shared = { save: 'annotate_save', delete: 'annotate_delete', cancel: 'annotate_cancel', close: 'newpage_close',
         preview: 'preview_tab', desktop: 'device_desktop', mobile: 'device_mobile', tablet: 'device_tablet',
         status: 'checking_status', readonly: 'readonly_hint', offline: 'status_disabled', sites: 'sites_tab' };
@@ -33,8 +35,17 @@
         let id = 0, name = 'index.html', version = '', pages = [];
         let saved = '', serial = 0, generation = 0;
         let undo = [], redo = [], group = '', lastInput = 0;
-        let shell, canvas, lifetime, busy = false, lock = readonly;
+        let shell, canvas, lifetime, busy = false, lock = !!readonly;
         let imageReady = false, imageJob = null;
+        let clipboard, refreshPanel, hideFormat;
+        let reports = new Map();
+        const names = () => [...new Set([name, ...pages])];
+        function sidebar() {
+            refreshPanel({ name, names: names(), limit: pageLimit, other: [...reports].filter(([file]) => file !== name) });
+            q('[data-do=copy]').disabled = !state.path;
+            q('[data-do=paste]').disabled = !clipboard;
+            q('[data-do=pasteStyle]').disabled = !clipboard || !state.path;
+        }
         const q = selector => shell.querySelector(selector);
         const all = selector => [...shell.querySelectorAll(selector)];
         const selected = () => state.path && B.locate(state.page, state.path).block;
@@ -65,10 +76,12 @@
             q('[data-do="redo"]').disabled = !redo.length || state.preview;
             q('[data-do="save"]').disabled = lock || !state.page.blocks.length || (!edits && !!version);
             q('[data-do="newPage"]').disabled = !id || lock;
+            q('[data-do="zip"]').disabled = !state.page.blocks.length;
             q('[data-do="preview"]').setAttribute('aria-pressed', String(state.preview));
             q('.hpb-dirty').hidden = !edits;
             q('.hpb-file').textContent = name;
             q('.hpb-file').title = state.page.title;
+            sidebar();
         }
         function options(values, value) {
             return values.map(([k, title]) => `<option value="${esc(k)}"${String(k) === String(value) ? ' selected' : ''}>${esc(title)}</option>`).join('');
@@ -87,6 +100,7 @@
             group = '';
             canvas.highlight(false);
             inspector();
+            sidebar();
         }
 
         function palette() {
@@ -114,7 +128,10 @@
                 button('up', '↑') + button('down', '↓') + button('duplicate', '⧉') + button('delete', '×') + button('page', '⚙') :
                 `<strong>${esc(label('page'))}</strong>`;
             const pane = q('.hpb-props');
-            pane.scrollTop = 0;
+            const same = pane.dataset.path === state.path;
+            const scroll = same ? pane.scrollTop : 0;
+            const open = new Set(same ? all('.hpb-props details[open]').map(el => el.dataset.section) : []);
+            pane.dataset.path = state.path;
             if (!b) {
                 pane.innerHTML = field('title', p.title) + field('description', p.description, 'textarea') +
                     `<h4>${esc(label('colors'))}</h4><div class="hpb-palettes">` + B.palettes.map(([bg, fg, tone], i) =>
@@ -122,7 +139,8 @@
                     ).join('') + '</div><div class="hpb-colors">' + field('paper', p.paper, 'color', 'bg') + field('ink', p.ink, 'color', 'fg') +
                     field('accent', p.accent, 'color') + '</div>' +
                     `<label>${esc(label('font'))}<select data-key="font">${options(B.fonts.map((font, i) => [i, font.split(',')[0]]), p.font)}</select></label>` +
-                    range('width', p.width, 480, 1600);
+                    I.pageFields(p, label, options) + range('width', p.width, 480, 1600);
+                pane.scrollTop = scroll;
                 return;
             }
             const { list, index } = B.locate(p, state.path);
@@ -141,7 +159,7 @@
             if ('href' in b) {
                 const blocks = p.blocks.flatMap(block => [block, ...(block.cols?.flat() || [])]);
                 const anchors = blocks.filter(block => block.anchor && B.safeAnchor(block.anchor)).map(block => ['#' + block.anchor, '#' + block.anchor]);
-                const links = options([['', label('linkTo')], ...pages.map(n => [n, n]), ...anchors], '');
+                const links = options([['', label('linkTo')], ...names().map(n => [n, n]), ...anchors], '');
                 const link = (entry, i = '') => `<div class="hpb-link">` +
                     field('label' + i, entry.label, 'text', 'label') + field('href' + i, entry.href, 'text', 'href') +
                     `<div class="hpb-row"><select data-link="${i}" aria-label="${esc(label('href'))}">${links}</select>` +
@@ -171,9 +189,10 @@
                 fields += `<div class="hpb-row">${button('bold','<b>B</b>')}${button('italic','<i>I</i>')}${button('reset','↺','reset',true)}</div>` +
                     range('size', b.size || 17, 10, 112);
             } else fields += button('reset','↺','reset',true);
-            fields += `<div class="hpb-colors">` + field('bg', b.bg || (b.accent ? p.accent : p.paper), 'color') + field('fg', b.fg || (b.accent ? B.buttonInk(p.accent) : p.ink), 'color') + '</div>' +
+            fields += `<div class="hpb-colors">` + field('bg', b.bg || (b.accent ? p.accent : p.paper), 'color') + field('fg', b.fg || (b.accent ? B.accentInk(p) : p.ink), 'color') + '</div>' +
                 range('pad', b.pad, 0, 160) + range('radius', b.radius, 0, 80) + field('anchor', b.anchor || '');
-            pane.innerHTML = fields;
+            pane.innerHTML = fields + I.controls(b, label, options, open);
+            pane.scrollTop = scroll;
             for (const key of ['bold', 'italic', 'reverse']) pane.querySelector(`[data-do="${key}"]`)?.setAttribute('aria-pressed', String(!!b[key]));
         }
 
@@ -199,6 +218,8 @@
             redo = [];
             serial++;
             message('');
+            if (mode !== 'format') hideFormat();
+            reports.delete(name);
             if (mode !== 'inline') canvas.draw(!mode);
             if (mode !== 'control') inspector();
             update();
@@ -207,6 +228,8 @@
             if (!from.length || busy || state.preview || lock) return;
             historyPush(to, snapshot());
             const item = from.pop();
+            hideFormat();
+            reports.delete(name);
             Object.assign(state, { page: JSON.parse(item.data), path: item.path, slot: item.slot });
             serial++;
             group = '';
@@ -216,6 +239,9 @@
             update();
         }
         function replace(page, result = {}, isDraft = false) {
+            hideFormat();
+            if (!id || id !== result.site_id || isDraft) reports.clear();
+            else if (reports.size) reports.set(name, W.check(state.page, names(), pageLimit));
             id = result.site_id || 0;
             name = result.page || 'index.html';
             version = result.version || '';
@@ -282,7 +308,7 @@
             return choice === 'keep' || (choice === 'save' && await save(current.revision));
         }
 
-        async function openPage(filename, site = id, initial = false) {
+        async function openPage(filename, site = id, initial = false, jump = '') {
             if (busy || (!initial && !await canLeave())) { if (shell) menus(); return; }
             if (!site) {
                 replace(B.newPage('', label, lang));
@@ -299,6 +325,10 @@
                 const page = B.parse(data.html);
                 replace(page, data);
                 if (preview) { state.preview = true; canvas.draw(false); }
+                else if (jump) {
+                    B.walk(page, (_, path) => { if (path === jump) choose(path); });
+                    canvas.highlight(true);
+                }
                 message('');
             } catch (err) {
                 if (!shell) return;
@@ -318,15 +348,58 @@
             } catch (_) { message('protected', true); }
             finally { busy = false; update(); }
         }
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url; link.download = filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
         function download() {
             try {
                 const html = B.serialize(state.page);
-                const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-                const link = document.createElement('a');
-                link.href = url; link.download = name;
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 30000);
+                downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), name);
             } catch (_) { message('invalid', true); }
+        }
+        async function website(exportZip) {
+            const { signal } = lifetime;
+            const files = [], results = new Map();
+            const encoder = new TextEncoder();
+            let size = 0;
+            async function fetchPage(file) {
+                if (!B.filename.test(file)) throw new Error();
+                const data = await api(endpoint + '?site_id=' + encodeURIComponent(id) + '&page=' + encodeURIComponent(file), { signal });
+                if (signal.aborted || data?.site_id !== id || data.page !== file || !data.version) throw new Error();
+                return data;
+            }
+            busy = true;
+            update();
+            message('loading');
+            try {
+                // Refresh the directory before collecting pages, including when
+                // the active page is a draft that has never been saved.
+                const first = id ? await fetchPage('index.html') : null;
+                if (first?.pages) pages = first.pages;
+                const list = names();
+                if (list.length > 300) throw new Error();
+                for (const file of list) {
+                    const current = file === name;
+                    const html = current ? B.serialize(state.page) : (file === 'index.html' ? first : await fetchPage(file)).html;
+                    const page = current ? state.page : B.parse(html);
+                    const bytes = encoder.encode(html);
+                    size += bytes.length;
+                    if (size > 64 * 1024 * 1024) throw new Error();
+                    if (exportZip) files.push([file,bytes]);
+                    else results.set(file, W.check(page, list, pageLimit));
+                }
+                if (signal.aborted) return;
+                if (exportZip) downloadBlob(W.zip(files), 'website.zip');
+                else reports = results;
+                menus();
+                message('');
+            } catch (_) {
+                if (!signal.aborted) message('collectFailed', true);
+            } finally { if (!signal.aborted) { busy = false; update(); } }
         }
         async function prepareImage(file) {
             let bitmap;
@@ -341,15 +414,24 @@
                 return buffer.toDataURL('image/webp', .82);
             } finally { bitmap?.close(); }
         }
-        async function image(file, suffix) {
-            if (!file || busy || !selected()) return;
+        async function image(file, suffix, slot) {
+            if (!file || busy || lock || state.preview || (!slot && !selected())) return;
+            const { signal } = lifetime;
             const current = revision(), path = state.path;
             try {
                 const src = await prepareImage(file);
-                if (!shell || current !== revision() || path !== state.path) return;
+                if (signal.aborted || current !== revision() || path !== state.path) return;
                 if (src.length > 1500000) { message('tooLarge', true); return; }
-                commit(() => { selected()['src' + suffix] = src; });
-            } catch (_) { message('invalid', true); }
+                if (slot) {
+                    const copy = { ...B.makeBlock('image',label), src, caption: '' };
+                    canvas.insert({ type: 'image', copy }, slot);
+                } else commit(() => { selected()['src' + suffix] = src; });
+            } catch (_) { if (!signal.aborted) message('invalid', true); }
+        }
+        function dropPhoto(file, target) {
+            if (!file || busy || lock || state.preview) return;
+            if (target.path) choose(target.path);
+            image(file,target.suffix,target.slot);
         }
         async function checkImages() {
             const { signal } = lifetime;
@@ -451,6 +533,7 @@
         }
 
         function changeControl(el) {
+            if (el.dataset.design) { I.change(el, selected(), commit, state.path); return; }
             const key = el.dataset.key;
             if (!key) return;
             const value = el.type === 'range' || key === 'font' ? Number(el.value) : el.value;
@@ -458,8 +541,13 @@
             el.setAttribute('aria-invalid', String((key.startsWith('href') && !B.validLink(value)) || (key === 'anchor' && !B.safeAnchor(value))));
             commit(() => {
                 const target = selected() || state.page;
+                if (key === 'accent') target.autoInk = true;
                 const link = key.match(/^(href|label)(\d+)$/);
                 if (link) target.links[Number(link[2])][link[1]] = value;
+                else if (key === 'headingFont') {
+                    if (value === '') delete target.headingFont;
+                    else target.headingFont = Number(value);
+                } else if (B.markFields.includes(key)) B.editText(target, key, value);
                 else target[key] = key === 'items' ? value.split('\n') : value;
             }, 'control:' + state.path + ':' + key, 'control');
         }
@@ -473,9 +561,7 @@
                 if (action === 'delete') {
                     list.splice(index, 1); set(Math.min(index, list.length - 1));
                 } else if (action === 'duplicate') {
-                    const copy = structuredClone(b);
-                    delete copy.anchor;
-                    copy.cols?.flat().forEach(child => delete child.anchor);
+                    const copy = W.copy(b, state.page);
                     list.splice(index + 1, 0, copy); set(index + 1);
                 } else if (action === 'up' || action === 'down') {
                     const i = index + (action === 'up' ? -1 : 1);
@@ -488,7 +574,7 @@
                     b['src' + suffix] = ''; b['alt' + suffix] = '';
                 } else if (action === 'reset') {
                     const fresh = B.makeBlock(b.type, label);
-                    for (const key of ['size', 'bg', 'fg', 'bold', 'italic', 'stacked']) delete b[key];
+                    for (const key of ['size', 'bg', 'fg', 'bold', 'italic', 'stacked', 'design']) delete b[key];
                     for (const key of ['pad', 'radius', 'align']) b[key] = fresh[key];
                 }
             });
@@ -507,9 +593,24 @@
                 case 'redo': step(redo, undo); break;
                 case 'page': choose(''); break;
                 case 'export': download(); break;
+                case 'scan': case 'zip': await website(key === 'zip'); break;
+                case 'copy':
+                    if (selected()) {
+                        clipboard = structuredClone(selected());
+                        sidebar();
+                        message('copied');
+                    }
+                    break;
+                case 'paste':
+                    if (clipboard) canvas.add(clipboard.type, W.copy(clipboard,state.page));
+                    break;
+                case 'pasteStyle':
+                    if (clipboard && selected()) commit(() => W.pasteStyle(clipboard,selected()));
+                    break;
                 case 'import': q('[data-import]').click(); break;
                 case 'preview':
                     if (lock) return;
+                    hideFormat();
                     state.preview = !state.preview;
                     canvas.draw(false); update(); break;
                 case 'newPage':
@@ -521,7 +622,10 @@
                     const filename = slug + '.html';
                     if (!B.filename.test(filename) || pages.includes(filename)) { message('badName', true); return; }
                     if (!await canLeave()) return;
-                    const page = { ...state.page, blocks: [], title: slug, description: '' };
+                    const layout = q('[data-reuse]').value;
+                    const blocks = layout === 'duplicate' ? state.page.blocks :
+                        layout === 'reuse' ? state.page.blocks.filter(b => ['nav','footer'].includes(b.type)) : [];
+                    const page = { ...state.page, blocks: structuredClone(blocks), title: slug, description: '' };
                     replace(page, { site_id: id, page: filename, pages }, true);
                     q('.hpb-new').hidden = true;
                     q('[data-slug]').value = '';
@@ -536,6 +640,7 @@
             if (!el || el.disabled || busy) return;
             const data = el.dataset;
             if ('ai' in data) { openImage(el); return; }
+            if (data.unset) commit(() => { delete selected().design[data.unset]; });
             if ('do' in data) act(data.do);
             if (data.type) {
                 canvas.add(data.type);
@@ -545,7 +650,11 @@
                 canvas.device(data.device);
                 all('[data-device]').forEach(item => item.setAttribute('aria-pressed', String(item === el)));
             }
-            if (data.column) { choose(state.path, data.column); if (shell.dataset.panel) panel('blocks'); }
+            if (data.column) {
+                choose(state.path, data.column);
+                q('[data-tab=blocks]').click();
+                if (shell.dataset.panel) panel('blocks');
+            }
             if (data.align) commit(() => {
                 const b = selected();
                 b.align = data.align === 'spread' ? 'left' : data.align;
@@ -554,7 +663,7 @@
                     else b.stacked = true;
                 }
             });
-            if (data.palette) commit(page => { [page.paper, page.ink, page.accent] = B.palettes[data.palette]; });
+            if (data.palette) commit(page => { [page.paper, page.ink, page.accent] = B.palettes[data.palette]; page.autoInk = true; });
             if (data.layout) {
                 const page = B.newPage(data.layout, label, lang);
                 commit(p => { Object.assign(p, page); state.path = state.slot = ''; });
@@ -570,6 +679,8 @@
             else if (ctrl && key === 'z') action = e.shiftKey ? 'redo' : 'undo';
             else if (ctrl && key === 'y') action = 'redo';
             else if (ctrl && key === 'd' && selected()) action = 'duplicate';
+            else if (ctrl && key === 'c' && !typing && !state.preview && selected()) action = 'copy';
+            else if (ctrl && key === 'v' && !typing && !state.preview && clipboard) action = e.shiftKey ? 'pasteStyle' : 'paste';
             else if (key === 'delete' && !typing && selected()) action = 'delete';
             else if (key === 'escape') {
                 e.stopPropagation();
@@ -600,19 +711,23 @@
                     <div class="hpb-devices">${[['fluid','↔'], ['desktop','▭'], ['tablet','▯'], ['mobile','▯']].map(([key, glyph]) =>
                         `<button type="button" aria-pressed="${key === 'fluid'}" aria-label="${esc(label(key))}" title="${esc(label(key))}" data-device="${key}">${glyph}</button>`).join('')}</div>
                     ${button('import','⇧')}<input type="file" hidden data-import accept=".html,text/html">
-                    ${button('export','⇩')}${button('preview','◉','preview',true)}${button('save','✓','save',true)}
+                    ${button('export','⇩')}${button('zip','ZIP')}${button('preview','◉','preview',true)}${button('save','✓','save',true)}
                 </div>
                 <div class="hpb-new" hidden>
                     <label>${esc(label('newPage'))} <input data-slug placeholder="studio" maxlength="63">.html</label>
+                    <select data-reuse aria-label="${esc(label('layout'))}">${options(['blank','reuse','duplicate'].map(key => [key,label(key)]), 'blank')}</select>
                     ${button('create','+','create',true)}${button('cancel','×','cancel',true)}
                 </div>
                 <div class="hpb-message" role="status" hidden></div>
                 <div class="hpb-work">
                     <div class="hpb-small">${button('blocks','▦','blocks',true)}${button('props','⚙','props',true)}</div>
                     <aside class="hpb-library">
-                        <h3>${esc(label('blocks'))}</h3>
+                        <div class="hpb-tabs"></div>
+                        <h3></h3>
                         <input type="search" data-search placeholder="${esc(label('search'))}" aria-label="${esc(label('search'))}">
                         <div class="hpb-blocks"></div>
+                        <div class="hpb-list" hidden></div>
+                        <div class="hpb-clipboard">${button('copy','⧉','copy',true)}${button('paste','＋','paste',true)}${button('pasteStyle','Aa','pasteStyle',true)}</div>
                     </aside>
                     <div class="hpb-stage">
                         <div class="hpb-paper"></div>
@@ -636,7 +751,14 @@
             root.classList.add('hpb-open');
             root.append(shell);
             canvas = window.HomepageStudioCanvas.create({ area: q('.hpb-stage'), palette: q('.hpb-blocks'), state,
-                select: choose, action: act, openPage, commit, signal, label });
+                select: choose, action: act, openPage, commit, signal, label, dropPhoto });
+            hideFormat = I.formatting({ shell, state, signal, commit, label, button });
+            refreshPanel = W.sidebar({ shell, label, state, move: canvas.insert, button, jump(path, file) {
+                if (busy) return;
+                if (file && file !== name) openPage(file, id, false, path);
+                else { choose(path); canvas.highlight(true); }
+                if (shell.dataset.panel === 'blocks') panel('props');
+            } });
             palette();
             replace(B.newPage('', label, lang));
             checkImages();
@@ -673,7 +795,8 @@
             lifetime.abort();
             shell.remove();
             root.classList.remove('hpb-open');
-            shell = canvas = null;
+            shell = canvas = clipboard = refreshPanel = hideFormat = null;
+            reports.clear();
             state.page = null;
             saved = ''; undo = []; redo = [];
             if (!studio.disposed) launch.focus();
