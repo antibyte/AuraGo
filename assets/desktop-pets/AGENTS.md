@@ -50,6 +50,10 @@ Authoring sources and reproducible animation assets for optional real-time deskt
   additional poses. `../storymaker/AGENTS.md` owns those outputs; the original
   pet meshes, motions and runtime behaviour stay unchanged.
 - Runtime files live in `ui/3d/pets/<folder>/`; `ui/js/desktop/core/pet-3d.js` owns rendering and interactive pose layers. The shared pet runtime owns placement, settings, notifications and drag physics.
+- `ui/js/desktop/core/pet-gestures.js` builds seven Desktop-only clips from the
+  selected skeleton's `idle-subtle` pose. Keep their joint axes relative to that
+  pose, ground them against skinned soles and preserve the bind pose. Keep
+  generated tracks out of the packaged motions and their derivatives.
 
 ## Local Contracts
 
@@ -120,6 +124,10 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 - Check transitions, foot placement, mouse gaze, dragging, reduced motion, hidden tabs, switching pets during a load and GPU disposal in a real browser.
 
 ## Verification
+
+Run `node scripts/test-pet-gestures.mjs` to check all 31 rigs, loop seams,
+joint motion and ground contact. Include the seven runtime clips in Hana's
+and Vampir's surface checks in `scripts/test-punk-pet.mjs`.
 
 Run Blender with `--background --factory-startup --python-exit-code 1 --python assets/desktop-pets/build_model.py` for Punk. Use `build_zombert.py -- --pet=<folder>` for the nineteen active VARCO humanoids, `build_quadruped_pet.py -- --pet=<folder>` for the three quadrupeds, or `build_creature_pet.py -- --pet=<folder>` for the eight active other creatures. Then run `node scripts/build-punk-pet-motions.mjs --pet=<folder>` for humanoids, or `node scripts/build-creature-pet-motions.mjs --pet=<folder>` for non-humanoids; `scripts/pet-skeleton.mjs` loads their offline skeletons. Regenerate all eleven active procedural packs when their shared generator changes. Run `node scripts/test-punk-pet.mjs --pet=<folder>` for every changed model (default: Punk). Regenerate a model's fallback sheet with `node assets/desktop-pets/render_fallback_sheet.mjs --pet=<folder>` (needs `AURAGO_PLAYWRIGHT` or `AURAGO_CHROMIUM_EXECUTABLE`; it writes `disposable/_<folder>-pet/fallback-sheet.png`, then ffmpeg packs lossless WebP). Checks cover encoded textures, normalized skinning, motion hashes, rigid face/skull/finger separation, real WebGL movement, all picker posters and interaction/lifecycle. Existing `go test ./internal/desktop -run 'TestBundledPersonaSprites|TestInstallBundledDefaultPets|TestServiceBootstrapIncludesAllBundledDefaultPets|TestBundledPet'` and `go test ./ui -run 'DesktopPet|DesktopChat.*Pet'` cover catalog preservation and the shared runtime. Zombert's zombie clips: `node scripts/build-zombert-varco-motions.mjs --check`
 (compares without writing), `node scripts/test-zombert-varco-motions.mjs`, and

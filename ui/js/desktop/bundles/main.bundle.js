@@ -7319,7 +7319,7 @@
     let modelAbort = null;
     let modelEpoch = 0;
     let modelState = 'idle';
-    const modelAmbientStates = ['waving', 'dancing', 'playing', 'celebrating', 'jumping', 'clapping', 'sitting', 'stretching', 'thinking', 'working', 'editing', 'nodding', 'sleeping'];
+    const modelAmbientStates = ['waving', 'dancing', 'playing', 'celebrating', 'jumping', 'clapping', 'sitting', 'stretching', 'thinking', 'working', 'editing', 'nodding', 'sleeping', 'bowing', 'spinning'];
 
     function isModelPet(pet) {
         return pet && pet.subcategory === '3d' && !!petModelAssetFolder(pet.id);
@@ -7348,8 +7348,8 @@
             releaseModelPet();
             showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.pet_3d_failed') });
         };
-        Promise.resolve().then(() => window.AuraLazyAssets.loadScript('/js/vendor/aura-drift/three-runtime.js'))
-            .then(() => window.AuraLazyAssets.loadScript('/js/desktop/core/pet-3d.js'))
+        Promise.all(['/js/vendor/aura-drift/three-runtime.js', '/js/desktop/core/pet-gestures.js', '/js/desktop/core/pet-3d.js']
+            .map(async url => window.AuraLazyAssets.loadScript(url)))
             .then(() => {
                 signal.throwIfAborted();
                 const onActivity = motion => { if (layer && !drag && currentState !== 'dragging') performModelAction(motion); };
@@ -7617,12 +7617,12 @@
         positionBubbleInViewport();
     }
 
-    function setSpriteState(stateId) {
+    function setSpriteState(stateId, motion = stateId) {
         if (!spriteEl) return;
         const def = stateRows[stateId] || stateRows.idle;
         currentState = stateId;
-        modelState = stateId;
-        if (modelPet) modelPet.setState(stateId);
+        modelState = motion;
+        if (modelPet) modelPet.setState(motion);
         spriteEl.dataset.state = stateId;
         spriteEl.style.setProperty('--pet-row', String(def.row));
         spriteEl.style.setProperty('--pet-frames', String(def.frames));
@@ -7641,6 +7641,7 @@
     }
 
     function ambientPlaybackMs(stateId) {
+        if (modelPet && (stateId === 'running-left' || stateId === 'running-right')) return modelPet.duration(stateId);
         if (modelPet) return Math.max(1500, modelPet.duration(stateId) + AMBIENT_RETURN_PADDING_MS);
         const def = stateRows[stateId] || stateRows.idle;
         const iterations = Number(def.iterations || 1);
@@ -7712,8 +7713,11 @@
             }
             const progress = Math.min(1, (Date.now() - startedAt) / duration);
             const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-            layer.style.left = Math.round(runPlan.startX + runPlan.deltaX * eased) + 'px';
-            layer.style.top = Math.round(runPlan.startY + deltaY * eased) + 'px';
+            // Cruise at gait speed between the short takeoff and braking phases.
+            const travel = modelPet ? .8 * progress + .2 * eased : eased;
+            const bend = (runPlan.bendY || 0) * 2 * travel * (1 - travel);
+            layer.style.left = Math.round(runPlan.startX + runPlan.deltaX * travel) + 'px';
+            layer.style.top = Math.round(runPlan.startY + deltaY * travel + bend) + 'px';
             positionBubbleInViewport();
             if (progress < 1 && !drag) {
                 ambientMoveFrame = window.requestAnimationFrame(tick);
@@ -7878,9 +7882,7 @@
     function applyReaction(reaction) {
         const stateId = reactionToState[reaction] || 'idle';
         clearAmbientTimers();
-        setSpriteState(stateId);
-        modelState = reaction;
-        if (modelPet) modelPet.setState(reaction);
+        setSpriteState(stateId, reaction);
         if (stateId === 'idle') scheduleAmbientAnimation();
         return stateId;
     }
@@ -8151,7 +8153,11 @@
             { label: t('desktop.pet_hide_bubble'), icon: 'x', action: hideBubble }
         ];
         if (modelPet) {
-            const actions = [['wave', 'waving'], ['nod', 'nodding'], ['dance', 'dancing'], ['sit', 'sitting'], ['sleep', 'sleeping'], ['stand', 'idle']];
+            const actions = [
+                ['wave', 'waving'], ['nod', 'nodding'], ['dance', 'dancing'],
+                ['bow', 'bowing'], ['stretch', 'stretching'], ['spin', 'spinning'],
+                ['sit', 'sitting'], ['sleep', 'sleeping'], ['stand', 'idle']
+            ];
             items.splice(1, 0, ...actions.map(([label, motion]) => ({ label: t('desktop.pet_action_' + label), icon: 'heart', action: () => performModelAction(motion) })));
         }
         const variant = petModelVariant(activePet() && activePet().id);

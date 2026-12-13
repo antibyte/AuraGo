@@ -17,17 +17,23 @@ The original sprites remain selectable and serve as WebGL-failure fallbacks.
 The MCP, Snoopy, Wall-E and Webbi 3D versions are retired; saved selections of
 these models resolve to their original sprites. Existing workspace files remain intact.
 
-Each companion uses a skinned 3D model, thirty locally packaged movements and
-blended transitions. It follows the pointer, faces its walking direction and
-reacts to AuraGo's thinking, working, testing, completion and error events.
-Idle behavior chooses gestures, movement and rest poses.
+Each model has thirty packaged movements plus seven gestures built locally for
+its skeleton. Zombert also has seven zombie clips. Companions follow the pointer
+and respond to AuraGo's thinking, working, testing, completion and error events.
+When left alone, they breathe, peek to either side, stretch and take walks.
+With gravity off they can follow curved paths. Most pets sometimes skip along
+the way. Zombert keeps its own walking style.
 
 - Click, or focus the character and press Enter/Space, to greet.
-- Double-click to dance.
+- Double-click to dance. The dance selection includes a side-to-side shimmy.
+- Stroke the pet back and forth with the pointer to invite a high five.
+  Depending on the model, it raises a hand, paw, wing or tentacle.
+  Repeated strokes can prompt a spin, dance or other playful reaction.
 - Drag to pick it up. Release to place it, or enable gravity to let it land on
   the dock/taskbar.
-- Right-click for greeting, nodding, dancing, sitting, sleeping and standing up,
-  plus the usual pet controls. Rest poses return to idle automatically.
+- Right-click and choose **Bow**, **Stretch** or **Spin** to try the new moves.
+  Greeting, nodding, dancing, sitting, sleeping and standing up remain available.
+  Rest poses return to idle automatically.
 - Speech bubbles show the existing pet/agent messages. The foreground setting
   controls whether windows cover the companion.
 
@@ -52,7 +58,7 @@ twitch walk, drag run, fall and get up. They are retargeted onto its 53-joint sk
 face forward. Its `motions.json` may carry optional `pools` that replace the default clip choices for
 that pet only: walking mostly uses the zombie gaits, idling mostly uses zombie-idle, and falling uses
 the zombie fall clip (once, without a loop). Beats such as the greeting wave stay. Roaming speed
-follows each walking clip's measured ground speed. Other pets ship no pools and are unchanged.
+follows each walking clip's measured ground speed. Other pets use the shared clip selection.
 
 Eleven non-humanoids use original procedural movements matched to their
 anatomy. Buddy, Minka and Kroko preserve VARCO's native 29-joint quadruped skin

@@ -81,7 +81,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   No external service, backend route or capability switch is required.
 <!-- pinball:end -->
 
-- The 31 optional model pets lazily load `js/desktop/core/pet-3d.js` and the local
+- The 31 optional model pets lazily load `js/desktop/core/pet-3d.js`, `pet-gestures.js` and the local
   Aura Drift Three.js bundle. `PetRuntime.modelAssetFolder(id)` shares the fixed
   ID/folder allowlist with the picker. The allowlist lives in
   `js/desktop/core/pet-model-catalog.js`, bundled before `pet-runtime.js` (its own file keeps
@@ -121,14 +121,17 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rests, hover dwell, petting/swoosh reactions, gentle body turning and
   clip-aware multi-cycle durations) while keeping `state === 'idle'`, bounded
   additive gaze and zero rendering/activity under reduced motion or hidden tabs.
-  Ambient actions start after 6–12 idle seconds, with a stroll first and at least
+  The first idle gesture starts after 1.2–2.1 seconds. Bow, stretch and spin
+  are also available from the 3D context menu. Stroking invites a high five.
+  The separate ambient timer fires after 6–12 idle seconds, with a stroll first and at least
   every second action; 3D odd ambient turns pick from non-walking expressive
-  states, and 3D roaming uses gait-matched walking/jogging/running with gentle 2D
-  wandering only when gravity is off. Same-layout Desktop/bootstrap refreshes
+  states. Allow skipping for stock gaits, keep Zombert's measured pool and
+  curve paths only when gravity is off. Same-layout Desktop/bootstrap refreshes
   preserve the countdown, active motion and current position; explicit
   pet/placement settings still apply. Dock resizing re-seats only the vertical
   axis. Hidden tabs and reduced/disabled animation stop roaming for sprites and
-  models. Verify `node scripts/test-desktop-pet-motion.mjs` and the native
+  models. Verify `node scripts/test-pet-gestures.mjs`,
+  `node scripts/test-desktop-pet-motion.mjs` and the native
   Rexi/Punk checks.
 
 - Synth Studio's optional Strudel workbench uses a locally bundled runtime and

@@ -7,23 +7,24 @@
         waiting: ['idle-listening', 'tired-hunched', 'shiver'], running: ['interact', 'idle-talking'],
         'running-left': ['walk-female', 'walk-happy', 'jog', 'run-female'], 'running-right': ['walk-female', 'walk-happy', 'jog', 'run-female'],
         jumping: ['jump-2', 'victory-fist-pump'], failed: ['reject', 'confused'],
-        dancing: ['dance-simple', 'dance-arm-pump', 'dab'], sitting: ['sit-ground-idle'],
+        dancing: ['pet-shimmy', 'dance-simple', 'dance-arm-pump', 'dab'], sitting: ['sit-ground-idle'],
         sleeping: ['sleeping'], nodding: ['head-nod', 'yes'], clapping: ['clapping'],
-        stretching: ['tired-hunched', 'idle-foldarms', 'idle-listening', 'shiver'], playing: ['guitar-playing'],
-        thinking: ['confused', 'idle-foldarms'], working: ['interact'], editing: ['fixing-kneeling'],
-        testing: ['idle-listening'], success: ['clapping', 'head-nod'],
-        error: ['reject', 'confused'], celebrating: ['victory-fist-pump', 'dance-arm-pump'],
+        stretching: ['pet-stretch'], bowing: ['pet-bow'], spinning: ['pet-spin'], playing: ['guitar-playing'],
+        thinking: ['pet-peek', 'confused', 'idle-foldarms'], working: ['interact'], editing: ['fixing-kneeling'],
+        testing: ['idle-listening', 'pet-peek'], success: ['pet-high-five', 'clapping', 'head-nod'],
+        error: ['reject', 'confused'], celebrating: ['pet-spin', 'victory-fist-pump', 'dance-arm-pump'],
         dragging: ['ledge-hang'], falling: ['freefall'], landing: ['jump-land']
     };
     const defaultIdleRest = ['idle-a', 'idle-talking', 'idle-foldarms', 'idle-listening', 'idle-subtle'];
-    const activeIdleBeats = ['greeting', 'head-nod', 'yes', 'clapping', 'victory-fist-pump', 'confused', 'interact', 'dab', 'dance-simple', 'jump-2'];
-    const quietIdleBeats = ['dance-simple', 'dance-arm-pump', 'dab', 'guitar-playing', 'jump-2', 'victory-fist-pump', 'clapping', 'fixing-kneeling', 'interact', 'sit-ground-idle', 'confused', 'tired-hunched'];
-    const arrivalBeats = ['head-nod', 'yes', 'victory-fist-pump', 'clapping', 'dab', 'greeting', 'confused', 'dance-simple', 'guitar-playing', 'interact'];
-    const petHappyBeats = ['clapping', 'victory-fist-pump', 'dance-simple', 'yes', 'greeting', 'dab'];
-    const hoverBeats = ['head-nod', 'idle-listening', 'idle-talking', 'yes', 'confused'];
+    const firstBeats = ['pet-peek', 'pet-stretch', 'pet-bow', 'pet-high-five'];
+    const activeIdleBeats = ['greeting', 'head-nod', 'pet-peek', 'clapping', 'pet-bow', 'confused', 'interact', 'pet-high-five', 'pet-shimmy', 'jump-2'];
+    const quietIdleBeats = ['dance-simple', 'pet-stretch', 'pet-peek', 'guitar-playing', 'pet-spin', 'pet-shimmy', 'fixing-kneeling', 'sit-ground-idle', 'confused', 'tired-hunched'];
+    const arrivalBeats = ['head-nod', 'pet-bow', 'victory-fist-pump', 'clapping', 'pet-stretch', 'greeting', 'pet-peek', 'dance-simple', 'pet-shimmy', 'interact'];
+    const petHappyBeats = ['pet-high-five', 'pet-shimmy', 'pet-spin', 'clapping', 'victory-fist-pump'];
+    const hoverBeats = ['pet-peek', 'head-nod', 'pet-high-five', 'yes', 'confused'];
     const swooshBeats = ['confused', 'jump-2', 'shiver'];
-    const clickCycle = ['waving', 'celebrating', 'dancing', 'clapping', 'jumping', 'playing', 'nodding'];
-    const grooveClips = new Set(['dance-simple', 'dance-arm-pump', 'guitar-playing', 'victory-fist-pump', 'clapping']);
+    const clickCycle = ['waving', 'celebrating', 'dancing', 'spinning', 'jumping', 'playing', 'bowing', 'stretching', 'clapping', 'nodding'];
+    const grooveClips = new Set(['pet-shimmy', 'dance-simple', 'dance-arm-pump', 'guitar-playing', 'victory-fist-pump', 'clapping']);
     const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
     const randRange = (low, high) => low + Math.random() * (high - low);
 
@@ -73,18 +74,33 @@
         const groundSpeeds = new Map(pack.clips.filter(item => item.groundSpeed > 0).map(item => [item.id, item.groundSpeed]));
         const gltf = await new T.GLTFLoader().parseAsync(binary, '');
         if (signal.aborted) { disposeModel(gltf.scene); signal.throwIfAborted(); }
-        let renderer;
-        try { renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' }); }
-        catch (error) { disposeModel(gltf.scene); throw error; }
-        const scene = new T.Scene();
         const model = gltf.scene;
+        const bones = new Map();
+        let skinMesh = null, topVertex = 0;
+        model.traverse(object => {
+            if (object.isBone) bones.set(object.name.replace(/[^a-z0-9]/gi, '').toLowerCase(), object);
+            if (object.isSkinnedMesh) skinMesh = object;
+        });
+        let renderer;
+        try {
+            for (const gesture of window.AuraPetGestures.build(T, model, bones, skinMesh, clips.get('idle-subtle').clip)) {
+                clips.set(gesture.id, gesture);
+            }
+            renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+        } catch (error) { disposeModel(model); throw error; }
+        const scene = new T.Scene();
         scene.add(model);
-        const camera = new T.OrthographicCamera(-1.02, 1.02, 1.1, -1.1, .1, 20);
+        // Wider transparent margins for swinging tails, fans, wings and tentacles.
+        // Keep the 192 px hit area, world scale and dock contact unchanged.
+        const margin = bones.has('defftoel') ? 40 : bones.has('jaw') || bones.has('tentacle01l') ? 22 : 0;
+        const width = 192 + 2 * margin, halfWidth = 1.02 * width / 192;
+        const camera = new T.OrthographicCamera(-halfWidth, halfWidth, 1.1, -1.1, .1, 20);
         camera.position.set(0, 1.1, 4);
         camera.lookAt(0, 1.1, 0);
         let pixelRatio = Math.min(3, (window.devicePixelRatio || 1) * Math.max(.5, scale()));
         renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(192, 208);
+        renderer.setSize(width, 208);
+        renderer.domElement.style.marginLeft = -margin + 'px';
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.15;
@@ -95,14 +111,10 @@
         const rim = new T.DirectionalLight(0xe5d9ff, 2);
         rim.position.set(2, 3, -2); scene.add(rim);
         const mixer = new T.AnimationMixer(model);
-        const bones = new Map();
-        model.traverse(object => { if (object.isBone) bones.set(object.name.replace(/[^a-z0-9]/gi, '').toLowerCase(), object); });
         const head = bones.get('defspine006');
         const chest = bones.get('defspine003');
         const headBase = head ? head.quaternion.clone() : null;
         const chestBase = chest ? chest.quaternion.clone() : null;
-        let skinMesh = null, topVertex = 0;
-        model.traverse(object => { if (object.isSkinnedMesh) skinMesh = object; });
         for (let i = 0; i < skinMesh.geometry.attributes.position.count; i++) if (skinMesh.geometry.attributes.position.getY(i) > skinMesh.geometry.attributes.position.getY(topVertex)) topVertex = i;
         const skinTip = () => skinMesh.applyBoneTransform(topVertex, new T.Vector3().fromBufferAttribute(skinMesh.geometry.attributes.position, topVertex)).applyMatrix4(skinMesh.matrixWorld).toArray();
         let action = null;
@@ -185,7 +197,7 @@
 
         function scheduleNextIdle(phase) {
             if (phase === 'rest') {
-                nextIdle = elapsed + randRange(2.2, 4.4);
+                nextIdle = elapsed + (activityCount ? randRange(1.9, 3.6) : randRange(1.2, 2.1));
                 return;
             }
             if (!currentClipLoop) {
@@ -266,7 +278,9 @@
                 if (beatFinished || elapsed >= nextIdle) {
                     if (idlePhase === 'beat') {
                         playIdleRest(null, .32);
-                    } else if (Math.random() < .78) {
+                    } else if (!activityCount) {
+                        playIdleBeat(firstBeats);
+                    } else if (Math.random() < .86) {
                         const pool = (elapsed - lastUserInputAt) < 15 ? activeIdleBeats : quietIdleBeats;
                         playIdleBeat(pool, .32);
                     } else {
@@ -319,8 +333,12 @@
             model.rotation.z = state === 'dragging' && !quiet ? clamp(dragVelocity * -.00008, -.14, .14) : 0;
             model.updateMatrixWorld(true);
             if (!quiet && !['sleeping', 'falling'].includes(state) && currentClipId !== 'sleeping') {
-                aim(head, gazeX, gazeY, gazeRoll);
-                aim(chest, gazeX * .18, gazeY * .05, 0);
+                // Let a deliberate look or turn lead the eyes. Idle breathing
+                // is relative to the mixer pose restored at the start of tick.
+                const attention = currentClipId === 'pet-spin' ? 0 : currentClipId === 'pet-peek' ? .35 : 1;
+                const breath = state === 'idle' && idlePhase === 'rest' ? Math.sin(elapsed * 2.35) : 0;
+                aim(head, gazeX * attention, gazeY * attention + .025 * breath, gazeRoll * attention);
+                aim(chest, gazeX * .18 * attention, gazeY * .05 * attention - .04 * breath, .025 * breath);
             }
             renderer.render(scene, camera);
             frames++;
@@ -351,8 +369,9 @@
                     else if (!petDir) { petDir = dir; petWindowStart = elapsed; }
                     petLastX = event.clientX;
                     if (petStrokes >= 3 && elapsed >= petCooldown) {
+                        const repeat = petCooldown > 0 && elapsed < petCooldown + 8;
                         petStrokes = 0; petCooldown = elapsed + 3.5; hoverTriggered = true; hoverCooldown = elapsed + 6;
-                        if (state === 'idle') playIdleBeat(petHappyBeats, .22);
+                        if (state === 'idle') playIdleBeat(repeat ? petHappyBeats : ['pet-high-five'], .22);
                         else if ((state === 'sitting' || state === 'sleeping') && typeof options.onActivity === 'function') options.onActivity('celebrating');
                     }
                 }
@@ -443,6 +462,8 @@
                     } else if (r < .42) {
                         clip = Math.random() < .5 ? 'walk-female' : 'walk-happy';
                         distance = randRange(110, 195); speed = 92;
+                    } else if (r < .59) {
+                        clip = 'pet-skip'; distance = randRange(150, 265); speed = 136;
                     } else if (r < .76) {
                         clip = 'jog'; distance = randRange(195, 320); speed = 152;
                     } else {
@@ -472,8 +493,17 @@
                 }
                 if (gravity) target.y = startY;
                 const actualDist = Math.hypot(target.x - startX, target.y - startY);
-                pendingRoam = { clip, durationMs: Math.round(clamp(actualDist / speed * 1000, 1200, 3200)) };
-                return { startX, startY, targetX: target.x, targetY: target.y, deltaX: target.x - startX };
+                const midY = (startY + target.y) / 2;
+                const bendY = !gravity && desiredY !== startY
+                    ? clamp(midY + randRange(-85, 85), 48, Math.max(48, (floorTop || window.innerHeight) - h - 8)) - midY : 0;
+                let seconds = clamp(actualDist / speed, 1.2, 3.2);
+                if (clip === 'pet-skip') {
+                    // Finish on a planted foot, even when a viewport edge shortened the path.
+                    const step = clips.get(clip).clip.duration / 2;
+                    seconds = Math.round(seconds / step) * step;
+                }
+                pendingRoam = { clip, durationMs: Math.round(seconds * 1000) };
+                return { startX, startY, targetX: target.x, targetY: target.y, deltaX: target.x - startX, bendY };
             },
             nextClickAction(current) {
                 if (current === 'sleeping' || current === 'sitting') {

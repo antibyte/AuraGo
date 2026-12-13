@@ -118,13 +118,19 @@ if(['hana','vampire'].includes(pet)){
     const THREE=await import('three');const {loadSkeleton,reset}=await import('./pet-skeleton.mjs');
     const target=await loadSkeleton(resolve(ui,'3d/pets',pet,'model.glb'));let surface;
     target.gltf.scene.traverse(o=>{if(o.isSkinnedMesh)surface=o;});
-    const head=target.skeleton.bones.find(b=>b.name.replace(/[^a-z0-9]/gi,'').toLowerCase()==='defspine006');
+    const bones=new Map(target.skeleton.bones.map(b=>[b.name.replace(/[^a-z0-9]/gi,'').toLowerCase(),b]));
+    const head=bones.get('defspine006');
+    const {default:vm}=await import('node:vm');
+    const window={};
+    vm.runInNewContext(readFileSync(resolve(ui,'js/desktop/core/pet-gestures.js'),'utf8'),{window});
+    const clips=pack.clips.map(({id,clip})=>({id,clip:THREE.AnimationClip.parse(clip)}));
+    clips.push(...window.AuraPetGestures.build(THREE,target.gltf.scene,bones,surface,clips.find(c=>c.id==='idle-subtle').clip));
     const geometry=surface.geometry,index=geometry.index,point=new THREE.Vector3();
     const skin=()=>{target.gltf.scene.updateMatrixWorld(true);surface.skeleton.update();const positions=new Float32Array(geometry.attributes.position.count*3);for(let i=0;i<geometry.attributes.position.count;i++){point.fromBufferAttribute(geometry.attributes.position,i);surface.applyBoneTransform(i,point).applyMatrix4(surface.matrixWorld);point.toArray(positions,i*3);}return positions;};
     reset(target);const rest=skin(),edgeChecks=[];
     const distance=(positions,a,b)=>Math.hypot(positions[a*3]-positions[b*3],positions[a*3+1]-positions[b*3+1],positions[a*3+2]-positions[b*3+2]);
-    for(const id of pack.clips.map(item=>item.id))for(const fraction of [.25,.6,.9]){
-        reset(target);const clip=THREE.AnimationClip.parse(pack.clips.find(item=>item.id===id).clip),mixer=new THREE.AnimationMixer(target.gltf.scene);
+    for(const {id,clip} of clips)for(const fraction of [.25,.6,.9]){
+        reset(target);const mixer=new THREE.AnimationMixer(target.gltf.scene);
         mixer.clipAction(clip).play();mixer.setTime(clip.duration*fraction);
         if(!['sleeping','freefall'].includes(id))head.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),.38));
         const positions=skin(),examples=[],badTriangles=new Set();let spikes=0,maxStretch=0;
@@ -181,7 +187,14 @@ try{
     await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port});await loaded;
     await call('Page.bringToFront');
     const initial=await evaluate(`(async()=>{await until(()=>window.PetRuntime&&PetRuntime.inspect3D()?.frames>3,'3D load');return PetRuntime.inspect3D();})()`);
-    assert.equal(initial.bones,jointCount);assert.equal(initial.clips,pet==='zombert'?37:30);assert.ok(initial.triangles>40000&&initial.triangles<=60000);
+    assert.equal(initial.bones,jointCount);assert.equal(initial.clips,pack.clips.length+7);assert.ok(initial.triangles>40000&&initial.triangles<=60000);
+    const framing=await evaluate(`(()=>{
+        const sprite=document.querySelector('.vd-pet-sprite'),box=sprite.getBoundingClientRect();
+        const canvas=sprite.querySelector('canvas').getBoundingClientRect();
+        return {offset:canvas.left+canvas.right-box.left-box.right,baseline:canvas.bottom-box.bottom,padding:canvas.width-box.width};
+    })()`);
+    assert.ok(Math.abs(framing.offset)<1&&Math.abs(framing.baseline)<1,'A wider canvas must stay centered on the same baseline');
+    if(['quadruped','bird','bird-tail','dinosaur'].includes(kind)||pet==='vampire')assert.ok(framing.padding>0,'Leave room for wings, tails and tentacles');
     const checkLayering=async()=>{
         for(const theme of ['standard','fruity'])for(const onTop of [false,true,false]){
             await evaluate(`document.body.dataset.theme=${JSON.stringify(theme)};PetRuntime.syncBootstrap({settings:{'pet.always_on_top':'${onTop}'}});PetRuntime.load();`);
@@ -213,7 +226,11 @@ try{
         const pools=pack.pools?.['running-left'];
         const speeds=Object.fromEntries(pack.clips.filter(c=>c.groundSpeed>0).map(c=>[c.id,c.groundSpeed]));
         const plans=await evaluate(`(()=>{const out=[],random=Math.random;try{for(const r of [.05,.15,.3,.45,.6,.75,.9,.97]){Math.random=()=>r;const plan=petInst.planRoam({startX:600,startY:300,w:192,h:208,gravity:true,floorTop:800,clamp:b=>b});petInst.setState('running-left');out.push({r,clip:document.querySelector('canvas').dataset.clip,dx:Math.abs(plan.deltaX),ms:petInst.duration('running-left')});}}finally{Math.random=random;}return out;})()`);
-        const stock=['walk-female','walk-happy','jog','run-female'];
+        const stock=['walk-female','walk-happy','jog','run-female','pet-skip'];
+        if(!pools)assert.ok(plans.some(p=>p.clip==='pet-skip'&&p.ms%480===0),'Skipping ends on a planted foot');
+        const paths=await evaluate(`(()=>{const random=Math.random;try{Math.random=()=>.45;return [true,false].map(gravity=>petInst.planRoam({startX:500,startY:300,w:192,h:208,gravity,floorTop:800,clamp:b=>b}));}finally{Math.random=random}})()`);
+        assert.ok(paths[0].targetY===300&&paths[0].bendY===0,'Gravity locks the entire path to the dock');
+        assert.ok(paths[1].targetY!==300&&paths[1].bendY!==0,'Free roaming can curve vertically');
         for(const plan of plans){
             if(!pools){assert.ok(stock.includes(plan.clip),'A pet without pools keeps the stock gaits: '+plan.clip);continue;}
             assert.ok(pools.includes(plan.clip),'A roam must pick a pooled gait: '+plan.clip);
@@ -251,6 +268,13 @@ try{
     }
     await evaluate(`document.querySelector('.vd-pet-layer').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:500,clientY:300}));menuItems.find(x=>x.label==='Tanzen').action();`);
     assert.equal(await evaluate('PetRuntime.inspect3D().state'),'dancing');await new Promise(r=>setTimeout(r,700));await shot('dance');
+    for (const [label,clip] of [['Verbeugen','pet-bow'],['Strecken','pet-stretch'],['Pirouette','pet-spin']]) {
+        await evaluate(`menuItems.find(x=>x.label===${JSON.stringify(label)}).action()`);
+        await evaluate(`until(()=>PetRuntime.inspect3D().clip==='${clip}'&&PetRuntime.inspect3D().time>.78,'${clip}')`);
+        const pose=await evaluate('PetRuntime.inspect3D()');
+        assert.ok([...pose.headWorld,...pose.pelvisWorld,...pose.skinTip].every(Number.isFinite));
+        await shot(clip);
+    }
     await evaluate(`menuItems.find(x=>x.label==='Hinsetzen').action()`);await new Promise(r=>setTimeout(r,700));const seated=await evaluate('PetRuntime.inspect3D()');
     assert.ok(seated.gazeAngle<.5&&[...seated.headWorld,...seated.pelvisWorld,...seated.skinTip].every(Number.isFinite),'Rest pose must keep bounded head tracking and finite skinning');
     if(humanoid)assert.ok(seated.headWorld[1]>seated.pelvisWorld[1]+.3&&seated.skinTip[1]>seated.headWorld[1]+.15,'Seated humanoid must keep an upright body');
@@ -264,6 +288,7 @@ try{
     for(const dx of [-36,36,-36,36,-36]){await mouse('mouseMoved',rect.x+dx,rect.y);await new Promise(r=>setTimeout(r,45));}
     const afterPetting=await evaluate('PetRuntime.inspect3D()');
     assert.ok(afterPetting.activityCount>petBefore&&afterPetting.idlePhase==='beat'&&afterPetting.gazeAngle<.5,'Petting the 3D pet must trigger an expressive beat with bounded gaze');
+    assert.equal(afterPetting.clip,'pet-high-five','Stroking the pet invites a high five');
     const inputChecks={};
     await mouse('mousePressed',rect.x,rect.y,true);
     inputChecks.clickDoesNotStartDrag=await evaluate(`!document.querySelector('.vd-pet-layer').classList.contains('dragging')&&PetRuntime.inspect3D().state!=='dragging'`);
@@ -359,6 +384,14 @@ try{
     assert.deepEqual(inputChecks,{clickDoesNotStartDrag:true,captureLoss:true,outsideRelease:true,blur:true,missingRelease:true,loadingHidesSprite:true});
     console.log(JSON.stringify({passed:true,initial,inputChecks,roaming,gazeRange:right-left,checks:['actual skin render','normalized weights','connected anatomical skeleton',humanoid?'30 pinned Mesh2Motion clips':'30 original creature motions','3D and sprite foreground toggles in Standard and Fruity','desktop pet hit testing','pointer gaze without drift','agent reactions','manual gestures','greeting without position jump','pickup and drop','real fall and landing','no landing on grounded refresh or dock width change','speech bubbles','hidden-tab pause and resume','reduced motion','GPU disposal','late-load cancellation','asset failure fallback','context loss fallback']},null,2));
 }finally{
+    if(socket?.readyState===WebSocket.OPEN&&child.exitCode===null){
+        // Close only this fixture's Chrome, including its renderer processes.
+        socket.send(JSON.stringify({id:9000,method:'Browser.close'}));
+        await new Promise(resolve=>{
+            const timer=setTimeout(resolve,3000);
+            child.once('exit',()=>{clearTimeout(timer);resolve();});
+        });
+    }
     socket?.close();
     if(child.exitCode===null){if(process.platform==='win32'){const stop=spawn('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});await new Promise(r=>stop.once('exit',r));}else child.kill();}
     server.closeAllConnections();await new Promise(r=>server.close(r));if(child.exitCode===null)await new Promise(r=>child.once('exit',r));
