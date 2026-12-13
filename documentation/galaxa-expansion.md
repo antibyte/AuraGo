@@ -83,10 +83,10 @@ the 768-entry gameplay sprite cache. Only planets use smoothed scaling.
 Failed optional loads retain the sector scenery and expose a localized Retry.
 
 Each planet uses three four-frame sheets, avoiding one large twelve-frame
-texture. The original PNGs increase download and decoded-image memory. The
-resource archive limit is 1.5 GiB; expanded resources remain limited to 2 GiB
-and 25,000 files. See [external web resources](web-assets.md) for the versioned
-package and installation contract. No library, HTTP API or database is added.
+texture. The original PNGs increase download and decoded-image memory.
+See [external web resources](web-assets.md) for the archive, expanded size
+and file count limits and the installation contract. No library, HTTP API or
+database is added.
 
 ## Source files and reproducible checks
 

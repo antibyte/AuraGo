@@ -96,16 +96,17 @@ func TestManifestFileCountBudget(t *testing.T) {
 }
 
 func TestExpandedSizeBudget(t *testing.T) {
+	const limit int64 = 3 << 30
 	for _, tc := range []struct {
 		name          string
 		first, second int64
-		valid         bool
+		wantErr       string
 	}{
-		{"above former expanded limit", 1 << 30, 1, true},
-		{"at expanded limit", MaxExpandedBytes - 1, 1, true},
-		{"aggregate over limit", MaxExpandedBytes, 1, false},
-		{"single entry over limit", MaxExpandedBytes + 1, 0, false},
-		{"negative entry size", -1, 1, false},
+		{"above former expanded limit", 2 << 30, 1, ""},
+		{"at expanded limit", 2 << 30, 1 << 30, ""},
+		{"aggregate over limit", limit, 1, fmt.Sprintf("asset set exceeds expanded size limit: %d bytes (maximum %d bytes)", limit+1, limit)},
+		{"single entry over limit", limit + 1, 0, `invalid asset entry "ui/first.bin"`},
+		{"negative entry size", -1, 1, `invalid asset entry "ui/first.bin"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, err := json.Marshal(Manifest{Version: 1, Files: []Entry{
@@ -116,8 +117,12 @@ func TestExpandedSizeBudget(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, err = ParseManifest(data, Digest(data))
-			if (err == nil) != tc.valid {
-				t.Fatalf("ParseManifest error = %v, want valid = %v", err, tc.valid)
+			var got string
+			if err != nil {
+				got = err.Error()
+			}
+			if got != tc.wantErr {
+				t.Fatalf("ParseManifest error = %q, want %q", got, tc.wantErr)
 			}
 		})
 	}

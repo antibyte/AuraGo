@@ -21,7 +21,7 @@ var SetID, ArchiveSHA256, ArchiveBytes, DownloadURL string
 
 const ManifestName = "manifest.json"
 const MaxArchiveBytes int64 = 1536 << 20
-const MaxExpandedBytes int64 = 2 << 30
+const MaxExpandedBytes int64 = 3 << 30
 const MaxFiles = 25000
 
 var ErrUnavailable = errors.New("web resources unavailable; install the matching asset set and restart AuraGo")
@@ -98,9 +98,9 @@ func ParseManifest(data []byte, id string) (Manifest, error) {
 		}
 		seen[key] = true
 		total += e.Size
-		if total > MaxExpandedBytes {
-			return m, fmt.Errorf("asset set exceeds expanded size limit")
-		}
+	}
+	if total > MaxExpandedBytes {
+		return m, fmt.Errorf("asset set exceeds expanded size limit: %d bytes (maximum %d bytes)", total, MaxExpandedBytes)
 	}
 	return m, nil
 }
