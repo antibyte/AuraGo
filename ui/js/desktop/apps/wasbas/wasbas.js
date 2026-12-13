@@ -1,16 +1,10 @@
-// WasBas IDE app root (P2 Part 0 section 8.5). window.WasBasApp ({ render, dispose, open }) builds one IDE per
-// desktop window: the toolbar, the projects and examples panel, the editor with file tabs, the runner pane and the
-// bottom panel (Console, Problems, Output). The root only reads the factories that the other WasBas scripts publish
-// on window.WasBasIDE (createProjects, createConsole, createExamples, createRunner, createEditor). It owns the open
-// project, the unsaved-changes guard and the window context path that session restore reopens (P2-12). Check and
-// build always send every project file with entry "" (section 8.6), so the P1 entry rule picks the entry file.
-// The Handbook button, F1 and the console's "?" buttons open the WasBas Handbook (handbook Part 0 section 8); a {source}
-// launch opens handbook example files as a preview. Classic script; publishes window.WasBasApp only.
+// One IDE per desktop window. The root owns the active project, unsaved changes
+// and session path. Child panels publish factories on window.WasBasIDE.
+// Checks and builds receive all buffers and let the compiler resolve the entry.
 (function () {
     'use strict';
 
     const IDE = window.WasBasIDE = window.WasBasIDE || {};
-
     const PROFILE_KEY = 'aurago.wasbas.profile.v1';
     const LAST_PROJECT_KEY = 'aurago.wasbas.lastProject.v1';
     const PROFILES = ['debug', 'ide', 'release'];
@@ -30,6 +24,7 @@
 
     // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
+        agent: '<path d="M7 1l1.8 5.2L14 8l-5.2 1.8L7 15l-1.8-5.2L0 8l5.2-1.8zM13 0l.8 2.2L16 3l-2.2.8L13 6l-.8-2.2L10 3l2.2-.8z"/>',
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
         server: '<path fill-rule="evenodd" d="M1 1h14v6H1zm1.5 1.5v3h11v-3zM4 3.2h1.7v1.6H4zM1 9h14v6H1zm1.5 1.5v3h11v-3zM4 11.2h1.7v1.6H4z"/>',
         export: '<path d="M7.25 1h1.5v7L11 5.75l1 1L8 11 4 6.75l1-1L7.25 8zM1.5 10H3v3h10v-3h1.5v4.5h-13z"/>',
@@ -194,6 +189,7 @@
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
         const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
             act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept });
+        const agent = IDE.createAgent({ root, api, t, esc, state, openSource });
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
             t, esc,
@@ -268,6 +264,7 @@
                 '<div class="wb-side-head"><h2 class="wb-side-title" id="' + uid + '-projects">' + esc(t('wasbas.project.heading')) + '</h2>' +
                 '<span class="wb-fill"></span>' + (readonly ? '' : iconButton('add-form', t('wasbas.form.new'), 'design')) +
                 iconButton('new-project', t('wasbas.project.new')) + '</div>' +
+                (readonly ? '' : toolButton('generate', t('wasbas.agent.create'), t('wasbas.agent.create'), 'agent')) +
                 '<ul class="wb-list" data-wb="projects" aria-labelledby="' + uid + '-projects"></ul>' +
                 '<p class="wb-side-note" data-wb="projects-empty">' + esc(t('wasbas.project.empty')) + '</p>' +
                 '</section>' +
@@ -278,6 +275,7 @@
                 '<div class="wb-lead"><div class="wb-kicker">BASIC &nbsp; / &nbsp; WebAssembly</div><h1>WasBas</h1>' +
                 '<p>' + word('welcome') + '</p><div class="wb-actions">' +
                 (readonly ? '' : toolButton('start-project', t('wasbas.project.new'), t('wasbas.project.new'), 'plus', 'primary')) +
+                (readonly ? '' : toolButton('generate-start', t('wasbas.agent.create'), t('wasbas.agent.create'), 'agent')) +
                 (readonly ? '' : toolButton('new-form', t('wasbas.form.new'), t('wasbas.form.new'), 'design')) +
                 toolButton('browse', t('wasbas.examples.heading'), t('wasbas.layout.search'), 'search') + '</div></div>' +
                 '<button type="button" class="wb-feature" data-wb="feature" disabled>' +
@@ -832,14 +830,21 @@
             return files;
         }
 
-        // Handbook sources use the same in-memory preview and explicit save as gallery examples.
-        async function openSource(source) {
+        // A generated preview is unique and must participate in the discard guard.
+        async function openSource(source, generated = false) {
+            const token = state.token;
             const files = sourceFiles(source);
             if (state.disposed || !files.length) return false;
-            if (!(await confirmDiscard('wasbas.app.switch_unsaved')) || state.disposed) return false;
+            if (!(await confirmDiscard('wasbas.app.switch_unsaved')) || state.disposed || state.token !== token) return false;
             state.token += 1;
             const title = String(source.title || '').replace(/\s+/g, ' ').trim().slice(0, 120) || basename(files[0].path);
             loadProject({ root: null, single: false, preview: true, entry: '', title }, files);
+            if (generated) {
+                state.buffers[0].saved = null;
+                updateTabDirty(state.buffers[0]);
+                layout.mode('code');
+                syncButtons();
+            }
             return true;
         }
 
@@ -951,8 +956,6 @@
             });
         }
 
-        // ---- Events ----
-
         function onClick(event) {
             const target = event.target && event.target.closest ? event.target.closest('[data-wb]') : null;
             if (!target || target.disabled || state.disposed) return;
@@ -1033,7 +1036,7 @@
             clearTimeout(state.flashTimer);
             if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, null);
             panel.reset();
-            [commands, library, designer, exporter, layout, runner, consolePanel, examples].forEach(part => {
+            [agent, commands, library, designer, exporter, layout, runner, consolePanel, examples].forEach(part => {
                 try {
                     if (part && typeof part.dispose === 'function') part.dispose();
                 } catch (err) {

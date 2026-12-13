@@ -2,6 +2,7 @@
 
 ## WasBas
 
+- `wasbas/wasbas-agent.js` owns Create with agent in the welcome view, library and command palette. Send only the description and fresh cost consent. Show the compiler-checked source as text and require acknowledgement for flagged imports. Opening it uses the IDE discard guard and creates a dirty, unsaved preview. Keep Run and named Save explicit. Cancel requests on dismissal and disposal. Verify `TestWasBasGenerateBrowser`.
 - `wasbas/wasbas-layout.js` owns the searchable library, responsive view switching and resizable panes. Keep the editor and runner mounted through view changes. The welcome image `/img/wasbas-pulse.jpg` is a capture of the bundled PULSE 128 demo with its instruments hidden. The image launches Release. Open every example in memory, including its validated assets. GUI examples launch automatically. Keep edits on a repeat click. Only an explicit named save creates a project.
 - Group WasBas gallery entries 41–45 under `music`. Accept `.mid`, `.midi`, `.mod` and `.bfxr` in preview assets within the existing gallery budgets. Mirror `runtime/core.js` audio dependencies in `wasbas-export.js`, including vendor notices only when required. Keep local browser speech independent of microphone access. Verify `TestWasBasMusicBrowser`.
 - List sprite demo IDs in the `sprites` group of `wasbas/wasbas-examples.js`. Keep Koi Garden, Prism Pass and Silk Sky together and verify the unsaved previews and standalone players with pointer and keyboard input.

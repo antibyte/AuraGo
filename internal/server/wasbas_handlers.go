@@ -3,10 +3,9 @@ package server
 // The WasBas HTTP API (Part 0 section 5). check, build and format compute on the request body
 // and store nothing; reference and examples serve data embedded in the binary; the runner page
 // is the document of the sandboxed iframe (wasbas_runner.go). Every route is gated like the other
-// desktop app routes (a session, or a token with desktop:read) and uses the read operation, so a
-// read-only desktop can still check, build and run programs. The one exception is PUT
-// /api/wasbas/save (wasbas_save.go), which writes a program's store and is a desktop write. The
-// handlers pass the request context on, so a client that goes away cancels the compile.
+// desktop app routes. A read-only desktop can still check, build and run programs. Saving
+// requires write permission. Agent generation, host calls and backend export have separate
+// administrator and desktop operation checks. Disconnecting cancels ongoing computations.
 
 import (
 	"encoding/json"
@@ -71,6 +70,7 @@ type wasbasErrorBody struct {
 }
 
 func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
+	mux.Handle("/api/wasbas/generate", requireAdmin(s, handleWasBasGenerate(s)))
 	mux.HandleFunc(wasbasCheckPath, handleWasBasCheck(s))
 	mux.HandleFunc(wasbasBuildPath, handleWasBasBuild(s))
 	mux.HandleFunc(wasbasFormatPath, handleWasBasFormat(s))

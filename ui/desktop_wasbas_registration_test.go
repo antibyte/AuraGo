@@ -271,7 +271,7 @@ func TestWasBasPanelModulesKeepTheirContracts(t *testing.T) {
 }
 
 // The desktop shell knows WasBas (Part 0 sections 8.5 and 8.6, P2-12, P2-28). This covers the BuiltinApps row, the
-// module loader entry (stylesheet, the eight scripts in the frozen order, the i18n section) and the routing branch with
+// module loader entry (stylesheet, the scripts in the frozen order, the i18n section) and the routing branch with
 // its full context. It also covers the window presets, the reuse branch, the three .bas paths (default app, Open with,
 // Files window), the icon key and the app name in every desktop locale. Every marker must also be in main.bundle.js,
 // so a missing npm run build:ui fails here.
@@ -317,6 +317,7 @@ func TestDesktopWasBasRegistration(t *testing.T) {
 		"/js/desktop/apps/wasbas/wasbas-layout.js",
 		"/js/desktop/apps/wasbas/wasbas-library.js",
 		"/js/desktop/apps/wasbas/wasbas-commands.js",
+		"/js/desktop/apps/wasbas/wasbas-agent.js",
 		"/js/desktop/apps/wasbas/wasbas-export.js",
 		"/js/wasbas/runtime/gui.js",
 		"/js/desktop/apps/wasbas/wasbas-form-source.js",

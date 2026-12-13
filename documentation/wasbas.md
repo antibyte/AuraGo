@@ -2,6 +2,16 @@
 
 WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (WasmGC) inside AuraGo. This page is the technical reference. The [IDE chapter](wasbas-manual/en/02-ide.md) describes the editor and HTML export.
 
+## Create a program with the agent
+
+In the AuraGo IDE, choose **Create with agent** on the welcome screen, in the project sidebar or through the command palette (Ctrl+Shift+P). This requires administrator access, a writable desktop and a configured model. Describe what the program should do, including its inputs and expected results. For example, try “Make a multiplication quiz with five questions, a running score and a restart button.”
+
+Review the cost notice and select **Generate program**. The configured model receives your description. Omit credentials and private information. The agent has no tools or access to the open project or private chat. AuraGo compiles the returned BASIC in memory. If compilation fails, it can send the generated draft and compiler diagnostics back for one correction. Both generations can incur charges. Cancelling stops further work but a provider may already have processed a request.
+
+Review the source of `src/main.bas` before choosing **Open in editor**. Compilation checks the syntax and build, but cannot verify that the program is correct or safe. The dialog flags compiler imports for host services, storage, network access, speech synthesis and microphone input. Acknowledge these only after checking the code. This does not grant any runtime permissions.
+
+The IDE asks before discarding unsaved changes. The new program opens as an editable, unsaved preview. Use **Run** to start it and **Ctrl+S** to save it under a new project name. Generation is available inside AuraGo only. Exported programs do not include the generator.
+
 ## Forms and events
 
 Choose **New form** and drag controls from the toolbox onto the form. Edit properties on the right, then double-click a control to write an event procedure. **3D example** adds a rotating cube, a speed slider, a timer and a reset button to a blank project. See [Designing a form](wasbas-manual/en/02-ide.md#designing-a-form) and the [GUI reference](wasbas-manual/en/ref/g.md#ref-guiadd).
