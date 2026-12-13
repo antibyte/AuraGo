@@ -1,0 +1,426 @@
+{
+  "version": 1,
+  "story": "schwarzstart",
+  "style": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark.",
+  "paper": "#0a1720",
+  "pictureQuality": 63,
+  "pictures": {
+    "cover": {
+      "prompt": "Iconic cover. Low view from a drowned rooftop at night across a glassy black flooded city towards a solitary half-submerged brutalist residential tower. Three lit windows in a striking vertical signal (two tiny, one long amber slit) mirrored in water. High above it, an enormous fractured circular artificial sun billboard, neon red-orange crescent interrupted by torn metal and sagging cables. Skeletal furnace gantries at sides, dim distant skyline, soft turquoise fog. Bold poster with a strong central silhouette legible even as small cover. No text.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "prolog": {
+      "prompt": "Close oblique aerial of a ruined Duisburg elevated magnetic tram, stopped mid-span between immense stacked slum towers in rain. An orange artificial sun billboard is going dark segment by segment behind, its gigantic fractured ring reflected in the windows. Upper part open skyline, loose power wires frame the tracks. A whisper of cyan cartography over distant floodwater, one tiny amber signal in the black.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "warte": {
+      "prompt": "Interior in a cantilevered glazed control room high over the steelworks, curved storm windows, tracer circuits inset in dark metal desk, two brass sockets on a console at right, tall circular city diagram in translucent cyan on glass at left. Empty floor in front. Ruined furnace skyline, dying orange sun ad through the glass.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "dach": {
+      "prompt": "Wet windswept roof of an old signal tower far above a sea of buildings. Rusty antenna comb at right, a narrow rim walkway, the immense damaged black climate canopy stretching overhead with small lightning holes through its torn sails. Distant neon and steam far below.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "archiv": {
+      "prompt": "Deep inside the municipal paper archive. Brass rotary file cabinets like huge dark drums, a single yellow lamp shines on an amber sheet of blank carbon paper under a glass lid. On the left hanging glass strips for projection. Empty floor. Tiny blue threads of circuitry. Ghostly, warm, quiet.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "bahn": {
+      "prompt": "Under the exposed riveted ribs of an elevated monorail station. A long suspended silver rescue tram at left has a folded red concertina door, cold breath spills out. Standing area on wet chipped tiled platform in front, danger stripes, sunset-pink glow from the furnace district between steel supports.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "werk": {
+      "prompt": "Tight salvaged tram workshop. A heavy yellow mobile battery with two recessed handles clipped into a floor trolley under a pool of amber light, a cable hoist, old yellow mechanic cabinets, pink fluorescent tubes reflected in oil, patched ceiling tarps. Lived-in clutter without loose foreground props.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "platz": {
+      "prompt": "A rainy deserted public square flanked by brutalist porcelain white hospital towers with night-black windows, a huge red neon medical cross with dead segments, an old urban fountain full of black rain, covered path to a canteen left. Low angle, a very tall monolithic white facade against a deep blue sky.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "station": {
+      "prompt": "Dark powerless hospital ward in a long concrete skybridge. Exactly three empty chrome hospital beds at left, crumpled white blankets, silent retro CRTs, dark cables. Rectangular windows right give cold light from neon outside. Round operating lamp, narrow mustard emergency strips near floor. Keep the right aisle clear for a standing actor.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "kueche": {
+      "prompt": "A steam canteen in an old underground coal bunker, immense cylindrical copper soup cauldron to the right, blue ceramic bowls on tilted racks, a dry bar made from tram doors. Warm tiny burners below cauldron, green light from an aquarium - like tall soup tank. Clear tiled front apron.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "rampe": {
+      "prompt": "Descending outdoor ambulance loading ramp with wet steel tracks leading to the Rhine. A red and cream emergency tram on a viaduct, an empty folded stretcher under a bright orange canopy, distant black floodwater and neon city. Wide open wet apron in foreground.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ring": {
+      "prompt": "Circular exterior catwalk built around a gigantic ribbed industrial glass conservatory dome. Countless hexagonal windows, green leaves pressed to grimy rain glass, ruined blast furnace and red warning stripe in the distance. Slick black steel walkway spirals away.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "haus": {
+      "prompt": "An enormous powerless urban hydroponic glasshouse. Dim faded teal daylight through rainy roof panels, rows of tomatoes on twine, hoop gantries and crisscrossing pipes. All rectangular grow lights dark, a hint of orange from one last tomato. Clear walkway along center front, floor puddles.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "saat": {
+      "prompt": "Former bank strongroom converted into a seed library. Open circular vault door in the background, rows of tiny frosted glass tubes in gridded brass drawers. Rimed metal like lace. A single bright sodium light warms an oak sorting table with a handful of coppery seeds. Keep foreground aisle clear.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "becken": {
+      "prompt": "Wide view across a round black irrigation reservoir inside an abandoned gasometer, duckweed islands, a pink striped buoy, a huge copper flywheel overgrown with vines, warm light shafts through gaps in steel. A tiled walkway curves across the bottom.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "kai": {
+      "prompt": "Abandoned wharf at the edge of a new artificial lake covering a mining district. A broken pedestrian bridge into dark water, sagging yellow safety handrail, mooring posts, rippling magenta reflections, mist hiding high rise silhouettes, a narrow hidden walkway continues through reeds at left.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "steg": {
+      "prompt": "Furtive claustrophobic passage beneath a bridge of staggered rusty concrete pontoons, water below the grating. Disused striped turnstile cut open, distant sliver of amber light in an open steel bulkhead. Heavy black cable stretching just above the water like a clothesline.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "treppe": {
+      "prompt": "View up an angular concrete apartment stairwell around a deep square lightwell. Yellow metal rails, wet painted blue steps climbing out of black water, thin cables and clotheslines above. Broken fluorescent lights with no glow, ghostly reflected blue lake caustics only, walls marked with rising water stains.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "sechs": {
+      "prompt": "Sixth floor landing of an occupied slum apartment tower. A door ajar on the left with warm stove fire beyond, a single yellow chair on its side wedged under a fire door, a grid window overlooking water, kids chalk flowers, hanging laundry overhead, clear chipped concrete floor on right.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "pumpen": {
+      "prompt": "Vast partially flooded mine drainage hall. A massive red turbine housing shaped like a spiral seashell with thick enamel pipes disappears into high shadow on the right, metal grated floor across foreground, tiny yellow lamps. Cold turquoise water pours through a tiled sluice.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "schule": {
+      "prompt": "A clandestine primary school inside a converted bowling alley. Child-size mismatched desks, a painted sun and an enormous handprint tree on a chalkboard under a warm camping lamp. Old bowling lane arrows on floor, transparent bags of belongings tied high along overhead pipes. Intimate.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "sender": {
+      "prompt": "A rooftop community radio booth built around a retired cable car. Inside three curved tin microphones facing the flooded black horizon through a wide curved panoramic window. Two amber bulbs, a long copper strip, a wall of analog meters, red curtains, melancholic blue-black rain.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ending_karte": {
+      "prompt": "Epilogue. Early grey light across a perfectly calm black lake. Two white hospital spires and a large pink luminous greenhouse dome shine in reflection. In foreground, just the top yellow stair rail emerges from the flood, a little paper pinwheel caught on it. Put focus in upper half. A quietly terrible image.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ending_stock": {
+      "prompt": "Epilogue. Overhead view looking down the seven flights of an old concrete tower stairwell. Brilliant bands of amber light on each landing, red handrail, a pair of freshly discarded wet boots at the top. Through a broken window a frozen crystal greenhouse in the distance. Focus in upper half.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ending_gruen": {
+      "prompt": "Epilogue. An illuminated magenta greenhouse and warm windows in a tall half-submerged residential tower. In front, a caravan of white rescue trams with bright red tail lights departs a black hospital skybridge in the drizzle. Glowing green tunnel overhead. Wide somber dusk.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ending_schicht": {
+      "prompt": "Epilogue. An aerial city seen through slanted rain. An alternating stripe of gold light winds through three districts like a pulse on black velvet, a pale white hospital, a round magenta glasshouse and isolated worn housing towers in a lake. Bright points reflect in canals, sky almost pitch black. Beautiful but precarious.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ending_nacht": {
+      "prompt": "Epilogue. Absolute city blackout, black shapes of steelworks, tram bridges, and dead advertising rings against faint cobalt blue late dusk. In a street canyon an improvised line of tiny amber candle lanterns in jam jars leads from a cellar door to another open doorway up a staircase. Quiet, intimate human warmth against enormous darkness.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "station_an": {
+      "prompt": "Edit this image. Same place, exact same geometry, camera, scale, silhouettes, details, style and framing. Only change the light as power is restored. All three old bedside monitors light up with moving turquoise pulse traces. Cool white linear ceiling panels glow brightly, warm sheets of light across the beds, glowing blue reflections down the aisle.",
+      "focusY": 0.5,
+      "ref": "station"
+    },
+    "haus_an": {
+      "prompt": "Edit this image. Same place, exact same geometry, camera, scale, silhouettes, details, style and framing. Only change the light as power is restored. The hanging rectangular grow lamps are all glowing bright hot pink, turning the foliage lush luminous green with a pink rim, pink reflections on gleaming wet floor, shafts of light in the vapor.",
+      "focusY": 0.5,
+      "ref": "haus"
+    },
+    "treppe_an": {
+      "prompt": "Edit this image. Same place, exact same geometry, camera, scale, silhouettes, details, style and framing. Only change the light as power is restored. A row of warm yellow fluorescent lights on each landing illuminates the stairs from bottom to top, golden glints on the stairs, beautiful warm amber reflections in the dark blue water.",
+      "focusY": 0.5,
+      "ref": "treppe"
+    }
+  },
+  "sheets": {
+    "mara": {
+      "prompt": "MARA. One large floating three quarter face of a middle aged woman constructed solely from horizontal discontinuous luminous cyan and teal scan lines with a few glitches. Face only, no body. One closed eye then one eye opening, no surroundings.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 320,
+      "pivot": "center",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "ms": 330,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "ruth": {
+      "prompt": "Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Ruth, age 58, a powerfully built Black German tram driver, grey curls cropped tight, short cigarette-yellow enamel rain cape with a cracked red stripe, navy wool trousers with heavy boots, small dispatch earpiece, wire rim glasses. One hand at her belt.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "sam": {
+      "prompt": "Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Sam, 34, exhausted lean German night nurse, warm light brown skin, dark wavy hair in a topknot, stubble. Turquoise hospital scrubs under a cream thermal vest, patched grey trainers, an analog watch pinned on the vest. Hands clasped.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "fiete": {
+      "prompt": "A clean transparent game character cutout sprite, full body from boots to head, shown three times side by side, arms folded, identical in all 3 frames except for a blink in the last. Sharp isolated silhouette, ABSOLUTELY NO background, no white, no aura or smoke or gradients, NO shadows, just the isolated character on pure alpha. Fiete is 68, German canteen cook, short, broad, bald, walrus moustache. Old red mechanic overalls with a thick flour-stained white apron, green rubber boots, elbow prosthesis of bare copper rings.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "nuri": {
+      "prompt": "Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Nuri, 52, wiry Turkish-German female glasshouse forewoman with determined lined face. Shaved temples, thick charcoal braid, moss green mechanic suit and faded orange bib overalls, small round mirrored goggles pushed up, work boots, gloves at waist.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "ivi": {
+      "prompt": "Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Ivi, 26, slight German seed archivist with olive complexion, cropped blunt white bob, large round magenta glasses, quilted violet freezer jacket over narrow black trousers, white mittens connected by a cord, big violet boots.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "jule": {
+      "prompt": "Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Jule, 24 year old woman from an underground settlement, tired round freckled face, chopped auburn hair in tiny braids. Oversized yellow oilskin slicker, a faded blue striped sweater, mechanic trousers tucked into dark green waders. A loop of climbing rope over left shoulder.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "ata": {
+      "prompt": "Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Ata, 63, tall broad elderly Kurdish pump keeper woman, grey eyebrows, dark indigo headscarf, a patched navy boiler suit with reflective orange bands, chrome mechanical left hand, muddy rubber boots, arms down.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 420,
+      "refH": 410,
+      "pivot": "feet",
+      "align": "feet",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "ms": 365,
+          "loop": true
+        }
+      },
+      "default": "idle"
+    },
+    "sonne": {
+      "prompt": "One isolated game prop repeated three times in a horizontal sprite strip. The only object is a floating circular red-orange neon ring made of segmented light tubes; the interior is hollow, transparent. Phase one intact. Phase two a dark arc on the left. Phase three only lower arc still on. Flat frontal view. Absolutely no scenery, no background, no stand, no hull, no horizon, no atmosphere, no reflection, no glow spill. Only three cleanly isolated neon hoops on invisible transparency.",
+      "ref": null,
+      "grid": [
+        3,
+        1
+      ],
+      "frames": 3,
+      "cellH": 220,
+      "refH": 158,
+      "pivot": "center",
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            1,
+            0,
+            2
+          ],
+          "ms": 240,
+          "loop": true
+        }
+      }
+    }
+  }
+}

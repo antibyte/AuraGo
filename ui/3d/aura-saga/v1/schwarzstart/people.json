@@ -1,0 +1,42 @@
+{
+  "mara": {
+    "dialogue": "mara",
+    "sheet": "mara",
+    "ai": "mara"
+  },
+  "ruth": {
+    "dialogue": "ruth",
+    "sheet": "ruth",
+    "ai": "ruth"
+  },
+  "sam": {
+    "dialogue": "sam",
+    "sheet": "sam",
+    "ai": "sam"
+  },
+  "fiete": {
+    "dialogue": "fiete",
+    "sheet": "fiete",
+    "ai": "fiete"
+  },
+  "nuri": {
+    "dialogue": "nuri",
+    "sheet": "nuri",
+    "ai": "nuri"
+  },
+  "ivi": {
+    "dialogue": "ivi",
+    "sheet": "ivi",
+    "ai": "ivi"
+  },
+  "jule": {
+    "dialogue": "jule",
+    "sheet": "jule",
+    "ai": "jule"
+  },
+  "ata": {
+    "dialogue": "ata",
+    "sheet": "ata",
+    "ai": "ata"
+  }
+}

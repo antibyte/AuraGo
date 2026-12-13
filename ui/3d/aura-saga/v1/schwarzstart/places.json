@@ -1,0 +1,725 @@
+{
+  "warte": {
+    "image": "warte",
+    "exits": {
+      "up": {
+        "to": "dach"
+      },
+      "down": {
+        "to": "archiv"
+      },
+      "n": {
+        "to": "bahn"
+      },
+      "w": {
+        "to": "platz"
+      },
+      "e": {
+        "to": "ring"
+      },
+      "s": {
+        "to": "kai"
+      }
+    },
+    "things": [
+      "pult",
+      "tasse"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "glitch"
+    ],
+    "people": [
+      "mara"
+    ],
+    "stand": {
+      "mara": {
+        "x": 0.185,
+        "y": 0.42,
+        "layer": 1,
+        "scale": 1.04
+      }
+    },
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "pult",
+        "rect": [
+          0.58,
+          0.46,
+          0.41,
+          0.42
+        ]
+      }
+    ]
+  },
+  "dach": {
+    "image": "dach",
+    "exits": {
+      "down": {
+        "to": "warte"
+      }
+    },
+    "things": [
+      "kamm",
+      "schirm"
+    ],
+    "ambience": "steg",
+    "grade": "tief",
+    "fx": [
+      "regen"
+    ],
+    "sprites": [
+      {
+        "sheet": "sonne",
+        "x": 0.49,
+        "y": 0.36,
+        "layer": 0,
+        "scale": 1.25
+      }
+    ]
+  },
+  "archiv": {
+    "image": "archiv",
+    "exits": {
+      "up": {
+        "to": "warte"
+      }
+    },
+    "things": [
+      "rolle",
+      "schnur"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "dust"
+    ],
+    "people": [
+      "mara"
+    ],
+    "stand": {
+      "mara": {
+        "x": 0.205,
+        "y": 0.46,
+        "layer": 1,
+        "scale": 0.89
+      }
+    },
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "rolle",
+        "rect": [
+          0.58,
+          0.49,
+          0.41,
+          0.5
+        ]
+      }
+    ]
+  },
+  "bahn": {
+    "image": "bahn",
+    "exits": {
+      "s": {
+        "to": "warte"
+      },
+      "n": {
+        "to": "werk"
+      },
+      "w": {
+        "to": "rampe"
+      }
+    },
+    "things": [
+      "wagen",
+      "draht"
+    ],
+    "ambience": "steg",
+    "grade": "tief",
+    "fx": [
+      "regen"
+    ],
+    "people": [
+      "ruth"
+    ],
+    "stand": {
+      "ruth": {
+        "x": 0.51,
+        "y": 0.88,
+        "layer": 1,
+        "scale": 1.12
+      }
+    }
+  },
+  "werk": {
+    "image": "werk",
+    "exits": {
+      "s": {
+        "to": "bahn"
+      }
+    },
+    "things": [
+      "zelle",
+      "rahmen"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "zelle",
+        "rect": [
+          0.25,
+          0.25,
+          0.5,
+          0.65
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "id": "leer",
+        "text": true,
+        "when": {
+          "record": "zelle"
+        },
+        "grade": "tief"
+      }
+    ]
+  },
+  "platz": {
+    "image": "platz",
+    "exits": {
+      "e": {
+        "to": "warte"
+      },
+      "n": {
+        "to": "rampe"
+      },
+      "w": {
+        "to": "station"
+      },
+      "s": {
+        "to": "kueche"
+      }
+    },
+    "things": [
+      "brunnen",
+      "kreuz"
+    ],
+    "ambience": "steg",
+    "grade": "tief",
+    "fx": [
+      "regen"
+    ],
+    "variants": [
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "weiss"
+        },
+        "text": true,
+        "grade": "warm"
+      }
+    ]
+  },
+  "station": {
+    "image": "station",
+    "exits": {
+      "e": {
+        "to": "platz"
+      }
+    },
+    "things": [
+      "bett",
+      "uhr"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "people": [
+      "sam"
+    ],
+    "stand": {
+      "sam": {
+        "x": 0.59,
+        "y": 0.89,
+        "layer": 1,
+        "scale": 1.2
+      }
+    },
+    "variants": [
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "weiss"
+        },
+        "text": true,
+        "grade": "warm",
+        "image": "station_an",
+        "exits": {
+          "n": {
+            "to": "rampe"
+          }
+        },
+        "fx": [
+          "dust"
+        ]
+      }
+    ]
+  },
+  "kueche": {
+    "image": "kueche",
+    "exits": {
+      "n": {
+        "to": "platz"
+      },
+      "e": {
+        "to": "kai"
+      }
+    },
+    "things": [
+      "topf",
+      "tassen"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "smoke"
+    ],
+    "people": [
+      "fiete"
+    ],
+    "stand": {
+      "fiete": {
+        "x": 0.32,
+        "y": 0.89,
+        "layer": 1,
+        "scale": 1.17
+      }
+    }
+  },
+  "rampe": {
+    "image": "rampe",
+    "exits": {
+      "e": {
+        "to": "bahn"
+      },
+      "s": {
+        "to": "platz"
+      }
+    },
+    "things": [
+      "tragen",
+      "markise"
+    ],
+    "ambience": "steg",
+    "grade": "tief",
+    "fx": [
+      "regen"
+    ]
+  },
+  "ring": {
+    "image": "ring",
+    "exits": {
+      "w": {
+        "to": "warte"
+      },
+      "n": {
+        "to": "saat"
+      },
+      "e": {
+        "to": "haus"
+      },
+      "s": {
+        "to": "becken"
+      }
+    },
+    "things": [
+      "netzhaut",
+      "scheiben"
+    ],
+    "ambience": "steg",
+    "grade": "tief",
+    "fx": [
+      "regen"
+    ],
+    "variants": [
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "glas"
+        },
+        "text": true,
+        "grade": "warm"
+      }
+    ]
+  },
+  "haus": {
+    "image": "haus",
+    "exits": {
+      "w": {
+        "to": "ring"
+      }
+    },
+    "things": [
+      "tomate",
+      "marken"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "dampf"
+    ],
+    "people": [
+      "nuri"
+    ],
+    "stand": {
+      "nuri": {
+        "x": 0.52,
+        "y": 0.91,
+        "layer": 1,
+        "scale": 1.12
+      }
+    },
+    "variants": [
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "glas"
+        },
+        "text": true,
+        "grade": "warm",
+        "image": "haus_an",
+        "exits": {
+          "n": {
+            "to": "saat"
+          }
+        },
+        "fx": [
+          "dust"
+        ]
+      }
+    ]
+  },
+  "saat": {
+    "image": "saat",
+    "exits": {
+      "s": {
+        "to": "ring"
+      }
+    },
+    "things": [
+      "roehren",
+      "tuer"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "people": [
+      "ivi"
+    ],
+    "stand": {
+      "ivi": {
+        "x": 0.49,
+        "y": 0.91,
+        "layer": 1,
+        "scale": 1.1
+      }
+    }
+  },
+  "becken": {
+    "image": "becken",
+    "exits": {
+      "n": {
+        "to": "ring"
+      },
+      "w": {
+        "to": "kai"
+      }
+    },
+    "things": [
+      "boje",
+      "rad"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "boje",
+        "rect": [
+          0.6,
+          0.39,
+          0.2,
+          0.26
+        ]
+      }
+    ]
+  },
+  "kai": {
+    "image": "kai",
+    "exits": {
+      "n": {
+        "to": "warte"
+      },
+      "w": {
+        "to": "kueche"
+      },
+      "e": {
+        "to": "becken"
+      },
+      "s": {
+        "to": "steg",
+        "when": {
+          "flag": "spur"
+        }
+      }
+    },
+    "things": [
+      "lot",
+      "poller"
+    ],
+    "ambience": "see",
+    "grade": "tief",
+    "fx": [
+      "regen",
+      "dampf"
+    ],
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "lot",
+        "rect": [
+          0.07,
+          0.42,
+          0.48,
+          0.54
+        ]
+      }
+    ]
+  },
+  "steg": {
+    "image": "steg",
+    "exits": {
+      "s": {
+        "to": "treppe"
+      },
+      "n": {
+        "to": "kai"
+      }
+    },
+    "things": [
+      "socken",
+      "kreuztor"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "open": {
+      "flag": "spur"
+    }
+  },
+  "treppe": {
+    "image": "treppe",
+    "exits": {
+      "n": {
+        "to": "steg"
+      },
+      "up": {
+        "to": "sechs"
+      },
+      "w": {
+        "to": "pumpen"
+      },
+      "e": {
+        "to": "schule"
+      }
+    },
+    "things": [
+      "pegel",
+      "leine"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "variants": [
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "schacht"
+        },
+        "text": true,
+        "grade": "warm",
+        "image": "treppe_an",
+        "exits": {
+          "s": {
+            "to": "sender"
+          }
+        },
+        "fx": [
+          "dust"
+        ]
+      }
+    ]
+  },
+  "sechs": {
+    "image": "sechs",
+    "exits": {
+      "down": {
+        "to": "treppe"
+      },
+      "up": {
+        "to": "sender"
+      }
+    },
+    "things": [
+      "stuhl",
+      "blumen"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [],
+    "people": [
+      "jule"
+    ],
+    "stand": {
+      "jule": {
+        "x": 0.52,
+        "y": 0.89,
+        "layer": 1,
+        "scale": 1.16
+      }
+    },
+    "variants": [
+      {
+        "id": "lift",
+        "text": true,
+        "when": {
+          "record": "zelle",
+          "is": "lift"
+        }
+      },
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "schacht"
+        },
+        "text": true,
+        "grade": "warm"
+      }
+    ]
+  },
+  "pumpen": {
+    "image": "pumpen",
+    "exits": {
+      "e": {
+        "to": "treppe"
+      }
+    },
+    "things": [
+      "schnecke",
+      "schalen"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "dampf"
+    ],
+    "people": [
+      "ata"
+    ],
+    "stand": {
+      "ata": {
+        "x": 0.57,
+        "y": 0.94,
+        "layer": 1,
+        "scale": 1.12
+      }
+    },
+    "variants": [
+      {
+        "id": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "schacht"
+        },
+        "text": true,
+        "grade": "warm",
+        "ambience": "see",
+        "fx": [
+          "smoke"
+        ]
+      }
+    ]
+  },
+  "schule": {
+    "image": "schule",
+    "exits": {
+      "w": {
+        "to": "treppe"
+      }
+    },
+    "things": [
+      "beutel",
+      "tafel"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "candle"
+    ],
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "tafel",
+        "rect": [
+          0.52,
+          0.25,
+          0.46,
+          0.33
+        ]
+      }
+    ]
+  },
+  "sender": {
+    "image": "sender",
+    "exits": {
+      "down": {
+        "to": "sechs"
+      }
+    },
+    "things": [
+      "pultfunk",
+      "vorhang"
+    ],
+    "ambience": "wand",
+    "grade": "kalt",
+    "fx": [
+      "glitch"
+    ],
+    "hotspots": [
+      {
+        "kind": "thing",
+        "id": "pultfunk",
+        "rect": [
+          0.21,
+          0.35,
+          0.68,
+          0.48
+        ]
+      }
+    ]
+  }
+}

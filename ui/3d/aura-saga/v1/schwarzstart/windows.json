@@ -1,0 +1,438 @@
+{
+  "abfahrt": {
+    "trigger": "enter",
+    "at": [
+      "bahn"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [
+      "ruth"
+    ],
+    "images": [
+      "bahn"
+    ],
+    "sprites": [
+      "ruth"
+    ],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "platzregen": {
+    "trigger": "enter",
+    "at": [
+      "platz"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [],
+    "images": [
+      "platz"
+    ],
+    "sprites": [],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "portion": {
+    "trigger": "enter",
+    "at": [
+      "kueche"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [
+      "fiete"
+    ],
+    "images": [
+      "kueche"
+    ],
+    "sprites": [
+      "fiete"
+    ],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "licht": {
+    "trigger": "enter",
+    "at": [
+      "ring"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [],
+    "images": [
+      "ring"
+    ],
+    "sprites": [],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "unterwegs": {
+    "trigger": "enter",
+    "at": [
+      "steg"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [],
+    "images": [
+      "steg"
+    ],
+    "sprites": [],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "klasse": {
+    "trigger": "enter",
+    "at": [
+      "schule"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [],
+    "images": [
+      "schule"
+    ],
+    "sprites": [],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "kleingeld": {
+    "trigger": "enter",
+    "at": [
+      "pumpen"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [
+      "ata"
+    ],
+    "images": [
+      "pumpen"
+    ],
+    "sprites": [
+      "ata"
+    ],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  },
+  "luft": {
+    "trigger": "enter",
+    "at": [
+      "sender"
+    ],
+    "instances": 1,
+    "reads": [
+      "record:ruf"
+    ],
+    "cast": [],
+    "images": [
+      "sender"
+    ],
+    "sprites": [],
+    "bundles": {
+      "helfen": [
+        {
+          "add": {
+            "hilfe": 1
+          }
+        }
+      ]
+    },
+    "maxWords": 130,
+    "fallbacks": [
+      {
+        "id": "a",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "lines": 2,
+        "options": [
+          {
+            "id": "ja",
+            "bundle": "helfen"
+          },
+          {
+            "id": "nein"
+          }
+        ]
+      }
+    ]
+  }
+}

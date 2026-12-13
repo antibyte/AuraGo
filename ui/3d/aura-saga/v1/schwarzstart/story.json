@@ -1,0 +1,157 @@
+{
+  "v": 1,
+  "id": "schwarzstart",
+  "sourceLocale": "de",
+  "start": {
+    "place": "warte",
+    "beat": "auftakt"
+  },
+  "meters": {
+    "reserve": {
+      "min": 0,
+      "max": 168,
+      "start": 168,
+      "hud": "counter"
+    },
+    "hilfe": {
+      "min": 0,
+      "max": 8,
+      "start": 0,
+      "hud": "hidden"
+    }
+  },
+  "sets": {},
+  "slots": {
+    "netz": {
+      "cap": 2,
+      "pool": [
+        "weiss",
+        "glas",
+        "schacht"
+      ]
+    }
+  },
+  "items": [],
+  "records": {
+    "ruf": [
+      "melden",
+      "decken"
+    ],
+    "zelle": [
+      "bett",
+      "keim",
+      "lift"
+    ]
+  },
+  "chapters": [
+    {
+      "id": "klopfen",
+      "phases": [
+        "stillstand",
+        "peilung"
+      ]
+    },
+    {
+      "id": "menschen",
+      "phases": [
+        "ufer",
+        "vertrag"
+      ]
+    },
+    {
+      "id": "start",
+      "phases": [
+        "last",
+        "stimme"
+      ]
+    }
+  ],
+  "verbs": {
+    "warten": {
+      "target": "none"
+    },
+    "auftrag": {
+      "target": "none"
+    },
+    "abhoeren": {
+      "target": "none"
+    }
+  },
+  "endings": [
+    "karte",
+    "stock",
+    "gruen",
+    "schicht",
+    "nacht"
+  ],
+  "look": {
+    "palette": {
+      "ink": "#e0f3ef",
+      "paper": "#0a1720",
+      "accent": "#ff9568",
+      "shade": "#145765",
+      "glow": "#40f1e0"
+    },
+    "type": "mono",
+    "ornament": "circuit"
+  },
+  "grades": {
+    "kalt": {
+      "tint": "#224463",
+      "mode": "multiply",
+      "amount": 0.23,
+      "vignette": 0.25,
+      "desat": 0.27
+    },
+    "warm": {
+      "tint": "#ffad67",
+      "mode": "screen",
+      "amount": 0.1,
+      "vignette": 0.24,
+      "desat": 0
+    },
+    "tief": {
+      "tint": "#06293a",
+      "mode": "multiply",
+      "amount": 0.38,
+      "vignette": 0.31,
+      "desat": 0.34
+    }
+  },
+  "effects": {
+    "regen": {
+      "type": "rain",
+      "density": 0.54,
+      "angle": 14,
+      "speed": 1.55,
+      "length": 0.56,
+      "color": "#abeafa",
+      "alpha": 0.32
+    },
+    "dampf": {
+      "type": "fog",
+      "density": 0.32,
+      "height": 0.48,
+      "speed": 0.05,
+      "layers": 3,
+      "color": "#a6cdc8"
+    }
+  },
+  "ambiences": {
+    "see": "water",
+    "steg": "wind",
+    "wand": "room"
+  },
+  "synth": {
+    "preset": "calm",
+    "root": 45,
+    "scale": "aeolian",
+    "bpm": 72
+  },
+  "music": {
+    "calm": "audio/kunstsonne.ogg",
+    "see": "audio/see.ogg",
+    "tense": "audio/zwei.ogg",
+    "end": "audio/zwei.ogg"
+  }
+}

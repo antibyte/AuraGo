@@ -1,0 +1,414 @@
+[
+  {
+    "id": "verbrauch",
+    "once": false,
+    "when": {
+      "not": {
+        "flag": "ende"
+      }
+    },
+    "do": [
+      {
+        "add": {
+          "reserve": -1
+        }
+      }
+    ]
+  },
+  {
+    "id": "leer",
+    "when": {
+      "all": [
+        {
+          "meter": "reserve",
+          "lte": 0
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "set": "ende"
+      },
+      {
+        "set": "wahl_nacht"
+      },
+      {
+        "beat": "abgang"
+      }
+    ]
+  },
+  {
+    "id": "spur",
+    "when": {
+      "all": [
+        {
+          "flag": "spur"
+        },
+        {
+          "chapter": "klopfen"
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "advance": "phase"
+      }
+    ]
+  },
+  {
+    "id": "steg",
+    "when": {
+      "all": [
+        {
+          "at": "steg"
+        },
+        {
+          "chapter": "klopfen"
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "beat": "schwelle"
+      }
+    ]
+  },
+  {
+    "id": "ruf",
+    "when": {
+      "all": [
+        {
+          "at": "sechs"
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "beat": "treppenruf"
+      }
+    ]
+  },
+  {
+    "id": "stimmen",
+    "when": {
+      "all": [
+        {
+          "all": [
+            {
+              "flag": "ja_sam"
+            },
+            {
+              "flag": "ja_nuri"
+            },
+            {
+              "flag": "ja_ata"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "beat": "stimmen"
+      }
+    ]
+  },
+  {
+    "id": "schichtplan",
+    "when": {
+      "all": [
+        {
+          "all": [
+            {
+              "flag": "ja_sam"
+            },
+            {
+              "flag": "ja_nuri"
+            },
+            {
+              "flag": "ja_ata"
+            }
+          ]
+        },
+        {
+          "chapter": "start"
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "advance": "phase"
+      }
+    ]
+  },
+  {
+    "id": "zeit_warnung",
+    "when": {
+      "all": [
+        {
+          "meter": "reserve",
+          "eq": 48
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "beat": "warnung"
+      }
+    ]
+  },
+  {
+    "id": "zeit_letzte",
+    "when": {
+      "all": [
+        {
+          "meter": "reserve",
+          "eq": 12
+        },
+        {
+          "not": {
+            "flag": "ende"
+          }
+        }
+      ]
+    },
+    "do": [
+      {
+        "beat": "letzte"
+      }
+    ]
+  },
+  {
+    "id": "epi_trupp",
+    "when": {
+      "all": [
+        {
+          "flag": "ende"
+        },
+        {
+          "seen": "beat:abgang"
+        },
+        {
+          "record": "ruf",
+          "is": "melden"
+        }
+      ]
+    },
+    "do": [
+      {
+        "journal": "epi_trupp"
+      }
+    ]
+  },
+  {
+    "id": "epi_falsch",
+    "when": {
+      "all": [
+        {
+          "flag": "ende"
+        },
+        {
+          "seen": "beat:abgang"
+        },
+        {
+          "record": "ruf",
+          "is": "decken"
+        }
+      ]
+    },
+    "do": [
+      {
+        "journal": "epi_falsch"
+      }
+    ]
+  },
+  {
+    "id": "epi_haende",
+    "when": {
+      "all": [
+        {
+          "flag": "ende"
+        },
+        {
+          "seen": "beat:abgang"
+        },
+        {
+          "meter": "hilfe",
+          "gte": 3
+        }
+      ]
+    },
+    "do": [
+      {
+        "journal": "epi_haende"
+      }
+    ]
+  },
+  {
+    "id": "epi_handschuh",
+    "when": {
+      "all": [
+        {
+          "flag": "ende"
+        },
+        {
+          "seen": "beat:abgang"
+        },
+        {
+          "flag": "halt"
+        }
+      ]
+    },
+    "do": [
+      {
+        "journal": "epi_handschuh"
+      }
+    ]
+  },
+  {
+    "id": "epi_rot",
+    "when": {
+      "all": [
+        {
+          "flag": "ende"
+        },
+        {
+          "seen": "beat:abgang"
+        },
+        {
+          "flag": "geschmack"
+        }
+      ]
+    },
+    "do": [
+      {
+        "journal": "epi_rot"
+      }
+    ]
+  },
+  {
+    "id": "schluss_karte",
+    "when": {
+      "all": [
+        {
+          "flag": "wahl_karte"
+        },
+        {
+          "seen": "beat:abgang"
+        }
+      ]
+    },
+    "do": [
+      {
+        "ending": "karte"
+      }
+    ]
+  },
+  {
+    "id": "schluss_stock",
+    "when": {
+      "all": [
+        {
+          "flag": "wahl_stock"
+        },
+        {
+          "seen": "beat:abgang"
+        }
+      ]
+    },
+    "do": [
+      {
+        "ending": "stock"
+      }
+    ]
+  },
+  {
+    "id": "schluss_gruen",
+    "when": {
+      "all": [
+        {
+          "flag": "wahl_gruen"
+        },
+        {
+          "seen": "beat:abgang"
+        }
+      ]
+    },
+    "do": [
+      {
+        "ending": "gruen"
+      }
+    ]
+  },
+  {
+    "id": "schluss_schicht",
+    "when": {
+      "all": [
+        {
+          "flag": "wahl_schicht"
+        },
+        {
+          "seen": "beat:abgang"
+        }
+      ]
+    },
+    "do": [
+      {
+        "ending": "schicht"
+      }
+    ]
+  },
+  {
+    "id": "schluss_nacht",
+    "when": {
+      "all": [
+        {
+          "flag": "wahl_nacht"
+        },
+        {
+          "seen": "beat:abgang"
+        }
+      ]
+    },
+    "do": [
+      {
+        "ending": "nacht"
+      }
+    ]
+  }
+]

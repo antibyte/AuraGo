@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "story": "schwarzstart",
+  "routes": {
+    "see": {
+      "ending": "karte",
+      "commands": [
+        "choose:melden", "go:s", "use:lot", "go:s", "go:s", "go:up", "talk:jule", "topic:strasse",
+        "leave", "go:down", "go:n", "go:n", "go:n", "go:down", "use:rolle", "go:up",
+        "go:n", "go:n", "use:zelle", "choose:bett", "go:s", "go:s", "use:pult", "choose:karte"
+      ],
+      "windows": [
+        {
+          "window": "unterwegs",
+          "option": "nein"
+        },
+        {
+          "window": "abfahrt",
+          "option": "nein"
+        }
+      ]
+    },
+    "antenne": {
+      "ending": "stock",
+      "commands": [
+        "choose:decken", "go:up", "use:kamm", "go:down", "go:s", "go:s", "go:s", "go:up",
+        "talk:jule", "topic:strasse", "leave", "go:down", "go:n", "go:n", "go:n", "go:down",
+        "use:rolle", "go:up", "go:n", "go:n", "use:zelle", "choose:lift", "go:s", "go:s",
+        "slot:netz-glas", "slot:netz+schacht", "use:pult", "choose:stock"
+      ]
+    },
+    "boje": {
+      "ending": "gruen",
+      "commands": [
+        "choose:melden", "go:e", "go:s", "use:boje", "go:w", "go:s", "go:s", "go:up",
+        "talk:jule", "topic:strasse", "leave", "go:down", "go:n", "go:n", "go:n", "go:down",
+        "use:rolle", "go:up", "go:n", "go:n", "use:zelle", "choose:keim", "go:s", "go:s",
+        "slot:netz-weiss", "slot:netz+schacht", "use:pult", "choose:gruen"
+      ]
+    },
+    "wechsel": {
+      "ending": "schicht",
+      "commands": [
+        "choose:decken", "go:s", "use:lot", "go:s", "go:s", "go:up", "talk:jule", "topic:strasse",
+        "leave", "go:down", "go:n", "go:n", "go:n", "go:down", "use:rolle", "go:up",
+        "go:n", "go:n", "use:zelle", "choose:bett", "go:s", "go:s", "go:s", "go:s",
+        "go:s", "go:e", "use:tafel", "go:w", "go:up", "go:up", "use:pultfunk", "go:down",
+        "go:down", "slot:netz-glas", "slot:netz+schacht", "go:w", "talk:ata", "topic:schicht", "leave", "go:e",
+        "go:n", "go:n", "go:n", "go:w", "go:w", "talk:sam", "topic:schicht", "leave",
+        "go:e", "go:e", "slot:netz-schacht", "slot:netz+glas", "go:e", "go:e", "talk:nuri", "topic:schicht",
+        "leave", "go:w", "go:w", "use:pult", "choose:schicht"
+      ]
+    },
+    "zelle_zuletzt": {
+      "ending": "schicht",
+      "commands": [
+        "choose:melden", "go:s", "use:lot", "go:s", "go:s", "go:up", "talk:jule", "topic:strasse",
+        "leave", "go:down", "go:n", "go:n", "go:n", "go:down", "use:rolle", "go:up",
+        "go:s", "go:s", "go:s", "go:e", "use:tafel", "go:w", "go:up", "go:up",
+        "use:pultfunk", "go:down", "go:down", "slot:netz-glas", "slot:netz+schacht", "go:w", "talk:ata", "topic:schicht",
+        "leave", "go:e", "go:n", "go:n", "go:n", "go:w", "go:w", "talk:sam",
+        "topic:schicht", "leave", "go:e", "go:e", "slot:netz-schacht", "slot:netz+glas", "go:e", "go:e",
+        "talk:nuri", "topic:schicht", "leave", "go:w", "go:w", "use:pult", "go:n", "go:n",
+        "use:zelle", "choose:keim", "go:s", "go:s", "use:pult", "choose:zurueck", "slot:netz-glas", "slot:netz+schacht",
+        "use:pult", "choose:schicht"
+      ]
+    },
+    "rundgang": {
+      "ending": "schicht",
+      "commands": [
+        "choose:decken", "auftrag", "talk:mara", "topic:plan", "topic:null", "topic:zahn", "topic:preis", "leave",
+        "use:tasse", "go:up", "use:kamm", "go:down", "go:w", "go:w", "use:bett", "talk:sam",
+        "topic:behr", "topic:uhr", "topic:raeumen", "topic:schuhe", "leave", "go:n", "go:s", "go:s",
+        "use:topf", "talk:fiete", "topic:tassen", "topic:gelenk", "topic:weg", "topic:morgen", "topic:gast", "leave",
+        "go:e", "use:lot", "go:e", "use:boje", "go:n", "go:e", "use:tomate", "talk:nuri",
+        "topic:ernte", "topic:pfand", "topic:lampe", "topic:probe", "leave", "go:n", "use:roehren", "talk:ivi",
+        "topic:liste", "topic:zwolf", "topic:kiste", "topic:namen", "topic:faden", "leave", "go:s", "go:w",
+        "go:s", "go:s", "use:kreuztor", "go:s", "go:e", "use:tafel", "go:w", "go:w",
+        "use:schnecke", "talk:ata", "topic:trocken", "topic:schule", "topic:orange", "leave", "go:e", "go:up",
+        "use:stuhl", "talk:jule", "topic:sieben", "topic:klingen", "topic:blau", "topic:strasse", "leave", "go:up",
+        "use:pultfunk", "go:down", "go:down", "go:n", "go:n", "go:n", "go:down", "use:rolle",
+        "talk:mara", "topic:stimme", "topic:nein", "leave", "go:up", "go:n", "talk:ruth", "topic:tueren",
+        "topic:gelb", "topic:hund", "topic:mu", "topic:summe", "leave", "go:n", "use:zelle", "choose:lift",
+        "go:s", "go:s", "go:s", "go:s", "go:s", "go:up", "talk:jule", "topic:erneut",
+        "leave", "go:up", "use:pultfunk", "go:down", "go:down", "go:w", "talk:ata", "topic:dunkel",
+        "topic:ja", "leave", "slot:netz-glas", "slot:netz+schacht", "talk:ata", "topic:schicht", "topic:danach", "leave",
+        "go:e", "go:n", "go:n", "go:n", "go:w", "go:w", "talk:sam", "topic:schicht",
+        "topic:danach", "leave", "go:e", "go:e", "slot:netz-weiss", "slot:netz+glas", "go:e", "go:e",
+        "talk:nuri", "topic:schicht", "topic:danach", "leave", "go:w", "go:w", "abhoeren", "auftrag",
+        "use:pult", "choose:schicht"
+      ]
+    },
+    "zeit": {
+      "ending": "nacht",
+      "commands": [
+        "choose:decken", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten",
+        "warten", "warten", "warten", "warten", "warten", "warten", "warten", "warten"
+      ]
+    }
+  }
+}

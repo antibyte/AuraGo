@@ -1,0 +1,255 @@
+{
+  "sheets": {
+    "ata": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 170,
+      "default": "idle",
+      "file": "ata.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 510
+    },
+    "fiete": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 179,
+      "default": "idle",
+      "file": "fiete.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 537
+    },
+    "ivi": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 148,
+      "default": "idle",
+      "file": "ivi.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 444
+    },
+    "jule": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 177,
+      "default": "idle",
+      "file": "jule.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 531
+    },
+    "mara": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "loop": true,
+          "ms": 330
+        }
+      },
+      "cols": 3,
+      "cw": 371,
+      "default": "idle",
+      "file": "mara.webp",
+      "h": 420,
+      "pivot": "center",
+      "refH": 320,
+      "rows": 1,
+      "w": 1113
+    },
+    "nuri": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 161,
+      "default": "idle",
+      "file": "nuri.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 483
+    },
+    "ruth": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 201,
+      "default": "idle",
+      "file": "ruth.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 603
+    },
+    "sam": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0
+          ],
+          "loop": true,
+          "ms": 365
+        }
+      },
+      "cols": 3,
+      "cw": 143,
+      "default": "idle",
+      "file": "sam.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 410,
+      "rows": 1,
+      "w": 429
+    },
+    "sonne": {
+      "ch": 220,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            1,
+            0,
+            2
+          ],
+          "loop": true,
+          "ms": 240
+        }
+      },
+      "cols": 3,
+      "cw": 222,
+      "default": "idle",
+      "file": "sonne.webp",
+      "h": 220,
+      "pivot": "center",
+      "refH": 158,
+      "rows": 1,
+      "w": 666
+    }
+  },
+  "version": 1
+}

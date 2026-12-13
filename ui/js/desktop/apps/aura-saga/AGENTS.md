@@ -147,8 +147,8 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
   another window takes the focus.
 - The command line takes the keyboard only when `flow.canFocus()` is true (this window is active, no overlay is open); a
   change between the narrow and the wide layout calls `play.relayout()`, which re-marks the tabs (`panels.refresh()`).
-- Audio is procedural (no audio files). The `AudioContext` is created on the first `pointerdown` or `keydown` in the
-  app (`audio.unlock()`); before that every call only records the wish. Volumes are squared, then ramped with
+- Music cues can select packaged Ogg songs with a synth fallback. The first `pointerdown` or `keydown` in the app
+  creates the `AudioContext` via `audio.unlock()`. Earlier calls store requests. Volumes are squared, then ramped with
   `setTargetAtTime`. At most 16 sound-effect voices play at once. The music scheduler is pumped by a timer, not by the
   frame loop, because frames stop with the stage.
 

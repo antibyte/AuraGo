@@ -85,8 +85,8 @@ func TestDesktopAuraSagaBrowserFantasy(t *testing.T) {
 	if n := b.page.MustEval(`()=>document.querySelectorAll('.sg-cover[data-sg-story="probe"]').length`).Int(); n != 0 {
 		t.Fatalf("shelf: the probe cover is shown without the dev flag")
 	}
-	if n := b.page.MustEval(`()=>document.querySelectorAll('.sg-cover').length`).Int(); n != 1 {
-		t.Fatalf("shelf: %d covers, want only fantasy", n)
+	if n := b.page.MustEval(`()=>document.querySelectorAll('.sg-cover').length`).Int(); n != 2 {
+		t.Fatalf("shelf: %d covers, want fantasy and schwarzstart", n)
 	}
 	b.shot(20, "fantasy-shelf")
 	b.check("fantasy shelf")

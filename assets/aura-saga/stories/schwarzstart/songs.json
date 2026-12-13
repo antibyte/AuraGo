@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "story": "schwarzstart",
+  "encode": {
+    "loopFade": 3.5,
+    "kbps": 80,
+    "trimThresholdDb": -50
+  },
+  "songs": {
+    "kunstsonne": {
+      "file": "audio/kunstsonne.ogg",
+      "origin": "yue2",
+      "licence": "unverified",
+      "title": "Kunstsonne",
+      "style": "Dark analog electronic film soundtrack, instrumental, synth noir, minor arpeggio with two short notes then one long echo, deep analog bass, distant industrial ambience, wide night rain textures, slow suspense, 72 BPM",
+      "bpm": 72,
+      "requestedSeconds": 360,
+      "sourceBytes": 12035583,
+      "sourceSha256": "6bb5cf4273d614329de11883a3193c4b97ed82777b43aa452f1c4f610cd7f0f2",
+      "bytes": 699275,
+      "sha256": "9d6a9e8bf9464d98d582a617096355ab91852863a8e9dcfc9655c661dd91e185",
+      "lufs": -18.8,
+      "peakDb": -1.07
+    },
+    "see": {
+      "file": "audio/see.ogg",
+      "origin": "yue2",
+      "licence": "unverified",
+      "title": "Mitten im See",
+      "style": "Ambient neo classical electronic score, instrumental, intimate felt piano solo, two short notes and a long answer, desolate fragile minor melody, tape hiss, deep slow sub bass, isolated nocturnal stillness, 64 BPM",
+      "bpm": 64,
+      "requestedSeconds": 360,
+      "sourceBytes": 21736582,
+      "sourceSha256": "fa9def97525dd580d7e6717d564e8a7075424db464677d14c00c3f53e8b00d91",
+      "bytes": 1343700,
+      "sha256": "04017a5c8cc95a7fa3f0fa42a88f72e11f44a52bb6402e3674033cea1c25e2df",
+      "lufs": -18.4,
+      "peakDb": -1.16
+    },
+    "zwei": {
+      "file": "audio/zwei.ogg",
+      "origin": "yue2",
+      "licence": "unverified",
+      "title": "Zwei von drei",
+      "style": "Cyberpunk industrial synthwave soundtrack, instrumental, mechanical electronic drums, throbbing bass sequencer, two short metallic knocks followed by sustained low analog synth, urgent bittersweet minor tension, 96 BPM",
+      "bpm": 96,
+      "requestedSeconds": 360,
+      "sourceBytes": 28322318,
+      "sourceSha256": "8afdd17cba0ba683f93bbdff05b25d55b63a27d4a72473ffc74c42063726c139",
+      "bytes": 1344390,
+      "sha256": "4aade1e70f20e1fb8e3d0aa0193c524119d4d66f64e296f33e5cbd922959eeae",
+      "lufs": -16,
+      "peakDb": -3.02
+    }
+  }
+}

@@ -19,6 +19,23 @@
       "atlas": true
     },
     {
+      "id": "schwarzstart",
+      "shelf": true,
+      "order": 2,
+      "sourceLocale": "de",
+      "locales": ["de"],
+      "endings": 5,
+      "look": {
+        "palette": { "ink": "#e0f3ef", "paper": "#0a1720", "accent": "#ff9568", "shade": "#145765", "glow": "#40f1e0" },
+        "type": "mono",
+        "ornament": "circuit"
+      },
+      "title": { "de": "Schwarzstart" },
+      "tagline": { "de": "Strom für zwei Viertel. Auf dem Plan stehen zwei. Wer klopft da?" },
+      "art": ["archiv", "ata", "bahn", "becken", "cover", "dach", "ending_gruen", "ending_karte", "ending_nacht", "ending_schicht", "ending_stock", "fiete", "haus", "haus_an", "ivi", "jule", "kai", "kueche", "mara", "nuri", "platz", "prolog", "pumpen", "rampe", "ring", "ruth", "saat", "sam", "schule", "sechs", "sender", "sonne", "station", "station_an", "steg", "treppe", "treppe_an", "warte", "werk"],
+      "atlas": true
+    },
+    {
       "id": "probe",
       "shelf": "dev",
       "order": 99,

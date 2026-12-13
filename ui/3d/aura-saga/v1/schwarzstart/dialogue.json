@@ -1,0 +1,538 @@
+{
+  "mara": {
+    "greet": [
+      {
+        "say": "rolle",
+        "when": {
+          "flag": "bruch"
+        }
+      },
+      {
+        "say": "see",
+        "when": {
+          "flag": "found_schacht"
+        }
+      },
+      {
+        "say": "an"
+      }
+    ],
+    "topics": [
+      {
+        "id": "plan",
+        "lines": 2
+      },
+      {
+        "id": "null",
+        "lines": 2
+      },
+      {
+        "id": "zahn",
+        "lines": 3
+      },
+      {
+        "id": "preis",
+        "lines": 2
+      },
+      {
+        "id": "stimme",
+        "lines": 2,
+        "when": {
+          "flag": "bruch"
+        }
+      },
+      {
+        "id": "nein",
+        "lines": 2,
+        "when": {
+          "flag": "bruch"
+        }
+      }
+    ]
+  },
+  "ruth": {
+    "greet": [
+      {
+        "say": "weg",
+        "when": {
+          "record": "zelle"
+        }
+      },
+      {
+        "say": "rot",
+        "when": {
+          "record": "ruf",
+          "is": "melden"
+        }
+      },
+      {
+        "say": "leise"
+      }
+    ],
+    "topics": [
+      {
+        "id": "tueren",
+        "lines": 2
+      },
+      {
+        "id": "gelb",
+        "lines": 2
+      },
+      {
+        "id": "hund",
+        "lines": 2
+      },
+      {
+        "id": "mu",
+        "lines": 2
+      },
+      {
+        "id": "kopie",
+        "lines": 2,
+        "when": {
+          "record": "ruf",
+          "is": "melden"
+        }
+      },
+      {
+        "id": "summe",
+        "lines": 2,
+        "when": {
+          "record": "ruf",
+          "is": "decken"
+        }
+      }
+    ]
+  },
+  "sam": {
+    "greet": [
+      {
+        "say": "zugesagt",
+        "when": {
+          "flag": "ja_sam"
+        }
+      },
+      {
+        "say": "zelle",
+        "when": {
+          "record": "zelle",
+          "is": "bett"
+        }
+      },
+      {
+        "say": "hell",
+        "when": {
+          "slot": "netz",
+          "contains": "weiss"
+        }
+      },
+      {
+        "say": "aus"
+      }
+    ],
+    "topics": [
+      {
+        "id": "schicht",
+        "lines": 2,
+        "when": {
+          "all": [
+            {
+              "flag": "konferenz"
+            },
+            {
+              "slot": "netz",
+              "contains": "weiss"
+            }
+          ]
+        },
+        "once": true,
+        "do": [
+          {
+            "set": "ja_sam"
+          },
+          {
+            "journal": "ja_sam"
+          }
+        ]
+      },
+      {
+        "id": "dunkel",
+        "lines": 1,
+        "when": {
+          "all": [
+            {
+              "flag": "konferenz"
+            },
+            {
+              "not": {
+                "slot": "netz",
+                "contains": "weiss"
+              }
+            },
+            {
+              "not": {
+                "flag": "ja_sam"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "danach",
+        "lines": 1,
+        "when": {
+          "flag": "ja_sam"
+        }
+      },
+      {
+        "id": "behr",
+        "lines": 2
+      },
+      {
+        "id": "uhr",
+        "lines": 2
+      },
+      {
+        "id": "raeumen",
+        "lines": 2
+      },
+      {
+        "id": "schuhe",
+        "lines": 2
+      }
+    ]
+  },
+  "fiete": {
+    "greet": [
+      {
+        "say": "rot",
+        "when": {
+          "flag": "geschmack"
+        }
+      },
+      {
+        "say": "ort",
+        "when": {
+          "flag": "found_schacht"
+        }
+      },
+      {
+        "say": "an"
+      }
+    ],
+    "topics": [
+      {
+        "id": "tassen",
+        "lines": 2
+      },
+      {
+        "id": "gelenk",
+        "lines": 2
+      },
+      {
+        "id": "weg",
+        "lines": 2
+      },
+      {
+        "id": "morgen",
+        "lines": 2
+      },
+      {
+        "id": "gast",
+        "lines": 2
+      }
+    ]
+  },
+  "nuri": {
+    "greet": [
+      {
+        "say": "ja",
+        "when": {
+          "flag": "ja_nuri"
+        }
+      },
+      {
+        "say": "warm",
+        "when": {
+          "slot": "netz",
+          "contains": "glas"
+        }
+      },
+      {
+        "say": "kalt"
+      }
+    ],
+    "topics": [
+      {
+        "id": "schicht",
+        "lines": 2,
+        "when": {
+          "all": [
+            {
+              "flag": "konferenz"
+            },
+            {
+              "slot": "netz",
+              "contains": "glas"
+            }
+          ]
+        },
+        "once": true,
+        "do": [
+          {
+            "set": "ja_nuri"
+          },
+          {
+            "journal": "ja_nuri"
+          }
+        ]
+      },
+      {
+        "id": "dunkel",
+        "lines": 1,
+        "when": {
+          "all": [
+            {
+              "flag": "konferenz"
+            },
+            {
+              "not": {
+                "slot": "netz",
+                "contains": "glas"
+              }
+            },
+            {
+              "not": {
+                "flag": "ja_nuri"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "danach",
+        "lines": 1,
+        "when": {
+          "flag": "ja_nuri"
+        }
+      },
+      {
+        "id": "ernte",
+        "lines": 2
+      },
+      {
+        "id": "pfand",
+        "lines": 2
+      },
+      {
+        "id": "lampe",
+        "lines": 2
+      },
+      {
+        "id": "probe",
+        "lines": 2,
+        "when": {
+          "flag": "geschmack"
+        }
+      }
+    ]
+  },
+  "ivi": {
+    "greet": [
+      {
+        "say": "weg",
+        "when": {
+          "record": "zelle",
+          "is": "keim"
+        }
+      },
+      {
+        "say": "leer",
+        "when": {
+          "record": "zelle"
+        }
+      },
+      {
+        "say": "an"
+      }
+    ],
+    "topics": [
+      {
+        "id": "liste",
+        "lines": 2
+      },
+      {
+        "id": "zwolf",
+        "lines": 2
+      },
+      {
+        "id": "kiste",
+        "lines": 2
+      },
+      {
+        "id": "namen",
+        "lines": 2
+      },
+      {
+        "id": "faden",
+        "lines": 2
+      }
+    ]
+  },
+  "jule": {
+    "greet": [
+      {
+        "say": "fahrt",
+        "when": {
+          "record": "zelle",
+          "is": "lift"
+        }
+      },
+      {
+        "say": "hand",
+        "when": {
+          "flag": "halt"
+        }
+      },
+      {
+        "say": "an"
+      }
+    ],
+    "topics": [
+      {
+        "id": "strasse",
+        "lines": 2,
+        "once": true,
+        "do": [
+          {
+            "set": "zeugnis"
+          },
+          {
+            "journal": "zeugnis"
+          }
+        ]
+      },
+      {
+        "id": "sieben",
+        "lines": 2
+      },
+      {
+        "id": "klingen",
+        "lines": 2
+      },
+      {
+        "id": "blau",
+        "lines": 2
+      },
+      {
+        "id": "erneut",
+        "lines": 3,
+        "when": {
+          "flag": "bruch"
+        }
+      },
+      {
+        "id": "zug",
+        "lines": 2,
+        "when": {
+          "record": "ruf",
+          "is": "melden"
+        }
+      }
+    ]
+  },
+  "ata": {
+    "greet": [
+      {
+        "say": "ja",
+        "when": {
+          "flag": "ja_ata"
+        }
+      },
+      {
+        "say": "strom",
+        "when": {
+          "slot": "netz",
+          "contains": "schacht"
+        }
+      },
+      {
+        "say": "an"
+      }
+    ],
+    "topics": [
+      {
+        "id": "schicht",
+        "lines": 2,
+        "when": {
+          "all": [
+            {
+              "flag": "konferenz"
+            },
+            {
+              "slot": "netz",
+              "contains": "schacht"
+            }
+          ]
+        },
+        "once": true,
+        "do": [
+          {
+            "set": "ja_ata"
+          },
+          {
+            "journal": "ja_ata"
+          }
+        ]
+      },
+      {
+        "id": "dunkel",
+        "lines": 1,
+        "when": {
+          "all": [
+            {
+              "flag": "konferenz"
+            },
+            {
+              "not": {
+                "slot": "netz",
+                "contains": "schacht"
+              }
+            },
+            {
+              "not": {
+                "flag": "ja_ata"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "danach",
+        "lines": 1,
+        "when": {
+          "flag": "ja_ata"
+        }
+      },
+      {
+        "id": "trocken",
+        "lines": 2
+      },
+      {
+        "id": "schule",
+        "lines": 2
+      },
+      {
+        "id": "orange",
+        "lines": 2
+      },
+      {
+        "id": "ja",
+        "lines": 2,
+        "when": {
+          "flag": "bruch"
+        }
+      }
+    ]
+  }
+}

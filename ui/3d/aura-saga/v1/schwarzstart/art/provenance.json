@@ -1,0 +1,398 @@
+{
+  "files": [
+    {
+      "bytes": 138664,
+      "file": "archiv.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Deep inside the municipal paper archive. Brass rotary file cabinets like huge dark drums, a single yellow lamp shines on an amber sheet of blank carbon paper under a glass lid. On the left hanging glass strips for projection. Empty floor. Tiny blue threads of circuitry. Ghostly, warm, quiet. No people unless the description names them.",
+      "ref": null,
+      "sha256": "12273434d7783aea678b8fc5154fecebbc11e5d48cf204b81499384a54141720",
+      "source": "archiv.png",
+      "sourceSha256": "7cfb84440554153e8b0d3d804fa476c993831652279abff7f5de1b2cab1b50dd"
+    },
+    {
+      "bytes": 93404,
+      "file": "ata.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Ata, 63, tall broad elderly Kurdish pump keeper woman, grey eyebrows, dark indigo headscarf, a patched navy boiler suit with reflective orange bands, chrome mechanical left hand, muddy rubber boots, arms down.",
+      "ref": null,
+      "sha256": "d78b71a5e569636f85abb49410c4a1cf2d9783170c1bb191ca70912427cf66db",
+      "source": "ata.png",
+      "sourceSha256": "c92223fe8d59daac9d74d8427652252db8140088e95e053b900b2ffbde298d2b"
+    },
+    {
+      "bytes": 179322,
+      "file": "bahn.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Under the exposed riveted ribs of an elevated monorail station. A long suspended silver rescue tram at left has a folded red concertina door, cold breath spills out. Standing area on wet chipped tiled platform in front, danger stripes, sunset-pink glow from the furnace district between steel supports. No people unless the description names them.",
+      "ref": null,
+      "sha256": "dc53345861ab9e06eae2bae7d3406386a95ef5c50e8144e9ebefcbbe678e3738",
+      "source": "bahn.png",
+      "sourceSha256": "4cdf64adc1e88a6a0972fe4edcf9a73501a1b7ece5d0e09c170030c13fe69bc3"
+    },
+    {
+      "bytes": 247714,
+      "file": "becken.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Wide view across a round black irrigation reservoir inside an abandoned gasometer, duckweed islands, a pink striped buoy, a huge copper flywheel overgrown with vines, warm light shafts through gaps in steel. A tiled walkway curves across the bottom. No people unless the description names them.",
+      "ref": null,
+      "sha256": "81214d0c5b1e082df87e5bb8dd7001f553d78f2c16e352d47b15334aa6d23473",
+      "source": "becken.png",
+      "sourceSha256": "34ab430a38bcc1c2898b922fdd40bd6bd66eecf04c0aeae0f6926862b679c75b"
+    },
+    {
+      "bytes": 109494,
+      "file": "cover.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Iconic cover. Low view from a drowned rooftop at night across a glassy black flooded city towards a solitary half-submerged brutalist residential tower. Three lit windows in a striking vertical signal (two tiny, one long amber slit) mirrored in water. High above it, an enormous fractured circular artificial sun billboard, neon red-orange crescent interrupted by torn metal and sagging cables. Skeletal furnace gantries at sides, dim distant skyline, soft turquoise fog. Bold poster with a strong central silhouette legible even as small cover. No text. No people unless the description names them.",
+      "ref": null,
+      "sha256": "529eb1ab2c79d9cc8c77318a8424d6476ef2c1c5dc1d0ce712bd5bbfe28235c1",
+      "source": "cover.png",
+      "sourceSha256": "a4db376ad672ecbf4e19872b62c94c61886e1f806355a9ef83bb7929c50b49e4"
+    },
+    {
+      "bytes": 177820,
+      "file": "dach.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Wet windswept roof of an old signal tower far above a sea of buildings. Rusty antenna comb at right, a narrow rim walkway, the immense damaged black climate canopy stretching overhead with small lightning holes through its torn sails. Distant neon and steam far below. No people unless the description names them.",
+      "ref": null,
+      "sha256": "943d4073dc8224d92b0304f607315e998fe26db43ccfb7309dc6e112fcf0f472",
+      "source": "dach.png",
+      "sourceSha256": "d0cd0b5234bd04320b703540880104304a2b6246b034a5bdc0a548ee829a1738"
+    },
+    {
+      "bytes": 174490,
+      "file": "ending_gruen.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Epilogue. An illuminated magenta greenhouse and warm windows in a tall half-submerged residential tower. In front, a caravan of white rescue trams with bright red tail lights departs a black hospital skybridge in the drizzle. Glowing green tunnel overhead. Wide somber dusk. No people unless the description names them.",
+      "ref": null,
+      "sha256": "4b70f8e9d45cfff5393c1fa43a4c23f547b5da93fdab7999256e255dcbd18de4",
+      "source": "ending_gruen.png",
+      "sourceSha256": "be7bb433e76ebcbd0a23299e98820f5d1c88ff9c4d0c383ddcb2cb1d64c6d257"
+    },
+    {
+      "bytes": 95592,
+      "file": "ending_karte.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Epilogue. Early grey light across a perfectly calm black lake. Two white hospital spires and a large pink luminous greenhouse dome shine in reflection. In foreground, just the top yellow stair rail emerges from the flood, a little paper pinwheel caught on it. Put focus in upper half. A quietly terrible image. No people unless the description names them.",
+      "ref": null,
+      "sha256": "17c9f44e68495b7a01bb304bf2a52b9acb7b2f774255ae01ffe5124dc56a279b",
+      "source": "ending_karte.png",
+      "sourceSha256": "033fc7b21fb972759c1a210f8ee27df769b7943f85e60618c55eb1644c01aa69"
+    },
+    {
+      "bytes": 165972,
+      "file": "ending_nacht.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Epilogue. Absolute city blackout, black shapes of steelworks, tram bridges, and dead advertising rings against faint cobalt blue late dusk. In a street canyon an improvised line of tiny amber candle lanterns in jam jars leads from a cellar door to another open doorway up a staircase. Quiet, intimate human warmth against enormous darkness. No people unless the description names them.",
+      "ref": null,
+      "sha256": "6dbc0a20516ec9fc016f481b21de6c6150855b0bdf14372c151878d53b478cbc",
+      "source": "ending_nacht.png",
+      "sourceSha256": "426122516e4f494b123e27cd09013ba76da51abe7ff9b333881b6283444da279"
+    },
+    {
+      "bytes": 220850,
+      "file": "ending_schicht.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Epilogue. An aerial city seen through slanted rain. An alternating stripe of gold light winds through three districts like a pulse on black velvet, a pale white hospital, a round magenta glasshouse and isolated worn housing towers in a lake. Bright points reflect in canals, sky almost pitch black. Beautiful but precarious. No people unless the description names them.",
+      "ref": null,
+      "sha256": "2c9315e0f1e1288da54648d28ff76682b6ffedc6b4e5710d69c16f434c36c6cb",
+      "source": "ending_schicht.png",
+      "sourceSha256": "9a4906b811220fa2ebc6ff57481a20565a2832f6161a546a4a54a4f3ad52eab9"
+    },
+    {
+      "bytes": 161182,
+      "file": "ending_stock.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Epilogue. Overhead view looking down the seven flights of an old concrete tower stairwell. Brilliant bands of amber light on each landing, red handrail, a pair of freshly discarded wet boots at the top. Through a broken window a frozen crystal greenhouse in the distance. Focus in upper half. No people unless the description names them.",
+      "ref": null,
+      "sha256": "0bad086e502ee7d9d48be66c6c3f3ceb11fa885fdb4fb08359c0b36c01c50c63",
+      "source": "ending_stock.png",
+      "sourceSha256": "5bf0a71e68811ffb70fe174368e1f5412f98b918bd7fddce8ddd292c6b400743"
+    },
+    {
+      "bytes": 91060,
+      "file": "fiete.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A clean transparent game character cutout sprite, full body from boots to head, shown three times side by side, arms folded, identical in all 3 frames except for a blink in the last. Sharp isolated silhouette, ABSOLUTELY NO background, no white, no aura or smoke or gradients, NO shadows, just the isolated character on pure alpha. Fiete is 68, German canteen cook, short, broad, bald, walrus moustache. Old red mechanic overalls with a thick flour-stained white apron, green rubber boots, elbow prosthesis of bare copper rings.",
+      "ref": null,
+      "sha256": "dbbbcc872d1435ab251158ab8d79ffca2fd79256ab118dfb5a3003437a6e2482",
+      "source": "fiete.png",
+      "sourceSha256": "483861de5d01d55b616411e37ab1129a0b7fa344221727fb87110ea1f1355015"
+    },
+    {
+      "bytes": 260904,
+      "file": "haus.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. An enormous powerless urban hydroponic glasshouse. Dim faded teal daylight through rainy roof panels, rows of tomatoes on twine, hoop gantries and crisscrossing pipes. All rectangular grow lights dark, a hint of orange from one last tomato. Clear walkway along center front, floor puddles. No people unless the description names them.",
+      "ref": null,
+      "sha256": "c887df834b6d002e396e9c318f57861082ad807ea1d524f7f042e712ac60c57e",
+      "source": "haus.png",
+      "sourceSha256": "3d80a10273590a830b1408a7130c2d25a475a43d98ddcab8ff54f273b3d9fb97"
+    },
+    {
+      "bytes": 276294,
+      "file": "haus_an.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Edit this image. Same place, exact same geometry, camera, scale, silhouettes, details, style and framing. Only change the light as power is restored. The hanging rectangular grow lamps are all glowing bright hot pink, turning the foliage lush luminous green with a pink rim, pink reflections on gleaming wet floor, shafts of light in the vapor. No people unless the description names them.",
+      "ref": "haus",
+      "sha256": "18e322010c4d9c8644b8b27cf90f2783da89e0931b0fbdbf3cd8b7fe23c1e80f",
+      "source": "haus_an.png",
+      "sourceSha256": "b7cd2ffedd23099ba7335cca1931c8dd0dab696940815f3c48db7634e0dcdf03"
+    },
+    {
+      "bytes": 88202,
+      "file": "ivi.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Ivi, 26, slight German seed archivist with olive complexion, cropped blunt white bob, large round magenta glasses, quilted violet freezer jacket over narrow black trousers, white mittens connected by a cord, big violet boots.",
+      "ref": null,
+      "sha256": "713cb1abacda58214f04af0ca13d3f6a5c8b825031fb039d1f069b7df98ae367",
+      "source": "ivi.png",
+      "sourceSha256": "8a7d4a09f2d78f98559fa4f22ac479a362bca7a7d6eff3298cf7963883ce8315"
+    },
+    {
+      "bytes": 95208,
+      "file": "jule.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Jule, 24 year old woman from an underground settlement, tired round freckled face, chopped auburn hair in tiny braids. Oversized yellow oilskin slicker, a faded blue striped sweater, mechanic trousers tucked into dark green waders. A loop of climbing rope over left shoulder.",
+      "ref": null,
+      "sha256": "05b170583b4c7e3da598415c50d6b49a2b44f408ccd56389711dc781d0a32a61",
+      "source": "jule.png",
+      "sourceSha256": "2bf112321902ee49f7720cfca1e770bcf522fa6243f4d9dae105277676c5b599"
+    },
+    {
+      "bytes": 176826,
+      "file": "kai.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Abandoned wharf at the edge of a new artificial lake covering a mining district. A broken pedestrian bridge into dark water, sagging yellow safety handrail, mooring posts, rippling magenta reflections, mist hiding high rise silhouettes, a narrow hidden walkway continues through reeds at left. No people unless the description names them.",
+      "ref": null,
+      "sha256": "befb3a64a039f2277047cda51f5e8e05cffc7bac47c3e0e01eea87f51e72283c",
+      "source": "kai.png",
+      "sourceSha256": "606c0313012f5553451e2212d1da029dc42b2339b71cd196b384484ced1b586e"
+    },
+    {
+      "bytes": 266262,
+      "file": "kueche.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. A steam canteen in an old underground coal bunker, immense cylindrical copper soup cauldron to the right, blue ceramic bowls on tilted racks, a dry bar made from tram doors. Warm tiny burners below cauldron, green light from an aquarium - like tall soup tank. Clear tiled front apron. No people unless the description names them.",
+      "ref": null,
+      "sha256": "d02868b012fef7b0b80567e73bd9f7e8aeaf5453a5808e17e1347133292b2193",
+      "source": "kueche.png",
+      "sourceSha256": "dfebeb95c5f1763d75e6d60426c0233b5792a175d77fbfbff5d19b29c63abfbf"
+    },
+    {
+      "bytes": 192038,
+      "file": "mara.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. MARA. One large floating three quarter face of a middle aged woman constructed solely from horizontal discontinuous luminous cyan and teal scan lines with a few glitches. Face only, no body. One closed eye then one eye opening, no surroundings.",
+      "ref": null,
+      "sha256": "c72c8eaea503fece10a69e108f2ec69cb3cb7ede84e172bb80c00aeaa7f60270",
+      "source": "mara.png",
+      "sourceSha256": "70fe67e669b528a03b652575881f3e3c676f80ef0515dd8106a3f894c05b3284"
+    },
+    {
+      "bytes": 81114,
+      "file": "nuri.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Nuri, 52, wiry Turkish-German female glasshouse forewoman with determined lined face. Shaved temples, thick charcoal braid, moss green mechanic suit and faded orange bib overalls, small round mirrored goggles pushed up, work boots, gloves at waist.",
+      "ref": null,
+      "sha256": "65ac0915b4889623a7a212ca4150b2a10274f0a384955ef31dfc2fa8235eab6e",
+      "source": "nuri.png",
+      "sourceSha256": "51443fdc2c6bf914ca13a4e95efab1a39c5cbf1c123b6ad09124e9413badce0a"
+    },
+    {
+      "bytes": 182538,
+      "file": "platz.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. A rainy deserted public square flanked by brutalist porcelain white hospital towers with night-black windows, a huge red neon medical cross with dead segments, an old urban fountain full of black rain, covered path to a canteen left. Low angle, a very tall monolithic white facade against a deep blue sky. No people unless the description names them.",
+      "ref": null,
+      "sha256": "86a9388d389b4fa7b8e8e3047ee5b74b36ade9170b786b821dcc38645da85233",
+      "source": "platz.png",
+      "sourceSha256": "22a3b9af8f85e80bc8d3eb3f4f1fdf83c63ecb6e89d6498ec3e7b0721c469aa8"
+    },
+    {
+      "bytes": 200688,
+      "file": "prolog.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Close oblique aerial of a ruined Duisburg elevated magnetic tram, stopped mid-span between immense stacked slum towers in rain. An orange artificial sun billboard is going dark segment by segment behind, its gigantic fractured ring reflected in the windows. Upper part open skyline, loose power wires frame the tracks. A whisper of cyan cartography over distant floodwater, one tiny amber signal in the black. No people unless the description names them.",
+      "ref": null,
+      "sha256": "5f0cacf8e1561e21cd28a43135c6d0d87fa374cf9e26b15120039865fd807bb9",
+      "source": "prolog.png",
+      "sourceSha256": "d61838ee297bef824d79dafa74f036b2c6a30d73f73352329c72172253af2789"
+    },
+    {
+      "bytes": 186716,
+      "file": "pumpen.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Vast partially flooded mine drainage hall. A massive red turbine housing shaped like a spiral seashell with thick enamel pipes disappears into high shadow on the right, metal grated floor across foreground, tiny yellow lamps. Cold turquoise water pours through a tiled sluice. No people unless the description names them.",
+      "ref": null,
+      "sha256": "470d1d8a7fd5b3f61d70a4863a3b60c789218ca5ed21b77699dec4070d9605e5",
+      "source": "pumpen.png",
+      "sourceSha256": "5ad47a59f1bb5fefd4b1986d29bd288860136795ceeabafa26be65bfcc304e7f"
+    },
+    {
+      "bytes": 213568,
+      "file": "rampe.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Descending outdoor ambulance loading ramp with wet steel tracks leading to the Rhine. A red and cream emergency tram on a viaduct, an empty folded stretcher under a bright orange canopy, distant black floodwater and neon city. Wide open wet apron in foreground. No people unless the description names them.",
+      "ref": null,
+      "sha256": "bbeaecea0d62c612041ae6349aaebd65859ecf4790bab4ddb6e201e1fd34481b",
+      "source": "rampe.png",
+      "sourceSha256": "95716b8aaa2fd37800a5868b1d8684e2e2446782afc5f474ae76de1f63349419"
+    },
+    {
+      "bytes": 229036,
+      "file": "ring.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Circular exterior catwalk built around a gigantic ribbed industrial glass conservatory dome. Countless hexagonal windows, green leaves pressed to grimy rain glass, ruined blast furnace and red warning stripe in the distance. Slick black steel walkway spirals away. No people unless the description names them.",
+      "ref": null,
+      "sha256": "e9d3e84803291bc9be20c7a1cd0ac588ace9e7b1e283fa5b10631456ae569a18",
+      "source": "ring.png",
+      "sourceSha256": "a8d9b32f40b9aa2c5bb45a1e76842334e9fc9ae515a3b499e6d0227718c21c65"
+    },
+    {
+      "bytes": 101340,
+      "file": "ruth.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Ruth, age 58, a powerfully built Black German tram driver, grey curls cropped tight, short cigarette-yellow enamel rain cape with a cracked red stripe, navy wool trousers with heavy boots, small dispatch earpiece, wire rim glasses. One hand at her belt.",
+      "ref": null,
+      "sha256": "3a84074b9f9651c2716d9b97c4f16ce461318b2cf31fcabad564a39bb4b4f799",
+      "source": "ruth.png",
+      "sourceSha256": "e7f3bd4b6cd3f4723a1be053edd0b825dacd0abcaf7b58446e0ee90d75a930fc"
+    },
+    {
+      "bytes": 179690,
+      "file": "saat.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Former bank strongroom converted into a seed library. Open circular vault door in the background, rows of tiny frosted glass tubes in gridded brass drawers. Rimed metal like lace. A single bright sodium light warms an oak sorting table with a handful of coppery seeds. Keep foreground aisle clear. No people unless the description names them.",
+      "ref": null,
+      "sha256": "f75f2b85c53ef051642bc2a8d76faf2798b5603b7b85e15d5de3b173c1a17a56",
+      "source": "saat.png",
+      "sourceSha256": "abc9b30ec5cd025d097772036a977d048102620b5951d26ffb0e09587f06dd77"
+    },
+    {
+      "bytes": 78928,
+      "file": "sam.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Wide horizontal sheet of exactly three full-body views in one horizontal row, same adult standing at rest, three-quarter angle facing slightly left, with a matching silhouette, centered at x=1/6, 1/2, 5/6. All feet at exactly same height, clear gap between figures. Frame 1 neutral, frame 2 slight breath, frame 3 blink. Sharp ink detail and cool cyan rim light. Sam, 34, exhausted lean German night nurse, warm light brown skin, dark wavy hair in a topknot, stubble. Turquoise hospital scrubs under a cream thermal vest, patched grey trainers, an analog watch pinned on the vest. Hands clasped.",
+      "ref": null,
+      "sha256": "65badabbc396c6345f6de9dcf49182bd2848c7972a1a482bbb54ae299393f51d",
+      "source": "sam.png",
+      "sourceSha256": "1ac34d18b98babe8b0854b363dc122de6f691842df5e575fb8a9ff18f7f59c6a"
+    },
+    {
+      "bytes": 226924,
+      "file": "schule.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. A clandestine primary school inside a converted bowling alley. Child-size mismatched desks, a painted sun and an enormous handprint tree on a chalkboard under a warm camping lamp. Old bowling lane arrows on floor, transparent bags of belongings tied high along overhead pipes. Intimate. No people unless the description names them.",
+      "ref": null,
+      "sha256": "fbf385dd3dddf82bc27f5eb09e30dbd5a80a32829e50d70a1255f398ce876edd",
+      "source": "schule.png",
+      "sourceSha256": "d9a2cc99ed6af242ef3d62cc58ff08aaec42a0904bb4e5350b2ad95352cf6125"
+    },
+    {
+      "bytes": 172402,
+      "file": "sechs.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Sixth floor landing of an occupied slum apartment tower. A door ajar on the left with warm stove fire beyond, a single yellow chair on its side wedged under a fire door, a grid window overlooking water, kids chalk flowers, hanging laundry overhead, clear chipped concrete floor on right. No people unless the description names them.",
+      "ref": null,
+      "sha256": "db54dc8c043973a21fb75ffd046b06e294b055fae027f6a22349326833abeb05",
+      "source": "sechs.png",
+      "sourceSha256": "8424f47474ed1967f4185a7926b6fbb9aed47f8984c1baa8122cb87c9abf661e"
+    },
+    {
+      "bytes": 191846,
+      "file": "sender.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. A rooftop community radio booth built around a retired cable car. Inside three curved tin microphones facing the flooded black horizon through a wide curved panoramic window. Two amber bulbs, a long copper strip, a wall of analog meters, red curtains, melancholic blue-black rain. No people unless the description names them.",
+      "ref": null,
+      "sha256": "016d5a1fa82a38d40bf049cfc635493b48e96654983177cf2e204f647a88e27e",
+      "source": "sender.png",
+      "sourceSha256": "ddfab71696905e745d6827a7defe6f8e0532e4f22917e76f20bda61f81ca73b4"
+    },
+    {
+      "bytes": 43430,
+      "file": "sonne.webp",
+      "kind": "sheet",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. A sprite sheet: exactly 3 frames of the same subject in a regular 3×1 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. One isolated game prop repeated three times in a horizontal sprite strip. The only object is a floating circular red-orange neon ring made of segmented light tubes; the interior is hollow, transparent. Phase one intact. Phase two a dark arc on the left. Phase three only lower arc still on. Flat frontal view. Absolutely no scenery, no background, no stand, no hull, no horizon, no atmosphere, no reflection, no glow spill. Only three cleanly isolated neon hoops on invisible transparency.",
+      "ref": null,
+      "sha256": "0c2a99ac5d4e73f8e52d6cd6833b341b0e070b932d95ed2a95697e1c31a1a93b",
+      "source": "sonne.png",
+      "sourceSha256": "d85ba1d6e94e7cf5c71b68d0dc314488e974e091e2c2071bf9ed5906cdccc14b"
+    },
+    {
+      "bytes": 144152,
+      "file": "station.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Dark powerless hospital ward in a long concrete skybridge. Exactly three empty chrome hospital beds at left, crumpled white blankets, silent retro CRTs, dark cables. Rectangular windows right give cold light from neon outside. Round operating lamp, narrow mustard emergency strips near floor. Keep the right aisle clear for a standing actor. No people unless the description names them.",
+      "ref": null,
+      "sha256": "81ae954442036758f870daeebbe17ab2ddab012a31a540fbddc6204d8e1fd4b7",
+      "source": "station.png",
+      "sourceSha256": "2fe12f2ed198fd16959e75f911920acf36f62dd767da51075536684aac7f6f76"
+    },
+    {
+      "bytes": 226256,
+      "file": "station_an.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Edit this image. Same place, exact same geometry, camera, scale, silhouettes, details, style and framing. Only change the light as power is restored. All three old bedside monitors light up with moving turquoise pulse traces. Cool white linear ceiling panels glow brightly, warm sheets of light across the beds, glowing blue reflections down the aisle. No people unless the description names them.",
+      "ref": "station",
+      "sha256": "ccb329963eded23876fdb8548572c753f18ed5b6ca99b6ad6d480bca554d1d9f",
+      "source": "station_an.png",
+      "sourceSha256": "3c5e80c8e55e55ff9d03d6c05939cabfcc4e5235e42cc1d5f24ac4353d9cb9c3"
+    },
+    {
+      "bytes": 190426,
+      "file": "steg.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Furtive claustrophobic passage beneath a bridge of staggered rusty concrete pontoons, water below the grating. Disused striped turnstile cut open, distant sliver of amber light in an open steel bulkhead. Heavy black cable stretching just above the water like a clothesline. No people unless the description names them.",
+      "ref": null,
+      "sha256": "60321104bc9a5cf0ce5a8353680c7a5c7491e799dd007f76b2d988775d49508c",
+      "source": "steg.png",
+      "sourceSha256": "f8d84cd0fa30118d1c0b411e2c27288ac92354e22ad4c8645bf2ba10b2372957"
+    },
+    {
+      "bytes": 152622,
+      "file": "treppe.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. View up an angular concrete apartment stairwell around a deep square lightwell. Yellow metal rails, wet painted blue steps climbing out of black water, thin cables and clotheslines above. Broken fluorescent lights with no glow, ghostly reflected blue lake caustics only, walls marked with rising water stains. No people unless the description names them.",
+      "ref": null,
+      "sha256": "e2354a954aa35037737798ecda6b7d454b3e07b8c9a3a8ce976266d59657a970",
+      "source": "treppe.png",
+      "sourceSha256": "fd39564870760a1f7af8702f24b6082dca738fa463e1a8835f282fb10d7ed2dd"
+    },
+    {
+      "bytes": 207462,
+      "file": "treppe_an.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Edit this image. Same place, exact same geometry, camera, scale, silhouettes, details, style and framing. Only change the light as power is restored. A row of warm yellow fluorescent lights on each landing illuminates the stairs from bottom to top, golden glints on the stairs, beautiful warm amber reflections in the dark blue water. No people unless the description names them.",
+      "ref": "treppe",
+      "sha256": "0e671371229dffd669004cec9cc84f2555099aa98d11240fdbbfa80300df8318",
+      "source": "treppe_an.png",
+      "sourceSha256": "6c7c4b2b5a2d6c5058380989526e42a91d8f9c7db1ebbba784b98fd51b7f36a1"
+    },
+    {
+      "bytes": 160138,
+      "file": "warte.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Interior in a cantilevered glazed control room high over the steelworks, curved storm windows, tracer circuits inset in dark metal desk, two brass sockets on a console at right, tall circular city diagram in translucent cyan on glass at left. Empty floor in front. Ruined furnace skyline, dying orange sun ad through the glass. No people unless the description names them.",
+      "ref": null,
+      "sha256": "3197498f1968aacff7301b09ff5589bcb5744beb0dbade43993d398e77baf81e",
+      "source": "warte.png",
+      "sourceSha256": "9787db0550f637a12e9fa6bb12308408585711bea1b2cad928327369f7bf5420"
+    },
+    {
+      "bytes": 228512,
+      "file": "werk.webp",
+      "kind": "picture",
+      "prompt": "Original cinematic painting for a German cyberpunk graphic adventure. Hand-painted gouache, broken dry brush highlights, crisp ink silhouettes and subtle screenprint grain. Duisburg in 2149, the Rhine industrial district after nine winters without sun. Dirty blue-black petrol shadows, tiny electric cyan and hot magenta accents, very selective sodium amber practical light, palpable wet rust. Strong designed focal point, deep scale, beautiful atmospheric perspective, clear readable midtones. No typography, letters, logos, numerals, interface, border or watermark. Wide landscape composition, 16:9. Tight salvaged tram workshop. A heavy yellow mobile battery with two recessed handles clipped into a floor trolley under a pool of amber light, a cable hoist, old yellow mechanic cabinets, pink fluorescent tubes reflected in oil, patched ceiling tarps. Lived-in clutter without loose foreground props. No people unless the description names them.",
+      "ref": null,
+      "sha256": "8d2c4cfc14c17041976a3a5b220637ea9c29a316d904ff4f53ce89df716a2331",
+      "source": "werk.png",
+      "sourceSha256": "d9e1bce1e576edf3c51f118e6f8f3a8ed0d7074c4a7e14a29d3ac34c6c294dda"
+    }
+  ],
+  "note": "Original generated art for AuraGo AuraSaga; not copied from any third-party game or asset pack.",
+  "story": "schwarzstart",
+  "tool": "Codex built-in image generation",
+  "version": 1
+}

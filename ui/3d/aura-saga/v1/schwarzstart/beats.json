@@ -1,0 +1,331 @@
+{
+  "auftakt": {
+    "lines": 0,
+    "do": [
+      {
+        "set": "found_weiss"
+      },
+      {
+        "set": "found_glas"
+      },
+      {
+        "slotPut": {
+          "slot": "netz",
+          "id": "weiss"
+        }
+      },
+      {
+        "slotPut": {
+          "slot": "netz",
+          "id": "glas"
+        }
+      },
+      {
+        "cue": {
+          "kind": "music",
+          "id": "calm"
+        }
+      },
+      {
+        "beat": "prolog"
+      }
+    ]
+  },
+  "prolog": {
+    "lines": 7,
+    "scene": {
+      "image": "prolog"
+    },
+    "choices": [
+      {
+        "id": "melden",
+        "do": [
+          {
+            "record": {
+              "entry": "ruf",
+              "variant": "melden"
+            }
+          },
+          {
+            "beat": "ruf_melden"
+          }
+        ]
+      },
+      {
+        "id": "decken",
+        "do": [
+          {
+            "record": {
+              "entry": "ruf",
+              "variant": "decken"
+            }
+          },
+          {
+            "beat": "ruf_decken"
+          }
+        ]
+      }
+    ]
+  },
+  "ruf_melden": {
+    "lines": 3,
+    "do": [
+      {
+        "journal": "melden"
+      }
+    ]
+  },
+  "ruf_decken": {
+    "lines": 3,
+    "do": [
+      {
+        "journal": "decken"
+      }
+    ]
+  },
+  "schwelle": {
+    "lines": 5,
+    "do": [
+      {
+        "advance": "chapter"
+      },
+      {
+        "set": "found_schacht"
+      },
+      {
+        "cue": {
+          "kind": "music",
+          "id": "see"
+        }
+      },
+      {
+        "journal": "schacht"
+      }
+    ]
+  },
+  "treppenruf": {
+    "lines": 3,
+    "do": [
+      {
+        "journal": "jule"
+      }
+    ]
+  },
+  "bruch": {
+    "lines": 9,
+    "do": [
+      {
+        "set": "bruch"
+      },
+      {
+        "advance": "phase"
+      },
+      {
+        "journal": "bruch"
+      }
+    ]
+  },
+  "ladung": {
+    "lines": 3,
+    "choices": [
+      {
+        "id": "bett",
+        "do": [
+          {
+            "record": {
+              "entry": "zelle",
+              "variant": "bett"
+            }
+          },
+          {
+            "beat": "lieferung"
+          }
+        ]
+      },
+      {
+        "id": "keim",
+        "do": [
+          {
+            "record": {
+              "entry": "zelle",
+              "variant": "keim"
+            }
+          },
+          {
+            "beat": "lieferung"
+          }
+        ]
+      },
+      {
+        "id": "lift",
+        "do": [
+          {
+            "record": {
+              "entry": "zelle",
+              "variant": "lift"
+            }
+          },
+          {
+            "beat": "lieferung"
+          }
+        ]
+      }
+    ]
+  },
+  "lieferung": {
+    "lines": 4,
+    "do": [
+      {
+        "advance": "chapter"
+      },
+      {
+        "cue": {
+          "kind": "music",
+          "id": "tense"
+        }
+      },
+      {
+        "journal": "wahl"
+      }
+    ]
+  },
+  "funk": {
+    "lines": 4,
+    "do": [
+      {
+        "journal": "funk"
+      }
+    ]
+  },
+  "stimmen": {
+    "lines": 2,
+    "do": [
+      {
+        "journal": "stimmen"
+      }
+    ]
+  },
+  "wahl": {
+    "lines": 2,
+    "choices": [
+      {
+        "id": "karte",
+        "when": {
+          "all": [
+            {
+              "slot": "netz",
+              "contains": "weiss"
+            },
+            {
+              "slot": "netz",
+              "contains": "glas"
+            }
+          ]
+        },
+        "do": [
+          {
+            "set": "ende"
+          },
+          {
+            "set": "wahl_karte"
+          },
+          {
+            "beat": "abgang"
+          }
+        ]
+      },
+      {
+        "id": "stock",
+        "when": {
+          "all": [
+            {
+              "slot": "netz",
+              "contains": "weiss"
+            },
+            {
+              "slot": "netz",
+              "contains": "schacht"
+            }
+          ]
+        },
+        "do": [
+          {
+            "set": "ende"
+          },
+          {
+            "set": "wahl_stock"
+          },
+          {
+            "beat": "abgang"
+          }
+        ]
+      },
+      {
+        "id": "gruen",
+        "when": {
+          "all": [
+            {
+              "slot": "netz",
+              "contains": "glas"
+            },
+            {
+              "slot": "netz",
+              "contains": "schacht"
+            }
+          ]
+        },
+        "do": [
+          {
+            "set": "ende"
+          },
+          {
+            "set": "wahl_gruen"
+          },
+          {
+            "beat": "abgang"
+          }
+        ]
+      },
+      {
+        "id": "schicht",
+        "when": {
+          "all": [
+            {
+              "flag": "ja_sam"
+            },
+            {
+              "flag": "ja_nuri"
+            },
+            {
+              "flag": "ja_ata"
+            }
+          ]
+        },
+        "do": [
+          {
+            "set": "ende"
+          },
+          {
+            "set": "wahl_schicht"
+          },
+          {
+            "beat": "abgang"
+          }
+        ]
+      },
+      {
+        "id": "zurueck",
+        "do": []
+      }
+    ]
+  },
+  "abgang": {
+    "lines": 1
+  },
+  "warnung": {
+    "lines": 1
+  },
+  "letzte": {
+    "lines": 1
+  }
+}

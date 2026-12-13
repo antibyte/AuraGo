@@ -273,9 +273,9 @@ costs the effect, not the game: run the linter.
 - `story.json` `ambiences` maps a place's `ambience` id to a bed: a built-in (`water`, `wind`, `room`), `{ "base", "level" }`
   or a full bed object (noise layers with filter and LFO, plus timed events `drip`, `gust` or `creak`). An unknown id
   is silence. The bed crossfades when the player changes place.
-- `story.json` `synth`: the music is generated, not played from a file. Use a built-in preset id (`calm`) or an object
-  that overrides fields of it (`root`, `scale`, `bpm`, voices, moods). The moods `calm`, `tense` and `end` exist in every
-  preset; a music cue picks one by name.
+- `story.json` `music` maps cue ids to packaged Ogg songs. For synthesis and song fallback, `synth` accepts a preset
+  (`calm`) or an object that overrides its fields (`root`, `scale`, `bpm`, voices, moods). Each preset provides
+  the moods `calm`, `tense` and `end`. Music cues select a mood by name.
 - `story.json` `grades`: colour grades by id, which replace or add to the built-ins `dusk`, `night` and `candle`:
   `{ "tint", "mode", "amount", "vignette", "desat", "lift", "flicker" }`. A place sets `grade`; a variant can replace it,
   and an interior keeps its own light.
@@ -309,7 +309,8 @@ costs the effect, not the game: run the linter.
 - `assets/aura-saga/stories/<story>/art-spec.json` is the single source of art: every prompt and every processing
   parameter (pictures 1600x900, sheets as a grid with `cellH`, `refH` and clips). The builder writes `art/`, `atlas.json`,
   `provenance.json` and the shelf entry's `art` list and `atlas` flag; never edit those by hand.
-  The optional top-level `pictureQuality` (integer 40..95, default 80) sets the WebP quality of pictures (sheets stay lossless-ish); lower it for a story that would break the 18 MiB budget.
+  The optional top-level `pictureQuality` (integer 40..95, default 80) sets the WebP quality of pictures only.
+  Lower it to stay within the story budget for art and songs below.
 - Builder (Python 3.13 with Pillow), with `CODEX` set to the Codex binary (else `codex` on `PATH`):
   `py -3.13 scripts/build-aura-saga-art.py gen <story> [ids] [--force [ids]]` (one image per Codex call, four at a time,
   reuses raws that exist), `... build <story>` (crop, scale, clean alpha, encode WebP, check everything before writing),
@@ -433,7 +434,10 @@ Authoring patterns that the contract makes necessary:
 - `node scripts/aura-saga-text.mjs <story> --check`, `node scripts/aura-saga-lint.mjs <story>`,
   `node scripts/aura-saga-sim.mjs <story>`
 - `node scripts/aura-saga-i18n.mjs --check`
-- `node scripts/test-aura-saga-compile.mjs`, `node scripts/test-aura-saga-probe.mjs`
+- `npm run test:aura-saga` includes the scripted routes, text checks, lint and seeded walks for both public stories.
+- In `schwarzstart` the distributor powers two of three districts. The rotating schedule needs three agreements. See
+  `stories/schwarzstart/production.md` for the local YuE2 Studio exports and artwork. After changing the story run
+  `node scripts/test-aura-saga-schwarzstart.mjs` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopAuraSagaBrowser' -count=1 -timeout 30m`.
 - `go test ./ui -run "(?i)(AuraSaga)" -count=1`
 
 ## Child DOX Index

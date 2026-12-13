@@ -1,0 +1,675 @@
+{
+  "pult": {
+    "verbs": {
+      "use": [
+        {
+          "say": "spaet",
+          "when": {
+            "meter": "reserve",
+            "lte": 1
+          }
+        },
+        {
+          "say": "frueh",
+          "when": {
+            "not": {
+              "record": "zelle"
+            }
+          }
+        },
+        {
+          "say": "leer",
+          "when": {
+            "slot": "netz",
+            "lte": 1
+          }
+        },
+        {
+          "say": "wahl",
+          "do": [
+            {
+              "beat": "wahl"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "tasse": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "kamm": {
+    "verbs": {
+      "use": [
+        {
+          "say": "ortspeilung",
+          "when": {
+            "not": {
+              "flag": "spur"
+            }
+          },
+          "do": [
+            {
+              "set": "spur"
+            },
+            {
+              "journal": "steg"
+            }
+          ]
+        },
+        {
+          "say": "spaet"
+        }
+      ]
+    }
+  },
+  "schirm": {
+    "verbs": {}
+  },
+  "rolle": {
+    "verbs": {
+      "use": [
+        {
+          "say": "wieder",
+          "when": {
+            "flag": "bruch"
+          }
+        },
+        {
+          "say": "wahr",
+          "when": {
+            "flag": "zeugnis"
+          },
+          "do": [
+            {
+              "beat": "bruch"
+            }
+          ]
+        },
+        {
+          "say": "zuerst",
+          "when": {
+            "flag": "found_schacht"
+          }
+        },
+        {
+          "say": "leer"
+        }
+      ]
+    }
+  },
+  "schnur": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "wagen": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "draht": {
+    "verbs": {}
+  },
+  "zelle": {
+    "verbs": {
+      "use": [
+        {
+          "say": "spaet",
+          "when": {
+            "meter": "reserve",
+            "lte": 1
+          }
+        },
+        {
+          "say": "fort",
+          "when": {
+            "record": "zelle"
+          }
+        },
+        {
+          "say": "bereit",
+          "when": {
+            "flag": "bruch"
+          },
+          "do": [
+            {
+              "beat": "ladung"
+            }
+          ]
+        },
+        {
+          "say": "zu",
+          "when": {
+            "flag": "found_schacht"
+          }
+        },
+        {
+          "say": "vorher"
+        }
+      ]
+    }
+  },
+  "rahmen": {
+    "verbs": {}
+  },
+  "brunnen": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "kreuz": {
+    "verbs": {}
+  },
+  "bett": {
+    "verbs": {
+      "use": [
+        {
+          "say": "warm",
+          "when": {
+            "slot": "netz",
+            "contains": "weiss"
+          }
+        },
+        {
+          "say": "still"
+        }
+      ]
+    }
+  },
+  "uhr": {
+    "verbs": {}
+  },
+  "topf": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "tassen": {
+    "verbs": {}
+  },
+  "tragen": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "markise": {
+    "verbs": {}
+  },
+  "netzhaut": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "scheiben": {
+    "verbs": {}
+  },
+  "tomate": {
+    "verbs": {
+      "use": [
+        {
+          "say": "schon",
+          "when": {
+            "flag": "geschmack"
+          }
+        },
+        {
+          "say": "teilen",
+          "do": [
+            {
+              "set": "geschmack"
+            },
+            {
+              "journal": "tomate"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "marken": {
+    "verbs": {}
+  },
+  "roehren": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "tuer": {
+    "verbs": {}
+  },
+  "boje": {
+    "verbs": {
+      "use": [
+        {
+          "say": "spur",
+          "when": {
+            "not": {
+              "flag": "spur"
+            }
+          },
+          "do": [
+            {
+              "set": "spur"
+            },
+            {
+              "journal": "steg"
+            }
+          ]
+        },
+        {
+          "say": "still"
+        }
+      ]
+    }
+  },
+  "rad": {
+    "verbs": {}
+  },
+  "lot": {
+    "verbs": {
+      "use": [
+        {
+          "say": "spur",
+          "when": {
+            "not": {
+              "flag": "spur"
+            }
+          },
+          "do": [
+            {
+              "set": "spur"
+            },
+            {
+              "journal": "steg"
+            }
+          ]
+        },
+        {
+          "say": "offen"
+        }
+      ]
+    }
+  },
+  "poller": {
+    "verbs": {}
+  },
+  "socken": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "kreuztor": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "pegel": {
+    "verbs": {}
+  },
+  "leine": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "stuhl": {
+    "verbs": {
+      "use": [
+        {
+          "say": "lift",
+          "when": {
+            "record": "zelle",
+            "is": "lift"
+          }
+        },
+        {
+          "say": "halt",
+          "when": {
+            "flag": "halt"
+          }
+        },
+        {
+          "say": "klemmen",
+          "do": [
+            {
+              "set": "halt"
+            },
+            {
+              "journal": "halt"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "blumen": {
+    "verbs": {}
+  },
+  "schnecke": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "schalen": {
+    "verbs": {}
+  },
+  "beutel": {
+    "verbs": {}
+  },
+  "tafel": {
+    "verbs": {
+      "use": [
+        {
+          "say": "gelesen",
+          "when": {
+            "flag": "takt"
+          }
+        },
+        {
+          "say": "lesen",
+          "do": [
+            {
+              "set": "takt"
+            },
+            {
+              "journal": "takt"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "pultfunk": {
+    "verbs": {
+      "use": [
+        {
+          "say": "da",
+          "when": {
+            "flag": "konferenz"
+          }
+        },
+        {
+          "say": "an",
+          "when": {
+            "all": [
+              {
+                "flag": "bruch"
+              },
+              {
+                "flag": "takt"
+              }
+            ]
+          },
+          "do": [
+            {
+              "set": "konferenz"
+            },
+            {
+              "beat": "funk"
+            }
+          ]
+        },
+        {
+          "say": "tafel",
+          "when": {
+            "flag": "bruch"
+          }
+        },
+        {
+          "say": "rolle"
+        }
+      ]
+    }
+  },
+  "vorhang": {
+    "verbs": {
+      "use": [
+        {
+          "say": "default"
+        }
+      ]
+    }
+  },
+  "auftrag": {
+    "verbs": {
+      "auftrag": [
+        {
+          "say": "ruf",
+          "when": {
+            "not": {
+              "flag": "spur"
+            }
+          }
+        },
+        {
+          "say": "steg",
+          "when": {
+            "not": {
+              "flag": "found_schacht"
+            }
+          }
+        },
+        {
+          "say": "jule",
+          "when": {
+            "not": {
+              "flag": "zeugnis"
+            }
+          }
+        },
+        {
+          "say": "archiv",
+          "when": {
+            "not": {
+              "flag": "bruch"
+            }
+          }
+        },
+        {
+          "say": "zelle",
+          "when": {
+            "not": {
+              "record": "zelle"
+            }
+          }
+        },
+        {
+          "say": "alle",
+          "when": {
+            "all": [
+              {
+                "flag": "ja_sam"
+              },
+              {
+                "flag": "ja_nuri"
+              },
+              {
+                "flag": "ja_ata"
+              }
+            ]
+          }
+        },
+        {
+          "say": "funk",
+          "when": {
+            "flag": "konferenz"
+          }
+        },
+        {
+          "say": "plan",
+          "when": {
+            "flag": "takt"
+          }
+        },
+        {
+          "say": "start"
+        }
+      ]
+    }
+  },
+  "warten": {
+    "verbs": {
+      "warten": [
+        {
+          "say": "knapp",
+          "when": {
+            "meter": "reserve",
+            "lte": 10
+          }
+        },
+        {
+          "say": "spiegel",
+          "when": {
+            "flag": "bruch"
+          }
+        },
+        {
+          "say": "lage"
+        }
+      ]
+    }
+  },
+  "abhoeren": {
+    "verbs": {
+      "abhoeren": [
+        {
+          "say": "paar1",
+          "when": {
+            "all": [
+              {
+                "slot": "netz",
+                "contains": "weiss"
+              },
+              {
+                "slot": "netz",
+                "contains": "glas"
+              },
+              {
+                "flag": "found_schacht"
+              }
+            ]
+          }
+        },
+        {
+          "say": "paar2",
+          "when": {
+            "all": [
+              {
+                "slot": "netz",
+                "contains": "weiss"
+              },
+              {
+                "slot": "netz",
+                "contains": "schacht"
+              }
+            ]
+          }
+        },
+        {
+          "say": "paar3",
+          "when": {
+            "all": [
+              {
+                "slot": "netz",
+                "contains": "glas"
+              },
+              {
+                "slot": "netz",
+                "contains": "schacht"
+              }
+            ]
+          }
+        },
+        {
+          "say": "alt",
+          "when": {
+            "all": [
+              {
+                "slot": "netz",
+                "contains": "weiss"
+              },
+              {
+                "slot": "netz",
+                "contains": "glas"
+              }
+            ]
+          }
+        },
+        {
+          "say": "eins",
+          "when": {
+            "slot": "netz",
+            "contains": "weiss"
+          }
+        },
+        {
+          "say": "zwei",
+          "when": {
+            "slot": "netz",
+            "contains": "glas"
+          }
+        },
+        {
+          "say": "drei",
+          "when": {
+            "slot": "netz",
+            "contains": "schacht"
+          }
+        },
+        {
+          "say": "nichts"
+        }
+      ]
+    }
+  }
+}
