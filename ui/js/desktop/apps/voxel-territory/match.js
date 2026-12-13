@@ -111,7 +111,6 @@ export function createMatch({
             assists: 0,
             revives: 0,
             life: 0,
-            trail: 0,
             hitAt: -5,
             lastShot: -5,
             prone: false,
@@ -210,7 +209,6 @@ function spawn(g, a) {
         prone: false,
         walking: 0,
         alert: 0,
-        trail: 0,
         skillAt: 0,
         boost: 0,
         reserved: 0,
@@ -440,11 +438,6 @@ export function move(g, a, dx, dz, dt, climb = 0) {
     const step = Math.hypot(a.x - x, a.z - z);
     a.speed = step / dt;
     a.walking += step;
-    a.trail += step;
-    if (a.trail > 1.75) {
-        a.trail -= 1.75;
-        if (a.y < floorAt(g.world, a.x, a.z, a.y) + 0.08) event(g, 'foot', a);
-    }
 }
 function control(g, p, c) {
     p.yaw = wrap(p.yaw + (c.lookX || 0));

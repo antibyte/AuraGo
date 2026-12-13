@@ -62,6 +62,10 @@ export function playback() {
             const blend = (k) => b[k] + (c[k] - b[k]) * t;
             return {
                 ...a,
+                // Sample foot contacts on the same timeline as position, including
+                // frames between worker messages and held poses during stalls.
+                poseTime: latest.time - (latest.tick - clamp(renderTick, left.tick, right.tick)) / 120,
+                climbing: t < 0.5 ? b.climbing : c.climbing,
                 x: blend('x'),
                 y: blend('y'),
                 z: blend('z'),

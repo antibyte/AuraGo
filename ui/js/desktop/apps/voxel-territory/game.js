@@ -422,7 +422,15 @@ export async function mountGame(host, ctx) {
             const s = observer ? observer.view(sample, now) : sample;
             if (!observer) s.watching = watching;
             const pov = watching < 0 ? s : { ...s, player: watching };
-            view.draw(pov, opts, now / 1000, events, false, zoom || pov.actors[pov.player]?.slot === 7);
+            const contacts = view.draw(
+                pov,
+                opts,
+                now / 1000,
+                events,
+                false,
+                zoom || pov.actors[pov.player]?.slot === 7,
+            );
+            events.push(...contacts);
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
             if (!observer && events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);

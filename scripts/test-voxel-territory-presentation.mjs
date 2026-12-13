@@ -345,6 +345,139 @@ function smokeScreens() {
     }
 }
 
+// Sample the rendered joints, not just the input path. A foot in stance
+// has to stay at a world point even when the figure travels or twists.
+function locomotion() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const actor = snapshot(createMatch({ index: 1 })).actors[1];
+    const pose = { ...actor, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, speed: 0, pace: 0 };
+    const position = (node) => node.getWorldPosition(new Vector3());
+    const plane = () => 0;
+    for (const [vx, vz, height] of [
+        [1.45, 0, 1.75],
+        [6.2, 0, 1.75],
+        [-3.4, 0, 1.75],
+        [0, 2.4, 1.75],
+        [1.5, 0, 1.15],
+    ]) {
+        const { root, update } = kit.soldier(0, 1, 1);
+        const feet = root.children.slice(1).map((l) => l.children[0].children[0]);
+        const hands = kit.soldier(0, 1, 1, true);
+        const last = [],
+            fixed = [0, 0],
+            beats = [];
+        const speed = Math.hypot(vx, vz);
+        for (let i = 0; i < 152; i++) {
+            const t = i / 60;
+            const a = { ...pose, x: vx * t, z: vz * t, height, speed, pace: t * speed };
+            const gait = update(a, t, false, plane);
+            assert.equal(hands.update(a, t, false, plane).contactSide, gait.contactSide);
+            root.updateMatrixWorld(true);
+            const points = feet.map(position);
+            if (i > 22) {
+                if (gait.contactSide) {
+                    const foot = points[2 - gait.contactSide];
+                    assert.ok(Math.abs(foot.y - 0.02) < 0.004, 'sound outside contact');
+                    beats.push(gait.contactSide);
+                }
+                points.forEach((v, j) => {
+                    if (v.distanceTo(last[j]) < 1e-5 && Math.abs(v.y - 0.02) < 0.004) fixed[j]++;
+                    assert.ok(v.distanceTo(last[j]) < 0.24, 'foot discontinuity');
+                });
+                assert.ok(points[0].distanceTo(points[1]) > 0.17, 'boots overlapped');
+                if (i % 5 === 0) assert.ok(new Box3().setFromObject(root, true).min.y > -0.018, 'floor penetration');
+            }
+            last.splice(0, 2, ...points);
+        }
+        assert.ok(
+            fixed.every((n) => n > 10),
+            'sliding support foot',
+        );
+        assert.ok(beats.length >= 3 && beats.every((v, i) => !i || v !== beats[i - 1]), 'steps failed to alternate');
+    }
+    const { root, update } = kit.soldier(1, 2, 0);
+    const [body, left, right] = root.children,
+        head = body.children[2];
+    const feet = [left, right].map((n) => n.children[0].children[0]);
+    const sample = (t, values = {}, floor = plane, reduced = false) => {
+        const gait = update({ ...pose, ...values }, t, false, floor, undefined, reduced);
+        root.updateMatrixWorld(true);
+        return gait;
+    };
+    sample(0);
+    const initial = feet.map(position);
+    const rest = position(head);
+    for (let i = 1; i <= 90; i++) sample(i / 60);
+    assert.ok(rest.distanceTo(position(head)) > 0.005, 'idle pose frozen');
+    feet.forEach((n, j) => assert.ok(position(n).distanceTo(initial[j]) < 1e-6, 'idle drift'));
+    let pivoted = false;
+    for (let i = 1; i <= 60; i++) {
+        const yaw = Math.min(1.48, i / 11);
+        const gait = sample(1.5 + i / 60, { yaw });
+        if (i === 7) assert.ok(yaw - gait.pelvis > 0.14, 'instant full-body turn');
+        const raised = feet.filter((f) => position(f).y > 0.04);
+        assert.ok(raised.length < 2, 'both feet lifted at rest');
+        pivoted ||= !!raised.length;
+    }
+    assert.ok(pivoted);
+    sample(3, {}, plane, true);
+    const still = position(head);
+    for (let i = 1; i <= 60; i++) sample(3 + i / 60, {}, plane, true);
+    assert.ok(position(head).distanceTo(still) < 1e-6, 'idle motion under reduced motion');
+    const before = position(body).y;
+    let compressed = false;
+    for (let i = 1; i <= 72; i++) {
+        const t = i / 60,
+            y = Math.max(0, 5.8 * t - 9.5 * t * t);
+        const gait = sample(4 + t, { y });
+        if (i === 17)
+            assert.ok(
+                feet.every((f) => position(f).y > y + 0.12),
+                'jump without leg tuck',
+            );
+        if (y > 0.1) assert.equal(gait.contactSide, 0);
+        if (t > 0.61 && position(body).y < before - 0.07) compressed = true;
+    }
+    assert.ok(compressed && Math.abs(position(body).y - before) < 0.025, 'landing compression and release');
+    const ramp = (x) => Math.min(3.2, (x * 3.2) / 6);
+    for (let i = 0; i <= 105; i++) {
+        const x = (i * 4.11) / 60;
+        sample(6 + i / 60, { x, y: ramp(x) }, ramp);
+        assert.ok(position(body).y - ramp(x) > 0.42, 'hips lagged behind ramp');
+    }
+    // A turn, a hard stop, and an immediate reversal can all change the
+    // support interval. Never re-use a swing origin from an older stride.
+    let x = 0,
+        previous;
+    for (let i = 0; i < 216; i++) {
+        const t = i / 60;
+        x += Math.sin(t * 7.4) * 0.094;
+        sample(9 + t, { x, yaw: Math.sin(t * 5) * 0.87 });
+        const points = [...feet, left.children[0], right.children[0]].map(position);
+        if (previous) points.forEach((v, j) => assert.ok(v.distanceTo(previous[j]) < 0.31, 'reversal snap'));
+        previous = points;
+    }
+    const respawn = sample(13, { x: 24, life: pose.life + 1 });
+    assert.ok(respawn.reset && respawn.contactSide === 0 && feet.every((f) => Math.abs(position(f).x - 24) < 0.23));
+    // A held pose just after revival must not end the transition on the
+    // next worker message. The sample time can be fractionally older.
+    const down = { hp: 0, hit: 12, fall: { speed: 0, from: 0 }, down: 42, life: 8 };
+    sample(14, down);
+    sample(14.1, down);
+    const prone = position(body).y;
+    sample(14.116, { life: 8, poseTime: 14.11 });
+    sample(14.132, { life: 8, poseTime: 14.11 - 1e-12 });
+    assert.ok(Math.abs(position(body).y - prone) < 0.04, 'instant recovery from a held frame');
+    for (let i = 1; i <= 30; i++) sample(14.132 + i / 60, { life: 8 });
+    assert.ok(position(body).y > 0.8);
+    sample(16, { height: 0.68 });
+    const start = position(feet[0]);
+    for (let i = 1; i <= 16; i++) sample(16 + i / 60, { height: 0.68, x: i / 48 });
+    assert.ok(position(head).y < 0.44 && position(feet[0]).distanceTo(start) > 0.1);
+    assert.ok(new Box3().setFromObject(root, true).max.y < 0.73, 'crawl stood upright');
+    kit.dispose();
+}
+
 function climbing() {
     const game = createMatch({ index: 1, role: 2 });
     const p = snapshot(game).actors[0];
@@ -396,6 +529,16 @@ async function sound() {
         audio.start(0);
         const world = { site: { blocks: [] } };
         const actors = [0, 1].map((id) => ({ id, x: 0, z: 0, yaw: 0, role: 0 }));
+        const contacts = [1, 2].map((side) => ({ type: 'foot', side, id: 1, x: 0, y: 0, z: 0 }));
+        audio.consume(contacts, { actors, player: 1, index: 1 }, world);
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.deepEqual(
+            played
+                .filter((n) => n.buffer.startsWith('foley/sand'))
+                .map((n) => n.buffer)
+                .sort(),
+            ['foley/sand1.ogg', 'foley/sand2.ogg'],
+        );
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
         const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];
         audio.consume(events, { actors, player: 1 }, world);
@@ -631,6 +774,7 @@ export async function checkPresentation() {
     architecture();
     districtFires();
     falls();
+    locomotion();
     climbing();
     effects();
     smokeScreens();

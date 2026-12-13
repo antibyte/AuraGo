@@ -198,7 +198,7 @@ export function createAudio(asset, options) {
                 const surface =
                     e.y > 0.4 ? 'wood' : s.index === 5 ? 'snow' : [1, 2].includes(s.index) ? 'sand' : 'stone';
                 play(
-                    'foley/' + surface + (1 + (Math.floor(s.actors[e.id].pace / 1.75) % 2)),
+                    'foley/' + surface + e.side,
                     gain * 0.3,
                     pan,
                     false,

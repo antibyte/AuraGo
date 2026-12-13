@@ -398,7 +398,12 @@ export function createView(canvas, kit, posters) {
         overlay.add(actor.root);
         return actor;
     }
+    const contacts = [];
+    function footfall(a, m) {
+        if (m?.contactSide) contacts.push({ type: 'foot', side: m.contactSide, id: a.id, x: a.x, y: a.y, z: a.z });
+    }
     function draw(s, options, clock, events, menu, zoom = false) {
+        contacts.length = 0;
         const dt = clamp(clock - last, 0, 0.1);
         last = clock;
         const { level, scale } = graphics.frame(
@@ -444,6 +449,9 @@ export function createView(canvas, kit, posters) {
                 { x: 0, y: 0, z: 0, pitch: 0.02, yaw: 0, height: 1.75, pace: 0, speed: 0, hp: 1, reload: 0, shot: -8 },
                 clock,
                 false,
+                undefined,
+                undefined,
+                reduced,
             );
             const narrow = hud.aspect < 1.23 || canvas.clientWidth < 790;
             const compact = canvas.clientWidth < 1080;
@@ -471,7 +479,13 @@ export function createView(canvas, kit, posters) {
                 impactShake = lightFlash = lamp.intensity = 0;
                 if (post) rim.color.setHex(0xa8d7fc);
             } else {
-                const bob = reduced || zoom ? 0 : Math.sin(p.pace * 4.7) * 0.024 * clamp(p.speed / 4, 0, 1);
+                arms = display(arms, p.team, p.role, 0, true);
+                const gait = arms.update(p, s.time, zoom, floor, room, reduced);
+                footfall(p, gait);
+                const bob =
+                    reduced || zoom || climbing || !p.hp
+                        ? 0
+                        : gait.bob * (0.009 + 0.009 * gait.run) * (1 - gait.air) - 0.032 * gait.land;
                 const fall = p.hp ? null : fallMotion(p, s.time, floor);
                 const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
                 const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
@@ -506,9 +520,7 @@ export function createView(canvas, kit, posters) {
                     reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
                     'YXZ',
                 );
-                arms = display(arms, p.team, p.role, 0, true);
                 arms.root.visible = !tools(climbing ? null : p, s.time, bob) && !!p.hp && !binoculars && !scoped;
-                arms.update(p, s.time, zoom);
                 lamp.intensity = lightFlash + (s.time - p.shot < 0.055 ? 1.2 : 0);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             }
@@ -525,7 +537,7 @@ export function createView(canvas, kit, posters) {
                     unitRoot.add(model.root);
                 }
                 model.root.visible = a.hp > 0 || a.down > s.time;
-                if (model.root.visible) model.update(a, s.time, false, floor, room);
+                if (model.root.visible) footfall(a, model.update(a, s.time, false, floor, room, reduced));
             }
         }
         const t = menu ? clock : s.time;
@@ -555,6 +567,7 @@ export function createView(canvas, kit, posters) {
         }
         renderer.clearDepth();
         renderer.render(overlay, hud);
+        return contacts;
     }
     function project(x, y, z) {
         const v = new T.Vector3(x, y, z).project(camera);

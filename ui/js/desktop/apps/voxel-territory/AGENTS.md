@@ -29,6 +29,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
+  `motion.js` derives gait, weight transfer, breathing and contact timing from
+  each interpolated pose. `footwork.js` plants the boots in world space and
+  solves the legs against the local floor. `units.js` blends support changes
+  and drives third-person joints and first-person hands.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
@@ -60,6 +64,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Blend braking with separation, retain the chosen side of a detour and
   derive idle turns from sustained actual movement. Finish a bot's ladder
   traversal on its chosen floor before replanning or changing direction.
+- Keep the stylized voxel figures. Use natural weight transfer, asymmetric
+  foot contacts, gaze leading turns and momentum on landing. Animation must
+  not move collision shapes or delay camera aim. Reset on a new life or a
+  discontinuity. A held pose cannot advance a step or replay its sound.
+  Deliver alternating foot cues from the rendered gait to the mixer once
+  per frame. Keep the worker independent of presentation and frame rate.
+  Reduced motion suppresses idle drift, hand sway and camera bob.
 - Every map has three ordered tasks, a secondary flag and two raised walkways.
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
@@ -144,7 +155,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
   wagon sight lines and smoke occlusion. Presentation checks cover facade clearance,
-  mesh subtraction, camera cycling, pose interpolation, district geometry, motion settings, fire lifetimes, climbing, falling, revival,
+  mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
+  rapid reversals, landing and recovery, synchronized step sounds, district
+  geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise the graphics selector and render a smoke screen
   from outside and inside. With `AURAGO_VT_BENCHMARK=1`, inspect both the

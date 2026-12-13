@@ -62,6 +62,12 @@ The camera switches to another living bot when the one you follow falls. With no
 
 The map, radio, scores and class screens pause the local match. Use the same key or the return button to continue. Losing focus pauses the game. Click **Resume** to recapture the pointer. In settings, click a binding and press the desired key. Reusing an assigned key swaps the bindings. Escape cancels a binding change. Graphics quality, motion, volume, mouse sensitivity and field of view are adjustable.
 
+### Character movement
+
+Watch a teammate in free flight to see each boot stay in place during the supporting part of a step. A turn starts with the gaze and shoulders, followed by a shift of weight and small pivot steps. Running, changing direction, ducking, crawling, jumping and landing use the figure's actual motion and the ground under each foot. The same stride drives the first-person hands and the alternating footstep sounds.
+
+These poses leave movement speeds, hit detection and mouse aiming unchanged. Enable **Reduced motion** to remove idle glances, breathing sway, hand drift and camera bob.
+
 ### Graphics and performance
 
 New profiles start with **Automatic · 60 FPS** and Ultra effects wherever supported. Select it in **Settings → Graphics** to enable it for an existing profile. The game keeps your previous manual setting until you change it.
@@ -154,7 +160,7 @@ go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
 
-The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
+The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The movement check counts bot updates with at least three consecutive reversals of movement or heading at 30 Hz and reports the longest uninterrupted climb in seconds. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, planted soles, step timing, pivots, ramps, jumps, recoveries, crowded destinations, moving cover, smoke expiry and visibility, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted, followed by four seconds inside a smoke screen. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer, drawing-buffer size, active level, render scale and frame intervals. After this sample the test deliberately slows frame callbacks to verify downshifting and the pause-screen readout. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
 

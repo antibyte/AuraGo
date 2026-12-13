@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
 import { fallMotion, poseFall } from './fall.js';
+import { movement, ease } from './motion.js';
+import { footwork } from './footwork.js';
 
 function partGeometry(data, palette) {
     const positions = [],
@@ -47,11 +49,14 @@ const downAxis = new T.Vector3(0, -1, 0),
     wrist = new T.Vector3(),
     bendDir = new T.Vector3();
 const parentInverse = new T.Quaternion();
-function poseArm(upper, arm, sign, prop) {
+function poseArm(upper, arm, sign, prop, release = 0) {
     wrist
         .set(sign * 0.022, -0.042, sign < 0 ? -0.275 : -0.055)
         .applyQuaternion(prop.quaternion)
         .add(prop.position);
+    wrist.x -= 0.045 * release;
+    wrist.y -= 0.146 * release;
+    wrist.z += 0.168 * release;
     link.subVectors(wrist, upper.position);
     const d = clamp(link.length(), 0.04, 0.579);
     link.normalize();
@@ -105,6 +110,7 @@ function climbPose(rig, a) {
     body.rotation.set(-0.08, 0, -sway * 0.65);
     head.rotation.set(0.19, sway, 0);
     for (const { sign, thigh, leg, boot, upper, arm } of limbs) {
+        boot.position.set(0, -0.43, 0);
         const foot = grip(a, -sign, false),
             wrist = grip(a, sign, true);
         thigh.position.set(sign * 0.125 + sway, 0.87, 0);
@@ -141,6 +147,200 @@ function unitGrain(shader) {
         float wear=fract(sin(dot(cell,vec3(14.31,7.991,69.17)))*131.5);
         diffuseColor.rgb*=.87+.23*wear;`,
         );
+}
+
+// The gaze leads a turn, the shoulders follow, and the pelvis can keep
+// travelling across the line of sight. Stabilize the head against chest roll.
+function alive(rig, a, m, ground, reduced) {
+    const { root, body, pack, head, prop, limbs } = rig;
+    root.position.set(a.x, a.y, a.z);
+    root.rotation.set(0, -m.pelvis - Math.PI / 2, 0, 'YXZ');
+    footwork(rig, m, ground);
+    const { move, run, prone, crouch, turn, inhale, loading, work, step, support, air, land, kick, flinch } = m;
+    const free = 1 - prone;
+    const quiet = reduced ? 0 : (1 - move) * (1 - work) * (1 - air) * ease(m.time - (a.shot ?? -8), 0.45, 1.3);
+    const still = m.time * (0.78 + 0.21 * m.seed) + m.seed * 41;
+    const shift = quiet * (0.017 * Math.sin(still) + 0.01 * Math.sin(still * 1.77));
+    // Short, asynchronous glances with a hold and a slower return.
+    const beat = (m.time + 5.3 * m.seed) % 6.7;
+    const glance =
+        ease(beat, 0.8, 1.04) * (1 - ease(beat, 1.72, 2.4)) -
+        0.63 * ease(beat, 4.35, 4.58) * (1 - ease(beat, 5.08, 5.77));
+    const look = quiet * (0.28 * glance + 0.021 * Math.sin(still * 1.26)) * (1 - loading);
+    const lean = clamp((a.lean || 0) * 0.75, -0.28, 0.28);
+    const pitch = clamp(a.pitch, -1.05, 1.05);
+    const forward = m.forward * move;
+    const dip = 0.065 + 0.099 * forward + 0.14 * run + 0.35 * crouch + 0.11 * m.brake + 0.17 * land + 0.22 * work;
+    const roll =
+        free * (-lean - 0.037 * support - 0.105 * m.curve - 0.07 * m.side * move - 0.014 * turn * move + shift);
+    const twist = m.twist * 0.76 + 0.021 * turn + (0.084 + 0.08 * run) * step + 0.31 * look - 0.11 * loading;
+    const bow = free * (-dip + 0.31 * pitch + 0.011 * inhale + 0.045 * kick - 0.11 * flinch) - prone * 1.46;
+    body.position.set(m.sway + shift + 0.4 * lean, m.hip + 0.036 * free + 0.006 * inhale, m.depth);
+    body.rotation.set(bow, twist, roll + 0.09 * prone * step, 'YXZ');
+    // The straps constrain the pack but it has a little inertia at contact.
+    pack.position.set(-0.005 * support, 0.006 * m.bob + 0.01 * land, 0.006 * move);
+    pack.rotation.set(0.026 * m.brake + 0.034 * land, -0.036 * step, 0.03 * m.curve);
+    head.rotation.set(
+        clamp(
+            pitch - bow * 0.83 - 0.042 * work - 0.23 * loading - 0.05 * flinch + 0.016 * quiet * Math.sin(still * 2),
+            -0.86,
+            1.52,
+        ),
+        m.twist - twist + look - 0.018 * turn,
+        -0.75 * roll + 0.012 * inhale,
+        'YXZ',
+    );
+    prop.visible = work < 0.56;
+    prop.position.set(
+        0.074 + 0.039 * run + 0.115 * prone,
+        0.36 + 0.16 * prone - 0.085 * loading - 0.028 * run + 0.009 * m.bob,
+        -0.21 + 0.048 * kick + 0.032 * loading + 0.233 * prone,
+    );
+    prop.rotation.set(
+        clamp(pitch - bow, -0.73, 0.85 + 0.92 * prone) + kick * 0.078 - 0.32 * run - 0.31 * loading,
+        0.165 + 0.13 * run - 0.18 * prone + 0.54 * (m.twist - twist),
+        loading * 0.54 - roll * 0.65 - 0.1 * prone,
+        'YXZ',
+    );
+    for (const { upper, arm, sign } of limbs) {
+        upper.position.set(sign * 0.23, 0.47 + sign * support * 0.009, sign * 0.018 * step);
+        poseArm(upper, arm, sign, prop, sign < 0 ? loading : 0);
+        const reach = work + prone * (1 - work) * move;
+        if (reach > 0.001) {
+            const action = sign * (work * Math.sin(m.time * 7.7) + prone * step);
+            target.setFromEuler(angle.set(0.54 + action * 0.24 - 0.97 * prone, 0, -sign * (0.24 + 0.21 * prone)));
+            upper.quaternion.slerp(target, reach);
+            target.setFromEuler(angle.set(0.96 - 0.35 * action, 0, sign * 0.31));
+            arm.quaternion.slerp(target, reach);
+        }
+    }
+}
+
+const target = new T.Quaternion(),
+    angle = new T.Euler();
+function hands(rig, a, m, reduced) {
+    const { body, prop, sleeves } = rig;
+    prop.visible = !a.climbing;
+    if (a.climbing) {
+        body.position.set(0, 0, 0);
+        body.rotation.set(0, 0, 0);
+        climbingHands(sleeves, a);
+        return;
+    }
+    const { kick, loading, aim, work, turn, step, land, inhale, run } = m;
+    const sway = reduced ? 0 : 1 - aim * 0.86;
+    const walk = reduced ? 0 : 1 - aim;
+    for (const { sign, hand, cuff } of sleeves) {
+        const release = sign < 0 ? loading : 0;
+        cuff.position.set(
+            sign * 0.065 - 0.04 * release,
+            -0.09 - 0.106 * release,
+            sign < 0 ? -0.18 + 0.117 * release : -0.02,
+        );
+        cuff.rotation.set(-1.05 + 0.48 * release, 0, sign * 0.25);
+        hand.position.set(
+            sign * 0.042 - 0.04 * release,
+            -0.028 - 0.106 * release,
+            sign < 0 ? -0.26 + 0.117 * release : -0.06,
+        );
+        hand.rotation.set(1.08 + 0.48 * release, 0, 0);
+    }
+    body.position.set(
+        0.195 - 0.19 * aim + walk * (step * 0.015 - 0.019 * m.side) - sway * turn * 0.006,
+        -0.194 +
+            0.109 * aim +
+            walk * (m.bob * 0.012 - 0.018 * run) +
+            sway * (0.003 * inhale - 0.047 * land - 0.004 * m.nod) -
+            loading * 0.125 -
+            work * 0.09,
+        -0.39 + kick * 0.05 + loading * 0.04 + sway * (m.brake * 0.014 + land * 0.019),
+    );
+    body.rotation.set(
+        kick * 0.07 - loading * 0.29 - walk * run * 0.1 - sway * (m.nod * 0.013 + land * 0.075),
+        0.05 * (1 - aim) + sway * turn * 0.009,
+        -loading * 0.55 - walk * (step * 0.022 + 0.04 * m.side) - sway * 0.011 * turn,
+    );
+}
+
+// Keep the authored fall independent of render history, including when
+// the first received snapshot is of someone already on the ground.
+function casualty(rig, a, time, ground, clear) {
+    const { root, body, limbs, head, prop, pack } = rig;
+    const weight = clamp((a.fall?.speed || 0) / 4, 0, 1);
+    const cycle = Math.sin(a.pace * 2.35) * weight;
+    const bend = a.height < 1 ? 0 : 0.42 * clamp((1.75 - a.height) / 0.57, 0, 1);
+    root.position.set(a.x, a.y, a.z);
+    root.rotation.set(0, -a.yaw - Math.PI / 2, 0, 'YXZ');
+    body.position.set(0, 0.9 - bend + Math.abs(cycle) * 0.037, 0);
+    body.rotation.set(-0.05 - weight * 0.085 - (a.fall?.using ? 0.19 : 0), cycle * 0.055, 0, 'XYZ');
+    head.rotation.set(a.pitch + 0.04, -cycle * 0.055, 0, 'XYZ');
+    pack.position.set(0, 0, 0);
+    pack.rotation.set(0, 0, 0);
+    prop.visible = !a.fall?.using;
+    prop.rotation.set(clamp(a.pitch, -0.68, 0.64), 0.27, 0, 'YXZ');
+    prop.position.set(0.074, 0.36, -0.21);
+    if (a.height < 1) {
+        prop.rotation.set(Math.PI / 2 + clamp(a.pitch, -0.08, 0.5), 0.08, -0.1, 'YXZ');
+        prop.position.set(0.22, 0.52, 0.035);
+    }
+    for (const { thigh, leg, boot, upper, arm, sign } of limbs) {
+        const stride = cycle * sign;
+        upper.position.set(sign * 0.23, 0.47, 0);
+        boot.position.set(0, -0.43, 0);
+        thigh.rotation.set(stride * 0.53 + 0.21 * weight + bend * 2.5, 0, 0, 'XYZ');
+        leg.rotation.set(-bend * 4.89 - (0.23 + Math.max(0, -stride) * 0.52) * weight, 0, 0);
+        boot.rotation.set(-thigh.rotation.x - leg.rotation.x, 0, 0);
+        poseArm(upper, arm, sign, prop);
+    }
+    poseFall(rig, a, fallMotion(a, time, ground), ground, clear);
+}
+
+// Interpolate between two different joint solutions only at a change of
+// support. Cache the outgoing pose once, never blend the previous blend.
+function transitions(rig) {
+    const joints = [
+        rig.root,
+        rig.body,
+        rig.head,
+        rig.pack,
+        rig.prop,
+        ...rig.limbs.flatMap((l) => [l.thigh, l.leg, l.boot, l.upper, l.arm]),
+    ].map((node) => ({ node, p: new T.Vector3(), q: new T.Quaternion() }));
+    let state,
+        life,
+        previous,
+        start,
+        dismount,
+        rising,
+        duration = 0;
+    return (a, time) => {
+        const mode = a.hp === 0 ? 'down' : a.climbing ? 'ladder' : 'ground';
+        if (life !== a.life || time < previous - 1e-6 || time - previous > 0.18) duration = 0;
+        else if (mode !== state && state) {
+            dismount = state === 'ladder' && mode === 'ground';
+            rising = state === 'down' && mode === 'ground';
+            duration = mode === 'down' ? 0.105 : rising ? 0.38 : dismount ? 0.275 : 0.16;
+            start = time;
+            for (const { node, p, q } of joints) {
+                p.copy(node.position);
+                q.copy(node.quaternion);
+            }
+        }
+        state = mode;
+        life = a.life;
+        previous = time;
+        if (!duration || time - start >= duration) return null;
+        return () => {
+            const t = (time - start) / duration;
+            const amount = 1 - ease(t, 0, 1);
+            for (const { node, p, q } of joints) {
+                const delay = rising && (node === rig.head || node === rig.body) ? 0.18 : 0;
+                node.position.lerp(p, amount);
+                node.quaternion.slerp(q, delay ? 1 - ease(t, delay, 1) : amount);
+            }
+            if (dismount) rig.root.position.y += 0.079 * Math.sin(Math.PI * t);
+        };
+    };
 }
 
 export function armory(kit) {
@@ -189,10 +389,10 @@ export function armory(kit) {
         };
         const limbs = [],
             sleeves = [];
-        let head, prop, helmet;
+        let head, prop, helmet, pack;
         if (!first) {
             add(body, 'torso');
-            add(body, 'pack' + role);
+            pack = add(body, 'pack' + role);
             head = group(body, 0, 0.52, -0.035);
             add(head, 'face' + variation);
             helmet = add(head, 'helmet' + team);
@@ -203,7 +403,7 @@ export function armory(kit) {
                 const upper = add(body, 'upper', sign * 0.23, 0.47, 0);
                 const arm = add(upper, 'arm', 0, -0.28, 0);
                 add(arm, 'hand', 0, -0.26, 0);
-                limbs.push({ thigh, leg, boot, upper, arm, sign });
+                limbs.push({ thigh, leg, boot, upper, arm, sign, foot: {} });
             }
             prop = add(body, 'prop' + role, 0.074, 0.36, -0.21);
         } else {
@@ -218,78 +418,31 @@ export function armory(kit) {
                 sleeves.push({ sign, hand, cuff });
             }
         }
-        const rig = { root, body, limbs, head, prop };
-        const update = (a, time, aim, ground, clear) => {
-            const down = a.hp === 0;
-            const speed = down ? a.fall?.speed || 0 : a.speed;
-            const using = down ? a.fall?.using : a.using;
-            const phase = a.pace * 2.35,
-                weight = clamp(speed / 4, 0, 1),
-                cycle = Math.sin(phase) * weight;
-            const kick = Math.max(0, 1 - (time - a.shot) * 7),
-                loading = Math.sin((a.reload / 1.45) * Math.PI);
+        const rig = { root, body, limbs, head, prop, pack, sleeves };
+        const sample = movement();
+        const transition = first ? null : transitions(rig);
+        const update = (a, time, aim, ground, clear, reduced = false) => {
             if (first) {
-                prop.visible = !a.climbing;
-                if (a.climbing) {
-                    body.position.set(0, 0, 0);
-                    body.rotation.set(0, 0, 0);
-                    climbingHands(sleeves, a);
-                    return;
-                }
-                for (const { sign, hand, cuff } of sleeves) {
-                    cuff.position.set(sign * 0.065, -0.09, sign < 0 ? -0.18 : -0.02);
-                    cuff.rotation.set(-1.05, 0, sign * 0.25);
-                    hand.position.set(sign * 0.042, -0.028, sign < 0 ? -0.26 : -0.06);
-                    hand.rotation.set(1.08, 0, 0);
-                }
-                const walk = aim ? 0 : weight;
-                body.position.set(
-                    (aim ? 0.005 : 0.195) + Math.sin(phase) * walk * 0.014,
-                    (aim ? -0.085 : -0.194) - Math.abs(cycle) * 0.017 - loading * 0.145 - (a.using ? 0.09 : 0),
-                    -0.39 + kick * 0.05 + loading * 0.04,
-                );
-                body.rotation.set(kick * 0.07 - loading * 0.29, aim ? 0 : 0.05, -loading * 0.55 - cycle * 0.018);
-                return;
+                const m = sample(a, time, ground, reduced, aim);
+                hands(rig, a, m, reduced);
+                return m;
             }
+            const finish = transition(a, time);
             helmet.visible = a.helmet !== false;
-            if (!down && a.climbing) {
-                climbPose(rig, a);
-                return;
+            let m;
+            if (a.hp === 0) {
+                casualty(rig, a, time, ground, clear);
+            } else {
+                m = sample(a, time, ground, reduced, aim);
+                if (a.climbing) {
+                    pack.position.set(0, 0, 0);
+                    pack.rotation.set(0, 0, 0);
+                    for (const { upper, sign } of limbs) upper.position.set(sign * 0.23, 0.47, 0);
+                    climbPose(rig, a);
+                } else alive(rig, a, m, ground, reduced);
             }
-            root.position.set(a.x, a.y, a.z);
-            root.rotation.order = 'YXZ';
-            root.rotation.y = -a.yaw - Math.PI / 2;
-            const flat = a.height < 1;
-            root.rotation.x = flat ? -Math.PI / 2 : 0;
-            if (flat) root.position.y += 0.24;
-            const bend = flat ? 0 : 0.42 * clamp((1.75 - a.height) / 0.57, 0, 1);
-            body.position.set(0, 0.9 - bend + Math.abs(cycle) * 0.037, 0);
-            body.rotation.set(-0.05 - weight * 0.085 - (using ? 0.19 : 0), cycle * 0.055, 0, 'XYZ');
-            head.rotation.set(a.pitch + 0.04, -cycle * 0.055, 0);
-            prop.rotation.set(clamp(a.pitch, -0.68, 0.64) + kick * 0.09 - loading * 0.2, 0.27, loading * 0.5, 'YXZ');
-            prop.position.set(0.074, 0.36 - loading * 0.085, -0.21 + kick * 0.055);
-            if (flat) {
-                prop.rotation.set(Math.PI / 2 + clamp(a.pitch, -0.08, 0.5), 0.08, -0.1, 'YXZ');
-                prop.position.set(0.22, 0.52, 0.035);
-            }
-            prop.visible = !using;
-            for (const { thigh, leg, boot, upper, arm, sign } of limbs) {
-                const stride = cycle * sign;
-                thigh.position.set(sign * 0.108, body.position.y - 0.015, 0);
-                thigh.rotation.set(flat ? 0.03 : stride * 0.53 + 0.21 * weight + bend * 2.5, 0, 0);
-                leg.rotation.x = flat ? -0.08 : -bend * 4.89 - (0.23 + Math.max(0, -stride) * 0.52) * weight;
-                if (!flat && ground) {
-                    const f = ground(a.x + sign * Math.sin(a.yaw) * 0.11, a.z - sign * Math.cos(a.yaw) * 0.11, a.y);
-                    if (f > a.y && f < a.y + 0.35) leg.rotation.x -= Math.sqrt(f - a.y);
-                }
-                boot.rotation.set(-thigh.rotation.x - leg.rotation.x, 0, 0);
-                if (prop.visible) poseArm(upper, arm, sign, prop);
-                else {
-                    upper.rotation.set(0.48 + sign * Math.sin((down ? a.hit : time) * 6) * 0.24, 0, -sign * 0.24);
-                    arm.rotation.set(0.96, 0, sign * 0.31);
-                }
-            }
-            if (down) poseFall(rig, a, fallMotion(a, time, ground), ground, clear);
+            finish?.();
+            return finish ? null : m;
         };
         return { root, update, team, role };
     }
