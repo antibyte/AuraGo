@@ -57,6 +57,12 @@ window.Worker=class extends Worker {
                 s.winner=1;
                 window.endObservation=false;
             }
+            if(window.blastTick===0 && s.actors) {
+                const p=s.actors[s.player];
+                s.events.push({type:'blast',code:'fuel',id:p.id,time:s.time-.16,radius:5.4,
+                    x:p.x+7*Math.cos(p.yaw),y:p.y+.51,z:p.z+7*Math.sin(p.yaw)});
+                window.blastTick=s.tick;
+            }
             if(window.screenDistance!=null && s.actors) {
                 const p=s.actors[s.player], d=window.screenDistance;
                 s.smoke=[{x:p.x+d*Math.cos(p.yaw),y:p.y+1.2,z:p.z+d*Math.sin(p.yaw),
@@ -240,15 +246,21 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key('KeyW',false);key('Tab')}`)
 	page.MustWait(`()=>document.querySelectorAll('.vt-score').length===16`)
 	page.MustEval(`()=>{key('Tab');key('KeyL');click('.vt-modal button',3)}`)
+	// Slow software rendering can leave the squad fighting for many seconds
+	// during the preceding checks. Issue both orders before the first losses.
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
+	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker`)
+	page.MustEval(`()=>click('.vt-launch')`)
+	page.MustWait(`()=>vt().mode==='play'&&vt().actors===16&&vt().tick>10`)
 	page.MustEval(`()=>key('KeyG')`)
 	page.MustWait(`()=>vt().mode==='map'`)
 	shot("supplies")
 	page.MustElement(".vt-fullmap").MustClick()
-	page.MustWait(`()=>vt().mode==='play'&&vt().order?.ids.length===2`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().order?.ids.length===2`)
 	page.MustEval(`()=>key('KeyV')`)
 	page.MustWait(`()=>vt().mode==='radio'`)
 	page.MustEval(`()=>click('.vt-modal button')`)
-	page.MustWait(`()=>vt().order?.code==='medic'`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().order?.code==='medic'`)
 	page.MustEval(`()=>{window.casualty='hit'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>Number(getComputedStyle(document.querySelector('.vt-flash')).opacity)>.3`)
 	shot("damage")
@@ -267,6 +279,11 @@ await start();window.loaded=true;
 	page.Timeout(6 * time.Second).MustWait(`()=>vt().watching===firstMate`)
 	page.MustEval(`()=>{window.casualty=null}`)
 	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&vt().player.hp>0&&!document.querySelector('.vt-status').textContent`)
+	check()
+	page.MustEval(`()=>{window.blastTick=0}`)
+	page.Timeout(12 * time.Second).MustWait(`()=>window.blastTick>0&&vt().tick>=window.blastTick`)
+	page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))`)
+	shot("blast")
 	check()
 	page.MustEval(`()=>{window.active=false}`)
 	page.MustWait(`()=>vt().mode==='pause'`)

@@ -167,8 +167,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
-  Browser checks exercise the graphics selector and render a smoke screen
-  from outside and inside. With `AURAGO_VT_BENCHMARK=1`, inspect both the
+  Browser checks exercise the graphics selector, a fuel blast and both sides of
+  a smoke screen. Check map and radio orders on a fresh deployment before
+  casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke.
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
