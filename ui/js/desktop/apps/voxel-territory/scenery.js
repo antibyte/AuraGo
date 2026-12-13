@@ -1,5 +1,8 @@
 import * as T from 'three';
+import { landmarkDetail, telescope, blades } from './landmarks.js';
+import { frontage, verge, ridge } from './district.js';
 import { canopy } from './vegetation.js';
+import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
@@ -134,7 +137,7 @@ export function windowRows(height) {
     return rows;
 }
 
-export function town(w, root, mat, lightMat, field = null) {
+export function town(w, root, mat, lightMat, field = null, fires = []) {
     const land = new Batch(field),
         lit = new Batch(),
         rnd = random(391 + w.index),
@@ -161,6 +164,8 @@ export function town(w, root, mat, lightMat, field = null) {
             trim = south ? 0x9c6c47 : 0x594538;
         const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
         const rows = windowRows(h);
+        const damage = damagedFront(w, i, rows);
+        if (damage) fires.push(damage.source);
         const coping = south ? 0xdec197 : snow ? 0xe9f0f9 : industrial ? 0x76655a : 0x986952;
         for (const axis of [0, 1])
             for (const side of [-1, 1]) {
@@ -195,23 +200,37 @@ export function town(w, root, mat, lightMat, field = null) {
                 face(0, (h + 2.65) / 2, 0, 3, h - 2.65, 0.42, stucco);
                 face(0, 2.75, 0.09, 3.4, 0.29, 0.64, trim);
                 face(0, 3.18, 0.09, len, 0.18, 0.55, trim);
-                face(0, h - 0.27, 0.11, len + 0.55, 0.13, 0.58, trim);
-                face(0, h - 0.13, 0.17, len + 0.86, 0.16, 0.62, coping);
+                const scarred = damage && damage.axis === axis && damage.side === side;
+                const cornice = (span, y, v, b, c, color) => {
+                    if (!scarred) return face(0, y, v, span, b, c, color);
+                    for (const k of [-1, 1]) {
+                        const width = span * 0.5 - k * damage.u - 1.16;
+                        face(k * (span - width) * 0.5, y, v, width, b, c, color);
+                    }
+                };
+                cornice(len + 0.55, h - 0.27, 0.11, 0.13, 0.58, trim);
+                cornice(len + 0.86, h - 0.13, 0.17, 0.16, 0.62, coping);
                 for (let k = 0; k < Math.floor(len / 1.5); k++) {
                     const u = len * ((k + 0.5) / Math.floor(len / 1.5) - 0.5);
-                    face(u, h - 0.41, 0.26, 0.21, 0.22, 0.23, trim);
+                    if (!scarred || Math.abs(u - damage.u) > 1.11) face(u, h - 0.41, 0.26, 0.21, 0.22, 0.23, trim);
                 }
                 if (!south)
                     for (let k = -len / 2 + 2; k < len / 2; k += 2)
                         face(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
+                frontage(face, w.index, i, axis, side, len, h, scarred, !!field);
                 const windows = Math.floor(len / 3.15);
                 for (const { y, half } of rows)
                     for (let j = 0; j < windows; j++) {
                         const u = -len / 2 + ((j + 0.5) * len) / windows;
-                        if (y < 3 && Math.abs(u) < 2.35) continue;
+                        const hit = scarred && y === damage.y && Math.abs(u - damage.u) < 0.001;
+                        if (y < 3 && Math.abs(u) < 2.35 && !hit) continue;
+                        const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
+                        if (hit) {
+                            burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
+                            continue;
+                        }
                         const pane = 2 * half - 0.25;
                         face(u, y, 0.24, 1.34, 2 * half, 0.09, trim);
-                        const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
                         face(u, y, 0.295, 1.13, pane, 0.055, warm ? 0xffc475 : 0x223337, warm);
                         face(u, y, 0.34, 0.075, pane + 0.07, 0.1, trim);
                         face(u, y + pane * 0.13, 0.34, 1.2, 0.085, 0.1, trim);
@@ -234,6 +253,8 @@ export function town(w, root, mat, lightMat, field = null) {
                                     );
                             }
                     }
+                if (!scarred && (i + axis + side + w.index) % 3 === 0)
+                    exposedBrick(face, side * (len / 2 - 0.99), 1.53, 0.61, 1023 + i * 53 + axis);
                 if ((axis + i + side) % 3 === 0 && h > 5) {
                     const bal = industrial ? iron : trim;
                     face(0, 3.67, 0.88, 4, 0.17, 1.58, bal);
@@ -264,7 +285,7 @@ export function town(w, root, mat, lightMat, field = null) {
                     }
                     face(0, h - 0.39, 0.41, len, 0.19, 0.28, 0x443832);
                 }
-                if (south && (axis + i) % 3 === 1) {
+                if (!scarred && south && (axis + i) % 3 === 1) {
                     for (let k = 0; k < 10; k++) {
                         face(-1.8 + k * 0.4, 2.92, 1.05, 0.41, 0.13, 1.9, k % 2 ? 0xc85b3e : 0xf7deae);
                         face(-1.8 + k * 0.4, 2.78, 1.94, 0.41, 0.22, 0.13, k % 2 ? 0xaf432d : 0xe9ce96);
@@ -283,7 +304,8 @@ export function town(w, root, mat, lightMat, field = null) {
         B(x, 3.38, z, wid, 0.18, dep, wood);
         B(x, 0.012, z, wid, 0.042, dep, south ? 0x8e7259 : 0x65594f);
         B(x, h + 0.04, z, wid + 1.12, 0.22, dep + 1.12, snow ? 0xf3f6ff : trim);
-        if (south) {
+        if (damage) brokenRoof(B, x, z, wid, dep, h, damage, south, snow, 715 + i * 79 + w.index);
+        else if (south) {
             for (const s of [-1, 1]) {
                 B(x, h + 0.46, z + (s * dep) / 2, wid, 0.75, 0.32, stucco);
                 B(x + (s * wid) / 2, h + 0.46, z, 0.32, 0.75, dep, stucco);
@@ -314,7 +336,9 @@ export function town(w, root, mat, lightMat, field = null) {
             B(x + wid * 0.27, h + 2.2, z - 1, 1.2, 3.6, 0.94, 0x664a41);
             B(x + wid * 0.27, h + 4.05, z - 1, 1.44, 0.27, 1.16, snow ? 0xffffff : charcoal);
         }
-        if (i % 2 === 0) {
+        if (!south && !damage && i % 3 === 0)
+            fires.push({ x: x + wid * 0.27, y: h + 4.18, z: z - 1, nx: 0, nz: 0, size: 0.65, steam: true });
+        if (!damage && i % 2 === 0) {
             const pole = x - wid / 2 + 0.24;
             B(pole, h + 1.32, z + dep / 2, 0.08, 3.2, 0.08, iron);
             for (let k = 0; k < 14; k++) {
@@ -425,24 +449,13 @@ export function town(w, root, mat, lightMat, field = null) {
     if (field) canopy(w, B);
     else for (const [x, z] of site.trees) tree(x, z, 1);
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
+    const peaks = random(719 + w.index);
     for (let i = 0; i < 64; i++) {
         const angle = (i * Math.PI) / 32,
             x = Math.cos(angle) * 88,
             z = Math.sin(angle) * 70;
-        const h = (south ? 9 : 18) + rnd() * 18;
-        for (let k = 0; k < 7; k++) {
-            const r = 26 - 3 * k;
-            B(
-                x,
-                (h * (k + 0.5)) / 7 - 1,
-                z,
-                r,
-                h / 7 + 0.5,
-                r,
-                snow && k > 3 ? 0xcbd6df : south ? 0xa58064 : 0x4c575b,
-                0.88 + rnd() * 0.22,
-            );
-        }
+        const h = (south ? 9 : 18) + peaks() * 18;
+        ridge(B, w.index, x, z, h, 1747 + i * 1861 + w.index, !!field);
     }
     for (let i = 0; i < 48; i++) {
         const x = rnd() * 126 - 63,
@@ -470,19 +483,14 @@ export function town(w, root, mat, lightMat, field = null) {
         if (
             !industrial &&
             j % 4 === 0 &&
-            !site.blocks.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + 0.5 && Math.abs(z - cz) < d / 2 + 0.5)
-        ) {
-            for (let i = 0; i < 4; i++)
-                B(
-                    x + rnd() * 0.26,
-                    0.08,
-                    z + rnd() * 0.3,
-                    0.05,
-                    0.13 + rnd() * 0.28,
-                    0.05,
-                    south ? 0xa69157 : 0x73764d,
-                );
-        }
+            (Math.abs(x) > 54 ||
+                Math.abs(z) > maxZ - 4 ||
+                site.blocks.some(([cx, cz, w, d]) => {
+                    const edge = Math.max(Math.abs(x - cx) - w / 2, Math.abs(z - cz) - d / 2);
+                    return edge > 0.51 && edge < 2.8;
+                }))
+        )
+            verge(B, x, z, rnd, w.index);
     }
     if (site.water)
         for (let k = -58; k <= 58; k += 4) {
@@ -546,6 +554,7 @@ export function town(w, root, mat, lightMat, field = null) {
                     i % 3 === 1 ? 0x9c5e40 : 0x502e28,
                 );
             L(x + k * 2.3, 22.4, z, 1, 0.48, 1, 0xff8a30);
+            fires.push({ x: x + k * 2.3, y: 22.45, z, nx: 0, nz: 0, size: 1.55, steam: true });
         }
         for (let j = 0; j < 3; j++) {
             B(x - 2 + j * 2, 3, z - 3, 0.9, 4, 0.7, iron);
@@ -567,6 +576,7 @@ export function town(w, root, mat, lightMat, field = null) {
                 for (const sign of [-1, 1]) B(x + i, 16 + i * 0.18, z + sign * 2, 1.06, 0.085, 0.085, charcoal);
         }
     }
+    landmarkDetail(w, B, L, fires);
     land.finish(root, mat);
     lit.finish(root, lightMat, false);
     return lamps;
@@ -671,19 +681,44 @@ export function machinery(w, root, mat, lightMat) {
     }
     cargo.box(0, 0.65, 0, 2.9, 0.27, 1.87, wood);
     for (let i = -1; i <= 1; i++) cargo.box(i * 0.83, 1.34, 0, 0.76, 1.15, 1.54, w.index === 4 ? iron : 0xb4804b);
+    let rotor;
+    if (type === 'pump') {
+        rotor = new T.Group();
+        root.add(rotor);
+        rotor.position.set(x, 19.51, z - 2.92);
+        const fan = new Batch();
+        blades(fan);
+        fan.finish(rotor, mat);
+    }
     if (type === 'mill') {
         engine.position.set(x, 3.4, z - 3);
         for (let j = 0; j < 40; j++) {
             const u = Math.cos(j * 0.15708),
                 v = Math.sin(j * 0.15708);
             device.box(u * 3, v * 3, 0, 0.5, 0.5, 1.22, wood);
+            for (const sign of [-1, 1]) {
+                device.box(u * 2.83, v * 2.83, sign * 0.627, 0.471, 0.471, 0.095, iron);
+                if (j % 2 === 0) device.box(u * 2.85, v * 2.85, sign * 0.701, 0.102, 0.102, 0.074, brass);
+            }
             if (j % 5 === 0) for (let r = 0; r < 3; r += 0.24) device.box(r * u, r * v, 0, 0.26, 0.26, 0.27, wood);
         }
-    } else if (type === 'cable' || type === 'dome') {
+    } else if (type === 'dome') {
+        engine.position.set(x, 17.43, z);
+        engine.rotation.y = 0.36;
+        telescope(device);
+    } else if (type === 'cable') {
         engine.position.set(x, 12.4, z + 2);
         device.box(0, 0, 0, 3.2, 2.6, 2.3, 0xc13729);
         device.box(0, 0.4, 0, 3.25, 0.84, 2.35, 0x2d4346);
         device.box(0, 2.4, 0, 0.27, 2.3, 0.27, charcoal);
+        device.box(0, 1.31, 0, 3.43, 0.178, 2.52, 0xe5eff3);
+        device.box(0, -1.24, 0, 3.33, 0.183, 2.44, iron);
+        device.box(0, -0.17, 0, 3.277, 0.112, 2.37, 0xf5c880);
+        for (const sign of [-1, 1]) {
+            for (const j of [-3, -1, 1, 3]) device.box(j * 0.505, 0.412, 1.179 * sign, 0.093, 0.916, 0.084, iron);
+            for (const j of [-1, 0, 1]) device.box(1.634 * sign, 0.412, j * 1.038, 0.086, 0.916, 0.093, iron);
+            device.box(sign * 0.371, 3.53, 0, 0.32, 0.28, 0.41, iron);
+        }
     } else if (type === 'light') {
         engine.position.set(x, 20.4, z);
         device.box(2, 0, 0, 1.7, 0.75, 1, 0xffe6ae);
@@ -696,16 +731,19 @@ export function machinery(w, root, mat, lightMat) {
     g.finish(gate, mat);
     cargo.finish(moving, mat);
     device.finish(engine, type === 'light' ? lightMat : mat);
-    return (state, time) => {
-        updateSignals(state, time);
+    return (state, time, reduced = false) => {
+        const motion = reduced ? 0 : time;
+        updateSignals(state, motion);
+        if (rotor) rotor.rotation.z = motion * 0.39;
+        if (type === 'dome') engine.rotation.z = -0.42 - 0.21 * Math.sin(motion * 0.11);
         const opened = state.stage >= 2 || state.mode === 'survival';
         gate.position.y = opened ? 4 : 0;
         if (type === 'light') {
-            engine.rotation.y = time * 0.64;
+            engine.rotation.y = motion * 0.64;
             gate.rotation.y = opened ? Math.PI / 2 : 0;
         }
-        if (type === 'mill') engine.rotation.z = time * (opened ? 0.59 : 0.16);
-        if (type === 'cable' || type === 'dome') {
+        if (type === 'mill') engine.rotation.z = motion * (opened ? 0.59 : 0.16);
+        if (type === 'cable') {
             const l = opened ? Math.min(1, state.progress * 1.25) * 32 : 0;
             engine.position.set(x + l, 12.4 + l * 0.18, z + 2);
         }

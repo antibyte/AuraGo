@@ -53,7 +53,9 @@ New profiles start with **Automatic · 60 FPS**. Select it in **Settings → Gra
 
 Automatic measures active play in one-second windows. Software renderers start at the lowest setting. On high-density screens, sustained headroom allows extra resolution up to 160% of the window dimensions. It first adjusts the internal rendering resolution, then reduces effects if performance stays low. After a sustained recovery it tries a higher setting. Menus and pauses do not count. Open Settings from the pause screen to see the current quality, render scale and latest measured frame rate. The 60 FPS target depends on the display refresh rate and available hardware. The controller leaves faster displays uncapped.
 
-**Ultra** adds light filtered through the voxel scenery, contact shading, sunbeams, highlights, denser foliage and layered smoke. It needs a compatible WebGL 2 device with floating-point render targets and large 3D textures. If unavailable, a saved Ultra setting runs at High. Selecting a fixed level disables automatic changes. Graphics settings leave simulation speed, visibility rules and the HUD layout unchanged.
+**Ultra** adds light filtered through the voxel scenery, contact shading, sunbeams, highlights, denser foliage and layered smoke. Wet patches in Hafenfeuer, Regental and Gießerei 7 reflect visible scenery, lights and fires. Water reflections use the same screen-space effect. Reflections fade near the edges of the view. It needs a compatible WebGL 2 device with floating-point render targets and large 3D textures. If unavailable, a saved Ultra setting runs at High. Selecting a fixed level disables automatic changes. Graphics settings leave simulation speed, visibility rules and the HUD layout unchanged.
+
+Each mission has its own shop signs and skyline. Look for the harbour tug, wind pump, observatory telescope, waterwheel, foundry galleries and cable car. **Reduced motion** holds the flames and smoke still, removes flying embers and precipitation and stops decorative machinery. Mission objects still follow the match.
 
 ### Class equipment
 
@@ -73,7 +75,7 @@ Each team can have ten active mines. Allied mines appear on the map. A scout hol
 
 Gold ladder symbols on **G** lead to two lookout towers and two houses per map. Each house has three upper floors, accessible from a ladder in the corner. Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. The steps in the landscape are walkable. Contour squares identify three hills per mission.
 
-Parked vehicles are fixed cover. Repeated hits leave marks and can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Other walls, structural supports, mission gates and terrain remain intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
+Parked vehicles are fixed cover. Repeated hits leave marks and can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Broken brickwork remains visible around the opening. Small debris fires fade after eight seconds on props and thirteen seconds at breaches. Burned-out windows, roof damage and chimney smoke are part of the scenery. These fires are visual and do not damage players or change bot perception. Other walls, structural supports, mission gates and terrain remain intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
 
 ### Damage and reinforcement
 

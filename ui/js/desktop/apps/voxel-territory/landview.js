@@ -2,6 +2,7 @@ import * as T from 'three';
 import { streetscape } from './streetview.js';
 import { aftermath } from './aftermath.js';
 import { Batch } from './scenery.js';
+import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
 import { storey, syncBreaks } from './landscape.js';
 
@@ -122,6 +123,8 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                         face(k * (length / 2 - 0.16), j + 0.24, 0.192, 0.51, 0.28, 0.16, coping);
                 }
                 face(0, 2.55, 0.29, 0.42, 0.13, 0.245, 0xffcf84, true);
+                // Removable panels occupy the negative half on X-facing walls.
+                exposedBrick(face, (length + 3) / 4, 1.22, 0.91, 374 + axis * 16 + side + w.index);
                 for (const h of levels) {
                     face(0, h - 0.065, 0.08, length + 0.55, 0.145, 0.49, beam);
                     face(0, h + 0.075, 0.126, length + 0.54, 0.077, 0.32, coping);
@@ -208,6 +211,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                 0.6 + rand() * 0.58,
             );
         }
+        if (a.kind === 'panel') fracture(a, B);
         land.finish(rubble, mat, false);
         return { intact, rubble, a };
     });

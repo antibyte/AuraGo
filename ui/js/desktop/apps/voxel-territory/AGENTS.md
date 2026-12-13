@@ -24,6 +24,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
   through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
   `vegetation.js` and `plumes.js` supply Ultra foliage and atmospheric effects.
+  `district.js` and `landmarks.js` supply original procedural street furniture,
+  trade signs, distant ridges and site models. `ruins.js` owns facade damage,
+  exposed roof framing and breach edges. `fires.js` draws window and debris fires,
+  smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
   articulated falls and camera descent. Keep collision and revive rules in the simulation.
   `panels.js` owns menus, radio captions and HUD. Styles live in
@@ -78,6 +82,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Use the nearest visible surface for impact wear. Clear marks on destroyed objects
   and update routes on a breach. Respect reduced motion for flashes, debris and shake.
   Keep bot-to-bot revivals off the radio. Share a 35-second cooldown for personal revivals.
+- Keep facade fires on sealed decorative windows. Leave arches, upper window
+  openings and breach centres clear. Only simulation break IDs create temporary
+  debris fires. Bound them to five, preserve their ages across tier changes and
+  clear them on round reset. Fire and chimney smoke are visual only. Freeze
+  flame and smoke motion and suppress embers and weather under reduced motion.
+  Keep depth-based reflections on wet paving and water in Ultra.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
@@ -93,7 +103,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   class progression, mobility, vehicle repair and format transitions. Specialist tests
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
   fall damage, revival radio and sight lines. Presentation checks cover facade clearance,
-  climbing, falling, revival, audio priority, automatic quality and effects across switches.
+  district geometry, motion settings, fire lifetimes, climbing, falling, revival,
+  audio priority, automatic quality and effects across switches.
   Browser checks exercise the graphics selector and report the active scale and tier
   with `AURAGO_VT_BENCHMARK=1`.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.

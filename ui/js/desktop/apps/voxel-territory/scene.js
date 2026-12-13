@@ -1,12 +1,14 @@
 import * as T from 'three';
 import { sites, random, clamp } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
+import { storey } from './landscape.js';
 import { fallMotion } from './fall.js';
 import { town, machinery, masonry } from './scenery.js';
 import { highGround } from './landview.js';
 import { armory } from './units.js';
 import { graphicsControl, ULTRA } from './graphics.js';
 import { lightField } from './lighting.js';
+import { conflagration } from './fires.js';
 import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { fieldStores, handTools } from './equipment.js';
 
@@ -49,7 +51,12 @@ function skyDome(s, scene, ultra) {
           col=mix(col,base*1.14,smoothstep(.43,.88,cloud)*.68*t);
           float a=max(0.,dot(ray,lightDir));
           #ifdef VT_ULTRA
-          col+=mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,8.)*.26+pow(a,75.)*.91+smoothstep(.9993,.99967,a)*4.3);
+          float detail=n(uv*13.4+time*.012)*.08+n(uv*27.9)*.036;
+          float cloudTop=smoothstep(.51,.81,cloud+detail);
+          float shoulder=smoothstep(.47,.67,cloud+detail)-cloudTop;
+          col=mix(col,base*.79,cloudTop*t*.53);
+          col+=base*shoulder*(.14+.72*pow(a,6.))*t;
+          col+=(1.-.84*cloudTop)*mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,8.)*.26+pow(a,75.)*.91+smoothstep(.9993,.99967,a)*4.3);
           #else
           col+=mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,24.)*.25+smoothstep(.9982,.9986,a)*1.6);
           #endif
@@ -80,31 +87,52 @@ function glows(positions, scene) {
     );
     scene.add(lights);
 }
-function atmosphere(w, scene) {
+function atmosphere(w, scene, post) {
     const s = w.site,
         rnd = random(w.index + 132),
         rain = s.mood === 'rain',
         snow = s.mood === 'snow',
         ember = s.mood === 'ember';
     const count = rain ? 2200 : snow ? 1500 : ember ? 580 : 290;
-    const points = new Float32Array(count * 3);
-    for (let i = 0; i < points.length; i += 3) {
-        points[i] = (rnd() - 0.5) * 50;
-        points[i + 1] = rnd() * 21;
-        points[i + 2] = (rnd() - 0.5) * 50;
+    const seeds = new Float32Array(count * 3);
+    for (let i = 0; i < seeds.length; i += 3) {
+        seeds[i] = rnd() * 50;
+        seeds[i + 1] = rnd() * 21;
+        seeds[i + 2] = rnd() * 50;
     }
+    // A half-metre roof mask keeps weather out of the walkable interiors.
+    const roofs = new Float32Array(256 * 192);
+    if (rain || snow)
+        for (const [i, [x, z, wid, dep, h]] of s.blocks.entries()) {
+            const roof = w.homes.includes(i) ? storey * 4 : h;
+            for (let j = 2 * z - dep + 96; j < 2 * z + dep + 96; j++) {
+                roofs.fill(roof, j * 256 + 128 + 2 * x - wid, j * 256 + 128 + 2 * x + wid);
+            }
+        }
+    const points = new Float32Array(seeds.length * (rain ? 2 : 1));
     const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.BufferAttribute(points, 3));
-    const weather = new T.Points(
-        geo,
-        new T.PointsMaterial({
-            color: ember ? 0xff9842 : snow ? 0xf9fcff : rain ? 0xbdcedd : 0xf9d9a1,
-            size: snow ? 0.068 : rain ? 0.044 : 0.036,
-            transparent: true,
-            opacity: snow ? 0.84 : 0.56,
-            depthWrite: false,
-        }),
-    );
+    geo.setAttribute('position', new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage));
+    const weather = rain
+        ? new T.LineSegments(
+              geo,
+              new T.LineBasicMaterial({
+                  color: 0xb6cfdd,
+                  transparent: true,
+                  opacity: 0.195,
+                  depthWrite: false,
+              }),
+          )
+        : new T.Points(
+              geo,
+              new T.PointsMaterial({
+                  color: ember ? 0xff9842 : snow ? 0xf9fcff : 0xf9d9a1,
+                  size: snow ? 0.068 : 0.036,
+                  transparent: true,
+                  opacity: snow ? 0.84 : 0.56,
+                  depthWrite: false,
+              }),
+          );
+    weather.frustumCulled = false;
     scene.add(weather);
     const water = [];
     if (s.water) {
@@ -117,14 +145,14 @@ function atmosphere(w, scene) {
         scene.add(surface);
         water.push(surface);
         const ripples = new T.InstancedMesh(
-            new T.BoxGeometry(1, 0.018, 0.11),
-            new T.MeshBasicMaterial({ color: 0xb7e5e0, transparent: true, opacity: 0.35 }),
+            new T.BoxGeometry(1, 0.013, 0.068),
+            new T.MeshBasicMaterial({ color: 0xb7e5e0, transparent: true, opacity: 0.21, depthWrite: false }),
             420,
         );
         const temp = new T.Object3D();
         for (let i = 0; i < 420; i++) {
-            temp.position.set(rnd() * 122 - 61, -0.48, s.water + rnd() * 24);
-            temp.scale.x = 0.2 + rnd() * 2.9;
+            temp.position.set(rnd() * 122 - 61, 0, s.water + rnd() * 24);
+            temp.scale.x = 0.16 + rnd() * 1.48;
             temp.updateMatrix();
             ripples.setMatrixAt(i, temp.matrix);
         }
@@ -139,15 +167,47 @@ function atmosphere(w, scene) {
         color = new T.Color();
     return (time, dt, camera, events, reduced, stage) => {
         weather.visible = !reduced;
-        weather.position.set(camera.position.x, 0, camera.position.z);
-        for (let i = 0; i < points.length; i += 3) {
-            points[i + 1] = (points[i + 1] + 21 + dt * (rain ? -23 : snow ? -2.8 : ember ? 1.6 : -0.32)) % 21;
-            points[i] = ((points[i] + 75 + dt * (rain ? 3 : 1.3)) % 50) - 25;
+        // Wrap around the observer, but keep the wind and drops fixed in world space.
+        if (!reduced) {
+            let next = 0;
+            const dx = (rain ? 3 : 1.3) * time;
+            const dy = (rain ? -23 : snow ? -2.8 : ember ? 1.6 : -0.32) * time;
+            const left = camera.position.x - 25,
+                near = camera.position.z - 25;
+            for (let i = 0; i < seeds.length; i += 3) {
+                const x = left + ((seeds[i] + dx - left + 100) % 50);
+                const z = near + ((seeds[i + 2] - near + 100) % 50);
+                const y = (seeds[i + 1] + (dy % 21) + 21) % 21;
+                if (
+                    (rain || snow) &&
+                    x >= -64 &&
+                    x < 64 &&
+                    z >= -48 &&
+                    z < 48 &&
+                    y < roofs[Math.floor(z * 2 + 96) * 256 + Math.floor(x * 2 + 128)]
+                )
+                    continue;
+                points[next++] = x;
+                points[next++] = y;
+                points[next++] = z;
+                if (rain) {
+                    const len = 0.21 + (0.28 * (i % 13)) / 13;
+                    points[next++] = x - (len * 3) / 23;
+                    points[next++] = y + len;
+                    points[next++] = z;
+                }
+            }
+            geo.setDrawRange(0, next / 3);
+            geo.attributes.position.needsUpdate = true;
         }
-        geo.attributes.position.needsUpdate = true;
         for (const [i, n] of water.entries()) {
-            n.position.y = -0.52 + 0.04 * i + Math.sin(time * 0.9) * 0.055 - (w.index === 1 && stage === 2 ? 1.15 : 0);
-            if (i) n.position.x = Math.sin(time) * 0.85;
+            n.position.y =
+                -0.52 +
+                0.013 * i +
+                (reduced ? 0 : Math.sin(time * 0.9) * 0.055) -
+                (w.index === 1 && stage === 2 ? 1.15 : 0);
+            if (i) n.position.x = reduced ? 0 : Math.sin(time) * 0.85;
+            else if (post) post.uniforms.tide.value = n.position.y;
         }
         for (const e of events)
             if (e.type === 'shot' && Number.isFinite(e.tx) && !reduced) {
@@ -188,12 +248,12 @@ function atmosphere(w, scene) {
     };
 }
 const tours = [
-    [-23, 4, 16, -3, 4, 0],
-    [17, 10.1, 0, -5, 4.3, 0],
-    [11, 10, 6, 33, 9, -14],
+    [-48, 2.45, -6, -38, 3.2, 0.5],
+    [-17, 11, 3, -4, 12, 19],
+    [15, 9, -26, 36, 13, -16],
     [-27, 5, 11, -7, 4, 22],
-    [13, 9, 10, 32, 8, 22],
-    [11, 10.1, 0, -13, 4.3, -8],
+    [19, 9, 7, 31, 11, 22],
+    [-44, 2.1, 0, -35, 3.8, -5],
 ];
 export function createView(canvas, kit) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -225,6 +285,7 @@ export function createView(canvas, kit) {
     let scene,
         world,
         weather,
+        fires,
         sky,
         stage,
         stores,
@@ -262,13 +323,19 @@ export function createView(canvas, kit) {
         const mat = masonry(ultra),
             light = new T.MeshBasicMaterial({ vertexColors: true });
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
-        const lights = town(world, scene, mat, light, field);
+        const sources = [];
+        const lights = town(world, scene, mat, light, field, sources);
+        fires = conflagration(scene, world, sources, history, ultra);
         land = highGround(world, scene, mat, light, lights, field, history);
-        if (field) sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
+        if (field) {
+            sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
+            post.uniforms.wet.value = [0.68, 0, 0, 1, 0.41, 0][index];
+            post.uniforms.quay.value = site.water || 1000;
+        }
         glows(lights, scene);
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index);
-        weather = atmosphere(world, scene);
+        weather = atmosphere(world, scene, post);
         const night = index === 0 || index === 4;
         key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
         key.intensity = ultra ? (night ? 1.32 : 1.88) : 2.45;
@@ -351,7 +418,7 @@ export function createView(canvas, kit) {
             if (post) rim.color.setHex(0xa8d7fc);
             let [x, y, z, tx, ty, tz] = tours[s.index];
             camera.position.set(x, y + (reduced ? 0 : Math.sin(clock * 0.39) * 0.07), z);
-            camera.lookAt(tx, ty, tz + (reduced ? 0 : Math.sin(clock * 0.19) * 1.8));
+            camera.lookAt(tx, ty, tz + (reduced ? 0 : Math.sin(clock * 0.19) * 0.96));
             preview = display(preview, s.team, s.role, s.role % 3);
             preview.update(
                 { x: 0, y: 0, z: 0, pitch: 0.02, yaw: 0, height: 1.75, pace: 0, speed: 0, hp: 1, reload: 0, shot: -8 },
@@ -431,7 +498,8 @@ export function createView(canvas, kit) {
         const t = menu ? clock : s.time;
         const eye = camera.position;
         sky.position.copy(eye);
-        sky.material.uniforms.time.value = t;
+        sky.material.uniforms.time.value = reduced ? 0 : t;
+        if (post) post.uniforms.wind.value = reduced ? 0 : t;
         sun.position.copy(eye);
         if (post) sun.position.addScaledVector(post.uniforms.dir.value, 59);
         else sun.position.add(new T.Vector3(36, 48, -17));
@@ -442,8 +510,9 @@ export function createView(canvas, kit) {
         world.open = s.stage >= 2 || s.mode === 'survival';
         world.smoke = menu ? [] : s.smoke;
         land(s, t, events, menu, reduced);
+        fires(t, eye, menu, reduced);
         stores(s, t);
-        stage(s, t);
+        stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
         if (post) post.draw(scene, camera);
         else {

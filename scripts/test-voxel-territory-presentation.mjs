@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Box3, Vector3, Scene, MeshBasicMaterial } from 'three';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
+import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
+import { conflagration, debrisFires } from '../ui/js/desktop/apps/voxel-territory/fires.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
-import { windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
+import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
+import { machinery, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -50,6 +54,119 @@ function graphics() {
     assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
     assert.equal(run(2, 60, ULTRA, false, fallback).level, 2);
     assert.equal(controller.status().level, ULTRA, 'controllers shared state');
+}
+
+function architecture() {
+    for (const [index, site] of sites.entries()) {
+        const { world } = createMatch({ index });
+        const checkBox = (x, y, z, w, h, d, color) => {
+            assert.ok([x, y, z, w, h, d, color].every(Number.isFinite));
+            assert.ok(Math.min(w, h, d) > 0);
+        };
+        const stacks = [];
+        landmarkDetail(world, checkBox, checkBox, stacks);
+        for (const f of stacks) assert.ok(f.steam && f.y > 3 && f.size > 0);
+        let signs = 0;
+        for (const [i, [, , width, depth, height]] of site.blocks.entries()) {
+            if (world.homes.includes(i)) continue;
+            const face = (u, y, v, w, h, d, color, glow) => {
+                checkBox(u, y, v, w, h, d, color);
+                assert.ok(y + h / 2 <= height + 0.001);
+                if (y - h / 2 < 2.2) assert.ok(Math.abs(u) - w / 2 >= 1.49, site.name + ' blocked archway');
+                if (glow) signs++;
+            };
+            const scar = damagedFront(world, i, windowRows(height));
+            for (const axis of [0, 1]) for (const side of [-1, 1]) {
+                const marked = scar?.axis === axis && scar.side === side;
+                frontage(face, index, i, axis, side, axis ? depth : width, height, marked, true);
+            }
+        }
+        assert.ok(signs, site.name + ' missing district sign');
+        const scene = new Scene(), mat = new MeshBasicMaterial();
+        const update = machinery(world, scene, mat, mat);
+        const snapshot = { stage: 0, flag: -1, progress: 0, objective: {} };
+        const frame = (t, reduced) => {
+            update(snapshot, t, reduced);
+            scene.updateMatrixWorld(true);
+            return scene.children.flatMap(n => n.matrixWorld.toArray());
+        };
+        assert.deepEqual(frame(1, true), frame(3, true));
+        if (site.landmark[2] === 'cable') {
+            const [x, z] = site.landmark;
+            const car = scene.children.find(n => n.position.x === x && n.position.z === z + 2);
+            assert.ok(car);
+            snapshot.stage = 2;
+            snapshot.progress = 0.6;
+            frame(3, true);
+            assert.equal(car.position.x, x + 24);
+            assert.ok(car.position.y > 12.4);
+        } else if (site.landmark[2] !== 'forge') assert.notDeepEqual(frame(1, false), frame(3, false));
+        scene.traverse(n => {
+            n.geometry?.dispose();
+            n.material?.dispose();
+        });
+    }
+}
+
+function districtFires() {
+    for (const [index, site] of sites.entries()) {
+        const { world } = createMatch({ index });
+        const sources = [];
+        for (const [i, block] of site.blocks.entries()) {
+            const damage = damagedFront(world, i, windowRows(block[4]));
+            if (!damage) continue;
+            assert.ok(!world.homes.includes(i), 'fire covers a playable window');
+            assert.ok(Math.abs(damage.u) > 2.2 && damage.y - damage.half > 0.9);
+            assert.ok(damage.y + damage.half < block[4]);
+            sources.push(damage.source);
+        }
+        assert.ok(sources.length >= 3);
+        const history = {}, scene = new Scene();
+        const render = conflagration(scene, world, sources, history, true);
+        const eye = new Vector3(sources[0].x, 1.6, sources[0].z);
+        const [smoke, fire, sparks] = scene.children;
+        render(1, eye, false, false);
+        assert.ok(smoke.count && fire.count && sparks.count);
+        const before = fire.instanceMatrix.array.slice();
+        render(1.3, eye, false, false);
+        assert.notDeepEqual(fire.instanceMatrix.array, before);
+        render(2, eye, false, true);
+        const steady = fire.instanceMatrix.array.slice();
+        const plume = smoke.instanceMatrix.array.slice();
+        render(3, eye, false, true);
+        assert.equal(sparks.count, 0);
+        assert.deepEqual(fire.instanceMatrix.array, steady);
+        assert.deepEqual(smoke.instanceMatrix.array, plume);
+        world.broken = world.fragile.map(part => part.id);
+        render(6, eye, false, false);
+        assert.equal(history.debris.fires.length, 5);
+        for (const m of [smoke, fire, sparks]) {
+            assert.ok(m.count <= m.instanceMatrix.count);
+            m.geometry.dispose();
+            m.material.dispose();
+            m.dispose();
+        }
+        const rebuilt = createMatch({ index }).world;
+        rebuilt.broken = world.broken.slice();
+        assert.equal(debrisFires(rebuilt, history, 7, false)[0].born, 6);
+        assert.equal(debrisFires(world, history, 24, false).length, 0);
+        const panel = world.fragile.find(b => b.kind === 'panel');
+        fracture(panel, (x, y, z, w, h, d) => {
+            if (y - h / 2 < 2.2) assert.ok(Math.abs(z - panel.z) - d / 2 >= panel.d / 2 - 0.55);
+        });
+        world.broken = [panel.id];
+        const [edge] = debrisFires(world, history, 25, false);
+        assert.ok(Math.abs(edge.z - panel.z) > panel.d / 2 - 0.25);
+        world.broken.push(world.fragile.find(b => b.kind !== 'panel').id);
+        assert.equal(debrisFires(world, history, 26, false).length, 2);
+        assert.deepEqual(debrisFires(world, history, 34, false), [edge]);
+        assert.equal(debrisFires(world, history, 38, false).length, 0);
+        world.broken = [panel.id];
+        assert.equal(debrisFires(world, history, 0, false).length, 1);
+        assert.equal(debrisFires(world, history, 1, true).length, 0);
+        world.broken = [];
+        assert.equal(debrisFires(world, history, 0, false).length, 0);
+    }
 }
 
 function facades() {
@@ -249,6 +366,8 @@ async function sound() {
 export async function checkPresentation() {
     graphics();
     facades();
+    architecture();
+    districtFires();
     falls();
     climbing();
     effects();

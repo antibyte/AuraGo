@@ -55,6 +55,69 @@ const grade =
     shared +
     `
  vec3 pyramid(vec2 uv,float lod){ return textureLod(col,uv,lod).rgb;}
+ uniform float wet,wind,quay,tide;
+ float puddle(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+ }
+ vec2 projectView(vec3 p){return .5-.5*p.xy/(p.z*tanF);}
+ // Trace only wet paving in the resolved scene. A ray that leaves the frame
+ // or crosses an unrelated foreground silhouette contributes no reflection.
+ vec3 pavement(vec3 base,vec3 p,vec3 ray){
+    vec3 surface=eye+toWorld*p;
+    bool water=surface.z>=quay&&abs(surface.y-tide)<.035;
+    if((!water&&(abs(surface.y-.006)>.019||wet==0.))||ray.y>-.044)return base;
+    vec2 tile=floor(surface.xz*15.)/15.;
+    float pool=.6*puddle(tile*.57)+.27*puddle(tile*1.72)+.13*hash(tile*15.);
+    float coat=water?1.:wet*smoothstep(.57-.29*wet,.74-.12*wet,pool);
+    if(coat<.014)return base;
+    base*=1.-.23*coat;
+    // Small expanding rings break up the reflection while it rains.
+    vec2 slope=(vec2(hash(tile*13.),hash(tile*7.))-.5)*.021;
+    if(water){
+        vec2 wave=tile*vec2(.73,3.8);
+        float crest=puddle(wave+vec2(wind*.67,-wind*.79));
+        float swell=puddle(wave*1.52-vec2(wind*.53,wind*.38));
+        slope+=vec2(crest-.5,swell-.5)*vec2(.071,.119);
+        base=base*(.79+.41*crest)+haze*(.026+.13*crest*swell);
+    }else if(wet>.95&&wind>0.){
+        vec2 cell=surface.xz*1.37;
+        float seed=hash(floor(cell));
+        vec2 d=fract(cell)-.5+.43*(vec2(seed,fract(7.*seed))-.5);
+        float age=fract(wind*.82+seed*3.);
+        float r=length(d)-age*.45;
+        slope+=d*sin(76.*r)*exp(-abs(r)*27.)*.33*(1.-age);
+    }
+    vec3 reflected=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
+    vec3 dirView=reflected*toWorld;
+    float low=0.;
+    for(int i=1;i<=18;i++){
+        float f=float(i)/18.;
+        float high=.08+f*f*28.;
+        vec3 q=p+dirView*high;
+        if(q.z>-.06)break;
+        vec2 uv=projectView(q);
+        if(any(greaterThan(abs(uv-.5),vec2(.5))))break;
+        if(high*reflected.y>.044&&-q.z>zAt(uv)){
+            for(int j=0;j<5;j++){
+                float mid=(low+high)*.5;
+                vec3 m=p+dirView*mid;
+                if(-m.z>zAt(projectView(m)))high=mid;
+                else low=mid;
+            }
+            q=p+dirView*high;
+            uv=projectView(q);
+            float gap=-q.z-zAt(uv);
+            float fade=(1.-smoothstep(.15,.83,gap))*(1.-smoothstep(.415,.5,max(abs(uv.x-.5),abs(uv.y-.5))));
+            vec3 color=pyramid(uv,1.22+(1.-pool)*2.1+high*.048);
+            float fresnel=water?.43+.28*pow(max(0.,1.+ray.y),3.):.14+.36*pow(max(0.,1.+ray.y),3.);
+            return mix(base,min(color,vec3(3.35)),fade*coat*fresnel);
+        }
+        low=high;
+    }
+    return base;
+ }
  vec3 film(vec3 x){return clamp(x*(2.43*x+.057)/(x*(2.27*x+.57)+.162),0.,1.);}
  vec3 highlight(vec3 x){return max(vec3(0.),x-.71)*smoothstep(.68,1.54,max(x.r,max(x.g,x.b)));}
  void main(){
@@ -71,6 +134,7 @@ const grade =
     float ao=clamp(1.-2.32*occ,.31,1.);
     c*=mix(ao,1.,smoothstep(.38,1.2,dot(c,vec3(.25,.65,.1)))*.72);
     vec3 ray=normalize(toWorld*unproject(v,1.));
+    if((wet>0.||quay<100.)&&z<32.)c=pavement(c,unproject(v,z),ray);
     float glow=pow(max(0.,dot(ray,dir)),5.);
     c+=rays*haze*humidity*(.29+glow*1.1)*(1.-night*.75);
     vec3 bloom=vec3(0.);
@@ -134,6 +198,10 @@ export function lens(renderer) {
         night: { value: 0 },
         haze: { value: new T.Color() },
         humidity: { value: 0 },
+        wet: { value: 0 },
+        quay: { value: 1000 },
+        tide: { value: 0 },
+        wind: { value: 0 },
         col: { value: main.texture },
         zmap: { value: main.depthTexture },
         mask: { value: mask.texture },
