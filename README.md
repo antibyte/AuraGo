@@ -20,6 +20,11 @@ Your self-hosted AI agent can SSH into your NAS, talk over mesh radio, build a b
   <a href="#the-toy-box">Features</a> · <a href="#fresh-from-the-workbench">What's new</a> · <a href="#studios-make-things">Studios</a> · <a href="#yes-there-is-an-arcade-too">Arcade</a> · <a href="#under-the-hood">How it connects</a> · <a href="#what-do-i-need-to-run-it">Requirements</a> · <a href="#quick-start">Install</a> · <a href="documentation/manuals/en/README.md">English manual</a> · <a href="documentation/manuals/de/README.md">Deutsches Handbuch</a>
 </p>
 
+<p align="center">
+  <a href="https://antibyte.github.io/aurago-web/#anthem"><img src="https://antibyte.github.io/aurago-web/media/anthem-preview.webp" width="420" alt="Watch DJ Gopher spin up Brain in the Machine, the AuraGo anthem"></a><br>
+  <a href="https://antibyte.github.io/aurago-web/#anthem"><strong>Watch the AuraGo anthem</strong> · Brain in the Machine (3:38)</a>
+</p>
+
 [![Illustrated AuraGo feature map: the original gopher connects home-lab tools, memory, creative studios, voice and radio, automation and virtual workspaces](assets/readme/gopher-feature-map.webp)](assets/readme/gopher-feature-map.webp)
 
 ## Fresh from the workbench
