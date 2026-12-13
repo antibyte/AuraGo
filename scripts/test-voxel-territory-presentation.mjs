@@ -3,11 +3,13 @@ import { readFileSync } from 'node:fs';
 import { Box3, Vector3, Scene, MeshBasicMaterial } from 'three';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
-import { conflagration, debrisFires } from '../ui/js/desktop/apps/voxel-territory/fires.js';
+import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
+import { heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
+import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
 import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
@@ -126,8 +128,9 @@ function districtFires() {
             sources.push(damage.source);
         }
         assert.ok(sources.length >= 3);
-        const history = {}, scene = new Scene();
-        const render = conflagration(scene, world, sources, history, true);
+        assert.deepEqual(world.burning, sources);
+        const scene = new Scene();
+        const render = conflagration(scene, world, sources, true);
         const eye = new Vector3(sources[0].x, 1.6, sources[0].z);
         const [smoke, fire, sparks] = scene.children;
         render(1, eye, false, false);
@@ -142,9 +145,9 @@ function districtFires() {
         assert.equal(sparks.count, 0);
         assert.deepEqual(fire.instanceMatrix.array, steady);
         assert.deepEqual(smoke.instanceMatrix.array, plume);
-        world.broken = world.fragile.map(part => part.id);
+        for (const part of world.fragile) ignite(world,part,6);
         render(6, eye, false, false);
-        assert.equal(history.debris.fires.length, 5);
+        assert.equal(world.debris.length, 5);
         for (const m of [smoke, fire, sparks]) {
             assert.ok(m.count <= m.instanceMatrix.count);
             m.geometry.dispose();
@@ -152,25 +155,25 @@ function districtFires() {
             m.dispose();
         }
         const rebuilt = createMatch({ index }).world;
-        rebuilt.broken = world.broken.slice();
-        assert.equal(debrisFires(rebuilt, history, 7, false)[0].born, 6);
-        assert.equal(debrisFires(world, history, 24, false).length, 0);
+        const tick = time => heatTick({world, actors:[], time});
+        assert.equal(rebuilt.debris.length, 0);
+        tick(7);
+        assert.equal(world.debris[0].born, 6);
+        tick(24);
+        assert.equal(world.debris.length, 0);
         const panel = world.fragile.find(b => b.kind === 'panel');
         fracture(panel, (x, y, z, w, h, d) => {
             if (y - h / 2 < 2.2) assert.ok(Math.abs(z - panel.z) - d / 2 >= panel.d / 2 - 0.55);
         });
-        world.broken = [panel.id];
-        const [edge] = debrisFires(world, history, 25, false);
+        ignite(world,panel,25);
+        const [edge] = world.debris;
         assert.ok(Math.abs(edge.z - panel.z) > panel.d / 2 - 0.25);
-        world.broken.push(world.fragile.find(b => b.kind !== 'panel').id);
-        assert.equal(debrisFires(world, history, 26, false).length, 2);
-        assert.deepEqual(debrisFires(world, history, 34, false), [edge]);
-        assert.equal(debrisFires(world, history, 38, false).length, 0);
-        world.broken = [panel.id];
-        assert.equal(debrisFires(world, history, 0, false).length, 1);
-        assert.equal(debrisFires(world, history, 1, true).length, 0);
-        world.broken = [];
-        assert.equal(debrisFires(world, history, 0, false).length, 0);
+        ignite(world,world.fragile.find(b => b.kind !== 'panel'),26);
+        assert.equal(world.debris.length,2);
+        tick(34);
+        assert.deepEqual(world.debris,[edge]);
+        tick(38);
+        assert.equal(world.debris.length,0);
     }
 }
 
@@ -368,6 +371,49 @@ async function sound() {
     }
 }
 
+function observerFlight() {
+    const s = snapshot(createMatch({botsOnly:true}));
+    const original = JSON.stringify(s);
+    const controls = observerControls();
+    const origin = {...controls.view(s,0).camera};
+    controls.key(s,'up',true);
+    controls.key(s,'jump',true);
+    controls.look(.5,.4);
+    const before = {...controls.view(s,100).camera};
+    assert.ok(before.x>origin.x && before.y>origin.y && before.pitch>origin.pitch);
+    controls.stop();
+    assert.deepEqual(controls.view(s,800).camera,before);
+    controls.cycle(s,1);
+    assert.equal(controls.view(s,900).player,0);
+    controls.cycle(s,-1);
+    const followed=controls.view(s,1000);
+    assert.equal(followed.player,15);
+    assert.equal(followed.camera,null);
+    assert.equal(followed.team,1);
+    controls.key(s,'use',true);
+    assert.deepEqual(controls.view(s,1100).camera,before);
+    controls.key(s,'use',true);
+    assert.equal(controls.view(s,1200).player,15);
+    assert.equal(JSON.stringify(s),original,'watching modified a snapshot');
+    s.actors[15].hp=0;
+    s.actors[0].hp=0;
+    assert.equal(controls.view(s,1300).player,1);
+    for(const a of s.actors) a.hp=0;
+    assert.deepEqual(controls.view(s,1400).camera,before);
+    s.leg++;
+    assert.deepEqual(controls.view(s,1500).camera,origin);
+
+    const motion=playback();
+    const round=createMatch({botsOnly:true});
+    for(let i=0;i<20;i+=2){
+        round.tick=i;
+        round.actors[0].x=Math.floor(i/4);
+        motion.push(snapshot(round), i/0.12);
+    }
+    const p=motion.sample(18/.12);
+    assert.equal(p.actors[0].x,3,'bot in slot zero was not interpolated');
+}
+
 function cameras() {
     const s = snapshot(createMatch({index: 0}));
     const self = s.actors[s.player];
@@ -529,6 +575,7 @@ function impacts() {
 export async function checkPresentation() {
     impacts();
     cameras();
+    observerFlight();
     meshCuts();
     graphics();
     facades();

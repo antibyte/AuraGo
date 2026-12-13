@@ -1,8 +1,10 @@
 import { dist, wrap, clamp, rank } from './maps.js';
 import { visible, nearest, point, nextStep, floorAt } from './world.js';
 import { ability, move, fire } from './match.js';
-import { station, platformStep, botGear, avoid } from './vantage.js';
+import { chooseWeapon, useEquipment } from './tactics.js';
+import { station, platformStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
+import { sidestepFire } from './heat.js';
 import { wants } from './supplies.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
@@ -20,7 +22,14 @@ function perceive(g, a) {
         const bearing = wrap(Math.atan2(dz, dx) - a.yaw);
         const heard = ds < 18 ** 2 && g.time - b.lastShot < 0.5;
         if (Math.abs(bearing) > 1.35 && ds > 16 && !heard && a.alert < g.time) continue;
-        const score = -Math.sqrt(ds) + (b === a.target ? 6 : 0) + (b.using ? 5 : 0);
+        // Prefer continuing an engagement, protecting a helper, or interrupting objective work.
+        const threatening = heard && Math.cos(b.yaw - Math.atan2(-dz, -dx)) > 0.92;
+        const score =
+            -Math.sqrt(ds) +
+            (b === a.target ? 6 : 0) +
+            (b.using ? 7 : 0) +
+            (threatening ? 3 : 0) +
+            (b.role === 1 && b.job === 'assist' ? 2 : 0);
         if (score > weight && visible(g.world, a, b)) {
             best = b;
             weight = score;
@@ -154,6 +163,7 @@ export function think(g, a) {
         }
         if (cover) propose(70, 'cover', cover);
     }
+    if (a.retreat?.until > g.time) propose(140, 'withdraw', a.retreat);
     if (job === 'assist') {
         goal.owner = a.id;
         goal.reserved = g.time + 0.6;
@@ -168,8 +178,23 @@ export function think(g, a) {
     if (a.job !== job || !a.goal || dist(pos, a.goal) > 0.9) a.way = null;
     a.job = job;
     a.goal = pos;
-    botGear(g, a);
-    if (a.role === 1 || a.role === 3 || (a.role === 2 && attack) || a.target) ability(g, a);
+    chooseWeapon(g, a);
+    const busy = useEquipment(g, a);
+    if (
+        !busy &&
+        (a.role === 1 || a.role === 3 || (a.role === 2 && attack) || a.target) &&
+        !(
+            a.role === 0 &&
+            (a.braced > g.time ||
+                (a.rockets && a.charge >= 0.99 && a.target && dist(a, a.target) > 9 && a.deviceAt <= g.time))
+        ) &&
+        ability(g, a)
+    ) {
+        if (a.role === 1 || a.role === 3) {
+            a.showSlot = a.role === 1 && a.skillAt - g.time < 0.8 ? 5 : 6;
+            a.showUntil = g.time + 0.45;
+        }
+    }
     if (watch && (a.y > 0.05 || dist(a, goal) < 1.1)) return;
     if (a.timeCheck === undefined || a.timeCheck <= g.time) {
         if (Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 && dist(a, pos) > 2) {
@@ -218,7 +243,12 @@ export function steer(g, a, dt) {
             dz = 0;
         }
     }
-    if (!a.target || !a.target.hp) {
+    if (
+        a.target &&
+        (!a.target.hp || a.target.shield > g.time || (g.tick % 12 === a.id % 12 && !visible(g.world, a, a.target)))
+    )
+        a.target = null;
+    if (!a.target) {
         a.target = null;
         const m =
             a.memory && g.time < a.lookUntil
@@ -232,7 +262,8 @@ export function steer(g, a, dt) {
         const b = a.target;
         const delta = wrap(Math.atan2(b.z - a.z, b.x - a.x) - a.yaw);
         a.yaw = wrap(a.yaw + clamp(delta, -dt * 5.8, dt * 5.8));
-        a.pitch = Math.atan2(b.y + b.height * (b.height < 1 ? 0.42 : 0.62) - a.y - a.height * 0.9, dist(a, b));
+        const pitch = Math.atan2(b.y + b.height * (b.height < 1 ? 0.42 : 0.62) - a.y - a.height * 0.9, dist(a, b));
+        a.pitch += clamp(pitch - a.pitch, -dt * 4, dt * 4);
         if (Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
             if (visible(g.world, a, b)) {
                 let blocked = false;
@@ -249,7 +280,12 @@ export function steer(g, a, dt) {
                             break;
                         }
                     }
-                if (!blocked) fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
+                if (blocked) {
+                    // Yield the obstructed line instead of spending the next burst on a teammate.
+                    const sign = a.id % 2 ? 1 : -1;
+                    dx -= Math.sin(a.yaw) * sign * 2.7;
+                    dz += Math.cos(a.yaw) * sign * 2.7;
+                } else fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
                 a.next = Math.max(a.next, g.time + 0.21 + g.random() * 0.16);
             } else a.target = null;
         }
@@ -265,5 +301,6 @@ export function steer(g, a, dt) {
         }
     }
     if (!climb && g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
+    if (!climb && a.avoidFire) [dx, dz] = sidestepFire(a, dx, dz);
     move(g, a, dx, dz, dt, climb);
 }

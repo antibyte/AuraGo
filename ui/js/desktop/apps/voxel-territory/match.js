@@ -1,5 +1,7 @@
 import { roles, STEP, rank, random, clamp, dist, wrap, spawns } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible } from './world.js';
+import { boostMedic } from './tactics.js';
+import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
 import {
     event,
@@ -18,7 +20,7 @@ import {
 import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
 
 import { climbAccess, approach } from './landscape.js';
-import { loadout, primary, profile, slots, finishReload, reload } from './loadout.js';
+import { loadout, profile, slots, finishReload, reload } from './loadout.js';
 import { activate, equipmentView, equipmentTick, impactCover } from './devices.js';
 const names = [
     'Rook',
@@ -206,6 +208,8 @@ function spawn(g, a) {
         remember: null,
         hitAt: -5,
         lastShot: -5,
+        avoidFire: null,
+        burnAt: 0,
     });
     // Pick a clear first view from the deployment cell even in a doorway.
     if (a.human) {
@@ -244,6 +248,7 @@ function changeStage(g, n) {
     g.order = null;
 }
 export function giveOrder(g, code, x, z) {
+    if (g.botsOnly) return;
     const p = g.actors[g.player];
     if (!p.hp && (!p.down || code !== 'medic')) return;
     if (g.winner !== -1 || !['medic', 'supply', 'here', 'help'].includes(code)) return;
@@ -337,7 +342,7 @@ export function fire(g, a, spread = 0) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    event(g, 'shot', a, zone, { ...contact, hit: !!canHit, victim: canHit ? victim.id : undefined });
+    event(g, 'shot', a, zone, { ...contact, slot: a.slot, hit: !!canHit, victim: canHit ? victim.id : undefined });
     if (!canHit) return;
     if (victim.hp) damage(g, victim, a, zone, range);
     else if ((victim.integrity -= 18) <= 0) joinWave(g, victim);
@@ -543,16 +548,8 @@ function control(g, p, c) {
         )
             activate(g, p);
         else if (p.slot === 6) dropPack(g, p);
-        else if (p.slot === 8) {
-            if (p.syringes && p.charge >= 1 && g.time >= p.skillAt) {
-                p.syringes--;
-                p.braced = g.time + 10;
-                p.charge = 0;
-                p.slot = 3;
-                p.releaseFire = true;
-                event(g, 'skill', p, 'medic');
-            }
-        } else if (p.role === 1) revive(g, p);
+        else if (p.slot === 8) boostMedic(g, p);
+        else if (p.role === 1) revive(g, p);
         else if (p.role !== 2) ability(g, p);
     }
     if (c.reload && (p.slot === 2 || p.slot === 3)) reload(p);
@@ -620,7 +617,8 @@ function objectiveTick(g, dt) {
     o.contested = enemies > 0 && allies > 0;
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
-    const pacing = [10.45, 8.85, 10.8, 11.3, 11.15, 17.4][g.index];
+    // Each site's objective clock accounts for travel time and contested work.
+    const pacing = [10.45, 8.48, 9.15, 10.05, 10.08, 14.4][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -704,10 +702,10 @@ export function step(g, c = {}) {
         else {
             if (g.tick % 24 === a.id) think(g, a);
             steer(g, a, dt);
-            if (a.ammo < primary[a.role].clip * 0.2 && !a.target) reload(a);
         }
     }
     if (g.tick % 4 === 0) equipmentTick(g, 4 * STEP);
+    if (g.tick % 10 === 0) heatTick(g);
     if (g.tick % 6 === 0) {
         collect(g);
         if (g.mode === 'survival') {
@@ -735,7 +733,7 @@ export function snapshot(g, cutOffset = 0) {
         hp: a.hp,
         max: a.max,
         base: a.base,
-        slot: a.slot,
+        slot: !a.human && a.hp && a.showUntil > g.time ? a.showSlot : a.slot,
         pistol: a.pistol,
         spare: a.spare,
         grenades: a.grenades,
@@ -782,6 +780,8 @@ export function snapshot(g, cutOffset = 0) {
     return {
         tick: g.tick,
         ...equipmentView(g, player),
+        debris: g.world.debris.map((f) => ({ ...f })),
+        botsOnly: g.botsOnly,
         mode: g.mode,
         leg: g.leg,
         first: g.first,

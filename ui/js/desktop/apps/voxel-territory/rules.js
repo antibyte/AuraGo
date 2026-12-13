@@ -91,7 +91,8 @@ export function suffer(g, b, attacker, loss, head, source) {
     b.hitAt = g.time;
     b.hitYaw = Math.atan2(source.z - b.z, source.x - b.x);
     b.alert = g.time + 2;
-    if (attacker.team !== b.team) {
+    if (!attacker) b.taken = true;
+    else if (attacker.team !== b.team) {
         b.taken = attacker.dealt = true;
         if (head) attacker.heads++;
     }

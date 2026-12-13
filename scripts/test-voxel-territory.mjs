@@ -108,11 +108,19 @@ function replay(index, fps) {
 }
 function run(index, seed) {
     const game = createMatch({ index, seed, botsOnly: true, team: seed % 2 });
+    const used = new Set();
     while (game.winner === -1) {
         step(game);
-        if (game.tick % 120 === 0) game.events.length = 0;
+        if (game.tick % 120 === 0 || game.winner !== -1) {
+            for (const e of game.events) {
+                if (e.type === 'shot') used.add(e.slot === 2 ? 'pistol' : 'primary');
+                if (e.type === 'blast' || e.type === 'skill' && e.code === 'smoke') used.add(e.code);
+            }
+            game.events.length = 0;
+        }
     }
     return {
+        used: [...used],
         winner: game.winner,
         time: Math.round(game.time),
         stage: game.stage,
@@ -186,6 +194,13 @@ if (!isMainThread) {
                 }),
         ),
     );
+    if (rounds >= 100) {
+        const games = results.flat();
+        const equipment = ['primary', 'pistol', 'grenade', 'launcher', 'mine', 'bomb', 'support', 'smoke', 'satchel'];
+        const counts = Object.fromEntries(equipment.map(key => [key, games.filter(g => g.used.includes(key)).length]));
+        console.log('Bot matches with each item', counts);
+        for (const key of equipment) assert.ok(counts[key], 'unused in self-play: ' + key);
+    }
     for (let i = 0; i < 6; i++) {
         const r = results[i],
             wins = r.filter((x) => x.attack).length;

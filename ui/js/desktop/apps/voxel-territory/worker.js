@@ -21,6 +21,9 @@ self.onmessage = ({ data }) => {
         keys = {};
         tap = false;
         lastForward = -1;
+    } else if (!game || game.botsOnly) {
+        // Observers may start or pause but never act for any roster slot.
+        return;
     } else if (data.kind === 'role') {
         game.role = data.role;
         game.baseSpawn = !!data.baseSpawn;

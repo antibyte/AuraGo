@@ -1,0 +1,149 @@
+import { clamp, dist, rank } from './maps.js';
+import { primary, reload } from './loadout.js';
+import { activate, mineCount, mineLimit, costFor, previewLanding } from './devices.js';
+import { trace, visible } from './world.js';
+import { event } from './rules.js';
+
+// A bot can switch to its sidearm under pressure. Reload the primary once
+// the contact is gone, without repeatedly cancelling a reload in progress.
+export function chooseWeapon(g, a) {
+    if (a.reload > 0) return;
+    const close = a.target && dist(a, a.target) < 8;
+    const pistol = (a.pistol || a.spare) && ((!a.ammo && (!a.reserve || close)) || (a.role === 4 && close && a.pistol));
+    const slot = pistol ? 2 : 3;
+    if (a.slot !== slot) {
+        a.slot = slot;
+        a.next = Math.max(a.next, g.time + 0.13);
+    }
+    const rounds = slot === 2 ? a.pistol : a.ammo;
+    const capacity = slot === 2 ? 8 : primary[a.role].clip;
+    if (!rounds || (!a.target && rounds < capacity * 0.33)) reload(a);
+}
+
+export function boostMedic(g, a) {
+    if (a.role !== 1 || rank(a.xp[1]) < 4 || !a.syringes || a.charge < 1 || g.time < a.skillAt) return false;
+    a.syringes--;
+    a.braced = g.time + 10;
+    a.charge = 0;
+    a.slot = 3;
+    a.releaseFire = true;
+    event(g, 'skill', a, 'medic');
+    return true;
+}
+
+function friendNear(g, a, location, radius) {
+    return g.actors.some(
+        (b) =>
+            b !== a &&
+            b.team === a.team &&
+            (b.hp || b.down > g.time) &&
+            Math.abs(b.y - location.y) < 3 &&
+            dist(b, location) < radius,
+    );
+}
+
+// Reject a blocked or unsafe option, then fall back to ordinary play.
+// A smoke screen is useful in a contested sector or near a casualty.
+function attempt(g, a, kind, slot, delay) {
+    if (!activate(g, a, kind)) return false;
+    a.deviceAt = g.time + delay;
+    a.showSlot = slot;
+    a.showUntil = g.time + 0.58;
+    return true;
+}
+function ranged(g, a, b, d) {
+    const heavy = a.role === 0 && a.rockets && d > 9 && a.charge >= costFor('launcher', rank(a.xp[0]));
+    const support = a.role === 3 && a.charge >= costFor('support', rank(a.xp[3])) && d > 11;
+    const screen =
+        a.role === 4 &&
+        a.charge >= costFor('smoke', rank(a.xp[4])) &&
+        (a.hp < a.max * 0.7 ||
+            g.objective.contested ||
+            (a.team === g.attack && dist(a, g.objective) < 16) ||
+            g.actors.some((p) => p.team === a.team && p.down > g.time && dist(a, p) < 9));
+    const item = heavy ? 'launcher' : support ? 'support' : screen ? 'smoke' : 'grenade';
+    if ((!heavy && d > 19) || (!screen && d < 7) || (item === 'grenade' && !a.grenades)) return false;
+    if (g.time < a.ready || a.next > g.time || g.time < a.tryAt) return heavy;
+    const aligned = Math.cos(a.yaw - Math.atan2(b.z - a.z, b.x - a.x)) > 0.996;
+    if (!aligned) return heavy;
+    a.tryAt = g.time + 1.1;
+    const radius = heavy ? 6.2 : support ? 8 : 5;
+    const pitch = heavy
+        ? Math.atan2(b.y + b.height * 0.52 - a.y - a.height * 0.9, d)
+        : clamp((d - 10) * 0.039 - (screen ? 0.16 : 0), -0.27, 0.4);
+    const landing = previewLanding(g, a, item, pitch);
+    if (
+        !landing ||
+        dist(landing, b) > (screen ? 8 : 4.7) ||
+        (!screen && (dist(a, landing) < radius || friendNear(g, a, landing, radius)))
+    )
+        return false;
+    if (support && trace(g.world, landing.x, landing.y, landing.z, 0, 1, 0, 30) < 30) return false;
+    if (screen && g.world.smoke.some((f) => dist(f, landing) < 6)) return false;
+    if (g.shells.some((s) => s.team === a.team && s.kind === item)) return false;
+    if (!attempt(g, a, item, item === 'grenade' ? 4 : 5, item === 'grenade' ? 18 : 12)) return false;
+    a.pitch = pitch;
+    return true;
+}
+
+// Place equipment only when the bot can see an intact obstruction in
+// front of it and its route actually runs toward that obstruction.
+function opening(g, a) {
+    const kind = a.role === 2 ? 'bomb' : 'satchel';
+    if (a.charge < costFor(kind, rank(a.xp[a.role])) || a.y > 0.45 || !a.goal || dist(a, a.goal) < 3) return false;
+    const obstacle = g.world.fragile.find(
+        (b) =>
+            !b.gone &&
+            b.kind !== 'prop' &&
+            Math.abs(b.x - a.x) < b.w * 0.5 + 1.55 &&
+            Math.abs(b.z - a.z) < b.d * 0.5 + 1.55 &&
+            dist(b, a.goal) < dist(a, a.goal) &&
+            (b.x - a.x) * Math.cos(a.yaw) + (b.z - a.z) * Math.sin(a.yaw) > 0.2 &&
+            visible(g.world, a, { x: clamp(a.x, b.x0, b.x1), y: b.y, z: clamp(a.z, b.z0, b.z1), height: 1 }),
+    );
+    if (!obstacle || friendNear(g, a, a, 4)) return false;
+    if (!attempt(g, a, kind, 6, 18)) return false;
+    a.retreat = { x: a.x - 9 * Math.cos(a.yaw), z: a.z - 9 * Math.sin(a.yaw), until: g.time + 3 };
+    return true;
+}
+
+export function useEquipment(g, a) {
+    if (a.climbing || a.using || a.shield > g.time || a.reload) return false;
+    const target = a.target;
+    if (a.role === 4) {
+        const remote = g.devices.find((m) => m.kind === 'satchel' && m.owner === a.id);
+        if (remote && remote.live <= g.time && dist(a, remote) > 6 && !friendNear(g, a, remote, 6)) {
+            if (attempt(g, a, 'satchel', 6, 9)) {
+                a.retreat = null;
+                return true;
+            }
+        }
+    }
+    if (a.role === 1 && target && a.hp < a.max * 0.5 && a.job !== 'assist' && boostMedic(g, a)) {
+        a.showSlot = 8;
+        a.showUntil = g.time + 0.48;
+        return true;
+    }
+    if (g.time < a.deviceAt || a.next > g.time) return false;
+    if (target) {
+        const d = dist(a, target);
+        return ranged(g, a, target, d);
+    }
+    if (
+        (a.role === 2 || a.role === 4) &&
+        !a.perch &&
+        !['order', 'repair', 'assist', 'post'].includes(a.job) &&
+        (a.role !== 4 || !g.devices.some((m) => m.kind === 'satchel' && m.owner === a.id)) &&
+        opening(g, a)
+    )
+        return true;
+    if (
+        a.role === 2 &&
+        a.y < 2.6 &&
+        dist(a, g.objective) < 9 &&
+        mineCount(g, a.team) < mineLimit &&
+        !g.devices.some((m) => m.team === a.team && dist(m, a) < 4)
+    )
+        return attempt(g, a, 'mine', 10, 24);
+    return false;
+}

@@ -20,12 +20,15 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   events, fall poses and the removed pieces recorded by `excavation.js`.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
+  `tactics.js` chooses bot equipment and shares medic boosts with player controls.
+  `heat.js` simulates exposure, debris fires and avoidance independently of the GPU.
   `match.js` owns the match clock, formats, objectives and seeded state.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
-  `playback.js` samples the bots' staggered 30 Hz poses and selects the spectator camera.
+  `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
+  `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
   through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
   `vegetation.js` and `plumes.js` supply Ultra foliage and atmospheric effects.
@@ -44,7 +47,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - Keep rules independent of the renderer, clock and DOM. Use metres, Y up, X/Z map
   coordinates, a seeded random stream, 120 Hz steps and one human plus fifteen bots.
-  In self-play all sixteen agents use the same rules. Publish snapshots and drain events
+  In self-play and Spectate all sixteen agents use the same rules. Publish snapshots and drain events
   once per message. Rebuild routes on gate changes and breaches. Never aim through unseen walls.
 - Every map has three ordered tasks, a secondary flag and two raised walkways.
   Keep two open houses with three upper floors each, two towers and three walkable hills
@@ -83,8 +86,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Outside single-life rounds, death or giving up with the jump key starts a personal
   ten-second respawn timer. Cycle living teammates with left and right clicks.
   Keep the local identity, input and simulation clock independent of the camera.
-  Pack effects and credit require a valid pickup. Keep
-  charge, inventory, range and obstruction checks in the simulation for both teams.
+  Spectate is local and read-only. Keep camera controls out of the worker and
+  reject commands in bot-only matches. Never update campaign progress or player
+  stats when observing. Allow cycling living bots on either team, preserving the
+  last free-flight position and respecting custom movement and interact bindings.
+- Pack effects and credit require a valid pickup. Keep charge, inventory, range
+  and obstruction checks in the simulation for both teams. Bots use the same
+  actions and consumables as players. Preview trajectories with the simulation's
+  collision routine without applying effects or advancing the random stream.
 - Only scout sightings publish an opposing mine to the team. A level-four battle
   sense outline is private. Exclude private and pending contacts from the map.
   Restore cover, devices and navigation on a new match and between stopwatch legs.
@@ -103,8 +112,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Keep facade fires on sealed decorative windows. Leave arches, upper window
   openings and breach centres clear. Only simulation break IDs create temporary
   debris fires. Bound them to five, preserve their ages across tier changes and
-  clear them on round reset. Fire and chimney smoke are visual only. Freeze
-  flame and smoke motion and suppress embers and weather under reduced motion.
+  clear them on round reset. Window and debris flames damage both teams
+  with distance, height and solid occlusion checks. Use only the strongest
+  source per pulse. Steam and smoke never cause heat damage. Freeze flame
+  and smoke motion and suppress embers and weather under reduced motion.
   Keep depth-based reflections on wet paving and water in Ultra.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
@@ -125,7 +136,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Browser checks exercise the graphics selector and report the active scale and tier
   with `AURAGO_VT_BENCHMARK=1`.
+  Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
+  Verify actual use of every weapon category across the self-play sample.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`.

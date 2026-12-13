@@ -142,12 +142,12 @@ export function createAudio(asset, options) {
             if (context) buffer('foley/' + id);
     }
     function consume(events, s, world, subtitle) {
-        const p = s.actors[s.player];
+        const p = s.camera ?? s.actors[s.player];
         const indoor = world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
         for (const e of events) {
             const dx = e.x - p.x,
                 dz = e.z - p.z,
-                dist = Math.hypot(dx, dz);
+                dist = Math.hypot(dx, dz, s.camera ? p.y - e.y : 0);
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const gain = 1 / (1 + dist * 0.17);
             if (e.type === 'radio') {

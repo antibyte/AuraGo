@@ -26,6 +26,21 @@ Friendly fire starts enabled. The stamp on the map gives your team's assignment.
 
 Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **F** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
 
+## Watch a match
+
+Choose a site and select **Spectate** beside the deployment button. All 16 positions are occupied by bots. The selected mission uses its current rules and difficulty. Watching a campaign mission runs that site only and leaves your checkpoint and personal statistics intact.
+
+| Default | Camera control |
+| --- | --- |
+| Mouse and W A S D | Look and fly in any direction |
+| Space and Ctrl | Rise and descend |
+| Shift | Fly at double speed |
+| Left and right clicks or mouse wheel | Cycle through living bots on both teams |
+| F or Enter | Toggle between the last free camera position and first-person view |
+| G, Tab, Esc | Read-only map, scores, pause |
+
+The camera switches to another living bot when the one you follow falls. With nobody active it returns to free flight. The strip shows the living players per side and the selected bot's name, class, health and equipment. Reassigned movement and interaction keys also work in free flight.
+
 ## Controls
 
 | Default | Action |
@@ -79,7 +94,7 @@ Gold ladder symbols on **G** lead to two lookout towers and two houses per map. 
 
 Weathered printed posters occupy wall bays and interiors. Painted enamel signs identify local buildings. Both follow holes in their supporting walls.
 
-A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Parked vehicles remain fixed cover. Repeated hits can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts cut stepped openings through masonry and can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Broken brickwork remains visible around the opening. Small debris fires fade after eight seconds on props and thirteen seconds at breaches. Burned-out windows, roof damage and chimney smoke are part of the scenery. These fires are visual and do not damage players or change bot perception. Mission gates still follow the objective sequence. Small chips in walking surfaces leave the movement plane intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
+A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Parked vehicles remain fixed cover. Repeated hits can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts cut stepped openings through masonry and can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Broken brickwork remains visible around the opening. Small debris fires fade after eight seconds on props and thirteen seconds at breaches. Nearby window flames and burning debris cost health. Step away or get behind solid cover. Heat diminishes with distance and as debris burns out. Overlapping flames count only once per damage pulse. Bots take the same damage and try to avoid the fire. Smoke and steam cause no heat damage. Mission gates still follow the objective sequence. Small chips in walking surfaces leave the movement plane intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
 
 ### Damage and reinforcement
 
@@ -104,6 +119,8 @@ Each site has five supply racks and two additional first-aid bags. Follow the gr
 - Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
 - Scouts have smoke on **5**. Its cloud obscures sight for up to eleven seconds and also affects bots. Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.
 - Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.
+
+Bots switch between the primary and sidearm, reload during lulls and use grenades and class equipment when conditions allow. They check visible obstructions and nearby teammates before committing to an action. Engineers and scouts can open blocked routes. Bots avoid fire, give way to teammates and react to visible threats near the objective.
 
 ### Gameplay references
 
@@ -133,7 +150,7 @@ go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
 
-The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises hit zones, casualty clocks, spectator selection, bot frame interpolation, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
+The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. It also reports how many rounds saw each weapon category used by bots and checks coverage across the full sample. The short check exercises hit zones, casualty clocks, respawn and observer cameras, bot frame interpolation, fire damage and occlusion, equipment decisions, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer, drawing-buffer size, active level, render scale and frame intervals. After this sample the test deliberately slows frame callbacks to verify downshifting and the pause-screen readout. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
 

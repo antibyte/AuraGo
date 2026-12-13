@@ -1,6 +1,6 @@
 import { dist, clamp } from './maps.js';
 import { visible, clear, floorAt } from './world.js';
-import { known, activate, mineCount, mineLimit } from './devices.js';
+import { known } from './devices.js';
 
 // Choose an actual platform edge or window with a view onto this stage.
 // Returning to the ground also goes through the ladder, without teleporting.
@@ -84,33 +84,23 @@ export function platformStep(a, dt) {
     const speed = Math.min(4 / Math.max(0.05, Math.hypot(x - a.x, z - a.z)), 1 / dt);
     return [(x - a.x) * speed, (z - a.z) * speed, 0];
 }
-export function botGear(g, a) {
-    if (a.deviceAt > g.time || a.y > 2.6 || a.using || a.shield > g.time) return;
-    const o = g.objective;
-    if (
-        a.role === 2 &&
-        a.charge >= 0.5 &&
-        dist(a, o) < 9 &&
-        !a.target &&
-        mineCount(g, a.team) < mineLimit &&
-        !g.devices.some((m) => m.team === a.team && dist(m, a) < 4)
-    ) {
-        if (activate(g, a, 'mine')) a.deviceAt = g.time + 29;
-    }
-    if (
-        a.role === 0 &&
-        a.charge === 1 &&
-        a.target &&
-        dist(a, a.target) > 10 &&
-        a.id % 8 === 5 &&
-        !g.actors.some((b) => b.hp && b.team === a.team && dist(b, a.target) < 6)
-    ) {
-        const d = Math.atan2(a.target.z - a.z, a.target.x - a.x);
-        if (Math.cos(a.yaw - d) > 0.999 && activate(g, a, 'launcher')) a.deviceAt = g.time + 32;
-    }
-}
 export function avoid(g, a, dx, dz) {
     for (const m of g.devices) {
+        if ((m.kind === 'support' || m.kind === 'bomb') && Math.abs(m.y - a.y) < 2.5) {
+            const d = dist(m, a);
+            if (
+                d > 0.01 &&
+                d < (m.kind === 'bomb' ? 7.3 : 5.5) &&
+                (m.team === a.team || visible(g.world, a, { ...m, height: 0.24 }))
+            ) {
+                const x = (a.x - m.x) / d,
+                    z = (a.z - m.z) / d;
+                const change = Math.max(0, 5 - dx * x - dz * z);
+                dx += x * change;
+                dz += z * change;
+            }
+            continue;
+        }
         if (m.kind !== 'mine' || m.team === a.team || Math.abs(m.y - a.y) > 0.62 || !known(a, m)) continue;
         const d = dist(m, a);
         if (d > 2.5) continue;

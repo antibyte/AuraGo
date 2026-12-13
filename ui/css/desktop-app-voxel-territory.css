@@ -130,6 +130,7 @@
 }
 .vt-game .vt-gear,
 .vt-game .vt-music,
+.vt-game .vt-observe,
 .vt-game .vt-resume {
     background: #102224bd;
     border: 1px solid #d5dac556;
@@ -346,6 +347,37 @@
 }
 .vt-game .vt-launchRow {
     gap: 10px;
+    flex-wrap: wrap;
+}
+.vt-game .vt-observe {
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    color: #b6f2de;
+    border-color: #78baaa8c;
+    background: #193732e8;
+}
+.vt-game .vt-observe::before {
+    content: '';
+    width: 15px;
+    height: 15px;
+    border: 2px solid currentColor;
+    border-radius: 80% 10%;
+    background: radial-gradient(circle, currentColor 28%, transparent 33%);
+    transform: rotate(45deg);
+}
+.vt-game .vt-observe:hover {
+    background: #2b5951;
+    color: #fff3cc;
+}
+.vt-game .vt-launchRow .vt-resume {
+    align-self: stretch;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 .vt-game .vt-launch {
     background: #c64e2a;
@@ -452,6 +484,52 @@
     text-shadow:
         1px 2px 2px #000,
         0 0 9px #000;
+}
+.vt-game .vt-observer,
+.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer),
+.vt-game .vt-observing > .vt-tag {
+    display: none;
+}
+.vt-game .vt-observing .vt-observer {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    position: absolute;
+    inset: auto 3% 3%;
+    text-align: center;
+}
+.vt-game .vt-identity,
+.vt-game .vt-flightKeys,
+.vt-game .vt-counter {
+    background: #091513df;
+    padding: 6px 14px;
+    border-inline: 1px solid #fff3bf36;
+}
+.vt-game .vt-counter {
+    display: flex;
+    gap: 22px;
+    font-size: clamp(14px, 1.55cqw, 21px);
+    font-variant-numeric: tabular-nums;
+}
+.vt-game .vt-jade,
+.vt-game .vt-observer[data-team='0'] .vt-identity {
+    color: #94e8d1;
+}
+.vt-game .vt-rust,
+.vt-game .vt-observer[data-team='1'] .vt-identity {
+    color: #ff9879;
+}
+.vt-game .vt-identity {
+    color: #ffda84;
+    font-size: clamp(16px, 1.9cqw, 26px);
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    white-space: pre-wrap;
+}
+.vt-game .vt-flightKeys {
+    font: 600 clamp(12px, 1.2cqw, 16px)/1.45 VTHead, sans-serif;
+    color: #e6e1ca;
+    white-space: pre-wrap;
 }
 .vt-game .vt-hud[hidden] {
     display: none;
@@ -703,6 +781,22 @@
     }
     .vt-game .vt-lobby {
         padding-block: 7px;
+    }
+}
+@container vt (max-width:1240px) {
+    .vt-game .vt-launchRow {
+        gap: 7px;
+    }
+    .vt-game .vt-launchRow > button {
+        min-height: 43px;
+        padding: 8px 11px;
+        font-size: 15px;
+        white-space: normal;
+    }
+    .vt-game .vt-launchRow .vt-launch {
+        flex: 1 0 max-content;
+        font-size: 19px;
+        letter-spacing: 0.045em;
     }
 }
 @container vt (max-width:1010px) {

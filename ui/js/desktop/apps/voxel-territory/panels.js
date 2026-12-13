@@ -2,6 +2,7 @@ import { primary, items, gear } from './loadout.js';
 import { mineLimit, costFor } from './devices.js';
 import { terrainFor } from './landscape.js';
 import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
+import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
 import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
@@ -57,6 +58,8 @@ function kitText(role, tr, details = false) {
 export function mapView(canvas, index, s, heading = false, survival = s?.mode === 'survival') {
     const ctx = canvas.getContext('2d'),
         site = sites[index];
+    // Keep faction colours stable when the observer follows the other team.
+    const jade = s?.botsOnly ? 0 : s?.team;
     const w = canvas.width,
         h = canvas.height;
     ctx.save();
@@ -107,7 +110,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
     for (const m of s?.devices || []) {
         if (m.local || m.kind !== 'mine') continue;
         dot(m.x, m.z, 1.03, '#192323');
-        dot(m.x, m.z, 0.69, m.team === s.team ? '#6cfaac' : '#ff5844');
+        dot(m.x, m.z, 0.69, m.team === jade ? '#6cfaac' : '#ff5844');
     }
     const [gx, gz] = site.gate;
     if (!survival && (!s || s.stage < 2)) {
@@ -122,7 +125,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
     }
     if (!survival) {
         const [fx, fz] = site.flag;
-        ctx.fillStyle = !s || s.flag < 0 ? '#e4d7b2' : s.flag === s.team ? '#80e1bf' : '#f2704c';
+        ctx.fillStyle = !s || s.flag < 0 ? '#e4d7b2' : s.flag === jade ? '#80e1bf' : '#f2704c';
         ctx.fillRect(fx - 1.6, fz - 1.6, 3.2, 3.2);
         ctx.strokeStyle = heading ? '#ffcc6d' : '#933d26';
         ctx.lineWidth = 0.52;
@@ -144,14 +147,14 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
         }
         if (s?.post) {
             const p = s.post;
-            ctx.fillStyle = p.owner < 0 ? '#ead6a5' : p.owner === s.team ? '#83e3c3' : '#ec8561';
+            ctx.fillStyle = p.owner < 0 ? '#ead6a5' : p.owner === jade ? '#83e3c3' : '#ec8561';
             ctx.fillRect(p.x - 1.6, p.z - 1.6, 3.2, 3.2);
             ctx.fillRect(p.x - 0.35, p.z - 3.5, 0.7, 2.1);
         }
     }
     if (s) {
         if (!survival) {
-            const locations = spawns(s);
+            const locations = s.botsOnly ? [] : spawns(s);
             for (const spawn of locations) {
                 const { x, z, base } = spawn;
                 dot(x, z, 2.4, s.baseSpawn === base || locations.length === 1 ? '#76d4ba' : '#efe1ba');
@@ -165,7 +168,7 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
             }
         }
         for (const p of s.packs || []) {
-            if (p.owner !== -1 && (p.ready > s.time || s.actors[p.owner].team !== s.team)) continue;
+            if (p.owner !== -1 && (p.ready > s.time || (!s.botsOnly && s.actors[p.owner].team !== s.team))) continue;
             const x = p.x + (p.rack ? (p.kind === 'health' ? -1.35 : 1.35) : 0);
             ctx.globalAlpha = p.ready > s.time ? 0.25 : 1;
             dot(x, p.z, 1.66, '#101918');
@@ -180,17 +183,17 @@ export function mapView(canvas, index, s, heading = false, survival = s?.mode ==
             ctx.globalAlpha = 1;
         }
         for (const a of s.actors) {
-            if (a.id === s.player || a.team !== s.team || !a.down) continue;
+            if (a.id === s.player || (!s.botsOnly && a.team !== s.team) || !a.down) continue;
             dot(a.x, a.z, 1.55, '#ac392f');
             ctx.fillStyle = 'white';
             ctx.fillRect(a.x - 1.1, a.z - 0.34, 2.2, 0.68);
             ctx.fillRect(a.x - 0.34, a.z - 1.1, 0.68, 2.2);
         }
         for (const a of s.actors)
-            if (a.id !== s.player && a.hp && (a.team === s.team || a.mark > s.time))
-                dot(a.x, a.z, 1.18, a.team === s.team ? '#7cd4c2' : '#ff5852');
+            if (a.id !== s.player && a.hp && (s.botsOnly || a.team === s.team || a.mark > s.time))
+                dot(a.x, a.z, 1.18, a.team === jade ? '#7cd4c2' : '#ff5852');
         if (s.order) dot(s.order.x, s.order.z, 2.1, '#ffb647');
-        const p = s.actors[s.player];
+        const p = s.camera ?? s.actors[s.player];
         ctx.translate(p.x, p.z);
         ctx.rotate(p.yaw);
         ctx.fillStyle = 'white';
@@ -437,6 +440,9 @@ export function createPanels(root, tr, actions, profile) {
         const launch = el('div', 'launchRow'),
             saved = profile.data.campaign;
         launch.append(button(tr('deploy') + '   →', actions.launch, 'launch'));
+        const observe = button(tr('observe'), actions.observe, 'observe');
+        observe.title = tr('freeFlight') + '  /  ' + tr('botView');
+        launch.append(observe);
         if (saved) launch.append(button(tr('resume') + ' · ' + sites[saved.index].name, actions.resume, 'resume'));
         const st = profile.data.stats;
         sheet.append(
@@ -468,7 +474,7 @@ export function createPanels(root, tr, actions, profile) {
         const add = (name, fn) => panel.append(button(tr(name), fn, 'option'));
         if (which === 'pause') {
             add('resume', actions.play);
-            add('classes', actions.classes);
+            if (!s?.botsOnly) add('classes', actions.classes);
             add('settings', actions.settings);
             add('fullscreen', actions.fullscreen);
             add('leave', actions.leave);
@@ -485,7 +491,7 @@ export function createPanels(root, tr, actions, profile) {
                 if (spawn) actions.role(s.role, spawn.base);
                 else actions.order('here', x, z);
             }
-            map.onclick = spawnPoint;
+            if (!s.botsOnly) map.onclick = spawnPoint;
             panel.append(
                 map,
                 el(
@@ -497,7 +503,13 @@ export function createPanels(root, tr, actions, profile) {
                         tr('ammo') +
                         (s.mode === 'survival' ? '' : '    ⚑  ' + tr('post')),
                 ),
-                el('div', 'hint', tr('mapHint') + (s.mode === 'survival' ? '' : '   ⌂  ' + tr('baseSpawn'))),
+                el(
+                    'div',
+                    'hint',
+                    s.botsOnly
+                        ? tr('watchSwitch')
+                        : tr('mapHint') + (s.mode === 'survival' ? '' : '   ⌂  ' + tr('baseSpawn')),
+                ),
             );
         } else if (which === 'radio') {
             for (const code of ['medic', 'supply', 'here', 'help']) add('call_' + code, () => actions.order(code));
@@ -522,7 +534,7 @@ export function createPanels(root, tr, actions, profile) {
                 if (until) panel.append(el('div', 'hint', tr('wave') + '  ' + Math.ceil(until - s.time) + ' s'));
             }
         } else if (which === 'scores') {
-            if (s.mode !== 'survival') {
+            if (!s.botsOnly && s.mode !== 'survival') {
                 const skills = el('div', 'skills');
                 [...roles, 'accuracy', 'sense'].forEach((key, i) =>
                     skills.append(el('span', '', tr(key) + '  ' + s.xp[i] + '  ' + '★'.repeat(rank(s.xp[i])))),
@@ -534,7 +546,7 @@ export function createPanels(root, tr, actions, profile) {
                 for (const a of s.actors.filter((a) => a.team === t).sort((a, b) => b.points - a.points)) {
                     const row = el('div', 'score');
                     row.append(
-                        el('span', '', a.id === s.player ? tr('you') : a.name),
+                        el('span', '', !s.botsOnly && a.id === s.player ? tr('you') : a.name),
                         el('span', '', tr(roles[a.role])),
                         el('span', '', a.kills + ' / ' + a.deaths),
                         el('span', '', s.mode === 'survival' ? '✚ ' + a.revives : a.points + ' XP'),
@@ -550,19 +562,50 @@ export function createPanels(root, tr, actions, profile) {
     function result(s, next) {
         const p = s.actors[s.player],
             won = s.winner === s.team;
-        const panel = card(tr(s.winner === 2 ? 'draw' : won ? 'win' : 'defeat'));
+        const panel = card(
+            s.botsOnly && s.winner !== 2
+                ? tr(teams[s.winner]) + '  ·  ' + tr('win')
+                : tr(s.winner === 2 ? 'draw' : won ? 'win' : 'defeat'),
+        );
         panel.append(
             el('h3', 'sub', sites[s.index].name + '   /   ' + clockText(s.time)),
             label(tr('scores'), el('strong', '', s.score[0] + '  –  ' + s.score[1])),
-            label(tr('revives'), el('strong', '', String(p.revives))),
-            label(tr('headshot'), el('strong', '', String(p.heads))),
-            label(tr('you'), el('strong', '', s.mode === 'survival' ? p.kills + ' / ' + p.deaths : p.points + ' XP')),
         );
+        if (s.botsOnly) {
+            for (const [i, name] of teams.entries()) {
+                const squad = s.actors.filter((a) => a.team === i);
+                const best = squad.sort((a, b) => b.points - a.points || b.kills - a.kills)[0];
+                panel.append(
+                    label(
+                        tr(name),
+                        el(
+                            'strong',
+                            '',
+                            best.name +
+                                '  ·  ' +
+                                best.kills +
+                                ' / ' +
+                                best.deaths +
+                                '    ✚ ' +
+                                squad.reduce((total, a) => total + a.revives, 0),
+                        ),
+                    ),
+                );
+            }
+        } else
+            panel.append(
+                label(tr('revives'), el('strong', '', String(p.revives))),
+                label(tr('headshot'), el('strong', '', String(p.heads))),
+                label(
+                    tr('you'),
+                    el('strong', '', s.mode === 'survival' ? p.kills + ' / ' + p.deaths : p.points + ' XP'),
+                ),
+            );
         if (s.first)
             panel.append(
                 label(tr('stopwatch'), el('strong', '', clockText(s.first.time) + '  /  ' + clockText(s.time))),
             );
-        if (won && p.points >= 100) panel.append(el('strong', 'award', '★  ' + tr('award')));
+        if (!s.botsOnly && won && p.points >= 100) panel.append(el('strong', 'award', '★  ' + tr('award')));
         if (next) panel.append(button(tr('next') + '  →', actions.resume, 'launch'));
         panel.append(button(tr('leave'), actions.leave, 'option'));
         root.replaceChildren(panel);
@@ -602,6 +645,7 @@ export function createHud(root, tr, opts) {
         labels[id] = el('div', id);
         root.append(labels[id]);
     }
+    const updateObserver = observerStrip(root, el, tr);
     const map = el('canvas', 'mini');
     map.width = 360;
     map.height = 240;
@@ -619,12 +663,7 @@ export function createHud(root, tr, opts) {
         queue.push({ ...e, from: e.time + delay, until: e.time + delay + 2.35 });
     }
     function update(s, view, zoom = false) {
-        const self = s.actors[s.player],
-            following = s.watching >= 0,
-            a = following ? s.actors[s.watching] : self,
-            o = s.objective;
-        const d = Math.hypot(o.x - a.x, o.z - a.z);
-        const angle = wrap(Math.atan2(o.z - a.z, o.x - a.x) - a.yaw);
+        root.classList.toggle('vt-observing', !!s.botsOnly);
         const write = (id, t) => {
             if (labels[id].textContent !== t) labels[id].textContent = t;
         };
@@ -634,14 +673,32 @@ export function createHud(root, tr, opts) {
         const leg = s.mode === 'stopwatch' ? s.leg + 1 + '/2   ·   ' : '';
         write(
             'objective',
-            survival
-                ? tr('survival') + '    ' + alive(s.team) + '  /  ' + alive(1 - s.team)
-                : leg + tr(s.team === s.attack ? 'attack' : 'defend') + '   /   ' + task,
+            s.botsOnly
+                ? leg + (survival ? tr('survival') : task)
+                : survival
+                  ? tr('survival') + '    ' + alive(s.team) + '  /  ' + alive(1 - s.team)
+                  : leg + tr(s.team === s.attack ? 'attack' : 'defend') + '   /   ' + task,
         );
         labels.marker.hidden = labels.meter.hidden = survival;
         labels.meter.style.setProperty('--progress', s.progress * 100 + '%');
         write('timer', clockText(Math.ceil(s.remaining)));
         const key = (name) => keyName(opts.keys[name], tr);
+        if (s.botsOnly) {
+            root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');
+            updateObserver(s, key, s.time >= next ? alive : null);
+            if (s.time >= next) {
+                next = s.time + 0.15;
+                mapView(map, s.index, s, true);
+            }
+            queue = [];
+            return;
+        }
+        const self = s.actors[s.player],
+            following = s.watching >= 0,
+            a = following ? s.actors[s.watching] : self,
+            o = s.objective;
+        const d = Math.hypot(o.x - a.x, o.z - a.z);
+        const angle = wrap(Math.atan2(o.z - a.z, o.x - a.x) - a.yaw);
         const hint = '[' + key('radio') + ']  ' + tr('medic');
         const left = (until) => Math.max(0, Math.ceil(until - s.time)) + ' s';
         const watching = !self.hp && !self.down;

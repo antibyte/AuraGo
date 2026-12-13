@@ -4,6 +4,9 @@ import { clear, floorAt, trace, field, nearest, visible } from '../ui/js/desktop
 import { terrainFor, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { activate, blast, equipmentTick, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { profile, gear, slots } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
+import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/heat.js';
+import { useEquipment, chooseWeapon } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
+import { think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { collect, revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 
 function setup(role = 0, index = 0) {
@@ -363,7 +366,129 @@ function materialLoss() {
     assert.equal(ray(-51.4, 1.4), 5);
     assert.ok(ray(-51.4, 3.2) < 2.8, 'opening too tall');
 }
+function heatDamage() {
+    const {g,p,w}=setup();
+    const f=w.burning.find(f=>f.y<1.6);
+    const near=(a,offset)=>Object.assign(a,{x:f.x+offset*f.nx,z:f.z+offset*f.nz,y:0,shield:0});
+    const friend=near(g.actors[1],.5);
+    near(p,.1);
+    const health=p.hp;
+    heatTick(g);
+    assert.ok(p.hp<health && friend.hp<friend.base && friend.avoidFire);
+    assert.equal(p.hitAt,g.time);
+    const [dx,dz]=sidestepFire(friend,0,0);
+    assert.ok(dx*f.nx+dz*f.nz>0);
+    const hit=p.hp;
+    heatTick(g);
+    assert.equal(p.hp,hit,'heat per frame');
+    g.time=1;
+    near(p,-1.23);
+    heatTick(g);
+    assert.equal(p.hp,hit,'damage behind solid wall');
+    near(p,2);
+    heatTick(g);
+    assert.equal(p.hp,hit,'damage at distance');
+    near(p,.1);
+    p.y=5;
+    heatTick(g);
+    assert.equal(p.hp,hit,'damage on different floor');
+    p.y=0;
+    p.shield=1.5;
+    heatTick(g);
+    assert.equal(p.hp,hit,'spawn protection');
+    p.hp=1;
+    g.time=2;
+    heatTick(g);
+    assert.equal(p.down,32);
+    assert.equal(p.deaths,1);
+    assert.deepEqual(g.score,[0,0]);
+    assert.equal(p.points,0);
+    assert.equal(g.events.at(-1).by,undefined);
+    const crate=w.fragile.find(b=>b.kind==='crate');
+    const before=w.debris.length;
+    blast(g,{owner:0,team:0,kind:'launcher',x:crate.x-1.25,z:crate.z,y:.4});
+    assert.ok(w.debris.length>before);
+    const debris=snapshot(g).debris[0];
+    const other=g.actors[3];
+    Object.assign(other,{x:debris.x,y:0,z:debris.z,hp:100,shield:0});
+    g.time+=.25;
+    heatTick(g);
+    assert.ok(other.hp<100,'burning debris did not cause damage');
+    const hp=other.hp;
+    g.time+=14;
+    heatTick(g);
+    assert.equal(w.debris.length,0);
+    assert.equal(other.hp,hp,'expired fire');
+}
+
+function equipmentDecisions() {
+    for(const [role,key] of ['launcher','grenade','grenade','support','smoke'].entries()){
+        const {g,p}=setup(role);
+        const b=g.actors[8];
+        Object.assign(b,{x:-44,z:0});
+        Object.assign(p,{human:false,target:b,hp:55,ready:0});
+        assert.ok(useEquipment(g,p),key);
+        assert.equal(g.shells[0]?.kind,key);
+        assert.equal(gear(snapshot(g).actors[0]),key);
+        assert.equal(useEquipment(g,p),false,'ignored cooldown');
+        if(key==='grenade')assert.equal(p.grenades,role===1?0:3);
+        if(key==='launcher')assert.equal(p.rockets,2);
+    }
+    const {g,p}=setup(0);
+    const target=Object.assign(g.actors[8],{x:-44,z:0});
+    Object.assign(p,{human:false,target,ready:0});
+    Object.assign(g.actors[2],{x:-45,z:0});
+    assert.equal(useEquipment(g,p),false,'friendly beside landing');
+    assert.equal(g.shells.length,0);
+    assert.equal(p.rockets,3);
+    p.ammo=p.reserve=0;
+    chooseWeapon(g,p);
+    assert.equal(p.slot,2);
+    g.time=1;
+    fire(g,p);
+    assert.equal(p.pistol,7);
+    p.target=null;
+    p.reserve=12;
+    chooseWeapon(g,p);
+    assert.ok(p.slot===3 && p.reload>0);
+    for(const role of [2,4]){
+        const {g,p,w}=setup(role);
+        const crate=w.fragile.find(b=>b.kind==='crate');
+        Object.assign(p,{human:false,x:crate.x-2,z:crate.z,goal:{x:crate.x+5,z:crate.z}});
+        assert.ok(useEquipment(g,p));
+        assert.equal(g.devices[0].kind,role===2?'bomb':'satchel');
+        assert.ok(p.retreat);
+        g.time=2;
+        if(role===4){
+            assert.equal(useEquipment(g,p),false);
+            p.x-=8;
+            assert.equal(useEquipment(g,p),true);
+        } else g.time=5;
+        equipmentTick(g,1/30);
+        assert.equal(g.devices.length,0);
+        assert.equal(crate.gone,true);
+    }
+    const engineer=setup(2);
+    Object.assign(engineer.p,{human:false,x:engineer.g.objective.x,z:engineer.g.objective.z});
+    assert.ok(useEquipment(engineer.g,engineer.p));
+    assert.equal(engineer.g.devices[0].kind,'mine');
+    const medic=setup(1);
+    Object.assign(medic.p,{human:false,hp:25,target:medic.g.actors[8]});
+    medic.p.xp[1]=140;
+    assert.ok(useEquipment(medic.g,medic.p));
+    assert.equal(medic.p.braced,10);
+    const fog=setup();
+    Object.assign(fog.g.actors[8],{x:-44,z:0});
+    Object.assign(fog.p,{human:false,ready:0});
+    fog.w.smoke.push({x:-50,z:0,y:1.2,radius:3});
+    think(fog.g,fog.p);
+    assert.equal(fog.p.target,null);
+    assert.equal(fog.g.shells.length,0);
+}
+
 export function checkSpecialists() {
+    heatDamage();
+    equipmentDecisions();
     materialLoss();
     automaticClimbing();
     landings();

@@ -338,7 +338,7 @@ export function createView(canvas, kit, posters) {
         const sources = [];
         const lights = town(world, scene, mat, light, field, sources);
         world.prints = inscriptions(world, scene, posters);
-        fires = conflagration(scene, world, sources, history, ultra);
+        fires = conflagration(scene, world, sources, ultra);
         land = highGround(world, scene, mat, light, lights, field, history);
         if (field) {
             sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
@@ -417,10 +417,11 @@ export function createView(canvas, kit, posters) {
             world.prints(s.cuts, world.cuts.length);
             world.carving.sync(s.cuts, options.reduced ? [] : events);
         }
-        const climbing = !menu && s.actors[s.player].climbing;
+        const free = !menu && !!s.camera;
+        const climbing = !menu && !free && s.actors[s.player].climbing;
         if (climbing) zoom = false;
-        const binoculars = !menu && !climbing && s.actors[s.player].slot === 7;
-        const scoped = !menu && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
+        const binoculars = !menu && !free && !climbing && s.actors[s.player].slot === 7;
+        const scoped = !menu && !free && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
         camera.fov = menu
             ? 66
             : scoped
@@ -460,51 +461,64 @@ export function createView(canvas, kit, posters) {
             unitRoot.visible = false;
         } else {
             unitRoot.visible = true;
-            const p = s.actors[s.player];
-            const bob = reduced || zoom ? 0 : Math.sin(p.pace * 4.7) * 0.024 * clamp(p.speed / 4, 0, 1);
-            const fall = p.hp ? null : fallMotion(p, s.time, floor);
-            const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
-            const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
-            const tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
-            camera.position.set(p.x, (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob), p.z);
-            camera.position.x -= Math.sin(p.yaw) * p.lean;
-            camera.position.z += Math.cos(p.yaw) * p.lean;
-            lightFlash = reduced ? 0 : lightFlash * Math.exp(-dt * 5.4);
-            impactShake *= Math.exp(-dt * 9.1);
-            if (!reduced && p.hp)
-                for (const e of events) {
-                    if (e.type === 'blast') {
-                        const d = Math.hypot(p.x - e.x, p.z - e.z, p.y - e.y);
-                        if (post)
-                            lightFlash = Math.max(
-                                lightFlash,
-                                1.95 * Math.exp(-Math.max(0, s.time - e.time) * 4.2) * Math.max(0, 1 - d / 13),
-                            );
-                        impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
-                    }
-                    if (e.type === 'land' && e.id === p.id)
-                        impactShake = Math.max(impactShake, Math.min(0.032, e.loss * 0.001));
-                }
-            const recoil = reduced ? 0 : impactShake * Math.sin(s.time * 68);
-            camera.rotation.set(
-                p.pitch + recoil,
-                -p.yaw - Math.PI / 2,
-                reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
-                'YXZ',
-            );
+            const p = s.camera ?? s.actors[s.player];
             if (preview) preview.root.visible = false;
-            arms = display(arms, p.team, p.role, 0, true);
-            arms.root.visible = !tools(climbing ? null : p, s.time, bob) && !!p.hp && !binoculars && !scoped;
-            arms.update(p, s.time, zoom);
-            lamp.intensity = lightFlash + (s.time - p.shot < 0.055 ? 1.2 : 0);
-            if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
+            if (free) {
+                camera.position.set(p.x, p.y, p.z);
+                camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, 0, 'YXZ');
+                if (arms) arms.root.visible = false;
+                tools(null);
+                impactShake = lightFlash = lamp.intensity = 0;
+                if (post) rim.color.setHex(0xa8d7fc);
+            } else {
+                const bob = reduced || zoom ? 0 : Math.sin(p.pace * 4.7) * 0.024 * clamp(p.speed / 4, 0, 1);
+                const fall = p.hp ? null : fallMotion(p, s.time, floor);
+                const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
+                const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
+                const tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
+                camera.position.set(
+                    p.x,
+                    (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob),
+                    p.z,
+                );
+                camera.position.x -= Math.sin(p.yaw) * p.lean;
+                camera.position.z += Math.cos(p.yaw) * p.lean;
+                lightFlash = reduced ? 0 : lightFlash * Math.exp(-dt * 5.4);
+                impactShake *= Math.exp(-dt * 9.1);
+                if (!reduced && p.hp)
+                    for (const e of events) {
+                        if (e.type === 'blast') {
+                            const d = Math.hypot(p.x - e.x, p.z - e.z, p.y - e.y);
+                            if (post)
+                                lightFlash = Math.max(
+                                    lightFlash,
+                                    1.95 * Math.exp(-Math.max(0, s.time - e.time) * 4.2) * Math.max(0, 1 - d / 13),
+                                );
+                            impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
+                        }
+                        if (e.type === 'land' && e.id === p.id)
+                            impactShake = Math.max(impactShake, Math.min(0.032, e.loss * 0.001));
+                    }
+                const recoil = reduced ? 0 : impactShake * Math.sin(s.time * 68);
+                camera.rotation.set(
+                    p.pitch + recoil,
+                    -p.yaw - Math.PI / 2,
+                    reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
+                    'YXZ',
+                );
+                arms = display(arms, p.team, p.role, 0, true);
+                arms.root.visible = !tools(climbing ? null : p, s.time, bob) && !!p.hp && !binoculars && !scoped;
+                arms.update(p, s.time, zoom);
+                lamp.intensity = lightFlash + (s.time - p.shot < 0.055 ? 1.2 : 0);
+                if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
+            }
             for (const a of s.actors) {
                 if (a.id === s.player) {
                     if (units[a.id]) units[a.id].root.visible = false;
                     continue;
                 }
                 let model = units[a.id];
-                const uniform = a.disguise > s.time && a.team !== p.team && a.mark <= s.time ? p.team : a.team;
+                const uniform = !free && a.disguise > s.time && a.team !== p.team && a.mark <= s.time ? p.team : a.team;
                 if (!model || model.role !== a.role || model.team !== uniform) {
                     if (model) unitRoot.remove(model.root);
                     units[a.id] = model = rig.soldier(uniform, a.role, a.id % 3);
@@ -529,6 +543,7 @@ export function createView(canvas, kit, posters) {
         world.open = s.stage >= 2 || s.mode === 'survival';
         world.smoke = menu ? [] : s.smoke;
         land(s, t, events, menu, reduced);
+        world.debris = menu ? [] : s.debris;
         fires(t, eye, menu, reduced);
         stores(s, t);
         stage(s, t, reduced);

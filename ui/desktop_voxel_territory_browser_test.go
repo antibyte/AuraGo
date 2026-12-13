@@ -41,12 +41,22 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 <script type="module">
 window.errors=[];
 window.menuTracks=[];
+window.observerCommands=[];
 // Inject only the displayed casualty state. The live worker keeps simulating,
 // and the rule suite covers its exact surrender, revival and respawn ticks.
 window.Worker=class extends Worker {
+    postMessage(data,...rest){
+        if(data.kind==='start')this.observing=!!data.options.botsOnly;
+        if(this.observing&&!['start','pause'].includes(data.kind))observerCommands.push(data.kind);
+        return super.postMessage(data,...rest);
+    }
     constructor(...args){
         super(...args);
         this.addEventListener('message',({data:s})=>{
+            if(s.botsOnly && window.endObservation) {
+                s.winner=1;
+                window.endObservation=false;
+            }
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
             if(window.casualty==='hit'||window.casualty==='faded'){
@@ -303,6 +313,43 @@ await start();window.loaded=true;
 		check()
 	}
 	t.Log("Medic and supply packs, equipment switching and both extra modes verified")
+	page.MustSetViewport(1440, 900, 1, false)
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-arrow');click('.vt-option',0);
+            window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===16&&vt().tick>10&&vt().camera&&
+            !vt().player&&document.querySelector('.vt-identity').textContent==='Freiflug'&&
+            getComputedStyle(document.querySelector('.vt-reticle')).display==='none'`)
+	shot("free-flight")
+	page.MustEval(`()=>{window.initialEye=vt().camera;key('KeyW');key('Space');key('ShiftLeft');
+            document.dispatchEvent(new MouseEvent('mousemove',{movementX:66,movementY:-66}))}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().camera.x>initialEye.x+.15&&vt().camera.y>initialEye.y+.08&&vt().camera.yaw!==initialEye.yaw`)
+	page.MustEval(`()=>{key('KeyW',false);key('Space',false);key('ShiftLeft',false);window.freeEye=vt().camera;
+            key('KeyV');key('KeyL');key('Digit4');key('KeyR');cycle(0)}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===0&&!vt().camera&&document.querySelector('.vt-identity').textContent.includes('Rook')`)
+	page.MustEval(`()=>cycle(2)`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===15&&document.querySelector('.vt-identity').textContent.includes('Eck')`)
+	shot("bot-view")
+	page.MustEval(`()=>{key('KeyF');key('KeyF',false)}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===-1&&vt().camera?.x===freeEye.x`)
+	page.MustEval(`()=>{key('KeyF');key('KeyF',false);key('Tab')}`)
+	page.MustWait(`()=>vt().watching===15&&document.querySelectorAll('.vt-score').length===16`)
+	page.MustEval(`()=>{key('Tab');key('KeyG');click('.vt-fullmap')}`)
+	if !page.MustEval(`()=>vt().mode==='map'&&!vt().order&&observerCommands.length===0`).Bool() {
+		t.Fatal("observer input leaked into the match")
+	}
+	page.MustEval(`()=>{key('KeyG');key('Escape')}`)
+	if !page.MustEval(`()=>document.querySelectorAll('.vt-modal button').length===4`).Bool() {
+		t.Fatal("observer was offered class changes")
+	}
+	page.MustEval(`()=>{window.endObservation=true;click('.vt-modal button')}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='result'&&document.querySelector('.vt-heading').textContent.includes('Achse')`)
+	page.MustEval(`()=>click('.vt-modal button')`)
+	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker&&!!document.querySelector('.vt-resume')`)
+	check()
+	if !page.MustEval(`()=>document.querySelector('.vt-service').textContent===preWatchStats`).Bool() {
+		t.Fatal("observer match counted toward profile statistics")
+	}
+	t.Log("Read-only free flight, both teams, camera switching, results and overlay controls verified")
 	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
 	page.MustWait(`()=>!vt()&&!document.querySelector('#host canvas')`)
 	page.MustEval(`()=>start()`)

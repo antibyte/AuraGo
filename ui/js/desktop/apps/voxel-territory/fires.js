@@ -1,41 +1,6 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
-
-// Closed shop windows burn throughout the scene. The short fires below are
-// attached to newly exposed debris, including after an automatic tier change.
-const limit = 5;
-export function debrisFires(world, history, time, menu) {
-    const state = (history.debris ??= { ids: [], fires: [], time: 0 });
-    const ids = world.broken;
-    if (menu || time < state.time || state.ids.some((id, i) => ids[i] !== id)) {
-        state.ids = [];
-        state.fires = [];
-    }
-    state.time = time;
-    if (menu) return state.fires;
-    for (let i = state.ids.length; i < ids.length; i++) {
-        const part = world.fragile[ids[i]],
-            panel = part.kind === 'panel';
-        const side = part.id % 2 ? 1 : -1;
-        state.fires.push({
-            x: part.x + (panel ? 0 : part.w * 0.31 * side),
-            z: part.z + (panel ? (part.d * 0.5 - 0.19) * side : 0),
-            y: 0.075,
-            nx: panel ? side : 0,
-            nz: 0,
-            size: panel ? 0.55 : 0.41,
-            born: time,
-            life: panel ? 13 : 8,
-        });
-    }
-    if (state.ids.length !== ids.length) state.ids = ids.slice();
-    while (state.fires.length > limit) state.fires.shift();
-    for (let i = state.fires.length - 1; i >= 0; i--) {
-        const f = state.fires[i];
-        if (time - f.born >= f.life) state.fires.splice(i, 1);
-    }
-    return state.fires;
-}
+import { fireLimit, intensity } from './heat.js';
 
 const vertex = `
 varying vec2 coord;
@@ -108,11 +73,11 @@ void main(){
 
 // Three draw calls for the entire district, regardless of the number of fires.
 // Offsets are world-space so the smoke does not follow the camera.
-export function conflagration(scene, world, openings, history, ultra) {
+export function conflagration(scene, world, openings, ultra) {
     const clock = { value: 0 },
         mat = new T.Matrix4(),
         tint = new T.Color();
-    const available = openings.length + limit;
+    const available = openings.length + fireLimit;
     const plumeCount = ultra ? 18 : 9,
         sparkCount = ultra ? 34 : 12;
     const sheet = (shader, count, order) => {
@@ -152,8 +117,7 @@ export function conflagration(scene, world, openings, history, ultra) {
         pool.setColorAt(pool.count++, tint.setRGB(r, g, b));
     }
     return (t, eye, menu, reduced) => {
-        const extra = debrisFires(world, history, t, menu);
-        const live = openings.concat(extra);
+        const live = openings.concat(menu ? [] : world.debris);
         const time = (clock.value = reduced ? 1.7 : t);
         for (const m of meshes) m.count = 0;
         for (const lamp of lamps) lamp.intensity = 0;
@@ -163,7 +127,7 @@ export function conflagration(scene, world, openings, history, ultra) {
         for (const f of live) {
             if (f.steam || lampIndex >= lamps.length || f.distance > 28 ** 2) continue;
             const lamp = lamps[lampIndex++];
-            const fade = f.life ? clamp((f.life - t + f.born) / 3, 0, 1) : 1;
+            const fade = intensity(f, t);
             // Fade window lights behind the facade. Closed masonry must not
             // turn orange when the player walks through the building.
             const facing = (eye.x - f.x) * f.nx + (eye.z - f.z) * f.nz;
@@ -178,7 +142,7 @@ export function conflagration(scene, world, openings, history, ultra) {
                 { x, y, z, nx, nz, size } = f;
             if (f.distance > (ultra ? 89 : 57) ** 2) continue;
             const age = f.life ? t - f.born : 100;
-            const fade = f.life ? clamp((f.life - age) / 3, 0, 1) : 1;
+            const fade = intensity(f, t);
             const seed = Math.abs(Math.sin(x * 14.77 + z * 2.19));
             const energy = size * (0.35 + 0.65 * fade);
             for (let j = plumeCount - 1; j >= 0; j--) {

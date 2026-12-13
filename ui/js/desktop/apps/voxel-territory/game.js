@@ -3,6 +3,7 @@ import { createView } from './scene.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { createPanels, createHud, el } from './panels.js';
+import { observerControls } from './observer.js';
 import { playback, follow } from './playback.js';
 
 export async function mountGame(host, ctx) {
@@ -48,6 +49,7 @@ export async function mountGame(host, ctx) {
         mode = 'menu',
         motion = playback(),
         watching = -1,
+        observer = null,
         state = null,
         worker = null,
         active = true,
@@ -63,6 +65,7 @@ export async function mountGame(host, ctx) {
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
     const focus = () => !ctx.isActive || ctx.isActive();
     function stopInput() {
+        observer?.stop();
         view.suspend();
         zoom = false;
         pointerWanted = false;
@@ -95,7 +98,7 @@ export async function mountGame(host, ctx) {
         if (ended || (!state && which !== 'pause')) return;
         stopInput();
         mode = which;
-        panels.modal(which, state);
+        panels.modal(which, observer ? (state ? observer.view(state) : { botsOnly: true }) : state);
         sound.pause(true);
     }
     function menu() {
@@ -107,6 +110,7 @@ export async function mountGame(host, ctx) {
         pending = [];
         state = null;
         watching = -1;
+        observer = null;
         motion = playback();
         hudRoot.hidden = true;
         panels.menu(m);
@@ -128,6 +132,10 @@ export async function mountGame(host, ctx) {
         ended = true;
         mode = 'result';
         hudRoot.hidden = true;
+        if (observer) {
+            panels.result(state, false);
+            return;
+        }
         const p = state.actors[state.player],
             won = state.winner === state.team;
         const stats = store.data.stats;
@@ -143,7 +151,8 @@ export async function mountGame(host, ctx) {
         panels.result(state, next);
         if (state.winner !== 2) sound.end(won, state.team);
     }
-    function launch(saved) {
+    function launch(saved, spectate = false) {
+        observer = spectate ? observerControls() : null;
         const valid = saved?.xp ? saved : null;
         if (valid)
             Object.assign(m, {
@@ -153,7 +162,7 @@ export async function mountGame(host, ctx) {
                 campaign: true,
                 mode: 'objective',
             });
-        else if (m.campaign) m.index -= m.index % 3;
+        else if (m.campaign && !observer) m.index -= m.index % 3;
         state = null;
         watching = -1;
         motion = playback();
@@ -176,8 +185,10 @@ export async function mountGame(host, ctx) {
             state = e.data;
             for (const cut of state.cuts) cuts.push(cut);
             state.cuts = cuts;
-            watching = follow(state, watching);
-            if (!state.actors[state.player].hp) zoom = false;
+            if (!observer) {
+                watching = follow(state, watching);
+                if (!state.actors[state.player].hp) zoom = false;
+            }
             motion.push(state, performance.now());
             pending.push(...state.events);
             if (state.winner !== -1) end();
@@ -196,11 +207,12 @@ export async function mountGame(host, ctx) {
                 seed: crypto.getRandomValues(new Uint32Array(1))[0],
                 friendly: opts.friendly,
                 difficulty: opts.difficulty,
+                botsOnly: !!observer,
                 mode: m.mode,
                 xp: valid?.xp,
             },
         });
-        if (m.campaign) {
+        if (m.campaign && !observer) {
             store.data.campaign = {
                 index: m.index,
                 team: m.team,
@@ -216,7 +228,8 @@ export async function mountGame(host, ctx) {
         layer,
         tr,
         {
-            launch,
+            launch: () => launch(),
+            observe: () => launch(null, true),
             resume: () => launch(store.data.campaign),
             leave() {
                 menu();
@@ -283,7 +296,7 @@ export async function mountGame(host, ctx) {
         if (mode === 'play' && !action && (/^Digit[0234567]$/.test(e.code) || e.code === 'KeyB')) {
             e.preventDefault();
             e.stopPropagation();
-            if (down && !e.repeat && state?.actors[state.player].hp)
+            if (!observer && down && !e.repeat && state?.actors[state.player].hp)
                 send('slot', { slot: e.code === 'KeyB' ? 9 : Number(e.code.slice(5)) || 3 });
             return;
         }
@@ -298,6 +311,11 @@ export async function mountGame(host, ctx) {
         e.stopPropagation();
         e.preventDefault();
         if (e.repeat) return;
+        if (observer) {
+            if (down && (action === 'map' || action === 'scores')) show(action);
+            else if (state) observer.key(state, action, down);
+            return;
+        }
         if (['map', 'scores', 'radio', 'classes'].includes(action)) {
             if (down) show(action);
         } else if (!down || action === 'jump' || state?.actors[state.player].hp) send('input', { action, down });
@@ -310,6 +328,10 @@ export async function mountGame(host, ctx) {
         (e) => {
             if (mode !== 'play' || !state) return;
             e.preventDefault();
+            if (observer) {
+                if (e.deltaY) observer.cycle(state, Math.sign(e.deltaY));
+                return;
+            }
             const p = state.actors[state.player];
             if (!p.hp) return;
             const slots = itemSlots(p.role, state.xp);
@@ -331,6 +353,10 @@ export async function mountGame(host, ctx) {
     on(canvas, 'mousedown', (e) => {
         if (mode !== 'play') return;
         if (!state) return;
+        if (observer) {
+            if (e.button === 0 || e.button === 2) observer.cycle(state, e.button === 0 ? 1 : -1);
+            return;
+        }
         if (!state.actors[state.player].hp) {
             if (e.button === 0 || e.button === 2) watching = follow(state, watching, e.button === 0 ? 1 : -1);
             return;
@@ -342,7 +368,7 @@ export async function mountGame(host, ctx) {
         }
     });
     on(window, 'mouseup', (e) => {
-        if (mode !== 'play') return;
+        if (mode !== 'play' || observer) return;
         if (e.button === 0) send('input', { action: 'shoot', down: false });
         if (e.button === 2) {
             zoom = false;
@@ -351,6 +377,11 @@ export async function mountGame(host, ctx) {
     });
     on(document, 'mousemove', (e) => {
         if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
+        if (observer) {
+            const factor = 0.0022 * opts.sensitivity;
+            observer.look(e.movementX * factor, -e.movementY * factor);
+            return;
+        }
         const p = state?.actors[state.player];
         if (!p?.hp) return;
         const factor =
@@ -387,13 +418,14 @@ export async function mountGame(host, ctx) {
         if (visible && mode === 'play' && state) {
             const events = pending;
             pending = [];
-            const s = motion.sample(now);
-            s.watching = watching;
+            const sample = motion.sample(now);
+            const s = observer ? observer.view(sample, now) : sample;
+            if (!observer) s.watching = watching;
             const pov = watching < 0 ? s : { ...s, player: watching };
-            view.draw(pov, opts, now / 1000, events, false, zoom || pov.actors[pov.player].slot === 7);
+            view.draw(pov, opts, now / 1000, events, false, zoom || pov.actors[pov.player]?.slot === 7);
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
-            if (events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
+            if (!observer && events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
             hud.update(s, view, zoom);
         }
         frame = requestAnimationFrame(update);
@@ -415,32 +447,37 @@ export async function mountGame(host, ctx) {
     frame = requestAnimationFrame(update);
     return {
         dispose,
-        inspect: () => ({
-            graphics: view.graphics(),
-            mode,
-            index: m.index,
-            team: m.team,
-            role: m.role,
-            worker: !!worker,
-            locked: pointerBound,
-            frames,
-            ...(state
-                ? {
-                      tick: state.tick,
-                      actors: state.actors.length,
-                      stage: state.stage,
-                      rules: state.mode,
-                      leg: state.leg,
-                      baseSpawn: state.baseSpawn,
-                      packCount: state.packs.length,
-                      mineCount: state.mineCount,
-                      broken: state.broken.length,
-                      watching,
-                      cuts: state.cuts.length,
-                      player: state.actors[state.player],
-                      order: state.order,
-                  }
-                : {}),
-        }),
+        inspect: () => {
+            const spectator = observer && state ? observer.view(state) : null;
+            return {
+                graphics: view.graphics(),
+                mode,
+                index: m.index,
+                team: m.team,
+                role: m.role,
+                worker: !!worker,
+                locked: pointerBound,
+                frames,
+                ...(state
+                    ? {
+                          tick: state.tick,
+                          actors: state.actors.length,
+                          stage: state.stage,
+                          rules: state.mode,
+                          leg: state.leg,
+                          baseSpawn: state.baseSpawn,
+                          packCount: state.packs.length,
+                          mineCount: state.mineCount,
+                          broken: state.broken.length,
+                          observing: !!observer,
+                          watching: spectator?.watching ?? watching,
+                          camera: spectator?.camera ? { ...spectator.camera } : null,
+                          cuts: state.cuts.length,
+                          player: observer ? null : state.actors[state.player],
+                          order: state.order,
+                      }
+                    : {}),
+            };
+        },
     };
 }

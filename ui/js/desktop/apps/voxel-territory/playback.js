@@ -24,7 +24,7 @@ export function playback() {
         latest = s;
         received = now;
         for (const a of s.actors) {
-            if (a.id === s.player) continue;
+            if (!s.botsOnly && a.id === s.player) continue;
             const track = (tracks[a.id] ??= []);
             const last = track.at(-1);
             const tick = Math.max(0, s.tick - ((s.tick - (a.id % 4) + 4) % 4));
@@ -51,7 +51,7 @@ export function playback() {
         renderTick = Math.min(latest.tick, renderTick);
         const actors = latest.actors.map((a) => {
             const track = tracks[a.id];
-            if (a.id === latest.player || !a.hp || !track?.length) return a;
+            if ((!latest.botsOnly && a.id === latest.player) || !a.hp || !track?.length) return a;
             let j = 0;
             while (j + 1 < track.length && track[j + 1].tick < renderTick) j++;
             const left = track[j],

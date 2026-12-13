@@ -331,7 +331,31 @@ function formats() {
     assert.equal(game.winner, 2, 'double timeout is a draw');
 }
 
+function observerIsolation() {
+    const clean = createMatch({ botsOnly:true, mode:'stopwatch' });
+    const watched = createMatch({ botsOnly:true, mode:'stopwatch', team:1, role:4 });
+    assert.equal(watched.actors.filter(a => a.human).length,0);
+    assert.deepEqual(watched.actors.map(a=>a.role),clean.actors.map(a=>a.role));
+    giveOrder(watched,'here',0,0);
+    assert.equal(watched.order,null);
+    assert.equal(watched.commands,0);
+    for(let i=0;i<600;i++){
+        step(watched,{up:true,shoot:true,jump:true,slot:4,lookX:1,use:true});
+        step(clean);
+    }
+    const a=snapshot(watched);
+    assert.equal(a.botsOnly,true);
+    assert.deepEqual(a.actors,snapshot(clean).actors);
+    watched.world.debris.push({born:0,life:8});
+    watched.tick=watched.duration*120-1;
+    step(watched);
+    assert.equal(watched.leg,1);
+    assert.ok(watched.botsOnly && watched.actors.every(a=>!a.human));
+    assert.deepEqual(watched.world.debris,[]);
+}
+
 export function checkTeamRules() {
+    observerIsolation();
     hits();
     locations();
     packs();

@@ -1,0 +1,91 @@
+import { clamp } from './maps.js';
+import { trace, floorAt } from './world.js';
+import { suffer } from './rules.js';
+
+// Only broken pieces and burning windows emit heat. All positions, birth times
+// and expiry times come from the simulation, including after a graphics change.
+export const fireLimit = 5;
+export function ignite(world, part, time) {
+    const panel = part.kind === 'panel',
+        side = part.id % 2 ? 1 : -1;
+    const x = part.x + (panel ? 0 : part.w * 0.31 * side);
+    const z = part.z + (panel ? (part.d * 0.5 - 0.19) * side : 0);
+    world.debris.push({
+        x,
+        z,
+        y: floorAt(world, x, z, part.y) + 0.075,
+        nx: panel ? side : 0,
+        nz: 0,
+        size: panel ? 0.55 : 0.41,
+        born: time,
+        life: panel ? 13 : 8,
+    });
+    if (world.debris.length > fireLimit) world.debris.shift();
+}
+
+export const intensity = (f, time) => (f.life ? clamp((f.born + f.life - time) / 3, 0, 1) : 1);
+
+// Measure the gap between the actor and a vertical column of flame. Trace
+// from the exposed part of the body so walls, ceilings and decks shield it.
+function exposure(world, a, f, time, margin) {
+    const dx = a.x - f.x,
+        dz = a.z - f.z;
+    if (Math.abs(dx) > 2.8 || Math.abs(dz) > 2.8) return 0;
+    const heat = intensity(f, time);
+    if (!heat) return 0;
+    const size = f.size * (0.35 + 0.65 * heat);
+    const reach = 0.46 + size * 1.18 + margin;
+    const y = clamp(f.y + size * 0.8, a.y + 0.13, a.y + a.height - 0.06);
+    const dy = y - clamp(y, f.y + 0.04, f.y + 2.1 * size);
+    const near = dx * dx + dz * dz + dy * dy;
+    if (near >= reach * reach) return 0;
+    const d = Math.sqrt(near);
+    if (d > 0.04 && trace(world, a.x, y, a.z, -dx / d, -dy / d, -dz / d, d) < d - 0.03) return 0;
+    return heat * Math.min(1, 1.5 * (1 - d / reach));
+}
+
+export function heatTick(g) {
+    const w = g.world;
+    for (let i = w.debris.length - 1; i >= 0; i--) if (!intensity(w.debris[i], g.time)) w.debris.splice(i, 1);
+    // Overlapping flames count once. Bots also steer around the visible
+    // perimeter before it can hurt them, including during spawn protection.
+    for (const a of g.actors) {
+        a.avoidFire = null;
+        if (!a.hp) continue;
+        let hottest = 0,
+            source,
+            danger = 0;
+        for (const group of [w.burning, w.debris])
+            for (const f of group) {
+                if (Math.abs(a.x - f.x) > 2.8 || Math.abs(a.z - f.z) > 2.8) continue;
+                const heat = exposure(w, a, f, g.time, 0);
+                if (heat > hottest) {
+                    hottest = heat;
+                    source = f;
+                }
+                if (!a.human) {
+                    const proximity = heat || exposure(w, a, f, g.time, 0.82) * 0.1;
+                    if (proximity > danger) {
+                        a.avoidFire = f;
+                        danger = proximity;
+                    }
+                }
+            }
+        if (!source || a.shield > g.time || a.burnAt > g.time) continue;
+        const loss = Math.round(12 * hottest);
+        if (!loss) continue;
+        a.burnAt = g.time + 0.24;
+        suffer(g, a, null, loss, false, source);
+    }
+}
+
+export function sidestepFire(a, dx, dz) {
+    const f = a.avoidFire;
+    const d = Math.hypot(a.x - f.x, a.z - f.z);
+    const x = d ? (a.x - f.x) / d : 1,
+        z = d ? (a.z - f.z) / d : 0;
+    const outward = dx * x + dz * z;
+    const push = Math.max(0, Math.min(5, (0.68 + f.size * 1.18 - d) * 6) - outward);
+    const turn = outward < -0.3 ? (dx * z - dz * x > 0 ? 3.8 : -3.8) : 0;
+    return [dx + x * push + z * turn, dz + z * push - x * turn];
+}

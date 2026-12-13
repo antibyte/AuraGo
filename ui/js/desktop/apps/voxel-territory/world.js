@@ -1,4 +1,5 @@
-import { solidEntry } from './erosion.js';
+import { solidEntry, windowRows } from './erosion.js';
+import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
 import { streetPlan } from './street.js';
@@ -75,6 +76,8 @@ export function makeWorld(index) {
         street,
         fragile,
         broken: [],
+        debris: [],
+        burning: [],
         cuts: [],
         glass: new Map(),
         smoke: [],
@@ -88,6 +91,10 @@ export function makeWorld(index) {
         fields: new Map(),
         maxZ: site.water ? site.water - 0.4 : 38,
     };
+    for (const [i, block] of site.blocks.entries()) {
+        const damage = damagedFront(world, i, windowRows(block[4]));
+        if (damage && !world.homes.includes(i)) world.burning.push(damage.source);
+    }
     rebuild(world);
     return world;
 }

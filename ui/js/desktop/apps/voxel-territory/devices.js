@@ -1,3 +1,4 @@
+import { ignite } from './heat.js';
 import { chipAt, breach } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
@@ -71,6 +72,7 @@ function breakCover(g, destroyed, opened = false) {
     for (const b of destroyed) {
         b.gone = true;
         w.broken.push(b.id);
+        ignite(w, b, g.time);
     }
     rebuild(w);
     for (const b of g.actors) b.way = null;
@@ -127,15 +129,7 @@ export function activate(g, a, item = gear(a)) {
         p.marked = false;
         g.devices.push(p);
     } else {
-        const speed = item === 'launcher' ? 46 : 16;
-        const vy = item === 'launcher' ? Math.sin(a.pitch) * speed : Math.sin(a.pitch) * speed + 3.1;
-        p.y = a.y + a.height * 0.9;
-        Object.assign(p, {
-            vx: dx * speed * Math.cos(a.pitch),
-            vz: dz * speed * Math.cos(a.pitch),
-            vy,
-            until: g.time + 3,
-        });
+        velocity(p, a, item, a.pitch, g.time);
         g.shells.push(p);
         if (item === 'grenade') a.grenades--;
         if (item === 'launcher') a.rockets--;
@@ -147,6 +141,25 @@ export function activate(g, a, item = gear(a)) {
     event(g, item === 'launcher' ? 'launch' : 'skill', a, item);
     if (a.human && item !== 'satchel' && item !== 'mine') a.slot = 3;
     return true;
+}
+function velocity(p, a, item, pitch, time) {
+    const speed = item === 'launcher' ? 46 : 16;
+    p.y = a.y + a.height * 0.9;
+    p.vx = Math.cos(a.yaw) * speed * Math.cos(pitch);
+    p.vz = Math.sin(a.yaw) * speed * Math.cos(pitch);
+    p.vy = Math.sin(pitch) * speed + (item === 'launcher' ? 0 : 3.1);
+    p.until = time + 3;
+}
+
+// Test a proposed action on a private copy using the actual game collisions.
+// Never create an effect, consume inventory or draw match randomness here.
+export function previewLanding(g, a, kind, pitch) {
+    const p = { x: a.x, z: a.z, kind, owner: a.id };
+    velocity(p, a, kind, pitch, g.time);
+    for (let i = 0; i < 90; i++) {
+        if (advance(g, p, 1 / 30, true)) return p.landed ? p : null;
+    }
+    return null;
 }
 function land(g, p) {
     if (p.kind === 'smoke') {
@@ -167,7 +180,7 @@ function land(g, p) {
         }
     } else blast(g, p);
 }
-function advance(g, p, dt) {
+function advance(g, p, dt, preview = false) {
     if (p.kind !== 'launcher') p.vy -= 17 * dt;
     const v = Math.hypot(p.vx, p.vy, p.vz) || 0.001,
         dx = p.vx / v,
@@ -192,7 +205,8 @@ function advance(g, p, dt) {
     p.y += dy * d;
     if (Math.abs(p.x) > 60 || Math.abs(p.z) > 40) return true;
     if (hit || p.until <= g.time) {
-        land(g, p);
+        if (preview) p.landed = true;
+        else land(g, p);
         return true;
     }
     return false;
@@ -275,6 +289,7 @@ export function equipmentTick(g, dt) {
 export function equipmentView(g, a) {
     const devices = [];
     for (const m of g.devices) {
+        if (g.botsOnly && m.kind === 'mine' && !m.marked) continue;
         const hidden = m.kind === 'mine' && m.team !== a.team && !m.marked;
         if (hidden && !personal(a, m) && !(a.hp && a.slot === 7 && a.role === 4 && m === a.focusMine)) continue;
         devices.push({ x: m.x, y: m.y, z: m.z, team: m.team, kind: m.kind, local: hidden, until: m.until });
