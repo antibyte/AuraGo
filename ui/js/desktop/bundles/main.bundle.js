@@ -26610,6 +26610,7 @@ if (appId === 'pixel') {
             }
             if (typeof window.NasscadApp.render === 'function') {
                 return window.NasscadApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                    workspaceEntry: appById('nasscad')?.metadata?.workspace_entry,
                     esc,
                     t,
                     desktopEmbedURL,

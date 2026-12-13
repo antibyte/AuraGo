@@ -45,14 +45,16 @@ from Zen Maru Gothic and Resource Han Rounded (SIL OFL-1.1). The runtime ships
 `OFL.txt` and `OFL-resource-han-rounded.txt` alongside them.
 See `scripts/layerling/README.md` and [Layerling upstream](https://github.com/henmedia/layerling).
 
-NASSCAD 4.7.0 (commit `ba7cc40362c75c74165af5d6732d810cceda86cc`, after tag
+NASSCAD 4.7.0 (commit `c1f3c69f14c17269d3dc387400f13dd57a84fc13`, after tag
 `v4.7.0-agpl`) is bundled under AGPL-3.0-only for NassLab's own code.
-Personal and commercial use of the application is allowed; models and exports
-remain the user's. A modified copy offered over a network needs its corresponding
-source, which this repository contains (`scripts/vendor-nasscad.mjs` and
-`internal/desktop/bundled_apps/nasscad/`). Third-party components keep the
-licenses in the bundled `THIRD-PARTY.md`. Original and adapted checksums are in
-`provenance.json`.
+Personal and commercial use of the application is allowed. Models and exports
+remain the user's. For the browser adaptation and corresponding source, see
+`scripts/vendor-nasscad.mjs`, `scripts/nasscad-*-adapter.mjs`,
+`ui/js/desktop/apps/nasscad-email-frame.js` and `internal/desktop/bundled_apps/nasscad/`.
+The local OpenSCAD 2026.07.26 WebAssembly build is GPL-3.0-or-later.
+`THIRD-PARTY.md` covers the libraries, examples and fonts. The workspace includes
+`SOURCE.md` and `openscad-wasm-build.zip` with build instructions and notices.
+Original and adapted checksums are in `provenance.json`.
 
 - **AuraGo project license:** [MIT](../LICENSE) for the source code; distributed binaries are GPL-3.0 combined works because the WhatsApp channel links GPL-3.0 code (see §9)
 - **Dependency versions refreshed:** 2026-12-13

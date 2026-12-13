@@ -1,5 +1,22 @@
 # Third-party notices
 
+## NASSCAD and OpenSCAD
+
+NASSCAD 4.7.0, copyright (C) 2026 NassLab — Nasser, France.
+NassLab's code is AGPL-3.0-only. [Pinned source](https://github.com/Nx-Nass/NassCAD/tree/c1f3c69f14c17269d3dc387400f13dd57a84fc13).
+The AuraGo browser adaptation and its license are in
+`internal/desktop/bundled_apps/nasscad/`. Regenerate it with
+`node scripts/vendor-nasscad.mjs --source=<NASSCAD Git checkout>`.
+
+The [OpenSCAD developers' source](https://github.com/openscad/openscad/tree/04834adb1ba3c9a6e4160747c91cbadbce9c37b3)
+is GPL-2.0-or-later. The bundled OpenSCAD 2026.07.26 WebAssembly build is
+[GPL-3.0-or-later](texts/GPL-3.0-only.txt). The NASSCAD directory includes
+`openscad-wasm-build.zip` with the build recipe, patch, source references,
+dependency hashes and license texts. See `THIRD-PARTY.md` and `SOURCE.md`
+for full notices, including MCAD (LGPL-2.1), BOSL and BOSL2 (BSD-2-Clause),
+NopSCADlib (GPL-3.0), Liberation and Noto fonts (SIL OFL 1.1) and the official
+OpenSCAD examples (CC0 1.0).
+
 ## Forma
 
 The embedded Forma v0.4.6 WASM by wrong-nebula and contributors is distributed

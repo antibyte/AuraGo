@@ -96,7 +96,8 @@ Diese Einträge binden enger als MIT.
 | Stockfish 19.0.2 | GPL-3.0 | Schach-Engine im Desktop, `ui/js/vendor/stockfish/`. Text: `texts/GPL-3.0-only.txt`. |
 | Papirus, WhiteSur | GPL-3.0 | Icon-Themes des virtuellen Desktops. Texte liegen auch in `ui/img/papirus/` und `ui/img/whitesur/`. |
 | Layerling 1.200.0 | AGPL-3.0-only | Optionale CAD-App. Lizenz und Quellarchiv (`source.zip`) liegen in `ui/js/vendor/layerling/`. Bei den Schriften Zen Maru Gothic und Resource Han Rounded liegen beide Lizenztexte (SIL OFL-1.1). |
-| NASSCAD 4.7.0 | AGPL-3.0-only | NassLab-Code. Persönliche und kommerzielle Nutzung ist erlaubt; Modelle bleiben bei dir. Fremde Komponenten behalten ihre eigenen Lizenzen (`THIRD-PARTY.md`). `LICENSE`, die Lizenzseite und die IFC-Lizenz werden mitgeliefert. |
+| NASSCAD 4.7.0 (`c1f3c69f`) | AGPL-3.0-only | NassLab-Code für private und kommerzielle Nutzung. Deine Modelle bleiben bei dir. Lizenz und Hinweise zu den Komponenten liegen in `LICENSE`, `license.html` und `THIRD-PARTY.md`. |
+| OpenSCAD 2026.07.26 in NASSCAD | GPL-3.0-or-later | WebAssembly-Version mit lokalen Bibliotheken, Schriften und Beispielen. Quellen, Lizenzen und Bauanleitung stehen in `SOURCE.md`, `THIRD-PARTY.md` und `openscad-wasm-build.zip`. |
 | ByteStash, IT-Tools, AdGuard Home | GPL-3.0 | Store-Images, unverändert aus der Registry. |
 | OliveTin, RomM, MinIO, Garage, Velxio | AGPL-3.0 | Store- oder Sidecar-Images. Änderungen an diesen Programmen bleiben AGPL, und Nutzer des laufenden Dienstes bekommen dessen Quellcode. |
 | SDRangel 7.27.2 | GPL-3.0 | Im RTL-SDR-Image zusammengesetzt. Hinweise bleiben im Image. |

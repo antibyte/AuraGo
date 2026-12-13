@@ -10,6 +10,10 @@ This folder owns `UEBERSICHT.md`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LIBRARI
 
 ## Local Contracts
 
+- NASSCAD ships its AGPL license, `THIRD-PARTY.md`, `SOURCE.md` and the
+  OpenSCAD WebAssembly build archive in the Desktop app. Keep the NASSCAD and
+  OpenSCAD source pins and build notices aligned with the vendored files.
+
 - Forma v0.4.6 ships as gzip-compressed upstream GPL-3.0-or-later WASM.
   Preserve the notice, immutable corresponding-source archive link, exact npm
   and WASM pins and release build instructions. The standard GPL version 3

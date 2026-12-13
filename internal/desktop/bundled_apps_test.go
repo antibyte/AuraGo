@@ -51,7 +51,11 @@ func TestSeedNasscadBundledAppWritesWorkspaceEntry(t *testing.T) {
 		"LICENSE":                       100,
 		"THIRD-PARTY.md":                100,
 		"web-ifc-LICENSE.md":            100,
-		"nasscad-license.css":           100,
+		"occt-import-js.js":             100,
+		"SOURCE.md":                     100,
+		"openscad-wasm-build.zip":       100_000,
+		"nasscad-openscad-worker.js":    10_000_000,
+		"nasscad-openscad-examples.js":  500_000,
 		"license.html":                  100,
 		"NASSCAD_User_Manual_EN.pdf":    100_000,
 	} {
@@ -66,5 +70,83 @@ func TestSeedNasscadBundledAppWritesWorkspaceEntry(t *testing.T) {
 
 	if err := svc.seedBundledBuiltinAppsLocked(ctx); err != nil {
 		t.Fatalf("second seedBundledBuiltinAppsLocked: %v", err)
+	}
+}
+
+func TestNasscadSideBySidePreservesWorkspace(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	root := filepath.Join(dir, "desktop")
+	appDir := filepath.Join(root, "Apps", "nasscad")
+	if err := os.MkdirAll(appDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// An edited entry with the size of the previous release is still user-owned.
+	original := bytes.Repeat([]byte("x"), 6807784)
+	index := filepath.Join(appDir, "index.html")
+	if err := os.WriteFile(index, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	svc := testServiceWithConfig(t, Config{Enabled: true, WorkspaceDir: root, DBPath: filepath.Join(dir, "desktop.db"), MaxFileSizeMB: 20})
+	if svc.nasscadEntry != "" {
+		t.Fatal("size alone selected a managed upgrade")
+	}
+	if err := svc.seedNasscadDirLocked(ctx, nasscadUpgradeDir); err != nil {
+		t.Fatal(err)
+	}
+	boot, err := svc.Bootstrap(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := nasscadUpgradeDir + "/index.html"
+	if got := testFindApp(t, boot.BuiltinApps, "nasscad").Metadata["workspace_entry"]; got != want {
+		t.Fatalf("workspace entry %q, want %q", got, want)
+	}
+	if _, err := os.Stat(filepath.Join(root, nasscadUpgradeDir, "nasscad-openscad-worker.js")); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(index); err != nil || !bytes.Equal(data, original) {
+		t.Fatal("original workspace changed", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, want), []byte("edited CAD"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	svc.nasscadEntry = ""
+	if err := svc.seedNasscadDirLocked(ctx, nasscadUpgradeDir); err != nil {
+		t.Fatal(err)
+	}
+	if svc.nasscadEntry != want {
+		t.Fatal("managed installation not selected on restart")
+	}
+	if data, err := os.ReadFile(filepath.Join(root, want)); err != nil || string(data) != "edited CAD" {
+		t.Fatal("edited side-by-side installation replaced", err)
+	}
+}
+
+func TestNasscadUpgradeAvoidsExistingProject(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "desktop")
+	dest := filepath.Join(root, nasscadUpgradeDir)
+	if err := os.MkdirAll(dest, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	index := filepath.Join(root, nasscadDefaultDir, "index.html")
+	if err := os.WriteFile(index, []byte("my app"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc := testServiceWithConfig(t, Config{Enabled: true, WorkspaceDir: root, DBPath: filepath.Join(dir, "desktop.db")})
+	for _, name := range []string{"nasscad-openscad-worker.js", "index.html"} {
+		if err := os.WriteFile(filepath.Join(dest, name), []byte("my project"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := svc.seedNasscadDirLocked(context.Background(), nasscadUpgradeDir); err != nil {
+			t.Fatal(err)
+		}
+		if svc.nasscadEntry != "" {
+			t.Fatalf("selected a user-owned directory containing %s", name)
+		}
+		if _, err := os.Stat(filepath.Join(dest, "license.html")); !os.IsNotExist(err) {
+			t.Fatalf("unexpected install in user project: %v", err)
+		}
 	}
 }

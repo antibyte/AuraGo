@@ -464,13 +464,15 @@ func desktopRequestOrigin(r *http.Request) string {
 func desktopAppWorkspaceCSPForRequest(r *http.Request) string {
 	csp := desktopAppWorkspaceCSP
 	if r != nil && strings.HasPrefix(strings.TrimPrefix(filepath.ToSlash(r.URL.Path), "/files/desktop/"), "Apps/nasscad/") {
-		csp = strings.Replace(csp, "connect-src 'self'", "connect-src 'self' "+desktopNasscadEngineOrigin, 1)
+		// IFC reads an embedded data URL. OpenSCAD and Manifold start local
+		// blob workers without granting the workspace a same-origin principal.
+		csp = strings.Replace(csp, "connect-src 'self'", "connect-src 'self' "+desktopNasscadEngineOrigin+" data:; worker-src blob:", 1)
 	}
 	origin := desktopRequestOrigin(r)
 	if origin == "" {
 		return csp
 	}
-	for _, directive := range []string{"script-src", "style-src", "font-src", "worker-src"} {
+	for _, directive := range []string{"script-src", "style-src", "font-src"} {
 		csp = strings.Replace(csp, directive+" ", directive+" "+origin+" ", 1)
 	}
 	return csp

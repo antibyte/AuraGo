@@ -10,6 +10,8 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `node scripts/vendor-nasscad.mjs --source=<git checkout>` reads the pinned upstream Git blobs. `nasscad-openscad-adapter.mjs` packages the engine, fonts, libraries and examples as lazy sibling scripts for the opaque Desktop sandbox. Keep `nasscad-email-adapter.mjs` and its frame adapter in the provenance hash. Run `node scripts/vendor-nasscad.mjs --check` and `node scripts/test-nasscad-browser.mjs` from the repository root. The browser fixture uses Chrome and simulates an unavailable MEDUSA service.
+
 - npm run test:turboflash drives the maintained browser firmware adapters using simulated serial and USB devices. The UI package runs the same protocol fixtures. Physical acceptance belongs to documentation/turboflash.md.
 
 - `build-llama-runtime.py` verifies the Unlimited-SVG llama.cpp source pin and builds the versioned runtime with a binary receipt. The Linux Vulkan build uses checksum-pinned Khronos headers with the Bookworm loader and glibc. Native releases package both x86-64 Vulkan ZIPs and bind their checksums into the release binary. The official x86-64 Docker image uses the same Linux build.

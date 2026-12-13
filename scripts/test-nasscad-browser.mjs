@@ -5,21 +5,30 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {chromium} = require(process.env.AURAGO_PLAYWRIGHT || 'playwright');
+const playwright = process.env.AURAGO_PLAYWRIGHT || (fs.existsSync('browser_automation_sidecar/node_modules/playwright-core')
+  ? '../browser_automation_sidecar/node_modules/playwright-core' : 'playwright');
+const {chromium} = require(playwright);
 const root = path.resolve('internal/desktop/bundled_apps/nasscad');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'provenance.json')));
 // Exercise the monolithic workspace entry used by the Desktop seeder.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi,
   (_, name) => `<script>\n${fs.readFileSync(path.join(root, name), 'utf8')}\n</script>`);
 const requests = [], denied = [], errors = [];
-const token = 'nasscad-browser-fixture';
+const prefix = '/desktop-ticket/nasscad-browser-fixture/files/desktop/Apps/nasscad/';
+const policy = fs.readFileSync('internal/server/server_routes_ui.go','utf8').match(/const desktopAppWorkspaceCSP = "([^"]+)"/)[1];
 const server = http.createServer((req,res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/favicon.ico') { res.writeHead(204).end(); return; }
-  if (url.searchParams.get('embed_token') !== token) { denied.push(url.pathname); res.writeHead(403).end(); return; }
-  const name = url.pathname.slice(1);
-  if (!(name in manifest.files)) { res.writeHead(404).end(); return; }
+  if (!url.pathname.startsWith(prefix) || url.searchParams.has('desktop_token')) { denied.push(url.pathname); res.writeHead(403).end(); return; }
+  const name = url.pathname.slice(prefix.length);
+  if (!Object.hasOwn(manifest.files, name)) { denied.push(name); res.writeHead(404).end(); return; }
   requests.push(name);
+  if (name === 'index.html') {
+    const origin = 'http://' + req.headers.host;
+    const csp = policy.replace("script-src ", "script-src " + origin + " ")
+      .replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:8765 data:; worker-src blob:");
+    res.setHeader('Content-Security-Policy', csp);
+  }
   res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.html') ? 'text/html' : 'application/octet-stream');
   res.end(name === 'index.html' ? html : fs.readFileSync(path.join(root, name)));
 });
@@ -28,8 +37,14 @@ const browser = await chromium.launch({channel:'chrome',headless:true});
 try {
   const page = await browser.newPage({viewport:{width:1365,height:900}});
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('http://127.0.0.1:8765/**', route => route.fulfill({status:503,body:'fixture: no native engine'}));
-  await page.goto(`http://127.0.0.1:${server.address().port}/index.html?embed_token=${token}`);
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === 'http://127.0.0.1:' + server.address().port) return route.continue();
+    if (url.origin === 'http://127.0.0.1:8765') return route.fulfill({status:503,body:'fixture: no native engine'});
+    denied.push(url.origin);
+    return route.abort();
+  });
+  await page.goto(`http://127.0.0.1:${server.address().port}${prefix}index.html`);
   await page.waitForFunction(() => typeof addPrimitive === 'function' && typeof scene !== 'undefined');
   assert.equal(await page.evaluate(() => {addPrimitive('cube'); return objs.length;}), 1);
   await page.evaluate(() => _wasmCsgLoadScript());
@@ -76,11 +91,45 @@ try {
   assert(header('svg').toString().startsWith('<?xml'));
   assert(header('dxf').toString().includes('SECTION'));
   assert(emailExports.find(row=>row.format==='svg').name.includes('Y5mm'));
+  assert(!requests.includes('nasscad-openscad-worker.js'), 'OpenSCAD must load on demand');
+  assert.equal(await page.evaluate(() => self.origin), 'null', 'Desktop frame must stay opaque');
+  await page.locator('#oscad-mi').click();
+  await page.waitForFunction(() => /Compile and preview finished|ERROR:/.test(document.body.innerText), null, {timeout: 60000});
+  const result = await page.evaluate(async () => {
+    const state = NASSOpenSCAD._state;
+    const editor = document.querySelector('.osc-ed');
+    const capture = () => ({
+      vertices: state.obj?.mesh.geometry.getAttribute('position').count || 0,
+      error: state.runErr, type: state.obj?.genType, mode: state.lastMode,
+      log: document.body.innerText.split('\n').filter(s=>s.includes('ERROR:')).slice(-3)
+    });
+    const preview = capture();
+    editor.value = 'include <BOSL2/std.scad>\ncuboid([12,8,4],rounding=1,$fn=16);';
+    await NASSOpenSCAD.run('render');
+    const render = capture();
+    editor.value = 'linear_extrude(2) text("CAD",size=5);';
+    await NASSOpenSCAD.run('render');
+    return [preview,render,capture()];
+  });
+  for (const [i,row] of result.entries()) {
+    assert(!row.error && row.type === 'openscad' && row.vertices > 0, 'OpenSCAD job ' + i + ': ' + JSON.stringify(row));
+    assert.equal(row.mode,i === 0 ? 'preview' : 'render');
+  }
+  assert.notEqual(result[0].vertices,result[1].vertices,'BOSL2 did not change the preview');
+  assert.notEqual(result[1].vertices,result[2].vertices,'OpenSCAD results did not change');
+  page.once('dialog', dialog => dialog.accept());
+  await page.evaluate(() => {
+    const option = document.querySelector('option[value$="Basics/CSG"]');
+    option.selected = true;
+    option.closest('select').dispatchEvent(new Event('change'));
+  });
+  await page.waitForFunction(() => NASSOpenSCAD._state.name === 'CSG');
+  assert(requests.includes('nasscad-openscad-worker.js') && requests.includes('nasscad-openscad-examples.js'));
   assert.deepEqual(downloads,[],'preparing email must never start a browser download');
   for (const name of ['nasscad-manifold-wasm.js','web-ifc-api-iife.js','nasscad-ifc-wasm.js']) assert(requests.includes(name), `${name} did not load`);
   assert.deepEqual(denied, [], 'dynamic assets lost the workspace access token');
   assert.deepEqual(errors, [], 'NASSCAD raised browser errors');
-  console.log('NASSCAD browser: startup, cube, 12 native email formats, settings, cancellation and authenticated assets passed');
+  console.log('NASSCAD browser passed startup, 12 attachment formats, cancellation, OpenSCAD preview, render, BOSL2, fonts, examples and ticketed assets');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

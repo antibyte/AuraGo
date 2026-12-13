@@ -12,7 +12,7 @@ export function adaptNasscadEmail(name, text) {
         text = text.replace(project, project.replace('requestAnimationFrame(', '(window.AuraNasscadEmail?.active ? queueMicrotask : requestAnimationFrame)('));
         text = text.replace('</body>', `<script>${nasscadEmailFrameSource}</script>\n</body>`);
     }
-    if (['NASSCAD_V4_7_0.htm','index.html','nasscad-io.js','step-export.js','ifc-export.js'].includes(name)) {
+    if (['NASSCAD_V4_7_0.htm','index.html','nasscad-exchange.js'].includes(name)) {
         text = text.replaceAll("if(typeof showSaveFilePicker==='function'", "if(!window.AuraNasscadEmail?.active && typeof showSaveFilePicker==='function'");
         text = text.replaceAll('if(window.showSaveFilePicker &&', 'if(!window.AuraNasscadEmail?.active && window.showSaveFilePicker &&');
     }

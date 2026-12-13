@@ -35,16 +35,16 @@ func TestBuildMonolithicNasscadHTMLInlinesBundledRuntime(t *testing.T) {
 	if len(monolithic) < len(indexHTML)+4*1024*1024 {
 		t.Fatalf("monolithic nasscad html looks too small: %d bytes", len(monolithic))
 	}
-	for asset, marker := range map[string]string{
-		"step-import.js":  "nasscad_occt_wasm.js' + location.search",
-		"quick-fillet.js": "opencascade.wasm.wasm'+location.search",
-	} {
-		data, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/" + asset)
-		if err != nil {
-			t.Fatalf("read bundled nasscad asset %s: %v", asset, err)
+	// Dynamic companions are relative to the signed Desktop path. Query
+	// credentials are rejected. The monolith must not depend on script.src.
+	for _, marker := range []string{"function _nasCleanTriangles(", "window.NASSOpenSCAD =", "var role = 'app';", "new URL('.', document.baseURI)", "nasscad-openscad-worker.js", "nasscad-openscad-examples.js", "window.AuraNasscadEmail"} {
+		if !bytes.Contains(monolithic, []byte(marker)) {
+			t.Errorf("missing NASSCAD runtime marker %q", marker)
 		}
-		if !bytes.Contains(data, []byte(marker)) {
-			t.Fatalf("bundled nasscad asset %s does not preserve the desktop embed token", asset)
+	}
+	for _, marker := range []string{"nasscad-analytics.js?v=", "new URL('.', document.currentScript.src)", "src=\"nasscad-core.js?v=", "new Worker('nasscad-openscad-worker.js"} {
+		if bytes.Contains(monolithic, []byte(marker)) {
+			t.Errorf("unsupported inlined NASSCAD reference %q", marker)
 		}
 	}
 }

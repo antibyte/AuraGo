@@ -70,6 +70,7 @@ type Service struct {
 	bootstrapCacheValid bool
 
 	// Granular cache
+	nasscadEntry       string // Set during initialization when a managed CAD entry is available.
 	cacheApps          []AppManifest
 	cacheInstalledApps []AppManifest
 	cacheWidgets       []Widget
@@ -753,6 +754,13 @@ func (s *Service) Bootstrap(ctx context.Context) (BootstrapPayload, error) {
 			apps[i] = s.validateGeneratedAppEntry(ctx, apps[i])
 		}
 		s.cacheApps = BuiltinApps()
+		if s.nasscadEntry != "" {
+			for i := range s.cacheApps {
+				if s.cacheApps[i].ID == "nasscad" {
+					s.cacheApps[i].Metadata["workspace_entry"] = s.nasscadEntry
+				}
+			}
+		}
 		s.cacheInstalledApps = apps
 		s.cacheAppsValid = true
 	}

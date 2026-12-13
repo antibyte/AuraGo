@@ -25,7 +25,8 @@
         </div>`;
 
         const wrap = host.querySelector('.vd-nasscad');
-        desktopEmbedURL(NASSCAD_ENTRY)
+        const entry = /^Apps\/nasscad\/4\.7\.0-github\.[a-f0-9]{8}\/index\.html$/.test(ctx.workspaceEntry) ? ctx.workspaceEntry : NASSCAD_ENTRY;
+        desktopEmbedURL(entry)
             .then(async src => {
                 if (state.disposed || !wrap) return;
                 if (typeof ensureDesktopEmbedHasContent === 'function') {

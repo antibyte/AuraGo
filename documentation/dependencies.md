@@ -224,15 +224,25 @@ Browser Linux pins unkernel `v0.3.0-261130-3ef745b` (ABI 4) in
 patches and rechecking the base path, network policy and guest preview before
 replacing the verified files. See `internal/unkernel/AGENTS.md`.
 
-NASSCAD 4.7.0 is the main commit `ba7cc40362c75c74165af5d6732d810cceda86cc`
-after tag `v4.7.0-agpl`. Reproduce its browser adaptation with
-`node scripts/vendor-nasscad.mjs --source=<upstream checkout>` and verify it with
-`--check`. Provenance records each original and adapted file. The adaptation removes
-Google Analytics from the main page and the NassScript guide, drops the guide's Google
-Fonts link, keeps the license stylesheet and the license-page link on the signed
-workspace URL, and points that page back at `index.html`. Font stacks fall back to
-local fonts. The local browser test is `node scripts/test-nasscad-browser.mjs`;
-existing workspace entry files remain user-owned. Layerling 1.200.0
+NASSCAD 4.7.0 uses [commit `c1f3c69f`](https://github.com/Nx-Nass/NassCAD/commit/c1f3c69f14c17269d3dc387400f13dd57a84fc13)
+after tag `v4.7.0-agpl`. Run `node scripts/vendor-nasscad.mjs --source=<upstream Git checkout>`
+from the AuraGo root to regenerate the browser files. The checkout must contain
+the pinned commit. Verify with `node scripts/vendor-nasscad.mjs --check` and
+`node scripts/test-nasscad-browser.mjs`. The manifest records SHA-256 hashes
+of the original blobs, local adapters and shipped files.
+
+The browser build omits analytics and remote font requests. OpenSCAD 2026.07.26
+loads on demand from the local Desktop workspace. The worker includes the WASM
+engine, fonts and SCAD libraries. Examples load separately. This path requires
+neither a Docker container nor the native MEDUSA service. See the bundled
+`THIRD-PARTY.md`, `SOURCE.md` and `openscad-wasm-build.zip` for sources and notices.
+
+New installs use `Apps/nasscad/index.html`. For a recognized, unmodified older
+entry, AuraGo installs the update in `Apps/nasscad/4.7.0-github.c1f3c69f/` and
+opens it from the Desktop launcher. The original stays in place. Locally edited
+entries continue to open as before.
+
+Layerling 1.200.0
 (commit `d37e1f7d79f743dd79f1a7727d40b974fd41b9fa`, tag `v1.200.0`) has its own
 pinned build and complete source archive, documented in `scripts/layerling/README.md`.
 Its Japanese and Chinese typefaces are rebuilt locally from Zen Maru Gothic and Resource Han Rounded (SIL OFL-1.1).
