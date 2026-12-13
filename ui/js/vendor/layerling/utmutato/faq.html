@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Gyakori kérdések - layerling útmutató</title>
+    <meta name="description" content="Rövid válaszok a leggyakoribb kérdésekre a mentésről, a nagy modellekről, a lekerekítésekről, az MI-ről és a nyomtatásról, mindegyik a részletes magyarázathoz vezető úttal.">
+    <link rel="canonical" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Gyakori kérdések - layerling útmutató">
+    <meta property="og:description" content="Rövid válaszok a leggyakoribb kérdésekre a mentésről, a nagy modellekről, a lekerekítésekről, az MI-ről és a nyomtatásról, mindegyik a részletes magyarázathoz vezető úttal.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/utmutato/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Útmutató</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/utmutato/search-index.json" data-nothing="Nincs találat." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Keresés az útmutatóban" aria-label="Keresés az útmutatóban" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Nyelv">Magyar</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu" aria-current="true">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Szerkesztő megnyitása</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>A szerkesztő már nyitva van egy másik lapon – egyszerűen válts át oda.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Fejezetek"><h2>Fejezetek</h2><p class="print-link"><a href="/api/desktop/layerling/ui/utmutato/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>A teljes útmutató nyomtatáshoz</span></a></p><ol><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html">Első lépések</a></li><li><a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html">Nézet és munkasík</a></li><li><a href="/api/desktop/layerling/ui/utmutato/shapes.html">Alakzatok elhelyezése és beállítása</a></li><li><a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html">Kijelölés és elrendezés</a></li><li><a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html">Tömör testek és lyukak</a></li><li><a href="/api/desktop/layerling/ui/utmutato/edges-and-hollowing.html">Élek letörése és testek kiüregelése</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html">Vázlatok: a körvonaltól a testig</a></li><li><a href="/api/desktop/layerling/ui/utmutato/text.html">Szöveg és íves feliratok</a></li><li><a href="/api/desktop/layerling/ui/utmutato/threads-and-mechanics.html">Menetek, fogaskerekek és más alkatrészek</a></li><li><a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html">Mérés és jegyzetek</a></li><li><a href="/api/desktop/layerling/ui/utmutato/printing.html">Előkészítés 3D nyomtatásra</a></li><li><a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html">Fájlok, mentés és megosztás</a></li><li><a href="/api/desktop/layerling/ui/utmutato/shortcuts.html">Billentyűparancsok</a></li><li><a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html">Építés MI-vel (MCP)</a></li><li><a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html">Telepítés alkalmazásként, offline munka és saját üzemeltetés</a></li><li><a href="/api/desktop/layerling/ui/utmutato/videos.html">Videók a layerlingről</a></li><li><a href="/api/desktop/layerling/ui/utmutato/tablet-and-touch.html">Tablet és érintés</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" aria-current="page">Gyakori kérdések</a></li><li><a href="/api/desktop/layerling/ui/utmutato/features.html">Minden egy pillantásra</a></li></ol></nav>
+      <main>
+<h1>Gyakori kérdések</h1>
+<p class="lead">Rövid válaszok a leggyakoribb kérdésekre a mentésről, a nagy modellekről, a lekerekítésekről, az MI-ről és a nyomtatásról, mindegyik a részletes magyarázathoz vezető úttal.</p>
+<div class="toc toc-deep"><b>Ezen az oldalon</b><ul><li><a href="#mentes-es-biztonsagi-masolatok">Mentés és biztonsági másolatok</a><ul><li><a href="#hol-tarolodnak-a-terveim-es-van-felho">Hol tárolódnak a terveim, és van felhő?</a></li><li><a href="#eltuntek-a-terveim-mi-toertent">Eltűntek a terveim. Mi történt?</a></li><li><a href="#hogyan-menthetek-el-mindent-akar-magatol-egy-mappaba-is">Hogyan menthetek el mindent, akár magától egy mappába is?</a></li><li><a href="#hogyan-menthetek-mappaba-iphone-on-vagy-ipaden">Hogyan menthetek mappába iPhone-on vagy iPaden?</a></li><li><a href="#a-dropbox-fajljai-hianyoznak-a-layerlingben-ipaden-mit-tegyek">A Dropbox fájljai hiányoznak a layerlingben iPaden. Mit tegyek?</a></li><li><a href="#mely-biztonsagi-zip-fajlokat-kell-megtartanom">Mely biztonsági ZIP-fájlokat kell megtartanom?</a></li><li><a href="#hogyan-vihetek-at-egy-tervet-masik-szamitogepre-vagy-boengeszobe">Hogyan vihetek át egy tervet másik számítógépre vagy böngészőbe?</a></li><li><a href="#mi-toertenik-ha-toerloem-a-boengeszo-adatait">Mi történik, ha törlöm a böngésző adatait?</a></li><li><a href="#a-beallitasaim-nem-maradnak-meg-az-uj-terveknel-mit-tegyek">A beállításaim nem maradnak meg az új terveknél. Mit tegyek?</a></li><li><a href="#hogyan-hasznalhatom-ujra-az-alkatreszeket-mas-tervekben">Hogyan használhatom újra az alkatrészeket más tervekben?</a></li><li><a href="#hogyan-terhetek-vissza-egy-korabbi-allapothoz">Hogyan térhetek vissza egy korábbi állapothoz?</a></li><li><a href="#keruelhet-az-stl-es-a-3mf-egyenesen-a-projektmappamba-es-hogyan-kapok-megint-letoeltest">Kerülhet az STL és a 3MF egyenesen a projektmappámba? És hogyan kapok megint letöltést?</a></li><li><a href="#bezarult-a-mentesi-ablak-de-nincs-fajl-miert">Bezárult a mentési ablak, de nincs fájl. Miért?</a></li></ul></li><li><a href="#telepites-es-frissitesek">Telepítés és frissítések</a><ul><li><a href="#van-letoeltheto-alkalmazas">Van letölthető alkalmazás?</a></li><li><a href="#mukoedik-a-layerling-internet-nelkuel">Működik a layerling internet nélkül?</a></li><li><a href="#hogyan-kapok-frissitest">Hogyan kapok frissítést?</a></li><li><a href="#mely-boengeszok-es-tablagepek-mukoednek">Mely böngészők és táblagépek működnek?</a></li><li><a href="#miert-all-ket-oszlopban-a-nezetsavom">Miért áll két oszlopban a nézetsávom?</a></li><li><a href="#a-3d-egeremet-nem-ismeri-fel-vagy-forditva-forgat-mit-tehetek">A 3D egeremet nem ismeri fel, vagy fordítva forgat. Mit tehetek?</a></li><li><a href="#a-nezetkocka-feluel-lapjara-kattintva-az-egesz-tervem-megfordul-miert">A nézetkocka Felül lapjára kattintva az egész tervem megfordul. Miért?</a></li></ul></li><li><a href="#mi">MI</a><ul><li><a href="#hogyan-allithatok-be-egy-mi-t-a-legegyszerubben">Hogyan állíthatok be egy MI-t a legegyszerűbben?</a></li><li><a href="#miert-nem-eri-el-az-mi-a-layerling-com-ot">Miért nem éri el az MI a layerling.com-ot?</a></li><li><a href="#a-telepitett-alkalmazas-helyi-peldany">A telepített alkalmazás helyi példány?</a></li><li><a href="#melyik-mi-mukoedik-es-mennyibe-keruel">Melyik MI működik, és mennyibe kerül?</a></li><li><a href="#a-gemini-cli-mar-nem-mukoedik-most-mi-legyen">A Gemini CLI már nem működik – most mi legyen?</a></li><li><a href="#hogyan-frissuel-a-sajat-peldanyom">Hogyan frissül a saját példányom?</a></li><li><a href="#milyen-adatok-jutnak-el-az-mi-szolgaltatojahoz">Milyen adatok jutnak el az MI szolgáltatójához?</a></li></ul></li><li><a href="#memoria-sebesseg-es-elozmenyek">Memória, sebesség és előzmények</a><ul><li><a href="#miert-lassul-le-a-layerling-az-stl-emmel">Miért lassul le a layerling az STL-emmel?</a></li><li><a href="#miert-hianyoznak-lepesek-az-elozmenyeimbol">Miért hiányoznak lépések az előzményeimből?</a></li><li><a href="#mit-tegyek-ha-betelt-a-boengeszo-tarhelye">Mit tegyek, ha betelt a böngésző tárhelye?</a></li><li><a href="#nem-mentodik-a-terv-pedig-a-tarhely-szinte-ueres-mit-tegyek">Nem mentődik a terv, pedig a tárhely szinte üres. Mit tegyek?</a></li><li><a href="#mekkora-lehet-egy-terv">Mekkora lehet egy terv?</a></li><li><a href="#tul-nagy-a-tervem-a-menteshez-mit-tegyek">Túl nagy a tervem a mentéshez. Mit tegyek?</a></li><li><a href="#elfogyott-a-boengeszo-memoriaja-mi-segit">Elfogyott a böngésző memóriája. Mi segít?</a></li><li><a href="#egy-terv-nagyon-lassan-vagy-egyaltalan-nem-nyilik-meg-mit-tehetek">Egy terv nagyon lassan vagy egyáltalán nem nyílik meg. Mit tehetek?</a></li><li><a href="#akadozik-a-layerling-mely-beallitasok-segitenek">Akadozik a layerling. Mely beállítások segítenek?</a></li><li><a href="#a-szerkeszto-megall-vagy-sokaig-szamol-varjak-vagy-toeltsem-ujra">A szerkesztő megáll vagy sokáig számol. Várjak, vagy töltsem újra?</a></li><li><a href="#a-3d-nezet-ueres-marad-vagy-egy-uezenet-szerint-nem-tudott-elindulni-mit-tegyek">A 3D nézet üres marad, vagy egy üzenet szerint nem tudott elindulni. Mit tegyek?</a></li></ul></li><li><a href="#importalt-modellek">Importált modellek</a><ul><li><a href="#halo-egyszerusitese-vagy-pontossa-tetel-melyiket-valasszam">„Háló egyszerűsítése” vagy „Pontossá tétel”: melyiket válasszam?</a></li><li><a href="#miert-nem-sikeruel-egy-vagas-vagy-miert-nem-zart-a-halom">Miért nem sikerül egy vágás, vagy miért „nem zárt” a hálóm?</a></li><li><a href="#hogyan-importaljak-helyesen-egy-svg-t">Hogyan importáljak helyesen egy SVG-t?</a></li><li><a href="#hogyan-kapom-meg-egy-toebbszinu-svg-koervonalat-vagy-sziluettjet">Hogyan kapom meg egy többszínű SVG körvonalát vagy sziluettjét?</a></li><li><a href="#hogyan-tehetek-toemoerre-egy-uereges-importalt-modellt">Hogyan tehetek tömörré egy üreges importált modellt?</a></li></ul></li><li><a href="#lekerekitesek-es-letoeresek">Lekerekítések és letörések</a><ul><li><a href="#hogyan-kerekitem-le-egy-doboz-vagy-lap-sarkait">Hogyan kerekítem le egy doboz vagy lap sarkait?</a></li><li><a href="#miert-nem-alkalmazhato-egy-lekerekites">Miért nem alkalmazható egy lekerekítés?</a></li><li><a href="#miert-tuntek-el-a-lekerekiteseim-miutan-modositottam-a-vazlatot">Miért tűntek el a lekerekítéseim, miután módosítottam a vázlatot?</a></li><li><a href="#miert-nem-tudom-kivalasztani-egy-importalt-modell-egyes-eleit">Miért nem tudom kiválasztani egy importált modell egyes éleit?</a></li><li><a href="#miert-vannak-a-koerminta-masolatai-ilyen-messze-egymastol">Miért vannak a körminta másolatai ilyen messze egymástól?</a></li><li><a href="#hogyan-toerhetem-le-vagy-kerekithetem-le-a-nyilasok-peremet-felueleti-texturaju-vagy-suru-haloju-testen">Hogyan törhetem le vagy kerekíthetem le a nyílások peremét felületi textúrájú vagy sűrű hálójú testen?</a></li></ul></li><li><a href="#csoportok-lyukak-es-meretek">Csoportok, lyukak és méretek</a><ul><li><a href="#miert-lesznek-ovalisak-a-lyukak-amikor-megnyujtok-egy-csoportot">Miért lesznek oválisak a lyukak, amikor megnyújtok egy csoportot?</a></li><li><a href="#miert-marad-kerek-a-hengerem-ha-az-egyik-oldalat-huzom">Miért marad kerek a hengerem, ha az egyik oldalát húzom?</a></li><li><a href="#miert-nem-sikeruel-a-csoportositas-vagy-miert-vannak-resek-az-eredmenyben">Miért nem sikerül a csoportosítás, vagy miért vannak rések az eredményben?</a></li><li><a href="#miert-tunt-el-egy-alkatresz-a-csoportositaskor">Miért tűnt el egy alkatrész a csoportosításkor?</a></li><li><a href="#miert-nem-tudok-felbontani-egy-csoportot">Miért nem tudok felbontani egy csoportot?</a></li><li><a href="#oesszekapcsolhatom-a-masolatokat-hogy-az-egyik-modositasa-mindet-modositsa">Összekapcsolhatom a másolatokat, hogy az egyik módosítása mindet módosítsa?</a></li><li><a href="#miert-nem-hat-az-vedett-zona-ha-a-fogantyukkal-meretezek-at-egy-alkatreszt">Miért nem hat az védett zóna, ha a fogantyúkkal méretezek át egy alkatrészt?</a></li><li><a href="#hogyan-modosithatok-egyetlen-reszt-egy-csoporton-beluel">Hogyan módosíthatok egyetlen részt egy csoporton belül?</a></li><li><a href="#hogyan-hozhatok-vissza-egy-reszt-egy-korabbi-allapotbol">Hogyan hozhatok vissza egy részt egy korábbi állapotból?</a></li><li><a href="#hogyan-teszek-lyukat-egy-haromszoeg-koezepere">Hogyan teszek lyukat egy háromszög közepére?</a></li><li><a href="#milyen-magas-a-vazlatbol-keszuelt-test-es-hogyan-valtoztathatom-meg">Milyen magas a vázlatból készült test, és hogyan változtathatom meg?</a></li><li><a href="#hogyan-keszitek-keretet-egy-nev-koere-mint-az-eltolas-a-lightburnben">Hogyan készítek keretet egy név köré, mint az eltolás a LightBurnben?</a></li><li><a href="#hogyan-lesz-egyforma-hely-az-alkatreszeim-koezoett">Hogyan lesz egyforma hely az alkatrészeim között?</a></li><li><a href="#hogyan-keszitsem-a-kivajt-test-aljat-vastagabbra-mint-a-falait">Hogyan készítsem a kivájt test alját vastagabbra, mint a falait?</a></li><li><a href="#hogyan-valaszthatom-ki-hogy-kettevagaskor-melyik-fel-kapja-a-csapokat">Hogyan választhatom ki, hogy kettévágáskor melyik fél kapja a csapokat?</a></li><li><a href="#hogyan-keszitsek-toelcsert-vagy-uereges-kupot">Hogyan készítsek tölcsért vagy üreges kúpot?</a></li><li><a href="#hogyan-modositom-a-szoeveget-miutan-hengerre-tekertem">Hogyan módosítom a szöveget, miután hengerre tekertem?</a></li></ul></li><li><a href="#nyomtatas-es-exportalas">Nyomtatás és exportálás</a><ul><li><a href="#stl-3mf-obj-vagy-step-melyiket-valasszam">STL, 3MF, OBJ vagy STEP: melyiket válasszam?</a></li><li><a href="#a-3mf-em-a-szeleteloben-egy-lapon-nyilik-meg-hogyan-kapok-minden-darabnak-kueloen-lapot">A 3MF-em a szeletelőben egy lapon nyílik meg. Hogyan kapok minden darabnak külön lapot?</a></li><li><a href="#hogyan-jutnak-el-a-szineim-a-szeletelobe">Hogyan jutnak el a színeim a szeletelőbe?</a></li><li><a href="#nem-illenek-egymasba-az-alkatreszeim-mekkora-hezag-kell-nekik">Nem illenek egymásba az alkatrészeim. Mekkora hézag kell nekik?</a></li><li><a href="#miert-mondja-a-layerling-hogy-egy-alkatresz-nem-fer-el-a-nyomtatoban">Miért mondja a layerling, hogy egy alkatrész nem fér el a nyomtatóban?</a></li><li><a href="#miert-log-be-feluel-a-nyomat-oldalan-levo-lyuk">Miért lóg be felül a nyomat oldalán lévő lyuk?</a></li></ul></li><li><a href="#a-layerlingrol">A layerlingről</a><ul><li><a href="#hogyan-keszuel-a-layerling-es-mennyibe-keruel">Hogyan készül a layerling, és mennyibe kerül?</a></li><li><a href="#ingyenes-a-layerling-es-eladhatom-amit-benne-tervezek">Ingyenes a layerling, és eladhatom, amit benne tervezek?</a></li><li><a href="#hasznalhatom-a-layerlinget-egy-iskolai-osztallyal">Használhatom a layerlinget egy iskolai osztállyal?</a></li><li><a href="#hogyan-jelenthetek-hibat-vagy-kerhetek-valamit">Hogyan jelenthetek hibát, vagy kérhetek valamit?</a></li><li><a href="#honnan-toelthetem-le-a-layerling-logojat">Honnan tölthetem le a layerling logóját?</a></li></ul></li></ul></div>
+<p>Minden válasz rövid, és a végén megadja, hol magyarázza el részletesen ez az útmutató. A fent lévő keresőmező egy kérdést bármelyik benne lévő szó alapján megtalál.</p>
+<section class="guide-part"><h2 id="mentes-es-biztonsagi-masolatok"><span class="heading-alias" id="saving-and-backups"></span>Mentés és biztonsági másolatok</h2>
+<section class="guide-part"><h3 id="hol-tarolodnak-a-terveim-es-van-felho"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Hol tárolódnak a terveim, és van felhő?</h3>
+<p>A saját számítógépeden lévő böngészőben. Nincs fiók és nincs felhő, semmi sem töltődik fel, és minden változtatás magától mentődik. Aki a layerlinget saját szerveren futtatja, ott egy közös mappában is tarthat terveket.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#hol-vannak-a-terveid">Hol vannak a terveid</a></p>
+</section><section class="guide-part"><h3 id="eltuntek-a-terveim-mi-toertent"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Eltűntek a terveim. Mi történt?</h3>
+<p>A tervek egy számítógép egyetlen böngészőjében vannak. Eltűnnek, ha a böngészőben törölték az oldal adatait, és másik böngészőben vagy másik számítógépen nem jelennek meg. A Chrome ezt minden alkalommal megteszi, amikor az összes ablaka bezárul, a telepített alkalmazásban is, ha be van állítva, hogy bezáráskor törölje a webhelyadatokat; ezt a <code>chrome://settings/content/siteData</code> oldalon kapcsolhatod ki. Ilyenkor a téma és a többi beállítás is visszaáll az alapértékre. A Safari Macen, iPhone-on és iPaden hét látogatás nélküli nap után törli egy oldal adatait, kivéve, ha a layerling alkalmazásként van telepítve. Ha van biztonsági mentésed, a kezdőlapon a <strong class="ui">„Mentés visszaállítása”</strong> visszahozza a terveket a mappáikkal és képeikkel együtt. Ha egy terv kártyája még megvan, de a tartalma eltűnt, a layerling nem nyitja meg üresen, így semmi sem mentődik rá; hozza vissza a(z) <strong class="ui">„Mentés visszaállítása”</strong> vagy a(z) <strong class="ui">„Korábbi változatok”</strong> segítségével. Ha tervek elvesztették a tartalmukat, a(z) <strong class="ui">„Minden mentése”</strong> mentés előtt felsorolja őket, a biztonsági mentések mappája pedig változatlan marad, hogy egy régebbi mentés, amely még tartalmazza őket, ne íródjon felül.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#a-terveid-a-te-biztonsagi-mentesed">A terveid, a te biztonsági mentésed</a></p>
+</section><section class="guide-part"><h3 id="hogyan-menthetek-el-mindent-akar-magatol-egy-mappaba-is"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Hogyan menthetek el mindent, akár magától egy mappába is?</h3>
+<p>A kezdőlapon a <strong class="ui">„Minden mentése”</strong> az összes tervet egyetlen ZIP-fájlba csomagolja. Emellett a layerling magától megőrzi minden terv korábbi változatait, és Chrome-ban és Edge-ben mindegyiket .lyl-fájlként egy általad választott mappába is tudja írni. A böngészőben tárolt változatok a böngésző adataival együtt eltűnnek, ezért nem helyettesítik sem a ZIP-et, sem a mappát.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#korabbi-valtozatok">Korábbi változatok</a></p>
+</section><section class="guide-part"><h3 id="hogyan-menthetek-mappaba-iphone-on-vagy-ipaden"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Hogyan menthetek mappába iPhone-on vagy iPaden?</h3>
+<p>iPhone-on és iPaden a(z) <strong class="ui">„Minden mentése”</strong> a ZIP-fájlt a megosztás menünek adja át. Ott válaszd a „Mentés a Fájlokba” lehetőséget és egy mappát, például az iPaden vagy az iCloud Drive-on. Ha a csomagolás tovább tart, a menüt csak az üzenetben a(z) <strong class="ui">„Mentés tárolása”</strong> gombra koppintás nyitja meg, mert a Safari ehhez friss koppintást kér. Ha mentés nélkül bezárod a menüt, az üzenet felajánlja: <strong class="ui">„Letöltés helyette”</strong>. Letöltésként a Safari megkérdezi, letöltse-e a fájlt „a layerling.com-on”; ez azt jelenti: a layerling.com-ról.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#backing-up-and-passing-on">Biztonsági mentés és továbbadás</a></p>
+</section><section class="guide-part"><h3 id="a-dropbox-fajljai-hianyoznak-a-layerlingben-ipaden-mit-tegyek"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>A Dropbox fájljai hiányoznak a layerlingben iPaden. Mit tegyek?</h3>
+<p>A layerling csak azt látja, amit a Fájlok app mutat, mert az iPad fájlablaka a rendszeré. Ha ott hiányoznak mappák vagy fájlok, bár a Dropbox app mutatja őket, nyisd meg a Dropboxot az iPaden, menj az Account → Settings → Files menübe, és válaszd a „Convert all to classic integration” lehetőséget. Ezután nyisd meg a Fájlok appot, és nézd meg újra a Dropboxot.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#backing-up-and-passing-on">Biztonsági mentés és továbbadás</a></p>
+</section><section class="guide-part"><h3 id="mely-biztonsagi-zip-fajlokat-kell-megtartanom"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Mely biztonsági ZIP-fájlokat kell megtartanom?</h3>
+<p>A(z) <strong class="ui">„Minden mentése”</strong> minden ZIP-je az adott pillanatban tartalmazza a böngésző összes tervét, a mappáikkal és a saját alakzataiddal együtt, így a legújabb egymagában mindent visszahoz. A régebbi ZIP-ekre csak egy azóta törölt tervhez vagy egy terv korábbi állapotához van szükség. Bőven elég az utolsó néhányat és havonta egyet megtartani.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#backing-up-and-passing-on">Biztonsági mentés és továbbadás</a></p>
+</section><section class="guide-part"><h3 id="hogyan-vihetek-at-egy-tervet-masik-szamitogepre-vagy-boengeszobe"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Hogyan vihetek át egy tervet másik számítógépre vagy böngészőbe?</h3>
+<p>Mentsd az exportablakban .lyl-fájlként, és nyisd meg ezt a fájlt a másik számítógépen a kezdőlapról. Ha az összes tervet egyszerre akarod átvinni, itt használd a <strong class="ui">„Minden mentése”</strong>, ott pedig a <strong class="ui">„Mentés visszaállítása”</strong> gombot; a már meglévő tervek nem kerülnek be még egyszer. Ha a mentésben egy már meglévő terv újabb változata van, rákérdez: <strong class="ui">„Csere”</strong> vagy <strong class="ui">„Mindkettő megtartása”</strong>. Így két számítógép egyező marad: az egyiken <strong class="ui">„Minden mentése”</strong>, a másikon <strong class="ui">„Mentés visszaállítása”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#biztonsagi-mentes-es-tovabbadas">Biztonsági mentés és továbbadás</a></p>
+</section><section class="guide-part"><h3 id="mi-toertenik-ha-toerloem-a-boengeszo-adatait"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Mi történik, ha törlöm a böngésző adatait?</h3>
+<p>Az abban a böngészőben tárolt tervek törlődnek, és azok a korábbi változatok is, amelyeket a layerling ott őrzött. A <strong class="ui">„Minden mentése”</strong> által készített ZIP, a .lyl-fájljaid és a lemezeden lévő mentési mappa érintetlen marad. Először ments, aztán törölj.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#a-terveid-a-te-biztonsagi-mentesed">A terveid, a te biztonsági mentésed</a></p>
+</section><section class="guide-part"><h3 id="a-beallitasaim-nem-maradnak-meg-az-uj-terveknel-mit-tegyek"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>A beállításaim nem maradnak meg az új terveknél. Mit tegyek?</h3>
+<p>A beállítások ablakában tett változtatások a nyitott tervre vonatkoznak. Hogy minden új terv és minden megnyitott STL- vagy 3MF-fájl ezekkel induljon, nyomd meg a beállítások ablakának alján a <strong class="ui">„Legyen alapértelmezett új terveknél”</strong> gombot; ezután a gomb ezt mutatja: <strong class="ui">„Alapértelmezés mentve”</strong>. Egy forma tulajdonságainál a <strong class="ui">„Mentés alapértékként”</strong> csak az adott formafajta méretét, beállításait és színét jegyzi meg. Egy .lyl-fájl a saját beállításait hozza; a <strong class="ui">„Saját alapbeállításom használata”</strong> az ilyen tervnek a tiédet adja. A layerling.com-on az alapértelmezés a böngésző tárhelyén van, ezért a böngészőadatok törlése, bezáráskor is, eltünteti.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#a-beallitasok-ablaka">A beállítások ablaka</a></p>
+</section><section class="guide-part"><h3 id="hogyan-hasznalhatom-ujra-az-alkatreszeket-mas-tervekben"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Hogyan használhatom újra az alkatrészeket más tervekben?</h3>
+<p>Amit sok tervbe be szeretnél tenni, azt mentsd a <strong class="ui">„Saját alakzatok”</strong> közé: jelöld ki, nyisd meg az alakzattárat, és kattints erre: <strong class="ui">„Kijelölés mentése”</strong>. Ezután bármelyik tervbe egy kattintással vagy húzással beteheted. Ha a kijelölt részekből inkább külön terv legyen, amelyből valami újat kezdesz, használd ezt: <strong class="ui">„Új terv a kijelölésből”</strong>; a megnyitott terv nem változik.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/shapes.html#sajat-alakzatok">Saját alakzatok</a>, <a href="/api/desktop/layerling/ui/utmutato/shapes.html#uj-terv-a-kijeloelesbol">Új terv a kijelölésből</a></p>
+</section><section class="guide-part"><h3 id="hogyan-terhetek-vissza-egy-korabbi-allapothoz"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Hogyan térhetek vissza egy korábbi állapothoz?</h3>
+<p>A visszavonás lépésről lépésre halad visszafelé. Az előzménynézet egy csúszkával minden lépést megmutat anélkül, hogy a tervet módosítaná, és bármelyikből új tervet tud készíteni. Ha a ma reggeli vagy a múlt heti állapot kell, a korábbi változatok listája egy régi változatot új tervként nyit meg, a jelenlegit pedig úgy hagyja, ahogy van.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#visszatekintes-az-elozmenynezet">Visszatekintés: az előzménynézet</a> és <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#korabbi-valtozatok">Korábbi változatok</a></p>
+</section><section class="guide-part"><h3 id="keruelhet-az-stl-es-a-3mf-egyenesen-a-projektmappamba-es-hogyan-kapok-megint-letoeltest"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Kerülhet az STL és a 3MF egyenesen a projektmappámba? És hogyan kapok megint letöltést?</h3>
+<p>Chrome-ban és Edge-ben egy terv első exportja megkérdezi, hova mentsen, a későbbi exportok pedig kérdés nélkül ugyanabba a fájlba írnak. A Firefox és a Safari mindig letölt. Ha minden alkalommal letöltést szeretnél, kapcsold be a beállításokban ezt: <strong class="ui">„STL/3MF mentése letöltésként”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#exportalas">Exportálás</a></p>
+</section><section class="guide-part"><h3 id="bezarult-a-mentesi-ablak-de-nincs-fajl-miert"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Bezárult a mentési ablak, de nincs fájl. Miért?</h3>
+<p>Azt az ablakot, amelyet a böngésző nem tudott használni, ugyanúgy jelzi, mint azt, amelyet te vetettél el, és a víruskereső által letiltott fájlt sem lehet kiírni. A fent megjelenő üzenet ekkor felajánlja ezt: <strong class="ui">„Letöltés helyette”</strong>, amely a fájlt a letöltéseid közé teszi. Ha az ablakot teljesen ki akarod hagyni, kapcsold be a beállításokban ezeket: <strong class="ui">„Tervek mentése letöltésként”</strong> és <strong class="ui">„STL/3MF mentése letöltésként”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#biztonsagi-mentes-es-tovabbadas">Biztonsági mentés és továbbadás</a></p>
+</section></section><section class="guide-part"><h2 id="telepites-es-frissitesek"><span class="heading-alias" id="installing-and-updates"></span>Telepítés és frissítések</h2>
+<section class="guide-part"><h3 id="van-letoeltheto-alkalmazas"><span class="heading-alias" id="is-there-an-app-to-download"></span>Van letölthető alkalmazás?</h3>
+<p>A layerling a böngészőből telepíthető: ekkor saját ikonja és ablaka van, és hálózat nélkül is elindul. Letölthető telepítőprogram nincs, és nem is lesz sem Windowshoz, macOS-hez, iOS-hez, iPadOS-hez, Linuxhoz, sem más rendszerhez: a böngészős változat már szinte minden platformon fut, minden rendszerhez minden frissítésnél újra kellene építeni egy változatot, ez pénzbe kerül, az Apple-eszközökre szánt alkalmazások pedig csak Apple-eszközön építhetők. Az ilyen változatok sem teljesítményben, sem biztonságban, sem másban nem hoznának előnyt, inkább az ellenkezőjét: többletterhet hoznának magukkal, mert mindegyiknek saját webszervert kellene mellékelnie. Az eredeti csak a layerling.com-on található. <strong>Ne tölts le és ne futtass „layerling” telepítőt semmilyen rendszerhez semmilyen más oldalról:</strong> nem a layerlingtől származik, és kártevőt tartalmazhat. A biztonság kedvéért a layerlinget mindig csak a layerling.com-ról szerezd be. Saját példány futtatásához Windowshoz gyors indítás, valamint Docker-image áll rendelkezésre.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#telepites-alkalmazaskent">Telepítés alkalmazásként</a> és <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#sajat-uezemeltetes">Saját üzemeltetés</a></p>
+</section><section class="guide-part"><h3 id="mukoedik-a-layerling-internet-nelkuel"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Működik a layerling internet nélkül?</h3>
+<p>Igen, az első látogatás után hálózat nélkül is elindul, legjobb alkalmazásként telepítve. Egy dolog csak akkor töltődik be, amikor először szükség van rá: a CAD-mag az első STEP-exporthoz, körülbelül 22 MB.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#telepites-alkalmazaskent">Telepítés alkalmazásként</a></p>
+</section><section class="guide-part"><h3 id="hogyan-kapok-frissitest"><span class="heading-alias" id="how-do-i-get-an-update"></span>Hogyan kapok frissítést?</h3>
+<p>Magától. A nyitott oldal észreveszi az új változatot, és megjelenít egy kártyát az újdonságokkal; a <strong class="ui">„Mentés és újratöltés”</strong> először elmenti a nyitott tervet, majd betölti az új változatot. Az újabb változatot a kezdőlap is jelzi.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#frissitesek">Frissítések</a></p>
+</section><section class="guide-part"><h3 id="mely-boengeszok-es-tablagepek-mukoednek"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Mely böngészők és táblagépek működnek?</h3>
+<p>A Chrome, az Edge, a Firefox és a Safari számítógépen, táblagépen vagy telefonon; a 3D nézethez WebGL kell. Néhány dolgot csak a Chrome és az Edge tud: a saját fájljaidba és mappáidba írást, a mentési mappát és a .lyl-fájlok dupla kattintással való megnyitását. Táblagépen az ujj azt teszi, amit a bal egérgomb. A Brave is tud írni a saját fájljaidba és a biztonsági mentés mappájába, ha megnyitod a <code>brave://flags</code> oldalt, a <strong>File System Access API</strong> beállítást Enabled értékre állítod, és újraindítod a Brave-et; ott alapból ki van kapcsolva.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/tablet-and-touch.html#fingers-and-a-stylus">Ujjak és érintőtoll</a></p>
+</section><section class="guide-part"><h3 id="miert-all-ket-oszlopban-a-nezetsavom"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Miért áll két oszlopban a nézetsávom?</h3>
+<p>Mert a 3D nézet nem elég magas egy oszlophoz; két oszlopban egyik gomb sem csúszik az alsó szél alá. A nagyobb kezelőelemek (<strong class="ui">„Kezelőelemek mérete”</strong>) több magasságot kérnek: egy oszlopban a sáv nagyjából 1030 px magas böngészőablakot kíván közepes elemekkel és nagyjából 1430 px-et nagyokkal. Ha a(z) <strong class="ui">„Mérőeszközök saját sávban”</strong> be van kapcsolva, a sáv három gombbal rövidebb, és már nagyjából 920 px-től (közepes) vagy 1270 px-től (nagy) egy oszlopban marad.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#the-view-bar">A nézetsáv</a></p>
+</section><section class="guide-part"><h3 id="a-3d-egeremet-nem-ismeri-fel-vagy-forditva-forgat-mit-tehetek"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>A 3D egeremet nem ismeri fel, vagy fordítva forgat. Mit tehetek?</h3>
+<p>Chrome-ban vagy Edge-ben nyisd meg a beállításokat, a(z) <strong class="ui">„Kezelés”</strong> alatt kattints a(z) <strong class="ui">„3D egér csatlakoztatása”</strong> gombra, és válaszd ki az eszközt; ezt csak egyszer kell megtenned. Egyes 3D-egereket a böngésző játékvezérlőként is megtalál: ilyenkor a layerling használatba veszi az egeret, amint megmozdítod a kupakot, kattintás nélkül. A fordítva működő irányt a gomb alatt jelöld be; a két mód külön jegyzi meg a bejelöléseket. Az egér további gombjait a program nem használja.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#moving-around">Mozgás a jelenetben</a></p>
+</section><section class="guide-part"><h3 id="a-nezetkocka-feluel-lapjara-kattintva-az-egesz-tervem-megfordul-miert"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>A nézetkocka Felül lapjára kattintva az egész tervem megfordul. Miért?</h3>
+<p>A Felül mindig úgy fordítja a nézetet, hogy a tálca eleje legyen alul. Ha előtte hátulról vagy oldalról néztél, a terv ehhez körbefordul. Ha azt szeretnéd, hogy a nézet úgy maradjon elfordítva, ahogy áll, nyisd meg a beállításokat, és a(z) <strong class="ui">„Megjelenés”</strong> alatt kapcsold be: <strong class="ui">„A Felül és Alul megtartja a nézet elforgatását”</strong>. Ekkor a Felül és az Alul, valamint az <kbd>5</kbd> és <kbd>6</kbd> billentyű egyenesen lefelé vagy felfelé néz, és megtartja az elfordítást a legközelebbi negyed fordulatra kerekítve.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#appearance-the-view">Megjelenés: a nézet</a></p>
+</section></section><section class="guide-part"><h2 id="mi"><span class="heading-alias" id="ai"></span>MI</h2>
+<section class="guide-part"><h3 id="hogyan-allithatok-be-egy-mi-t-a-legegyszerubben"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Hogyan állíthatok be egy MI-t a legegyszerűbben?</h3>
+<p>Adj egy olyan MI-nek, amely a számítógépeden tud dolgozni, a <code>https://github.com/henmedia/layerling</code> címet, és kérd meg, hogy állítsa be neked a layerlinget az MCP-szerverével együtt. Ehhez egy program kell, például a Claude alkalmazás Code lapja, a Claude Code, a Codex, az Antigravity vagy a Grok Build. Windowshoz és Machez az útmutató a lépéseket egyenként is leírja.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#lepesrol-lepesre-kezdoknek">Lépésről lépésre kezdőknek</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-eri-el-az-mi-a-layerling-com-ot"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Miért nem éri el az MI a layerling.com-ot?</h3>
+<p>Az MI és a szerkesztő közötti híd csak a layerling olyan példányában létezik, amely a saját számítógépeden fut. A layerling.com-on mindig ki van kapcsolva, egy böngészőbeli chat pedig semmit sem tud telepíteni. Az MI-nek ezért helyben elindított layerlingre és MCP-t ismerő programra van szüksége.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#beallitas">Beállítás</a></p>
+</section><section class="guide-part"><h3 id="a-telepitett-alkalmazas-helyi-peldany"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>A telepített alkalmazás helyi példány?</h3>
+<p>Nem, ha a layerling.com-ról telepítetted: továbbra is a layerling.com fut a saját ablakában, még ha internet nélkül is elindul. Helyi példány esetén a számítógépeden fut egy kis szerver, és az MI ezen keresztül, MCP-vel beszél a szerkesztővel; a webalkalmazásnak nincs ilyen szervere. A gyorsindítás után a saját példányod itt fut: <code>http://127.0.0.1:3000/</code>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#beallitas">Beállítás</a></p>
+</section><section class="guide-part"><h3 id="melyik-mi-mukoedik-es-mennyibe-keruel"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Melyik MI működik, és mennyibe kerül?</h3>
+<p>Bármely program, amely ismeri az MCP-t; az útmutató a Claude-ot, a Codexet, az Antigravityt és a Grok Buildet írja le. Egy weboldalon vagy telefonos alkalmazásban futó csevegő nem éri el a layerlinget, mert semmit sem tud elindítani a számítógépeden. Maga a layerling semmibe sem kerül. Az MI árát a szolgáltatója határozza meg: a Claude alkalmazás Code lapja például a fizetős Claude-csomagok része.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#beallitas">Beállítás</a></p>
+</section><section class="guide-part"><h3 id="a-gemini-cli-mar-nem-mukoedik-most-mi-legyen"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>A Gemini CLI már nem működik – most mi legyen?</h3>
+<p>2026 júniusa óta a Google nem engedi a Gemini CLI használatát személyes fiókokkal. Használd helyette a Google Antigravityt, az alkalmazást vagy a parancssori <code>agy</code> eszközt: magától megtalálja a layerling skilljét a projektmappában, az MCP-szervert pedig a globális beállításaiba kell beírni.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="hogyan-frissuel-a-sajat-peldanyom"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Hogyan frissül a saját példányom?</h3>
+<p>Ha a „Start layerling” parancsikonnal indítod, minden indításkor letölti a legújabb verziót, az MCP-szerverrel együtt. Ha másképp indult, például az MI indította <code>npm run dev</code> paranccsal, akkor úgy marad, ahogy van: ezután a parancsikonnal indítsd, vagy kérd meg az MI-t, hogy frissítse a layerlinget (<code>git pull</code> és <code>npm install</code>), és indítsa újra. Utána az MI-klienst is indítsd újra, hogy lássa az új eszközöket. Amíg a layerling még fut, a parancsikon csak újra megnyitja: előbb zárd be a „layerling server” ablakot. A parancsikon által megnyitott ablak megmondja, frissített-e, vagy miért hagyta ki a frissítést, például mert a mappában fájlok változtak. A kiadási megjegyzések zip-fájljára nincs szükséged.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#beallitas">Beállítás</a></p>
+</section><section class="guide-part"><h3 id="milyen-adatok-jutnak-el-az-mi-szolgaltatojahoz"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Milyen adatok jutnak el az MI szolgáltatójához?</h3>
+<p>Az, amit az MI beolvas: a nyitott terv objektumai és az általa a nézetről készített képek. Ezek ugyanúgy az MI-programod szolgáltatójához kerülnek, mint minden más, amit ott beírsz. Maga a híd a számítógépeden fut, és MI nélkül semmi sem hagyja el.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html#mit-tud-az-mi">Mit tud az MI</a></p>
+</section></section><section class="guide-part"><h2 id="memoria-sebesseg-es-elozmenyek"><span class="heading-alias" id="memory-speed-and-history"></span>Memória, sebesség és előzmények</h2>
+<section class="guide-part"><h3 id="miert-lassul-le-a-layerling-az-stl-emmel"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Miért lassul le a layerling az STL-emmel?</h3>
+<p>Az STL háromszögekből álló háló, és egy nagyon nagy háló lelassítja a szerkesztőt, sok memóriát foglal, és lassítja a mentést. A layerling ezt importálás után jelzi, ha egy hálóban legalább 400 000 háromszög van, vagy az egész tervben egymillió. Először egyszerűsítsd a hálót, csak a szükséges részeket importáld, vagy építsd meg az alkatrészt a layerling saját alakzataiból.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#nagy-halok">Nagy hálók</a></p>
+</section><section class="guide-part"><h3 id="miert-hianyoznak-lepesek-az-elozmenyeimbol"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Miért hiányoznak lépések az előzményeimből?</h3>
+<p>Két dolog rövidíti le. A <strong class="ui">„Mentett előzmények”</strong> beállítás tervenként 100 lépést tart meg, amíg meg nem változtatod, a régebbiek pedig elvesznek. És ha egy terv túl nagy ahhoz, hogy a teljes előzményeivel mentse, a layerling a lépések felével menti el, aztán megint a felével, és ezt közli veled. Maga a terv mindig teljes egészében mentődik.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#mentett-elozmenyek">Mentett előzmények</a></p>
+</section><section class="guide-part"><h3 id="mit-tegyek-ha-betelt-a-boengeszo-tarhelye"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Mit tegyek, ha betelt a böngésző tárhelye?</h3>
+<p>Ne zárd be és ne töltsd újra a lapot: a legújabb változtatásaid csak ott vannak meg. Először őrizz meg egy másolatot .lyl-exporttal. Aztán szabadíts fel helyet: törölj lépéseket az előzménynézetben, távolítsd el a már nem szükséges terveket, vagy mentsd el őket, és töröld.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#a-terveid-a-te-biztonsagi-mentesed">A terveid, a te biztonsági mentésed</a></p>
+</section><section class="guide-part"><h3 id="nem-mentodik-a-terv-pedig-a-tarhely-szinte-ueres-mit-tegyek"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Nem mentődik a terv, pedig a tárhely szinte üres. Mit tegyek?</h3>
+<p>Ilyenkor a böngésző tárhelye a layerling.com számára megsérült: minden írást elutasít, pedig van hely, és sem a tervek törlése, sem egy frissítés nem segít. Először mentsd el a terveidet: ezt .lyl-exporttal, a többit a kezdőlapon a(z) <strong class="ui">„Minden mentése”</strong> gombbal. Aztán töröld a layerling.com webhelyadatait a böngésző beállításaiban (Chrome-ban: <code>chrome://settings/content/all</code>; ez a telepített alkalmazásra is vonatkozik), nyisd meg újra a layerlinget, és hozz vissza mindent a(z) <strong class="ui">„Mentés visszaállítása”</strong> gombbal. Ha az üzenet visszatér, nézd meg, mennyi szabad hely maradt a lemezen. A piros üzenet a jobb felső nyíllal kis sávvá hajtható össze, és a címsoránál fogva áthelyezhető.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#a-terveid-a-te-biztonsagi-mentesed">A terveid, a te biztonsági mentésed</a></p>
+</section><section class="guide-part"><h3 id="mekkora-lehet-egy-terv"><span class="heading-alias" id="how-large-can-a-design-be"></span>Mekkora lehet egy terv?</h3>
+<p>Nincs egyetlen szám; attól függ, hol van a terv. A böngészőben a böngésző szabja meg a határt, nem a layerling: a Chrome és az Edge a lemez akár 60 %-át is engedi egy oldalnak, ez általában sok gigabájt az összes tervednek együtt. Egy terv .lyl-ként vagy egy darabban mentve tömörítve legfeljebb 512 MB, kicsomagolva 1 GB lehet, egy importált háló pedig nagyjából 3,3 millió háromszög. A saját szervereden futó szervertárolóval szintén 512 MB tervenként. Egy tervet főleg az előzményei tesznek naggyá, mert minden lépés megtartja a hálóit.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#biztonsagi-mentes-es-tovabbadas">Biztonsági mentés és továbbadás</a></p>
+</section><section class="guide-part"><h3 id="tul-nagy-a-tervem-a-menteshez-mit-tegyek"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Túl nagy a tervem a mentéshez. Mit tegyek?</h3>
+<p>Az előzményei és a hálói együtt túl sok helyet foglalnak. A layerling már kevesebb előzménylépéssel is megpróbálta, mielőtt ezt jelezte. Töröld az előzményeket az előzménynézetben, egyszerűsítsd a legnehezebb importált hálókat, vagy ments .lyl-t csak a jelenlegi állapottal. A szerkesztő piros üzenetében ott a <strong class="ui">„Előzmények törlése”</strong> gomb, így ehhez nem kell megnyitnod az előzménynézetet. Ha az üzenet azt mondja, hogy egy objektum túl nagy, akkor egyetlen háló vagy egy importált fájl több, mint amennyi egy projektfájlba belefér: ilyenkor nem az előzmények vannak útban, és csak a háló egyszerűsítése vagy az objektum eltávolítása segít.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#biztonsagi-mentes-es-tovabbadas">Biztonsági mentés és továbbadás</a> és <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#importalt-halo-egyszerusitese">Importált háló egyszerűsítése</a></p>
+</section><section class="guide-part"><h3 id="elfogyott-a-boengeszo-memoriaja-mi-segit"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Elfogyott a böngésző memóriája. Mi segít?</h3>
+<p>Ez milliónyi háromszögből álló hálóknál fordul elő, amikor egyetlen lépéshez több memória kell, mint amennyit egy böngészőlap kap. Csökkentsd az importált hálók háromszögeit ezzel: <strong class="ui">„Háló egyszerűsítése”</strong>, zárd be a többi lapot, és próbáld újra. Ha mentés közben történik, a rövidebb előzmények is segítenek. A szerkesztő piros üzenete ehhez felkínálja a <strong class="ui">„Előzmények törlése”</strong> gombot.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#nagy-halok">Nagy hálók</a></p>
+</section><section class="guide-part"><h3 id="egy-terv-nagyon-lassan-vagy-egyaltalan-nem-nyilik-meg-mit-tehetek"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Egy terv nagyon lassan vagy egyáltalán nem nyílik meg. Mit tehetek?</h3>
+<p>Többnyire a visszavonási lépések előzményei nőttek nagyon nagyra. A kezdőlapon a terv menüjében a <strong class="ui">„Megnyitás előzmények nélkül”</strong> csak a jelenlegi állapotot olvassa be; a korábbi lépéseket végleg törli, ezért ha meg akarod tartani őket, előbb készíts biztonsági mentést a tervről. A biztonsági másolatokból származó korábbi változat új tervként nyílik meg.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#biztonsagi-mentes-es-tovabbadas">Biztonsági mentés és továbbadás</a></p>
+</section><section class="guide-part"><h3 id="akadozik-a-layerling-mely-beallitasok-segitenek"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>Akadozik a layerling. Mely beállítások segítenek?</h3>
+<p>A beállításokban a <strong class="ui">„Gyors mód”</strong> kikapcsolja az árnyékokat, minden test élvonalait és a kamera tehetetlenségét, és a nézetet csak a képernyő felbontásában rajzolja. Ellenőrizd, hogy a böngésző a videokártyát használja-e: a <code>chrome://gpu</code> vagy az <code>edge://gpu</code> oldalon a WebGL mellett „Hardware accelerated” kell, hogy álljon. A másik gyakori ok a nagy importált hálók.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#ha-a-layerling-lassunak-tunik">Ha a layerling lassúnak tűnik</a></p>
+</section><section class="guide-part"><h3 id="a-szerkeszto-megall-vagy-sokaig-szamol-varjak-vagy-toeltsem-ujra"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>A szerkesztő megáll vagy sokáig számol. Várjak, vagy töltsem újra?</h3>
+<p>Először várj. A vágásokat, csoportokat és élmunkákat a háttérben számolja, és közben ez látható: <strong class="ui">„Számolás… közben dolgozhatsz tovább”</strong>; a hosszú feladatok, például a kivájás, maguktól leállnak egy üzenettel, és semmit sem változtatnak. Ha a CAD-magot újra kellett indítani, az üzenet ezt közli, és nem kell újratölteni. Az újratöltés biztonságos, mert minden változtatás magától mentődik, egy kivétellel: amíg a piros figyelmeztetés látszik (<strong class="ui">„Ez a terv nincs elmentve”</strong>), előbb exportálj egy .lyl-t.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#ha-a-layerling-lassunak-tunik">Ha a layerling lassúnak tűnik</a></p>
+</section><section class="guide-part"><h3 id="a-3d-nezet-ueres-marad-vagy-egy-uezenet-szerint-nem-tudott-elindulni-mit-tegyek"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>A 3D nézet üres marad, vagy egy üzenet szerint nem tudott elindulni. Mit tegyek?</h3>
+<p>A böngésző nem tudta elindítani a WebGL-t, amely a 3D nézetet rajzolja. Az ok a böngészőben vagy a videokártya illesztőprogramjában van, nem a tervedben, és a tárolt terveid nem törlődnek. Zárd be a többi 3D tartalmú lapot, és indítsd újra a böngészőt, kapcsold be a hardveres gyorsítást, engedélyezd a WebGL-t, ha egy adatvédelmi beállítás vagy bővítmény blokkolja, és frissítsd a böngészőt és a videokártya illesztőprogramját. Gyors próba egy másik böngésző.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html#ha-a-layerling-lassunak-tunik">Ha a layerling lassúnak tűnik</a></p>
+</section></section><section class="guide-part"><h2 id="importalt-modellek"><span class="heading-alias" id="imported-models"></span>Importált modellek</h2>
+<section class="guide-part"><h3 id="halo-egyszerusitese-vagy-pontossa-tetel-melyiket-valasszam"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>„Háló egyszerűsítése” vagy „Pontossá tétel”: melyiket válasszam?</h3>
+<p>A <strong class="ui">„Háló egyszerűsítése”</strong> a háromszögek egy részét tartja meg, így a nehéz modell könnyebb lesz; háló marad. A <strong class="ui">„Pontossá tétel”</strong> a síkokból, hengerekből, kúpokból és gömbökből álló modellt valódi CAD-testként építi újra, így a lekerekítések és letörések tiszta éleket követnek, a STEP-export pedig valódi lapokat tartalmaz. Legfeljebb 400 000 háromszöget fogad; egy figura vagy szkennelés háló marad. Nagy műszaki alkatrésznél: először egyszerűsítsd, bekapcsolva ezt: <strong class="ui">„Élek és lyukak megtartása”</strong>, majd tedd pontossá.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#importalt-halo-egyszerusitese">Importált háló egyszerűsítése</a> és <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#importalt-halo-pontossa-tetele">Importált háló pontossá tétele</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-sikeruel-egy-vagas-vagy-miert-nem-zart-a-halom"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Miért nem sikerül egy vágás, vagy miért „nem zárt” a hálóm?</h3>
+<p>Egy testet csak akkor lehet vágni, ha a felülete zárt. Ha egy importált hálóban rések vannak, a layerling megnevezi az alkatrészt és a nyitott élek számát, és kihagyja. A kis lyukakat maga zárja be; a nagyobbakat abban a programban kell kijavítani, amelyből a modell származik, vagy egy hálójavító eszközben. A nyomtatási ellenőrzés megmutatja, melyik test nyitott.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/printing.html#a-nyomtatas-ellenorzese">A nyomtatás ellenőrzése</a></p>
+</section><section class="guide-part"><h3 id="hogyan-importaljak-helyesen-egy-svg-t"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Hogyan importáljak helyesen egy SVG-t?</h3>
+<p>Az SVG 4 mm magas vázlattestként érkezik, és a pontjai vázlatmódban módosíthatók. Importálás előtt írd be az importablakba a szélességet milliméterben; szám nélkül megtartja a saját méretét. Az önmagukat keresztező körvonalakból nem lehet test, ezért kimaradnak, és a program megszámolja őket: a rajzprogramban egyesítsd az átfedő darabokat, zárd be a körvonalakat, majd importáld újra. Ha a körvonalakból nem épül pontos test, az SVG hálóként érkezik, és a szerkesztő ezt jelzi: a hálónak nincs kitöltési beállítása és nincs <strong class="ui">„Rétegek készítése”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#importalas">Importálás</a></p>
+</section><section class="guide-part"><h3 id="hogyan-kapom-meg-egy-toebbszinu-svg-koervonalat-vagy-sziluettjet"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Hogyan kapom meg egy többszínű SVG körvonalát vagy sziluettjét?</h3>
+<p>A többszínű SVG színenként egy testként érkezik, ezért a kitöltése nem állítható be egyszerre mindegyiknek. Jelöld ki az összes részét, és kattints a nézetsávon erre: <strong class="ui">„Vázlat körvonalból”</strong>. A felülről látott közös körvonaluk új vázlat lesz, és ez testet készít belőle: <strong class="ui">„Vázlat befejezése”</strong>. A tulajdonságaiban a(z) <strong class="ui">„Sziluett (lyukak nélkül)”</strong> kihagyja a lyukakat, a(z) <strong class="ui">„Kitöltés”</strong> <strong class="ui">„Körvonal kívül”</strong> pedig külső vonallá teszi. A színes részek változatlanok maradnak.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#importalas">Importálás</a></p>
+</section><section class="guide-part"><h3 id="hogyan-tehetek-toemoerre-egy-uereges-importalt-modellt"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Hogyan tehetek tömörré egy üreges importált modellt?</h3>
+<p>A fallal és üres belsővel exportált modell két felületből áll: a külső és a belső héjból. Jelöld ki, és kattints a(z) <strong class="ui">„Részek szétválasztása”</strong> gombra (a jobb gombos menüben is megtalálod): a belső héj önálló testté válik. Jelöld ki és told ki: a külső héj tömör testként marad meg. Vágásra nincs szükség.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#reszek-szetvalasztasa">Részek szétválasztása</a></p>
+</section></section><section class="guide-part"><h2 id="lekerekitesek-es-letoeresek"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Lekerekítések és letörések</h2>
+<section class="guide-part"><h3 id="hogyan-kerekitem-le-egy-doboz-vagy-lap-sarkait">Hogyan kerekítem le egy doboz vagy lap sarkait?</h3>
+<p>Új alkatrészhez a <strong class="ui">„Doboz”</strong> helyett válaszd a <strong class="ui">„Lekerekített doboz”</strong> alakzatot a <strong class="ui">„Alapformák”</strong> közül. A tulajdonságai között a <strong class="ui">„Saroklekerekítés”</strong>, vagy a modellen lévő pont, állítja be a négy függőleges sarok sugarát, és azok kerekek maradnak, ha megváltoztatod a méretet. A <strong class="ui">„Felső/alsó lekerekítés”</strong> a felső és alsó éleket is lekerekíti; lapos laphoz hagyd 0-n. Egy már meglévő testnél jelöld ki, kattints a <strong class="ui">„Lekerekítés”</strong> gombra, majd a <strong class="ui">„Függőleges élek”</strong> gombra, állítsd be a méretet, és kattints az <strong class="ui">„Alkalmaz”</strong> gombra.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/edges-and-hollowing.html#elek-letoerese-es-lekerekitese">Élek letörése és lekerekítése</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-alkalmazhato-egy-lekerekites">Miért nem alkalmazható egy lekerekítés?</h3>
+<p>Többnyire túl nagy az adott helyhez: belefutna a szomszédos lapokba, vagy az él szűkebben kanyarodik, mint a sugár. Sokszor elég egy-két milliméterrel kevesebb, és hegyes szögeknél a lekerekítésnek több hely kell, mint amit a sugara sejtet. Ha az éleket nem lehet együtt lekerekíteni, vegyél egyszerre kevesebbet; az útban lévő él pirossal jelenik meg. A <strong class="ui">„A legnagyobb illeszkedő méret keresése”</strong> megkeresi helyetted a méretet.</p>
+<p>Külső élekhez van egy kerülőút is: készítsen egy egyszerű, azonos körvonalú és méretű alakzatot, például egy dobozt vagy kapszulát, törje le vagy kerekítse le az éleit, helyezze pontosan az alkatrésze fölé, jelölje ki mindkettőt, és kattintson a <strong class="ui">„Logikai metszet”</strong> gombra. Csak az marad meg, ami mindkettőben közös, így az alkatrész ugyanazokat az éleket kapja. Ezzel a módszerrel csak anyagot lehet elvenni.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/edges-and-hollowing.html#elek-letoerese-es-lekerekitese">Élek letörése és lekerekítése</a></p>
+</section><section class="guide-part"><h3 id="miert-tuntek-el-a-lekerekiteseim-miutan-modositottam-a-vazlatot">Miért tűntek el a lekerekítéseim, miután módosítottam a vázlatot?</h3>
+<p>A <strong class="ui">„Vázlat szerkesztése”</strong> után a test újraépül, és új élei lesznek. A layerling a lekerekítéseket és letöréseket újra ráteszi azokra az élekre, amelyek ott vannak, ahol a régiek voltak, feltéve, hogy a testnek ugyanannyi éle van, mint korábban. Ha eggyel több vagy kevesebb a sarok, kimaradnak, és az üzenet megmondja, hány maradt ki. A visszavonás mindent visszahoz.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/sketches.html#test-keszitese-belole">Test készítése belőle</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-tudom-kivalasztani-egy-importalt-modell-egyes-eleit">Miért nem tudom kiválasztani egy importált modell egyes éleit?</h3>
+<p>Az STL, az OBJ és a 3MF csak háromszögeket hoz magával, az éleszközök pedig legfeljebb 4 000 háromszögből álló hálókon működnek. A <strong class="ui">„Pontossá tétel”</strong> egy műszaki alkatrészből valódi CAD-testet készít, amelyen egy furatnak egyetlen kerek pereme van, amelyet a lekerekítés követni tud. A STEP-fájl eleve pontos geometriát hoz.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#importalt-halo-pontossa-tetele">Importált háló pontossá tétele</a></p>
+</section><section class="guide-part"><h3 id="miert-vannak-a-koerminta-masolatai-ilyen-messze-egymastol">Miért vannak a körminta másolatai ilyen messze egymástól?</h3>
+<p>A körminta a másolatokat egy középpont körül forgatja, és a darab távolsága ettől a ponttól a sugár. Ha nem adsz meg forgatási pontot, a középpont a lap közepe. A középtől távol álló darab ezért nagy kört kap. Szoros gyűrűhöz állítsd a minta <strong class="ui">„Középpont X”</strong> és <strong class="ui">„Középpont Y”</strong> mezőjét a darab saját helyére, vagy a minta megnyitása előtt kattints a darab egy lapjára a <strong class="ui">„Forgatási pont megadása”</strong> paranccsal.</p>
+<p>Továbbiak: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#ismetles-sor-es-koer">Ismétlés: sor és kör</a></p>
+</section><section class="guide-part"><h3 id="hogyan-toerhetem-le-vagy-kerekithetem-le-a-nyilasok-peremet-felueleti-texturaju-vagy-suru-haloju-testen">Hogyan törhetem le vagy kerekíthetem le a nyílások peremét felületi textúrájú vagy sűrű hálójú testen?</h3>
+<p>A <strong class="ui">„Felületi textúra”</strong> sűrű háromszöghálóvá alakítja az alakzatot a <strong class="ui">„Élletörés”</strong> és a <strong class="ui">„Lekerekítés”</strong> 4 000 háromszöges határa fölött, a <strong class="ui">„Háló egyszerűsítése”</strong> 4 000 háromszögre pedig tönkretenné a finom bordákat vagy mintákat. Vigye fel inkább a textúrát utoljára: bontsa fel a csoportot, a <strong class="ui">„Textúra eltávolítása”</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) gombbal állítsa vissza a sima pontos alakzatot, csoportosítsa a furatokkal, alkalmazza a peremekre a <strong class="ui">„Élletörés”</strong> vagy <strong class="ui">„Lekerekítés”</strong> eszközt, majd a legvégén tegye vissza a <strong class="ui">„Felületi textúra”</strong> mintát (hagyja kikapcsolva a <strong class="ui">„Belső falak”</strong> opciót, vagy a <strong class="ui">„Lapok kijelölése”</strong> segítségével csak a külső falakat válassza ki). Importált STL-hálón helyezzen egy furatnak állított <strong class="ui">„Henger”</strong> elemet a nyílás tetejével egy síkba a letörés magasságával, a <strong class="ui">„Kúposítás”</strong> alatt kapcsolja be a <strong class="ui">„Arányok megtartása”</strong> lehetőséget, állítsa a <strong class="ui">„Felső szélesség”</strong> értékét a letörés kétszeresével nagyobbra a <strong class="ui">„Alsó szélesség”</strong> értékénél, és csoportosítson a 45°-os élletörés közvetlen kivágásához.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/shapes.html#felueleti-textura">Felületi textúra</a> és <a href="/api/desktop/layerling/ui/utmutato/edges-and-hollowing.html#elek-letoerese-es-lekerekitese">Élek letörése és lekerekítése</a></p>
+</section></section><section class="guide-part"><h2 id="csoportok-lyukak-es-meretek"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Csoportok, lyukak és méretek</h2>
+<section class="guide-part"><h3 id="miert-lesznek-ovalisak-a-lyukak-amikor-megnyujtok-egy-csoportot">Miért lesznek oválisak a lyukak, amikor megnyújtok egy csoportot?</h3>
+<p>Az átméretezett csoport mindent megnyújt, ami benne van, mintha gumira lenne rajzolva. A csoport beállításaiban a <strong class="ui">„Átméretezéskor”</strong> pontnál válaszd ezt: <strong class="ui">„Lyukak és kis részek megtartása”</strong>. Az egész csoporton átérő részek megnyúlnak, a lyukak és a kis részek pedig megtartják a méretüket és a közelebbi oldaltól mért távolságukat.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#csoport-atmeretezese-a-lyukak-es-kis-reszek-megmaradnak">Csoport átméretezése: a lyukak és kis részek megmaradnak</a></p>
+</section><section class="guide-part"><h3 id="miert-marad-kerek-a-hengerem-ha-az-egyik-oldalat-huzom">Miért marad kerek a hengerem, ha az egyik oldalát húzom?</h3>
+<p>A hengernek egyetlen átmérője van, ezért minden fogantyú egyszerre változtatja mindkét oldalt, akár be van kapcsolva a(z) <strong class="ui">„Arányok megtartása”</strong>, akár nem. Oválishoz jelöld ki a hengert, és a tulajdonságai között kattints a(z) <strong class="ui">„Legyen ellipszis”</strong> gombra: <strong class="ui">„Ellipszis”</strong> lesz belőle, ugyanaz a test, amelynek hosszát és szélességét ezután külön állítod be. Letöréssel, lekerekítéssel vagy fallal ellátott, illetve elforgatott vagy csoportosított henger így nem alakítható át; ezekhez eleve a(z) <strong class="ui">„Ellipszis”</strong> alakzatot használd.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/shapes.html#az-alakzat-beallitasai">Az alakzat beállításai</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-sikeruel-a-csoportositas-vagy-miert-vannak-resek-az-eredmenyben">Miért nem sikerül a csoportosítás, vagy miért vannak rések az eredményben?</h3>
+<p>Vagy valamelyik rész nem zárt, ezt az üzenet meg is nevezi, vagy két rész majdnem összeér, de valójában nem érinti egymást. Bontsd fel a csoportot, igazítsd pontosan egymáshoz a részeket, vagy változtass kicsit egy méreten vagy pozíción, és csoportosíts újra. Az importált hálók vágásának határát meghaladó, nagyon sűrű hálókat egyáltalán nem egyesíti.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#csoportositas">Csoportosítás</a></p>
+</section><section class="guide-part"><h3 id="miert-tunt-el-egy-alkatresz-a-csoportositaskor">Miért tűnt el egy alkatrész a csoportosításkor?</h3>
+<p>Egy csoportban a furatok minden olyan tömör testet kivágnak a csoportból, amelyhez hozzáérnek. Az az alkatrész, amelynek egy furatban a helye, például egy persely egy lyukban, szintén kivágódik, ha mindent egy lépésben csoportosítasz. Bontsd fel a csoportot ezzel: <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, csoportosítsd először a testet a furataival, majd jelöld ki ezt a csoportot az alkatrésszel együtt, és csoportosíts újra. Az első csoport furatai ekkor csak azt vágják, ami benne van.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#csoportositas">Csoportosítás</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-tudok-felbontani-egy-csoportot">Miért nem tudok felbontani egy csoportot?</h3>
+<p>A csoport vagy köteg zárolva van, vagy az alakja zárolva van (a beállítások tetején világít a lakat vagy a pajzs, és a fogantyúk mellett is látszik a lakat). Oldd fel a <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> billentyűvel (vagy az alak zárolását a <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> billentyűvel), illetve kattints a lakatra vagy pajzsra a beállításokban vagy az objektumlistában; ezután a <strong class="ui">„Csoportbontás”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) és a <strong class="ui">„Részek szétválasztása”</strong> újra működik.</p>
+<p>Ha egy csoport darabolását, méretezését vagy szerkesztését elutasítja a program egy benne lévő elem nevével, akkor annak az elemnek zárolva van az alakja (a pajzsa látható, ha kibontod a csoportot az objektumlistában). Jelöld ki a csoportot, és nyomd meg a <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> kombinációt vagy kattints a pajzsára, így egyszerre oldod fel a csoportot és a benne lévő összes alakzárral védett elemet.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#csoportositas">Csoportosítás</a></p>
+</section><section class="guide-part"><h3 id="oesszekapcsolhatom-a-masolatokat-hogy-az-egyik-modositasa-mindet-modositsa">Összekapcsolhatom a másolatokat, hogy az egyik módosítása mindet módosítsa?</h3>
+<p>Nem, és ez szándékos. A layerling úgy működik, mint a Tinkercad: amit látsz, az van, és egy alkatrész módosítása soha nem módosít titokban egy másikat. A layerling nem parametrikus CAD-program, és nem is akar az lenni. Az alkatrészek közötti kapcsolatok szinte minden eszközben kérdéseket vetnének fel (lyukak csoportokban, tükrözés, csak egy másolat lekerekítése, exportálás), nehezebbé tennék a layerling használatát, főleg kezdőknek, és megépítésük és karbantartásuk nagyon sok munka lenne. Ha sok másolatot akarsz egyszerre módosítani, jelöld ki mindet: a beállításaikban megadott méret mindegyikre érvényes, és mindegyik a helyén marad.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#toebb-resz-modositasa-egyszerre">Több rész módosítása egyszerre</a></p>
+</section><section class="guide-part"><h3 id="miert-nem-hat-az-vedett-zona-ha-a-fogantyukkal-meretezek-at-egy-alkatreszt">Miért nem hat az védett zóna, ha a fogantyúkkal méretezek át egy alkatrészt?</h3>
+<p>A védett zóna csak azokkal a parancsokkal hat, amelyek az alkatrészt a zóna körül méretezik át vagy alakítják: <strong class="ui">„Méretezés százalékban”</strong> (kattints az alkatrészre jobb gombbal), nyújtás és <strong class="ui">„Alkalmazás a védett zónák körül”</strong> szűkítéshez, csavaráshoz vagy döntéshez. Ha egy fogantyút húzol vagy méretet gépelsz be, a layerling mint mindig az egész alkatrészt méretezi át, és a zónának nincs hatása. Ellenőrizd azt is, hogy a zóna átfedi-e az alkatrészt, és hogy a zóna tulajdonságaiban be van-e jelölve a(z) <strong class="ui">„Védett zóna”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#meretezes-szazalekban">Méretezés százalékban</a></p>
+</section><section class="guide-part"><h3 id="hogyan-modosithatok-egyetlen-reszt-egy-csoporton-beluel">Hogyan módosíthatok egyetlen részt egy csoporton belül?</h3>
+<p>Jelöld ki a csoportot, és nyomd meg az <kbd>E</kbd> billentyűt, vagy kattints rá duplán. A részek ekkor külön vannak, és módosíthatók; a befejezéskor a csoport újraépül. Az egész csoportra tett lekerekítések és letörések az újraépítéskor elvesznek.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#csoport-szerkesztese">Csoport szerkesztése</a></p>
+</section><section class="guide-part"><h3 id="hogyan-hozhatok-vissza-egy-reszt-egy-korabbi-allapotbol">Hogyan hozhatok vissza egy részt egy korábbi állapotból?</h3>
+<p>Nyisd meg az előzménynézetet, húzd a csúszkát arra az állapotra, amelyben a rész még megvolt, kattints a részre, és válaszd ezt: <strong class="ui">„Visszahozás a tervbe”</strong>. A jelenlegi tervbe egy másolat kerül, olyan, amilyen volt, és ott, ahol volt, a nevében az időponttal.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#visszatekintes-az-elozmenynezet">Visszatekintés: az előzménynézet</a></p>
+</section><section class="guide-part"><h3 id="hogyan-teszek-lyukat-egy-haromszoeg-koezepere">Hogyan teszek lyukat egy háromszög közepére?</h3>
+<p>Az <strong class="ui">„Igazítás”</strong> az alakzatot körülvevő keret szerint igazít középre. Háromszögnél ennek a keretnek a közepe nem az a pont, amely mindhárom csúcstól egyforma messze van, pedig oda való a tengely vagy a csavar. Három egyenlő oldalú <strong class="ui">„Sokszög”</strong> esetén: igazítsd a lyukat az <strong class="ui">„Igazítás”</strong> eszközzel balról jobbra és elölről hátra középre, majd told el a(z) <strong class="ui">„Hosszúság”</strong> hatodával az egyenes oldal felé, amely a(z) <strong class="ui">„Szélesség”</strong> mentén fut. Ezt még a háromszög elforgatása előtt tedd meg. A három oldal akkor egyenlő, ha a(z) <strong class="ui">„Hosszúság”</strong> a(z) <strong class="ui">„Szélesség”</strong> 0,866-szorosa: 30 mm szélességnél a hossz 25,98 mm, és a lyuk 4,33 mm-t mozdul.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/shapes.html#alakzat-hozzaadasa">Alakzatok elhelyezése és beállítása</a></p>
+</section><section class="guide-part"><h3 id="milyen-magas-a-vazlatbol-keszuelt-test-es-hogyan-valtoztathatom-meg">Milyen magas a vázlatból készült test, és hogyan változtathatom meg?</h3>
+<p>Nincs külön lépés a körvonal felhúzására. A <strong class="ui">„Vázlat kihúzása”</strong> csak azt adja meg, mi lesz a körvonalból, majd a <strong class="ui">„Vázlat befejezése”</strong> 10 mm magas testet épít. Jelöld ki, és módosítsd a tulajdonságai között ezt: <strong class="ui">„Magasság”</strong>, mint bármely más alakzatnál.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/sketches.html#test-keszitese-belole">Test készítése belőle</a></p>
+</section><section class="guide-part"><h3 id="hogyan-keszitek-keretet-egy-nev-koere-mint-az-eltolas-a-lightburnben">Hogyan készítek keretet egy név köré, mint az eltolás a LightBurnben?</h3>
+<p>Jelöld ki a szöveget, és a beállításai tetején kattints erre: <strong class="ui">„Rétegek készítése”</strong>. A betűk felül maradnak, alattuk szélesebb, saját színű rétegek lesznek. Állítsd be, mennyivel nyúljon túl egy-egy réteg a betűkön, a <strong>–</strong> gombbal vegyél el rétegeket, a nyílások nélküli alaphoz jelöld be ezt: <strong class="ui">„Lyukak nélkül”</strong>, és ha kell, add hozzá ezt: <strong class="ui">„Kulcstartólyuk”</strong>. Más testeknél a(z) <strong class="ui">„Eltolás”</strong> a(z) <strong class="ui">„Csak oldalra: a sík alsó és felső lapok a helyükön maradnak”</strong> bejelölésével csak a körvonalat növeli, a magasság marad.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/text.html#retegek-es-nevcimkek">Rétegek és névcímkék</a></p>
+</section><section class="guide-part"><h3 id="hogyan-lesz-egyforma-hely-az-alkatreszeim-koezoett">Hogyan lesz egyforma hely az alkatrészeim között?</h3>
+<p>Jelölj ki legalább három alkatrészt, nyomd meg az <kbd>L</kbd> billentyűt (<strong class="ui">„Igazítás”</strong>), majd egy vonalon a középső pont mellett kattints a szélesebb pontra, amelynek mindkét oldalán vonalka van. Így a szomszédos élek között mindenhol ugyanakkora a hely, akkor is, ha az alkatrészek különböző méretűek; az első és az utolsó a helyén marad. Ha az alattuk lévő lapos hasáb is ki van jelölve, és abban az irányban mindegyiknél hosszabb, a széleitől mért köz is ugyanakkora. Ha egy alkatrészt beírt osztásközzel szeretnél ismételni, ezt használd: <strong class="ui">„Ismétlés”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#egyenlo-koezoek">Egyenlő közök</a></p>
+</section><section class="guide-part"><h3 id="hogyan-keszitsem-a-kivajt-test-aljat-vastagabbra-mint-a-falait">Hogyan készítsem a kivájt test alját vastagabbra, mint a falait?</h3>
+<p>A <strong class="ui">„Kiüregelés”</strong> a falaknak és az aljnak ugyanazt a vastagságot adja. Előbb váj ki a testet, jelöld ki, nyisd meg a <strong class="ui">„Lap”</strong> eszközt a <strong class="ui">„Tükrözés és ismétlés”</strong> csoportban, kattints az alj belső oldalára, válaszd a <strong class="ui">„Ki: anyag hozzáadása”</strong> lehetőséget, hagyd a <strong class="ui">„Távolság a lap szélétől”</strong> értékét 0-n, a <strong class="ui">„Mélység”</strong> értékét pedig állítsd a többletvastagságra, például 2 mm-re egy 4 mm vastag aljhoz 2 mm vastag falak alatt. Ezután kattints az <strong class="ui">„Létrehozás”</strong> gombra. A külső méret változatlan marad.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html#lap-kitolasa-vagy-benyomasa">Lap kitolása vagy benyomása</a></p>
+</section><section class="guide-part"><h3 id="hogyan-valaszthatom-ki-hogy-kettevagaskor-melyik-fel-kapja-a-csapokat">Hogyan választhatom ki, hogy kettévágáskor melyik fél kapja a csapokat?</h3>
+<p>A <strong class="ui">„Dugók”</strong>, <strong class="ui">„Tokos illesztés”</strong> és <strong class="ui">„Fecskefark”</strong> kötéseknél a csapok, a perem vagy a csapnyelv mindig a vágósík nyila mögötti félre (a mínusz félre) kerülnek, a furatok, a mélyedés vagy a horony pedig arra a félre, amerre a nyíl mutat (a plusz félre). Kattints a <strong class="ui">„Oldalak felcserélése”</strong> gombra a <strong class="ui">„Kettévágás”</strong> ablakban a sík 180°-os helybeni megfordításához — a két fél szerepet cserél anélkül, hogy a vágás elmozdulna.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html#kettevagas">Kettévágás</a></p>
+</section><section class="guide-part"><h3 id="hogyan-keszitsek-toelcsert-vagy-uereges-kupot">Hogyan készítsek tölcsért vagy üreges kúpot?</h3>
+<p>Vedd elő a(z) <strong class="ui">„Átmenet”</strong> alakzatot az alakzatkönyvtárból (itt: <strong class="ui">„Edények, csövek és átmenetek”</strong>). Állítsd mindkét körvonalat <strong class="ui">„Kör / ellipszis”</strong> értékre, adj az alsó és a felső végnek saját szélességet és hosszat (a két átmérőd), állítsd be a magasságot és a(z) <strong class="ui">„Falvastagság (0 = tömör)”</strong> értékét, például 3 mm: a test mindkét végén nyitott csővé válik. A(z) <strong class="ui">„Falvastagság felül”</strong> a felső végnek saját falat ad, a felső vég eltolása és dőlése oldalra dönti, például egy kiöntőcsőrhöz, a(z) <strong class="ui">„Szakaszok körönként”</strong> pedig azt szabja meg, mennyire lesz kerek.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/threads-and-mechanics.html#atmenet">Átmenet</a></p>
+</section><section class="guide-part"><h3 id="hogyan-modositom-a-szoeveget-miutan-hengerre-tekertem">Hogyan módosítom a szöveget, miután hengerre tekertem?</h3>
+<p>A tekerés a szöveget hálóvá égeti, így a szövegbeállításai megszűnnek, és már nem szerkeszthető. Vonja vissza a tekerést a <strong class="ui">„Visszavonás”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>) gombbal, módosítsa a lapos szöveget, és tekerje fel újra ugyanazzal az átmérővel; az előzménynézet messzebbre is visszanéz. Biztonság kedvéért tekerés előtt duplikálja a lapos szöveget, és rejtse el a másolatot: így mindig visszatérhet hozzá.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/shapes.html#hengerre-tekeres">Hengerre tekerés</a></p>
+</section></section><section class="guide-part"><h2 id="nyomtatas-es-exportalas"><span class="heading-alias" id="printing-and-export"></span>Nyomtatás és exportálás</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-vagy-step-melyiket-valasszam"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ vagy STEP: melyiket válasszam?</h3>
+<p>A nyomtatóhoz 3MF vagy STL. A 3MF minden testet névvel és színnel ellátott részként őriz meg; az STL egyetlen háló egyetlen színben. Az OBJ is viszi a színeket. A STEP más CAD-programoknak való: a pontos geometriát tartalmazza a lekerekítésekkel és letörésekkel együtt.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#exportalas">Exportálás</a></p>
+</section><section class="guide-part"><h3 id="a-3mf-em-a-szeleteloben-egy-lapon-nyilik-meg-hogyan-kapok-minden-darabnak-kueloen-lapot"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>A 3MF-em a szeletelőben egy lapon nyílik meg. Hogyan kapok minden darabnak külön lapot?</h3>
+<p>A layerling 3MF-je nem hordoz saját lapokat: a Bambu Studio és az OrcaSlicer a lapokat csak a projektbeállításokkal együtt olvassa be egy 3MF-ből, ezek viszont felülírnák a saját nyomtató-, filament- és folyamatprofilodat, ezért az export kihagyja őket. A fájl megnyitása után nyomd meg a szeletelőben az <strong>Arrange</strong> (A) gombot: a nyomtatótér nagy részét kitöltő darabok egyenként kerülnek egy lapra. Vagy válaszd exportáláskor a <strong class="ui">„Tárgyasztalok”</strong> alatt a <strong class="ui">„Tárgyasztalonként egy fájl (ZIP)”</strong> lehetőséget: kapsz egy ZIP-et lapónként egy 3MF-fel.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#exportalas">Exportálás</a></p>
+</section><section class="guide-part"><h3 id="hogyan-jutnak-el-a-szineim-a-szeletelobe"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Hogyan jutnak el a színeim a szeletelőbe?</h3>
+<p>Exportálj 3MF-et. Minden test megtartja a színét, a több színnel festett testnél pedig a festés a lapokon marad. A Bambu Studio és az OrcaSlicer megnyitáskor megkérdezi, hogyan rendelje a színeket a filamentjeidhez. Minden test a színe filamentjével érkezik, amelyet a szeletelőben módosíthatsz; a több színű test lapjai a filamentjeikkel is ki vannak festve, így az OrcaSlicer és a rá épülő szeletelők is átveszik ezeket a színeket. Az exportablak a <strong class="ui">„Színek és filamentek”</strong> alatt mutatja a színeket, abban a sorrendben számozva, ahogy a szeletelő 1., 2., 3. … filamentet csinál belőlük: ha a nyomatban felcserélődnek a színek, nézd meg, melyik szám melyik filamentet kapta. Két majdnem egyforma szín mégis két filament lesz; a <strong class="ui">„Egyesítés”</strong> eggyé teszi őket. Bármely két másik színt a <strong class="ui">„Két szín egyként:”</strong> alatt vonhatsz össze: válaszd ki a megszűnő színt és azt, amivé válik. Így eltűnik az a szín is, amelyet szinte mindenhol átfestettél, de az utolsó morzsái mégis külön filamentet kaptak. Egy már megnyitott Bambu Studio projektbe importálod a 3MF-et? Ekkor a Bambu Studio megtartja a projekt filamentjeit, és a festett felületeket a fájl számaival festi: a fájlban 2-es filamentként szereplő rózsaszín a projekt 2-es filamentjére kerül. Ezért az exportálás ablakában minden színhez válaszd ki annak a filamentnek a számát, amelyen a nyomtatódban van. A terv megjegyzi ezeket a számokat; az a szám, amelyet egyik szín sem kap, a fájlban nem használt filament lesz, és a(z) <strong class="ui">„Számozás sorrendben”</strong> visszaállítja a színek sorrendjét.</p>
+<p>Ha a szeletelője, például a Creality Print, nem veszi át a különálló testek színeit, jelölje ki az összes alkatrészt, kattintson a <strong class="ui">„Csoportosítás”</strong> gombra, kapcsolja be a <strong class="ui">„Többszínű”</strong> beállítást (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>), és exportálja újra 3MF-ként.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/shapes.html#festes-toebb-szinben">Festés több színben</a></p>
+</section><section class="guide-part"><h3 id="nem-illenek-egymasba-az-alkatreszeim-mekkora-hezag-kell-nekik"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Nem illenek egymásba az alkatrészeim. Mekkora hézag kell nekik?</h3>
+<p>Általában 0,2–0,4 mm, a nyomtatótól függően. Az illesztési próba megméri: nyomtasd ki a hét lyukas kis lapot, keresd meg a legszűkebb lyukat, amelyben a csap még forog, és ezt az értéket add meg a nyomtatód hézagaként. Az új fedelek, fecskefarkak és menetek ezután ebből indulnak ki.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/printing.html#a-nyomtatod-hezaga-az-illesztesi-proba">A nyomtatód hézaga: az illesztési próba</a></p>
+</section><section class="guide-part"><h3 id="miert-mondja-a-layerling-hogy-egy-alkatresz-nem-fer-el-a-nyomtatoban"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Miért mondja a layerling, hogy egy alkatrész nem fér el a nyomtatóban?</h3>
+<p>Az alkatrész túlnyúlik a tárgyasztal szélén, vagy magasabb, mint amit a kiválasztott nyomtató nyomtatni tud. Ez csak egy figyelmeztetés, és bezárható. Válaszd ki a nyomtatódat a beállításokban, vagy vágd szét a túl nagy alkatrészt ezzel: <strong class="ui">„Kettévágás”</strong>.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/printing.html#ha-valami-nem-fer-el">Ha valami nem fér el</a></p>
+</section><section class="guide-part"><h3 id="miert-log-be-feluel-a-nyomat-oldalan-levo-lyuk"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Miért lóg be felül a nyomat oldalán lévő lyuk?</h3>
+<p>A vízszintes lyukat felül át kell hidalni, és ott a filament belóg. A felül csúcsos lyuk ezt elkerüli, mert minden réteg az alatta lévőn nyugszik. Egyetlen lyukhoz add hozzá a(z) <strong class="ui">„Csepp alakú lyuk”</strong> alakzatot, tedd kivágássá, és csoportosítsd az alkatrésszel. Sok lyukhoz nyisd meg a(z) <strong class="ui">„Lyukminta”</strong> eszközt, és a(z) <strong class="ui">„Lyuk alakja”</strong> alatt válaszd a(z) <strong class="ui">„Csepp”</strong> elemet.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/threads-and-mechanics.html#csepp-alaku-lyuk">Csepp alakú lyuk</a></p>
+</section></section><section class="guide-part"><h2 id="a-layerlingrol"><span class="heading-alias" id="about-layerling"></span>A layerlingről</h2>
+<section class="guide-part"><h3 id="hogyan-keszuel-a-layerling-es-mennyibe-keruel"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Hogyan készül a layerling, és mennyibe kerül?</h3>
+<p>A layerlinget teljes munkaidőben fejlesztik, minden nap, MI-ügynökökkel együtt. Az egyik ügynök elkészít egy módosítást, más ügynökök függetlenül megnézik, hibákat keresnek benne és tesztelik, majd visszakerül az elsőhöz javításra. Ez sok körön át megy oda-vissza, és minden kör sokáig tart, mert minden lépést alaposan ellenőriznek, mielőtt bármi kikerülne. A layerlingbe mások által készített modulok pontosan ugyanezeken az ellenőrzéseken mennek át, ahogy a felhasználók hibabejelentései és pull requestjei is: az MI mindezen dolgozik.</p>
+<p>A layerling ingyenes, nem kér fiókot, és ingyenes is marad. Elkészíteni viszont nem ingyen lehet: a mögötte álló MI-ügynökök havonta sok pénzbe kerülnek, és a layerling teljes munkaidős munka, amelyből a fejlesztőnek meg is kell élnie. Egy <a href="https://layerling.com/support.html?lang=hu" rel="noopener">kis adomány</a> segít mindezt kifizetni: az MI munkáját, a szervert és a fejlesztő idejét.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#sajat-uezemeltetes">Saját üzemeltetés</a></p>
+</section><section class="guide-part"><h3 id="ingyenes-a-layerling-es-eladhatom-amit-benne-tervezek"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Ingyenes a layerling, és eladhatom, amit benne tervezek?</h3>
+<p>A layerling az AGPL-3.0 licenc alatt kiadott szabad szoftver, fiók nélkül. A licenc a programra vonatkozik: aki módosítja a layerlinget, és hálózaton keresztül mások rendelkezésére bocsátja, annak a forráskódot is elérhetővé kell tennie. Az általad készített modellekre nem szab feltételeket. Az importált betűtípusok és modellek megtartják a saját licencüket.</p>
+<p>Ha szeretnéd támogatni a projektet, egy <a href="https://layerling.com/support.html?lang=hu" rel="noopener">kis adomány</a> segít a szerver és a fejlesztés költségeiben. Önkéntes, és a layerlingben semmi sem függ tőle.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#sajat-uezemeltetes">Saját üzemeltetés</a></p>
+</section><section class="guide-part"><h3 id="hasznalhatom-a-layerlinget-egy-iskolai-osztallyal"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Használhatom a layerlinget egy iskolai osztállyal?</h3>
+<p>Igen. A layerling.com oldalon vagy offline alkalmazásként telepítve az osztály fiókok és bejelentkezés nélkül kezdheti a munkát; a(z) <strong class="ui">„Egyszerű mód”</strong> (<code>?mode=simple</code>) szűkíti az eszköztárat a fiatalabb tanulóknak, a(z) <strong class="ui">„Klasszikus megjelenés”</strong> a Tinkercad rácsát és megvilágítását adja, a kiinduló <code>.lyl</code> fájlok pedig lépésről lépésre követhető <a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html#notes">jegyzeteket</a> és <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#attachments"><strong class="ui">„Csatolmányok”</strong></a> elemeit vihetik magukkal. Ha iskolai hálózaton vagy felhőszerveren saját magad üzemelteted a layerlinget, a <code>LAYERLING_SHARED_PROJECTS_DIR</code> a <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> beállítással minden tervet a szerveren tart, a diákok a sablonokat a(z) <strong class="ui">„Másolat megnyitása”</strong> paranccsal nyithatják meg, a Basic Auth vagy iskolai SSO mögötti <code>LAYERLING_USER_HEADER</code> pedig minden tanulót külön <code>.users/&lt;user&gt;/</code> mappába választ el a szerveren.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#using-layerling-in-schools-and-classes">A layerling használata iskolákban és tanórákon</a></p>
+</section><section class="guide-part"><h3 id="hogyan-jelenthetek-hibat-vagy-kerhetek-valamit"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Hogyan jelenthetek hibát, vagy kérhetek valamit?</h3>
+<p>A láblécben lévő <strong class="ui">„Hibajelentés”</strong> egy ZIP-et ment a tervvel és egy rövid szöveggel a verzióról és a böngészőről; személyes adat nincs benne. Csatold a fórumon vagy a GitHub beszélgetéseiben. Mindkét helyen szívesen látják a kérdéseket és kéréseket.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html#hiba-jelentese">Hiba jelentése</a> és <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#segitseg-es-visszajelzes">Segítség és visszajelzés</a></p>
+</section><section class="guide-part"><h3 id="honnan-toelthetem-le-a-layerling-logojat"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Honnan tölthetem le a layerling logóját?</h3>
+<p>A képjel, a szóvédjegy világos és sötét háttérre, valamint az alkalmazásikon SVG-ként, átlátszó PNG-ként és egyetlen ZIP-archívumban is letölthető a <a href="/api/desktop/layerling/ui/logos.html?lang=hu">logók oldaláról</a>. Nyugodtan használd őket a layerlingről szóló videókban, útmutatókban, cikkekben vagy fórumbejegyzésekben.</p>
+<p>Bővebben: <a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html#segitseg-es-visszajelzes">Segítség és visszajelzés</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/utmutato/tablet-and-touch.html"><small>Előző fejezet</small>Tablet és érintés</a><a class="next" href="/api/desktop/layerling/ui/utmutato/features.html"><small>Következő fejezet</small>Minden egy pillantásra</a></div>
+      </main>
+    </div>
+    <footer class="note">Ez az útmutató a programmal együtt bővül. Ha valami hiányzik vagy nem stimmel, szólj a <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">beszélgetésekben</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=hu" rel="noopener">Adomány a layerlingnek</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Beszélgetések</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Bővebben a GitHubon</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">A Tinkercad az Autodesk, Inc. védjegye. A layerling független projekt, nem kapcsolódik az Autodeskhez, és az Autodesk nem támogatja vagy szponzorálja.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Vissza a szerkesztőhöz";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Szerkesztő megnyitása";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

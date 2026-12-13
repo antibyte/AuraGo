@@ -1,11 +1,11 @@
 {
   "packages": {
     "3d-force-graph": {
-      "version": "1.80.1",
+      "version": "1.80.3",
       "license": "MIT"
     },
     "@babel/runtime": {
-      "version": "7.29.7",
+      "version": "7.29.19",
       "license": "MIT"
     },
     "@braintree/sanitize-url": {
@@ -29,11 +29,11 @@
       "license": "Apache-2.0"
     },
     "@devolutions/iron-remote-desktop": {
-      "version": "0.12.0",
+      "version": "0.12.1",
       "license": "MIT OR Apache-2.0"
     },
     "@devolutions/iron-remote-desktop-rdp": {
-      "version": "0.8.0",
+      "version": "0.9.0",
       "license": "MIT OR Apache-2.0"
     },
     "@highlightjs/cdn-assets": {
@@ -41,7 +41,7 @@
       "license": "BSD-3-Clause"
     },
     "@iconify/utils": {
-      "version": "3.1.7",
+      "version": "3.1.8",
       "license": "MIT"
     },
     "@mermaid-js/parser": {
@@ -53,7 +53,7 @@
       "license": "MPL-2.0"
     },
     "@rive-app/canvas": {
-      "version": "2.44.2",
+      "version": "2.59.0",
       "license": "MIT"
     },
     "@tweenjs/tween.js": {
@@ -85,7 +85,7 @@
       "license": "MIT"
     },
     "chart.js": {
-      "version": "4.5.1",
+      "version": "4.6.3",
       "license": "MIT"
     },
     "chevrotain": {
@@ -97,7 +97,7 @@
       "license": "MIT"
     },
     "cytoscape": {
-      "version": "3.34.3",
+      "version": "3.35.1",
       "license": "MIT"
     },
     "cytoscape-cose-bilkent": {
@@ -109,15 +109,15 @@
       "license": "MIT"
     },
     "d3": {
-      "version": "7.9.0",
+      "version": "7.9.2",
       "license": "ISC"
     },
     "d3-array": {
-      "version": "3.2.4",
+      "version": "3.2.5",
       "license": "ISC"
     },
     "d3-axis": {
-      "version": "3.0.0",
+      "version": "3.0.1",
       "license": "ISC"
     },
     "d3-binarytree": {
@@ -125,67 +125,67 @@
       "license": "MIT"
     },
     "d3-brush": {
-      "version": "3.0.0",
+      "version": "3.0.1",
       "license": "ISC"
     },
     "d3-chord": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-color": {
-      "version": "3.1.0",
-      "license": "ISC"
-    },
-    "d3-contour": {
-      "version": "4.0.2",
-      "license": "ISC"
-    },
-    "d3-delaunay": {
-      "version": "6.0.4",
-      "license": "ISC"
-    },
-    "d3-dispatch": {
-      "version": "3.0.1",
-      "license": "ISC"
-    },
-    "d3-drag": {
-      "version": "3.0.0",
-      "license": "ISC"
-    },
-    "d3-dsv": {
-      "version": "3.0.1",
-      "license": "ISC"
-    },
-    "d3-ease": {
-      "version": "3.0.1",
-      "license": "BSD-3-Clause"
-    },
-    "d3-fetch": {
-      "version": "3.0.1",
-      "license": "ISC"
-    },
-    "d3-force": {
-      "version": "3.0.0",
-      "license": "ISC"
-    },
-    "d3-force-3d": {
-      "version": "3.0.6",
-      "license": "MIT"
-    },
-    "d3-format": {
-      "version": "3.1.2",
-      "license": "ISC"
-    },
-    "d3-geo": {
       "version": "3.1.1",
       "license": "ISC"
     },
-    "d3-hierarchy": {
+    "d3-contour": {
+      "version": "4.0.3",
+      "license": "ISC"
+    },
+    "d3-delaunay": {
+      "version": "6.0.6",
+      "license": "ISC"
+    },
+    "d3-dispatch": {
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    "d3-drag": {
+      "version": "3.0.1",
+      "license": "ISC"
+    },
+    "d3-dsv": {
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    "d3-ease": {
+      "version": "3.0.2",
+      "license": "BSD-3-Clause"
+    },
+    "d3-fetch": {
+      "version": "3.0.2",
+      "license": "ISC"
+    },
+    "d3-force": {
+      "version": "3.0.1",
+      "license": "ISC"
+    },
+    "d3-force-3d": {
+      "version": "3.0.8",
+      "license": "MIT"
+    },
+    "d3-format": {
+      "version": "3.1.3",
+      "license": "ISC"
+    },
+    "d3-geo": {
       "version": "3.1.2",
       "license": "ISC"
     },
+    "d3-hierarchy": {
+      "version": "3.1.3",
+      "license": "ISC"
+    },
     "d3-interpolate": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-octree": {
@@ -193,19 +193,19 @@
       "license": "MIT"
     },
     "d3-path": {
-      "version": "3.1.0",
+      "version": "3.1.1",
       "license": "ISC"
     },
     "d3-polygon": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-quadtree": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-random": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-sankey": {
@@ -213,39 +213,39 @@
       "license": "BSD-3-Clause"
     },
     "d3-scale": {
-      "version": "4.0.2",
+      "version": "4.0.3",
       "license": "ISC"
     },
     "d3-scale-chromatic": {
-      "version": "3.1.0",
+      "version": "3.1.1",
       "license": "ISC"
     },
     "d3-selection": {
-      "version": "3.0.0",
+      "version": "3.0.1",
       "license": "ISC"
     },
     "d3-shape": {
-      "version": "3.2.0",
+      "version": "3.2.1",
       "license": "ISC"
     },
     "d3-time": {
-      "version": "3.1.0",
+      "version": "3.1.1",
       "license": "ISC"
     },
     "d3-time-format": {
-      "version": "4.1.0",
+      "version": "4.1.1",
       "license": "ISC"
     },
     "d3-timer": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-transition": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC"
     },
     "d3-zoom": {
-      "version": "3.0.0",
+      "version": "3.0.1",
       "license": "ISC"
     },
     "dagre-d3-es": {
@@ -260,56 +260,48 @@
       "version": "1.11.23",
       "license": "MIT"
     },
-    "delaunator": {
-      "version": "5.1.0",
-      "license": "ISC"
-    },
     "dompurify": {
       "version": "3.5.1",
       "license": "(MPL-2.0 OR Apache-2.0)"
     },
     "elkjs": {
-      "version": "0.9.3",
-      "license": "EPL-2.0"
+      "version": "0.12.2",
+      "license": "EPL-2.0 OR GPL-3.0-or-later"
     },
     "entities": {
       "version": "8.1.0",
       "license": "BSD-2-Clause"
     },
     "es-toolkit": {
-      "version": "1.52.0",
+      "version": "1.54.0",
       "license": "MIT"
     },
     "esp-web-tools": {
-      "version": "10.4.0",
+      "version": "10.5.2",
       "license": "Apache-2.0"
     },
     "esptool-js": {
-      "version": "0.7.0",
+      "version": "0.7.1",
       "license": "Apache-2.0"
     },
     "float-tooltip": {
-      "version": "1.7.5",
+      "version": "1.8.1",
       "license": "MIT"
     },
     "force-graph": {
-      "version": "1.52.0",
+      "version": "1.52.1",
       "license": "MIT"
     },
     "hls.js": {
-      "version": "1.7.3",
+      "version": "1.7.5",
       "license": "Apache-2.0"
-    },
-    "internmap": {
-      "version": "2.0.3",
-      "license": "ISC"
     },
     "kapsule": {
       "version": "1.16.3",
       "license": "MIT"
     },
     "katex": {
-      "version": "0.18.9",
+      "version": "0.19.1",
       "license": "MIT"
     },
     "khroma": {
@@ -332,7 +324,7 @@
       "license": "MIT"
     },
     "marked": {
-      "version": "18.1.1",
+      "version": "18.4.1",
       "license": "MIT"
     },
     "mdurl": {
@@ -340,7 +332,7 @@
       "license": "MIT"
     },
     "mermaid": {
-      "version": "12.2.0",
+      "version": "12.4.1",
       "license": "MIT"
     },
     "ngraph.events": {
@@ -368,24 +360,24 @@
       "license": "(MIT AND Zlib)"
     },
     "pdfjs-dist": {
-      "version": "6.4.299",
+      "version": "6.5.438",
       "license": "Apache-2.0"
+    },
+    "phaser": {
+      "version": "4.3.0",
+      "license": "MIT"
     },
     "polished": {
       "version": "4.3.1",
       "license": "MIT"
     },
     "preact": {
-      "version": "10.29.8",
+      "version": "11.3.0",
       "license": "MIT"
     },
     "punycode.js": {
       "version": "2.3.1",
       "license": "MIT"
-    },
-    "robust-predicates": {
-      "version": "3.0.3",
-      "license": "Unlicense"
     },
     "roughjs": {
       "version": "4.6.6",
@@ -396,15 +388,15 @@
       "license": "MIT"
     },
     "three": {
-      "version": "0.186.1",
+      "version": "0.187.0",
       "license": "MIT"
     },
     "three-forcegraph": {
-      "version": "1.43.5",
+      "version": "1.43.7",
       "license": "MIT"
     },
     "three-render-objects": {
-      "version": "1.42.0",
+      "version": "1.46.0",
       "license": "MIT"
     },
     "tinycolor2": {
@@ -419,23 +411,23 @@
       "version": "3.0.0",
       "license": "MIT"
     },
-    "uuid": {
-      "version": "14.0.2",
-      "license": "MIT"
-    },
     "webamp": {
       "version": "2.3.1",
       "license": "MIT"
     }
   },
   "files": {
+    "internal/gamemaker/runtime/phaser-4.3.0.min.js": {
+      "bytes": 1561258,
+      "sha256": "6b0258dbe3caae278134e43b08d69820a9723ab1ae82c4ac365d9b839ad3131c"
+    },
     "ui/chart.min.js": {
-      "bytes": 208522,
-      "sha256": "48444a82d4edcb5bec0f1965faacdde18d9c17db3063d042abada2f705c9f54a"
+      "bytes": 222343,
+      "sha256": "aa7281a46b2bee72d57d87f710ff7d4e085b6c44681b0eb79556dd2513c96ea8"
     },
     "ui/js/vendor/marked.min.js": {
-      "bytes": 47956,
-      "sha256": "b82b9334406d8bdd16b6236c08de1cb65b2a859873ca9503d9cc0b292ca3c12a"
+      "bytes": 59748,
+      "sha256": "37cbf86d5a315ddec5bfdbe48e4faa381d58f15bd1fc8d2b304d7dd72adff6bb"
     },
     "ui/js/vendor/highlight.min.js": {
       "bytes": 129254,
@@ -454,12 +446,12 @@
       "sha256": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
     },
     "ui/js/vendor/hls.min.js": {
-      "bytes": 619692,
-      "sha256": "a12e7ee1cd64a69dcdb314157e45dafcba705bfb0b1440b7935cb265d374423e"
+      "bytes": 624760,
+      "sha256": "99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a"
     },
     "ui/js/vendor/force-graph.min.js": {
-      "bytes": 173081,
-      "sha256": "f59db59ba92ff5a76ed93d7a4d77a703b176260e5d9cd29f4f8eb4f6c369a629"
+      "bytes": 224906,
+      "sha256": "dd7ed6871d5d715c1bf3d06281a652c9c77e613f445f31a48778e6ec07f46173"
     },
     "ui/js/vendor/xterm.min.js": {
       "bytes": 488663,
@@ -478,32 +470,32 @@
       "sha256": "b85f8d4b3e9756bebb757e3fe47134d70f03ea3d6b187624426d2e2b65dec06c"
     },
     "ui/js/vendor/rive/rive.js": {
-      "bytes": 570043,
-      "sha256": "f8c01ccc78af7ad55a6672f5645d3544c6735fb401e5d08ae5f057a31564adf1"
+      "bytes": 748486,
+      "sha256": "295af64419b65b4553ce2b698a89451edfd21ea1f3ae0ae1f16c42facbc820f3"
     },
     "ui/js/vendor/rive/rive.wasm": {
-      "bytes": 2057365,
-      "sha256": "6c12783ad9cef87114264b1041a5bc3f2b6b91a79268d399e9cae391a163ab41"
+      "bytes": 2409682,
+      "sha256": "0a35ca6530ab7530459a02e54e4763b38e3417cd7d9bd82259eb7ceb2557af01"
     },
     "ui/js/vendor/webamp/webamp.bundle.min.mjs": {
       "bytes": 939426,
       "sha256": "41817e47fdb1f969a74e0202135e72d080d73236f5f0a7709f17b696784e0035"
     },
     "ui/js/vendor/pdf.module.js": {
-      "bytes": 458904,
-      "sha256": "57456c8e0c81e46be31174b499ef77f2b9f5ee46d04412ba627320a36755d4c2"
+      "bytes": 474284,
+      "sha256": "3a88402882cfa3e7e72c2c9b5149f52f0f88baf1c5b62aa11a41abdbc2072440"
     },
     "ui/js/vendor/pdf.worker.min.js": {
-      "bytes": 1264342,
-      "sha256": "9536359f1b8367850d485731ca1d5e45c159a7b7a0912325e539937aa21ceb18"
+      "bytes": 1271915,
+      "sha256": "1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa"
     },
-    "internal/gamemaker/runtime/three-0.186.1.module.min.js": {
-      "bytes": 376205,
-      "sha256": "bfcd5dbf2e18c3b1891e108c9752f897d8b1c047755a7adee182638db8574183"
+    "internal/gamemaker/runtime/three-0.187.0.module.min.js": {
+      "bytes": 376453,
+      "sha256": "da2a9ef9b4343db5819fc814bfb8b26e5e65d32cec1cf310ab7dfb66800ceabf"
     },
-    "internal/gamemaker/runtime/three-0.186.1.core.min.js": {
-      "bytes": 389591,
-      "sha256": "c001a388abbe69583ddd66e9dc18098df55fa81d06bcc5a5722efb6c7f522dc8"
+    "internal/gamemaker/runtime/three-0.187.0.core.min.js": {
+      "bytes": 395915,
+      "sha256": "04750c60541ce68acf84ea72bdaea4b2dc7696b0501d36faeaa9d1d0cc63ba78"
     },
     "ui/js/vendor/draco/draco_decoder.js": {
       "bytes": 512465,
@@ -517,113 +509,105 @@
       "bytes": 58456,
       "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6"
     },
-    "ui/js/vendor/esp-web-tools/esp32-DNPRK0Ay.js": {
-      "bytes": 3416,
-      "sha256": "ec2dd4fca5b46a9655b153312d2d1183b2a7fbaec4073955839a4a0432df04d0"
+    "ui/js/vendor/esp-web-tools/cdc-acm-CgpHa-zp.js": {
+      "bytes": 1092,
+      "sha256": "ad0f207804567b19ffa0bc67fe8eb32d8c5adb319f98ceaaf2f2c32ac1f37936"
     },
-    "ui/js/vendor/esp-web-tools/esp32c2-CQ3ns5Nm.js": {
-      "bytes": 2166,
-      "sha256": "46daa5633a1088e35b1185f046e1fa0612f163391f2be9f4f2ba51d24ee1e7ae"
+    "ui/js/vendor/esp-web-tools/ch34x-O7hnS6Rn.js": {
+      "bytes": 1228,
+      "sha256": "5bc0a29207883051141d647c0e9d31a720ff1d140fa4a305b0ce10d9c9144599"
     },
-    "ui/js/vendor/esp-web-tools/esp32c3-2tchr35W.js": {
-      "bytes": 2752,
-      "sha256": "814afa136c90d2645e9094d0a4ab78dd00ccbd622e5e635c238d86023818d00b"
+    "ui/js/vendor/esp-web-tools/cp210x-CD3hAcBr.js": {
+      "bytes": 965,
+      "sha256": "212647712fb2fbf9b5f2b20dd76c199af19e77f79a00f1c87f63031108d1a6bf"
     },
-    "ui/js/vendor/esp-web-tools/esp32c5-CeCSizBL.js": {
-      "bytes": 5319,
-      "sha256": "796a1a410b8bfffefa6068b2f78fdd547542d9b8d45d1338bfb1125bb804e395"
+    "ui/js/vendor/esp-web-tools/esp32-BlyKoTgy.js": {
+      "bytes": 9122,
+      "sha256": "b3982c8963092ee9a24f07d4e65eb60b4dbfc79913f2601decf43d3d7466cbea"
     },
-    "ui/js/vendor/esp-web-tools/esp32c6-DolpfL0e.js": {
-      "bytes": 2021,
-      "sha256": "ac8db86eb42c223fe47d3e74e5d03422eb9a45cc54d31df18a5bb2f38c28048e"
+    "ui/js/vendor/esp-web-tools/esp32c2-Bmu-jpVE.js": {
+      "bytes": 8258,
+      "sha256": "a1f24fc2ce757cf81715deb57d9eece4740934816f7253edd812e37cf954db75"
     },
-    "ui/js/vendor/esp-web-tools/esp32c61-C8HktcOt.js": {
-      "bytes": 3065,
-      "sha256": "c1090dce2ed0ac6909945ec1cdf73ee199821b592e9c748f28c0b029baf1cc60"
+    "ui/js/vendor/esp-web-tools/esp32c3-81Rr-aQE.js": {
+      "bytes": 8342,
+      "sha256": "6fab8199779972b2f5bbc22ca6f1febb92f16513fd96fea1467b49a90f2b22b3"
     },
-    "ui/js/vendor/esp-web-tools/esp32h2-L0n5WuSo.js": {
-      "bytes": 2425,
-      "sha256": "e7c3be1c07192fa678a46eea6d480e8c5a73098c1cceaa4097ef3c44052e9594"
+    "ui/js/vendor/esp-web-tools/esp32c5-Bq6mXcb5.js": {
+      "bytes": 11222,
+      "sha256": "a9881ea78d3742b703aedfdce62f5c63f391fb72c3e8c492f3a0ef93253b38eb"
     },
-    "ui/js/vendor/esp-web-tools/esp32p4-MR0ikcda.js": {
-      "bytes": 8892,
-      "sha256": "7648a93d8edcfb3898aad0799c8103c8f855f088b7cb2d3dc1415a14392f3d29"
+    "ui/js/vendor/esp-web-tools/esp32c6-yQoBKrxY.js": {
+      "bytes": 9718,
+      "sha256": "9a47e98dc3e0e1e9a21190d6a7ffbc320b1ce86d2aaa712ed6aa2d68c5561a94"
     },
-    "ui/js/vendor/esp-web-tools/esp32s2-w9SUkb7o.js": {
-      "bytes": 5596,
-      "sha256": "5b0c5ca43181096c044ce6280fc9cf616e161e566390ba10997c5a6cc97d53c4"
+    "ui/js/vendor/esp-web-tools/esp32c61-DmDn041x.js": {
+      "bytes": 9238,
+      "sha256": "efe3cdb1b1814af740af06c9809cb53fd48ca19fc91af04d754695fc97efe08c"
     },
-    "ui/js/vendor/esp-web-tools/esp32s3-DQt_R3ZE.js": {
-      "bytes": 3868,
-      "sha256": "6a874d98e77dba5602100660c1c0cf1d3b3e6c0bc7b07ce3959d77c6106cef66"
+    "ui/js/vendor/esp-web-tools/esp32h2-B8bZhHv5.js": {
+      "bytes": 8322,
+      "sha256": "3099acc7ba032419d89b00c06c18355b5043dd6ced5bc66abb2135698d01e6bd"
     },
-    "ui/js/vendor/esp-web-tools/index-Dt9w-IG1.js": {
-      "bytes": 6163,
-      "sha256": "1967f0ef76d492c982284c15c48f5c5022a37137786bc16a1e2d012cf69a2166"
+    "ui/js/vendor/esp-web-tools/esp32h4-KyNsS-mo.js": {
+      "bytes": 8350,
+      "sha256": "9b3aff6c4192bc7a435699df140221eb6336ec88a647e63a0a9f2fcb6685c049"
+    },
+    "ui/js/vendor/esp-web-tools/esp32p4-o74i42i3.js": {
+      "bytes": 11406,
+      "sha256": "19c05d88a44666c9c26dfacd1211ff402a50e4a03a18c4cfcb9354f8ee23cef0"
+    },
+    "ui/js/vendor/esp-web-tools/esp32p4-rev1-DEdUM_9Q.js": {
+      "bytes": 11406,
+      "sha256": "056013ab34b89e4b8aa2fa7f74c0eff79e685360897e802784cd0f22a47fd975"
+    },
+    "ui/js/vendor/esp-web-tools/esp32s2-O1Tyu6IT.js": {
+      "bytes": 9314,
+      "sha256": "976707629707461d0ba23a6237b2413194a290cc7eb6cccc91e9cdcecaab06c1"
+    },
+    "ui/js/vendor/esp-web-tools/esp32s3-WXxMoV8x.js": {
+      "bytes": 16657,
+      "sha256": "298f31b5a77a9bdf42fc09ce95a9b67a846479a6129015ad5b2e39a92bcdd1b8"
+    },
+    "ui/js/vendor/esp-web-tools/esp32s31-Ef8NLP2_.js": {
+      "bytes": 10026,
+      "sha256": "62b0fc81c7d4faa86c7b2da883db0b6acdf7062398441b2ce07d9cd2a9b0f8f4"
+    },
+    "ui/js/vendor/esp-web-tools/esp8266-DsDItw_h.js": {
+      "bytes": 16734,
+      "sha256": "34154df294eeb7701958a7244298813bc19cb979713e31a2bd004a43b002cce7"
+    },
+    "ui/js/vendor/esp-web-tools/ftdi-E6n0R6W9.js": {
+      "bytes": 2173,
+      "sha256": "ee9c3ea0499db60e4cce277ae8f07fd9edd695f4827ecbe544621e84a0bbe981"
+    },
+    "ui/js/vendor/esp-web-tools/index-rScOpSrP.js": {
+      "bytes": 2210,
+      "sha256": "b603a9211a8e77bfc43c930781d9d32f5c5178a6c19081057c331594ca4e67a6"
     },
     "ui/js/vendor/esp-web-tools/install-button.js": {
-      "bytes": 2815,
-      "sha256": "46128e030adf46ce3876ac28ca2103ee842cc50526e49409e8430e3b4c795f79"
+      "bytes": 3130,
+      "sha256": "6838875cf08da30226350e4a09c47613f08dc35173b5347231ab92b0b406f0e3"
     },
-    "ui/js/vendor/esp-web-tools/install-dialog-im156JnI.js": {
-      "bytes": 310659,
-      "sha256": "6dcfc30fb4bbf18e19a141c5eb9a694edafc5d4480b45762c221173f47effdb5"
+    "ui/js/vendor/esp-web-tools/install-dialog-ChRWE6GU.js": {
+      "bytes": 377407,
+      "sha256": "eafa63234f09779380ca2421c1c91e2cd4dbf3ec375a07d14541f75f317ac25a"
     },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32-BLbsWvxO.js": {
-      "bytes": 5150,
-      "sha256": "57581b04181316599594acb500b7a36316e9861f244508fb3c9efe0ccad9f27e"
+    "ui/js/vendor/esp-web-tools/no-port-picked-DPUnbpty.js": {
+      "bytes": 7293,
+      "sha256": "a7f6dcca6c5877a1089edcdc6295e4790066144a586e2d55a1632d0c45de3acd"
     },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32c2-wLQhZItC.js": {
-      "bytes": 4954,
-      "sha256": "dae20b50bc4b5d54982204fd86f7aace42c8e2a0953938e0fe3516fc544a4cd2"
+    "ui/js/vendor/esp-web-tools/port-3AmrEwYL.js": {
+      "bytes": 4155,
+      "sha256": "a24fbcd4455cddf8813db5498307e26f0212e04ca13dacef7afc1db1d142b921"
     },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32c3-DmSvHQKL.js": {
-      "bytes": 5606,
-      "sha256": "3f37f501942572fdec58c8cc3550ad558c931a9469b3e65fb88c9b016c1a39a7"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32c5-D1WK4DyB.js": {
-      "bytes": 7014,
-      "sha256": "221fa5ffb15094c439ee4dcb53157b3f7cd1dec7383297a6185b1d1b5cd60a9f"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32c6-ZuxjUVr4.js": {
-      "bytes": 5502,
-      "sha256": "8c936767aafb82e5e1e61cc965ace311f89182b1335737f1cd3bf2ac7573f014"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32c61-DeKkw9vN.js": {
-      "bytes": 5502,
-      "sha256": "7720d8b83e696520fa80e46829b0e5aa6ea88596dee6d448a5b1d8d8fef55715"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32h2-CZ4EIL3w.js": {
-      "bytes": 5502,
-      "sha256": "a6724fc931e0bb9153c9b104cfe128b66ab0e71e405c10d529951debb31387d8"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32p4-CpHBYEwI.js": {
-      "bytes": 7678,
-      "sha256": "fcf4cb2317525fd942210df8be84064b631ffe208f11aec81b53c8ccb6e359e2"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32p4rc1-DyGqUAeZ.js": {
-      "bytes": 7470,
-      "sha256": "d032d82b4188867dd2951b1f02bd5bcf8a7669e16184bbda87b67b757d7ec352"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32s2-CrsP1231.js": {
-      "bytes": 6374,
-      "sha256": "61bf5c06933184007050bb9fa6c93d0577e42208b5212cda7e806ac614b0e14a"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_32s3-CiJyd6Fk.js": {
-      "bytes": 7622,
-      "sha256": "7c05cb1dc75da8ebca5199e53de474e037f82ce5bf1978330a35354e40e87494"
-    },
-    "ui/js/vendor/esp-web-tools/stub_flasher_8266-CQFcqJ_a.js": {
-      "bytes": 12254,
-      "sha256": "7ca214be908aacff37fd937188f55042c9aeae8af30da7141d634ef68778fc79"
-    },
-    "ui/js/vendor/esp-web-tools/styles-sT2V1cOw.js": {
-      "bytes": 59522,
-      "sha256": "ad32b41ad8507aed4f7241178d9a472457355ecf0282faaa655de3ea37809c9a"
+    "ui/js/vendor/esp-web-tools/styles-BiOOVrm2.js": {
+      "bytes": 61182,
+      "sha256": "07726c7af52ea64ae1a58472f6500509d2b6bac8456daa04e4ec8edd6c7ed814"
     },
     "ui/js/vendor/ruview-esptool.js": {
-      "bytes": 218260,
-      "sha256": "c30e1a34fed03b1fe8220f908f427d55fcc481ade237f1e148a7cbef8f728136"
+      "bytes": 308748,
+      "sha256": "683c9492e5568c6ed28bd9ccf6f59aad6d87b74aac50a9127973304088c04070"
     },
     "ui/js/vendor/pdf/cmaps/78-EUC-H.bcmap": {
       "bytes": 2404,
@@ -1370,8 +1354,8 @@
       "sha256": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0"
     },
     "ui/js/vendor/pdf/wasm/jbig2_nowasm_fallback.js": {
-      "bytes": 152009,
-      "sha256": "68686ced624a48c42f84cdaa482ec44b72b0de4dc84a0df903af1fb7b45b5d9a"
+      "bytes": 132439,
+      "sha256": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494"
     },
     "ui/js/vendor/pdf/wasm/LICENSE_JBIG2": {
       "bytes": 12862,
@@ -1393,17 +1377,25 @@
       "bytes": 1036,
       "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
     },
+    "ui/js/vendor/pdf/wasm/LICENSE_PDFJS_QUICKJS": {
+      "bytes": 1075,
+      "sha256": "7fdaed3d938f3dfce7189db07e74773c23789143a55db81a95d09dcbfda267b0"
+    },
     "ui/js/vendor/pdf/wasm/LICENSE_QCMS": {
       "bytes": 1121,
       "sha256": "36d847ae882f6574ebc72f56a4f354e4f104fde4a584373496482e97d52d31bc"
     },
+    "ui/js/vendor/pdf/wasm/LICENSE_QUICKJS": {
+      "bytes": 1130,
+      "sha256": "598fd7fc928e4350abce36e337ba5a1346923c5c692f5be92c3d8e29ddd7c18d"
+    },
     "ui/js/vendor/pdf/wasm/openjpeg.wasm": {
-      "bytes": 251131,
-      "sha256": "95e5002597af0824004aa57b1900fe019715db389e37640b1e58395e42f00cc5"
+      "bytes": 220817,
+      "sha256": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46"
     },
     "ui/js/vendor/pdf/wasm/openjpeg_nowasm_fallback.js": {
-      "bytes": 445781,
-      "sha256": "9047b34b6bc142d85e4b0aa1b08b0b9baad4c6f8b7ac87641b9e8f90eb6fd23e"
+      "bytes": 338458,
+      "sha256": "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3"
     },
     "ui/js/vendor/pdf/wasm/qcms_bg.wasm": {
       "bytes": 96589,
@@ -1426,64 +1418,64 @@
       "sha256": "286e4fd7b447330b2c88e23890e3cd0a9d38cb398d4a59cb247f578ccbda3213"
     },
     "ui/js/vendor/three.min.js": {
-      "bytes": 742922,
-      "sha256": "d6c8b6b91fa8f25bc1c379e692adfa813f06daa7ad6eadfb1ea4a61d877dafac"
+      "bytes": 749493,
+      "sha256": "c41e583d01d0f0ba38b772c434b6ff72ae6d6a0598c6fe8bb7728f7276f966b6"
     },
     "ui/js/vendor/markdown-it.min.js": {
       "bytes": 99602,
       "sha256": "d1bf0a258e5ad360f295fe2d1dce48f3e5e288129f63a35008c78c6b09aa4d1b"
     },
     "ui/js/vendor/GLTFLoader.min.js": {
-      "bytes": 59081,
-      "sha256": "02df8187f8d0aa30e40970cf175637e8e28d77c22d933c64df5aa09b662bfd29"
+      "bytes": 60255,
+      "sha256": "7a4d57f58313ffdf3cb5aaa8c3004da195f77616dcc2e8382c0ff651053310fc"
     },
     "ui/js/vendor/STLLoader.min.js": {
-      "bytes": 17036,
-      "sha256": "2bcef6d82667f634149e81d42dd298768859500f77eedd8aac9ee4050b10243a"
+      "bytes": 17049,
+      "sha256": "601edb247c9543597d36cdb62f4fd16f62c5694baa74c9c474d2a7d7c06f05fd"
     },
     "ui/js/vendor/DRACOLoader.min.js": {
-      "bytes": 21422,
-      "sha256": "15d5c884ffee84c949d7c5e39f5b4922bf870bb5d56c186f74f217914e9fd9a3"
+      "bytes": 21474,
+      "sha256": "ccc3f249dadf0d9c9e2f954b174f9f223523f80da27b316613e5151d6172c619"
     },
     "ui/js/vendor/OrbitControls.min.js": {
-      "bytes": 34017,
-      "sha256": "d40fa5aeb07f843a6ab76f632b52177c826c7350dc555d400fd61bc71c3684b1"
+      "bytes": 34198,
+      "sha256": "43571dae22ef572da8d3cfa588f87a7d71aa81939516202b4cacc61fe261b4f8"
     },
     "ui/js/vendor/3d-force-graph.min.js": {
-      "bytes": 1032617,
-      "sha256": "d00be1c8159276a45489d6fb55d19a197e1a20c5ac052941d99e82746d4dd3a8"
+      "bytes": 1169352,
+      "sha256": "6516805ed00c88552265854576d90e299f7db050b68f27c3af07d44cc30ca6a4"
     },
     "ui/js/vendor/mermaid.min.js": {
-      "bytes": 5257394,
-      "sha256": "d2d49a5998ecc009fdab2b0253433c67d5e0103ea814bd77a539c78e5472616f"
+      "bytes": 5601789,
+      "sha256": "69bb9a7933eeaa483b02868ccda68d894ab28856fc78ba6a2739b5aec88ba713"
     },
     "ui/js/vendor/novnc.min.js": {
       "bytes": 188679,
       "sha256": "a74178041eb8cd329e1c292aad0529d7c8d6e34f24bda0459a5c1c3c19a5566d"
     },
     "ui/js/vendor/esptool-js/esptool-js.min.mjs": {
-      "bytes": 313225,
-      "sha256": "0c7588a441498bc2492b9f9bd0dc626c0bc96413ae2bb4470a1500928cd0db20"
+      "bytes": 315943,
+      "sha256": "fc19bf7e2a9408ac0e55317f190175f4a53f7baa58c8fb52a40fe540162fd95e"
     },
     "ui/js/vendor/esptool-js/LICENSE.txt": {
       "bytes": 11365,
       "sha256": "1c25f29242785d63e9adb0be7fdc137551dfbbc0756b622fcd26d9cd7de3a4f3"
     },
     "ui/js/vendor/ironrdp/iron-remote-desktop.js": {
-      "bytes": 131637,
-      "sha256": "91f16ca71460331c5714005cfeea713b151d4b5e7d6c641b0816e5e98b3f647a"
+      "bytes": 131922,
+      "sha256": "8228cc9abf26fc9e93b1602340f14036b46160e687dd98d51b76805c3d6cd869"
     },
     "ui/js/vendor/ironrdp/ironrdp_web_bg.wasm": {
-      "bytes": 4305864,
-      "sha256": "dd5677b0460719861f93c0929abf4338117e8239ac1117b8792319f60705bf30"
+      "bytes": 4571212,
+      "sha256": "2f3b606ba8cb1e053d6b0b23c3fd13abbff40ff12f11cc0fb089f00d2a52a047"
     },
     "ui/js/vendor/ironrdp/iron-remote-desktop-rdp.js": {
-      "bytes": 101198,
-      "sha256": "7a012280786defa2ca45a43fb5dfc124229eb4ae896a667a0012557707674299"
+      "bytes": 106334,
+      "sha256": "a00c92e4d7779689834fa5827f1b6241024613bba7be499da16c48a41ec396e4"
     },
     "ui/js/vendor/ironrdp/LICENSE.txt": {
       "bytes": 1418,
-      "sha256": "a267deb54fb89289bab1a53139aee09b112eeb74005f72d97e0637564c884262"
+      "sha256": "7a6986a95e7789936d1aeaa531d1e6e94a163a288c77faf3d9a609241417d041"
     },
     "ui/js/vendor/pdf.min.js": {
       "bytes": 307,
@@ -1491,7 +1483,7 @@
     },
     "ui/js/vendor/rive/manifest.json": {
       "bytes": 545,
-      "sha256": "c950114f9739769a80637c28b3dc50beb870b9fa53c101dbfbfd5e4af95ba039"
+      "sha256": "b63bd508a5d0cd25d49d30ad2ecfd86e7f2646a7a4de9d96c11962219ad45d68"
     },
     "ui/js/vendor/webamp/manifest.json": {
       "bytes": 464,
@@ -1499,19 +1491,19 @@
     },
     "ui/js/vendor/3d-force-graph/manifest.json": {
       "bytes": 455,
-      "sha256": "6828d66e664214e6c18df82c8e341dd4a1e05d751d7ec231ed26b8295215b750"
+      "sha256": "3ffb6fb81f5d6992c0eb8ac6d8bbda84ae9a47a813da44bf49f566928f0aa2ac"
     },
     "ui/js/vendor/esptool-js/README.md": {
       "bytes": 266,
-      "sha256": "a2f8d3f313912cc2cf91e2b8f8ae5424633724e797489d5fd9a721536666a2f6"
+      "sha256": "336b34f9ac69a493c9437f0538f79660606024d8ee1fcf754709195b631a8925"
     },
     "ui/js/vendor/esp-web-tools/README.md": {
       "bytes": 214,
-      "sha256": "bd9a843a7f83a857b52d0c1221770e27d9e890c6649b690b3b2e587dbdacb531"
+      "sha256": "dab03a561c0c75c05519a4275509f01523b700118b671b8a8071754d3a380932"
     },
     "ui/js/vendor/LICENSES.md": {
-      "bytes": 239424,
-      "sha256": "e0549771b58395e9d3e2e8fdad1c29c0ea2ae3a87dd8100f275ee241d7319aa1"
+      "bytes": 236621,
+      "sha256": "b1eb0e6e795172d4816b193c2dda50b98ece59b003da30023dd70898736350a3"
     }
   }
 }

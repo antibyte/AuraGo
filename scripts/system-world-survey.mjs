@@ -151,7 +151,7 @@ async function buildBundle(withoutFurniture) {
     },
   };
   const pkg = JSON.parse(await fs.readFile(path.join(root, 'node_modules/three/package.json'), 'utf8'));
-  if (pkg.version !== '0.186.1') throw Error('System World requires Three.js 0.186.1, found ' + pkg.version);
+  if (pkg.version !== '0.187.0') throw Error('System World requires Three.js 0.187.0, found ' + pkg.version);
   const result = await build({ entryPoints: [sceneFile], bundle: true, format: 'esm', target: 'es2022', minify: false, write: false,
     absWorkingDir: root, plugins: [plugin], logLevel: 'warning', outdir: path.join(root, '.survey-unused') });
   return Buffer.from(result.outputFiles.find(f => f.path.endsWith('.js')).contents);

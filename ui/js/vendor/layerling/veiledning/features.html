@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Alt på ett blikk - layerling brukerveiledning</title>
+    <meta name="description" content="Hvert verktøy og hvert valg i layerling i én liste, for å slå opp hva det kan og hvor du begynner.">
+    <link rel="canonical" href="https://layerling.com/veiledning/features.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/features.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/features.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/features.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/features.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/alles-auf-einen-blick.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/features.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/features.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/features.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/features.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/alles-in-een-oogopslag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/features.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/features.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/features.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/features.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/features.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/vse-na-prvi-pogled.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/features.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/features.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/features.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/features.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/features.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/features.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/features.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/features.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/features.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/features.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/features.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/features.html">
+    <meta property="og:title" content="Alt på ett blikk - layerling brukerveiledning">
+    <meta property="og:description" content="Hvert verktøy og hvert valg i layerling i én liste, for å slå opp hva det kan og hvor du begynner.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/veiledning/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Brukerveiledning</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/veiledning/search-index.json" data-nothing="Fant ingenting." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Søk i veiledningen" aria-label="Søk i veiledningen" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Norsk bokmål</summary><ul><li><a href="/api/desktop/layerling/ui/guide/features.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/features.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/features.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/alles-auf-einen-blick.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/features.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/features.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/features.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/features.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html" hreflang="nb" lang="nb" aria-current="true">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/features.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/features.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/features.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/features.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/features.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Åpne editoren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editoren er allerede åpen i en annen fane - bare bytt til den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitler"><h2>Kapitler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/veiledning/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hele veiledningen til utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html">Kom i gang</a></li><li><a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shapes.html">Plassere og justere former</a></li><li><a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html">Velge og ordne</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html">Massiv og hull</a></li><li><a href="/api/desktop/layerling/ui/veiledning/edges-and-hollowing.html">Bryte kanter og hule ut legemer</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html">Skisser: fra omriss til legeme</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html">Tekst og buet skrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/threads-and-mechanics.html">Gjenger, tannhjul og andre deler</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html">Måling og notater</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html">Forberede 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html">Filer, lagring og deling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html">Hurtigtaster</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html">Bygge med en KI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html">Installere som app, jobbe uten nett og kjøre selv</a></li><li><a href="/api/desktop/layerling/ui/veiledning/videos.html">Videoer om layerling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/tablet-and-touch.html">Nettbrett og berøring</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html">Ofte stilte spørsmål</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html" aria-current="page">Alt på ett blikk</a></li></ol></nav>
+      <main>
+<h1>Alt på ett blikk</h1>
+<p class="lead">Hvert verktøy og hvert valg i layerling i én liste, for å slå opp hva det kan og hvor du begynner.</p>
+<div class="toc"><b>På denne siden</b><ul><li><a href="#bygge">Bygge</a></li><li><a href="#finpusse">Finpusse</a></li><li><a href="#filer">Filer</a></li><li><a href="#visning">Visning</a></li></ul></div>
+<p>Dette er den lange listen: alt layerling kan, i én eller noen få setninger. Kapitlene før forklarer hvert verktøy steg for steg; søkefeltet øverst finner også ord i denne listen.</p>
+<section class="guide-part"><h2 id="bygge"><span class="heading-alias" id="building"></span>Bygge</h2>
+<ul><li><strong>En ekte byggeplate</strong> – rutenett, festing, håndtak for å flytte, endre størrelse og rotere, og et panel med de nøyaktige tallene når du trenger dem.</li><li><strong>Skriv inn en posisjon</strong> – Posisjon-kortet setter et legeme nøyaktig i X, Y og Z, målt fra midten eller fra venstre og fremre kant, og deler kan parkeres ved siden av platen, som i Tinkercad.</li><li><strong>Aksepiler</strong> – røde, grønne og blå piler i platens venstre fremre hjørne viser X, Y og Z slik tallene teller, som i Bambu Studio og OrcaSlicer; de kan slås av i innstillingene.</li><li><strong>Dreiepunkt som blir</strong> – sett et dreiepunkt for ett legeme, og det blir med det legemet: det flyttes, roteres og skaleres med det, lagres og kan skrives inn som X, Y og Z eller dras med musen, med festing til hjørner og kantmidtpunkter, eller med Shift til midten av en flate (aksen til en tapp, spissen av en kjegle, selv gjennom gjennomsiktige legemer) – for hengsler og ledd.</li><li><strong>Lys og skygger etter smak</strong> – skyggeleggingskontrast, skyggestyrke og -mykhet, og lysets retning og høyde, helt til rett ovenfra som i Tinkercad, alt i innstillingene. En «Tinkercad-utseende»-knapp setter farger, rutenett og lys som der i én operasjon, og de mørkere rutenettlinjene kan komme hver centimeter i en egen farge.</li><li><strong>Hurtigmodus</strong> – for tregere datamaskiner: én bryter i innstillingene slår av skygger, kantlinjer og kameraets treghet og tegner visningen i skjermoppløsning; kameraets treghet kan også slås av alene, så visningen stopper i det øyeblikket du slipper.</li><li><strong>Juster flater og se vinklene</strong> – verktøyet Juster flater legger en flate på én del mot en flate på en annen, inntil eller i flukt, med valgfri klaring, setter et hull eller en tapp på aksen til et annet hull, eller flytter en del rett slik at et hjørne eller referansepunkt treffer et punkt på en annen del, langs X, Y og Z eller bare noen av dem, og med et andre og tredje punktpar dreier den på plass, som justering etter tre punkter; et rotert legeme viser vinklene sine om X, Y og Z under utvalget, og Rotasjon-kortet i innstillingene tar dem som tall. Midtene deres kan sentreres mot hverandre i samme steg.</li><li><strong>Fest til andre former</strong> – mens du flytter, låser en form kantene eller midten sin til kantene og midtene på formene rundt, med en hjelpelinje, så delene ligger i flukt uten å skrive tall. Midten av arbeidsplanet teller også, for å sette en del midt på platen. Alt under dragningen setter festingen på pause; Shift holder bevegelsen på én akse, og Alt holdt fra starten drar en kopi, som i Tinkercad. Endring av størrelse fester også: et sidehåndtak stopper ved kantene til andre former og ved veggen det treffer, innerveggen i en boks medregnet, så en del fyller et kabinett fra vegg til vegg. En flyttet del fester seg også til veggen den treffer, så den går i flukt inn i hjørnet av et kabinett. Et hjørnehåndtak fester begge sidene sine samtidig.</li><li><strong>Sett ned på flater</strong> – som Cruise i Tinkercad: en ny form legger seg på flaten under pekeren, også skrå flater, og C løfter utvalget og setter det ned på en annen flate på samme måte. Hold Shift mens du plasserer eller bærer den, så synker den inn i stedet, stående, med toppen i flukt med flaten – for en forsenking eller en nedsenking.</li><li><strong>Referansepunkter</strong> – høyreklikk et legeme for å merke midten, hjørnene eller kantmidtene med punkter som ingenting skriver ut, og som formene du drar fester seg til; dra et punkt eller skriv inn koordinatene, og merkene lagres med designet. Målebåndet kan merke midten av en måling – midten av et rundt hull, for eksempel.</li><li><strong>Vinkelmåler</strong> – vinkelmåleren i visningslinjen måler vinkelen i et hjørne med tre klikk, mellom to plane flater (en 45° fas gir 45° · 135°) eller for en linje mot X, Y og Z; den fester seg til hjørner og kanter som målebåndet og følger legemene.</li><li><strong>Målelinje</strong> – målebånd, vinkelhake, vinkelmåler og snittvisning kan stå i en egen linje som flyttes og felles sammen for seg, og visningslinjen kan utelates.</li><li><strong>Festede mål</strong> – den lille nålen ved et mål holder det synlig, også når legemet ikke er valgt, og det lagres med utkastet; det virker også for et hull inne i en gruppe, for boringen i et rør eller en ring og for den samlede størrelsen på flere valgte legemer.</li><li><strong>Patties, en mønsterplate</strong> – en sjablong-, stempel- eller formplate med ett av fjorten mønstre, et hullpanel blant dem, i en rund, rektangulær, vifteformet, mangekantet eller stjerneformet kontur, med skrå åpninger og en utskriftsfas.</li><li><strong>GridFlock-puslespill</strong> – en Gridfinity-bunnplate delt opp for å passe skriveren kan trykkes sammen med små puslespillflik i stedet for separate kiler eller klips.</li><li><strong>Notater KI-en kan lese</strong> – kryss av <em>For KI-en</em> på et notat, så tar en KI-agent på MCP-broen det som en forespørsel: den leser notatet, gjør jobben og svarer under teksten din. Den kan også sette egne notater på modellen, for å spørre om eller melde noe på et bestemt sted. Be den følge med på notatene dine, så venter den på dem (<code>layerling_wait_for_notes</code>): hver forespørsel tas opp så snart du krysser av, uten å gå tilbake til agentens vindu.</li><li><strong>Interaktiv hjelp</strong> – trykk Shift+F1 eller spørsmålstegnet i Hjelp-gruppen, og klikk deretter en knapp, et felt eller et vindu: et lite vindu viser delen av brukerveiledningen om det og åpner den på forespørsel.</li><li><strong>Kommandosøk</strong> – trykk Ctrl+K og skriv et verktøy, en form eller en kommando («fillet», «mirror», «cylinder») for å hoppe rett til det; det forstår engelske og tyske ord og viser hurtigtastene ved hver oppføring.</li><li><strong>Søk i innstillingene</strong> – skriv «zoom» eller «mørk modus» over områdene i innstillingsvinduet, og innstillingene som passer, listes opp fra alle områder, klare til å endres.</li><li><strong>Egne taster</strong> – legg en hvilken som helst kommando fra kommandosøket på en tast du velger, i vinduet for hurtigtaster: Sentrer på arbeidsplanet, formpanelet eller favorittformen din er da én tast unna.</li><li><strong>Ditt eget verktøybånd</strong> – ta gruppene og knappene du aldri bruker ut av verktøybåndet i innstillingene (Verktøybånd); kommandosøket og tastene kjører dem fortsatt, og rekkefølgen i verktøybåndet blir den samme.</li><li><strong>Favoritter</strong> – høyreklikk en knapp i verktøybåndet eller en form i biblioteket for å legge den i en favorittgruppe ved siden av Fil; dra den gruppen inn i visningen, så flyter den der som en linje du kan felle sammen, flytte og trekke fra én kolonne til én rad.</li><li><strong>Fokusmodus</strong> – på en liten bærbar skjerm skjuler du redigeringsprogrammets tittelrad og bunnlinje med én knapp eller Ctrl+Shift+F; en liten linje over visningen beholder fanene, Hjem, designets navn, kommandosøket og innstillingene. Den kommer også av seg selv når nettleseren er i fullskjerm (F11).</li><li><strong>Detaljnivå</strong> – en glidebryter i visningslinjen skjuler hjelpemidlene rundt modellen trinn for trinn, fra notater og etiketter til avstander, mål, aksepiler og rutenettet; hold V for å se alt et øyeblikk. Redigeringsprogrammet og skissen har hver sin, og bare visningen endres.</li><li><strong>Hint ved sveving av</strong> – slå av de små etikettene som dukker opp under musen, overalt eller bare over 3D-visningen.</li><li><strong>Historikkvisning</strong> – se tilbake på en hvilken som helst tidligere tilstand av prosjektet med en glidebryter, uten å endre noe; eksporter den tilstanden eller start et nytt prosjekt fra den. Angre og Gjør om nevner steget de tar tilbake i verktøytipset, med målet («Avrundet kantene på Boks (5 mm)»), og en liste i historikkvisningen navngir hvert steg, så du kan hoppe til hvilket som helst med ett klikk.</li><li><strong>Millimeter eller tommer</strong> – med imperiske enheter vises hvert mål i tommer, som brøker som i Tinkercad (1 5/8) eller som desimaler, festerutenettet går i steg fra 1/64 til 1 tomme, og platens rutenett tegnes i tommer.</li><li><strong>Platen til skriveren din</strong> – velg én av over 230 vanlige skrivere, og platen får dens størrelse – rund for en deltaskriver som en FLSun. Navnet og byggevolumet vises i hjørnet av arbeidsplanet (en bryter i innstillingene skjuler dette og designets navn), og en advarsel dukker opp når et legeme stikker ut over kanten.</li><li><strong>Flere byggeplater</strong> – et design som rommer mer enn én plate kan skrive ut, får plater side om side, like store som arbeidsplanet: et legeme hører til platen det står på, «Fordel på plater» legger ut delene rad for rad og legger til plater ved behov, hver plate kontrolleres mot skriveren for seg, og eksporten skriver én plate, alle, eller én fil per plate i en ZIP, for å skrive dem ut etter hverandre; platelinjen velger alle legemer på en plate med ett klikk, for å kopiere eller flytte hele platen til et annet design, skriver den aktive platen som 3MF med ett klikk og bestemmer hvor mange plater som står på rad.</li><li><strong>Overheng og filament</strong> – «Vis overheng» skraverer hver flate brattere enn 45° (eller skriverens egen vinkel) som ville trenge støtte, og eksportvinduet viser volum, vekt og meter filament før du slicer.</li><li><strong>Utskriftskontroll og utskriftsanalyse</strong> – Utskriftskontroll forteller i ett vindu hva som ville gått galt ved utskrift: vegger for tynne for dysen, svevende deler, en del som står på for lite, overheng og åpne nett. Utskriftsanalyse skjærer delene i lag med slicerens lagtykkelse og lister funnene sine nedenfra og opp, hvert med hva som hjelper; et klikk på ett åpner lagvisningen i det laget, med stedet farget. Det er ingen slicer-forhåndsvisning.</li><li><strong>Støtteribbe</strong> – skriv ut en del som står på skrå på én kant uten slicerens støtte: klikk den nedre flaten, så reiser en tynn ribbe seg under den, et lite stykke unna, på en oval fot, med broer nøyaktig ett lag høye og én linje brede som holder delen og brytes av etterpå; dyse og lag som i sliceren din.</li><li><strong>Sjablongbroer</strong> – skriv ut en sjablong med tekst skåret gjennom: midten i bokstaver som o, a og b får små broer til platen, så brede og høye som du stiller inn (i flukt med bunnen, i midten eller øverst), gruppert med platen som vanlige bokser du kan flytte eller slette. Etter at du har endret teksten, kjører du det igjen, og broene lages på nytt.</li><li><strong>Formbibliotek</strong> – bokser, sylindere, kapsler (én ende mindre ved behov, for eksempel til et reimdeksel), kuler, kjegler, buede kjegler (utvidet som en trompet eller hvelvet som en kuppel), pyramider, kiler, hulkiler (en list med en hul side for et innvendig hjørne), tekst, tak, halvkuler, paraboloider, torusformer, rør, overganger fra én kontur til en annen (for eksempel firkantet til rundt, massiv eller med vegg, rett eller jevnt utvidet, vridd eller med skrå topp, eller gjennom opptil tolv snitt imellom), mangekantede prismer fra tre til tjuefire sider, skruefjærer og flate fjærer (runde, sikksakk- eller firkantbølger, med et øye eller en flik i hver ende) og spiralfjærer som i en klokke, et hengsel skrevet ut på plass (med skruehull, eller som fingerhengsel), skruetårn for varmeinnsatser eller selvgjengende skruer (M2 til M5, #2-56 til 1/4-20), klikkhaker med låsen sin, ribber og knektplater, en klipslås som på batterilokket til et kamera (to tapper og en klips over begge, én klips som passer lokk-verktøyets låser), Gridfinity-bokser (hvert rom kan deles videre, på tvers og i dybden) og bunnplater, riflede grep (rette, kryssede eller runde), portåpninger for USB-C, Micro-USB, USB-A, HDMI (også Mini og Micro), DisplayPort og RJ45, pluggene XT30, XT60, MT60 og MPX for modellbatterier, Anderson Powerpole-blokker med 1 til 4 poler og den serielle porten D-Sub 9 med skruehullet sitt, med ekstra klaring ved behov, i en boksvegg, SBC-kort i riktig størrelse å bygge et kabinett rundt (Raspberry Pi 5, 4, 3 B+ og Zero 2 W, BIGTREETECH Pi; gruppert som hull skjærer de ut åpningene for kontaktene sine), radialvifter og aksialvifter i riktig størrelse der åpningene når gjennom en vegg, og mer. En mønsterplate lager sjablonger, stempler og former fra fjorten mønstre eller en egen figur. Et Gridfinity-brett med <strong>Stabelbar</strong> kan stables på brett og bokser i samme størrelse. En rørklemme omslutter et rør eller en stang og strammes med skrue og mutter, i ett stykke eller som to halvdeler, med hull, forsenkning og mutterlomme fra M3 til M8.</li><li><strong>Vaser, potter og lampeskjermer</strong> – en egen Vase-form: kroppsform, tverrsnitt (også tegnet) med et andre å gli over i, vridning, mønstre, dreneringshull, en fot, en skål og et lokk, massiv for slicerens vasemodus eller hul. Et tekannelokk tar vasens egen topp, så riller og vridning fortsetter over skjøten.</li><li><strong>Bilderammer</strong> – en ramme for et bilde i størrelsen du skriver inn, rektangulær, med avrundede hjørner, med bue øverst eller oval, med ni profiler fra flat til karnis, en kant av bølger, buer, perler eller sikksakk, og en fals dyp nok til klips, bakplate, foto, passepartout og glass.</li><li><strong>Husdeler til modellhus</strong> – dører, vinduer, butikkfasader, arker, piper, vannspyere og hengeskilt til en modelljernbane eller et dukkehus: 60 deler i ni stiler under Hus og husdeler i biblioteket, hver bygd ut fra sine egne innstillinger. Ved siden av står en vindusramme med så mange åpninger som du stiller inn, en leider med ryggbøyler for siloer og tanker og en inngangstrapp med repos og rekkverk, og et hengeskilt kan bære teksten sin på begge sider.</li><li><strong>VESA-plate</strong> – en flat plate med de fire hullene fra VESA-festet bak en skjerm, 75 eller 100 mm fra hverandre, for M4-skruer; bredde, lengde, tykkelse, hulldiameter og hjørneradius stiller du inn selv.</li><li><strong>Foldehåndtak</strong> – et bærehåndtak som legger seg flatt og skrives ut på plass i ett stykke, satt på en flate eller senket ned i en fordypning; ett trykk gjør det fritt.</li><li><strong>Verktøyinnsats</strong> – et innlegg til en verktøykasse eller skuff, eller en Gridfinity-blokk, med en lomme skåret etter hvert verktøys omriss: legg verktøyene på et ark og ta et bilde ovenfra, eller bruk en SVG-tegning; gripefordypninger og en fas på lommenes kanter gjør verktøyene lette å ta ut.</li><li><strong>Wall-System</strong> – deler til hullplater: Nordic Hook for plater med 5 × 15 mm spalter som IKEA Skådis, også som holder for hodetelefoner, verktøy eller nøkler eller som en liten hylle, Nordic Box og Cup med etikettholder og gripehakk, selve Nordic Board i hvilken som helst størrelse (delt for byggeplaten ved behov), Slot Back og Slot Peg for vegger med 25 mm rutenett, openGrid-plater og -snaps, og Nordic T-Clip med setet sitt, som holder en del på platen uten kroker og løsner med en kvart omdreining.</li><li><strong>Åpen boksramme</strong> – en boks eller avrundet boks blir i ett steg en åpen ramme av stenger langs sine tolv kanter, med en egen åpning i hver retning (0 lar én være lukket, for et firkantrør) og avrundede hjørner innvendig og utvendig; den forblir et eksakt legeme for avrundinger og STEP.</li><li><strong>Gjenger som passer</strong> – gjengestenger, skruer med innvendig sekskant, senkhode, sekskanthode, firkanthode eller flenshode, vingehode eller stjerneknott, og sekskant-, Torx-, Phillips-, spor- eller Robertson-drift (firkant) (hodediameter, driftstørrelse og -dybde etter ditt mål, og en krage mellom hode og gjenge, eller oppå en mutter, om du vil), sekskant-, firkant-, flens- og vingemuttere og stjerneknottmuttere, skiver etter ISO 7089, pyntskiver (rosetter) for senkskruer, og gjengede hull. Nedsenkinger og forsenkinger tar skaft og hode fra en skruestørrelse (ISO 273, DIN 974-1, ISO 15065), et blindhull kan ende i en borspiss (118° eller en egen vinkel, dybden målt til skulderen som på en tegning), og en sekskant blir lommen for en ISO 4032-mutter. M2 til M12, UNC/UNF fra #4 til én tomme og Whitworth-rørgjengene G1/16 til G4 (ISO 228-1) er ett valg unna, det samme er de koniske NPT-rørgjengene 1/16&quot; til 4&quot; (ASME B1.20.1), eller sett din egen diameter og stigning, også venstregjenget, og opptil åtte innganger for en ledeskrue som T8x8; en tomme- eller G-størrelse ber om gjenger per tomme i stedet for millimeter. Endene får en fas, og et gjenget hull er et skjæreverktøy: slipp det i en del, grupper, og hullet kommer ut gjenget.</li><li><strong>Tannhjul som griper</strong> – sylindriske tannhjul, skråtannhjul, piltannhjul og koniske tannhjul (også med spiraltenner), innvendige tannkranser og tannstenger med evolventtenner, stilt inn med modul og antall tenner som i en tannhjulsgenerator, med inngrepsvinkel og slark for utskrift – eller med runde tenner, tilgivende på små utskrevne tannhjul og et mykt grep på knotter. Velg to tannhjul, så gir panelet senteravstanden de griper inn i hverandre ved.</li><li><strong>Hirth-kobling</strong> – en skive med V-formede tenner som går ut fra midten: en snudd kopi låser seg i den ved hvert multiplum av én tann og sentrerer seg selv, for justerbare hengsler, stativhoder og indekseringsknotter. Still inn antall tenner, høyden deres (helt ned til bunnen om du vil) og boringen, og velg symmetriske tenner eller sagtenner som på en skralle, med den bratte flanken på opptil 90° på hvilken som helst side; det er et eksakt legeme for kantverktøyene og STEP.</li><li><strong>GT2-reimskiver</strong> – en reimskive for en 2 mm GT2-tannreim, med det ekte GT2-sporet laget av buer. Still inn antall tenner (et hvilket som helst tall fra 10 til 200, ikke bare størrelsene du kan kjøpe), reimbredden, flensene, navet og boringen; diameteren følger av tennene. Det er et eksakt legeme for kantverktøyene og STEP.</li><li><strong>Boringer for motoraksler</strong> – et tannhjul, en Hirth-kobling eller en GT2-reimskive får en D- eller dobbel-D-boring for en aksel med flater: velg NEMA 17, 14, 11, en NEMA 23 eller en 28BYJ-48, eller skriv inn bredden over flaten fra databladet, med klaring på alle sider.</li><li><strong>Legemer og hull</strong> – gjør former om til skjæreverktøy og grupper dem til den endelige geometrien. Rediger gruppe (<strong>E</strong>) legger delene i en gruppe løst for å endre dem og bygger den opp igjen med Ferdig – også en gruppe inni en gruppe, så dypt designet går. En boks satt som hull kan sette et lite rundt hull i hvert hjørne (Hjørneavlastning), så en firkantet tapp med skarpe hjørner får plass.</li><li><strong>Flerfargede grupper</strong> – en gruppe kan vise hver del i sin egen farge, også etter at hull er skåret i den, og en 3MF- eller OBJ-eksport beholder fargene, så sliceren kan knytte delene til filamenter.</li><li><strong>Mal</strong> – farg deler av et legeme rett i designet, som i slicerne: fyll en flate, legg en rund flekk, mal med en pensel der bredden følger pennens trykk, mal et vannrett bånd rundt legemet i en høyde, ring inn et område med en lasso, eller la den magnetiske lassoen finne kanten langs en knekk i overflaten, konturen eller maling som allerede er der. Fyll hull gir små løse flekker fargen rundt dem; en 3MF-eksport beholder malingen for OrcaSlicer, Bambu Studio og PrusaSlicer.</li><li><strong>Materialutseende</strong> – et legeme kan se matt, blankt, ut som metall, børstet metall, tre eller stein, eller få et ferdig materiale som stål, messing, eik eller marmor. Det er bare for øyet: legemet og hver eksport blir som de er.</li><li><strong>Bunt</strong> – Ctrl+B holder deler sammen som Tinkercads bunt: de flyttes, roteres og skaleres som én, men beholder fargene sine og forblir separate legemer i eksporten – praktisk for flerfargeutskrifter.</li><li><strong>Mapper i objektlisten</strong> – ordne mange objekter uten å slå dem sammen: velg, skjul eller lås en hel mappe på én gang.</li><li><strong>Skjæring</strong> – behold bare det to eller flere valgte legemer har felles, eller der legemer og hull overlapper.</li><li><strong>Konveks innhylling</strong> – pakk de valgte formene inn i deres konvekse innhylling, det minste legemet uten bulker rundt dem alle: en halvkule på en sylinder blir en kuppel, fire stolper en boks med runde hjørner. Hull i utvalget skjæres ut etterpå.</li><li><strong>Pepperkakeform</strong> – en vegg og en flat kant rundt konturen av en skisse eller en SVG, eller av det en form står på, fra ett lite vindu; innsiden av en e eller en a får sin egen vegg, holdt av broer ved kanten eller av en plate over hele konturen, med små avrundinger så tynne deler ikke brekker, og gjort lavere presser den bare en tekst inn i deigen i stedet for å skjære den ut. Konturen speilvendes, så tekst og logoer kommer ut av deigen riktig vei, og veggen løper opp i en tynn skjærekant. Veggtykkelse, skjærekant, høyde og kant er skissens fyllmoduser, så hver kan endres etterpå.</li><li><strong>Flexi-ledd</strong> – skjær et flatt legeme du har tegnet selv, en fisk, en slange eller en drage, i ledd med et ledd skrevet ut på plass ved hvert snitt: en stående knoke med 45°-kjegler holdt i en sokkel i neste ledd, så figuren beveger seg straks den er skrevet ut, uten støtte eller montering. Antall ledd, klaring, utslag og leddstørrelse kan stilles inn. Eller leddene bøyer seg opp og ned i stedet, som en flexi-nøkkelring: hvert snitt blir et flatt hengsel av knoker med kjegler, på tvers av legemet i halv høyde.</li><li><strong>Overgang mellom skisser</strong> – to skisser eller importerte SVG-er blir ett eksakt legeme, med konturen til den nederste nederst og den øverste øverst, med rette vegger imellom: en trakt, en overgang fra firkantet til rund, eller av to ringer en avsmalnende ramme. Rediger gruppe åpner de to skissene igjen.</li><li><strong>Del</strong> – del legemer eller hull i to med et plan; et uthulet legeme beholder hulrommet sitt. Drei planet for et skrått snitt, dra pilen, eller legg det på en hvilken som helst flate med «Velg flate». <strong>Stykker</strong> skjærer i opptil ti like lange stykker på én gang, hvert snitt med forbindelsene du stiller inn. <strong>Strekk</strong> gjør i stedet et legeme lengre eller kortere ved planet: delen bortenfor flyttes, og snittet gjennom legemet fyller gapet, så et nedlastet kabinett vokser gjennom de rette veggene mens rommene og de avrundede hjørnene beholder størrelsen. Under <strong>Fyll med</strong> gjentar <strong>Mønster</strong> bikaker, rifling eller ribber bak planet i stedet for å dra dem ut (avstanden finnes av seg selv eller settes for hånd), og <strong>Erstatt</strong> beholder lengden og setter det glatte snittet der en tekstur var. En gruppe delt uten forbindelser blir to grupper som beholder delene sine. For en hul del som et langt rør skjøter en leppe halvdelene: en ring rundt åpningen som går inn i den andre halvdelen og lar innsiden være glatt. <strong>Til skriveren</strong> skjærer en del som er for stor for skriveren, i så få stykker at hvert får plass på platen, i X, Y og Z på én gang, og sjekker hvert stykke etterpå.</li><li><strong>Mønstre og omslag</strong> – Gjenta en form i en rad, et rutenett av kolonner og rader, en sirkel eller en spiral, eller legg et mønster eller en tekst rundt en sylinder.</li><li><strong>Skaler i prosent</strong> – Gjør én eller mange deler større eller mindre med en prosent – sammen, så oppsettet vokser med dem, eller hver på stedet. Eller bring dem til en modellskala som 1:87 for H0, fra originalens virkelige størrelse om du vil (et tre på 16 m blir 184 mm). Med flere deler av samme slag valgt, som mange skruehull, går en størrelse skrevet inn i egenskapene til hver av dem, og hver blir stående der den står.</li><li><strong>Beskyttede soner</strong> – en boks, sylinder, kule eller kjegle som gjøres til beskyttet sone, holder den delen av et legeme den når inn i, på nøyaktig samme størrelse mens resten skaleres i prosent eller strekkes: et skruehull, en gjenge eller en etikett blir som den var mens kabinettet rundt vokser.</li><li><strong>Tilpass størrelser</strong> – Hold Alt på et justeringspunkt, så strekkes delene i stedet for å flyttes: til siden av en annen del, eller til dens bredde, lengde eller høyde – for å bytte en boks mot en sylinder i samme størrelse, for eksempel.</li><li><strong>Like mellomrom</strong> – Fordel deler i ulike størrelser slik at mellomrommet mellom dem er likt overalt – mellom de to ytterste, på en plate med samme mellomrom ved kantene, eller rad for rad, som i et pinnepuslespill; eller skriv inn mellomrommet.</li></ul>
+</section><section class="guide-part"><h2 id="finpusse"><span class="heading-alias" id="refining"></span>Finpusse</h2>
+<ul><li><strong>Fas og avrunding</strong> – bryt eller rund av en hvilken som helst kant på et legeme, eller hul ut en rett kant som en konkav avrunding, som de innhakkede hjørnene på en boks, og fjern eller endre behandlingen senere, med de nyere avrundingene og fasene oppå en endret lagt på igjen; når en størrelse er for stor for kanten, finner ett klikk den største som passer.</li><li><strong>Skisser</strong> – tegn konturer med linjer, kurver og ferdige former, tegn frihånd med penn, finger eller mus (linjen blir noen få punkter du kan redigere), sett linjer med lengde og vinkel mens du tegner («50&lt;30», Shift fester i trinn på 15°), skriv inn lengder, vinkler, størrelser og posisjonen til en valgt kontur, et punkt eller et kurvehåndtak (summer som «60+12.5» virker i hvert tallfelt), rund av eller fas hjørner, gjør en linje parallell med eller vinkelrett på en annen, fest til konturene til andre legemer, tegn konstruksjonslinjer å feste til, og ekstruder, roter eller sveip dem langs en bane til eksakte legemer, med tverrsnittet som vokser eller krymper mot slutten om du vil. En rotasjon med stigning vikler konturen opp som én sammenhengende skruestreng i stedet for ringer, som filament på en spole. En skisse kan også bygges som strek: en lukket kontur blir en ramme, innenfor, utenfor eller midt på linjen, og en åpen linje en stripe med flate, firkantede eller runde ender. En tegning eller et bilde lagt under skissen spores til skisselinjer med ett klikk, den mørke eller den lyse delen, ved en terskel du stiller inn.</li><li><strong>Snu en kurve</strong> – en krum linje i en skisse som buer til feil side, legges over på den andre siden med ett klikk på Snu kurven.</li><li><strong>Uthuling</strong> – gjør et legeme om til vegger med én tykkelse, åpne på de sidene du velger (topp, bunn, front, bak, venstre, høyre, i hvilken som helst kombinasjon) eller lukket – for bokser, kopper og kabinetter. En boks åpen i toppen kan få en Gridfinity-bunn, med magnethull eller forsenkede skruehull i soklene. Uten skillevegger kan den lage et enkelt løst brett å løfte ut; i en boks åpen både foran og i toppen er det brettet en skuff, med en rund knott eller en gripestang å trekke den ut med. Hyllelister går også inn i en boks åpen foran, som i en bokhylle.</li><li><strong>Skråne og smalne langs</strong> – før toppen av en boks, sylinder, mangekant, et rør, en kile eller et rundt tak ned mot én ende, eller sidene på alle unntatt røret inn mot én ende, rett eller buet, med tall eller med et punkt på enden: et tak som faller langs lengden, en rampe, en skråskåret rørende, baugen på en båt. En skråning forblir eksakt for faser, avrundinger og STEP, og det gjør også en innsmalnet boks, kile eller et rundt tak.</li><li><strong>Lokk</strong> – lokket til en boks, en potte eller et brett som er åpent øverst, fra dens egen kontur, rundt eller kantet: trykket inn i åpningen, satt utenpå, gripende veggen fra begge sider som en matboks eller lagt flatt på den, med stram, normal eller løs passing (0,1, 0,2 eller 0,3 mm per side) eller en egen klaring, lokktykkelse og leppens dybde og vegg. Det kommer ut ved siden av legemet, snudd med platen ned, klart til utskrift uten støtte. Lokket følger boksen sin når rommene eller størrelsen endres, kan bære en etikett for hvert rom, og skilleveggene kan være en løs innsats. Det kan holdes lukket med klips eller låser skrevet ut på boksen, blant dem spennlåser som på en verktøykasse og vrider som på en skapdør. Et hengsel kan forbinde lokk og boks, også et som smekker på plass uten egen stift; magneter eller skruer i hjørnene, et skyvelokk, et lokk som skrus inn (åpent tvers gjennom er det en gjengering som skjøter rør) og fingergrep på én, to eller fire sider er flere måter å lukke og åpne det på.</li><li><strong>Form og stanse</strong> – gjør et legeme om til en form for å støpe det: to utskrevne halvdeler med låser, innløp og lufting, en ramme for å helle silikon rundt modellen, eller et åpent brett. Åpningsretningen foreslås (eller sett hvilken du vil), undersnitt farges røde, og støpematerialet bestemmer krympingen. Eller lag stempel og stanse til å presse lær, kartong eller folie, med en pregemodus som kopierer relieffet på en mynt eller logo inn i stempelet. Også en tynn silikonhudform, en kjerneform for potter og kopper, kasser for formhalvdeler, og et notat om hva som skal blandes.</li><li><strong>Forskyv og skjær ut</strong> – gjør et eksakt legeme større eller mindre langs alle flatene med 0,01 til 10 mm, eller bare sidelengs så det beholder høyden, for klaringen til en presspasning eller et klikkfeste, eller skjær én del ut av en annen med klaring rundt i ett steg, mens delen blir stående. Med <strong>Behold begge delene</strong> er delen bare en skjæreform: legemet kommer ut som to deler på stedet, den med hulrommet og delen som lå i det.</li><li><strong>Stans</strong> – skjær konturen av ett legeme rett gjennom et annet, langs X, Y eller Z, der stansen står foran det: silhuetten av en tekanne gjennom et skilt, en logo gjennom et lokk. Stansen blir stående for å flyttes og brukes igjen, en klaring lar en utskrevet del passere, og åpningen er et eksakt skisselegeme.</li><li><strong>Kontroller klaring</strong> – før du skriver ut deler som skal bevege seg, et hengsel skrevet ut på plass, en flexi-leke, et lokk i boksen sin, kontroller utvalget eller hvert synlige objekt par for par: overlappende, berørende, for trange eller i orden mot en minste klaring du stiller inn, mellom lag eller side om side; et klikk på et par viser stedet.</li><li><strong>Overflatetekstur</strong> – legg et relieff på et hvilket som helst legeme, for grep eller utseende: riller, rifling, bikake, knotter, Voronoi-celler, høydekurvene eller terrassene på et kart, murstein, trepanel, taktekking (spon, takspon, skifer, takstein, et metalltak), strikk, tau, kurvfletting, karbonfiber, rynkelakk, trebark, treverk, sprekker, et bilde som høydekart, flislagt eller presset på én gang, eller tekst, rundt runde legemer eller flatt langs en akse. Opptil seks mønstre går på ett legeme, hvert på egne flater: murstein rundt veggene og rifling på toppen. For en utskrift i to farger kan mønsteret også bli en egen del, i en egen farge. På en kule og andre legemer som er runde hele veien rundt, kan bikake, knotter og celler også fordeles jevnt over selve overflaten, like store på toppen som rundt midten.</li><li><strong>Kopier en tekstur</strong> – <strong>Alt+C</strong> kopierer teksturen fra det valgte legemet, og <strong>Alt+V</strong> legger den på alle andre valgte legemer, uten å åpne teksturkortet; <strong>Alt+X</strong> tar en tekstur av igjen.</li><li><strong>Slett flate</strong> – klikk flatene til en avrunding, et hull eller en tapp og slett dem: flatene rundt vokser for å lukke gapet, og legemet forblir eksakt for flere avrundinger og STEP-eksporten.</li><li><strong>Egne former</strong> – hold legemer du trenger om og om igjen øverst i formbiblioteket, og sett dem inn i et hvilket som helst design med et klikk eller ved å dra; i nettleseren, eller med det delte lageret på serveren for hver enhet. «Sikkerhetskopier alle» tar dem med.</li><li><strong>Nytt design fra utvalg</strong> – Oppretter et nytt design som bare inneholder de valgte objektene.</li><li><strong>Hullmønster</strong> – perforer en plan flate på et legeme eller den runde veggen i en sylinder, et rør eller en boring (hvert hull pekende mot aksen, radene hele veien rundt): velg flaten, velg runde, firkantede, rektangulære, sekskantede, avlange eller dråpeformede hull (runde med en spiss øverst, så et hull i en stående vegg skrives ut uten støtte), still inn størrelse, avstand, rutenett, forskjøvet, tilfeldig (et antall hull og et frø) eller en ring langs kanten (etter avstand eller antall, et hull i hvert hjørne, ett til midt på flaten om du vil), vanlige hull, nedsenkinger eller forsenkinger (med metriske skruestørrelser) eller en egen form fra scenen (nagler, en riflet plate, hevet eller skåret inn), margen til kanten og dybden (gjennom hele delen eller en innstilt dybde), og se hullene som forhåndsvisning før du lager dem. De forblir vanlige hull gruppert med legemet, så oppheving av grupperingen frigjør dem igjen.</li><li><strong>Gjengeinnsats</strong> – hullet for en varmeinnsats: velg størrelsen, klikk stedet på en plan flate eller den runde veggen i en sylinder eller et rør, så viser en ring om delen har veggen ved siden av hullet og dybden bak det som innsatsen trenger. Hullet lages som en eksakt sylinder gruppert med legemet.</li><li><strong>Magnetlomme</strong> – en lomme for en rund magnet med en smalere limbrønn under: klikk et sted på en plan flate eller en rund vegg, så viser en ring i grønt eller rødt om veggen ved siden og dybden bak er nok. Den skjærer også ut den tilsvarende lommen i delen som møter den, og Del tilbyr magneter som forbindelser.</li><li><strong>Kabelkanal</strong> – en tunnel gjennom et legeme for en kabel eller en LED-ledning, rund, firkantet eller en flat spalte for en flatkabel eller en stropp: klikk der den går inn og der den kommer ut, så finner layerling veien gjennom midten av legemet, med veggen og den minste bøyen du stiller inn.</li><li><strong>Flate</strong> – skyv en plan flate på et legeme ut eller skjær en lomme i den, eller flere flater på én gang: velg dem, velg Ut eller Inn, still inn et innrykk fra kanten, en hjørneradius og dybden, og se resultatet som forhåndsvisning. Det virker også på importerte STL-er, og det det legger til, forblir et vanlig skisselegeme gruppert med legemet.</li><li><strong>Legg rundt en sylinder</strong> – legg et SVG-mønster, en logo eller bokstaver på veggen til en kopp eller et rør, hevet eller gravert, og sentrer det på sylinderen.</li><li><strong>Ekte geometri under</strong> – layerling holder på eksakte CAD-former, ikke bare et nett, så en avrundet kant forblir en avrundet kant – helt inn i en STEP-fil for et fullt CAD-program.</li></ul>
+</section><section class="guide-part"><h2 id="filer"><span class="heading-alias" id="files"></span>Filer</h2>
+<ul><li><strong>Egne skrifter</strong> – bruk en hvilken som helst TrueType-, OpenType- eller WOFF-skrift til tekst, eller i Chrome og Edge en skrift installert på datamaskinen. Et design beholder bare konturene av A til Z, a til z og de andre bokstavene det bruker, så det åpnes hvor som helst. Arabisk og hebraisk går fra høyre mot venstre, arabiske bokstaver bindes sammen.</li><li><strong>Ta med egne modeller</strong> – importer STL, OBJ, 3MF, STEP, SVG eller DXF og bygg rundt det. En DXF-delkontur, slik et laserskjæreverksted eller en leverandør sender den, kommer inn som et legeme med hullene som egne hull, buer og sirkler beholdt nøyaktige. En SVG kommer inn som et skisselegeme: en flate, en strek utenfor eller innenfor linjene, en silhuett uten hullene, eller tegningen utvidet rundt – sammen en pepperkakeform fra én fil, eller lagene i en flerfarget logo. Tekst-formen har de samme fyllmodusene, kan runde av eller fase bokstavene øverst, nederst (et V-formet spor når teksten skjærer) eller i begge ender, kan stable bokstavene ovenfra og ned, tegner dem smalere eller bredere på en bue, og blir til en tekstblokk med flere linjer, venstrejustert, sentrert eller høyrejustert; formbiblioteket har en navneskilt: en tekst i fargede lag for flerfargeutskrift, med valgfritt hull for nøkkelring, en avrundet eller faset kant på bokstavene og en flat innlegging som senker hver farge ned i én plan flate skrevet ut med forsiden ned, og et ikonskilt: et ikon fra en SVG, en PNG eller en JPG i de samme fargede lagene, med et antall og «så mange som får plass» for å fylle en plate. En farget OBJ – fra layerling, eller fra Tinkercad som ZIP med sin <code>.mtl</code> – eller en farget 3MF, slicerprosjekter medregnet, kommer inn som ett legeme per farge, og en 3MF med flere objekter som ett legeme per objekt. En bryter i importvinduet holder hver STL, OBJ eller 3MF der filen plasserer den, så delene av én modell eksportert som separate filer passer sammen. En STEP-fil med flere solider kommer inn som ett legeme hver, under sitt navn og i sin farge. En PNG eller JPG med skanneoppløsning kommer inn så bred som den er på papiret når bredden står tom, og filer kan dras fra datamaskinen rett inn på 3D-visningen.</li><li><strong>Skilt med bakside, fra hvilket som helst bilde</strong> – navneskilt og ikonskilt tar en tekst på undersiden, et telefonnummer for en mistet nøkkelring, senket inn eller fylt i flukt med en farge. Et ikonskilt lages fra en SVG, en PNG eller en JPG, og du oppgir bredden på det ferdige skiltet.</li><li><strong>Roterte deler</strong> – hold <strong>J</strong>, så flytter piltastene, en dragning og håndtakene en rotert eller vippet del langs dens egne akser i stedet for rutenettets. Rotasjon-kortet setter alle vinkler tilbake til 0 med ett klikk, eller tar den nåværende stillingen til et importert nett som sitt nye null. Med innstillingen <strong>Rotasjonspiler følger platen</strong> (av til å begynne med) dreier de buede pilene om aksene til platen eller et plassert arbeidsplan i stedet for delens egne.</li><li><strong>Nett gjort eksakte</strong> – en STL, OBJ eller 3MF fra Printables eller Thingiverse er bare trekanter; Gjør eksakt finner planene, sylindrene, kjeglene, kulene og torusene i den og bygger den opp igjen som et eksakt CAD-legeme, så en boring er én ekte sylinder: avrundinger og faser følger rene kanter, flater kan slettes, og STEP bærer de ekte flatene. Forenkle nett holder skarpe kanter og hullkanter nøyaktige mens det tynner ut plane flater.</li><li><strong>Eksporter det sliceren din vil ha</strong> – STL, 3MF med navn og farger, eller OBJ med farger, for utvalget eller hele scenen (skjulte deler holdes utenfor), pluss STEP hvis designet skal videre til et fullt CAD-program, og toppvisningen som SVG eller som DXF med ekte buer og sirkler for en laserskjærer, med valgfrie sjablongbroer som holder midten i en o eller en b på plass. PNG lagrer et rent bilde av visningen, i dobbel oppløsning og med gjennomsiktig bakgrunn om du vil; SVG tegner også visningen du ser på som linjer, med de skjulte kantene stiplet eller bare omrisset, for en illustrasjon eller en pennplotter. En app som viser redigeringsprogrammet i seg, som en slicer-plugin, kan ta imot filen direkte. Avkrysningsboksen <strong>Behold overlappende legemer som de er</strong> legger hvert legeme helt inn i STL, 3MF eller OBJ, verken slått sammen eller skåret ut for hverandre, til videre arbeid i et annet program.</li><li><strong>Tegningseksport</strong> – velg en del, eller fjern utvalget for hele det synlige designet, og velg <strong>Eksporter → Tegning → PDF eller SVG</strong>. Lager front-, topp- og høyre sidevisning i europeisk projeksjon (førstevinkel) på et teknisk ark med ramme, sonenumre og et tittelfelt nede til høyre, med totalmål, skjulte kanter og diameter-/posisjonstabeller for akseparallelle runde boringer. <strong>Legg til mål…</strong> legger til egne lengder mellom hjørner og boringer og boringsdiametre, klikket på i et vindu og lagret med designet (også i dets <code>.lyl</code>-fil), tegnet i PDF og SVG. Visningene er 1:1 i millimeter; arket bruker det minste passende ISO-formatet liggende (eller et større egendefinert). PDF-en havner på A4-, A3-, US Letter- eller US Tabloid-sider fra skriveren din, en større tegning på flere av dem, fortsatt 1:1. Skriv ut i <strong>100 % / faktisk størrelse</strong> og hold den ekte delen mot arket: en rask kontroll av størrelsen før 3D-utskriften. Posisjoner måles fra hver visnings nedre venstre ytterhjørne. Hulltabellene bruker nettets nominelle geometri og målsetter ikke automatisk skrå/ikke-runde hull, gjenger, dybder eller toleranser. Projeksjonsmotoren er tilpasset fra tegnearbeidet i <a href="https://github.com/WC3D/Cadverix-3D" rel="noopener">Cadverix-3D</a>.</li><li><strong>Oppdateringsvarsel</strong> – i det publiserte programmet merker en åpen side en ny versjon av seg selv og tilbyr å lagre og laste inn på nytt, med en liste over hva som er nytt.</li><li><strong>Slett flere design på én gang</strong> – <strong>Velg</strong> på startsiden velger design med et klikk på kortene (eller alle), og ett spørsmål sletter hele utvalget; det virker også i servermappen.</li><li><strong>Mapper til designene dine</strong> – sorter designene på startsiden i mapper (og mapper i mapper) ved å dra dem eller med «Flytt til …»; søket ser gjennom alle sammen og gjennom beskrivelsene, der ord virker som stikkord, designene sorteres etter Nylige, Navn eller Opprettet, og «Sikkerhetskopier alle» tar vare på dem. Gjenoppretting av en sikkerhetskopi med nyere versjoner av design du allerede har, spør én gang: erstatte dem, beholde begge eller la dem være. Start et mappenavn med en emoji (<code>💡 Ideer</code>), så viser mappen den som sitt bilde. <strong>Beskrivelse</strong> i kortets meny holder noen linjer om et design, som størrelse, materiale eller om det er skrevet ut ennå; hviler du musen på kortet, vises de ved siden av, formatert (Markdown virker).</li><li><strong>Prosjekter som filer</strong> – lagre et helt prosjekt, med historikk, skisser og grupper, som en <code>.lyl</code>-fil og fortsett et annet sted. I Chrome og Edge velger du mappen selv, og Ctrl+S lagrer igjen i den samme filen; andre nettlesere laster den ned. Eldre <code>.skf</code>-filer fra tidligere versjoner åpnes fortsatt; lagring skriver da en <code>.lyl</code> ved siden av dem.</li><li><strong>Tidligere versjoner</strong> – før Lagre skriver over en <code>.lyl</code>-fil, tar layerling vare på filen slik den var, og mens du arbeider en tilstand av designet med noen minutters mellomrom; hver åpnes igjen som et nytt design. Hvor mange som blir, stilles inn under Innstillinger → Sikkerhetskopier, og i Chrome og Edge kan de også gå til en egen mappe. Et varsel på startsiden og i redigeringsprogrammet minner deg om å sikkerhetskopiere alle design til en fil og oppbevare den et annet sted: dine design, din sikkerhetskopi. I Chrome og Edge spør Lagre først hvis filen er endret et annet sted siden du åpnet den, for eksempel på en annen datamaskin gjennom en synkronisert mappe.</li><li><strong>Feilrapport</strong> – én lenke i bunnlinjen lagrer en ZIP med designet som <code>.lyl</code> og en tekst med versjon, nettleser og de siste meldingene, klar til å legges ved i forumet eller på GitHub, som avviser en <code>.lyl</code> alene.</li><li><strong>Design du kjenner igjen</strong> – hvert design med et miniatyrbilde, i din egen nettleser eller i servermappen.</li><li><strong>Vedlegg</strong> – oppbevar notater, et bilde av den utskrevne delen eller et datablad inne i designet: <code>.md</code>- og <code>.txt</code>-filer, <code>.png</code>-, <code>.jpg</code>- og <code>.webp</code>-bilder og PDF-filer følger med <code>.lyl</code>-filen. Øyet åpner en tekst eller et bilde i et vindu; en PDF lastes ned. SVG godtas ikke, siden den kan bære skript.</li></ul>
+</section><section class="guide-part"><h2 id="visning"><span class="heading-alias" id="viewing"></span>Visning</h2>
+<ul><li><strong>Perspektiv eller rett på</strong> – bytt mellom den vanlige visningen og en flat, ortografisk med kubeknappen ved siden av zoomkontrollene, eller ved å trykke <strong>O</strong>. Synsretningen og utsnittet beholdes.</li><li><strong>Drei visningen ved kuben</strong> – å dra visningskuben dreier visningen som høyre museknapp, med én finger på et nettbrett; et klikk hopper fortsatt til den siden, og et klikk på et hjørne eller en kant ser derfra. Tastene <strong>1</strong>–<strong>6</strong> hopper også, og <strong>Shift+1</strong>–<strong>6</strong> zoomer i tillegg til utvalget.</li><li><strong>Fire lagrede visninger per design</strong> – <strong>Shift+7</strong>, <strong>8</strong>, <strong>9</strong> eller <strong>0</strong> lagrer visningen nøyaktig slik den er (vinkel, panorering, zoom), og tasten alene henter den tilbake. Hvert design har sine egne, og en lagret <code>.lyl</code>-fil tar dem med. Utvalg kan også lagres under et navn i objektlisten, og arbeidsområdeinnstillingene som opptil tolv profiler, for eksempel én for hver skriver.</li><li><strong>Se rett på arbeidsplanet</strong> – <strong>P</strong>, eller knappen ved siden av Plasser arbeidsplan i visningslinjen, dreier visningen vinkelrett på arbeidsplanet, også på en skrå flate, med origo i midten.</li><li><strong>Visningskuben i hvilket som helst hjørne</strong> – Innstillinger &gt; Utseende &gt; <strong>Plassering av visningskube</strong> setter kuben øverst til venstre, øverst til høyre, nederst til venstre eller nederst til høyre; i alle hjørner unntatt øverst til venstre flytter visningslinjen opp på dens plass.</li><li><strong>På ditt språk</strong> – programmet og brukerveiledningen finnes på engelsk, tysk og 25 andre språk; språklisten står helt øverst til høyre.</li><li><strong>Se nedenfra</strong> – øyet over et rutenett i visningslinjen skjuler platen, så undersiden av et design kan ses uten at den er i veien.</li><li><strong>En andre visning i eget vindu</strong> – en knapp i visningslinjen åpner et andre vindu som viser det samme designet gjennom et eget kamera, med egen visningskube og visningslinje, og følger hver endring. Det åpnes der du sist forlot det.</li><li><strong>Paneler der du vil ha dem</strong> – objektlisten, innstillingene, snittvisningen, målebåndet og verktøypanelene for kanter, uthuling og mønstre flyttes etter tittellinjen og åpnes der igjen; et dobbeltklikk forankrer dem.</li><li><strong>Høyreklikkmeny</strong> – et kort høyreklikk på et legeme henter fram de mest brukte kommandoene: dupliser, hull eller legeme, grupper, fas, avrunding og uthuling for ett legeme, speilvend og skaler i prosent, skjul, lås, lås form (den flyttes, roteres og grupperes fortsatt, men beholder størrelse og innstillinger), slipp ned på arbeidsplanet, slett. Å dra med høyre knapp dreier fortsatt visningen.</li><li><strong>Skjul andre og inverter utvalg</strong> – for å arbeide med noen få deler dypt inne i et design, velg dem og skjul alt annet i ett steg (høyreklikkmenyen eller Synlighet-menyen; Ctrl+Z eller Ctrl+Shift+H henter det tilbake), eller snu utvalget så hver annen synlig del er valgt.</li><li><strong>Snittvisning</strong> – skjær visningen opp langs et plan på tvers av X, Y eller Z for å se på vegger, hulrom og deler som går inn i hverandre, med en grov og en fin glidebryter. Bare visningen skjæres: designet og hver eksport forblir hele. Snittet skraveres som på en tegning, et legeme inni et annet i motsatt retning; det kan også fylles ensfarget eller stå åpent. «Snitt som SVG» lagrer selve snittet i 1:1, for en laser eller en mal, «Mål» leser veggtykkelse og klaringer rett på snittet, festet vinkelrett på veggen, og «Skisse fra snitt» starter en skisse rett på snittet med konturene i det (hull som ekte sirkler), for et lokk, en innsats eller en pakning som passer. «Skisse fra flate», ved siden av arbeidsplanknappen, gjør det samme med ett klikk på en plan flate på en del, uten snittvisningen, for en plate som må passe til skruehullene i en annen del. <strong>Skisse fra omriss</strong> ved siden av tar hele valgte objekter: omrisset deres sett rett på arbeidsplanet blir skissen, ovenfra med arbeidsplanet på platen, fra siden med det på en sideflate.</li><li><strong>Arbeidsplan på hvilken som helst flate</strong> – trykk W og klikk en flate for å bygge på den; et klikk nær et hjørne setter det nøyaktig på hjørnet, nær en kant på kanten med rutenettet langs den, og på den tomme platen der du klikker. Et øye skjuler planet for fri sikt mens det fortsatt gjelder. En KI kan også sette det på en flate.</li><li><strong>Museknapper som i sliceren din, og en 3D-mus</strong> – i innstillingene kan museknappene virke som i Bambu Studio og OrcaSlicer: venstre dragning på tom plass dreier visningen, høyre knapp forskyver den, og Shift med venstre dragning tegner utvalgsrammen. En SpaceMouse eller en annen 3D-mus dreier, forskyver og zoomer visningen i Chrome og Edge når den er koblet til der.</li><li><strong>På et nettbrett</strong> – én finger arbeider med designet nøyaktig som venstre museknapp: trykk for å velge, dra for å flytte, dra på tom plass for en utvalgsramme. <strong>To fingre hører til visningen</strong>: spre eller knip dem for å zoome, flytt dem sammen for å forskyve arbeidsplanet. Setter du ned en andre finger, tas det den første hadde begynt på, tilbake, så en knipebevegelse aldri dytter en del. Å dreie visningen har ingen egen bevegelse; visningslinjen har en bryter for det, vist bare på en berøringsskjerm, og mens den er på, kretser én finger i stedet for å velge. Tallfelt gir deg hele verdien når du trykker på dem, klar til å skrives over – et desimaltastatur har ingen piltaster til å flytte markøren med. En finger rekker litt lenger til skissepunkter, linjer, håndtak, målepunkter og kanter enn en mus, men <strong>en pekepenn er det bedre verktøyet på et nettbrett</strong>: finere, og den dekker ikke det du sikter på.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/veiledning/faq.html"><small>Forrige kapittel</small>Ofte stilte spørsmål</a></div>
+      </main>
+    </div>
+    <footer class="note">Denne veiledningen vokser sammen med programmet. Mangler det noe eller er noe feil, si fra i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskusjonene</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=nb" rel="noopener">Doner til layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskusjoner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad er et varemerke som tilhører Autodesk, Inc. layerling er et uavhengig prosjekt og er ikke tilknyttet, godkjent eller sponset av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tilbake til editoren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Åpne editoren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

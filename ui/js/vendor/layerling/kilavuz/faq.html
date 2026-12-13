@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Sık sorulan sorular - layerling kılavuzu</title>
+    <meta name="description" content="Kaydetme, büyük modeller, radyuslar, yapay zeka ve yazdırma hakkında en çok sorulan sorulara kısa yanıtlar ve ayrıntılı açıklamalara bağlantılar.">
+    <link rel="canonical" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Sık sorulan sorular - layerling kılavuzu">
+    <meta property="og:description" content="Kaydetme, büyük modeller, radyuslar, yapay zeka ve yazdırma hakkında en çok sorulan sorulara kısa yanıtlar ve ayrıntılı açıklamalara bağlantılar.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/kilavuz/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Kılavuz</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/kilavuz/search-index.json" data-nothing="Sonuç yok." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Kılavuzda ara" aria-label="Kılavuzda ara" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Dil">Türkçe</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Editörü aç</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editör zaten başka bir sekmede açık – oraya geçmen yeterli.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Bölümler"><h2>Bölümler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/kilavuz/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Yazdırmak için tüm kılavuz</span></a></p><ol><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html">Başlarken</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html">Görünüm ve çalışma düzlemi</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shapes.html">Şekilleri yerleştirme ve ayarlama</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html">Seçme ve düzenleme</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html">Katılar ve delikler</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/edges-and-hollowing.html">Kenarları kırma ve gövdelerin içini boşaltma</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html">Çizimler: Dış hattan gövdeye</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html">Metin ve kavisli yazı</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/threads-and-mechanics.html">Vida dişleri, dişliler ve diğer parçalar</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html">Ölçüm ve notlar</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html">3B baskıya hazırlık</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html">Dosyalar, kaydetme ve paylaşma</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shortcuts.html">Klavye kısayolları</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html">Yapay zeka ile modelleme (MCP)</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html">Uygulama olarak yükleme, çevrimdışı çalışma ve kendi sunucunuzda barındırma</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/videos.html">layerling hakkında videolar</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html">Tablet ve dokunmatik</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" aria-current="page">Sık sorulan sorular</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html">Bir bakışta her şey</a></li></ol></nav>
+      <main>
+<h1>Sık sorulan sorular</h1>
+<p class="lead">Kaydetme, büyük modeller, radyuslar, yapay zeka ve yazdırma hakkında en çok sorulan sorulara kısa yanıtlar ve ayrıntılı açıklamalara bağlantılar.</p>
+<div class="toc toc-deep"><b>Bu sayfada</b><ul><li><a href="#kaydetme-ve-yedeklemeler">Kaydetme ve yedeklemeler</a><ul><li><a href="#tasar-mlar-m-nerede-saklan-yor-ve-bir-bulut-var-m">Tasarımlarım nerede saklanıyor ve bir bulut var mı?</a></li><li><a href="#tasar-mlar-m-kayboldu-ne-oldu">Tasarımlarım kayboldu. Ne oldu?</a></li><li><a href="#her-seyi-ve-ayr-ca-kendiliginden-bir-klasoere-nas-l-yedeklerim">Her şeyi ve ayrıca kendiliğinden bir klasöre nasıl yedeklerim?</a></li><li><a href="#iphone-veya-ipad-de-bir-klasoere-nas-l-yedeklerim">iPhone veya iPad'de bir klasöre nasıl yedeklerim?</a></li><li><a href="#ipad-de-dropbox-taki-dosyalar-layerling-de-eksik-goeruenueyor-ne-yapmal-y-m">iPad'de Dropbox'taki dosyalar layerling'de eksik görünüyor. Ne yapmalıyım?</a></li><li><a href="#hangi-yedek-zip-dosyalar-n-saklamam-gerekir">Hangi yedek ZIP dosyalarını saklamam gerekir?</a></li><li><a href="#bir-tasar-m-baska-bir-bilgisayara-veya-taray-c-ya-nas-l-tas-r-m">Bir tasarımı başka bir bilgisayara veya tarayıcıya nasıl taşırım?</a></li><li><a href="#taray-c-n-n-verilerini-temizledigimde-ne-olur">Tarayıcının verilerini temizlediğimde ne olur?</a></li><li><a href="#ayarlar-m-yeni-tasar-mlarda-kalm-yor-ne-yapmal-y-m">Ayarlarım yeni tasarımlarda kalmıyor. Ne yapmalıyım?</a></li><li><a href="#parcalar-baska-tasar-mlarda-yeniden-nas-l-kullan-r-m">Parçaları başka tasarımlarda yeniden nasıl kullanırım?</a></li><li><a href="#daha-eski-bir-duruma-nas-l-geri-doenerim">Daha eski bir duruma nasıl geri dönerim?</a></li><li><a href="#stl-ve-3mf-dogrudan-proje-klasoerueme-kaydedilebilir-mi-tekrar-nas-l-indirme-olarak-al-r-m">STL ve 3MF doğrudan proje klasörüme kaydedilebilir mi? Tekrar nasıl indirme olarak alırım?</a></li><li><a href="#kaydetme-iletisim-kutusu-kapand-ve-dosya-yok-neden">Kaydetme iletişim kutusu kapandı ve dosya yok. Neden?</a></li></ul></li><li><a href="#yuekleme-ve-guencellemeler">Yükleme ve güncellemeler</a><ul><li><a href="#indirilecek-bir-uygulama-var-m">İndirilecek bir uygulama var mı?</a></li><li><a href="#layerling-internet-olmadan-cal-s-r-m">layerling internet olmadan çalışır mı?</a></li><li><a href="#guencelleme-nas-l-al-n-r">Güncelleme nasıl alınır?</a></li><li><a href="#hangi-taray-c-lar-ve-tabletler-cal-s-r">Hangi tarayıcılar ve tabletler çalışır?</a></li><li><a href="#goeruenuem-cubugum-neden-iki-suetun-halinde">Görünüm çubuğum neden iki sütun halinde?</a></li><li><a href="#3b-farem-alg-lanm-yor-veya-ters-yoene-doenueyor-ne-yapabilirim">3B farem algılanmıyor veya ters yöne dönüyor. Ne yapabilirim?</a></li><li><a href="#goeruenuem-kuepuende-uest-e-t-klamak-tuem-tasar-m-m-doenduerueyor-neden">Görünüm küpünde Üst'e tıklamak tüm tasarımımı döndürüyor. Neden?</a></li></ul></li><li><a href="#yapay-zeka">Yapay zeka</a><ul><li><a href="#bir-yapay-zekay-kurman-n-en-kolay-yolu-nedir">Bir yapay zekayı kurmanın en kolay yolu nedir?</a></li><li><a href="#yapay-zeka-neden-layerling-com-adresine-ulasam-yor">Yapay zeka neden layerling.com adresine ulaşamıyor?</a></li><li><a href="#yueklenen-uygulama-yerel-bir-kopya-m-d-r">Yüklenen uygulama yerel bir kopya mıdır?</a></li><li><a href="#hangi-yapay-zeka-cal-s-r-ve-maliyeti-nedir">Hangi yapay zeka çalışır ve maliyeti nedir?</a></li><li><a href="#gemini-cli-art-k-cal-sm-yor-simdi-ne-yapmal-y-m">Gemini CLI artık çalışmıyor – şimdi ne yapmalıyım?</a></li><li><a href="#kendi-kopyam-guencellemeleri-nas-l-al-r">Kendi kopyam güncellemeleri nasıl alır?</a></li><li><a href="#yapay-zeka-saglay-c-s-na-hangi-veriler-gider">Yapay zeka sağlayıcısına hangi veriler gider?</a></li></ul></li><li><a href="#bellek-h-z-ve-gecmis">Bellek, hız ve geçmiş</a><ul><li><a href="#layerling-stl-dosyamla-neden-yavasl-yor">layerling STL dosyamla neden yavaşlıyor?</a></li><li><a href="#gecmisimden-neden-ad-mlar-eksik">Geçmişimden neden adımlar eksik?</a></li><li><a href="#taray-c-n-n-depolama-alan-doldugunda-ne-yapmal-y-m">Tarayıcının depolama alanı dolduğunda ne yapmalıyım?</a></li><li><a href="#depolama-alan-neredeyse-bos-olmas-na-ragmen-tasar-m-kaydedilmiyor-ne-yapmal-y-m">Depolama alanı neredeyse boş olmasına rağmen tasarım kaydedilmiyor. Ne yapmalıyım?</a></li><li><a href="#bir-tasar-m-ne-kadar-bueyuek-olabilir">Bir tasarım ne kadar büyük olabilir?</a></li><li><a href="#tasar-m-m-kaydedilemeyecek-kadar-bueyuek-ne-yapmal-y-m">Tasarımım kaydedilemeyecek kadar büyük. Ne yapmalıyım?</a></li><li><a href="#taray-c-n-n-bellegi-tuekendi-ne-yard-mc-olur">Tarayıcının belleği tükendi. Ne yardımcı olur?</a></li><li><a href="#bir-tasar-m-cok-yavas-ac-l-yor-veya-hic-ac-lm-yor-ne-yapabilirim">Bir tasarım çok yavaş açılıyor veya hiç açılmıyor. Ne yapabilirim?</a></li><li><a href="#layerling-tak-l-yor-hangi-ayarlar-yard-mc-olur">layerling takılıyor. Hangi ayarlar yardımcı olur?</a></li><li><a href="#duezenleyici-duruyor-veya-uzun-suere-hesaplama-yap-yor-beklemeli-miyim-yoksa-yeniden-mi-yueklemeliyim">Düzenleyici duruyor veya uzun süre hesaplama yapıyor. Beklemeli miyim, yoksa yeniden mi yüklemeliyim?</a></li><li><a href="#3b-goeruenuem-bos-kal-yor-veya-baslat-lamad-g-n-soeyleyen-bir-ileti-c-k-yor-ne-yapmal-y-m">3B görünüm boş kalıyor veya başlatılamadığını söyleyen bir ileti çıkıyor. Ne yapmalıyım?</a></li></ul></li><li><a href="#ice-aktar-lan-modeller">İçe aktarılan modeller</a><ul><li><a href="#ag-sadelestir-mi-tam-modele-doenuestuer-mue-hangisi">&quot;Ağı sadeleştir&quot; mi &quot;Tam modele dönüştür&quot; mü: hangisi?</a></li><li><a href="#kesme-islemi-neden-basar-s-z-oluyor-veya-ag-m-neden-su-gecirmez-degil">Kesme işlemi neden başarısız oluyor veya ağım neden &quot;su geçirmez değil&quot;?</a></li><li><a href="#bir-svg-yi-dogru-sekilde-nas-l-ice-aktar-r-m">Bir SVG'yi doğru şekilde nasıl içe aktarırım?</a></li><li><a href="#cok-renkli-bir-svg-nin-d-s-cizgisini-veya-silueetini-nas-l-al-r-m">Çok renkli bir SVG'nin dış çizgisini veya silüetini nasıl alırım?</a></li><li><a href="#ici-bos-bir-ice-aktar-lm-s-modeli-nas-l-dolu-hale-getiririm">İçi boş bir içe aktarılmış modeli nasıl dolu hale getiririm?</a></li></ul></li><li><a href="#yuvarlatmalar-ve-pahlar">Yuvarlatmalar ve pahlar</a><ul><li><a href="#bir-kutunun-veya-plakan-n-koeselerini-nas-l-yuvarlar-m">Bir kutunun veya plakanın köşelerini nasıl yuvarlarım?</a></li><li><a href="#neden-yuvarlatma-uygulanam-yor">Neden yuvarlatma uygulanamıyor?</a></li><li><a href="#eskizi-degistirdikten-sonra-yuvarlatmalar-m-neden-kayboldu">Eskizi değiştirdikten sonra yuvarlatmalarım neden kayboldu?</a></li><li><a href="#ice-aktar-lan-bir-modelin-baz-kenarlar-n-neden-secemiyorum">İçe aktarılan bir modelin bazı kenarlarını neden seçemiyorum?</a></li><li><a href="#yuezey-dokusu-veya-yogun-ag-olan-bir-goevdedeki-ac-kl-klara-nas-l-pah-k-rar-ya-da-yuvarlatma-yapar-m">Yüzey dokusu veya yoğun ağı olan bir gövdedeki açıklıklara nasıl pah kırar ya da yuvarlatma yaparım?</a></li></ul></li><li><a href="#gruplar-delikler-ve-boyutlar">Gruplar, delikler ve boyutlar</a><ul><li><a href="#bir-grubu-esnettigimde-delikler-neden-ovallesiyor">Bir grubu esnettiğimde delikler neden ovalleşiyor?</a></li><li><a href="#bir-kenar-n-cektigimde-silindirim-neden-yuvarlak-kal-yor">Bir kenarını çektiğimde silindirim neden yuvarlak kalıyor?</a></li><li><a href="#gruplama-neden-basar-s-z-oluyor-veya-sonucta-neden-bosluklar-var">Gruplama neden başarısız oluyor veya sonuçta neden boşluklar var?</a></li><li><a href="#gruplad-g-mda-bir-parca-neden-kayboldu">Grupladığımda bir parça neden kayboldu?</a></li><li><a href="#bir-grubu-neden-coezemiyorum">Bir grubu neden çözemiyorum?</a></li><li><a href="#bir-grup-icindeki-tek-bir-parcay-nas-l-degistiririm">Bir grup içindeki tek bir parçayı nasıl değiştiririm?</a></li><li><a href="#kopyalar-birbirine-baglay-p-birini-degistirince-hepsinin-degismesini-saglayabilir-miyim">Kopyaları birbirine bağlayıp birini değiştirince hepsinin değişmesini sağlayabilir miyim?</a></li><li><a href="#tutamaclarla-bir-parcan-n-boyutunu-degistirdigimde-korunan-boelge-neden-cal-sm-yor">Tutamaçlarla bir parçanın boyutunu değiştirdiğimde korunan bölge neden çalışmıyor?</a></li><li><a href="#oenceki-bir-durumdan-bir-parcay-nas-l-geri-al-r-m">Önceki bir durumdan bir parçayı nasıl geri alırım?</a></li><li><a href="#bir-uecgenin-tam-ortas-na-nas-l-delik-acar-m">Bir üçgenin tam ortasına nasıl delik açarım?</a></li><li><a href="#bir-eskizden-olusturulan-goevde-ne-kadar-yueksek-olur-ve-bunu-nas-l-degistiririm">Bir eskizden oluşturulan gövde ne kadar yüksek olur ve bunu nasıl değiştiririm?</a></li><li><a href="#lightburn-deki-ofset-gibi-bir-ismin-etraf-na-nas-l-cerceve-eklerim">LightBurn'deki ofset gibi bir ismin etrafına nasıl çerçeve eklerim?</a></li><li><a href="#parcalar-m-aras-nda-nas-l-esit-bosluk-b-rak-r-m">Parçalarım arasında nasıl eşit boşluk bırakırım?</a></li><li><a href="#ici-bosalt-lm-s-bir-goevdenin-taban-n-duvarlar-ndan-nas-l-daha-kal-n-yapar-m">İçi boşaltılmış bir gövdenin tabanını duvarlarından nasıl daha kalın yaparım?</a></li><li><a href="#dairesel-cogaltma-kopyalar-neden-birbirinden-bu-kadar-uzak">Dairesel çoğaltma kopyaları neden birbirinden bu kadar uzak?</a></li><li><a href="#boelmede-hangi-yar-n-n-pimleri-alacag-n-nas-l-secerim">Bölmede hangi yarının pimleri alacağını nasıl seçerim?</a></li><li><a href="#nas-l-huni-veya-ici-bos-bir-koni-yapar-m">Nasıl huni veya içi boş bir koni yaparım?</a></li><li><a href="#bir-metni-silindire-sard-ktan-sonra-nas-l-degistiririm">Bir metni silindire sardıktan sonra nasıl değiştiririm?</a></li></ul></li><li><a href="#yazd-rma-ve-d-sa-aktarma">Yazdırma ve dışa aktarma</a><ul><li><a href="#stl-3mf-obj-veya-step-hangisi">STL, 3MF, OBJ veya STEP: hangisi?</a></li><li><a href="#3mf-dosyam-dilimleyicide-tek-plakada-ac-l-yor-her-parca-icin-bir-plakay-nas-l-al-r-m">3MF dosyam dilimleyicide tek plakada açılıyor. Her parça için bir plakayı nasıl alırım?</a></li><li><a href="#renklerim-dilimleyiciye-nas-l-aktar-l-r">Renklerim dilimleyiciye nasıl aktarılır?</a></li><li><a href="#parcalar-m-birbirine-gecmiyor-ne-kadar-bosluk-pay-na-ihtiyaclar-var">Parçalarım birbirine geçmiyor. Ne kadar boşluk payına ihtiyaçları var?</a></li><li><a href="#layerling-neden-bir-parcan-n-yaz-c-ya-s-gmad-g-n-soeylueyor">layerling neden bir parçanın yazıcıya sığmadığını söylüyor?</a></li><li><a href="#bask-n-n-yan-taraf-ndaki-delikler-neden-uestten-sarkar">Baskının yan tarafındaki delikler neden üstten sarkar?</a></li></ul></li><li><a href="#layerling-hakk-nda">layerling hakkında</a><ul><li><a href="#layerling-nas-l-gelistiriliyor-ve-maliyeti-nedir">layerling nasıl geliştiriliyor ve maliyeti nedir?</a></li><li><a href="#layerling-uecretsiz-mi-ve-onunla-tasarlad-klar-m-satabilir-miyim">layerling ücretsiz mi ve onunla tasarladıklarımı satabilir miyim?</a></li><li><a href="#layerling-i-bir-okul-s-n-f-yla-kullanabilir-miyim">layerling'i bir okul sınıfıyla kullanabilir miyim?</a></li><li><a href="#nas-l-hata-bildiririm-veya-bir-sey-talep-ederim">Nasıl hata bildiririm veya bir şey talep ederim?</a></li><li><a href="#layerling-logosunu-nereden-indirebilirim">layerling logosunu nereden indirebilirim?</a></li></ul></li></ul></div>
+<p>Her yanıt kısadır ve sonunda konuyu tam olarak açıklayan rehber bölümüne bağlantı içerir. Üstteki arama kutusu, içindeki herhangi bir sözcükle bir soruyu bulur.</p>
+<section class="guide-part"><h2 id="kaydetme-ve-yedeklemeler"><span class="heading-alias" id="saving-and-backups"></span>Kaydetme ve yedeklemeler</h2>
+<section class="guide-part"><h3 id="tasar-mlar-m-nerede-saklan-yor-ve-bir-bulut-var-m"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Tasarımlarım nerede saklanıyor ve bir bulut var mı?</h3>
+<p>Kendi bilgisayarınızdaki tarayıcıda. Hesap yoktur, bulut yoktur ve hiçbir şey yüklenmez; her değişiklik kendiliğinden kaydedilir. layerling'i kendi sunucusunda çalıştıranlar, tasarımları oradaki paylaşılan bir klasörde de tutabilir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#where-your-designs-live">Tasarımlarınızın bulunduğu yer</a></p>
+</section><section class="guide-part"><h3 id="tasar-mlar-m-kayboldu-ne-oldu"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Tasarımlarım kayboldu. Ne oldu?</h3>
+<p>Tasarımlar tek bir bilgisayardaki tek bir tarayıcıda bulunur. Sayfa için tarayıcı verileri temizlendiğinde silinirler; ayrıca başka bir tarayıcıda veya başka bir bilgisayarda görünmezler. Chrome, kapanırken site verilerini silecek şekilde ayarlıysa bunu, yüklü uygulama dahil, tüm pencereleri her kapandığında yapar; bunu <code>chrome://settings/content/siteData</code> altında kapatabilirsin. O zaman tema ve diğer ayarlar da varsayılanlarına döner. Mac, iPhone ve iPad'deki Safari, layerling uygulama olarak yüklenmediği sürece ziyaret edilmeyen bir sayfanın verilerini yedi gün sonra siler. Yedeğiniz varsa, başlangıç sayfasındaki <strong class="ui">“Yedeği geri yükle”</strong> tasarımları klasörleri ve resimleriyle birlikte geri getirir. Bir tasarımın kartı hâlâ oradaysa ancak içeriği kaybolmuşsa, layerling onu boş olarak açmaz, böylece üzerine hiçbir şey kaydedilmez; <strong class="ui">“Yedeği geri yükle”</strong> veya <strong class="ui">“Önceki sürümler”</strong> ile geri getirin. İçeriğini kaybeden tasarımlar varsa <strong class="ui">“Tümünü yedekle”</strong> yedeklemeden önce onları sayar ve yedek klasörü olduğu gibi bırakılır; böylece onları hâlâ içeren eski bir yedeğin üzerine yazılmaz.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#your-designs-your-backup">Tasarımlarınız, yedeğiniz</a></p>
+</section><section class="guide-part"><h3 id="her-seyi-ve-ayr-ca-kendiliginden-bir-klasoere-nas-l-yedeklerim"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Her şeyi ve ayrıca kendiliğinden bir klasöre nasıl yedeklerim?</h3>
+<p>Başlangıç sayfasındaki <strong class="ui">“Tümünü yedekle”</strong> tüm tasarımları tek bir ZIP dosyasında paketler. Bunun dışında layerling her tasarımın önceki sürümlerini kendiliğinden saklar ve Chrome ile Edge'de bunların her birini seçtiğiniz bir klasöre .lyl dosyası olarak yazabilir. Tarayıcıda tutulan sürümler tarayıcı verileri silindiğinde gider, bu nedenle ZIP dosyasının veya klasörün yerini almaz.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#earlier-versions">Önceki sürümler</a></p>
+</section><section class="guide-part"><h3 id="iphone-veya-ipad-de-bir-klasoere-nas-l-yedeklerim"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>iPhone veya iPad'de bir klasöre nasıl yedeklerim?</h3>
+<p>iPhone veya iPad'de <strong class="ui">“Tümünü yedekle”</strong>, ZIP dosyasını paylaşım menüsüne aktarır. Orada &quot;Dosyalara Kaydet&quot; seçeneğini ve örneğin iPad'de veya iCloud Drive'da bir klasör seçin. Paketleme uzun sürerse, Safari bunun için yeni bir dokunuş istediğinden iletideki <strong class="ui">“Yedeği kaydet”</strong> öğesine dokunmak menüyü açar. Kaydetmeden menüyü kapatırsanız ileti <strong class="ui">“Bunun yerine indir”</strong> seçeneğini sunar. İndirme olarak Safari, &quot;layerling.com üzerindeki … öğesini indirmek istiyor musunuz?&quot; diye sorar; bu, layerling.com adresinden indirme anlamına gelir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section><section class="guide-part"><h3 id="ipad-de-dropbox-taki-dosyalar-layerling-de-eksik-goeruenueyor-ne-yapmal-y-m"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>iPad'de Dropbox'taki dosyalar layerling'de eksik görünüyor. Ne yapmalıyım?</h3>
+<p>iPad'deki dosya penceresi sistemin kendi penceresi olduğu için layerling yalnızca Dosyalar uygulamasının gösterdiğini görür. Dropbox uygulaması göstermesine rağmen klasörler veya dosyalar orada eksikse, iPad'de Dropbox'ı açın, Hesap → Ayarlar → Dosyalar bölümüne gidin ve “Tümünü klasik entegrasyona dönüştür” seçeneğini seçin. Ardından Dosyalar uygulamasını açıp Dropbox'a tekrar bakın.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section><section class="guide-part"><h3 id="hangi-yedek-zip-dosyalar-n-saklamam-gerekir"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Hangi yedek ZIP dosyalarını saklamam gerekir?</h3>
+<p><strong class="ui">“Tümünü yedekle”</strong> ile oluşturulan her ZIP, o andaki bu tarayıcıdaki her tasarımı klasörleri ve özel şekillerinizle birlikte içerir; bu nedenle yalnızca en yenisi her şeyi geri getirir. Eski ZIP dosyaları yalnızca sonradan sildiğiniz bir tasarım veya bir tasarımın daha eski bir durumu için gerekir. Son birkaç taneyi ve ayda bir taneyi saklamak fazlasıyla yeterlidir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section><section class="guide-part"><h3 id="bir-tasar-m-baska-bir-bilgisayara-veya-taray-c-ya-nas-l-tas-r-m"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Bir tasarımı başka bir bilgisayara veya tarayıcıya nasıl taşırım?</h3>
+<p>Dışa aktarma penceresinden .lyl dosyası olarak kaydedin ve o dosyayı diğer bilgisayarda başlangıç sayfasından açın. Tüm tasarımlar için tek seferde burada <strong class="ui">“Tümünü yedekle”</strong>, orada ise <strong class="ui">“Yedeği geri yükle”</strong> kullanın; zaten mevcut olan tasarımlar iki kez eklenmez. Yedekte zaten var olan bir tasarımın daha yeni bir sürümü varsa size sorulur: <strong class="ui">“Değiştir”</strong> veya <strong class="ui">“İkisini de tut”</strong>. Bu sayede iki bilgisayar güncel kalır: birinde <strong class="ui">“Tümünü yedekle”</strong>, diğerinde <strong class="ui">“Yedeği geri yükle”</strong>.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section><section class="guide-part"><h3 id="taray-c-n-n-verilerini-temizledigimde-ne-olur"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Tarayıcının verilerini temizlediğimde ne olur?</h3>
+<p>O tarayıcıda saklanan tasarımlar ve layerling'in orada tuttuğu önceki sürümler silinir. <strong class="ui">“Tümünü yedekle”</strong> ile alınan bir ZIP dosyasına, .lyl dosyalarınıza ve diskinizdeki yedekleme klasörüne dokunulmaz. Önce yedekleyin, sonra temizleyin.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#your-designs-your-backup">Tasarımlarınız, yedeğiniz</a></p>
+</section><section class="guide-part"><h3 id="ayarlar-m-yeni-tasar-mlarda-kalm-yor-ne-yapmal-y-m"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Ayarlarım yeni tasarımlarda kalmıyor. Ne yapmalıyım?</h3>
+<p>Ayarlar penceresindeki değişiklikler açık olan tasarım için geçerlidir. Her yeni tasarımın ve açtığın her STL ya da 3MF dosyasının bunlarla başlaması için ayarlar penceresinin altındaki <strong class="ui">“Yeni tasarımlar için varsayılan yap”</strong> düğmesine bas; düğme ardından <strong class="ui">“Varsayılan kaydedildi”</strong> gösterir. Bir şeklin özelliklerindeki <strong class="ui">“Varsayılan olarak kaydet”</strong> yalnızca o tür şeklin boyutunu, ayarlarını ve rengini saklar. Bir .lyl dosyası kendi ayarlarını getirir; <strong class="ui">“Varsayılanımı kullan”</strong> böyle bir tasarıma seninkileri verir. layerling.com'da varsayılan tarayıcının depolama alanında tutulur, bu yüzden tarayıcı verilerini silmek, kapanırken de olsa, onu siler.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#ayarlar-penceresi">Ayarlar penceresi</a></p>
+</section><section class="guide-part"><h3 id="parcalar-baska-tasar-mlarda-yeniden-nas-l-kullan-r-m"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Parçaları başka tasarımlarda yeniden nasıl kullanırım?</h3>
+<p>Birçok tasarıma koymak istediğiniz parçayı <strong class="ui">“Özel şekiller”</strong> bölümünde saklayın: parçayı seçin, şekil kitaplığını açın ve <strong class="ui">“Seçimi kaydet”</strong> düğmesine tıklayın. Sonra onu herhangi bir tasarıma tek tıklamayla veya sürükleyerek eklersiniz. Seçilen parçalar yeni bir işe başlamak için ayrı bir tasarım olacaksa <strong class="ui">“Seçimden yeni tasarım”</strong> komutunu kullanın; açık tasarım olduğu gibi kalır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#oezel-sekiller">Özel şekiller</a>, <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#secimden-yeni-tasar-m">Seçimden yeni tasarım</a></p>
+</section><section class="guide-part"><h3 id="daha-eski-bir-duruma-nas-l-geri-doenerim"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Daha eski bir duruma nasıl geri dönerim?</h3>
+<p>Geri Al adım adım geriye gider. Geçmiş görünümü tasarımı değiştirmeden her adımı bir kaydırıcıyla gösterir ve bunların herhangi birinden yeni bir tasarım oluşturabilir. Bugünün erken saatlerinden veya geçen haftadan bir durum için, önceki sürümler listesi eski bir sürümü yeni bir tasarım olarak açar ve geçerli olanı olduğu gibi bırakır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#looking-back-the-history-view">Geriye bakış: geçmiş görünümü</a> ve <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#earlier-versions">Önceki sürümler</a></p>
+</section><section class="guide-part"><h3 id="stl-ve-3mf-dogrudan-proje-klasoerueme-kaydedilebilir-mi-tekrar-nas-l-indirme-olarak-al-r-m"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>STL ve 3MF doğrudan proje klasörüme kaydedilebilir mi? Tekrar nasıl indirme olarak alırım?</h3>
+<p>Chrome ve Edge'de bir tasarımın ilk dışa aktarımı nereye kaydedileceğini sorar; sonraki dışa aktarımlar sormadan aynı dosyanın üzerine yazar. Firefox ve Safari her zaman indirir. Her seferinde indirme istiyorsanız ayarlarda <strong class="ui">“STL ve 3MF'yi indirme olarak kaydet”</strong> seçeneğini açın.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#exporting">Dışa aktarma</a></p>
+</section><section class="guide-part"><h3 id="kaydetme-iletisim-kutusu-kapand-ve-dosya-yok-neden"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Kaydetme iletişim kutusu kapandı ve dosya yok. Neden?</h3>
+<p>Tarayıcı, kullanamadığı bir iletişim kutusunu iptal ettiğiniz bir iletişim kutusuyla aynı şekilde bildirir ve bir virüs tarayıcısının engellediği bir dosya da yazılamaz. Üstteki ileti bu durumda dosyayı indirilenlerinize koyan <strong class="ui">“Bunun yerine indir”</strong> seçeneğini sunar. İletişim kutusunu kalıcı olarak atlamak için ayarlarda <strong class="ui">“Tasarımları indirme olarak kaydet”</strong> ve <strong class="ui">“STL ve 3MF'yi indirme olarak kaydet”</strong> seçeneklerini açın.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section></section><section class="guide-part"><h2 id="yuekleme-ve-guencellemeler"><span class="heading-alias" id="installing-and-updates"></span>Yükleme ve güncellemeler</h2>
+<section class="guide-part"><h3 id="indirilecek-bir-uygulama-var-m"><span class="heading-alias" id="is-there-an-app-to-download"></span>İndirilecek bir uygulama var mı?</h3>
+<p>layerling tarayıcıdan yüklenir: ardından kendi simgesine ve penceresine sahip olur ve ağ olmadan başlar. İndirilecek bir yükleyici yoktur ve Windows, macOS, iOS, iPadOS, Linux veya başka herhangi bir sistem için de olmayacaktır: tarayıcı sürümü neredeyse her platformda zaten çalışır; her sistem için ayrı bir sürümün her güncellemede yeniden derlenmesi gerekir ve maliyetlidir, ayrıca Apple aygıtları için uygulamalar yalnızca Apple donanımında derlenebilir. Bu tür sürümler performans, güvenlik veya başka herhangi bir konuda avantaj sağlamaz; aksine ekstra yük getirir, çünkü her birinin kendi web sunucusunu içermesi gerekir. Orijinali yalnızca layerling.com adresindedir. <strong>Başka herhangi bir siteden herhangi bir sistem için &quot;layerling&quot; yükleyicisi indirmeyin veya çalıştırmayın:</strong> layerling'den gelmez ve kötü amaçlı yazılım içerebilir. Güvende olmak için layerling'i her zaman yalnızca layerling.com adresinden edinin. Kendi kopyanızı çalıştırmak için Windows için hızlı başlatma ve bir Docker imajı mevcuttur.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#installing-as-an-app">Uygulama olarak yükleme</a> ve <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#running-it-yourself">Kendiniz çalıştırma</a></p>
+</section><section class="guide-part"><h3 id="layerling-internet-olmadan-cal-s-r-m"><span class="heading-alias" id="does-layerling-work-without-internet"></span>layerling internet olmadan çalışır mı?</h3>
+<p>Evet, ilk ziyaretten sonra ağ olmadan başlar; en iyisi uygulama olarak yüklemektir. Yalnızca bir şey ilk kez gerektiğinde yüklenir: ilk STEP dışa aktarımı için yaklaşık 22 MB boyutundaki CAD çekirdeği.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#installing-as-an-app">Uygulama olarak yükleme</a></p>
+</section><section class="guide-part"><h3 id="guencelleme-nas-l-al-n-r"><span class="heading-alias" id="how-do-i-get-an-update"></span>Güncelleme nasıl alınır?</h3>
+<p>Kendiliğinden. Açık bir sayfa yeni bir sürümü fark eder ve yenilikleri içeren bir kart gösterir; <strong class="ui">“Kaydet ve yeniden yükle”</strong> önce açık tasarımı kaydeder, ardından yeni sürümü yükler. Başlangıç sayfası da daha yeni bir sürümü gösterir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#updates">Güncellemeler</a></p>
+</section><section class="guide-part"><h3 id="hangi-taray-c-lar-ve-tabletler-cal-s-r"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Hangi tarayıcılar ve tabletler çalışır?</h3>
+<p>Bir bilgisayarda, tablette veya telefonda Chrome, Edge, Firefox ve Safari; 3B görünüm WebGL gerektirir. Yalnızca Chrome ve Edge'in yapabildiği birkaç şey vardır: kendi dosya ve klasörlerinize yazma, yedekleme klasörü ve .lyl dosyalarını çift tıklayarak açma. Tablette parmak, sol fare düğmesinin işlevini görür. Brave, <code>brave://flags</code> sayfasını açıp <strong>File System Access API</strong> ayarını Enabled olarak belirledikten ve Brave'i yeniden başlattıktan sonra kendi dosya ve klasörlerinize ve yedekleme klasörüne yazabilir; başlangıçta orada kapalıdır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html#fingers-and-a-stylus">Parmaklar ve kalem</a></p>
+</section><section class="guide-part"><h3 id="goeruenuem-cubugum-neden-iki-suetun-halinde"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Görünüm çubuğum neden iki sütun halinde?</h3>
+<p>Çünkü 3B görünüm tek sütun için yeterince uzun değil; iki sütunda düğmelerinden hiçbiri alt kenarın altında kalmaz. Daha büyük kontroller (<strong class="ui">“Denetim boyutu”</strong>) daha fazla yükseklik gerektirir: tek sütunda çubuk, orta boy kontrollerle yaklaşık 1030 px ve büyük kontrollerle yaklaşık 1430 px yüksekliğinde bir tarayıcı penceresi ister. <strong class="ui">“Ölçüm araçları ayrı bir çubukta”</strong> açık olduğunda çubuk üç düğme daha kısadır ve orta boy kontrollerle yaklaşık 920 px, büyük kontrollerle yaklaşık 1270 px yükseklikten itibaren tek sütunda kalır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#the-view-bar">Görünüm çubuğu</a></p>
+</section><section class="guide-part"><h3 id="3b-farem-alg-lanm-yor-veya-ters-yoene-doenueyor-ne-yapabilirim"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>3B farem algılanmıyor veya ters yöne dönüyor. Ne yapabilirim?</h3>
+<p>Chrome veya Edge'de ayarları açın ve <strong class="ui">“Denetimler”</strong> altında <strong class="ui">“3D fareyi bağla”</strong> öğesine tıklayıp aygıtı seçin; bu yalnızca bir kez gereklidir. Tarayıcı bazı 3B fareleri oyun kumandası olarak da algılar: bu durumda layerling, bu tıklama olmadan başlığı hareket ettirdiğiniz anda böyle bir fareyi kullanmaya başlar. Ters yönde hissedilen bir yönü düğmenin altından işaretlersiniz; iki yöntem işaretlenen yönleri birbirinden ayrı tutar. Farenin ek düğmeleri kullanılmaz.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#moving-around">Etrafta gezinme</a></p>
+</section><section class="guide-part"><h3 id="goeruenuem-kuepuende-uest-e-t-klamak-tuem-tasar-m-m-doenduerueyor-neden"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Görünüm küpünde Üst'e tıklamak tüm tasarımımı döndürüyor. Neden?</h3>
+<p>Üst her zaman görünümü çalışma plakasının önü altta olacak şekilde çevirir. Arkadan veya yandan bakıyorsanız, tasarım oraya gelmek için döner. Görünümü bulunduğu dönüş açısında tutmak için ayarları açın ve <strong class="ui">“Görünüm”</strong> altında <strong class="ui">“Üst ve Alt görünümün dönüşünü korur”</strong> seçeneğini etkinleştirin: Üst ve Alt ile <kbd>5</kbd> ve <kbd>6</kbd> tuşları o zaman doğrudan aşağı veya yukarı bakar ve dönüşü en yakın çeyrek tura yuvarlayarak korur.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#appearance-the-view">Görünüm: bakış açısı</a></p>
+</section></section><section class="guide-part"><h2 id="yapay-zeka"><span class="heading-alias" id="ai"></span>Yapay zeka</h2>
+<section class="guide-part"><h3 id="bir-yapay-zekay-kurman-n-en-kolay-yolu-nedir"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Bir yapay zekayı kurmanın en kolay yolu nedir?</h3>
+<p>Bilgisayarınızda çalışabilen bir yapay zekaya <code>https://github.com/henmedia/layerling</code> adresini verin ve layerling'i MCP sunucusuyla birlikte sizin için kurmasını isteyin. Bunun için Claude uygulamasının Code sekmesi, Claude Code, Codex, Antigravity veya Grok Build gibi bir program gerekir. Windows ve Mac için rehberde adımlar tek tek de yer almaktadır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#step-by-step-for-beginners">Yeni başlayanlar için adım adım</a></p>
+</section><section class="guide-part"><h3 id="yapay-zeka-neden-layerling-com-adresine-ulasam-yor"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Yapay zeka neden layerling.com adresine ulaşamıyor?</h3>
+<p>Yapay zeka ile düzenleyici arasındaki köprü yalnızca kendi bilgisayarınızda çalışan bir layerling kopyasında bulunur. layerling.com üzerinde bu köprü her zaman kapalıdır ve tarayıcıdaki bir sohbet hiçbir şey yükleyemez. Bu nedenle yapay zekanın yerel olarak başlatılmış bir layerling'e ve MCP konuşabilen bir programa ihtiyacı vardır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#setting-up">Kurulum</a></p>
+</section><section class="guide-part"><h3 id="yueklenen-uygulama-yerel-bir-kopya-m-d-r"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Yüklenen uygulama yerel bir kopya mıdır?</h3>
+<p>layerling.com adresinden yüklediyseniz hayır: internet olmadan da başlasa, kendi penceresinde hâlâ layerling.com çalışmaktadır. Yerel bir kopyada bilgisayarınızda çalışan küçük bir sunucu vardır ve yapay zeka düzenleyiciyle onun üzerinden MCP kullanarak konuşur; web uygulamasında böyle bir sunucu yoktur. Hızlı başlatmadan sonra kendi kopyanız şu adreste çalışır: <code>http://127.0.0.1:3000/</code>.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#setting-up">Kurulum</a></p>
+</section><section class="guide-part"><h3 id="hangi-yapay-zeka-cal-s-r-ve-maliyeti-nedir"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Hangi yapay zeka çalışır ve maliyeti nedir?</h3>
+<p>MCP konuşabilen herhangi bir program; rehberde Claude, Codex, Antigravity ve Grok Build anlatılmaktadır. Bir web sitesindeki veya telefon uygulamasındaki sohbet bilgisayarınızda hiçbir şey başlatamayacağı için layerling'e ulaşamaz. layerling'in kendisi ücretsizdir. Yapay zekanın maliyeti sağlayıcısına bağlıdır: örneğin Claude uygulamasının Code sekmesi ücretli Claude planlarının bir parçasıdır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#setting-up">Kurulum</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-art-k-cal-sm-yor-simdi-ne-yapmal-y-m"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI artık çalışmıyor – şimdi ne yapmalıyım?</h3>
+<p>Haziran 2026'dan beri Google kişisel hesapların Gemini CLI kullanmasına izin vermemektedir. Bunun yerine Google Antigravity'yi, uygulamasını veya komut satırı aracı <code>agy</code>'yi kullanın: proje klasöründeki layerling becerisini kendiliğinden bulur ve MCP sunucusu genel yapılandırmasına eklenir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="kendi-kopyam-guencellemeleri-nas-l-al-r"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Kendi kopyam güncellemeleri nasıl alır?</h3>
+<p>&quot;Start layerling&quot; kısayoluyla başlatırsanız, MCP sunucusu da dahil olmak üzere her başlatmada en yeni sürümü indirir. Başka bir şekilde, örneğin yapay zeka tarafından <code>npm run dev</code> ile başlatıldıysa olduğu gibi kalır: bundan sonra kısayolla başlatın veya yapay zekadan layerling'i güncellemesini (<code>git pull</code> ve <code>npm install</code>) ve yeniden başlatmasını isteyin. Yeni araçları görmesi için ardından yapay zeka istemcisini yeniden başlatın. layerling hâlâ çalışırken kısayol yalnızca onu tekrar açar: önce &quot;layerling server&quot; penceresini kapatın. Kısayolun açtığı pencere güncelleme yapılıp yapılmadığını veya örneğin klasördeki dosyalar değiştirildiği için neden atlandığını gösterir. Sürümü olduğu gibi korumak ve güncellemeyi atlamak için layerling klasöründe no-update.txt adında boş bir dosya oluşturun; güncellemeleri tekrar almak için dosyayı silin. Sürüm notlarındaki zip dosyasına ihtiyacınız yoktur.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#setting-up">Kurulum</a></p>
+</section><section class="guide-part"><h3 id="yapay-zeka-saglay-c-s-na-hangi-veriler-gider"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Yapay zeka sağlayıcısına hangi veriler gider?</h3>
+<p>Yapay zekanın okudukları: açık tasarımın nesneleri ve aldığı görünüm resimleri. Bunlar, oraya yazdığınız diğer her şey gibi yapay zeka programınızın sağlayıcısına gider. Köprünün kendisi bilgisayarınızda çalışır ve bir yapay zeka olmadan hiçbir şey dışarı çıkmaz.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html#what-the-ai-can-do">Yapay zeka neler yapabilir</a></p>
+</section></section><section class="guide-part"><h2 id="bellek-h-z-ve-gecmis"><span class="heading-alias" id="memory-speed-and-history"></span>Bellek, hız ve geçmiş</h2>
+<section class="guide-part"><h3 id="layerling-stl-dosyamla-neden-yavasl-yor"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>layerling STL dosyamla neden yavaşlıyor?</h3>
+<p>Bir STL, üçgenlerden oluşan bir ağdır ve çok büyük bir ağ düzenleyiciyi yavaşlatır, çok bellek tüketir ve kaydetmeyi yavaşlatır. layerling bunu tek bir ağda 400.000 veya tüm tasarımda bir milyon üçgenden itibaren içe aktarmadan sonra bildirir. Önce ağı sadeleştirin, yalnızca ihtiyacınız olan parçaları içe aktarın veya parçayı layerling'in kendi şekillerinden oluşturun.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#large-meshes">Büyük ağlar</a></p>
+</section><section class="guide-part"><h3 id="gecmisimden-neden-ad-mlar-eksik"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Geçmişimden neden adımlar eksik?</h3>
+<p>Bunu iki şey kısaltır. <strong class="ui">“Kaydedilen geçmiş”</strong> ayarı, siz değiştirmediğiniz sürece tasarım başına 100 adım tutar ve daha eskileri atılır. Ayrıca bir tasarım tüm geçmişiyle kaydedilemeyecek kadar büyük olduğunda, layerling onu adımların yarısıyla, sonra tekrar yarısıyla kaydeder ve size bildirir. Tasarımın kendisi her zaman tam olarak kaydedilir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#saved-history">Kaydedilen geçmiş</a></p>
+</section><section class="guide-part"><h3 id="taray-c-n-n-depolama-alan-doldugunda-ne-yapmal-y-m"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Tarayıcının depolama alanı dolduğunda ne yapmalıyım?</h3>
+<p>Sekmeyi kapatmayın veya yeniden yüklemeyin: en yeni değişiklikleriniz yalnızca oradadır. Önce .lyl olarak dışa aktarmayla bir kopya alın. Ardından yer açın: geçmiş görünümünde adımları silin, artık ihtiyacınız olmayan tasarımları kaldırın veya yedekleyip silin.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#your-designs-your-backup">Tasarımlarınız, yedeğiniz</a></p>
+</section><section class="guide-part"><h3 id="depolama-alan-neredeyse-bos-olmas-na-ragmen-tasar-m-kaydedilmiyor-ne-yapmal-y-m"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Depolama alanı neredeyse boş olmasına rağmen tasarım kaydedilmiyor. Ne yapmalıyım?</h3>
+<p>O halde tarayıcının layerling.com için depolama alanı bozulmuştur: yer olmasına rağmen her yazmayı reddeder ve ne tasarımları silmek ne de güncelleme yapmak işe yarar. Önce tasarımlarınızı koruyun: bunu .lyl olarak dışa aktarmayla, diğerlerini başlangıç sayfasındaki <strong class="ui">“Tümünü yedekle”</strong> ile. Ardından tarayıcı ayarlarından layerling.com site verilerini silin (Chrome'da <code>chrome://settings/content/all</code> altında; bu, yüklü uygulamayı da kapsar), layerling'i tekrar açın ve <strong class="ui">“Yedeği geri yükle”</strong> ile her şeyi geri getirin. İleti geri gelirse diskte ne kadar boş alan kaldığını kontrol edin. Kırmızı uyarı, sağ üstteki okla küçük bir şeride katlanabilir ve başlık çubuğundan taşınabilir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#your-designs-your-backup">Tasarımlarınız, yedeğiniz</a></p>
+</section><section class="guide-part"><h3 id="bir-tasar-m-ne-kadar-bueyuek-olabilir"><span class="heading-alias" id="how-large-can-a-design-be"></span>Bir tasarım ne kadar büyük olabilir?</h3>
+<p>Tek bir sayı yoktur; tasarımın nerede saklandığına bağlıdır. Tarayıcıda sınırı layerling değil tarayıcı belirler: Chrome ve Edge bir sitenin diskin %60'ına kadarını kullanmasına izin verir; bu genellikle tüm tasarımlarınız için toplamda birçok gigabayt demektir. Tek bir tasarım, .lyl olarak veya tek parça halinde kaydedildiğinde sıkıştırılmış olarak 512 MB'a, açılmış olarak 1 GB'a kadar; içe aktarılan tek bir ağ ise yaklaşık 3,3 milyon üçgene kadar çıkabilir. Kendi sunucunuzdaki sunucu depolamasında tasarım başına 512 MB'tır. Bir tasarımı büyüten şey çoğunlukla geçmişidir, çünkü her adım kendi ağlarını saklar.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section><section class="guide-part"><h3 id="tasar-m-m-kaydedilemeyecek-kadar-bueyuek-ne-yapmal-y-m"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Tasarımım kaydedilemeyecek kadar büyük. Ne yapmalıyım?</h3>
+<p>Geçmişi ve ağları birlikte çok fazla yer kaplıyor. Sınır, sıkıştırılmadan önce düz metin olarak proje verileri için 64 MB'tır; diskteki dosya boyutu değildir, ki o sıkıştırılmış olarak 512 MB'a kadar çıkabilir. Metnin tek parça halinde tarayıcı sekmesine okunması ve nesnelere dönüştürülmesi gerekir; bu da bellekte boyutunun birkaç katını kaplar ve bilgisayarın ne kadar RAM'i olursa olsun bir sekme yalnızca birkaç GB bellek alır. layerling bunu söylemeden önce zaten daha az geçmiş adımıyla denemiştir. Geçmiş görünümünde geçmişi silin, en ağır içe aktarılan ağları sadeleştirin veya yalnızca geçerli durumla bir .lyl kaydedin. Düzenleyicideki bununla ilgili kırmızı notta <strong class="ui">“Geçmişi sil”</strong> düğmesi vardır, bu nedenle bunun için geçmiş görünümünü açmanız gerekmez. İleti bir nesnenin çok büyük olduğunu söylüyorsa, tek bir ağ veya içe aktarılan bir dosya bir proje dosyasının tutabileceğinden fazladır: o zaman sorun geçmişte değildir ve yalnızca o ağı sadeleştirmek veya nesneyi çıkarmak işe yarar.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a> ve <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#simplifying-an-imported-mesh">İçe aktarılan bir ağı sadeleştirme</a></p>
+</section><section class="guide-part"><h3 id="taray-c-n-n-bellegi-tuekendi-ne-yard-mc-olur"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Tarayıcının belleği tükendi. Ne yardımcı olur?</h3>
+<p>Bu, tek bir adımın tarayıcı sekmesine ayrılan bellekten daha fazlasına ihtiyaç duyduğu milyonlarca üçgenli ağlarda olur. İçe aktarılan ağların üçgenlerini <strong class="ui">“Ağı sadeleştir”</strong> ile azaltın, diğer sekmeleri kapatın ve tekrar deneyin. Kaydetme sırasında olursa daha kısa bir geçmiş de yardımcı olur. Düzenleyicideki kırmızı not bunun için <strong class="ui">“Geçmişi sil”</strong> sunar.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#large-meshes">Büyük ağlar</a></p>
+</section><section class="guide-part"><h3 id="bir-tasar-m-cok-yavas-ac-l-yor-veya-hic-ac-lm-yor-ne-yapabilirim"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Bir tasarım çok yavaş açılıyor veya hiç açılmıyor. Ne yapabilirim?</h3>
+<p>Çoğunlukla geri alma adımlarının geçmişi çok büyümüştür. Başlangıç sayfasında tasarımın menüsündeki <strong class="ui">“Geçmiş olmadan aç”</strong> yalnızca geçerli durumu okur; önceki adımları kalıcı olarak siler, bu nedenle onları saklamak istiyorsanız önce tasarımı yedekleyin. Yedeklemelerden alınan daha eski bir sürüm yeni bir tasarım olarak açılır.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#backing-up-and-passing-on">Yedekleme ve aktarma</a></p>
+</section><section class="guide-part"><h3 id="layerling-tak-l-yor-hangi-ayarlar-yard-mc-olur"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling takılıyor. Hangi ayarlar yardımcı olur?</h3>
+<p>Ayarlardaki <strong class="ui">“Hızlı mod”</strong> gölgeleri, tüm gövdelerdeki kenar çizgilerini ve kamera ataletini kapatır ve görünümü yalnızca ekran çözünürlüğünde çizer. Tarayıcının grafik kartını kullandığını kontrol edin: <code>chrome://gpu</code> veya <code>edge://gpu</code>, WebGL yanında &quot;Hardware accelerated&quot; yazmalıdır. İçe aktarılan büyük ağlar diğer yaygın nedendir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#when-layerling-feels-slow">layerling yavaş hissettirdiğinde</a></p>
+</section><section class="guide-part"><h3 id="duezenleyici-duruyor-veya-uzun-suere-hesaplama-yap-yor-beklemeli-miyim-yoksa-yeniden-mi-yueklemeliyim"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Düzenleyici duruyor veya uzun süre hesaplama yapıyor. Beklemeli miyim, yoksa yeniden mi yüklemeliyim?</h3>
+<p>Önce bekleyin. Kesmeler, gruplar ve kenar işlemleri arka planda hesaplanır ve çalışırken <strong class="ui">“Hesaplanıyor… çalışmaya devam edebilirsiniz”</strong> gösterilir; iç boşaltma gibi uzun işler bir iletiyle kendiliğinden durur ve hiçbir şeyi değiştirmez. CAD çekirdeğinin yeniden başlatılması gerektiyse ileti bunu belirtir ve yeniden yükleme gerekmez. Her değişiklik kendiliğinden kaydedildiği için yeniden yüklemek güvenlidir, tek bir istisna dışında: kırmızı <strong class="ui">“Bu tasarım kaydedilmedi”</strong> uyarısı görünürken önce bir .lyl dışa aktarın.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#when-layerling-feels-slow">layerling yavaş hissettirdiğinde</a></p>
+</section><section class="guide-part"><h3 id="3b-goeruenuem-bos-kal-yor-veya-baslat-lamad-g-n-soeyleyen-bir-ileti-c-k-yor-ne-yapmal-y-m"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>3B görünüm boş kalıyor veya başlatılamadığını söyleyen bir ileti çıkıyor. Ne yapmalıyım?</h3>
+<p>Tarayıcı, 3B görünümü çizen WebGL'i başlatamadı. Sorun tasarımınızda değil, tarayıcıda veya grafik sürücüsündedir ve saklanan tasarımlarınız silinmez. 3B içerikli diğer sekmeleri kapatıp tarayıcıyı yeniden başlatın, donanım hızlandırmayı açın, bir gizlilik ayarı veya uzantı engelliyorsa WebGL'e izin verin ve tarayıcı ile grafik sürücüsünü güncelleyin. Başka bir tarayıcı hızlı bir testtir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html#when-layerling-feels-slow">layerling yavaş hissettirdiğinde</a></p>
+</section></section><section class="guide-part"><h2 id="ice-aktar-lan-modeller"><span class="heading-alias" id="imported-models"></span>İçe aktarılan modeller</h2>
+<section class="guide-part"><h3 id="ag-sadelestir-mi-tam-modele-doenuestuer-mue-hangisi"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>&quot;Ağı sadeleştir&quot; mi &quot;Tam modele dönüştür&quot; mü: hangisi?</h3>
+<p><strong class="ui">“Ağı sadeleştir”</strong> üçgenlerin bir kısmını korur, böylece ağır bir model hafifler; yine de ağ olarak kalır. <strong class="ui">“Kesinleştir”</strong> ise düzlemlerden, silindirlerden, konilerden ve kürelerden oluşan bir modeli gerçek bir CAD gövdesi olarak yeniden oluşturur; böylece yuvarlatmalar ve pahlar temiz kenarları takip eder ve STEP dışa aktarımı gerçek yüzeyler taşır. En fazla 400.000 üçgene kadar çalışır; bir figür veya tarama ise ağ olarak kalır. Büyük bir teknik parça için önce <strong class="ui">“Kenarları ve delikleri koru”</strong> açık olacak şekilde sadeleştirin, ardından tam modele dönüştürün.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#simplifying-an-imported-mesh">İçe aktarılan bir ağı sadeleştirme</a> ve <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#making-an-imported-mesh-exact">İçe aktarılan bir ağı tam modele dönüştürme</a></p>
+</section><section class="guide-part"><h3 id="kesme-islemi-neden-basar-s-z-oluyor-veya-ag-m-neden-su-gecirmez-degil"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Kesme işlemi neden başarısız oluyor veya ağım neden &quot;su geçirmez değil&quot;?</h3>
+<p>Bir gövde yalnızca yüzeyi kapalı olduğunda kesilebilir. İçe aktarılan bir ağda boşluklar varsa layerling parçanın adını ve açık kenar sayısını belirtir ve onu dışarıda bırakır. Küçük delikleri kendisi kapatır; daha büyük olanların modelin geldiği programda veya bir ağ onarım aracında düzeltilmesi gerekir. Baskı kontrolü hangi gövdenin açık olduğunu gösterir.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/printing.html#checking-the-print">Baskıyı kontrol etme</a></p>
+</section><section class="guide-part"><h3 id="bir-svg-yi-dogru-sekilde-nas-l-ice-aktar-r-m"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Bir SVG'yi doğru şekilde nasıl içe aktarırım?</h3>
+<p>Bir SVG, 4 mm yüksekliğinde bir eskiz gövdesi olarak içe aktarılır ve noktaları eskiz modunda değiştirilebilir. İçe aktarmadan önce içe aktarma penceresine milimetre cinsinden genişliği yazın; bir sayı girilmezse kendi boyutunu korur. Kendi üzerine binen dış hatlar katı bir gövdeye dönüşemez; bu nedenle dışarıda bırakılır ve sayılır: çizim programında üst üste binen parçaları birleştirip dış hatları kapatın, ardından yeniden içe aktarın. Tam bir gövdeye dönüştürülemeyen dış hatlar SVG'yi ağ olarak içe aktarır ve düzenleyici bunu belirtir: bir ağda dolgu ayarları ve <strong class="ui">“Katman yap”</strong> bulunmaz.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#importing">İçe aktarma</a></p>
+</section><section class="guide-part"><h3 id="cok-renkli-bir-svg-nin-d-s-cizgisini-veya-silueetini-nas-l-al-r-m"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Çok renkli bir SVG'nin dış çizgisini veya silüetini nasıl alırım?</h3>
+<p>Çok renkli bir SVG her renk için ayrı bir gövde olarak içe aktarılır, bu nedenle dolgusu hepsi için tek seferde ayarlanamaz. Tüm parçalarını seçin ve görünüm çubuğundaki <strong class="ui">“Dış hattan eskiz”</strong> düğmesine tıklayın: yukarıdan görülen birleşik dış hatları tek bir yeni eskiz olur ve <strong class="ui">“Eskizi bitir”</strong> bunu bir gövdeye dönüştürür. Özelliklerinde <strong class="ui">“Silüet (deliksiz)”</strong> delikleri dışarıda bırakır, <strong class="ui">“Dolgu”</strong> <strong class="ui">“Dışta kontur”</strong> ise bunu bir dış çizgiye çevirir. Renkli parçalar olduğu gibi kalır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/sketches.html#fill-and-silhouette">Dolgu ve silüet</a></p>
+</section><section class="guide-part"><h3 id="ici-bos-bir-ice-aktar-lm-s-modeli-nas-l-dolu-hale-getiririm"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>İçi boş bir içe aktarılmış modeli nasıl dolu hale getiririm?</h3>
+<p>Duvarlı ve içi boş olarak dışa aktarılan bir model iki yüzeyden oluşur: dış kabuk ve iç kabuk. Modeli seçin ve <strong class="ui">“Parçaları ayır”</strong> düğmesine tıklayın (sağ tık menüsünde de bulunur): iç kabuk ayrı bir gövdeye dönüşür. Onu seçip silin; dış kabuk dolu bir gövde olarak kalır. Herhangi bir kesme işlemine gerek yoktur.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#separating-parts">Parçaları ayırma</a></p>
+</section></section><section class="guide-part"><h2 id="yuvarlatmalar-ve-pahlar"><span class="heading-alias" id="fillets-and-chamfers"></span>Yuvarlatmalar ve pahlar</h2>
+<section class="guide-part"><h3 id="bir-kutunun-veya-plakan-n-koeselerini-nas-l-yuvarlar-m"><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span>Bir kutunun veya plakanın köşelerini nasıl yuvarlarım?</h3>
+<p>Yeni bir parça için <strong class="ui">“Kutu”</strong> yerine <strong class="ui">“Temel şekiller”</strong> bölümünden <strong class="ui">“Yuvarlatılmış kutu”</strong> şeklini alın. Özelliklerindeki <strong class="ui">“Köşe yuvarlatma”</strong> veya model üzerindeki nokta, dört dikey köşenin yarıçapını ayarlar ve boyutu değiştirdiğinizde köşeler yuvarlak kalır. <strong class="ui">“Üst/alt yuvarlatma”</strong> üst ve alt kenarları da yuvarlar; düz bir plaka için 0'da bırakın. Halihazırda var olan bir gövdede onu seçin, <strong class="ui">“Yuvarlat”</strong> ve ardından <strong class="ui">“Dikey kenarlar”</strong> üzerine tıklayın, boyutu ayarlayın ve <strong class="ui">“Uygula”</strong> düğmesine tıklayın.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/edges-and-hollowing.html#chamfering-and-filleting-edges">Kenarlara pah kırma ve yuvarlatma</a></p>
+</section><section class="guide-part"><h3 id="neden-yuvarlatma-uygulanam-yor"><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span>Neden yuvarlatma uygulanamıyor?</h3>
+<p>Çoğunlukla yer için fazla büyüktür: komşu yüzeylere taşar ya da kenar, yarıçaptan daha keskin döner. Bir veya iki milimetre daha azı genellikle işe yarar ve keskin açılarda yuvarlatma, yarıçapının düşündürdüğünden daha fazla alana ihtiyaç duyar. Kenarlar birlikte yuvarlatılamıyorsa bir seferde daha az kenar seçin; engel olan kenar kırmızı çizilir. <strong class="ui">“Sığan en büyük boyutu bul”</strong> sizin için uygun boyutu arar.</p>
+<p>Dış kenarlar için bir başka yol daha vardır: kutu veya kapsül gibi aynı dış hatta ve boyuta sahip düz bir şekil oluşturun, buna pah kırın veya yuvarlatma uygulayın, tam olarak parçanızın üzerine yerleştirin, her ikisini seçin ve <strong class="ui">“Kesişim”</strong> düğmesine tıklayın. Yalnızca ikisinin ortak olduğu kısım kalır, böylece parçanız aynı kenarlara kavuşur. Bu yöntem yalnızca malzeme eksiltebilir.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/edges-and-hollowing.html#chamfering-and-filleting-edges">Kenarlara pah kırma ve yuvarlatma</a></p>
+</section><section class="guide-part"><h3 id="eskizi-degistirdikten-sonra-yuvarlatmalar-m-neden-kayboldu"><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span>Eskizi değiştirdikten sonra yuvarlatmalarım neden kayboldu?</h3>
+<p><strong class="ui">“Eskizi düzenle”</strong> sonrasında gövde yeniden oluşturulur ve yeni kenarlara sahip olur. layerling, gövde eskisi kadar kenara sahip olduğu sürece yuvarlatmaları ve pahları yine eskilerin bulunduğu yerdeki kenarlara uygular. Bir köşe fazla veya eksik olduğunda bunlar atlanır ve mesaj kaç tanesinin atlandığını belirtir. Geri al her şeyi geri getirir.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/sketches.html#making-a-body-from-it">Ondan gövde oluşturma</a></p>
+</section><section class="guide-part"><h3 id="ice-aktar-lan-bir-modelin-baz-kenarlar-n-neden-secemiyorum"><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span>İçe aktarılan bir modelin bazı kenarlarını neden seçemiyorum?</h3>
+<p>STL, OBJ ve 3MF yalnızca üçgenler getirir ve kenar araçları en fazla 4.000 üçgene sahip ağlar üzerinde çalışır. <strong class="ui">“Kesinleştir”</strong>, teknik bir parçayı gerçek bir CAD gövdesine dönüştürür; bu gövdede bir deliğin, yuvarlatmanın takip edebileceği tek bir yuvarlak kenarı olur. Bir STEP dosyası ise baştan itibaren tam geometri getirir.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#making-an-imported-mesh-exact">İçe aktarılan bir ağı tam modele dönüştürme</a></p>
+</section><section class="guide-part"><h3 id="yuezey-dokusu-veya-yogun-ag-olan-bir-goevdedeki-ac-kl-klara-nas-l-pah-k-rar-ya-da-yuvarlatma-yapar-m"><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Yüzey dokusu veya yoğun ağı olan bir gövdedeki açıklıklara nasıl pah kırar ya da yuvarlatma yaparım?</h3>
+<p><strong class="ui">“Yüzey dokusu”</strong>, bir şekli <strong class="ui">“Pah kır”</strong> ve <strong class="ui">“Yuvarlat”</strong> araçlarının 4.000 üçgen sınırını aşan yoğun bir üçgen ağa dönüştürür; <strong class="ui">“Ağı sadeleştir”</strong> ile 4.000 üçgene düşürmek ise ince olukları veya desenleri bozar. Dokuyu en son uygulayın: grubu çözün, düz tam şekli geri almak için <strong class="ui">“Dokuyu kaldır”</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) düğmesine tıklayın, deliklerle gruplayın, ağız kenarlarına <strong class="ui">“Pah kır”</strong> veya <strong class="ui">“Yuvarlat”</strong> uygulayın ve en sonda <strong class="ui">“Yüzey dokusu”</strong> özelliğini yeniden ekleyin (<strong class="ui">“İç duvarlar”</strong> seçeneğini kapalı bırakın ya da <strong class="ui">“Yüzey seç”</strong> ile yalnızca dış duvarları seçin). İçe aktarılmış bir STL ağında ise açıklığın üst yüzeyiyle hizalı ve pah yüksekliğinde delik olarak bir <strong class="ui">“Silindir”</strong> yerleştirin, <strong class="ui">“Daralma”</strong> altında <strong class="ui">“Oranları koru”</strong> seçeneğini açın, <strong class="ui">“Üst genişlik”</strong> değerini <strong class="ui">“Alt genişlik”</strong> değerinden pahın iki katı kadar geniş yapın ve gruplayarak doğrudan ağa 45° pah kesin.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#yuezey-dokusu">Yüzey dokusu</a> ve <a href="/api/desktop/layerling/ui/kilavuz/edges-and-hollowing.html#chamfering-and-filleting-edges">Kenarlara pah kırma ve yuvarlatma</a></p>
+</section></section><section class="guide-part"><h2 id="gruplar-delikler-ve-boyutlar"><span class="heading-alias" id="groups-holes-and-sizes"></span>Gruplar, delikler ve boyutlar</h2>
+<section class="guide-part"><h3 id="bir-grubu-esnettigimde-delikler-neden-ovallesiyor"><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span>Bir grubu esnettiğimde delikler neden ovalleşiyor?</h3>
+<p>Yeniden boyutlandırılan bir grup, sanki lastik üzerine çizilmiş gibi içindeki her şeyi esnetir. Grubun ayarlarında <strong class="ui">“Yeniden boyutlandırıldığında”</strong> altında <strong class="ui">“Delikleri ve küçük parçaları koru”</strong> seçeneğini seçin: grubun boyunca uzanan parçalar esnerken delikler ve küçük parçalar boyutlarını ve daha yakın oldukları kenara olan mesafelerini korur.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#resizing-a-group-keeping-holes-and-small-parts">Grubu yeniden boyutlandırma: delikleri ve küçük parçaları koruma</a></p>
+</section><section class="guide-part"><h3 id="bir-kenar-n-cektigimde-silindirim-neden-yuvarlak-kal-yor"><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span>Bir kenarını çektiğimde silindirim neden yuvarlak kalıyor?</h3>
+<p>Bir silindirin tek bir çapı vardır; bu nedenle <strong class="ui">“Oranları koru”</strong> açık veya kapalı olsun, her tutamaç iki tarafı birlikte değiştirir. Oval bir şekil için silindiri seçin ve özelliklerinde <strong class="ui">“Elips yap”</strong> düğmesine tıklayın: aynı gövde olan bir <strong class="ui">“Elips”</strong> şekline dönüşür ve uzunluğu ile genişliğini tek tek ayarlayabilirsiniz. Pahlı, yuvarlatmalı veya duvarlı ya da döndürülmüş veya gruplanmış bir silindir bu şekilde değiştirilemez; bunlar için baştan <strong class="ui">“Elips”</strong> kullanın.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#the-shape-s-settings">Şeklin ayarları</a></p>
+</section><section class="guide-part"><h3 id="gruplama-neden-basar-s-z-oluyor-veya-sonucta-neden-bosluklar-var"><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span>Gruplama neden başarısız oluyor veya sonuçta neden boşluklar var?</h3>
+<p>Ya bir parça kapalı değildir (mesaj bunu belirtir) ya da iki parça gerçekte birbirine değmeden neredeyse birleşiyordur. Grubu çözün, parçaları tam olarak hizalayın veya bir boyutu ya da konumu biraz değiştirip tekrar gruplayın. İçe aktarılan ağları kesme sınırının üzerindeki çok yoğun ağlar hiç birleştirilmez.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#grouping">Gruplama</a></p>
+</section><section class="guide-part"><h3 id="gruplad-g-mda-bir-parca-neden-kayboldu"><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span>Grupladığımda bir parça neden kayboldu?</h3>
+<p>Bir grupta delikler, dokundukları her katı parçayı keser. Örneğin bir delik yuvasının içinde durması gereken bir burç gibi bir parça, her şeyi tek adımda gruplarsanız o da kesilip yok olur. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span> ile grubu tekrar ayırın, önce gövdeyi delikleriyle birlikte gruplayın, ardından bu grubu o parçayla birlikte seçip tekrar gruplayın. İlk grubun delikleri o zaman yalnızca kendi içindeki parçayı keser.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#grouping">Gruplama</a></p>
+</section><section class="guide-part"><h3 id="bir-grubu-neden-coezemiyorum"><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span>Bir grubu neden çözemiyorum?</h3>
+<p>Grup veya paket kilitlidir ya da şekli kilitlidir (ayarların üstündeki asma kilit veya kalkan yanıyordur ve tutamaçların yanında bir kilit görünür). Kilidi <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (şekil kilidi için <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span>) ile açın ya da ayarlardaki veya nesne listesindeki kilit ya da kalkana tıklayın; ardından <strong class="ui">“Grubu çöz”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) ve <strong class="ui">“Parçaları ayır”</strong> yeniden çalışır.</p>
+<p>Bir grubu bölme, ölçeklendirme veya düzenleme işlemi içindeki bir parçanın adını veren bir mesajla reddedilirse o parçanın şekli kilitlidir (nesne listesinde grubu genişlettiğinizde kalkanı görünür). Grubu seçip <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> tuşlarına basın veya kalkanına tıklayın; grup ve içindeki tüm şekil kilitli parçalar tek seferde açılır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#grouping">Gruplama</a></p>
+</section><section class="guide-part"><h3 id="bir-grup-icindeki-tek-bir-parcay-nas-l-degistiririm"><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span>Bir grup içindeki tek bir parçayı nasıl değiştiririm?</h3>
+<p>Grubu seçip <kbd>E</kbd> tuşuna basın veya üzerine çift tıklayın. Parçalar ayrı ayrı görünür ve değiştirilebilir; bitirdiğinizde grup yeniden oluşturulur. Tüm grubun üzerine uygulanmış yuvarlatmalar ve pahlar grup yeniden oluşturulduğunda kaybolur.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#editing-a-group">Bir grubu düzenleme</a></p>
+</section><section class="guide-part"><h3 id="kopyalar-birbirine-baglay-p-birini-degistirince-hepsinin-degismesini-saglayabilir-miyim"><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span>Kopyaları birbirine bağlayıp birini değiştirince hepsinin değişmesini sağlayabilir miyim?</h3>
+<p>Hayır, bu bilinçli bir tercih. layerling Tinkercad gibi çalışır: ne görüyorsanız o vardır ve bir parçayı değiştirmek hiçbir zaman başka bir parçayı sizden habersiz değiştirmez. layerling parametrik bir CAD programı değildir ve olmak da istemez. Parçalar arasındaki bağlantılar neredeyse her araçta soru işaretleri doğurur (gruplardaki delikler, aynalama, yalnızca bir kopyayı yuvarlatma, dışa aktarma), layerling'i özellikle yeni başlayanlar için zorlaştırır ve yapılması ile çalışır tutulması çok büyük bir iş olurdu. Birçok kopyayı aynı anda değiştirmek için hepsini seçin: ayarlarına yazdığınız ölçü her birine uygulanır ve her biri yerinde kalır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#birden-fazla-parcay-ayn-anda-degistirme">Birden fazla parçayı aynı anda değiştirme</a></p>
+</section><section class="guide-part"><h3 id="tutamaclarla-bir-parcan-n-boyutunu-degistirdigimde-korunan-boelge-neden-cal-sm-yor"><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span>Tutamaçlarla bir parçanın boyutunu değiştirdiğimde korunan bölge neden çalışmıyor?</h3>
+<p>Korunan bölge yalnızca bir parçayı kendi çevresinde ölçekleyen ya da biçimlendiren komutlarla çalışır: <strong class="ui">“Yüzdeyle ölçekle”</strong> (parçaya sağ tıklayın), germe ve daraltma, bükme ya da eğme için <strong class="ui">“Korunan bölgelerin çevresinde uygula”</strong>. Bir tutamacı sürüklerseniz veya bir ölçü yazarsanız layerling her zamanki gibi parçanın tamamını ölçekler ve bölgenin hiçbir etkisi olmaz. Ayrıca bölgenin parçayla örtüştüğünü ve bölgenin özelliklerinde <strong class="ui">“Korunan bölge”</strong> seçeneğinin işaretli olduğunu kontrol edin.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#yuezdeyle-oelcekleme">Yüzdeyle ölçekleme</a></p>
+</section><section class="guide-part"><h3 id="oenceki-bir-durumdan-bir-parcay-nas-l-geri-al-r-m"><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span>Önceki bir durumdan bir parçayı nasıl geri alırım?</h3>
+<p>Geçmiş görünümünü açın, kaydırıcıyı parçanın hâlâ bulunduğu duruma getirin, parçaya tıklayın ve <strong class="ui">“Tasarıma getir”</strong> seçeneğini seçin. Mevcut tasarıma, adında zaman bilgisiyle birlikte olduğu gibi ve bulunduğu yere bir kopyası eklenir.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#looking-back-the-history-view">Geriye bakış: geçmiş görünümü</a></p>
+</section><section class="guide-part"><h3 id="bir-uecgenin-tam-ortas-na-nas-l-delik-acar-m"><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span>Bir üçgenin tam ortasına nasıl delik açarım?</h3>
+<p><strong class="ui">“Hizala”</strong>, bir şeklin etrafındaki kutuya göre ortalar. Bir üçgende bu kutunun ortası, bir milin veya vidanın ait olduğu yer olan her üç köşeye de eşit uzaklıktaki nokta değildir. Üç eşit kenarlı bir <strong class="ui">“Çokgen”</strong> için deliği <strong class="ui">“Hizala”</strong> ile sağdan sola ve önden arkaya ortalayın, ardından <strong class="ui">“Genişlik”</strong> boyunca uzanan düz kenara doğru <strong class="ui">“Uzunluk”</strong> değerinin 6'da biri kadar kaydırın. Bunu üçgeni döndürmeden önce yapın. <strong class="ui">“Uzunluk”</strong> değeri <strong class="ui">“Genişlik”</strong> çarpı 0,866 olduğunda üç kenar da eşit olur: 30 mm genişlikte uzunluk 25,98 mm'dir ve delik 4,33 mm kaydırılır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#adding-a-shape">Şekilleri yerleştirme ve ayarlama</a></p>
+</section><section class="guide-part"><h3 id="bir-eskizden-olusturulan-goevde-ne-kadar-yueksek-olur-ve-bunu-nas-l-degistiririm"><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span>Bir eskizden oluşturulan gövde ne kadar yüksek olur ve bunu nasıl değiştiririm?</h3>
+<p>Dış hattı yukarı çekmek için ayrı bir adım yoktur. <strong class="ui">“Eskizi uzat”</strong> yalnızca dış hattın neye dönüşeceğini belirler ve <strong class="ui">“Eskizi bitir”</strong> ardından gövdeyi 10 mm yüksekliğinde oluşturur. Diğer tüm şekillerde olduğu gibi gövdeyi seçin ve özelliklerinden <strong class="ui">“Yükseklik”</strong> değerini değiştirin.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/sketches.html#making-a-body-from-it">Ondan gövde oluşturma</a></p>
+</section><section class="guide-part"><h3 id="lightburn-deki-ofset-gibi-bir-ismin-etraf-na-nas-l-cerceve-eklerim"><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span>LightBurn'deki ofset gibi bir ismin etrafına nasıl çerçeve eklerim?</h3>
+<p>Metni seçin ve ayarlarının en üstündeki <strong class="ui">“Katman yap”</strong> düğmesine tıklayın: harfler üstte kalır ve altlarında kendi renklerinde daha geniş katmanlar yer alır. Her katmanın harflerin ne kadar dışına taşacağını ayarlayın, <strong>–</strong> ile katmanları kaldırın, açıklıkları olmayan bir arka plan için <strong class="ui">“Delik yok”</strong> seçeneğini işaretleyin ve gerekirse bir <strong class="ui">“Anahtarlık deliği”</strong> ekleyin. Diğer gövdeler için <strong class="ui">“Yalnızca yanlar: düz üst ve alt yüzler yüksekliklerini korur”</strong> işaretli <strong class="ui">“Öteleme”</strong>, yüksekliği koruyarak yalnızca dış hattı büyütür.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/text.html#layers-and-name-tags">Katmanlar ve isim etiketleri</a></p>
+</section><section class="guide-part"><h3 id="parcalar-m-aras-nda-nas-l-esit-bosluk-b-rak-r-m"><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span>Parçalarım arasında nasıl eşit boşluk bırakırım?</h3>
+<p>Üç veya daha fazla parça seçin, <kbd>L</kbd> (<strong class="ui">“Hizala”</strong>) tuşuna basın ve bir çizginin ortadaki noktasının yanında bulunan, her iki yanında çubuk olan daha geniş noktaya tıklayın. Parçalar farklı boyutlarda olsa bile komşu kenarlar arasındaki boşluk her yerde aynı olur; ilk ve son parça yerlerinde kalır. Üzerinde durdukları düz kutu da seçiliyse ve o yönde hepsinden daha uzunsa, kutunun kenarlarına olan boşluk da eşitlenir. Tek bir parçayı girdiğiniz aralıkla tekrarlamak için <strong class="ui">“Desen”</strong> kullanın.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#equal-gaps">Eşit boşluklar</a></p>
+</section><section class="guide-part"><h3 id="ici-bosalt-lm-s-bir-goevdenin-taban-n-duvarlar-ndan-nas-l-daha-kal-n-yapar-m"><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span>İçi boşaltılmış bir gövdenin tabanını duvarlarından nasıl daha kalın yaparım?</h3>
+<p><strong class="ui">“İçini boşalt”</strong>, duvarlara ve tabana aynı kalınlığı verir. Önce gövdenin içini boşaltın, ardından gövdeyi seçip <strong class="ui">“Ayna ve desen”</strong> grubundaki <strong class="ui">“Yüzey”</strong> aracını açın, tabanın iç yüzeyine tıklayın, <strong class="ui">“Dışarı: malzeme ekle”</strong> seçeneğini seçin, <strong class="ui">“Yüzey kenarından içe pay”</strong> değerini 0'da bırakın ve <strong class="ui">“Derinlik”</strong> değerini ek kalınlığa ayarlayın; örneğin 2 mm duvarların altında 4 mm taban için 2 mm. Ardından <strong class="ui">“Oluştur”</strong> düğmesine tıklayın. Dış boyut olduğu gibi kalır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#pushing-a-face-out-or-in">Bir yüzeyi dışa veya içe itme</a></p>
+</section><section class="guide-part"><h3 id="dairesel-cogaltma-kopyalar-neden-birbirinden-bu-kadar-uzak"><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span>Dairesel çoğaltma kopyaları neden birbirinden bu kadar uzak?</h3>
+<p>Dairesel çoğaltma, kopyaları bir merkez etrafında döndürür ve parçadan o merkeze olan mesafe yarıçaptır. Bir dönme ekseni belirlemediğiniz sürece merkez, tablanın ortasıdır. Bu nedenle ortadan uzakta duran bir parça geniş bir daire oluşturur. Sıkı bir halka için çoğaltma ayarlarındaki <strong class="ui">“Merkez X”</strong> ve <strong class="ui">“Merkez Y”</strong> değerlerini parçanın kendi konumuna ayarlayın veya çoğaltmayı açmadan önce <strong class="ui">“Dönme noktası ayarla”</strong> ile parçanın bir yüzeyine tıklayın.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html#patterns-row-and-circle">Çoğaltmalar: sıra ve daire</a></p>
+</section><section class="guide-part"><h3 id="boelmede-hangi-yar-n-n-pimleri-alacag-n-nas-l-secerim"><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span>Bölmede hangi yarının pimleri alacağını nasıl seçerim?</h3>
+<p><strong class="ui">“Pimler”</strong>, <strong class="ui">“Geçme kenar”</strong> ve <strong class="ui">“Kırlangıç kuyruğu”</strong> ile pimler, dudak veya dil her zaman kesim düzleminin okunun arkasındaki yarıda (eksi yarıda), delikler, oyuk veya oluk ise okun gösterdiği yarıda (artı yarıda) yer alır. <strong class="ui">“Böl”</strong> penceresinde <strong class="ui">“Tarafları değiştir”</strong> düğmesine tıklayarak düzlemi yerinde 180° çevirin — kesim kaymadan iki yarı rollerini değiştirir.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html#boelme">Bölme</a></p>
+</section><section class="guide-part"><h3 id="nas-l-huni-veya-ici-bos-bir-koni-yapar-m"><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span>Nasıl huni veya içi boş bir koni yaparım?</h3>
+<p>Şekil kitaplığından <strong class="ui">“Geçiş (loft)”</strong> şeklini al (<strong class="ui">“Kaplar, borular ve geçişler”</strong> bölümünde). İki dış hattı da <strong class="ui">“Daire / elips”</strong> yap, alta ve üste kendi genişliklerini ve uzunluklarını ver (iki çapın), yüksekliği ve bir <strong class="ui">“Duvar kalınlığı (0 = dolu)”</strong> ayarla, örneğin 3 mm: gövde iki ucu açık bir boruya dönüşür. <strong class="ui">“Üstteki Duvar Kalınlığı”</strong> üst kısma kendi duvarını verir, üstün kaydırması ve eğimi onu yana yatırır, örneğin bir dökme ağzı için, <strong class="ui">“Daire başına segment”</strong> ise ne kadar yuvarlak olacağını belirler.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/threads-and-mechanics.html#gecis-loft">Geçiş (loft)</a></p>
+</section><section class="guide-part"><h3 id="bir-metni-silindire-sard-ktan-sonra-nas-l-degistiririm"><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Bir metni silindire sardıktan sonra nasıl değiştiririm?</h3>
+<p>Sarma, metni bir ağa dönüştürür: metin ayarları kaybolur ve metin artık düzenlenemez. Sarmayı <strong class="ui">“Geri al”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>) ile geri alın, düz metni değiştirin ve aynı çapla yeniden sarın; geçmiş görünümü daha eskiye bakmanızı sağlar. Güvenlik için sarmadan önce düz metni çoğaltın ve kopyayı gizleyin: böylece ona her zaman dönebilirsiniz.</p>
+<p>Ayrıntılar: <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#silindirin-etraf-na-sarma">Silindirin etrafına sarma</a></p>
+</section></section><section class="guide-part"><h2 id="yazd-rma-ve-d-sa-aktarma"><span class="heading-alias" id="printing-and-export"></span>Yazdırma ve dışa aktarma</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-veya-step-hangisi"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ veya STEP: hangisi?</h3>
+<p>Yazıcı için 3MF veya STL. 3MF her gövdeyi adı ve rengiyle bir parça olarak korur; STL ise tek renkte tek bir ağdır. OBJ de renkleri taşır. STEP ise diğer CAD programları içindir: yuvarlatmalar ve pahlarla birlikte tam geometriyi saklar.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#exporting">Dışa aktarma</a></p>
+</section><section class="guide-part"><h3 id="3mf-dosyam-dilimleyicide-tek-plakada-ac-l-yor-her-parca-icin-bir-plakay-nas-l-al-r-m"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>3MF dosyam dilimleyicide tek plakada açılıyor. Her parça için bir plakayı nasıl alırım?</h3>
+<p>layerling'in 3MF dosyası kendi plakalarını taşımaz: Bambu Studio ve OrcaSlicer bir 3MF'teki plakaları yalnızca proje ayarlarıyla birlikte okur, bu ayarlar da kendi yazıcı, filament ve işlem profillerinin yerine geçeceği için dışa aktarma bunları dosyaya koymaz. Dosyayı açtıktan sonra dilimleyicide <strong>Arrange</strong> (A) tuşuna bas: tablanın çoğunu kaplayan parçalar plaka başına bir tane yerleşir. Ya da dışa aktarırken <strong class="ui">“Tablalar”</strong> altında <strong class="ui">“Her tabla için bir dosya (ZIP)”</strong> seçeneğini seç: plaka başına bir 3MF içeren bir ZIP alırsın.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#exporting">Dışa aktarma</a></p>
+</section><section class="guide-part"><h3 id="renklerim-dilimleyiciye-nas-l-aktar-l-r"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Renklerim dilimleyiciye nasıl aktarılır?</h3>
+<p>3MF olarak dışa aktarın. Her gövde rengini korur ve birden fazla renkte boyanmış bir gövde boyayı yüzeylerinde taşır. Bambu Studio ve OrcaSlicer, açılışta renklerin filamentlerinize nasıl eşleneceğini sorar. Her gövde kendi rengindeki filamentle gelir ve bunu dilimleyicide değiştirebilirsiniz; birden fazla renge sahip bir gövdenin yüzeyleri de kendi filamentleriyle boyanmış olur, böylece OrcaSlicer ve onun üzerine kurulu dilimleyiciler bu renkleri de alır. Dışa aktarma penceresi renkleri <strong class="ui">“Renkler ve filamentler”</strong> altında, dilimleyicinin onları 1, 2, 3 … filamentlerine atadığı sırayla listeler: baskıda renkler yer değiştirmiş çıkarsa her numaranın hangi filamenti aldığını kontrol edin. Birbirine neredeyse benzeyen iki renk yine de iki ayrı filament olur; <strong class="ui">“Tek renk yap”</strong> bunları tek bir renk yapar. Diğer herhangi iki renk ise <strong class="ui">“İki renk tek renk olarak:”</strong> altında birleştirilir: kaldırılacak rengi ve dönüşeceği rengi seçin. Bu işlem, hemen her yerinin üzerini boyadığınız ancak son birkaç küçük lekesi hâlâ kendi başına bir filament oluşturan bir rengi de temizler. 3MF'yi zaten açık olan bir Bambu Studio projesine mi içe aktarıyorsun? O zaman Bambu Studio projenin filamentlerini korur ve boyalı yüzleri dosyadaki numaralarla boyar: dosyada filament 2 olan pembe, projenin filament 2'sine gelir. Bu yüzden dışa aktarma penceresinde her renk için yazıcında bulunduğu filamentin numarasını seç. Tasarım bu numaraları saklar; hiçbir rengin almadığı bir numara dosyada kullanılmayan bir filament olur ve <strong class="ui">“Sırayla numarala”</strong> renkleri yeniden sırasına koyar.</p>
+<p>Creality Print gibi dilimleyiciniz ayrı gövdelerin renklerini devralmıyorsa tüm parçaları seçin, <strong class="ui">“Grupla”</strong> düğmesine tıklayın, <strong class="ui">“Çok renkli”</strong> seçeneğini açın (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) ve 3MF'yi yeniden dışa aktarın.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/shapes.html#painting-in-several-colours">Birden fazla renkte boyama</a></p>
+</section><section class="guide-part"><h3 id="parcalar-m-birbirine-gecmiyor-ne-kadar-bosluk-pay-na-ihtiyaclar-var"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Parçalarım birbirine geçmiyor. Ne kadar boşluk payına ihtiyaçları var?</h3>
+<p>Yazıcıya bağlı olarak genellikle 0,2 ila 0,4 mm. Uyum testi bunu ölçer: yedi delikli küçük plakayı yazdırın, pimin hâlâ içinde dönebildiği en sıkı deliği bulun ve bu değeri yazıcınızın boşluk payı olarak girin. Yeni kapaklar, kırlangıç kuyruğu geçmeler ve vidalı dişler bu değerden başlar.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/printing.html#your-printer-s-play-the-fit-test">Yazıcınızın boşluk payı: uyum testi</a></p>
+</section><section class="guide-part"><h3 id="layerling-neden-bir-parcan-n-yaz-c-ya-s-gmad-g-n-soeylueyor"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>layerling neden bir parçanın yazıcıya sığmadığını söylüyor?</h3>
+<p>Parça, baskı tablasının kenarından dışarı taşıyor veya seçtiğiniz yazıcının basabileceğinden daha yüksektir. Bu yalnızca bir uyarıdır ve kapatılabilir. Ayarlardan yazıcınızı seçin veya çok büyük bir parçayı <strong class="ui">“Böl”</strong> ile bölün.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/printing.html#when-something-does-not-fit">Bir şey sığmadığında</a></p>
+</section><section class="guide-part"><h3 id="bask-n-n-yan-taraf-ndaki-delikler-neden-uestten-sarkar"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Baskının yan tarafındaki delikler neden üstten sarkar?</h3>
+<p>Yatay duran bir deliğin üst kısmının köprülenmesi gerekir ve filament orada sarkar. Üstü sivri olan bir delik bunu önler, çünkü her katman bir altındakinin üzerine oturur. Tek bir delik için <strong class="ui">“Damla delik”</strong> şeklini ekleyin, onu delik yapın ve parçayla gruplayın. Çok sayıda delik için <strong class="ui">“Delik deseni”</strong> aracını açın ve <strong class="ui">“Delik şekli”</strong> olarak <strong class="ui">“Damla”</strong> seçeneğini seçin.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/threads-and-mechanics.html#teardrop-hole">Gözyaşı damlası delik</a></p>
+</section></section><section class="guide-part"><h2 id="layerling-hakk-nda"><span class="heading-alias" id="about-layerling"></span>layerling hakkında</h2>
+<section class="guide-part"><h3 id="layerling-nas-l-gelistiriliyor-ve-maliyeti-nedir"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>layerling nasıl geliştiriliyor ve maliyeti nedir?</h3>
+<p>layerling her gün, tam zamanlı olarak, yapay zekâ ajanlarıyla birlikte geliştiriliyor. Bir ajan bir değişiklik yapar, diğer ajanlar onu bağımsız olarak inceler, hata bulmaya çalışır ve test eder, sonra düzeltilmek üzere ilk ajana geri döner. Bu, birçok tur boyunca gider gelir ve her tur uzun sürer, çünkü bir şey yayına çıkmadan önce her adım düzgünce kontrol edilir. Başkalarının layerling'e kattığı modüller de tamamen aynı kontrollerden geçer; kullanıcıların bildirimleri ve pull request'leri de öyle: hepsi üzerinde yapay zekâ çalışır.</p>
+<p>layerling ücretsizdir, hesap gerektirmez ve ücretsiz kalacaktır. Ama onu yapmak ücretsiz değil: arkasındaki yapay zekâ ajanları her ay çok para tutuyor ve layerling, aynı zamanda geçimini de sağlaması gereken tam zamanlı bir iş. <a href="https://layerling.com/support.html?lang=tr" rel="noopener">Küçük bir bağış</a> bunların hepsini karşılamaya yardımcı olur: yapay zekâ çalışmasını, sunucuyu ve geliştiricinin zamanını.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#running-it-yourself">Kendiniz çalıştırma</a></p>
+</section><section class="guide-part"><h3 id="layerling-uecretsiz-mi-ve-onunla-tasarlad-klar-m-satabilir-miyim"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>layerling ücretsiz mi ve onunla tasarladıklarımı satabilir miyim?</h3>
+<p>layerling, AGPL-3.0 lisansı altında sunulan ücretsiz ve hesap gerektirmeyen bir yazılımdır. Lisans programın kendisiyle ilgilidir: layerling'i değiştiren ve başkalarına bir ağ üzerinden sunan herkes kaynak kodunu da sunmak zorundadır. Yaptığınız modeller için hiçbir koşul koymaz. İçe aktardığınız yazı tipleri ve modeller kendi lisanslarını korur.</p>
+<p>Projeyi desteklemek isterseniz <a href="https://layerling.com/support.html?lang=tr" rel="noopener">küçük bir bağış</a> sunucu ve geliştirme masraflarına yardımcı olur. Tamamen gönüllüdür ve layerling'deki hiçbir şey buna bağlı değildir.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#running-it-yourself">Kendiniz çalıştırma</a></p>
+</section><section class="guide-part"><h3 id="layerling-i-bir-okul-s-n-f-yla-kullanabilir-miyim"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>layerling'i bir okul sınıfıyla kullanabilir miyim?</h3>
+<p>Evet. layerling.com üzerinde veya çevrimdışı uygulama olarak yüklendiğinde bir sınıf hesap veya oturum açma gerektirmeden hemen başlayabilir; <strong class="ui">“Basit mod”</strong> (<code>?mode=simple</code>) daha küçük öğrenciler için araç çubuğunu sadeleştirir, <strong class="ui">“Klasik görünüm”</strong> Tinkercad'in ızgarasını ve aydınlatmasını sunar, başlangıç <code>.lyl</code> dosyaları ise adım adım <a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html#notes">notlar</a> ve <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#attachments"><strong class="ui">“Ekler”</strong></a> taşıyabilir. layerling'i okul ağında veya bir bulut sunucusunda kendiniz barındırırsanız, <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> ile birlikte <code>LAYERLING_SHARED_PROJECTS_DIR</code> tüm tasarımları sunucuda tutar, öğrenciler şablonları <strong class="ui">“Kopyasını aç”</strong> ile açabilir ve Basic Auth veya okul SSO'su arkasındaki <code>LAYERLING_USER_HEADER</code> her öğrenciyi sunucuda kendi <code>.users/&lt;user&gt;/</code> klasörüne ayırır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#using-layerling-in-schools-and-classes">layerling'i okullarda ve sınıflarda kullanma</a></p>
+</section><section class="guide-part"><h3 id="nas-l-hata-bildiririm-veya-bir-sey-talep-ederim"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Nasıl hata bildiririm veya bir şey talep ederim?</h3>
+<p>Alt bilgideki <strong class="ui">“Hata raporu”</strong>, tasarımı ve sürüm ile tarayıcı hakkında kısa bir metni içeren bir ZIP dosyası kaydeder; içinde kişisel hiçbir bilgi yoktur. Bunu forumda veya GitHub üzerindeki tartışmalarda ekleyin. Her ikisinde de sorular ve istekler memnuniyetle karşılanır.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html#reporting-a-bug">Hata bildirme</a> ve <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#help-and-feedback">Yardım ve geri bildirim</a></p>
+</section><section class="guide-part"><h3 id="layerling-logosunu-nereden-indirebilirim"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>layerling logosunu nereden indirebilirim?</h3>
+<p>Simge, açık ve koyu zeminler için yazı logosu ve uygulama simgesi <a href="/api/desktop/layerling/ui/logos.html?lang=tr">logo sayfasında</a> SVG, saydam PNG ve tek bir ZIP arşivi olarak bulunur. Bunları layerling hakkındaki videolarda, öğreticilerde, yazılarda veya forum iletilerinde rahatça kullanabilirsin.</p>
+<p>Daha fazla bilgi: <a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html#help-and-feedback">Yardım ve geri bildirim</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html"><small>Önceki bölüm</small>Tablet ve dokunmatik</a><a class="next" href="/api/desktop/layerling/ui/kilavuz/features.html"><small>Sonraki bölüm</small>Bir bakışta her şey</a></div>
+      </main>
+    </div>
+    <footer class="note">Bu kılavuz programla birlikte büyür. Bir şey eksik veya yanlışsa bunu şurada söyle: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">forum</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=tr" rel="noopener">layerling'e bağış yap</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Forum</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">GitHub'da daha fazlası</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad, Autodesk, Inc. şirketinin ticari markasıdır. layerling bağımsız bir projedir; Autodesk ile bağlantılı değildir, Autodesk tarafından desteklenmez veya sponsor edilmez.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Editöre dön";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Editörü aç";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

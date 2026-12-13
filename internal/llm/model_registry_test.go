@@ -21,7 +21,7 @@ func TestGetModelInfo(t *testing.T) {
 		{"agnes", "agnes-2.5-flash", true, 512000},
 		{"minimax", "MiniMax-M3", true, 1000000},
 		{"openrouter", "minimax/minimax-m3", true, 1048576},
-		{"openrouter", "stepfun/step-3.7-flash", true, 262144},
+		{"openrouter", "stepfun/step-3.7-flash", true, 256000},
 		{"groq", "llama3-70b-8192", true, 8192},
 		{"nonexistent-provider", "gpt-4o", false, 0},
 		{"nonexistent", "unknown", false, 0},
@@ -136,7 +136,7 @@ func TestDetectContextWindowFromRegistry(t *testing.T) {
 		{"moonshot", "kimi-k2.5", 262144, true},
 		{"minimax", "MiniMax-M3", 1000000, true},
 		{"openrouter", "minimax/minimax-m3", 1048576, true},
-		{"openrouter", "stepfun/step-3.7-flash", 262144, true},
+		{"openrouter", "stepfun/step-3.7-flash", 256000, true},
 		{"nonexistent", "unknown", 0, false},
 	}
 

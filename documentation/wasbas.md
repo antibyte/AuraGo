@@ -457,7 +457,7 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - `wb_g3d` needs `three-core.iife.js`, `gfx3d-scene.js` and `gfx3d.js`. The real runtime adds `three-loaders.iife.js`, `gfx3d-render.js`, `gfx3d-assets.js` and `gfx3d-fx.js`.
   - `wb_phys` needs `wb_g3d` and `physics.js`. The real runtime adds `rapier.iife.js`, and `R.initVendor()` awaits Rapier's `init()`.
   - The runner adds the files as scripts from `/js/vendor/wasbas/` and `/js/wasbas/runtime/` and shows the state `loading` while they load. Node (`scripts/wasbas/node-host.mjs`) loads them with `vm`.
-- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.186.1 and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
+- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.187.0 and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
   - `three-core.iife.js` (global `WasBasThree`): three plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`.
   - `three-loaders.iife.js` (global `WasBasThreeLoaders`): `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`. They are built against the global three, so a page holds one copy of three. P6 reads no MTL file yet.
   - `rapier.iife.js` (global `WasBasRapier`): Rapier with its wasm embedded as base64, so it needs no fetch.

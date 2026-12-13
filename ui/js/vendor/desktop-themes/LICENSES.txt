@@ -1,6 +1,6 @@
 Third-party licenses bundled with AuraGo Desktop theme effects (Voxel World, Orbit).
 
-Three.js 0.186.1 (MIT)
+Three.js 0.187.0 (MIT)
 The MIT License
 
 Copyright © 2010-2026 three.js authors

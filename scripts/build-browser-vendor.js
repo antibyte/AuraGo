@@ -41,6 +41,7 @@ async function bundle(name, contents, target, plugins = [], format = 'iife', res
 }
 
 for (const [name, source, target] of [
+    ['phaser', 'dist/phaser.min.js', 'internal/gamemaker/runtime/phaser-4.3.0.min.js'],
     ['chart.js', 'dist/chart.umd.min.js', 'ui/chart.min.js'],
     ['marked', 'lib/marked.umd.js', vendor + 'marked.min.js'],
     ['@highlightjs/cdn-assets', 'highlight.min.js', vendor + 'highlight.min.js'],
@@ -59,8 +60,8 @@ for (const [name, source, target] of [
     ['pdfjs-dist', 'build/pdf.min.mjs', vendor + 'pdf.module.js'],
     ['pdfjs-dist', 'build/pdf.worker.min.mjs', vendor + 'pdf.worker.min.js'],
 ]) await copy(name, source, target);
-for (const [source, target] of [['three.module.js', 'three-0.186.1.module.min.js'], ['three.core.js', 'three-0.186.1.core.min.js']]) {
-    const input = (await readFile('node_modules/three/build/' + source, 'utf8')).replaceAll('./three.core.js', './three-0.186.1.core.min.js');
+for (const [source, target] of [['three.module.js', 'three-0.187.0.module.min.js'], ['three.core.js', 'three-0.187.0.core.min.js']]) {
+    const input = (await readFile('node_modules/three/build/' + source, 'utf8')).replaceAll('./three.core.js', './three-0.187.0.core.min.js');
     const result = await transform(input, { minify: true, format: 'esm', legalComments: 'inline' });
     outputs.set('internal/gamemaker/runtime/' + target, Buffer.from(result.code));
 }
@@ -149,7 +150,7 @@ for (const [name, target, assets] of [
         source: name === 'webamp' ? 'https://github.com/captbaritone/webamp' : `https://www.npmjs.com/package/${name}/v/${pkg.version}`,
         npm_integrity: lock.packages['node_modules/' + name].integrity,
         ...(name === 'webamp' ? { bundle: assets[0], bundle_type: 'core-esm' } : {}),
-        ...(name === '3d-force-graph' ? { shared_three: '0.186.1' } : {}), files,
+        ...(name === '3d-force-graph' ? { shared_three: '0.187.0' } : {}), files,
     }, null, 2) + '\n'));
 }
 outputs.set(vendor + 'esptool-js/README.md', Buffer.from(

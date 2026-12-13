@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"context"
+	"errors"
 	"math"
 	"slices"
 	"uuid"
@@ -33,6 +34,9 @@ const (
 // Dialer negotiates and authenticates independent SMB sessions. It may be used
 // concurrently; do not modify it or referenced configuration while in use.
 type Dialer struct {
+	// Alternate connections must offer the already connected server's cipher
+	// and signing algorithm ([MS-SMB2] 3.2.4.2.2.2).
+	bindingServer    *conn
 	MaxCreditBalance uint16
 	// IOPipelineDepth limits outstanding requests per Read/Write operation,
 	// not per connection. Zero uses 4; 1 processes chunks sequentially.
@@ -41,7 +45,7 @@ type Dialer struct {
 	// RequireMessageSigning requires SMB message signing.
 	RequireMessageSigning bool
 	// ClientGuid identifies this client. If zero (uuid.Nil()), a version 4
-	// UUID is generated for each connection.
+	// UUID is generated for each session and reused by its additional channels.
 	ClientGuid uuid.UUID
 	// SpecifiedDialects restricts negotiation to these SMB dialects. Empty
 	// offers all supported client dialects ([MS-SMB2] 3.2.4.2). QUIC requires
@@ -49,6 +53,7 @@ type Dialer struct {
 	SpecifiedDialects []Dialect
 	// Ciphers restricts encryption to these cipher IDs in order of preference.
 	// Empty offers client defaults ([MS-SMB2] 3.2.4.2.2).
+	// A nonempty list must include AES128CCM to enable SMB 3.0/3.0.2 encryption.
 	Ciphers []Cipher
 	// DisableEncryptionOverSecureTransport offers QUIC transport security in
 	// place of SMB encryption. SMB encryption is skipped only if the server
@@ -123,6 +128,11 @@ func (d *Dialer) Dial(ctx context.Context, initiator Initiator, t Transport) (*S
 		<-watchDone
 	}
 	if err != nil {
+		// The watcher's Close surfaces as a transport error; keep the
+		// cancellation that caused it detectable with errors.Is.
+		if ctxErr := ctx.Err(); ctxErr != nil && !errors.Is(err, ctxErr) {
+			err = errors.Join(err, ctxErr)
+		}
 		return nil, err
 	}
 	// Treat cancellation observed before ownership is handed to the caller as
@@ -138,6 +148,13 @@ func (d *Dialer) Dial(ctx context.Context, initiator Initiator, t Transport) (*S
 // connect negotiates and authenticates on t, which is owned by this Dial
 // until it returns.
 func (d *Dialer) connect(ctx context.Context, initiator Initiator, t Transport) (*Session, error) {
+	config := *d
+	config.SpecifiedDialects = slices.Clone(d.SpecifiedDialects)
+	config.Ciphers = slices.Clone(d.Ciphers)
+	if config.ClientGuid == uuid.Nil() {
+		config.ClientGuid = uuid.NewV4()
+	}
+	d = &config
 	maxCreditBalance := d.MaxCreditBalance
 	if maxCreditBalance == 0 {
 		maxCreditBalance = clientMaxCreditBalance
@@ -154,12 +171,22 @@ func (d *Dialer) connect(ctx context.Context, initiator Initiator, t Transport) 
 		return nil, err
 	}
 
+	s.channels = &sessionChannels{
+		done:     make(chan struct{}),
+		channels: []*session{s}, dialer: config, bindGate: make(chan struct{}, 1),
+		sessionKey: s.sessionKey, initialPreauth: s.preauthIntegrityHashValue,
+	}
+	s.sessionKey = nil
 	return &Session{s: s}, nil
 }
 
 func (d *Dialer) negotiate(ctx context.Context, t Transport, a *account) (c *conn, err error) {
+	return d.negotiateConnection(ctx, d.newConnection(t, a))
+}
+
+func (d *Dialer) newConnection(t Transport, a *account) *conn {
 	t.setPacketReadTimeout(clientPacketReadTimeout)
-	conn := &conn{
+	c := &conn{
 		t:                   t,
 		outstandingRequests: newOutstandingRequests(),
 		account:             a,
@@ -167,14 +194,18 @@ func (d *Dialer) negotiate(ctx context.Context, t Transport, a *account) (c *con
 		writeTimeout:        clientWriteTimeout,
 		ioPipelineDepth:     d.IOPipelineDepth,
 	}
+	go c.runReceiver()
+	return c
+}
+
+func (d *Dialer) negotiateConnection(ctx context.Context, conn *conn) (c *conn, err error) {
+	t := conn.t
 
 	defer func() {
 		if err != nil {
 			conn.close(err)
 		}
 	}()
-
-	go conn.runReceiver()
 
 	isQUIC := t.transportType() == "quic"
 
@@ -221,17 +252,27 @@ func (d *Dialer) negotiate(ctx context.Context, t Transport, a *account) (c *con
 
 	conn.requireSigning = d.RequireMessageSigning || r.SecurityMode()&wire.SMB2_NEGOTIATE_SIGNING_REQUIRED != 0
 	conn.capabilities = r.Capabilities()
+	conn.serverGuid = r.ServerGuid()
+	conn.securityMode = r.SecurityMode()
 	conn.dialect = r.DialectRevision()
 	conn.maxTransactSize = r.MaxTransactSize()
 	conn.maxReadSize = r.MaxReadSize()
 	conn.maxWriteSize = r.MaxWriteSize()
 
 	if conn.dialect != wire.SMB311 {
+		// SMB 3.0 and 3.0.2 use only AES-128-CCM. Keep plaintext
+		// connections usable when the caller excludes that cipher.
+		if (conn.dialect == wire.SMB300 || conn.dialect == wire.SMB302) &&
+			(len(d.Ciphers) == 0 || slices.Contains(d.Ciphers, AES128CCM)) {
+			conn.cipherId = wire.AES128CCM
+		}
 		return conn, nil
 	}
 
+	// SMB 3.1.1 without a signing context uses AES-CMAC ([MS-SMB2] 3.1.4.1).
+	conn.signingAlgorithm = wire.AES128CMAC
 	// handle context for SMB311
-	var seenPreauth, seenEncryption, seenCompression, seenTransport bool
+	var seenPreauth, seenEncryption, seenCompression, seenTransport, seenSigning bool
 	list := r.Contexts()
 	for count := r.NegotiateContextCount(); count > 0; count-- {
 		nc := wire.NegotiateContextDecoder(list)
@@ -267,6 +308,26 @@ func (d *Dialer) negotiate(ctx context.Context, t Transport, a *account) (c *con
 			// so conn.encodeBuf still holds the encoded request packet.
 			updatePreauthHash(&conn.preauthIntegrityHashValue, conn.encodeBuf)
 			updatePreauthHash(&conn.preauthIntegrityHashValue, res.bytes(0))
+		case wire.SMB2_SIGNING_CAPABILITIES:
+			if seenSigning {
+				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "duplicate signing capabilities context")
+			}
+			seenSigning = true
+			data := wire.SigningContextDataDecoder(nc.Data())
+			if data.IsInvalid() {
+				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "broken signing context data format")
+			}
+			algorithms := data.SigningAlgorithms()
+			if len(algorithms) != 1 {
+				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "multiple signing algorithms")
+			}
+			if !slices.Contains(clientSigningAlgorithms, algorithms[0]) {
+				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "unsupported signing algorithm")
+			}
+			if d.bindingServer != nil && algorithms[0] != d.bindingServer.signingAlgorithm {
+				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "binding response changed the server signing algorithm")
+			}
+			conn.signingAlgorithm = algorithms[0]
 		case wire.SMB2_ENCRYPTION_CAPABILITIES:
 			if seenEncryption {
 				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "duplicate encryption capabilities context")
@@ -284,12 +345,9 @@ func (d *Dialer) negotiate(ctx context.Context, t Transport, a *account) (c *con
 				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "multiple cipher algorithms")
 			}
 
-			offeredCiphers := d.Ciphers
-			if len(offeredCiphers) == 0 {
-				offeredCiphers = clientCiphers
-			}
+			offeredCiphers := d.negotiationCiphers()
 			// [MS-SMB2] 3.2.5.2 permits Ciphers[0] == 0 to disable encryption;
-			// zero is valid only as the server's selected value, not as a client offer.
+			// an alternate connection preserves that Server.CipherId as well.
 			if ciphs[0] != 0 && !slices.Contains(offeredCiphers, ciphs[0]) {
 				return nil, invalidResponse(wire.SMB2_NEGOTIATE, "unsupported cipher algorithm")
 			}
@@ -407,11 +465,25 @@ func (d *Dialer) makeNegotiateRequest(dialects []Dialect, acceptTransportSecurit
 		if err != nil {
 			return nil, err
 		}
-		req.Contexts = append(req.Contexts, hc, newCipherContext(d.Ciphers), newCompressionContext())
+		algorithms := slices.Clone(clientSigningAlgorithms)
+		if d.bindingServer != nil {
+			algorithms = []wire.SigningAlgorithm{d.bindingServer.signingAlgorithm}
+		}
+		req.Contexts = append(req.Contexts, hc, newCipherContext(d.negotiationCiphers()), newCompressionContext(), &wire.SigningContext{SigningAlgorithms: algorithms})
 		if acceptTransportSecurity {
 			req.Contexts = append(req.Contexts, &wire.TransportContext{Flags: wire.SMB2_ACCEPT_TRANSPORT_LEVEL_SECURITY})
 		}
 	}
 
 	return req, nil
+}
+
+func (d *Dialer) negotiationCiphers() []Cipher {
+	if d.bindingServer != nil {
+		return []Cipher{Cipher(d.bindingServer.cipherId)}
+	}
+	if len(d.Ciphers) == 0 {
+		return clientCiphers
+	}
+	return d.Ciphers
 }

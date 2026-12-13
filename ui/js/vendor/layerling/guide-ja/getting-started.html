@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Getting started - layerling ユーザーガイド</title>
-    <meta name="description" content="From a blank sheet to your first part for the 3D printer, in five minutes, with no account and nothing to install.">
-    <link rel="canonical" href="https://layerling.com/guide/getting-started.html">
-    <meta name="robots" content="noindex">
+    <title>はじめに - layerling ユーザーガイド</title>
+    <meta name="description" content="アカウントもインストールもなしで、白紙の状態から 5 分で 3D プリンター用の最初のパーツを作れます。">
+    <link rel="canonical" href="https://layerling.com/guide-ja/getting-started.html">
     <link rel="alternate" hreflang="en" href="https://layerling.com/guide/getting-started.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/getting-started.html">
     <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/getting-started.html">
     <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/getting-started.html">
     <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/erste-schritte.html">
@@ -16,16 +16,26 @@
     <link rel="alternate" hreflang="it" href="https://layerling.com/it/getting-started.html">
     <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/getting-started.html">
     <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/aan-de-slag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/getting-started.html">
     <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/getting-started.html">
     <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/getting-started.html">
     <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/getting-started.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/getting-started.html">
     <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/prvi-koraki.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/getting-started.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/getting-started.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/getting-started.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/getting-started.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/getting-started.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/getting-started.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/getting-started.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/getting-started.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/getting-started.html">
     <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/getting-started.html">
     <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/getting-started.html">
-    <meta property="og:title" content="Getting started - layerling ユーザーガイド">
-    <meta property="og:description" content="From a blank sheet to your first part for the 3D printer, in five minutes, with no account and nothing to install.">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/getting-started.html">
+    <meta property="og:title" content="はじめに - layerling ユーザーガイド">
+    <meta property="og:description" content="アカウントもインストールもなしで、白紙の状態から 5 分で 3D プリンター用の最初のパーツを作れます。">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
     <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
     <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
@@ -141,11 +151,17 @@ table.keys td:first-child { width: 42%; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
 th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 /* Where a link from the program lands, the section is outlined from its heading to its end. */
-.guide-part:has(> :is(h2, h3):target) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
-:is(h2, h3):target { scroll-margin-top: 24px; }
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
 .toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
 .toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
 .pager a small { display: block; color: var(--muted); font-size: 12px; }
@@ -179,6 +195,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 .print-link.in-page { margin: 0 0 22px; max-width: 360px; }
 .print-actions { margin: 0 0 24px; }
 .print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
 .print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .print-chapter > h2 { margin-top: 20px; font-size: 28px; }
 .print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
@@ -201,6 +224,16 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
   figure img { max-height: 120mm; width: auto; max-width: 100%; }
   .print-all .site-footer, .print-all footer.note { display: none; }
   .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
 }
 </style>
   </head>
@@ -208,72 +241,74 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/guide-ja/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">ユーザーガイド</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/guide-ja/search-index.json" data-nothing="見つかりませんでした。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ガイドを検索" aria-label="ガイドを検索" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="言語">日本語</summary><ul><li><a href="/api/desktop/layerling/ui/guide/getting-started.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/getting-started.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/erste-schritte.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/getting-started.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/getting-started.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/getting-started.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/getting-started.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/getting-started.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/getting-started.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/getting-started.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" hreflang="ja" lang="ja" aria-current="true">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/getting-started.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="言語">日本語</summary><ul><li><a href="/api/desktop/layerling/ui/guide/getting-started.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/getting-started.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/erste-schritte.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/getting-started.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/getting-started.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/getting-started.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/getting-started.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/getting-started.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/getting-started.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/getting-started.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/getting-started.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" hreflang="ja" lang="ja" aria-current="true">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/getting-started.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">エディターを開く</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>エディターはもう別のタブで開いています。そのタブに切り替えてください。</p></header>
     <div class="shell">
-      <nav class="chapters" aria-label="章"><h2>章</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ja/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>ガイドをまとめて印刷</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" aria-current="page">Getting started</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">View and workplane</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shapes.html">Placing and adjusting shapes</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">Selecting and arranging</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html">Solids and holes</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html">Breaking edges and hollowing bodies</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html">Sketches: from outline to body</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html">Text and curved lettering</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/threads-and-mechanics.html">Threads, gears and other parts</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html">Measuring and notes</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html">Preparing for 3D printing</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">Files, saving and sharing</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html">Keyboard shortcuts</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html">Building with an AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html">Installing as an app, working offline and self-hosting</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/videos.html">Videos about layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html">Tablet and touch</a></li></ol></nav>
+      <nav class="chapters" aria-label="章"><h2>章</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ja/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>ガイドをまとめて印刷</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" aria-current="page">はじめに</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">ビューと作業平面</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shapes.html">シェイプを置いて調整する</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">選択と配置</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html">ソリッドと穴</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html">エッジの処理とボディの中空化</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html">スケッチ：輪郭からボディへ</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html">テキストと円弧の文字</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/threads-and-mechanics.html">ねじ、歯車、その他の部品</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html">計測とメモ</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html">3D プリントの準備</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">ファイル、保存と共有</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html">キーボードショートカット</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html">AI といっしょに作る（MCP）</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html">アプリとしてインストール、オフラインでの利用と自分でホスト</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/videos.html">layerling についての動画</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html">タブレットとタッチ操作</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html">よくある質問</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html">ひと目でわかる全機能</a></li></ol></nav>
       <main>
-<h1>Getting started</h1>
-<p class="lead">From a blank sheet to your first part for the 3D printer, in five minutes, with no account and nothing to install.</p>
-<p class="not-translated" role="note" lang="ja">この章はまだ日本語になっていません。このあとは英語で書かれています。</p>
-<div class="toc"><b>このページの内容</b><ul><li><a href="#creating-a-design">Creating a design</a></li><li><a href="#the-editor-at-a-glance">The editor at a glance</a></li><li><a href="#the-buttons-around-the-work-area">The buttons around the work area</a></li><li><a href="#your-first-part">Your first part</a></li><li><a href="#new-since-your-last-visit">New since your last visit</a></li><li><a href="#from-design-to-print">From design to print</a></li></ul></div>
-<p>layerling is a design program for 3D printing that runs right in your browser. You build a part from simple shapes, cut holes into it, round the edges and send it to your slicer. There is nothing to install and nothing to sign up for. What you build stays on your computer.</p>
-<figure><img src="/api/desktop/layerling/ui/guide/img/start-page.webp" alt="The start page of layerling: &quot;Create new 3D design&quot; at the top, your designs and the quick guide below." width="1280" height="800" loading="lazy"><figcaption>The start page of layerling: &quot;Create new 3D design&quot; at the top, your designs and the quick guide below.</figcaption></figure>
-<section class="guide-part"><h2 id="creating-a-design">Creating a design</h2>
-<p>Open <a href="https://layerling.com/" rel="noopener">layerling.com</a>. On the start page click <strong class="ui">「新しい3Dデザインを作成」</strong>. The editor opens with an empty workplane, the grid on which everything takes shape.</p>
-<p>If you already have a file to continue with, use <strong class="ui">「デザインを開く、またはジオメトリを読み込む」</strong>. That works for layerling designs (<code>.lyl</code>) as well as STL, OBJ, 3MF, STEP or SVG files.</p>
-<p>All your designs later appear on the start page with a preview picture. They are kept in your browser's storage and saved automatically after every change, so there is no save button. <strong>layerling takes no responsibility for designs kept in the browser.</strong> A browser can fail, or a browser update can cause problems, so back up your designs from time to time with <strong class="ui">「すべてバックアップ」</strong> on the start page, or save them as files. A backup comes back with <strong class="ui">「バックアップを戻す」</strong>. How to pack designs into a file and pass them on is covered in <a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">Files and saving</a>. If you would like a reminder, switch on <strong class="ui">「タブを閉じる前にたずねる」</strong> in the settings (the cogwheel in the ribbon): the browser then asks before a tab with an open design is closed or reloaded.</p>
-</section><section class="guide-part"><h2 id="the-editor-at-a-glance">The editor at a glance</h2>
-<figure><img src="/api/desktop/layerling/ui/guide/img/editor-areas.webp" alt="The editor with its areas labelled: the ribbon on top, the view cube on the left with the view bar below it, the status message and the object list beside them, the properties of the selected shape on the right." width="1280" height="800" loading="lazy"><figcaption>The editor with its areas labelled: the ribbon on top, the view cube on the left with the view bar below it, the status message and the object list beside them, the properties of the selected shape on the right.</figcaption></figure>
-<ul><li><strong>On top</strong> is the <strong>ribbon</strong>. It is sorted by task: <strong class="ui">「クリップボード」</strong>, <strong class="ui">「履歴」</strong>, <strong class="ui">「シェイプ」</strong>, <strong class="ui">「表示」</strong>, <strong class="ui">「結合」</strong>, <strong class="ui">「変形」</strong>, <strong class="ui">「配置」</strong> and <strong class="ui">「ファイル」</strong>; <strong class="ui">「ヘルプ」</strong> sits above it in the title row, and the house beside the tabs leads back to the start page. When the window is too narrow for all groups, the ones used least fold into one button under their name, with a small arrow in the group's colour hanging beneath it: point at it or tap it, and its tools open beneath it. Folded <strong class="ui">「履歴」</strong> is the exception: its button is <strong class="ui">「元に戻す」</strong> itself, and only the arrow beneath it opens <strong class="ui">「やり直す」</strong> and the rest. The pin at the top right, left of the magnifying glass, keeps all groups open instead. Hover over an icon to see its name, a greyed-out one too; <strong class="ui">「インタラクティブヘルプ」</strong> (the question mark under <strong class="ui">「ヘルプ」</strong>, or Shift+F1) explains any of them with a click and leads to its section of this guide. Wherever you see a small question mark, for example in a shape's properties, in the shape library or in the tool windows, it leads straight to the matching chapter of this guide. The <strong class="ui">「変形」</strong> group is divided into four sections, each named above its tools: <strong class="ui">「ミラーとパターン」</strong>, <strong class="ui">「分割と成形」</strong>, <strong class="ui">「エッジと壁」</strong> and <strong class="ui">「表面」</strong>. A greyed-out icon also says what it is waiting for, such as <strong class="ui">「ボディを 1 つ選択してください」</strong>, or <strong class="ui">「選択範囲はロックされています。先にロックを解除してください」</strong>. Can't find a tool? Press <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> and type its name; an empty design reminds you of this at the bottom of the view.</li><li><strong>In the middle</strong> lies the workplane. This is where you place shapes, pull them into form and see the result.</li><li><strong>On the right</strong> is the <strong>properties panel</strong> of the selected shape: colour, dimensions, position and whatever else makes up the shape. Typing numbers is more exact than dragging.</li><li><strong>On the left</strong> is the <strong>view bar</strong> with the <strong>view cube</strong> above it. They move you around the scene, more in <a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">View and workplane</a>.</li><li><strong>Beside the view bar</strong> the <strong>object list</strong> opens (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>U</kbd></span>), with every shape of the design. More in <a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">Select and arrange</a>.</li><li><strong>To the right of the view cube</strong> the <strong>status message</strong> appears when layerling has something to tell you, such as what a tool expects from you next. When there is nothing to say, it is not there.</li><li><strong>Tool windows</strong> open over the workplane when you start a tool such as fillet, pattern or hollow. Drag one aside by its title bar when it covers something.</li><li><strong>At the very top</strong> you switch between <strong class="ui">「3Dエディター」</strong> and <strong class="ui">「スケッチ」</strong>, rename the design and choose language and colour scheme.</li></ul>
-</section><section class="guide-part"><h2 id="the-buttons-around-the-work-area">The buttons around the work area</h2>
-<p>Hover over a button to see its name. If you are not sure what a button does, click <strong class="ui">「インタラクティブヘルプ」</strong> in the <strong class="ui">「ヘルプ」</strong> area (<span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>) and then the button. These are the ones asked about most.</p>
-<section class="guide-part"><h3 id="paste">Paste</h3>
-<p><strong class="ui">「貼り付け」</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>) adds what you copied with <strong class="ui">「コピー」</strong> to the design. <strong class="ui">「複製」</strong> copies and pastes in one step. A paste puts each part a little beside where it was. Parts that come from another program can land far from the plate, and for those there is <strong class="ui">「まん中に貼り付けて落とす」</strong> in the settings, under <strong class="ui">「外観」</strong>: a paste then sets the parts together in the middle of the workplane and drops them onto it.</p>
-</section><section class="guide-part"><h3 id="delete">Delete</h3>
-<p><strong class="ui">「削除」</strong> (<kbd>Delete</kbd>) removes the selected shapes. <strong class="ui">「元に戻す」</strong> brings them back.</p>
-</section><section class="guide-part"><h3 id="ungroup">Ungroup</h3>
-<p><strong class="ui">「グループ解除」</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) takes the selected group apart again into the shapes it was made of.</p>
-</section><section class="guide-part"><h3 id="workspace-settings">Workspace settings</h3>
-<p><strong class="ui">「ワークスペース設定」</strong> opens the settings of the work area: unit, size of the plate, printer, grid, colours, light and more. More in <a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">View and workplane</a>.</p>
-</section><section class="guide-part"><h3 id="theme">Theme</h3>
-<p><strong class="ui">「テーマ」</strong> at the very top chooses how layerling looks: as your system, light, dark or graphite.</p>
-</section><section class="guide-part"><h3 id="rename-design">Rename design</h3>
-<p><strong class="ui">「デザインの名前を変更」</strong>: the pencil beside the name at the very top. Type the new name and press <kbd>Enter</kbd>.</p>
-</section><section class="guide-part"><h3 id="design-name">Design name</h3>
-<p>The name of the design (<strong class="ui">「デザイン名」</strong>) stands at the very top. Click it, type, and <kbd>Enter</kbd> keeps the name.</p>
-</section><section class="guide-part"><h3 id="visibility-options">Visibility options</h3>
-<p><strong class="ui">「表示オプション」</strong>, the arrow beside the eye icon, holds what you can show or hide: the list of objects, everything you hid, the notes and the overhangs of the print. More in <a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">Select and arrange</a>.</p>
-</section><section class="guide-part"><h3 id="hide-selected">Hide selected</h3>
-<p><strong class="ui">「選択を非表示」</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span>) hides the selected shapes. They stay in the design and in the object list; <strong class="ui">「表示オプション」</strong> shows them again.</p>
-</section><section class="guide-part"><h3 id="search-commands">Search commands</h3>
-<p><strong class="ui">「コマンドを検索（Ctrl+K）」</strong>: type what you look for, a tool, a shape or a setting, and click the result.</p>
-</section><section class="guide-part"><h3 id="hide-the-view-bar">Hide the view bar</h3>
-<p><strong class="ui">「ビューバーを非表示」</strong> folds the view bar on the left away and gives the work area more room; <strong class="ui">「ビューバーを表示」</strong> brings them back.</p>
-</section><section class="guide-part"><h3 id="snap-grid">Snap Grid</h3>
-<p><strong class="ui">「スナップグリッド」</strong>, at the bottom of the properties, is the step that moving and resizing snaps to. Beside it the small switch <strong>mm | in</strong> changes the unit. More in <a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">View and workplane</a>.</p>
-</section><section class="guide-part"><h3 id="unit-millimetres-or-inches">Unit: millimetres or inches</h3>
-<p>The switch <strong>mm | in</strong> beside <strong class="ui">「スナップグリッド」</strong> changes the unit, the plate's grid and the snap step, for this design.</p>
-</section><section class="guide-part"><h3 id="the-footer">The footer</h3>
-<p>At the foot of the window: <strong class="ui">「プロジェクトを支援」</strong> leads to the page where you can support the project; <strong class="ui">「ユーザーガイド」</strong> opens this guide; <strong class="ui">「ディスカッション」</strong> leads to the place for questions, ideas and bug reports (the discussions on GitHub, in German the forum of drucktipps3d); <strong class="ui">「バグ報告」</strong> makes a ZIP for a bug report; <strong class="ui">「詳細はGitHubで」</strong> leads to the project on GitHub, and the version number opens the release notes. The links to the imprint and the privacy policy belong to whoever runs the copy of layerling you use.</p>
-</section></section><section class="guide-part"><h2 id="your-first-part">Your first part</h2>
-<p>As an example, we build a cube with a hole.</p>
-<ol><li>Click <strong class="ui">「シェイプを追加」</strong> in the ribbon and pick <strong class="ui">「直方体」</strong>. The shape now hangs on your mouse pointer. A click on the workplane sets it down.</li><li>On the right, set the dimensions, for example 40 mm long, 40 mm wide and 20 mm high.</li><li>Place a <strong class="ui">「円柱」</strong> in the middle the same way, 14 mm across and 30 mm high. It should be taller than the cube so it reaches all the way through.</li><li>Select the cylinder and click <strong class="ui">「穴」</strong> on the right. It turns see-through: the solid has become a tool that takes material away.</li><li>Select both shapes and click <strong class="ui">「グループ化」</strong>. The cube now has a hole.</li></ol>
-<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="The cylinder is a hole and sticks out of the top of the cube." width="1280" height="800" loading="lazy"><figcaption>The cylinder is a hole and sticks out of the top of the cube.</figcaption></figure>
-<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="After grouping, the cube has a bore." width="1280" height="800" loading="lazy"><figcaption>After grouping, the cube has a bore.</figcaption></figure>
-<p>This is how bores, slots and pockets are made. The chapter <a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html">Solids and holes</a> explains it in detail.</p>
-</section><section class="guide-part"><h2 id="new-since-your-last-visit">New since your last visit</h2>
-<p>When you open layerling again after an update, a card on the start page lists what has been added since you were last here: every version since then, the newest first. After a long absence you scroll down inside the card. Below them, <strong class="ui">「以前のバージョンを表示」</strong> adds the versions from before your last visit too. Close it with <strong class="ui">「わかりました」</strong> and it stays away until the next update. <strong class="ui">「新機能は？」</strong> in the footer of the start page shows the latest additions again at any time. The browser remembers the last version you saw, and nothing about you leaves it.</p>
-<p>On a copy of layerling on your own computer or server, the notice &quot;Update available&quot; has a button, <strong class="ui">「プレビュー: このアップデートで何が変わる？」</strong>, that lists what the update brings before you install it. The list is fetched from GitHub only when you press the button.</p>
-</section><section class="guide-part"><h2 id="from-design-to-print">From design to print</h2>
-<p>When your part is done, click <strong class="ui">「エクスポート」</strong>, choose STL or 3MF and download the file. Open it in your slicer, for example Bambu Studio, PrusaSlicer, OrcaSlicer or Cura. If you choose your printer in the settings, you can see while building whether the part fits on the print bed. More in <a href="/api/desktop/layerling/ui/guide-ja/printing.html">Printing</a>.</p>
-<aside class="tip"><p><strong>Tip:</strong> If you come from Tinkercad you will find your way quickly: plate, shapes, solid and hole, group, align and mirror work almost the same. What is new is mostly chamfer and fillet, hollowing, threads and sketches. Your own Tinkercad designs can come along too, see <a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">Files, saving and sharing</a>.</p></aside></section>
-<div class="pager"><a class="next" href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html"><small>次の章</small>View and workplane</a></div>
+<h1>はじめに</h1>
+<p class="lead">アカウントもインストールもなしで、白紙の状態から 5 分で 3D プリンター用の最初のパーツを作れます。</p>
+<div class="toc"><b>このページの内容</b><ul><li><a href="#creating-a-design">デザインを作る</a></li><li><a href="#the-editor-at-a-glance">エディターをひと目で見る</a></li><li><a href="#the-buttons-around-the-work-area">作業エリアのまわりのボタン</a></li><li><a href="#your-first-part">最初のパーツを作る</a></li><li><a href="#new-since-your-last-visit">前回の訪問からの新機能</a></li><li><a href="#from-design-to-print">デザインからプリントへ</a></li></ul></div>
+<p>layerling は、ブラウザーの上でそのまま動く 3D プリント用のデザインプログラムです。シンプルなシェイプからパーツを組み立てて、穴を開け、エッジを丸めて、スライサーへ送ります。インストールするものはなく、アカウント登録も要りません。作ったものは自分のコンピューターに残ります。</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/start-page.webp" alt="layerling のスタートページ：上に「新しい3Dデザインを作成」、下に自分のデザインとクイックガイドがあります。" width="1280" height="800" loading="lazy"><figcaption>layerling のスタートページ：上に「新しい3Dデザインを作成」、下に自分のデザインとクイックガイドがあります。</figcaption></figure>
+<section class="guide-part"><h2 id="creating-a-design">デザインを作る</h2>
+<p><a href="https://layerling.com/" rel="noopener">layerling.com</a> を開きます。スタートページで<strong class="ui">「新しい3Dデザインを作成」</strong>をクリックします。空の作業平面（すべての形を作っていくグリッド）といっしょにエディターが開きます。</p>
+<p>続きを作りたいファイルがすでにあるときは、<strong class="ui">「デザインを開く、またはジオメトリを読みこむ」</strong>を使います。layerling のデザイン（<code>.lyl</code>）だけでなく、STL、OBJ、3MF、STEP、SVG の各ファイルも読みこめます。</p>
+<p>作ったデザインは、あとからすべてプレビュー画像付きでスタートページに表示されます。デザインはブラウザーの保存場所に置かれ、変更するたびに自動で保存されるため、保存ボタンはありません。<strong>ブラウザーに保存されたデザインについて、layerling は責任を負いません。</strong> ブラウザーが動かなくなったり、アップデートで問題が起きたりすることがあります。そのため、ときどきスタートページの<strong class="ui">「すべてバックアップ」</strong>でデザインをバックアップするか、ファイルとして保存してください。バックアップは<strong class="ui">「バックアップをもどす」</strong>でもどせます。デザインをファイルにまとめてほかの人へ渡す方法は、<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">ファイルと保存</a>で説明しています。うっかり閉じないように確認したいときは、設定（リボンの歯車アイコン）で<strong class="ui">「タブを閉じる前にたずねる」</strong>をオンにしてください。デザインを開いたタブを閉じたり再読み込みしたりする前に、ブラウザーがたずねるようになります。この設定はこのブラウザーのすべてのデザインに効きます。</p>
+</section><section class="guide-part"><h2 id="the-editor-at-a-glance">エディターをひと目で見る</h2>
+<figure><img src="/api/desktop/layerling/ui/guide/img/editor-areas.webp" alt="各エリアの名前を付けたエディター：上にリボン、左にビューキューブとその下にビューバー、そのとなりにステータスメッセージとオブジェクトリスト、右に選んだシェイプのプロパティがあります。" width="1280" height="800" loading="lazy"><figcaption>各エリアの名前を付けたエディター：上にリボン、左にビューキューブとその下にビューバー、そのとなりにステータスメッセージとオブジェクトリスト、右に選んだシェイプのプロパティがあります。</figcaption></figure>
+<ul><li><strong>上</strong>にあるのが<strong>リボン</strong>です。やりたいことごとに並んでいます：<strong class="ui">「クリップボード」</strong>、<strong class="ui">「履歴」</strong>、<strong class="ui">「シェイプ」</strong>、<strong class="ui">「表示」</strong>、<strong class="ui">「結合」</strong>、<strong class="ui">「ミラーとパターン」</strong>、<strong class="ui">「分割と成形」</strong>、<strong class="ui">「エッジと壁」</strong>、<strong class="ui">「表面」</strong>、<strong class="ui">「配置」</strong>、<strong class="ui">「ファイル」</strong> です。<strong class="ui">「ヘルプ」</strong>はその上のタイトル行にあり、タブの横の家のアイコンでスタートページにもどります。ウィンドウの幅がせまくてすべてのグループが入らないときは、あまり使われないグループがグループ名のついた 1 つのボタンにたたまれ、下にそのグループ色の小さな矢印が付きます。矢印にポインターを合わせるかタップすると、その下にツールが開きます。たたまれた<strong class="ui">「履歴」</strong>だけは特別で、ボタンそのものが<strong class="ui">「元に戻す」</strong>になっており、下の矢印だけで<strong class="ui">「やり直す」</strong>やそのほかが開きます。<strong class="ui">「シェイプ」</strong>のボタンにも同じ矢印が付いています。マウスをそこに置くとシェイプライブラリが開き、ボタンをクリックしたりライブラリの中で操作したりピンで固定したりしないかぎり、マウスがはなれるとすぐ閉じます。右上の虫眼鏡の左にあるピンを押すと、すべてのグループを開いたままにできます。アイコンにポインターを合わせると名前が表示されます（灰色で押せないアイコンも同じです）。<strong class="ui">「インタラクティブヘルプ」</strong>（<strong class="ui">「ヘルプ」</strong>の「？」、または Shift+F1）を使うと、どのアイコンもクリックするだけで説明が表示され、このガイドの対応する部分へ進めます。シェイプのプロパティ、シェイプライブラリ、ツールウィンドウなど、小さな「？」があるところをクリックすると、このガイドの対応する章がすぐ開きます。灰色になっているアイコンには、何を待っているのかも書かれています（たとえば<strong class="ui">「ボディを 1 つ選択してください」</strong>や<strong class="ui">「選択範囲はロックされています。先にロックを解除してください」</strong>など）。ツールが見つからないときは、<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> を押して名前を入力してください。空のデザインでは、ビューの下のほうにもこの案内が出ます。</li><li><strong>まん中</strong>にあるのが作業平面です。ここにシェイプを置き、引っ張って形を整え、結果を見ながら作ります。</li><li><strong>右</strong>にあるのが、選んだシェイプの<strong>プロパティパネル</strong>です。色、寸法、位置など、そのシェイプを決める項目が並びます。ドラッグするよりも数字を入力するほうが正確です。</li><li><strong>左</strong>にあるのが<strong>ビューバー</strong>で、その上に<strong>ビューキューブ</strong>があります。これらを使って画面の中を動き回ります。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">ビューと作業平面</a>を見てください。</li><li><strong>ビューバーの横</strong>には<strong>オブジェクトリスト</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>）が開き、デザイン内のすべてのシェイプが並びます。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">選択と配置</a>を見てください。</li><li><strong>ビューキューブの右</strong>には<strong>ステータスメッセージ</strong>が出ます。ツールが次に何をしてほしいかなど、layerling から伝えたいことがあるときにだけ表示されます。伝えることがなければ何も出ません。結合などの操作のあとには、何をしたかを短く知らせて<strong class="ui">「元に戻す」</strong>ボタンを出します。設定の<strong class="ui">「ステップごとにメッセージを表示」</strong>をオフにすると、このお知らせを消せます。</li><li>フィレット、パターン、中空にするなどのツールを始めると、作業平面の上に<strong>ツールウィンドウ</strong>が開きます。見たいものがかくれたときは、タイトルバーをドラッグしてわきへ動かせます。</li><li><strong>いちばん上</strong>では、<strong class="ui">「3Dエディター」</strong>と<strong class="ui">「スケッチ」</strong>の切り替え、デザインの名前の変更、言語と配色（テーマ）の選択ができます。</li></ul>
+</section><section class="guide-part"><h2 id="the-buttons-around-the-work-area">作業エリアのまわりのボタン</h2>
+<p>ボタンにポインターを合わせると名前が表示されます。何をするボタンか分からないときは、<strong class="ui">「ヘルプ」</strong>エリアの<strong class="ui">「インタラクティブヘルプ」</strong>（<span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>）をクリックしてから、そのボタンをクリックしてください。よく質問されるボタンを以下にまとめました。</p>
+<section class="guide-part"><h3 id="paste">貼り付け</h3>
+<p><strong class="ui">「貼り付け」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>）は、<strong class="ui">「コピー」</strong>でコピーしたものをデザインに追加します。<strong class="ui">「複製」</strong>を使うと、コピーと貼り付けを 1 回で行えます。貼り付けると、各パーツはもとの位置の少し横に置かれます。ほかのプログラムから持ってきたパーツはプレートから遠くにはなれてしまうことがあるので、設定の<strong class="ui">「操作」</strong>の中に<strong class="ui">「まん中に貼り付けて落とす」</strong>があります。これをオンにすると、貼り付けたパーツをまとめて作業平面のまん中に置き、プレートの上に落とします。決まった場所に貼り付けたいときは、その場所を右クリックして<strong class="ui">「ここに貼り付け」</strong>を選ぶか、その場所にポインターを合わせて <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span> を押します。すると、パーツのまとまりの中心がその場所に来て、作業平面の上に置かれます。</p>
+</section><section class="guide-part"><h3 id="delete">削除</h3>
+<p><strong class="ui">「削除」</strong>（<kbd>Delete</kbd>）は、選んだシェイプを消します。<strong class="ui">「元に戻す」</strong>でもどせます。</p>
+</section><section class="guide-part"><h3 id="ungroup">グループ解除</h3>
+<p><strong class="ui">「グループ解除」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>）は、選んだグループをもとのシェイプにばらします。</p>
+</section><section class="guide-part"><h3 id="workspace-settings">ワークスペース設定</h3>
+<p><strong class="ui">「ワークスペース設定」</strong>では、作業エリアの設定を開きます。単位、プレートの大きさ、プリンター、グリッド、色、光などを決められます。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">ビューと作業平面</a>を見てください。</p>
+</section><section class="guide-part"><h3 id="theme">テーマ</h3>
+<p>いちばん上にある<strong class="ui">「テーマ」</strong>では、layerling の見た目をシステムと同じ、ライト、ダーク、グラファイトから選べます。</p>
+</section><section class="guide-part"><h3 id="rename-design">デザインの名前を変更</h3>
+<p><strong class="ui">「デザインの名前を変更」</strong>：いちばん上の名前の横にあるえんぴつのアイコンです。新しい名前を入力して <kbd>Enter</kbd> を押します。</p>
+</section><section class="guide-part"><h3 id="design-name">デザイン名</h3>
+<p>デザインの名前（<strong class="ui">「デザイン名」</strong>）は、いちばん上に表示されています。クリックして入力し、<kbd>Enter</kbd> を押すとその名前に決まります。</p>
+</section><section class="guide-part"><h3 id="visibility-options">表示オプション</h3>
+<p>目のアイコンの横の矢印である<strong class="ui">「表示オプション」</strong>では、オブジェクトリスト、かくしたものすべて、メモ、プリントのオーバーハングを表示したりかくしたりできます。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">選択と配置</a>を見てください。</p>
+</section><section class="guide-part"><h3 id="hide-selected">選択を非表示</h3>
+<p><strong class="ui">「選択を非表示」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span>）は、選んだシェイプをかくします。シェイプはデザインとオブジェクトリストの中に残っているので、<strong class="ui">「表示オプション」</strong>からまた表示できます。</p>
+</section><section class="guide-part"><h3 id="search-commands">コマンドを検索</h3>
+<p><strong class="ui">「コマンドを検索（Ctrl+K）」</strong>：さがしたいツール、シェイプ、設定の名前を入力して、見つかった結果をクリックします。</p>
+</section><section class="guide-part"><h3 id="hide-the-view-bar">ビューバーを非表示</h3>
+<p><strong class="ui">「ビューバーを非表示」</strong>は左側のビューバーをしまって、作業エリアを広くします。<strong class="ui">「ビューバーを表示」</strong>でもとにもどせます。</p>
+</section><section class="guide-part"><h3 id="snap-grid">スナップグリッド</h3>
+<p>プロパティの下にある<strong class="ui">「スナップグリッド」</strong>は、動かしたり大きさを変えたりするときにピタッと合うきざみ幅です。その横の小さなスイッチ <strong>mm | in</strong> で単位を切り替えられます。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">ビューと作業平面</a>を見てください。</p>
+</section><section class="guide-part"><h3 id="unit-millimetres-or-inches">単位：ミリメートルまたはインチ</h3>
+<p><strong class="ui">「スナップグリッド」</strong>の横にあるスイッチ <strong>mm | in</strong> は、このデザインの単位、プレートのグリッド、スナップのきざみ幅を切り替えます。</p>
+</section><section class="guide-part"><h3 id="the-footer">フッター</h3>
+<p>ウィンドウのいちばん下には次のようなリンクがあります。<strong class="ui">「layerling に寄付する」</strong>はプロジェクトを応援できるページへ進みます。<strong class="ui">「ユーザーガイド」</strong>はこのガイドを開きます。<strong class="ui">「ディスカッション」</strong>は質問やアイデア、バグ報告ができる場所（GitHub のディスカッション、ドイツ語では drucktipps3d のフォーラム）を開きます。<strong class="ui">「バグ報告」</strong>はバグ報告用の ZIP ファイルを作ります。<strong class="ui">「詳細はGitHubで」</strong>は GitHub 上のプロジェクトページを開き、バージョン番号をクリックするとリリースノートが開きます。運営者情報とプライバシーポリシーへのリンクは、あなたが使っている layerling を動かしている運営者のものです。スタートページでは<strong class="ui">「ショートカット」</strong>でキーボードショートカットの一覧が開きます。運営者情報とプライバシーポリシーは、その下の小さな行の商標の注記の横にあります。</p>
+</section><section class="guide-part"><h3 id="focus-mode">フォーカスモード</h3>
+<p>小さな画面では、<strong class="ui">「フォーカスモード」</strong>を使うとタイトル行とフッターをかくして作業スペースを広げられます。右上の外向きに 2 つの矢印がついたボタン、<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span>、またはコマンド検索からオンにできます。リボンが上に移動し、ビューがウィンドウの端まで広がります。リボンの下の小さなバーには、スタートページにもどる家のアイコン、<strong class="ui">「3Dエディター」</strong>と<strong class="ui">「スケッチ」</strong>のタブ、虫眼鏡、設定、そしてフォーカスモードを終わるための内向きの 2 つの矢印ボタンが残ります。このバーはつまみをドラッグして好きな場所へ動かせ、つまみをダブルクリックするともとの位置にもどります。layerling はこのブラウザーで設定を覚えておき、ブラウザーが全画面表示（F11）のあいだは自動でフォーカスモードになります。 このバーにはデザイン名も表示されており、クリックするとフォーカスモードのまま名前を変えられます。</p>
+</section></section><section class="guide-part"><h2 id="your-first-part">最初のパーツを作る</h2>
+<p>例として、穴のあいた立方体を作ってみましょう。</p>
+<ol><li>リボンの<strong class="ui">「シェイプを追加」</strong>をクリックして<strong class="ui">「直方体」</strong>を選びます。するとシェイプがマウスポインターにくっついてくるので、作業平面の上をクリックして置きます。</li><li>右側で大きさを設定します。たとえば、長さ 40 mm、幅 40 mm、高さ 20 mm にします。</li><li>同じようにして、まん中に直径 14 mm、高さ 30 mm の<strong class="ui">「円柱」</strong>を置きます。しっかり貫通するように、立方体より高くしておきます。</li><li>円柱を選んで、右側の<strong class="ui">「穴」</strong>をクリックします。すると半透明になります。これで、ソリッドが材料をけずる道具に変わりました。</li><li>両方のシェイプを選んで<strong class="ui">「グループ化」</strong>をクリックします。これで立方体に穴があきました。</li></ol>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="円柱が穴になり、立方体の上からはみ出しています。" width="1280" height="800" loading="lazy"><figcaption>円柱が穴になり、立方体の上からはみ出しています。</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="グループ化したあと、立方体に穴があいています。" width="1280" height="800" loading="lazy"><figcaption>グループ化したあと、立方体に穴があいています。</figcaption></figure>
+<p>丸い穴、スロット、ポケットはこうして作ります。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html">ソリッドと穴</a>の章で説明しています。</p>
+</section><section class="guide-part"><h2 id="new-since-your-last-visit">前回の訪問からの新機能</h2>
+<p>アップデートのあとに layerling をもう一度開くと、前回の訪問から新しく追加された内容がスタートページのカードに一覧で出ます。その間のすべてのバージョンが新しい順に並びます。しばらく開いていなかったときは、カードの中を下にスクロールしてください。その下にある<strong class="ui">「前のバージョンを表示」</strong>を押すと、前回の訪問より前のバージョンもまとめて見られます。<strong class="ui">「わかりました」</strong>で閉じると、次のアップデートまで表示されません。スタートページのフッターにある<strong class="ui">「新機能は？」</strong>から、いつでも最新の新機能を見直せます。エディターでも、右上の<strong class="ui">「クイックガイド」</strong>のとなりにある<strong class="ui">「新機能は？」</strong>ボタン、またはコマンド検索から同じ一覧を開けます。新機能をためしている間も、デザインの横に開いたままにしておけます。最後に見たバージョンはブラウザーが覚えておくので、あなたに関する情報が外に出ることはありません。</p>
+<p>ときどき、その上に 2 つ目のカードが出ることがあります。たとえば、お返事が少しゆっくりになるお休みのお知らせなど、layerling の作者からの連絡です。お知らせが必要な日だけ表示され、<strong class="ui">「わかりました」</strong>で閉じられます。</p>
+<p>自分のコンピューターやサーバーで動かしている layerling では、「アップデートがあります」というお知らせの中に<strong class="ui">「プレビュー: このアップデートで何が変わる？」</strong>というボタンがあり、インストールする前にそのアップデートで変わる内容を確認できます。この一覧は、ボタンを押したときにだけ GitHub から読みこまれます。</p>
+</section><section class="guide-part"><h2 id="from-design-to-print">デザインからプリントへ</h2>
+<p>パーツができたら、<strong class="ui">「エクスポート」</strong>をクリックし、STL か 3MF を選んでファイルをダウンロードします。そのファイルを、Bambu Studio、PrusaSlicer、OrcaSlicer、Cura などのスライサーで開きます。設定で使っているプリンターを選んでおくと、作っている途中でもプリントベッドに収まるかどうかが分かります。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/printing.html">プリント</a>を見てください。</p>
+<aside class="tip"><p><strong>ヒント：</strong> Tinkercad を使ったことがあるなら、すぐに慣れます。プレート、シェイプ、ソリッドと穴、グループ化、整列、ミラーの使い方はほとんど同じです。新しく加わっているのは、主に面取りとフィレット、中空にする、ねじ、スケッチです。自分の Tinkercad のデザインも持ってくることができます。くわしくは<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">ファイル・保存・共有</a>を見てください。</p></aside></section>
+<div class="pager"><a class="next" href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html"><small>次の章</small>ビューと作業平面</a></div>
       </main>
     </div>
     <footer class="note">このガイドはプログラムといっしょに育っていきます。足りないところやまちがいがあったら、ここで教えてください: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ja" rel="noopener">プロジェクトを支援</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">詳細はGitHubで</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">リリースノート v1.154.1</a></div><p class="trademark">TinkercadはAutodesk, Inc.の商標です。layerlingは独立したプロジェクトであり、Autodeskとの提携、承認、後援はありません。</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ja" rel="noopener">layerling に寄付する</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">詳細はGitHubで</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">TinkercadはAutodesk, Inc.の商標です。layerlingは独立したプロジェクトであり、Autodeskとの提携、承認、後援はありません。</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="エディターに戻る";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="エディターを開く";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
@@ -290,22 +325,51 @@ function guideForms(word        , umlauts         )           {
   if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
   return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
 }
 function guideFind(text        , forms          , from        )                    {
   var best                    = null;
-  for (var i = 0; i < forms.length; i++) { var k = text.indexOf(forms[i], from); if (k >= 0 && (!best || k < best.at)) best = { at: k, len: forms[i].length }; }
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
   return best;
 }
 function guidePrepare(entries                    )                  {
   return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
 }
 function guideTokens(query        )           {
-  return guideFold(query).split(" ").filter(function (w) { return w.length > 0; });
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
 }
 function guideSearch(prepared                 , query        , limit         , umlauts          )             {
   var tokens = guideTokens(query); if (!tokens.length) return [];
-  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" "), !!umlauts), found             = [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
   prepared.forEach(function (p) {
     var score = 0;
     for (var i = 0; i < tokens.length; i++) {

@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Teks dan huruf melengkung - Panduan pengguna layerling</title>
+    <meta name="description" content="Huruf timbul atau terukir dalam lapan rupa taip atau fon anda sendiri, dan jika mahu di sepanjang lengkok bulatan, seperti pada syiling, penutup atau cincin.">
+    <link rel="canonical" href="https://layerling.com/guide-ms/text.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/text.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/text.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/text.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/text.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/text.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/text.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/text.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/text.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/text.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tekst.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/text.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/text.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/text.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/text.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/text.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/besedilo.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/text.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/text.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/text.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/text.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/text.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/text.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/text.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/text.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/text.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/text.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/text.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/text.html">
+    <meta property="og:title" content="Teks dan huruf melengkung - Panduan pengguna layerling">
+    <meta property="og:description" content="Huruf timbul atau terukir dalam lapan rupa taip atau fon anda sendiri, dan jika mahu di sepanjang lengkok bulatan, seperti pada syiling, penutup atau cincin.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ms/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Panduan pengguna</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ms/search-index.json" data-nothing="Tiada padanan ditemui." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Cari dalam panduan" aria-label="Cari dalam panduan" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Bahasa">Bahasa Melayu</summary><ul><li><a href="/api/desktop/layerling/ui/guide/text.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html" hreflang="ms" lang="ms" aria-current="true">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/text.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/text.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/text.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/text.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/text.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/text.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/text.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/text.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/text.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/text.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/text.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/text.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Buka editor</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editor sudah dibuka dalam tab lain - sila beralih ke tab tersebut.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Bab"><h2>Bab</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ms/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Seluruh panduan, untuk dicetak</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html">Bermula</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/view-and-workplane.html">Paparan dan satah kerja</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shapes.html">Meletak dan melaraskan bentuk</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/select-and-arrange.html">Memilih dan menyusun</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html">Pepejal dan lubang</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/edges-and-hollowing.html">Memecahkan tepi dan meronggakkan badan</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html">Lakaran: daripada garis luar kepada jasad</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html" aria-current="page">Teks dan huruf melengkung</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/threads-and-mechanics.html">Benang, gear dan bahagian lain</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html">Mengukur dan nota</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html">Persediaan untuk cetakan 3D</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html">Fail, menyimpan dan berkongsi</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html">Pintasan papan kekunci</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html">Membina dengan AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html">Memasang sebagai aplikasi, bekerja di luar talian dan pengehosan kendiri</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/videos.html">Video tentang layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/tablet-and-touch.html">Tablet dan sentuhan</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html">Soalan lazim</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html">Semua sekali imbas</a></li></ol></nav>
+      <main>
+<h1>Teks dan huruf melengkung</h1>
+<p class="lead">Huruf timbul atau terukir dalam lapan rupa taip atau fon anda sendiri, dan jika mahu di sepanjang lengkok bulatan, seperti pada syiling, penutup atau cincin.</p>
+<div class="toc"><b>Pada halaman ini</b><ul><li><a href="#menambah-teks">Menambah teks</a></li><li><a href="#fon-anda-sendiri">Fon anda sendiri</a></li><li><a href="#timbul-atau-terukir">Timbul atau terukir</a></li><li><a href="#stensil-jambatan-untuk-bahagian-tengah-huruf">Stensil: jambatan untuk bahagian tengah huruf</a></li><li><a href="#garis-luar-siluet-dan-lebih-lebar">Garis luar, siluet dan lebih lebar</a></li><li><a href="#lapisan-dan-tag-nama">Lapisan dan tag nama</a></li><li><a href="#tag-ikon">Tag ikon</a></li><li><a href="#kod-qr">Kod QR</a></li><li><a href="#teks-pada-lengkok-bulatan">Teks pada lengkok bulatan</a></li></ul></div>
+<section class="guide-part"><h2 id="menambah-teks"><span class="heading-alias" id="adding-text"></span>Menambah teks</h2>
+<p>Pilih <strong class="ui">“Teks”</strong> dalam pustaka bentuk dan letakkannya. Dalam medan <strong class="ui">“Teks”</strong> di sebelah kanan, taip apa yang sepatutnya ditulis. Tetapan di bawah:</p>
+<ul><li><strong><strong class="ui">“Fon”</strong>:</strong> Lapan rupa taip tersedia: Multilanguage, Sans, Serif, Script, Monospace, Rounded, Stencil (huruf yang dibentuk daripada garis lurus) dan Japanese (Zen Maru Gothic). Teks baharu bermula dalam Sans. Huruf beraksen seperti ä, ö, ü, é dan simbol € terdapat dalam setiap rupa taip, begitu juga kana, kanji lazim serta banyak kanji jarang yang digunakan dalam nama seperti 澤, 槇 dan 檜: nama Jepun berfungsi dalam setiap rupa taip dan pada tanda nama. Huruf Jepun dimuat turun pada kali pertama sesuatu teks memerlukannya (kanji jarang dalam fail kedua, hanya apabila sesuatu teks mengandungi huruf tersebut), jadi teks sedemikian akan memaparkan tanda soal buat seketika. Huruf tersebut disimpan pada komputer selepas itu, jadi bahasa Jepun juga berfungsi di luar talian mulai saat itu. Bahasa Cina turut berfungsi: aksara ringkas dan tradisional seperti 说明书 dan 說明書 diambil daripada Resource Han Rounded, dalam fail tambahan yang dimuat turun dengan cara yang sama, hanya yang diperlukan oleh teks. Fon anda sendiri boleh ditambah di atasnya, lihat <a href="#your-own-fonts">Fon anda sendiri</a> di bawah.</li><li><strong><strong class="ui">“Saiz huruf”</strong>:</strong> Sejauh mana besarnya huruf apabila dilihat dari atas; <strong class="ui">“Tinggi”</strong> menentukan ketebalannya.</li><li><strong><strong class="ui">“Tinggi”</strong>:</strong> Sejauh mana huruf timbul keluar dari permukaan.</li><li><strong><strong class="ui">“Serongan”</strong>:</strong> Membulatkan bucu huruf supaya kelihatan lebih lembut. Dengan <strong class="ui">“Segmen”</strong> anda menentukan bilangan langkahnya.</li><li><strong><strong class="ui">“Tepi huruf”</strong>:</strong> membulatkan atau menyerongkan tepi atas huruf, seperti pada tanda nama: <strong class="ui">“Tiada”</strong>, <strong class="ui">“Bulat”</strong> atau <strong class="ui">“Serongan”</strong>, dengan <strong class="ui">“Saiz tepi”</strong> (0.4 mm sebagai permulaan, paling tinggi menyamai ketinggian teks). Ia pergi lebih jauh daripada <strong class="ui">“Serongan”</strong>, tetapi hanya sejauh kelebaran lejang huruf: jika sesuatu lejang lebih nipis daripada dua kali ganda saiz tersebut, tepinya akan berakhir dengan bahagian atas yang lebih sempit. Bahagian bawah kekal rata supaya huruf tunggal boleh digamkan kemudian. Apabila sesuatu tepi dipilih, ia menggantikan <strong class="ui">“Serongan”</strong>.</li><li><strong><strong class="ui">“Tepi pada”</strong>:</strong> dipaparkan sebaik sahaja tepi dipilih: <strong class="ui">“Atas”</strong> (lalai, bahagian bawah rata seperti di atas), <strong class="ui">“Bawah”</strong> atau <strong class="ui">“Kedua-duanya”</strong>. Bahagian bawah adalah untuk teks yang anda gunakan sebagai lubang bagi memotong huruf terbenam keluar daripada jasad lain: <strong class="ui">“Serongan”</strong> yang sama besar dengan kedalaman potongan memberi setiap huruf alur berbentuk V, yang dicetak tanpa jambatan walaupun pada dinding sisi. Jika sesuatu lejang lebih nipis daripada dua kali ganda saiz tersebut, potongannya hanya kekal lebih cetek, seperti dengan mata penghala berbentuk V; pada teks padu yang berdiri di atas tapak cetak, lejang sedemikian akan bermula di udara, dan medan itu memaklumkannya. Dengan <strong class="ui">“Kedua-duanya”</strong>, setiap tepi paling tinggi ialah separuh daripada ketinggian teks. Pembulatan di bahagian bawah tergantung pada tapak cetak, jadi <strong class="ui">“Serongan”</strong> mencetak dengan lebih kemas di situ. Lapisan tanda nama mengekalkan tepinya di bahagian atas.</li><li><strong>Panjang:</strong> Satu teks boleh memuatkan sehingga 250 aksara. Huruf mengekalkan saiznya dan baris menjadi sepanjang yang diperlukan; untuk memendekkannya, kecilkan hurufnya. <strong class="ui">“Tepi huruf”</strong> berfungsi pada teks sehingga 40 aksara, kerana pada teks yang lebih panjang ia akan mengambil masa beberapa minit untuk dibina.</li><li><strong>Saiz:</strong> Anda menetapkan panjang dan lebar baris seperti mana-mana bentuk lain. Seret pemegang atau taip dimensinya.</li><li><strong><strong class="ui">“Jarak huruf (%)”</strong>:</strong> Ruang antara huruf di samping jarak sedia ada dalam fon, dalam peratus daripada saiz huruf: 0 membiarkannya seperti yang ditetapkan oleh fon, nilai di atasnya menjarakkan huruf lebih jauh, dan di bawahnya (sehingga -50) lebih rapat, yang sering diperlukan oleh fon anda sendiri. Huruf mengekalkan saiznya dan kotak mengikut baris, pada teks lurus dan melengkung. Jarak ini tidak dikenakan pada bahasa Arab dan Ibrani, yang hurufnya bersambung.</li><li><strong><strong class="ui">“Regangkan huruf mengikut bingkai”</strong>:</strong> Dimatikan pada mulanya: huruf mengekalkan kadarnya dan berada di tengah bingkai, jadi bingkai yang ditarik lebih lebar atau lebih dalam daripada keperluan perkataan kekal lebih besar daripada huruf. Hidupkannya dan huruf diregangkan untuk mengisi seluruh bingkai dalam kedua-dua arah: huruf besar boleh dijadikan lebih rendah atau lebih sempit, seperti dalam Tinkercad. Ini adalah untuk teks lurus; teks melengkung mempunyai saiz hurufnya sendiri.</li><li><strong><strong class="ui">“Kerning automatik”</strong>:</strong> Merapatkan pasangan huruf yang meninggalkan terlalu banyak ruang di antaranya, seperti AY, AV, LT atau To, diukur daripada bentuk huruf dalam setiap fon, termasuk fon anda sendiri. Teks baharu bermula dengan tetapan ini dihidupkan; teks yang dibuat sebelum ia wujud mematikannya supaya tiada apa yang bergerak dalam reka bentuk yang disimpan. Huruf mengekalkan saiznya dan kotak mengikutinya. Ia berfungsi pada teks lurus dan melengkung, tetapi tidak pada teks menegak, bahasa Arab, Ibrani atau Jepun.</li><li><strong><strong class="ui">“Huruf dari atas ke bawah”</strong>:</strong> Menyusun huruf dari atas ke bawah, setiap satu di tengah satu baris tegak, untuk papan tanda pada bingkai pintu atau nama memanjang pada pen. Kotak bertukar tegak dan huruf mengekalkan saiznya; <strong class="ui">“Jarak huruf (%)”</strong> menetapkan jurang di antaranya. Pada teks melengkung, huruf membentuk lajur di sepanjang sisi kiri bulatan, setiap satunya berdiri tegak; <strong class="ui">“Di sebelah kanan”</strong> meletakkan lajur tersebut di sisi kanan.</li></ul>
+<p>Teks pada mulanya ialah satu jasad tunggal. Jika anda mahu mengolah huruf secara berasingan, klik <strong class="ui">“Asingkan bahagian”</strong>. Selepas itu setiap huruf menjadi bentuknya sendiri.</p>
+<p><strong>Beberapa baris:</strong> Satu teks hanya memuatkan satu baris. Untuk papan tanda atau plak dengan beberapa baris, buka kad <strong class="ui">“Blok teks”</strong> di bawah tetapan: taip baris-baris di bawah <strong class="ui">“Baris”</strong>, pilih <strong class="ui">“Penjajaran”</strong> (<strong class="ui">“Kiri”</strong>, <strong class="ui">“Tengah”</strong> atau <strong class="ui">“Kanan”</strong>), <strong class="ui">“Jarak antara baris”</strong> dan <strong class="ui">“Baris seterusnya (%)”</strong> - pada 80 %, setiap baris adalah seperlima lebih kecil daripada baris di atasnya. Butang tersebut menjadikan setiap baris satu teks tersendiri di bawah baris di atasnya, dalam fon, ketinggian dan isian teks ini; baris pertama menggantikan tempat teks ini. Selepas itu, setiap baris boleh diberi saiz, fon atau warna sendiri.</p>
+<p>Tepi teks juga boleh diserong atau difilet, sama ada lurus atau melengkung, lihat <a href="/api/desktop/layerling/ui/guide-ms/edges-and-hollowing.html">Melicinkan bucu dan mengosongkan jasad</a>. Gunakan saiz kecil seperti 0.2 hingga 0.5 mm, kerana lejang huruf adalah sempit.</p>
+</section><section class="guide-part"><h2 id="fon-anda-sendiri"><span class="heading-alias" id="your-own-fonts"></span>Fon anda sendiri</h2>
+<p>Senarai di bawah <strong class="ui">“Fon”</strong> memaparkan setiap fon dalam hurufnya sendiri, dengan perkataan daripada teks anda, supaya anda melihat rupanya sebelum memilih. Begitu juga dengan fon dalam tetingkap di bawah; fon yang disenaraikan daripada komputer anda menunjukkan namanya dalam hurufnya sendiri. Kekunci anak panah dan <kbd>Enter</kbd> berfungsi dalam senarai, dan menekan sesuatu huruf akan melompat ke fon seterusnya yang bermula dengan huruf itu.</p>
+<p>Selain lapan fon terbina dalam, anda boleh menggunakan mana-mana fon anda sendiri: fail fon daripada komputer anda atau, dalam Chrome dan Edge, fon yang dipasang pada komputer anda. Pilih <strong class="ui">“Fon anda sendiri …”</strong> di bahagian bawah <strong class="ui">“Fon”</strong>. Tetingkap <strong class="ui">“Fon anda sendiri”</strong> akan dibuka.</p>
+<ul><li><strong><strong class="ui">“Pilih fail fon …”</strong></strong> menerima fail TrueType (<code>.ttf</code>), fail OpenType (<code>.otf</code>) atau fail WOFF (<code>.woff</code>). Anda juga boleh menyeret fail itu terus ke dalam tetingkap.</li><li><strong>Pada Windows</strong> fon yang dipasang terletak dalam folder Fonts (<code>C:\Windows\Fonts</code>). Dialog fail pelayar menyembunyikannya. Sebaliknya, buka folder tersebut dalam Explorer dan seret fon ke dalam tetingkap <strong class="ui">“Fon anda sendiri”</strong>. Fon yang dipasang untuk anda sahaja terletak dalam <code>%LOCALAPPDATA%\Microsoft\Windows\Fonts</code>, yang turut dipaparkan oleh dialog fail. Pada Mac, fon terletak dalam <code>/Library/Fonts</code> dan <code>~/Library/Fonts</code>.</li><li><strong><strong class="ui">“Fon daripada komputer …”</strong></strong> menyenaraikan fon yang dipasang pada komputer anda. Pada kali pertama, pelayar akan bertanya sama ada layerling boleh membacanya. Medan carian mencari fon dengan pantas, satu klik akan memilihnya.</li></ul>
+<p>Jika teks dipilih, ia akan terus mendapat fon baharu tersebut. Jika tidak, fon akan muncul di bawah <strong class="ui">“Fon”</strong> dalam kumpulan <strong class="ui">“Fon anda sendiri”</strong>, dan <strong class="ui">“Gunakan”</strong> dalam tetingkap akan menerapkannya pada teks yang dipilih. Fon anda sendiri berfungsi seperti fon terbina dalam: teks pada lengkok bulatan, serongan dan filet pada bucu serta eksport STEP semuanya berfungsi dengan cara yang sama. Huruf yang tiada dalam sesuatu fon akan diambil daripada Sans.</p>
+<section class="guide-part"><h3 id="bahasa-arab-dan-ibrani"><span class="heading-alias" id="arabic-and-hebrew"></span>Bahasa Arab dan Ibrani</h3>
+<p>Bahasa Arab, Parsi, Urdu dan Ibrani ditulis dari kanan ke kiri: huruf pertama berada di sebelah kanan, dan dalam teks bercampur seperti &quot;Name عربي&quot; hanya perkataan Arab yang berjalan ke belakang, manakala digit kekal seperti biasa. Huruf Arab bersambung dengan huruf di sebelahnya mengikut peraturan tulisan tersebut, dan lam-alif menjadi ligatur. Ini memerlukan fon yang mempunyai huruf-huruf ini; fon terbina dalam tidak mempunyainya. Tambahkan fon anda sendiri, seperti Arial, Tahoma atau Segoe UI pada Windows, atau fon percuma seperti Noto Naskh Arabic, Noto Sans Arabic atau Amiri. Tanda baris berada pada huruf yang berkaitan. Teks pada lengkok bulatan, garis luar, siluet, lapisan dan tanda nama berfungsi dengannya seperti mana-mana teks lain.</p>
+</section><section class="guide-part"><h3 id="apa-yang-berfungsi-dalam-pelayar-mana"><span class="heading-alias" id="what-works-in-which-browser"></span>Apa yang berfungsi dalam pelayar mana</h3>
+<div class="table-scroll"><table><thead><tr><th>Pelayar</th><th>Pilih fail fon</th><th>Fon daripada komputer</th></tr></thead><tbody><tr><td>Chrome dan Edge pada komputer, termasuk aplikasi layerling yang dipasang</td><td>ya</td><td>ya, selepas pelayar bertanya</td></tr><tr><td>Firefox</td><td>ya</td><td>tidak</td></tr><tr><td>Safari pada Mac</td><td>ya</td><td>tidak</td></tr><tr><td>Tablet dan telefon</td><td>ya, daripada fail peranti</td><td>tidak</td></tr></tbody></table></div>
+<p>Halaman web tidak dibenarkan membaca fon yang dipasang begitu sahaja. Hanya Chrome dan Edge mempunyai kebenaran untuknya, dan hanya pada halaman selamat, melalui <code>https</code> seperti di layerling.com. Apabila layerling dijalankan melalui <code>http</code>, misalnya pada pelayan anda sendiri atau sebagai pemasangan Docker dalam rangkaian rumah anda, <strong class="ui">“Fon daripada komputer …”</strong> tiada; seret fon dari Explorer dalam keadaan itu. Dalam pelayar lain anda memilih fail fon dari folder fon, dengan hasil yang sama. Jika anda menolak soalan tersebut dalam Chrome atau Edge, benarkannya semula dalam tetapan tapak, di sebalik ikon mangga di sebelah kiri alamat.</p>
+<p>layerling tidak dapat membaca fail WOFF2 (hampir selalu ada versi TTF atau OTF), koleksi fon (<code>.ttc</code>, beberapa fon dalam satu fail) atau fon emoji berwarna. Daripada fon yang sangat besar, layerling mengambil 8000 aksara, bermula dengan aksara lazim bagi bahasa fon tersebut: aksara GB2312 daripada fon Cina ringkas, aksara Big5 daripada fon tradisional, dan kanji daripada fon Jepun. Fon yang dibuat untuk kedua-dua jenis bahasa Cina mengikut bahasa pelayar. Fon boleh ubah dibaca dalam tetapan lalainya, biasanya ketebalan biasa (regular).</p>
+<p>Sesetengah fon, terutamanya fon skrip dan fon boleh ubah, melukis huruf daripada lejang yang bertindih. layerling menggabungkannya menjadi satu garis luar yang bersih apabila membaca fon, supaya jasad kekal boleh dicetak. Huruf sedemikian kemudiannya dibentuk daripada bahagian lurus yang sangat pendek dan bukannya lengkung; ia tidak ketara.</p>
+</section><section class="guide-part"><h3 id="di-mana-fon-disimpan"><span class="heading-alias" id="where-the-fonts-are-kept"></span>Di mana fon disimpan</h3>
+<p>Fon anda sendiri kekal <strong>dalam pelayar ini pada komputer ini</strong>. Pelayar lain atau komputer lain tidak mengetahuinya sehingga anda menambahkannya di sana juga. Mengosongkan data tapak pelayar turut memadamkan fon tersebut. Dalam tetingkap <strong class="ui">“Fon anda sendiri”</strong>, ikon tong sampah memadamkan fon daripada pelayar. Reka bentuk anda tidak kehilangan apa-apa kerananya, seperti yang ditunjukkan dalam bahagian seterusnya.</p>
+</section><section class="guide-part"><h3 id="berkongsi-reka-bentuk-dengan-fon-anda-sendiri"><span class="heading-alias" id="passing-on-designs-with-a-font-of-your-own"></span>Berkongsi reka bentuk dengan fon anda sendiri</h3>
+<p>Sesuatu reka bentuk <strong>tidak menyimpan fail fon</strong>, hanya garis luar A hingga Z dan a hingga z, yang menjadi asas saiz dan jarak hurufnya, serta aksara lain yang digunakan oleh teksnya, termasuk dalam langkah sejarah yang terdahulu. Jika teks berbunyi &quot;Café 2&quot;, huruf Latin, é dan 2 dibawa bersamanya. Perkara ini terpakai bagi setiap cara reka bentuk disimpan: dalam pelayar, pada pelayan anda sendiri, sebagai fail <code>.lyl</code> dan dalam <strong class="ui">“Bentuk tersuai”</strong>.</p>
+<p>Jadi:</p>
+<ul><li><strong>Reka bentuk dibuka dengan betul di mana-mana sahaja</strong>, termasuk pada komputer tanpa fon tersebut. Teks kelihatan sama dan boleh dialihkan, dipusingkan, diskalakan dan difilet.</li><li><strong>Huruf baharu memerlukan fon tersebut.</strong> Jika seseorang tanpa fon itu menaip huruf yang tidak dibawa oleh reka bentuk tersebut, layerling akan melukisnya daripada Sans. Di bawah <strong class="ui">“Fon”</strong>, fon itu kemudian ditandakan <strong class="ui">“hanya bentuk huruf reka bentuk”</strong>. Menambahkan fail fon mengembalikan semua huruf.</li><li><strong>Eksport hanya menyimpan geometri.</strong> STL, 3MF, OBJ, STEP dan SVG mengandungi jasad dan garis luar, bukan fon.</li><li><strong>Versi layerling yang lebih lama</strong> belum mengenali fon sendiri dan melukis teks sedemikian dalam Multilanguage.</li></ul>
+<p><strong>Lesen:</strong> Fon dilindungi oleh hak cipta, dan lesennya menyatakan apa yang boleh anda lakukan dengannya. Garis luar huruf terbenam ialah apa yang dibawa oleh fail PDF daripada sesuatu fon, dan kebanyakan lesen membenarkannya. Reka bentuk sentiasa membawa A hingga Z dan a hingga z; PDF biasanya hanya menyimpan huruf yang digunakannya. Namun, sesetengah fon komersial melarang perkongsian walaupun bagi satu huruf. Sebelum anda berkongsi atau menerbitkan reka bentuk dengan fon anda sendiri, semak lesen fon tersebut. Fon percuma seperti fon daripada Google Fonts (kebanyakannya di bawah SIL Open Font License) boleh dikongsi tanpa risau. Bagi bahagian yang dicetak atau STL yang dieksport, ia tidak lagi menjadi isu: kedua-duanya tidak lagi mengandungi fon, hanya geometri.</p>
+</section></section><section class="guide-part"><h2 id="timbul-atau-terukir"><span class="heading-alias" id="raised-or-engraved"></span>Timbul atau terukir</h2>
+<ul><li><strong>Timbul:</strong> Letakkan teks pada permukaan dan himpunkannya bersama jasad. Ia tumbuh keluar sebagai relief.</li><li><strong>Terukir:</strong> Tukar teks kepada <strong class="ui">“Lubang”</strong>, biarkan ia masuk sedikit ke dalam permukaan dan himpunkannya bersama jasad. Huruf tersebut kemudian akan terukir.</li></ul>
+<p>Untuk tulisan pada permukaan sisi, letakkan satah kerja pada permukaan itu terlebih dahulu, lihat <a href="/api/desktop/layerling/ui/guide-ms/view-and-workplane.html">Paparan dan satah kerja</a>.</p>
+</section><section class="guide-part"><h2 id="stensil-jambatan-untuk-bahagian-tengah-huruf"><span class="heading-alias" id="stencils-bridges-for-the-middle-of-letters"></span>Stensil: jambatan untuk bahagian tengah huruf</h2>
+<p>Apabila memotong menembusi plat, huruf seperti O, A dan B kehilangan bahagian tengahnya: ia terletak longgar di dalam huruf dan terjatuh. <strong class="ui">“Jambatan stensil”</strong> menahannya pada plat dengan jambatan kecil, seperti pada stensil.</p>
+<ol><li>Tukar teks kepada <strong class="ui">“Lubang”</strong>, biarkan ia menembusi plat dan pilih kedua-duanya, sama ada dihimpunkan atau tidak.</li><li>Klik <strong class="ui">“Jambatan stensil”</strong> dalam kumpulan <strong class="ui">“Pisah &amp; bentuk”</strong> pada reben, klik kanan pilihan itu, atau carinya dengan <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>. Jambatan dipaparkan dalam warna jingga di tempat ia akan diletakkan.</li><li>Tetapkan <strong class="ui">“Lebar jambatan”</strong> dan <strong class="ui">“Bilangan jambatan bagi setiap bahagian”</strong>. <strong class="ui">“Tinggi jambatan”</strong> bermula pada ketebalan plat; jambatan yang lebih rendah terletak rata dengan bahagian bawah, di tengah atau rata dengan bahagian atas plat, seperti yang dinyatakan oleh <strong class="ui">“Kedudukan”</strong>. Pada stensil semburan, jambatan di bahagian atas meninggalkan ruang di bawahnya untuk cat.</li><li><strong class="ui">“Cipta”</strong> menghimpunkan jambatan bersama plat.</li></ol>
+<p>Setiap jambatan ialah kotak biasa: buka kumpulan untuk mengalihkan satu jambatan, memadamkan satu atau menambah jambatan anda sendiri. Jika anda menukar teks kemudian, pilih kumpulan itu dan klik <strong class="ui">“Jambatan stensil”</strong> sekali lagi; jambatan baharu menggantikan yang lama. Teks yang terukir dan tidak menembusi tidak mendapat jambatan, kerana tiada apa yang terjatuh di situ. Bagi pemotong laser atau pemplot, eksport DXF dan SVG menambah jambatan yang sama, lihat <a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html">Fail, menyimpan dan berkongsi</a>.</p>
+</section><section class="guide-part"><h2 id="garis-luar-siluet-dan-lebih-lebar"><span class="heading-alias" id="outline-silhouette-and-wider"></span>Garis luar, siluet dan lebih lebar</h2>
+<p>Teks tidak semestinya dibina sebagai huruf berisi. <strong class="ui">“Isian”</strong> dalam sifat menawarkan pilihan yang sama seperti Tinkercad:</p>
+<ul><li><strong><strong class="ui">“Terisi”</strong>:</strong> huruf seperti sedia ada.</li><li><strong><strong class="ui">“Garisan luar”</strong>:</strong> garis di sepanjang garis luar huruf, separuh di dalam dan separuh di luarnya.</li><li><strong><strong class="ui">“Garisan luar”</strong>:</strong> garis di sekeliling bahagian luar huruf.</li><li><strong><strong class="ui">“Garisan dalam”</strong>:</strong> garis di bahagian dalam huruf.</li></ul>
+<p>Apabila garis dipilih, dua tetapan muncul tepat di bawah senarai: <strong class="ui">“Lebar Garisan”</strong> menetapkan ketebalan garis, manakala <strong class="ui">“Bucu”</strong> menentukan bagaimana ia melingkari bucu (<strong class="ui">“Bulat”</strong>, <strong class="ui">“Serong”</strong> atau <strong class="ui">“Tajam”</strong>). Tetapan yang lebih jarang digunakan berada di bawah <strong class="ui">“Lebih”</strong>: <strong class="ui">“Siluet (Tanpa Lubang)”</strong> meninggalkan lubang dalam O, A atau e, dan <strong class="ui">“Garisan luar lebih lebar (tapak untuk cetakan berbilang warna)”</strong> mengekalkan huruf berisi sambil menjadikannya lebih tebal sebanyak lebar garis di sekelilingnya; huruf yang bersentuhan bergabung menjadi satu kepingan.</p>
+<p>Dengan garis di luar, garis berpusat atau &quot;Lebih lebar&quot;, kotak teks membesar sementara huruf mengekalkan saiznya. <strong class="ui">“Serongan”</strong> dan <strong class="ui">“Segmen”</strong> hanya wujud untuk huruf berisi.</p>
+</section><section class="guide-part"><h2 id="lapisan-dan-tag-nama"><span class="heading-alias" id="layers-and-name-tags"></span>Lapisan dan tag nama</h2>
+<p>Tag nama untuk cetakan pelbagai warna ialah teks berlapisan: huruf di bahagian atas, di bawahnya teks yang sama tetapi sedikit lebih lebar dalam warna kedua, dan di bahagian paling bawah ialah plat tanpa lubang dalam warna ketiga. layerling menghasilkannya dalam satu klik:</p>
+<ul><li><strong>Tag nama baharu:</strong> pilih <strong class="ui">“Tag nama”</strong> dalam pustaka bentuk dan letakkannya. Ia tertulis &quot;Nama&quot; dalam huruf putih pada bingkai merah dan plat gelap.</li><li><strong>Daripada teks sedia ada:</strong> pilih teks tersebut dan klik <strong class="ui">“Bina lapisan”</strong> di bahagian atas tetapannya.</li></ul>
+<p>Semua tetapan tag berada dalam kad <strong class="ui">“Tag nama”</strong>, di bahagian atas tetapan:</p>
+<ul><li><strong><strong class="ui">“Teks”</strong></strong> dan <strong><strong class="ui">“Fon”</strong></strong>, termasuk fon anda sendiri. Tag akan membesar mengikut perkataan.</li><li><strong><strong class="ui">“Saiz huruf”</strong>:</strong> tinggi huruf besar, dalam mm. Semua lapisan mengikut bersama dan kekal sejajar.</li><li><strong><strong class="ui">“Lebar siap”</strong>:</strong> lebar tag siap pada titik terlebarnya, tanpa tab gelang kunci, dalam mm. Huruf akan membesar atau mengecil untuk memadaninya; lebar tambahan sesuatu lapisan membiarkan saiz huruf seperti sedia ada. Teks melengkung, diregangkan, dan dari atas ke bawah tidak mempunyai medan ini. Satu baris lebih ke bawah pada kad menunjukkan <strong class="ui">“Saiz siap (L × P × T)”</strong>, termasuk tab.</li><li><strong><strong class="ui">“Logo”</strong>:</strong> logo syarikat atau kelab di sebelah huruf, contohnya untuk lencana nama. Klik <strong class="ui">“Tambah logo…”</strong> dan pilih fail SVG, PNG atau JPG; gambar dikesan garisannya seperti pada tag ikon. <strong class="ui">“Kedudukan”</strong> meletakkannya <strong class="ui">“Kiri”</strong>, <strong class="ui">“Kanan”</strong> atau <strong class="ui">“Atas”</strong> huruf, dan <strong class="ui">“Saiz logo”</strong> menetapkan sisinya yang lebih panjang dalam mm. Logo dicetak dalam satu warna, mempunyai barisnya sendiri di bawah huruf dalam <strong class="ui">“Lapisan”</strong> dan setinggi huruf; lapisan di bawah mengelilingi huruf dan logo bersama-sama, dan lebar siap mengira logo juga. Hanya teks lurus, bukan menegak atau melengkung.</li><li><strong><strong class="ui">“Huruf dari atas ke bawah”</strong>:</strong> menegakkan tag dengan huruf tersusun di bawah satu sama lain, bersama semua lapisannya.</li><li><strong><strong class="ui">“Lapisan”</strong>:</strong> satu baris bagi setiap lapisan, dari atas ke bawah. Setiap baris mempunyai warna (klik petak berwarna), berapa banyak lapisan itu lebih lebar daripada huruf, ketinggiannya, dan <strong class="ui">“Tiada lubang”</strong>, yang mengisi lubang dalam huruf seperti O dan A. <strong class="ui">“Bucu”</strong> menetapkan cara lapisan yang lebih lebar mengelilingi bucu huruf: <strong class="ui">“Bulat”</strong>, <strong class="ui">“Serong”</strong>, atau <strong class="ui">“Tajam”</strong>. Baris teratas ialah huruf itu sendiri. <strong>+</strong> menambah lapisan di bahagian bawah, <strong>–</strong> membuang lapisan paling bawah. Satu tag mempunyai dua hingga enam lapisan. Petak berwarna membuka pilihan warna asas di bawah barisnya; <strong class="ui">“Tersuai”</strong> di situ ialah pemilih warna pelayar itu sendiri.</li><li><strong><strong class="ui">“Lubang cincin kunci”</strong>:</strong> memberikan lapisan bawah tab lurus dengan hujung bulat dan lubang untuk gelang kunci; tab membesar mengikut saiz lubang. Lubang 3 mm, iaitu lalai, menghasilkan tab selebar 6.5 mm yang menonjol keluar 6.75 mm, dengan pinggir lubang 2 mm dari pinggir lapisan bawah. Pilih <strong class="ui">“Diameter lubang”</strong> dan <strong class="ui">“Sisi”</strong>: <strong class="ui">“Kiri”</strong>, <strong class="ui">“Kanan”</strong>, atau <strong class="ui">“Atas”</strong>. <strong class="ui">“Bebas”</strong> mengeluarkan lubang daripada tag dan meletakkan <strong class="ui">“Tab cincin kunci”</strong> tersendiri di sebelahnya, dalam warna dan ketinggian lapisan bawah: bentuk biasa yang boleh anda alihkan dan putarkan dengan pemegangnya ke mana-mana bahagian yang diperlukan oleh tag. Setelah berada di tempatnya, <strong class="ui">“Pasang pada tag”</strong> dalam sifatnya menjadikannya sebahagian daripada tag terdekat, tepat di kedudukan itu: lubang menembusi setiap lapisan yang dicapainya, cupingnya bersambung dengan lapisan bawah, dan kedua-duanya kekal mengikut bucu huruf itu apabila perkataan atau saiz berubah. <strong class="ui">“Bebas”</strong> mengeluarkan semula tab itu di tempat asalnya, untuk dialihkan sekali lagi. Lubang menembusi setiap lapisan yang disentuhnya, dan tab bergerak bersama apabila anda menukar perkataan, saiz huruf, atau fon. <strong class="ui">“Kedudukan sepanjang sisi”</strong> mengalihkan tab ke atas atau ke bawah di sepanjang sisinya (di sepanjang bahagian atas: ke kiri atau ke kanan), sehingga ke had sebelum ia terkeluar dari sisi; 0 ialah bahagian tengah. Gunakannya apabila bahagian tengah sisi bertemu ruang kosong, seperti di sebelah huruf J, dan alihkan tab ke bahagian huruf yang menganjur keluar.</li><li><strong><strong class="ui">“Tepi huruf”</strong>:</strong> membulatkan atau menyerongkan pinggir atas huruf pada lapisan teratas, mengikut kemasan tag bercetak: <strong class="ui">“Tiada”</strong>, <strong class="ui">“Bulat”</strong>, atau <strong class="ui">“Serongan”</strong>, dengan <strong class="ui">“Saiz tepi”</strong> (0.4 mm pada mulanya, paling tinggi menyamai ketinggian lapisan). Ia berfungsi untuk setiap fon dan perkataan. Pinggir itu adalah sebahagian daripada jaringan huruf, jadi alat pinggir menganggap teks sedemikian sebagai jaringan, yang bagi teks sehalus ini adalah berat; pilih pinggir di sini sebaliknya.</li><li><strong><strong class="ui">“Sisipan rata”</strong>:</strong> membenamkan huruf dan bingkai ke dalam lapisan bawah, supaya semua warna berakhir pada satu muka rata; cetak tag dengan muka menghadap ke bawah pada plat. Lapisan bawah ialah pembawa: ketinggiannya ialah ketebalan keseluruhan tag. <strong class="ui">“Kedalaman sisipan”</strong> menetapkan sedalam mana lapisan di atasnya masuk, secara keseluruhan, 0.8 mm pada mulanya, mencukupi untuk kebanyakan PLA; filamen yang lebih lut cahaya (PETG, sesetengah warna putih) memerlukan lebih dalam, jadi buat cetakan ujian. Semasa ia dihidupkan, ketinggian lapisan atas dikelabukan. Dalam eksport STEP, lapisan-lapisan ini menjadi jaringan.</li><li><strong><strong class="ui">“Depan”</strong> | <strong class="ui">“Belakang”</strong>:</strong> suis di bahagian atas kad. <strong class="ui">“Belakang”</strong> meletakkan teks di bahagian bawah, seperti nombor telefon atau alamat e-mel sekiranya gelang kunci hilang: Enter memulakan baris baharu, baris dijajarkan di tengah, dan <strong class="ui">“Tinggi huruf”</strong>, <strong class="ui">“Kedalaman”</strong> serta <strong class="ui">“Isi dengan warna”</strong> menetapkan rupanya. Huruf dibenamkan ke dalam lapisan bawah dan dicerminkan supaya ia dibaca dengan betul apabila anda membalikkan tag ke sisi, dan memilih <strong class="ui">“Belakang”</strong> menunjukkan tag yang diterbalikkan di tempatnya, manakala plat dan paparan kekal seperti sedia ada. Dengan <strong class="ui">“Isi dengan warna”</strong>, bahagian tersendiri dalam warna itu mengisinya separas permukaan; dalam 3MF, ia menjadi bahagian dan warnanya yang tersendiri. Satu baris tunggal kekal tepat di tengah; dua baris atau lebih yang tidak muat di situ akan dialihkan ke atas atau ke bawah. Jika masih tidak muat, huruf akan dikecilkan, sehingga minimum 2.5 mm, dan kad akan menyatakan pada ketinggian mana ia dilaraskan; <strong class="ui">“Tinggi huruf”</strong> ketika itu ialah had maksimumnya. Hanya bahagian yang masih tidak muat walaupun pada 2.5 mm akan dipotong 1 mm di dalam pinggir, dan kad akan memaklumkannya. Di bawah <strong class="ui">“Fon bahagian belakang”</strong>, bahagian belakang boleh mempunyai fonnya sendiri; bahagian belakang tag nama mengikut fon tag melainkan anda memilih fon lain (<strong class="ui">“Sama seperti bahagian depan”</strong> ialah pilihan pertama). Fon biasa di bahagian belakang membantu apabila fon tulisan tangan menjadikan alamat e-mel terlalu lebar. Teks melengkung tidak mempunyai bahagian belakang.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-back.webp" alt="Tag nama yang diterbalikkan: sisi Belakang kad dengan nombor telefon dan alamat e-mel, serta teks yang dibenamkan ke bahagian bawah." width="1280" height="800" loading="lazy"><figcaption>Tag nama yang diterbalikkan: sisi Belakang kad dengan nombor telefon dan alamat e-mel, serta teks yang dibenamkan ke bahagian bawah.</figcaption></figure>
+<p>Setiap perubahan dipaparkan serta-merta. Tag ialah satu himpunan: ia bergerak sebagai satu kesatuan, dan setiap lapisan kekal sebagai jasad tersendiri dalam warnanya sendiri, sebagaimana yang diperlukan oleh perisian penghiris untuk cetakan pelbagai warna. Untuk membulatkan atau menyerongkan pinggir satu lapisan, klik <strong class="ui">“Edit himpunan”</strong> dan pilih lapisan tersebut, lihat <a href="/api/desktop/layerling/ui/guide-ms/edges-and-hollowing.html">Memecahkan pinggir dan menggeronggang jasad</a>.</p>
+<section class="guide-part"><h3 id="banyak-tag-nama-sekaligus"><span class="heading-alias" id="many-name-tags-at-once"></span>Banyak tag nama sekaligus</h3>
+<p>Taipkan nama-nama ke dalam <strong class="ui">“Senarai nama”</strong>, satu nama bagi setiap baris, sehingga seratus nama. Butang di bawah menunjukkan berapa banyak tag yang akan dihasilkan, contohnya &quot;Buat 12 tag nama&quot;. Setiap tag mendapat lapisan, saiz huruf, dan lubang gelang kunci yang sama serta menjadi objeknya yang tersendiri; semuanya disusun dalam baris di bawah tag pertama, berjarak 5 mm antara satu sama lain. Teks biasa juga mempunyai senarai nama, lebih ke bawah dalam tetapannya.</p>
+</section></section><section class="guide-part"><h2 id="tag-ikon"><span class="heading-alias" id="icon-tags"></span>Tag ikon</h2>
+<p>Tag ikon ialah tag yang sama dengan ikon SVG dan bukannya huruf: bentuk hati, awan, atau logo kelab. Ikon di bahagian atas, di bawahnya garis luar yang sama sedikit lebih lebar dalam warna kedua, dan di bahagian paling bawah ialah plat tanpa lubang.</p>
+<ul><li><strong>Tag ikon baharu:</strong> pilih <strong class="ui">“Tag ikon”</strong> dalam pustaka bentuk. Satu tetingkap kecil akan terbuka: klik <strong class="ui">“Semak imbas…”</strong>, pilih fail SVG, PNG, atau JPG, semak gambar tersebut, taipkan <strong class="ui">“Lebar siap (mm)”</strong> bagi tag itu (pada titik terlebarnya, tanpa tab gelang kunci: saiz ikon dikira daripadanya) dan klik <strong class="ui">“OK”</strong>. Tag akan diletakkan di tengah-tengah plat, dalam lapisan yang sama seperti tag nama baharu.</li><li><strong>Daripada jasad lakaran:</strong> SVG yang diimport, atau lakaran yang anda lukis, mempunyai <strong class="ui">“Bina lapisan”</strong> di bahagian atas tetapannya.</li></ul>
+<p>Kad <strong class="ui">“Tag ikon”</strong> di bahagian atas tetapan mengandungi:</p>
+<ul><li><strong><strong class="ui">“Fail lain…”</strong>:</strong> meletakkan ikon daripada fail lain (SVG, PNG, atau JPG) pada tag; lapisan dan lebar kekal seperti sedia ada.</li><li><strong><strong class="ui">“Lebar siap”</strong>:</strong> lebar tag siap pada titik terlebarnya, tanpa tab gelang kunci, dalam mm. Ikon dan lapisan di atas lapisan bawah mengikut bersama dan kekal sejajar; lapisan yang lebih lebar menjadikan ikon lebih kecil, bukan menjadikan tag lebih lebar.</li><li><strong><strong class="ui">“Lapisan”</strong>:</strong> baris-baris seperti pada tag nama - warna, berapa banyak lebih lebar, <strong class="ui">“Bucu”</strong>, ketinggian dan <strong class="ui">“Tiada lubang”</strong>, <strong>+</strong> dan <strong>–</strong>, dua hingga enam lapisan. Baris teratas ialah ikon itu sendiri.</li><li><strong><strong class="ui">“Sisipan rata”</strong></strong> dan <strong><strong class="ui">“Kedalaman sisipan”</strong>:</strong> seperti pada tag nama: ikon dan bingkai tenggelam ke dalam lapisan bawah dan semua warna berakhir pada satu muka rata.</li><li><strong><strong class="ui">“Depan”</strong> | <strong class="ui">“Belakang”</strong>:</strong> seperti pada tag nama: teks di bahagian bawah, contohnya nombor telefon.</li><li><strong><strong class="ui">“Lubang cincin kunci”</strong>:</strong> seperti pada tag nama: lubang untuk gelang kunci menembusi setiap lapisan, dengan tab berhujung bulat pada lapisan bawah, melepasi ikon. <strong class="ui">“Diameter lubang”</strong> dan <strong class="ui">“Sisi”</strong> memilih saiz dan kedudukannya; <strong class="ui">“Bebas”</strong> memberikan tab tersendiri, seperti pada tag nama. Tab dihasilkan mengikut garis luar ikon, jadi pada ikon yang sangat bergerigi, semak tempat ia bertemu dengan plat. <strong class="ui">“Kedudukan sepanjang sisi”</strong> mengalihkan tab di sepanjang sisinya, seperti pada tag nama.</li><li><strong><strong class="ui">“Bilangan”</strong>:</strong> berapa banyak tag yang anda mahu, 1 hingga 100. <strong class="ui">“Sebanyak yang muat”</strong> mengiranya berdasarkan plat pencetak yang dipilih dalam tetapan, untuk logo kecil memenuhi satu plat penuh. Butang di bawah menghasilkannya, berjarak 5 mm, disusun di tengah-tengah plat; yang pertama ialah tag itu sendiri.</li></ul>
+<p>SVG memerlukan garis luar yang tertutup; lukisan yang hanya terdiri daripada garis terbuka tidak boleh dijadikan tag. Jasad lakaran yang isiannya berupa garisan akan mengekalkannya: kawasan garisan itu menjadi ikon.</p>
+<p><strong>Gambar (PNG atau JPG)</strong> disurih menjadi garis luar, dan pratonton menunjukkan garis luar tersebut. Di bawah <strong class="ui">“Dikesan daripada”</strong> anda memilih sama ada <strong class="ui">“Bahagian gelap”</strong> atau <strong class="ui">“Bahagian cerah”</strong> menjadi ikon; pada mulanya ia ialah bahagian yang bukan latar belakang. Piksel lut sinar tidak pernah tergolong dalam ikon. SVG yang tidak mengandungi apa-apa selain satu gambar, seperti cara Inkscape menyimpan bitmap yang diimport, disurih dengan cara yang sama. Garis luar mengikut piksel, jadi gambar yang kecil menghasilkan pinggir yang kasar: gambar berukuran beberapa ratus piksel atau lebih memberikan hasil terbaik. <strong class="ui">“Fail lain…”</strong> mengambil bahagian gambar yang bukan latar belakangnya.</p>
+</section><section class="guide-part"><h2 id="kod-qr"><span class="heading-alias" id="qr-codes"></span>Kod QR</h2>
+<p>Kod QR menukar teks atau alamat web menjadi corak yang boleh dibaca oleh kamera telefon: pautan ke kedai anda pada papan tanda, nama Wi-Fi pada alas cawan, atau nombor telefon pada tag kunci.</p>
+<p>Pilih <strong class="ui">“Kod QR”</strong> dalam pustaka bentuk. Satu tetingkap terbuka; kursor sudah pun berada dalam medan teks:</p>
+<ul><li><strong><strong class="ui">“Teks atau alamat”</strong>:</strong> kandungan kod tersebut. Enter menghasilkan kod, Shift+Enter memulakan baris baharu. Di bawah medan anda boleh melihat berapa banyak ruang yang digunakan; aksara umlaut dan huruf khas lain mengambil dua bait. Apabila teks terlalu panjang, medan akan memaklumkannya.</li><li><strong><strong class="ui">“Pembetulan ralat”</strong>:</strong> L, M, Q, atau H. Tahap yang lebih tinggi masih boleh dibaca apabila sebahagian kod kotor atau tercalar (L kira-kira 7 %, M 15 %, Q 25 %, H 30 %), tetapi memerlukan lebih banyak modul untuk teks yang sama, jadi setiap modul menjadi lebih kecil. M dipilih pada mulanya.</li><li><strong><strong class="ui">“Bina sebagai”</strong>:</strong> <strong class="ui">“Kod sahaja”</strong> menghasilkan kod sahaja, setinggi 4 mm. <strong class="ui">“Timbul pada plat”</strong> meletakkannya setinggi 1 mm di atas plat putih setebal 3 mm, sebagai himpunan dua warna, supaya cetakan pelbagai warna mencetak kod berwarna gelap dan plat berwarna cerah. <strong class="ui">“Diukir”</strong> mengukir kod sedalam 1 mm ke dalam plat.</li><li><strong><strong class="ui">“Saiz berdasarkan”</strong>:</strong> taipkan <strong class="ui">“Lebar”</strong> keseluruhan kod (40 mm pada mulanya) atau saiz satu modul; nilai yang satu lagi ditunjukkan di bawah. Modul di bawah 0.8 mm akan mendapat amaran. Itu ialah panduan asas untuk muncung 0.4 mm, bukan jaminan: pencetak, bahan, warna, dan telefon semuanya memainkan peranan.</li><li><strong><strong class="ui">“Zon kosong (4 modul)”</strong>:</strong> pengimbas memerlukan pinggir kosong selebar empat modul di sekeliling kod. Pada plat, pinggir ini ialah sebahagian daripada plat; matikannya hanya jika plat diletakkan di atas permukaan cerah yang lebih besar. Kod sahaja tidak mempunyai pinggirnya sendiri: biarkan ruang di sekelilingnya kosong.</li><li><strong>Ketinggian:</strong> ketinggian kod, atau pada plat iaitu ketinggian kod atau kedalaman ukiran, dan ketebalan plat.</li></ul>
+<p>Untuk kod Wi-Fi yang membolehkan tetamu menyertai rangkaian dengan satu imbasan, taip rangkaian dalam <strong class="ui">“Teks atau alamat”</strong> begini: <code>WIFI:T:WPA;S:name;P:password;;</code>, dengan nama rangkaian selepas S: dan kata laluannya selepas P:. WPA juga merangkumi WPA2 dan WPA3; untuk rangkaian terbuka tulis <code>T:nopass</code> dan tinggalkan bahagian P:. Jika nama atau kata laluan mengandungi <code>\</code>, <code>;</code>, <code>,</code>, <code>:</code> atau <code>&quot;</code>, letakkan garis miring terbalik di hadapan aksara itu.</p>
+<p>Pratonton menunjukkan kod sebagaimana ia akan dibina. <strong class="ui">“OK”</strong> meletakkannya di tengah-tengah plat.</p>
+<p>Kod ini ialah jasad seperti jasad lain: alihkannya, putarkannya, skalakannya (kekalkan lebar dan kedalaman sama, jika tidak kod akan diregangkan), kumpulkannya, atau jadikannya lubang dan kumpulkannya ke dalam bahagian anda sendiri untuk mengukirnya di situ. Menskalakannya akan menskalakan keseluruhan kod; setiap modul kekal berbentuk segi empat sama.</p>
+<p>Kad <strong class="ui">“Kod QR”</strong> di bahagian atas tetapannya menyimpan teks tersebut. Ubahnya dan klik <strong class="ui">“Jana semula”</strong>: kod dibina semula di tempat ia berada dan selebar saiznya sekarang. Pembetulan ralat, zon senyap, dan binaan kekal seperti yang telah dipilih; untuk pilihan lain, buat kod baharu daripada pustaka.</p>
+<p>Imbas kod dengan telefon anda sebelum anda mencetaknya, dan sekali lagi selepas mencetak. Warna gelap di atas cerah paling mudah dibaca; kod cerah di atas plat gelap tidak dapat dibaca oleh setiap telefon.</p>
+</section><section class="guide-part"><h2 id="teks-pada-lengkok-bulatan"><span class="heading-alias" id="text-on-a-circular-arc"></span>Teks pada lengkok bulatan</h2>
+<p>Adakah tulisan tidak sepatutnya berjalan lurus tetapi mengikut pinggir syiling, penutup, atau cincin? Untuk itu terdapat tetapan <strong class="ui">“Pada lengkung”</strong>.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/curved-text.webp" alt="Teks mengikut bulatan. Semua huruf berdiri pada satu garisan yang sama." width="1280" height="800" loading="lazy"><figcaption>Teks mengikut bulatan. Semua huruf berdiri pada satu garisan yang sama.</figcaption></figure>
+<p>Sebaik sahaja anda menghidupkannya, teks akan berjalan di sepanjang bulatan. Semua huruf berdiri pada garis dasar yang sama, sama sekata seperti teks biasa. Terdapat lima tetapan:</p>
+<ul><li><strong><strong class="ui">“Jejari lengkung”</strong></strong> (5 hingga 500 mm): Jejari bulatan tempat garis dasar huruf berjalan. Huruf kekal di tempatnya; hanya lengkungannya yang berubah.</li><li><strong><strong class="ui">“Lebar huruf (%)”</strong></strong> (25 hingga 400 %): Lebar setiap huruf dilukis, dalam peratus daripada lebarnya sendiri. Di bawah 100 huruf menjadi lebih sempit, di atasnya lebih lebar; ketinggiannya kekal, dan lengkok yang diambilnya membesar atau mengecil bersamanya. Contohnya untuk tulisan yang tinggi dan sempit pada syiling. Pada teks lurus, <strong class="ui">“Regangkan huruf mengikut bingkai”</strong> melakukan perkara ini dengan bingkai.</li><li><strong><strong class="ui">“Sepanjang bulatan”</strong>:</strong> Menutup bulatan: huruf diagihkan secara sekata di seluruh lilitan, jadi jurang antara huruf terakhir dan huruf pertama adalah sama seperti antara huruf yang lain. Untuk gelang tarikh (&quot;1 2 3 … 31&quot;), dail, atau skala. Jika teks mempunyai ruang jarak, satu ruang jarak juga terletak pada sambungan tersebut. Sambungan terletak bertentangan dengan bahagian tengah teks; putarkan teks untuk mengalihkannya. Huruf mengekalkan saiznya, hanya teks yang terlalu panjang untuk bulatan akan menjadi lebih kecil. Tanpanya, teks mengambil paling banyak 84 % daripada bulatan. Tidak tersedia untuk <strong class="ui">“Huruf dari atas ke bawah”</strong>.</li><li><strong><strong class="ui">“Saiz huruf”</strong>:</strong> Ketinggian huruf. Ia tidak lagi bergantung pada lebar bentuk.</li><li><strong><strong class="ui">“Sepanjang bahagian bawah”</strong>:</strong> Mengalihkan teks dari bahagian atas bulatan ke bahagian bawahnya. Huruf kemudian menghalakan bahagian atasnya ke arah pusat.</li><li><strong><strong class="ui">“Terbalik”</strong>:</strong> Membalikkan huruf sahaja supaya anda boleh membacanya dari sebelah yang lain. Teks kekal di tempatnya pada bulatan.</li></ul>
+<p>Selagi teks dipilih, bulatan biru nipis menunjukkan bulatan yang diikuti garis dasar, dengan tanda silang kecil di tengahnya. Ia membantu memusatkan teks pada objek bulat dan mencari jejari yang sesuai. Ia mengikut jejari dan hanyalah bantuan mata, tidak pernah menjadi sebahagian daripada model.</p>
+<p><strong>Kotak sempadan mengikut huruf.</strong> Saiz dan titik tengahnya ialah saiz dan titik tengah tulisan tersebut, jadi ukuran, pemegang, penjajaran, dan semakan terhadap isi padu binaan pencetak semuanya merujuk kepada apa yang dicetak. Teks yang menutup bulatannya (<strong class="ui">“Sepanjang bulatan”</strong>) mengekalkan pusat bulatan sebagai titik tengahnya: apabila dipusatkan dengan silinder atau gelang, ia duduk sepusat di atasnya. Apabila anda menarik pemegang, jejari dan saiz huruf membesar bersama-sama, supaya tulisan tidak terherot. Teks melengkung daripada reka bentuk yang disimpan lebih awal dibuka dengan kotak ini; hurufnya kekal di tempat asalnya. Mana-mana teks melengkung lain mengelilingi cakera atau gelang dengan <strong class="ui">“Pusatkan pada badan bulat”</strong> dalam tetapannya: letakkan teks di atas jasad, kliknya, dan teks bergerak supaya bulatannya berpusat pada jasad itu.</p>
+<aside class="tip"><p><strong>Petua:</strong> Di bahagian atas bulatan, huruf berdiri di luar garis dasar; dengan <strong class="ui">“Sepanjang bahagian bawah”</strong> ia berdiri di dalam, bahagian atas huruf menghadap ke pusat. Agar tulisan muat pada cakera, jejari ditambah saiz huruf hendaklah lebih kecil daripada jejari cakera.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ms/sketches.html"><small>Bab sebelumnya</small>Lakaran: daripada garis luar kepada jasad</a><a class="next" href="/api/desktop/layerling/ui/guide-ms/threads-and-mechanics.html"><small>Bab seterusnya</small>Benang, gear dan bahagian lain</a></div>
+      </main>
+    </div>
+    <footer class="note">Panduan ini dikemas kini bersama program. Jika ada yang hilang atau salah, maklumkan kepada kami dalam <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">perbincangan</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ms" rel="noopener">Sumbang kepada layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Perbincangan</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Maklumat lanjut di GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad ialah tanda dagangan Autodesk, Inc. layerling ialah projek bebas dan tidak bersekutu dengan, disokong atau ditaja oleh Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Kembali ke editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Buka editor";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

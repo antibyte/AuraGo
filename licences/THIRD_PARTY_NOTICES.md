@@ -2,24 +2,24 @@
 
 ## Forma
 
-The embedded Forma v0.4.5 WASM by wrong-nebula and contributors is distributed
+The embedded Forma v0.4.6 WASM by wrong-nebula and contributors is distributed
 under GPL-3.0-or-later. AuraGo wraps the unmodified npm module in gzip. Its full
 corresponding source includes the Rust crates, `Cargo.lock` and npm release
-workflow at commit `afa9ca56b33616542f741b6ebda256ad27cc92d1`.
-[Source archive](https://codeload.github.com/wrong-nebula/forma/tar.gz/afa9ca56b33616542f741b6ebda256ad27cc92d1),
+workflow at commit `48d3a9879a6b3662c47b7647edee0e91d1ef3d6c`.
+[Source archive](https://codeload.github.com/wrong-nebula/forma/tar.gz/48d3a9879a6b3662c47b7647edee0e91d1ef3d6c),
 [GPL version 3](texts/GPL-3.0-only.txt).
 
 The release source archive has SHA-256
-`6153f3f86a5817a8e2fd01445f41b05b1911146b173c6fda7940d1ffa2cc8b4b`.
+`fd2a1eb108574847ceb6750c5a4cb27ddb4d51c97364b5f70bf861db019862b5`.
 To build the WASM from source, install Rust with the `wasm32-unknown-unknown`
 target and run `npm run build:wasm` from the pinned checkout. The upstream
 release workflow installs Binaryen to run `wasm-opt -Oz` on the build.
-[Release workflow](https://github.com/wrong-nebula/forma/blob/afa9ca56b33616542f741b6ebda256ad27cc92d1/.github/workflows/npm-publish.yml).
+[Release workflow](https://github.com/wrong-nebula/forma/blob/48d3a9879a6b3662c47b7647edee0e91d1ef3d6c/.github/workflows/npm-publish.yml).
 
-For the exact shipped bytes, run `python scripts/build-forma.py --npm-archive`
+For the exact shipped bytes, run `uv run --no-project --with zopfli==0.4.3 python scripts/build-forma.py --npm-archive`
 with the downloaded npm archive. The helper verifies the archive and the
 uncompressed WASM SHA-256 before replacing the compressed embed.
-[Pinned npm archive](https://registry.npmjs.org/forma-3d/-/forma-3d-0.4.5.tgz).
+[Pinned npm archive](https://registry.npmjs.org/forma-3d/-/forma-3d-0.4.6.tgz).
 
 `github.com/tetratelabs/wazero` v1.12.0 runs the guest under Apache-2.0.
 Copyright 2020–2023 wazero authors.
@@ -40,7 +40,7 @@ Hashes and maintained adapter: `internal/tools/bundled_agent_skills/`.
 
 ## Synth Studio — Strudel
 
-The local Strudel 1.3.0 browser engine (`@strudel/web`, core/mini/tonal/transpiler/
+The local Strudel 1.4.0 browser engine (`@strudel/web`, core/mini/tonal/transpiler/
 webaudio, superdough, supradough and Kabelsalat) is AGPL-3.0-or-later, Copyright
 Strudel contributors, including Alex McLean and Felix Roos. AuraGo's Strudel
 integration was added 2026-11-07 under AGPL-3.0-or-later. Independent MIT sources
@@ -57,7 +57,7 @@ Upstream: https://codeberg.org/uzu/strudel. No external sample banks are bundled
 The RB-338 engine is the OpenRB-338 crates orb-engine, rbs and rbm
 (GPL-3.0-only, Copyright (C) 2026 the OpenRB-338 authors; upstream
 https://github.com/pingw33n/OpenRB-338 at commit
-0bebfcdfd544b3cdea14536f19fb28a8de314df5), compiled unchanged to WebAssembly.
+40b0006df69fa5781adbf5bfe12fb424223a01d4), compiled unchanged to WebAssembly.
 AuraGo's RB-338 module (wrapper crate `tools/rb338-wasm`, its JavaScript host,
 worklet, worker, model and panel, and the build script) was added 2026-11-20
 under GPL-3.0-only. The browser combination containing it is distributed under
@@ -297,7 +297,7 @@ Debian sources. The GPL-2.0 text is [GPL-2.0-only](texts/GPL-2.0-only.txt).
 
 ## Storymaker renderer
 
-Storymaker locally bundles PixiJS 8.22.0 (MIT, Copyright PixiJS contributors)
+Storymaker locally bundles PixiJS 8.23.0 (MIT, Copyright PixiJS contributors)
 and GSAP 3.15.1 (Copyright 2008–2026 GreenSock, all rights reserved).
 The upstream notices accompany `ui/js/vendor/storymaker/runtime.js` in
 `ui/js/vendor/storymaker/LICENSES.txt`; the pinned versions and bundle hash are
@@ -362,7 +362,7 @@ verified MIT-licensed ONNX Runtime 1.26.0 CPU bundles described below. See
 
 ## Optional RustFS storage server
 
-RustFS 1.0.4 is an unmodified optional Docker dependency, pinned by manifest digest in `internal/rustfs/types.go`. Copyright 2024–2026 RustFS, Inc.; [Apache License 2.0](https://github.com/rustfs/rustfs/blob/1.0.4/LICENSE). The license text is retained in `licences/texts/Apache-2.0.txt`. See `documentation/rustfs.md` for operation and image qualification. This separate server does not change AuraGo's own license.
+RustFS 1.0.7 is an unmodified optional Docker dependency, pinned by manifest digest in `internal/rustfs/types.go`. Copyright 2024–2026 RustFS, Inc.; [Apache License 2.0](https://github.com/rustfs/rustfs/blob/1.0.7/LICENSE). The license text is retained in `licences/texts/Apache-2.0.txt`. See `documentation/rustfs.md` for operation and image qualification. This separate server does not change AuraGo's own license.
 
 ## Gradium Phonon speech resources
 

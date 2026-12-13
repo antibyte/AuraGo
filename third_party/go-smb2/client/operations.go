@@ -8,6 +8,7 @@ import (
 
 	v2 "github.com/hirochachacha/go-smb2/v2"
 	"github.com/hirochachacha/go-smb2/v2/internal/directory"
+	"github.com/hirochachacha/go-smb2/v2/internal/erref"
 	pathpkg "github.com/hirochachacha/go-smb2/v2/internal/path"
 	"github.com/hirochachacha/go-smb2/v2/security"
 )
@@ -33,9 +34,7 @@ func (d *Client) OpenFile(ctx context.Context, name string, flag int, perm os.Fi
 		if err != nil {
 			return nil, err
 		}
-		d.mu.Lock()
 		route.session.retain()
-		d.mu.Unlock()
 		return &File{file: opened, name: name, session: route.session}, nil
 	})
 	if err != nil {
@@ -62,10 +61,8 @@ func (d *Client) ReadFile(ctx context.Context, name string) ([]byte, error) {
 	value, err := d.executeValue(ctx, name, "readfile", func(ctx context.Context, route *resolvedRoute) (any, error) {
 		return route.share.ReadFile(ctx, route.path.RelPath)
 	})
-	if err != nil {
-		return nil, err
-	}
-	return value.([]byte), nil
+	data, _ := value.([]byte)
+	return data, err
 }
 
 func (d *Client) WriteFile(ctx context.Context, name string, data []byte, perm os.FileMode) error {
@@ -75,8 +72,31 @@ func (d *Client) WriteFile(ctx context.Context, name string, data []byte, perm o
 	// WriteFile is a compound mutation. Its lower typed continuation errors
 	// certify that a stopped CREATE did not execute the later write.
 	return d.executeError(ctx, name, "writefile", func(ctx context.Context, route *resolvedRoute) (any, error) {
-		return nil, route.share.WriteFile(ctx, route.path.RelPath, data, perm)
+		return nil, writeFileJoinError(route.share.WriteFile(ctx, route.path.RelPath, data, perm), name)
 	})
+}
+
+// writeFileJoinError preserves the individual WRITE and cleanup CLOSE errors
+// from Share.WriteFile while attributing both to the caller's single target.
+func writeFileJoinError(err error, name string) error {
+	joined, ok := err.(interface{ Unwrap() []error })
+	if !ok {
+		return err
+	}
+	branches := append([]error(nil), joined.Unwrap()...)
+	changed := false
+	for i, branch := range branches {
+		if pathErr, ok := branch.(*os.PathError); ok && (pathErr.Op == "write" || pathErr.Op == "close") {
+			copy := *pathErr
+			copy.Path = name
+			branches[i] = &copy
+			changed = true
+		}
+	}
+	if !changed {
+		return err
+	}
+	return errors.Join(branches...)
 }
 
 func (d *Client) Mkdir(ctx context.Context, name string, perm os.FileMode) error {
@@ -161,7 +181,7 @@ func (d *Client) RemoveAll(ctx context.Context, name string) error {
 		return err
 	}
 	route, err := d.resolveRoute(ctx, name, false)
-	if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, os.ErrNotExist) || errors.Is(err, erref.STATUS_NOT_A_DIRECTORY) {
 		return nil
 	}
 	if err == nil {
@@ -175,6 +195,9 @@ func (d *Client) RemoveAll(ctx context.Context, name string) error {
 			// Do not run deletion inside execute: a referral encountered in
 			// a child must not restart deletion at the referral target.
 			err = route.share.RemoveAll(ctx, route.path.RelPath)
+			if isUnavailable(err) {
+				d.invalidateRoute(route)
+			}
 		}
 	}
 	if err != nil {
@@ -196,13 +219,19 @@ func (d *Client) Rename(ctx context.Context, oldpath, newpath string) error {
 	defer newRoute.session.release()
 	oldName, err := pathpkg.NormalizeUNC(pathpkg.ToSMBPath(oldpath))
 	if err != nil {
-		return err
+		return filesystemLinkError("rename", oldpath, newpath, err)
 	}
 	_, err = d.execute(ctx, oldName, func(ctx context.Context, oldRoute *resolvedRoute) (any, error) {
 		if oldRoute.isExactLink() || newRoute.isExactLink() {
 			return nil, os.ErrPermission
 		}
 		if canonicalKey(oldRoute.path.Server, oldRoute.path.Share) != canonicalKey(newRoute.path.Server, newRoute.path.Share) {
+			// A cold DFS alias can still name the destination's storage share.
+			// Probe without following the final link so execute can discover
+			// a referral before rejecting a genuinely different share.
+			if _, err := oldRoute.share.Lstat(ctx, oldRoute.path.RelPath); err != nil {
+				return nil, err
+			}
 			return nil, errCrossShareRename
 		}
 		return nil, oldRoute.share.Rename(ctx, oldRoute.path.RelPath, newRoute.path.RelPath)
@@ -219,7 +248,7 @@ func (d *Client) Symlink(ctx context.Context, target, linkpath string) error {
 	}
 	path, err := pathpkg.NormalizeUNC(pathpkg.ToSMBPath(linkpath))
 	if err != nil {
-		return err
+		return filesystemLinkError("symlink", target, linkpath, err)
 	}
 	_, err = d.execute(ctx, path, func(ctx context.Context, route *resolvedRoute) (any, error) {
 		return nil, route.share.Symlink(ctx, target, route.path.RelPath)
@@ -283,7 +312,7 @@ func (d *Client) Stat(ctx context.Context, name string) (os.FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	return value.(os.FileInfo), nil
+	return namedUNCInfo(value.(os.FileInfo), name), nil
 }
 
 func (d *Client) Lstat(ctx context.Context, name string) (os.FileInfo, error) {
@@ -299,7 +328,7 @@ func (d *Client) Lstat(ctx context.Context, name string) (os.FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	return value.(os.FileInfo), nil
+	return namedUNCInfo(value.(os.FileInfo), name), nil
 }
 
 func (d *Client) Statfs(ctx context.Context, name string) (v2.FileFsInfo, error) {
@@ -322,25 +351,21 @@ func (d *Client) ReadDir(ctx context.Context, name string) ([]os.FileInfo, error
 	value, err := d.executeValue(ctx, name, "readdir", func(ctx context.Context, route *resolvedRoute) (any, error) {
 		return route.share.ReadDir(ctx, route.path.RelPath)
 	})
-	if err != nil {
-		return nil, err
-	}
-	return value.([]os.FileInfo), nil
+	infos, _ := value.([]os.FileInfo)
+	return infos, err
 }
 
 // globNames resolves and opens a directory once, then enumerates candidates
 // on that handle without restarting enumeration on a different share.
 func (d *Client) globNames(ctx context.Context, dir, pattern string) ([]string, error) {
-	var session *sessionEntry
+	var openedRoute *resolvedRoute
 	value, err := d.executeValue(ctx, dir, "glob", func(ctx context.Context, route *resolvedRoute) (any, error) {
 		reader, err := directory.Open(ctx, route.share.Request, route.path.RelPath)
 		if err != nil {
 			return nil, err
 		}
-		session = route.session
-		d.mu.Lock()
-		session.retain()
-		d.mu.Unlock()
+		openedRoute = route
+		route.session.retain()
 		return reader, nil
 	})
 	if err != nil {
@@ -349,11 +374,21 @@ func (d *Client) globNames(ctx context.Context, dir, pattern string) ([]string, 
 		}
 		return nil, nil
 	} // Glob ignores directory lookup failures.
-	defer session.release()
+	defer openedRoute.session.release()
 	reader := value.(*directory.Reader)
-	defer reader.Close()
+	defer func() {
+		if err := reader.Close(); isUnavailable(err) {
+			d.invalidateRoute(openedRoute)
+		}
+	}()
 	names, err := reader.Names(ctx, pattern)
 	if err != nil {
+		if isUnavailable(err) {
+			d.invalidateRoute(openedRoute)
+		}
+		if directory.IsGlobIOError(err) {
+			return nil, nil
+		}
 		return nil, fsError("glob", dir, err)
 	}
 	return names, nil

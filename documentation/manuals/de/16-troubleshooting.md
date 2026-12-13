@@ -82,7 +82,7 @@ Fehler: resources.dat not found in working directory
 
 | Fehler | Lösung |
 |--------|--------|
-| `go: command not found` | Go 1.27.4+ installieren: [golang.org/dl](https://golang.org/dl) |
+| `go: command not found` | Go 1.27.5+ installieren: [golang.org/dl](https://golang.org/dl) |
 | `module not found` | `go mod download` ausführen |
 | `CGO errors` | CGO deaktivieren oder gcc installieren |
 | `sqlite build errors` | Mit `CGO_ENABLED=0` bauen |

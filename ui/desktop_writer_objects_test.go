@@ -120,8 +120,12 @@ func verifyWriterObjects(t *testing.T, page *rod.Page) {
         if(said()!==text('crop_invalid')||image().crop.right!==0)throw Error('a crop of everything says '+said()+' and gave '+JSON.stringify(image().crop));
         document.querySelector('[data-right] [data-command*="crop"]').click();await wait(300);
         if(image().crop.left!==0||image().crop.top!==0||field('cropLeft').value!=='0')throw Error('Reset crop left '+JSON.stringify(image().crop)+' and the field at '+field('cropLeft').value);
-        // A picture in the text cannot change its wrap, so the list is off instead of failing.
-        if(image().canChangeWrap||!field('imageWrap').disabled)throw Error('the wrap list is on for a picture in the text');
+        // The engine can promote an inserted picture to an anchor and restore it inline.
+        if(!image().canChangeWrap||field('imageWrap').disabled)throw Error('wrap unavailable for an inserted picture');
+        for(const wrap of ['squareLeft','inline']){
+            await set('imageWrap',wrap);
+            await until(()=>image()?.wrap===wrap && field('imageWrap').value===wrap,'picture wrap '+wrap);
+        }
         // Replace image: a square JPEG for a 4:3 PNG. The engine takes PNG only, so Writer converts; the height follows.
         const media=()=>[...editor.surface.session.currentPackage().partBytes.entries()].filter(([part])=>part.includes('/media/')).map(([part,bytes])=>part+':'+bytes.byteLength).join();
         const before=media(),w2=image().widthEmu;

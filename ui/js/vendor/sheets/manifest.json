@@ -21,316 +21,316 @@
       "version": "0.2.12",
       "license": "MIT"
     },
-    "@radix-ui/primitive": {
-      "version": "1.2.0",
+    "@noble/hashes": {
+      "version": "1.8.0",
       "license": "MIT"
     },
     "@radix-ui/react-arrow": {
-      "version": "1.1.17",
+      "version": "1.1.20",
       "license": "MIT"
     },
     "@radix-ui/react-collection": {
-      "version": "1.2.0",
+      "version": "1.2.3",
       "license": "MIT"
     },
     "@radix-ui/react-compose-refs": {
-      "version": "1.1.5",
+      "version": "1.1.7",
       "license": "MIT"
     },
     "@radix-ui/react-context": {
-      "version": "1.3.0",
+      "version": "1.3.2",
       "license": "MIT"
     },
     "@radix-ui/react-dialog": {
-      "version": "1.3.1",
+      "version": "1.3.4",
       "license": "MIT"
     },
     "@radix-ui/react-direction": {
-      "version": "1.2.0",
+      "version": "1.2.2",
       "license": "MIT"
     },
     "@radix-ui/react-dismissable-layer": {
-      "version": "1.2.1",
+      "version": "1.2.4",
       "license": "MIT"
     },
     "@radix-ui/react-dropdown-menu": {
-      "version": "2.2.1",
+      "version": "2.2.4",
       "license": "MIT"
     },
     "@radix-ui/react-focus-guards": {
-      "version": "1.2.0",
+      "version": "1.2.2",
       "license": "MIT"
     },
     "@radix-ui/react-focus-scope": {
-      "version": "1.3.1",
+      "version": "1.3.4",
       "license": "MIT"
     },
     "@radix-ui/react-hover-card": {
-      "version": "1.2.1",
+      "version": "1.2.4",
       "license": "MIT"
     },
     "@radix-ui/react-id": {
-      "version": "1.1.4",
+      "version": "1.1.6",
       "license": "MIT"
     },
     "@radix-ui/react-menu": {
-      "version": "2.2.1",
+      "version": "2.2.4",
       "license": "MIT"
     },
     "@radix-ui/react-popover": {
-      "version": "1.3.1",
+      "version": "1.3.4",
       "license": "MIT"
     },
     "@radix-ui/react-popper": {
-      "version": "1.4.0",
+      "version": "1.4.3",
       "license": "MIT"
     },
     "@radix-ui/react-portal": {
-      "version": "1.2.0",
+      "version": "1.2.3",
       "license": "MIT"
     },
     "@radix-ui/react-presence": {
-      "version": "1.1.11",
+      "version": "1.1.13",
       "license": "MIT"
     },
     "@radix-ui/react-primitive": {
-      "version": "2.2.0",
+      "version": "2.2.3",
       "license": "MIT"
     },
     "@radix-ui/react-roving-focus": {
-      "version": "1.2.1",
+      "version": "1.2.4",
       "license": "MIT"
     },
     "@radix-ui/react-separator": {
-      "version": "1.2.0",
+      "version": "1.2.3",
       "license": "MIT"
     },
     "@radix-ui/react-slot": {
-      "version": "1.5.0",
+      "version": "1.5.3",
       "license": "MIT"
     },
     "@radix-ui/react-use-callback-ref": {
-      "version": "1.1.5",
+      "version": "1.1.7",
       "license": "MIT"
     },
     "@radix-ui/react-use-controllable-state": {
-      "version": "1.3.0",
+      "version": "1.3.3",
       "license": "MIT"
     },
     "@radix-ui/react-use-effect-event": {
-      "version": "0.0.5",
+      "version": "0.0.7",
       "license": "MIT"
     },
     "@radix-ui/react-use-is-hydrated": {
-      "version": "0.1.3",
+      "version": "0.1.5",
       "license": "MIT"
     },
     "@radix-ui/react-use-layout-effect": {
-      "version": "1.1.4",
+      "version": "1.1.6",
       "license": "MIT"
     },
     "@radix-ui/react-use-size": {
-      "version": "1.1.5",
+      "version": "1.1.7",
+      "license": "MIT"
+    },
+    "@radix-ui/utils": {
+      "version": "0.0.5",
       "license": "MIT"
     },
     "@univerjs/core": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/data-validation": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/design": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/docs": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/docs-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/drawing": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/engine-formula": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/engine-render": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/find-replace": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/icons": {
-      "version": "1.43.1",
+      "version": "1.50.0",
+      "license": "MIT"
+    },
+    "@univerjs/icons-svg": {
+      "version": "1.50.0",
       "license": "MIT"
     },
     "@univerjs/network": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-conditional-formatting": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-core": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-data-validation": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-filter": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-find-replace": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-hyper-link": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-note": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-sort": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/preset-sheets-table": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/presets": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/protocol": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/rpc": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-conditional-formatting": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-conditional-formatting-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-data-validation": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-data-validation-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-filter": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-filter-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-find-replace": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-formula": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-formula-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-hyper-link": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-hyper-link-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-note": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-note-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-numfmt": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-numfmt-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-sort": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-sort-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-table": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-table-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/sheets-ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/telemetry": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/themes": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@univerjs/ui": {
-      "version": "1.0.4",
+      "version": "1.6.3",
       "license": "Apache-2.0"
     },
     "@wendellhu/redi": {
       "version": "1.1.3",
-      "license": "MIT"
-    },
-    "aria-hidden": {
-      "version": "1.2.6",
-      "license": "MIT"
-    },
-    "async-lock": {
-      "version": "1.4.1",
       "license": "MIT"
     },
     "class-variance-authority": {
@@ -356,10 +356,6 @@
     "detect-node-es": {
       "version": "1.1.0",
       "license": "MIT"
-    },
-    "fast-diff": {
-      "version": "1.3.0",
-      "license": "Apache-2.0"
     },
     "franc-min": {
       "version": "6.2.0",
@@ -389,20 +385,12 @@
       "version": "4.0.0",
       "license": "ISC"
     },
-    "quickselect": {
-      "version": "3.0.0",
-      "license": "ISC"
-    },
-    "rbush": {
-      "version": "4.0.1",
-      "license": "MIT"
-    },
     "react": {
-      "version": "19.3.0",
+      "version": "19.3.1",
       "license": "MIT"
     },
     "react-dom": {
-      "version": "19.3.0",
+      "version": "19.3.1",
       "license": "MIT"
     },
     "react-remove-scroll": {
@@ -410,7 +398,7 @@
       "license": "MIT"
     },
     "react-remove-scroll-bar": {
-      "version": "2.3.8",
+      "version": "2.3.9",
       "license": "MIT"
     },
     "react-style-singleton": {
@@ -434,7 +422,7 @@
       "license": "MIT"
     },
     "tslib": {
-      "version": "2.8.1",
+      "version": "2.9.1",
       "license": "0BSD"
     },
     "unicount": {
@@ -452,20 +440,20 @@
   },
   "files": {
     "engine.js": {
-      "bytes": 20171784,
-      "sha256": "73b2a79c07c13527319b75c7c34cbdf1773928360d224dbef0a828de883fec46"
+      "bytes": 20296323,
+      "sha256": "de25731f7ed04b3eb044148fbd91e605f39348c47b2b93d55717ff1b26ddbb9a"
     },
     "engine.css": {
-      "bytes": 126979,
-      "sha256": "82633b423b7f539998ffd8aafd2e5842ba9e64c01bfa20b10838720dbe861ad4"
+      "bytes": 134505,
+      "sha256": "7f0d5effee5f43b38c5522f5db52aecd3c27a3fb94a74f8875914745d49001e9"
     },
     "worker.js": {
-      "bytes": 7924709,
-      "sha256": "5803533ead6c5f533045cbdb631c024a83557469e4be81d1d712712f5a6199f8"
+      "bytes": 7903567,
+      "sha256": "68f57d4747e18f9c7ae8aea558b3c3a92d831a273cb0cd53409d238b04ec26b0"
     },
     "LICENSES.md": {
-      "bytes": 556995,
-      "sha256": "e634c9ae7a1ddc34bd00f6075e34df6406cab0ba9ab28f5f81ba646673bf411b"
+      "bytes": 544843,
+      "sha256": "f2e4be74f4a7b86134812a7fcd607ce02088fdec6daf0b48bfb3844a6a0d18cc"
     }
   }
 }

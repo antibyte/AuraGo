@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Mittaus ja muistiinpanot - layerlingin käyttöopas</title>
+    <meta name="description" content="Mittanauha, viivain ja suorakulma, etäisyydet origoon, osassa kiinni pysyvät muistiinpanot sekä vertailupisteet, joihin muodot tarttuvat.">
+    <link rel="canonical" href="https://layerling.com/opas/measuring-and-notes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/measuring-and-notes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/measuring-and-notes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/messen-und-notizen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/measuring-and-notes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/measuring-and-notes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/measuring-and-notes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/measuring-and-notes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/meten-en-notities.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/merjenje-in-opombe.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/measuring-and-notes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/measuring-and-notes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/measuring-and-notes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/measuring-and-notes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/measuring-and-notes.html">
+    <meta property="og:title" content="Mittaus ja muistiinpanot - layerlingin käyttöopas">
+    <meta property="og:description" content="Mittanauha, viivain ja suorakulma, etäisyydet origoon, osassa kiinni pysyvät muistiinpanot sekä vertailupisteet, joihin muodot tarttuvat.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/opas/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Käyttöopas</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/opas/search-index.json" data-nothing="Mitään ei löytynyt." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Hae oppaasta" aria-label="Hae oppaasta" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Kieli">Suomi</summary><ul><li><a href="/api/desktop/layerling/ui/guide/measuring-and-notes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/measuring-and-notes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/messen-und-notizen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/measuring-and-notes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/measuring-and-notes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/measuring-and-notes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/measuring-and-notes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/measuring-and-notes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/measuring-and-notes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html" hreflang="fi" lang="fi" aria-current="true">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/measuring-and-notes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Avaa editori</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editori on jo auki toisessa välilehdessä - siirry vain sinne.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Luvut"><h2>Luvut</h2><p class="print-link"><a href="/api/desktop/layerling/ui/opas/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Koko opas tulostettavaksi</span></a></p><ol><li><a href="/api/desktop/layerling/ui/opas/getting-started.html">Aloitus</a></li><li><a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a></li><li><a href="/api/desktop/layerling/ui/opas/shapes.html">Muotojen asettaminen ja säätäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valitseminen ja järjestäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html">Kiinteät ja reiät</a></li><li><a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien pyöristäminen ja viistäminen sekä kovertaminen ontoksi</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html">Luonnokset: ääriviivasta kappaleeksi</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html">Teksti ja kaareva teksti</a></li><li><a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html">Kierteet, hammaspyörät ja muut osat</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html" aria-current="page">Mittaus ja muistiinpanot</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html">Valmistautuminen 3D-tulostukseen</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html">Pikanäppäimet</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html">Rakentaminen tekoälyn kanssa (MCP)</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html">Asentaminen sovellukseksi, työskentely ilman verkkoyhteyttä ja oma isännöinti</a></li><li><a href="/api/desktop/layerling/ui/opas/videos.html">Videoita layerlingistä</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html">Tabletti ja kosketus</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html">Usein kysytyt kysymykset</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html">Kaikki yhdellä silmäyksellä</a></li></ol></nav>
+      <main>
+<h1>Mittaus ja muistiinpanot</h1>
+<p class="lead">Mittanauha, viivain ja suorakulma, etäisyydet origoon, osassa kiinni pysyvät muistiinpanot sekä vertailupisteet, joihin muodot tarttuvat.</p>
+<div class="toc"><b>Tällä sivulla</b><ul><li><a href="#mittanauha">Mittanauha</a></li><li><a href="#viivain">Viivain</a></li><li><a href="#suorakulma">Suorakulma</a></li><li><a href="#kulmamitta">Kulmamitta</a></li><li><a href="#etaeisyydet-origoon-ja-siirron-aikana">Etäisyydet origoon ja siirron aikana</a></li><li><a href="#vaeljyyden-tarkistaminen">Väljyyden tarkistaminen</a></li><li><a href="#muistiinpanot">Muistiinpanot</a></li><li><a href="#vertailupisteet">Vertailupisteet</a></li><li><a href="#viitekuvat">Viitekuvat</a></li></ul></div>
+<p>Jotta osasta tulee tarkka, sitä täytyy mitata. layerling-ohjelmassa on tähän useita työkaluja. Mikään niistä ei päädy vientiin. Osan sisäiset seinämänpaksuudet ja raot on helpointa mitata <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">leikkauskuvassa</a> työkalulla <strong class="ui">”Mittaa”</strong>.</p>
+<section class="guide-part"><h2 id="mittanauha"><span class="heading-alias" id="the-tape-measure"></span>Mittanauha</h2>
+<p>Mittanauha on vasemman reunan näkymäpalkin alapäässä (<strong class="ui">”Mittanauha”</strong>). Se mittaa etäisyyksiä kulmien, särmien ja pintojen välillä. Napsautus avaa viisi painiketta. Toiminto <strong class="ui">”Lisää mittaus”</strong> on heti valittuna, joten seuraavat kaksi napsautusta näkymässä tekevät mittauksen; toinen napsautus kyseiseen painikkeeseen laskee työkalun pois ja jättää painikkeet auki. Jos mittaukset on piilotettu, toiminto pysyy pois päältä, kunnes napsautat sitä. Jos painikkeet peittävät mitattavan kohdan, vedä ne vasemman reunan kahvasta minne tahansa työtasolle; kaksoisnapsautus kahvasta palauttaa ne paikalleen:</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/tape-menu.webp" alt="Mittanauha painikkeineen: lisää mittaus, siirrä mittauspisteitä, poista mittaus, kokonaiset särmät, poista kaikki mittaukset." width="1280" height="800" loading="lazy"><figcaption>Mittanauha painikkeineen: lisää mittaus, siirrä mittauspisteitä, poista mittaus, kokonaiset särmät, poista kaikki mittaukset.</figcaption></figure>
+<ol><li><strong><strong class="ui">”Lisää mittaus”</strong>:</strong> Napsauta ensimmäistä pistettä, vedä seuraavaan ja napsauta sitä. Etäisyys merkitään tunnuksella, jonka edessä näkyvät sen suuntaiset akselit: X, Y tai Z suoralla linjalla, XY, XZ tai YZ tasossa ja 3D kaikilla kolmella akselilla. Vie osoitin tunnuksen päälle nähdäksesi, kuinka pitkälle mitta ulottuu kullakin akselilla, tai pisteen päälle nähdäksesi sen koordinaatit. Kun asetat toista pistettä, akselit, etäisyys ja osuudet akseleittain näkyvät osoittimen vieressä. Mittaus, joka jää suurimmaksi osaksi toisen kappaleen taakse, himmenee; osoittimen vieminen sen viivan tai tunnuksen päälle tuo sen takaisin näkyviin. Vastakkaisella särmällä tai pinnalla toinen piste tarttuu kohtisuoraan ensimmäistä pistettä vasten osoittimen tullessa lähelle – tai mihin tahansa kyseisellä särmällä tai pinnalla, kun pidät <kbd>Shift</kbd>-näppäintä pohjassa. Samalla pinnalla tai työtasolla <kbd>Shift</kbd> pitää mittauksen suorana pääakselin suuntaisena. Kulmien ja särmien lisäksi piste tarttuu osoittimen alla olevan tasaisen pinnan keskelle ja pyöreän särmän, kuten reiän tai sylinterin reunan, keskipisteeseen: pieni risti ympyrässä merkitsee tarjolla olevan keskipisteen, ja kun osoitin tulee lähelle, piste tarttuu siihen ja vihje kertoo, minkä keskipiste se on (<strong class="ui">”Pinnan keskipiste”</strong>, <strong class="ui">”Reiän keskipiste”</strong> tai <strong class="ui">”Ympyrän keskipiste”</strong>). Myös kuusikulmaisen, neliön tai muun säännöllisen monikulmion muotoisen reiän keskipiste tarjotaan. Kappaleen peittämiä kulmia ja reunoja ei huomioida: reikiä täynnä olevassa osassa takana olevan seinän reiät eivät enää vie napsautusta, eikä syvällä oleva kulma vie sitä edessä olevan leveän reiän reunalta. Mittaukset piirretään ohuina, kuten kiinnitetyt mitat, joten ne voivat jäädä näytölle suunnittelun ajaksi; niiden pisteet kasvavat, kun mittanauha on auki.</li><li><strong><strong class="ui">”Siirrä mittauspisteitä”</strong>:</strong> Tartu pisteisiin ja siirrä niitä; lukema seuraa mukana.</li><li><strong><strong class="ui">”Poista mittausosa”</strong>:</strong> Napsauta sen jälkeen mittausta poistaaksesi sen. Kun <strong><strong class="ui">”Lisää mittaus”</strong></strong> on käytössä, <kbd>Shift</kbd>- tai <kbd>Ctrl</kbd>-näppäimen (Macissa <kbd>Cmd</kbd>) pitäminen pohjassa ja mittauspisteen tai -viivan napsauttaminen poistaa mittauksen heti vaihtamatta tilaa.</li><li><strong><strong class="ui">”Mittaa kokonaiset särmät”</strong>:</strong> Särmän napsautus mittaa koko särmän. Pyöreä särmä, kuten reiän tai sylinterin reuna, ilmoittaa halkaisijansa (Ø), ja kaari säteensä (R); osoita lukua nähdäksesi särmän pituuden. Kun tämä on pois päältä, napsautus asettaa särmälle pisteen ja toinen piste asetetaan minne tahansa, joten voit mitata halkaisijan tai minkä tahansa muun etäisyyden. <kbd>Alt</kbd> kääntää valinnan päinvastaiseksi yhden napsautuksen ajaksi. Ympyrällä ensimmäistä pistettä vastapäätä oleva piste tarttuu kohdalleen osoittimen tullessa lähelle, ja pisteet asettuvat todelliselle ympyrälle, joten halkaisija saadaan tarkkana. Koko särmästä mitattu halkaisija säilyy, kun reikä tai sylinteri saa uuden halkaisijan saman keskipisteen ympärille, esimerkiksi ryhmän reiän halkaisijaa muutettaessa: mitta siirtyy uudelle särmälle ja näyttää uuden arvon.</li><li><strong><strong class="ui">”Poista kaikki mittaukset”</strong>:</strong> Poistaa kaikki mittaukset kerralla. Koska tätä ei voi kumota, layerling kysyy ensin varmistuksen; jos mittauksia ei ole, mitään ei tehdä.</li><li><strong><strong class="ui">”Merkitse keskikohta vertailupisteeksi”</strong>:</strong> Jokaisen mittauksen keskellä on pieni pyöreä merkki, jonka alapuolisko on täytetty. Se asettaa <a href="#reference-points">vertailupisteen</a> mittauksen keskelle: pyöreän särmän, kuten reiän reunan, napsautuksen jälkeen kyseisen ympyrän keskipisteeseen – myös tuodussa verkossa, jossa mikään muu ei merkitse reiän keskikohtaa – sekä halkaisijassa tai muussa suorassa mittauksessa sen puoliväliin. Vetämäsi muoto tarttuu sitten keskipisteellään tähän pisteeseen. Samassa kohdassa jo olevaa pistettä ei luoda kahta kertaa. Mittanauha tarttuu vertailupisteeseen kuten kulmaan, joten voit mitata ympyrän keskipisteestä tai viivan keskeltä: merkitse piste ja napsauta sitä.</li><li><strong><strong class="ui">”Kirjoita pituus: toisessa pisteessä oleva kappale siirtyy viivaa pitkin; negatiivinen pituus vie sen ensimmäisen pisteen ohi”</strong>:</strong> Kun suoran mittauksen vähintään toinen pää on kappaleessa, sen lukua voi napsauttaa. Kirjoita uusi pituus ja paina <kbd>Enter</kbd>: toisessa pisteessä oleva kappale siirtyy mitattua linjaa pitkin, kunnes etäisyys on täsmälleen se – aivan kuten Tinkercadin viivaimella. Jos vain ensimmäisessä pisteessä oleva kappale on valittuna, se siirtyy sen sijaan. Mittauspisteet pysyvät kappaleessa, joten mittaus kulkee mukana. Mittaa kulmasta, särmästä tai pinnan tai reiän keskipisteestä asettaaksesi osat täsmälliselle etäisyydelle: jos mittaat reiän keskipisteestä sylinterin yläpinnan keskelle, sylinteri siirtyy keskipisteestä keskipisteeseen. Negatiivinen pituus vie kappaleen saman matkan ensimmäisen pisteen ohi, esimerkiksi 5 mm laatikon reunan sisään. <a href="#reference-points">Vertailupiste</a> ei kuulu mihinkään kappaleeseen, joten kahden vertailupisteen välillä mikään ei liiku. Kun mittaus kulkee kahden tai kolmen akselin suunnassa, kentässä on pituuden alla oma ruutu myös kullekin akselille (ΔX, ΔY, ΔZ, eli luvun osoittamisen näyttämä ulottuma): kirjoita arvo siihen, niin kappale siirtyy vain kyseisen akselin suunnassa. <kbd>Tab</kbd> siirtyy ruudusta toiseen, ja <kbd>Esc</kbd> sulkee kentän siirtämättä mitään. Luvun osoittaminen kertoo, mikä kappale siirtyy tai miksei mikään voi siirtyä: se on lukittu, molemmat pisteet ovat samassa kappaleessa tai kumpikaan ei ole kappaleessa. Sen jälkeen näkyvä viesti kertoo, mikä siirtyi ja kuinka paljon; yksi kumous palauttaa kaiken ennalleen.</li><li><strong>Paksuus osoittimen alla:</strong> Kun <strong><strong class="ui">”Lisää mittaus”</strong></strong> on käytössä eikä yhtäkään pistettä ole vielä asetettu, pinnan osoittaminen näyttää, kuinka paksu kappale on siinä kohdassa: mitattuna suoraan sisäänpäin kohtisuorassa pintaa vasten siihen asti, missä materiaali loppuu, katkoviivalla kappaleen läpi. Ontoksi tehdyssä laatikossa se on seinämä, umpipalassa koko pala ja sylinterin sivulla sen halkaisija. Liikuta osoitinta osan päällä tarkistaaksesi sen seinämät asettamatta mittausta.</li></ol>
+<p><kbd>Esc</kbd> poistuu mittaustilasta.</p>
+</section><section class="guide-part"><h2 id="viivain"><span class="heading-alias" id="the-ruler"></span>Viivain</h2>
+<p>Haet työkalun <strong class="ui">”Viivain”</strong> muotokirjastosta. Se on pelkkä mittaustyökalu: se ei tule mukaan mihinkään vientiin, eikä sitä voi ryhmitellä tai leikata. Jokaiselle kappaleelle, joka koskettaa viivainta tai menee sen kanssa päällekkäin, se näyttää ulottuvuuden kelluvana lukuna suoraan näkymässä. Voit muuttaa lukua heti siinä, ja kappale seuraa perässä. Nosta viivain pystyyn tai kallista sitä, niin se mittaa oman suuntansa mukaisesti: pystyssä kappaleen vieressä se näyttää kappaleen korkeuden. Kelluva plusmerkki luo kopion mitatusta muodosta; se näkyy silloin, kun viivain makaa vaakasuorassa. Sen painettu asteikko on toisella pitkällä reunalla millimetreinä kymmenet numeroituina ja toisella tuumina viivoin joka kuudestoistaosatuuman välein ja kokonaiset tuumat numeroituina. Käyttämäsi yksikön asteikko (kytkin oikeassa alakulmassa) kulkee yläreunaa pitkin; alle 15 mm leveässä viivaimessa on vain se.</p>
+</section><section class="guide-part"><h2 id="suorakulma"><span class="heading-alias" id="the-framing-square"></span>Suorakulma</h2>
+<p>Joskus mittaaminen sujuu paremmin suorassa kulmassa. Napsauta näkymäpalkissa painiketta <strong class="ui">”Aseta suorakulma”</strong> ja sitten työtasoa. Siihen asettuu suorakulma, jossa on kaksi suorassa kulmassa olevaa haaraa ja asteikkomerkit kuten oikeassa suorakulmassa. Silläkään ei ole omaa kappaletta. Napsauta läheltä kappaleen kulmaa, niin sen kulma tarttuu täsmälleen siihen. Suunnitelma säilyttää suorakulman asettamassasi paikassa, myös tallennetussa .lyl-tiedostossa: kun avaat suunnitelman uudelleen, se on samassa paikassa, samoin päin käännettynä ja mittaa samoista pisteistä, kunnes poistat sen. Jos tarvitset sitä lähes jokaisessa suunnitelmassa, kytke asetusten kohdasta <strong class="ui">”Mittaus”</strong> päälle valinta <strong class="ui">”Aloita uudet suunnitelmat suorakulmalla”</strong>: silloin jokainen uusi suunnitelma alkaa suorakulmalla origossa.</p>
+<p>Suorakulma makaa työtasolla. Jos työtaso on asetettu kappaleen kyljelle, suorakulmakin makaa kyseisellä kyljellä, katso <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a>. Näin mitoitat pystysuoralla seinällä: aseta työtaso seinälle, sijoita suorakulma sen vasempaan yläkulmaan ja napsauta kahvaa, kunnes haarat osoittavat oikealle ja alas.</p>
+<ul><li><strong>Kahvasta vetäminen</strong> siirtää sitä.</li><li><strong>Lyhyt napsautus kahvaan</strong> kääntää sitä 90°.</li><li><strong>Vieressä oleva ×</strong> poistaa sen.</li><li><strong>Haaran päässä olevan pienen ympyrän vetäminen</strong> pidentää tai lyhentää kyseistä haaraa kokonaisina millimetreinä. Kahvan alla oleva alin painike <strong class="ui">”Haarat tulostusalustan pituiset (muuta pituutta vetämällä haaran päästä)”</strong> tekee molemmista haaroista yhtä pitkät kuin asetuksissa valitun tulostimen tulostusalusta on leveä ja syvä. Suorakulma säilyttää haarojensa pituudet suunnitelmassa, ja uudelleen asetettu suorakulma perii ne.</li><li><strong><strong class="ui">”Näytä tai piilota haarat”</strong></strong> (heti yläpuolella oleva painike, jossa on kolme akselia) avaa kytkimen kullekin haaralle sen suuntaisen akselin nimellä. Tasossa olevien kahden haaran lisäksi on kolmas haara, joka nousee kulmasta kohtisuoraan työtasoa vasten: alustalla se osoittaa ylös Z-suunnassa omine merkintöineen, esimerkiksi sylinteriä tai ylöspäin rakennettavaa osaa varten. Se on aluksi pois päältä: napsauta sen kirjainta saadaksesi sen näkyviin, ja vedä sen päässä olevasta pienestä ympyrästä pidentääksesi tai lyhentääksesi sitä. Tasossa olevat haarat saa pois päältä samalla tavalla, jos ne ovat tiellä; yksi haara jää aina näkyviin. Valitun kappaleen vihreät luvut näkyvät riippumatta siitä, mitkä haarat ovat näkyvissä, ja suunnitelma muistaa, mitkä niistä ovat päällä.</li><li><strong>Kahvan vasemmalla puolella oleva pieni painike</strong> vaihtaa sen, mistä mitataan: kappaleen ulkoreunasta (päätepiste, kuvake viivoilla) vai sen keskeltä (keskipiste, hiusristikko). Samanlainen pieni kytkin on jokaisen vihreän luvun vieressä ja koskee vain kyseistä lukua: pystyssä olevalle sylinterille kahden haaran suunnassa keskipiste ja korkeudessa pohja, makaavalle poikittain keskipiste ja pituussuunnassa pää. Kun kaikki kolme ovat jälleen samassa tilassa, kahvan painike näyttää yhteisen tilan.</li></ul>
+<p>Jos haaran kohdalla on kappaleita, suorakulma näyttää niiden mitat automaattisesti, olivatpa ne valittuina tai eivät: suorakulman sisäpuolella, haaran vieressä tai sen poikki olevat kappaleet saavat mitat. Sen ulkopuolella – kulman takana tai haaran ulkopuolella – olevat jäävät ilman. Tämä toimii vain perusalustalla, ei kappaleen kyljellä. Suorakulman kahvan alla oleva nuolipainike kytkee tämän pois päältä niin, että vain valitut kappaleet näyttävät mittansa; valinta tallentuu suunnitelman mukana.</p>
+<p>Kun valitset kappaleen, suorakulma näyttää vihreällä, kuinka kaukana se on kulmasta molempien haarojen suunnassa ja korkeudessa. Napsauta vihreää lukua kirjoittaaksesi etäisyyden, niin kappale siirtyy täsmälleen siihen kohtaan. Kun useita kappaleita on valittuna, ne lasketaan yhdeksi: suorakulma mittaa niiden yhteisen ääriviivan, ja kirjoitettu arvo siirtää niitä kaikkia yhdessä muuttamatta niiden keskinäisiä paikkoja.</p>
+<p>Vihreiden lukujen apuviivat kulkevat pohjatasolla – eli tasolla, jolla suorakulma makaa – kappaleen alla tai vieressä olevaan pisteeseen; korkeudella on oma nuolensa. Kunkin luvun kytkin on luvun kehyksessä. Haarat ja asteikkomerkit ovat tilassa olevia viivoja: niiden edessä oleva kappale peittää ne, aivan kuten oikeakin suorakulma peittyisi. Kahvan alla oleva pieni silmä vaihtaa tämän: kun silmä on yliviivattu, kappaleet peittävät suorakulman (alkutila); kun silmä on auki, suorakulma pysyy näkyvissä kaiken päällä. Haarojen luvut himmenevät kohdissa, joissa niiden edessä on kappale.</p>
+<p>Keskipisteen ollessa käytössä vihreät luvut mitataan kappaleen keskikohtaan, myös korkeudessa. Näin asetat pallon keskipisteen täsmälleen 15 mm päähän reunasta vähentämättä sädettä. Seinälle sijoitat reiän 40 mm päähän vasemmasta reunasta ja 190 mm päähän yläreunasta näin: valitse reikä, vaihda keskipisteeseen ja kirjoita 40 ja 190. Korkeus lasketaan siellä seinästä ulospäin.</p>
+<p>Sekä mittanauha että suorakulma pysyvät paikoillaan, kun piirrät luonnosta ja palaat 3D-näkymään. Kumpikaan ei kuulu historiaan. Suorakulma säilyy suunnitelman mukana, ja samoin mittanauhan mittaukset, sekä selaimessa että .lyl-tiedostossa: ne ovat taas siellä, kun avaat suunnitelman. Mittanauhan painikkeiden joukossa oleva silmäpainike piilottaa kaikki mittaukset ja näyttää ne jälleen; myös tieto siitä, ovatko ne piilotettuina, säilyy, ja mittauksen lisääminen, siirtäminen tai poistaminen tuo ne ensin näkyviin.</p>
+</section><section class="guide-part"><h2 id="kulmamitta"><span class="heading-alias" id="the-protractor"></span>Kulmamitta</h2>
+<p>Napsauta näkymäpalkissa painiketta <strong class="ui">”Kulmamitta”</strong> mitataksesi kulman. Sen viereen avautuu rivi painikkeita, ja kunnes napsautat painiketta uudelleen tai painat <kbd>Esc</kbd>-näppäintä, napsautus näkymässä mittaa kulmamitalla. Mittanauhan tapaan se tarttuu kappaleiden kulmiin ja särmiin; kappaleiden vieressä se asettaa pisteen tulostusalustalle.</p>
+<ul><li><strong class="ui">”Kulma kolmesta pisteestä”</strong>: napsauta ensin kulman kärkeä ja sitten pistettä kummaltakin kyljeltä. Kun asetat viimeistä pistettä, kulma näkyy jo valmiiksi; kolmannen napsautuksen jälkeen se jää näkyviin, ja kylkien välissä on kaari. Se on kulman kärjessä oleva kulma väliltä 0°–180°. Suoraan ylhäältä, edestä tai sivulta katsottuna se mittaa kulman sellaisena kuin se siinä näkyy: yläkulma ja suoraan sen alla oleva alakulma ovat sama kohta. Vinossa näkymässä se on kulma avaruudessa.</li><li><strong class="ui">”Kahden pinnan välinen kulma”</strong>: napsauta kahta tasaista pintaa. Kummallakin näkyvä lyhyt sininen viiva osoittaa, mihin suuntaan pinta osoittaa, ja merkintä kertoo molemmat pintojen muodostamat kulmat, pienemmän ensin: 45° viiste yläpintaa vasten näyttää 45° · 135°, laatikon kaksi sivua pelkän 90°. Kaarevalla pinnalla ei ole yhtä suuntaa, joten kulmamitta pyytää tasaista pintaa.</li><li><strong class="ui">”Viiva akseleita vasten”</strong>: napsauta viivan alkua ja loppua, esimerkiksi särmää pitkin. Merkintä kertoo sen kulmat X-, Y- ja Z-akselia vasten ensimmäisestä pisteestä kohti toista: 30° kulmassa oikealle nouseva viiva näyttää X 30° · Y 90° · Z 60°. Yli 90° tarkoittaa, että viiva osoittaa miinuksen suuntaan, joten suoraan alas laskeva viiva näyttää Z 180°.</li></ul>
+<p>Seuraava napsautus valmiin kulman jälkeen aloittaa uuden mittauksen, ja <strong class="ui">”Poista kulma”</strong> poistaa kulman. Kulma seuraa kappaleita, kun ne liikkuvat tai kääntyvät. Siitä ei tallennu mitään eikä se jää historiaan: se katoaa, kun laitat kulmamitan pois.</p>
+</section><section class="guide-part"><h2 id="etaeisyydet-origoon-ja-siirron-aikana"><span class="heading-alias" id="distances-to-the-origin-and-while-moving"></span>Etäisyydet origoon ja siirron aikana</h2>
+<p>Asetusten kohdassa <strong class="ui">”Ulkoasu”</strong> on kaksi kytkintä reaaliaikaisille mitoille:</p>
+<ul><li><strong class="ui">”Näytä siirron mitat”</strong> näyttää vetäessäsi, kuinka paljon siirryt. Tämä koskee myös nostamista kappaleen yläpuolella olevalla sinisellä nuolella; ylös- tai alaspäin kuljettu matka näkyy sen etukulmassa. Myös nuolinäppäimet näyttävät matkansa: painallukset lasketaan yhteen, kunnes valitset jotain muuta tai vedät, ja <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd></span> sekä <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↓</kbd></span> näyttävät matkan ylös- tai alaspäin. Kun päästät irti, napsauta tällaista lukua ja kirjoita tarkka etäisyys; miinusmerkki vie alaspäin.</li><li><strong class="ui">”Näytä etäisyydet origoon”</strong> näyttää valinnan etäisyydet alustan origoon, myös silloin kun useampi kappale on valittuna. Jos valinta ei ole alustalla tai työtasolla, se näyttää lisäksi korkeutensa sen yläpuolella siinä kohdassa, jossa kaksi etäisyyttä kohtaavat. Alapuolella luku on negatiivinen: kuinka syvällä sen yläpinta on, tai alapinta, kun valinta ulottuu läpi.</li></ul>
+<p>Asetuksella <strong class="ui">”Mitat aina näkyvissä”</strong> mitat pysyvät näkyvissä pysyvästi. Kappale, joka ei seiso työtasolla, näyttää myös korkeutensa sen yläpuolella; napsauta lukua kirjoittaaksesi uuden. Valitun kappaleen jokaisen mitan vieressä on pieni nasta. Napsauta sitä, niin mitta pysyy näkyvissä, vaikka kappale ei olisi valittuna, seuraa kappaletta, kun muutat sitä, ja tallentuu suunnitelman mukana. Kiinnitetyn mitan numeron napsautus valitsee sen kappaleen, oranssin nastan napsautus vapauttaa mitan. <kbd>Q</kbd> piilottaa myös kiinnitetyt mitat. Pyöreä putki tai rengas näyttää myös sisähalkaisijansa aukon poikki, omalla nastallaan. Kun useita kappaleita on valittuna, niitä ympäröivän laatikon mittojen vieressä olevat nastat kiinnittävät sen kokonaiskoon: se pysyy näkyvissä niin kauan kuin kaksi tai useampi niistä on mallissa. Ryhmän sisällä olevaan osaan kiinnitetty mitta, esimerkiksi reiän halkaisija, pysyy näkyvissä, kun suljet ryhmän; numeroa napsauttamalla ryhmä avautuu se osa valittuna. Asetuksella <strong class="ui">”Mittakentät akselien väreissä”</strong> kukin kenttä saa akselinsa värin kahvojen tapaan: punaisen X:lle, vihreän Y:lle ja sinisen Z:lle. Näin näet pienessäkin osassa yhdellä silmäyksellä, mikä luku on mikäkin.</p>
+<p>Jos haluat olla hetken ilman niitä, paina <kbd>Q</kbd>: valinnan ympärillä olevat mitat ja etäisyydet katoavat, joten siirtämäsi osa näkyy selvästi. Toinen <kbd>Q</kbd> tuo ne takaisin. Osoittamasi kahva näyttää silti mittansa.</p>
+<p>Hyvin pienessä osassa kahvatkin voivat olla tiellä. <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> piilottaa ne kaikki – koon neliöt sekä nostamisen, liu’uttamisen ja kääntämisen nuolet – ja <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> tuo ne jälleen takaisin. Ilman niitäkin voit vetää osaa ja kirjoittaa sen mitat oikealla olevaan paneeliin, ja kohdeluettelo näyttää, mikä osa on valittuna.</p>
+</section><section class="guide-part"><h2 id="vaeljyyden-tarkistaminen"><span class="heading-alias" id="checking-clearance"></span>Väljyyden tarkistaminen</h2>
+<p>Osat, joiden pitää liikkua tulostuksen jälkeen – nivelletty lohikäärme, paikallaan tulostettava sarana, rasia ja sen kansi, akseli reiässään – tarvitsevat väliinsä raon. Jos rako on liian pieni, ne tarttuvat toisiinsa; jos ne menevät päällekkäin, ne tulostuvat yhtenä kappaleena. Työkalu <strong class="ui">”Tarkista väljyys”</strong> työkalun <strong class="ui">”Loft luonnoksista”</strong> vieressä tarkistaa tämän ennen tulostusta. Se ottaa valitut kohteet – tai kaikki näkyvät kohteet, jos mitään ei ole valittuna (samat kuin vientiin menevät) – ja tarkistaa jokaisen parin:</p>
+<ul><li><strong><strong class="ui">”Päällekkäin”</strong></strong> (punainen): osilla on yhteistä tilavuutta. Kohta näkyy punaisena kappaleiden sisällä, jotka muuttuvat läpikuultaviksi, ja luettelo kertoo päällekkäisyyden suuruuden.</li><li><strong><strong class="ui">”Koskettaa”</strong></strong> (punainen): osat koskettavat toisiaan ja sulautuvat tulostettaessa yhteen.</li><li><strong><strong class="ui">”Liian tiukka”</strong></strong> (oranssi): kapein rako on pienempi kuin <strong class="ui">”Vähimmäisvälys”</strong>.</li><li><strong><strong class="ui">”Sopiva”</strong></strong> (vihreä): kapein rako on vähintään yhtä leveä.</li></ul>
+<p>Jokainen rivi nimeää molemmat osat sekä raon tapauksessa sen leveyden ja sijainnin: <strong class="ui">”vierekkäin”</strong> (saman kerroksen sisällä) tai <strong class="ui">”kerrosten välissä”</strong> (ylä- tai alapuolella: siellä viipalointiohjelma voi jättää vapaaksi vain kokonaisia kerroksia, joten yhtä kerrosta ohuempi rako umpeutuu). Napsauta riviä: kamera siirtyy kyseiseen kohtaan, molemmat osat saavat ääriviivan ja luvulla varustettu viiva merkitsee kapeimman kohdan. Yli 5 mm:n päässä toisistaan olevia pareja ei luetella. Suunnitelmassa ei muutu mikään: tarkistus ei tallenna mitään eikä jätä mitään kumottavaksi.</p>
+<p><strong class="ui">”Vähimmäisvälys”</strong> on aluksi 0,3 mm; 0,3 on tiukka, 0,4 tavallinen paikallaan tulostettavalle osalle. Arvon muuttaminen järjestää luettelon heti uudelleen ilman uutta tarkistusta, ja selain muistaa arvon. Valinta <strong class="ui">”Tarkista yhden kohteen erilliset osat (paikallaan tulostuva)”</strong> (aluksi päällä) tarkistaa myös saman kohteen erilliset osat toisiaan vasten: yhtenä STL-tiedostona tuotu nivelletty lohikäärme tai sarana on yksi kohde, mutta sen lenkit ovat erillisiä osia. Ne luetellaan muodossa ”Nimi · Osa 2”. Toisen osan ontelossa oleva osa, kuten pallo häkissä, on oma osansa.</p>
+<p>Jos muutat suunnitelmaa paneelin ollessa auki, siinä näkyy <strong class="ui">”Muuttunut – tarkista uudelleen”</strong>; napsauta sitä tai painiketta <strong class="ui">”Tarkista uudelleen”</strong>. <kbd>Esc</kbd> tai painike <strong class="ui">”Sulje”</strong> sulkee paneelin. Skaalaaminen muuttaa myös rakoja: 70 %:iin skaalattu nivelletty malli säilyttää 70 % raoistaan, joten tarkista uudelleen skaalaamisen jälkeen.</p>
+<p>Tarkistus mittaa kolmioverkkoa, jonka viipalointiohjelma saa. Pyöreä akseli ja sen reikä ovat monikulmioita, joiden kulmat ovat ympyrällä, joten rako voi olla muutaman sadasosan pienempi kuin pyöreät luvut. Pari, jossa on liikaa kolmioita, merkitään tekstillä <strong class="ui">”Ei tarkistettu”</strong>. Tekoäly tekee saman tarkistuksen työkalulla <code>layerling_check_clearance</code>.</p>
+</section><section class="guide-part"><h2 id="muistiinpanot"><span class="heading-alias" id="notes"></span>Muistiinpanot</h2>
+<p>Muistiinpano tallentaa sen, mitä geometria ei kerro: ”Tämä ruuvi on 0,3 mm liian tiukka”, ”tulosta kansi vielä”, ”mitta Pekalta”. Lisää muistiinpano työkalulla <strong class="ui">”Muistiinpano”</strong> tai näppäimellä <kbd>N</kbd>.</p>
+<ul><li>Jos asetat muistiinpanon <strong>kappaleen päälle</strong>, se liikkuu kappaleen mukana.</li><li>Jos asetat sen <strong>viereen</strong>, se pysyy työtasolla (<strong class="ui">”Työtasolla”</strong>).</li><li><strong class="ui">”Irrota kohteesta”</strong> irrottaa kiinnitetyn muistiinpanon kappaleesta.</li><li><strong class="ui">”Tekoälylle”</strong> muuttaa muistiinpanon pyynnöksi MCP-sillan tekoälyagentille (katso ”Tekoäly ja MCP”): agentti lukee sen työkalulla <code>layerling_list_notes</code>, tekee työn ja vastaa samaan muistiinpanoon tekstisi alle. Se voi myös lisätä malliin omia muistiinpanojaan kysyäkseen tai kertoakseen jotakin tietystä kohdasta. Pyydä agenttia seuraamaan muistiinpanojasi, niin se odottaa niitä työkalulla <code>layerling_wait_for_notes</code>: työskentelet silloin pelkästään mallin parissa, ja jokainen uusi pyyntö poimitaan heti, kun rastitat ruudun, palaamatta agentin ikkunaan.</li><li><strong class="ui">”Ryhmitä”</strong> ottaa kiinnitetyn muistiinpanon mukaan ryhmään; <strong class="ui">”Pura ryhmä”</strong> luovuttaa sen alla olevalle näkyvälle osalle, myös sisällä olevalle ryhmälle. Kun ryhmä on auki toiminnolla <strong class="ui">”Muokkaa ryhmää”</strong>, sen muistiinpanot liikkuvat allaan olevan osan mukana ja palaavat ryhmään toiminnolla <strong class="ui">”Valmis”</strong>; peruuttaminen palauttaa ne ennalleen.</li><li>Jos sen kappale poistetaan tai sen alla ei ole enää näkyvää kappaletta, muistiinpano jää siihen missä se oli, työtasolle.</li><li>Nastasta vetäminen siirtää muistiinpanoa. Nastan napsautus taittaa kortin kokoon niin, että vain pieni numero jää näkyviin; toinen napsautus avaa sen jälleen. Tekstin napsautus muokkaa sitä.</li><li>Kirjoittaessasi <kbd>Enter</kbd> tallentaa tekstin ja <kbd>Esc</kbd> palauttaa sen sellaiseksi kuin se oli ennen aloitusta; <span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span> aloittaa uuden rivin.</li><li><strong>Luonnoksessakin</strong> työkalu <strong class="ui">”Muistiinpano”</strong> tai <kbd>N</kbd> lisää muistiinpanon, minne tahansa luonnokseen. Kaikki luonnoksen muistiinpanot kuuluvat sen kappaleelle: 3D-näkymässä ne ovat sen päällä – pursotetun tai pyyhkäistyn kappaleen yläpinnalla ja pyöräytetyn kappaleen piirretyllä profiililla – ja liikkuvat sen mukana. Kun avaat luonnoksen uudelleen, siinä näkyvät kappaleen muistiinpanot, myös 3D-näkymässä lisätyt. Luonnoksessa Kumoa peruu muistiinpanon kuten viivan, ja <strong class="ui">”Peruuta”</strong> hylkää muistiinpanoihin tekemäsi muutokset. <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> näyttää tai piilottaa muistiinpanot täälläkin.</li></ul>
+<p>Muistiinpanot tallentuvat suunnitelmaan, eivät päädy mihinkään vientiin ja ne voi näyttää tai piilottaa valinnalla <strong class="ui">”Näytä muistiinpanot ja pisteet”</strong> (valikossa <strong class="ui">”Näkyvyysasetukset”</strong>, silmäkuvakkeen vieressä oleva nuoli) tai yhdistelmällä <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>. Kun ne ovat piilotettuina, vasemman palkin muistiinpanopainikkeen alla oleva silmäpainike näyttää niiden määrän, jotta et ohita niitä huomaamatta.</p>
+</section><section class="guide-part"><h2 id="vertailupisteet"><span class="heading-alias" id="reference-points"></span>Vertailupisteet</h2>
+<p>Vertailupiste on paljas merkki tilassa, kuten lyijykynän merkki tai merkintäpiste työpajassa: se ei kuulu mihinkään kappaleeseen, sitä ei koskaan tulosteta, ja muut asiat tarttuvat siihen. Napsauta kappaletta hiiren oikealla painikkeella ja valitse <strong class="ui">”Merkitse keskipiste”</strong>, <strong class="ui">”Merkitse kulmat”</strong> tai <strong class="ui">”Merkitse särmien keskipisteet”</strong>: pisteet ilmestyvät kappaleen yläpinnalle (koko valinnan yläpinnalle, jos valitsit useita). <strong class="ui">”Merkitse tämän pinnan keskipiste”</strong> asettaa pisteen sen sijaan hiiren oikealla painikkeella napsauttamasi tasaisen pinnan keskelle, esimerkiksi sivulle tai päähän. Kun kiertopiste on asetettu, <strong class="ui">”Merkitse kiertopiste”</strong> asettaa pisteen täsmälleen siihen, jotta toisen osan keskipiste tarttuu kohtaan, jonka ympäri valinta kiertyy.</p>
+<ul><li>Siirrä pistettä vetämällä: se tarttuu kappaleiden kulmiin, särmien ja pintojen keskipisteisiin, niiden todellisiin kulmiin sekä muihin pisteisiin; pidä <kbd>Alt</kbd> pohjassa liikuttaaksesi sitä vapaasti. Voit myös napsauttaa pistettä nähdäksesi sen koordinaatit ja kirjoittaa uudet arvot; ne käyttävät asettamaasi yksikköä. Jos kortti peittää jotain, jokaisen kortin voi vetää otsikostaan erikseen sivuun: muut pysyvät paikoillaan, ja kaksoisnapsautus otsikosta palauttaa sen paikalleen. Viimeksi koskemasi kortti pysyy muiden edessä. Kortin <strong>Poista kaikki</strong> tai hiiren oikean painikkeen valikon <strong>Poista kaikki vertailupisteet</strong> (kappaleen tai 3D-näkymän tyhjän kohdan valikossa) poistaa kaikki pisteet kerralla. Painike <strong class="ui">”Poista”</strong> poistaa kyseisen pisteen.</li><li>Myös mittanauhalla voi merkitä pisteen: <strong class="ui">”Merkitse keskikohta vertailupisteeksi”</strong>, eli mittauksen keskellä oleva puoliksi täytetty merkki, asettaa vertailupisteen mittauksen keskelle, esimerkiksi pyöreän reiän keskipisteeseen. Ja sillä voi mitata pisteestä: mittanauha tarttuu vertailupisteisiin kuten kulmiin.</li><li>Kun vedät muotoa, sen särmät ja keskipiste tarttuvat vertailupisteeseen samalla tavalla kuin ne tarttuvat muihin muotoihin (<strong class="ui">”Kohdista muihin muotoihin siirrettäessä ja kokoa muutettaessa”</strong>). Myös suorakulma tarttuu pisteisiin.</li><li>Pisteet tallentuvat suunnitelmaan, eivät päädy mihinkään vientiin ja ne näytetään tai piilotetaan yhdessä muistiinpanojen kanssa valinnalla <strong class="ui">”Näytä muistiinpanot ja pisteet”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>).</li><li>Tekoäly voi merkitä, listata ja poistaa niitä työkaluilla <code>layerling_add_reference_points</code>, <code>layerling_list_reference_points</code> ja <code>layerling_remove_reference_points</code>.</li></ul>
+</section><section class="guide-part"><h2 id="viitekuvat"><span class="heading-alias" id="reference-images"></span>Viitekuvat</h2>
+<p>Viitekuva on kuva, jonka mukaan osia kohdistetaan: aseta valokuva piirilevystä kotelonsa pohjalle ja sijoita kiinnitystolpat, reiät ja liittimien aukot suoraan sen päälle. Se on apukuva, ei kappale: sitä ei koskaan tulosteta, ei koskaan viedä (STL, 3MF, OBJ, STEP, SVG), se ei koskaan kuulu ryhmään, nippuun tai leikkaukseen, ja tulostusarvio jättää sen pois.</p>
+<ul><li>Avaa <strong class="ui">”Tuo”</strong> ja valitse <strong class="ui">”Viitekuva”</strong> sekä PNG-, JPG-, WebP-, GIF- tai BMP-kuva. Se laskeutuu työtasolle – tulostusalustalle tai pinnalle, jolle työtaso on asetettu – pidempi sivu 100 mm:n pituisena ja puoliksi läpikuultavana.</li><li>Siirrä, käännä ja muuta sen kokoa kahvoilla kuten mitä tahansa muotoa. Sen edessä oleva kappale poimitaan ensin, joten sen päällä työskenteleminen ei tartu kuvaan.</li><li>Kuvan asetuksissa oleva <strong class="ui">”Läpinäkyvyys (%)”</strong> häivyttää sen peittävästä tuskin erottuvaksi.</li><li><strong class="ui">”Kalibroi”</strong> antaa sille todellisen koon, kuten luonnoksessa: napsauta kuvasta kahta pistettä, joiden todellisen etäisyyden tiedät – esimerkiksi piirilevyn kahta kiinnitysreikää – ja kirjoita tämä etäisyys kenttään <strong class="ui">”Todellinen etäisyys (mm)”</strong>. Kuva säilyttää mittasuhteensa ja keskipisteensä.</li><li>Tulostusalustalla olevassa luonnoksessa kuva näkyy piirroksesi alla: omassa paikassaan, koossaan ja asennossaan, peilattuna jos peilasit sen, ja asetuksensa <strong class="ui">”Läpinäkyvyys (%)”</strong> mukaisena, joten voit piirtää sen päälle. Kallistettu tai pystysuunnassa peilattu kuva sekä jokainen pinnalla olevan luonnoksen kuva näyttää vain ääriviivansa.</li><li>Lukitse se sen asetusten otsikkorivillä olevalla lukolla, niin se pysyy paikallaan: napsautukset menevät silloin sen läpi alustalle. Valitse se kohdeluettelosta avataksesi lukituksen.</li><li>Kuva tallennetaan suunnitelmatiedostoon kerran riippumatta siitä, kuinka monta kertaa se kopioidaan tai kumotaan. Suuri kuva suurentaa tiedostoa saman verran; lisäämisen yhteydessä näkyvä viesti kertoo sen koon.</li><li>Tekoäly lisää, siirtää, kalibroi, häivyttää ja lukitsee viitekuvan työkalulla <code>layerling_reference_image</code>. Parametrilla <code>trace</code> se jäljittää kuvan sen päällä seisovaksi luonnoskappaleeksi samalla tavoin kuin luonnoksen toiminto <strong class="ui">”Jäljitä”</strong>.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html"><small>Edellinen luku</small>Kierteet, hammaspyörät ja muut osat</a><a class="next" href="/api/desktop/layerling/ui/opas/printing.html"><small>Seuraava luku</small>Valmistautuminen 3D-tulostukseen</a></div>
+      </main>
+    </div>
+    <footer class="note">Tämä opas kasvaa ohjelman mukana. Jos jotain puuttuu tai on väärin, kerro siitä <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">keskusteluissa</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=fi" rel="noopener">Tue layerling-projektia</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Keskustelut</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Lisää GitHubissa</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad on Autodesk, Inc:n tavaramerkki. layerling on itsenäinen projekti, eikä se ole sidoksissa Autodeskiin eikä Autodeskin tukema tai sponsoroima.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Takaisin editoriin";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Avaa editori";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

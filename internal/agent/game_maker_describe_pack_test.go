@@ -74,7 +74,7 @@ func TestGameMakerDescribePackReturnsBoundedOverview(t *testing.T) {
 func TestGameMakerVendorHintRedirectsWithoutFalseClaims(t *testing.T) {
 	for path, want := range map[string]string{
 		"vendor/aurago-game-1.js":                  "game_maker_project reference",
-		"vendor/phaser-4.2.1.min.js":               "read-only",
+		"vendor/phaser-4.3.0.min.js":               "read-only",
 		"./vendor/aurago-three-assets-1.js":        "do not reverse-engineer",
 		"vendor/aurago-effects-3d-1.js":            "game_maker_project reference",
 		"src/main.ts":                              "",

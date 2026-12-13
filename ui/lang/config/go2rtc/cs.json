@@ -55,7 +55,7 @@
   "help.go2rtc.stream_id": "Jen malá písmena, číslice, pomlčky a podtržítka. ID se po uložení zdroje uzamkne.",
   "help.go2rtc.stream_name": "Přívětivý název pro uživatele a agenta.",
   "help.go2rtc.source": "Vyberte typ kamery a vyplňte její pole; AuraGo sestaví URL zdroje go2rtc. Podporováno: RTSP, HTTP, ONVIF, RTMP, Tapo, Kasa, DVR-IP, Bubble, EseeCloud, DoorBird, GoPro, Home Assistant, Ring, Nest, HomeKit, Roborock, Wyze, Ivideon, WebRTC a WebTorrent. Kamery Tuya se přidávají přes „Přidat kameru Tuya“. Úplná URL se ukládá pouze do šifrovaného Vaultu.",
-  "help.go2rtc.image": "Prověřená výchozí hodnota: go2rtc 1.9.14 s neměnným digestem. Měň jen po kontrole jiné verze.",
+  "help.go2rtc.image": "Prověřená výchozí hodnota: go2rtc 1.10.0 s neměnným digestem. Měň jen po kontrole jiné verze.",
   "help.go2rtc.container_name": "Název Docker kontejneru spravovaného výhradně AuraGo.",
   "help.go2rtc.url": "Interní URL sidecaru. Nech prázdné pro výchozí Docker nebo loopback hodnotu.",
   "help.go2rtc.api_host_port": "Jen pro nativní AuraGo; port 1984 je vždy svázán s 127.0.0.1.",

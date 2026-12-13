@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'ui', 'js', 'vendor', 'wasbas');
 const CHECK = process.argv.includes('--check');
-const PINS = { three: '0.186.1', rapier: '0.21.0', esbuild: '0.28.2' };
+const PINS = { three: '0.187.0', rapier: '0.21.0', esbuild: '0.28.2' };
 const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', esbuild: 'esbuild' };
 // A bundle over its cap means that an unexpected dependency came in.
 const CAPS = { 'three-core.iife.js': 1.25 * 1024 * 1024, 'three-loaders.iife.js': 512 * 1024, 'rapier.iife.js': 6 * 1024 * 1024 };

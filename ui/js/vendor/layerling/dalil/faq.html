@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>الأسئلة الشائعة - دليل استخدام layerling</title>
+    <meta name="description" content="إجابات قصيرة عن أكثر ما يسأل عنه الناس، حول الحفظ والنماذج الكبيرة وتنعيم الحواف والذكاء الاصطناعي والطباعة، ومع كل إجابة الطريق إلى الشرح الكامل.">
+    <link rel="canonical" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="الأسئلة الشائعة - دليل استخدام layerling">
+    <meta property="og:description" content="إجابات قصيرة عن أكثر ما يسأل عنه الناس، حول الحفظ والنماذج الكبيرة وتنعيم الحواف والذكاء الاصطناعي والطباعة، ومع كل إجابة الطريق إلى الشرح الكامل.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/dalil/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">دليل الاستخدام</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/dalil/search-index.json" data-nothing="لم يُعثر على شيء." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ابحث في الدليل" aria-label="ابحث في الدليل" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="اللغة">العربية</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">افتح المحرّر</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>المحرّر مفتوح بالفعل في علامة تبويب أخرى، فانتقل إليها.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="الفصول"><h2>الفصول</h2><p class="print-link"><a href="/api/desktop/layerling/ui/dalil/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>الدليل كاملًا للطباعة</span></a></p><ol><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html">البدء</a></li><li><a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html">العرض وسطح العمل</a></li><li><a href="/api/desktop/layerling/ui/dalil/shapes.html">وضع الأشكال وضبطها</a></li><li><a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html">التحديد والترتيب</a></li><li><a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html">الأجسام الصلبة والثقوب</a></li><li><a href="/api/desktop/layerling/ui/dalil/edges-and-hollowing.html">كسر الحواف وتفريغ الأجسام</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html">الرسومات التخطيطية: من الحد الخارجي إلى الجسم</a></li><li><a href="/api/desktop/layerling/ui/dalil/text.html">النص والكتابة المنحنية</a></li><li><a href="/api/desktop/layerling/ui/dalil/threads-and-mechanics.html">الأسنان اللولبية والتروس والأجزاء الأخرى</a></li><li><a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html">القياس والملاحظات</a></li><li><a href="/api/desktop/layerling/ui/dalil/printing.html">التحضير للطباعة ثلاثية الأبعاد</a></li><li><a href="/api/desktop/layerling/ui/dalil/files-and-saving.html">الملفات والحفظ والمشاركة</a></li><li><a href="/api/desktop/layerling/ui/dalil/shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html">البناء باستخدام الذكاء الاصطناعي (MCP)</a></li><li><a href="/api/desktop/layerling/ui/dalil/offline-and-install.html">التثبيت كتطبيق والعمل دون اتصال والاستضافة الذاتية</a></li><li><a href="/api/desktop/layerling/ui/dalil/videos.html">مقاطع فيديو عن layerling</a></li><li><a href="/api/desktop/layerling/ui/dalil/tablet-and-touch.html">الأجهزة اللوحية واللمس</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" aria-current="page">الأسئلة الشائعة</a></li><li><a href="/api/desktop/layerling/ui/dalil/features.html">كل شيء بنظرة واحدة</a></li></ol></nav>
+      <main>
+<h1>الأسئلة الشائعة</h1>
+<p class="lead">إجابات قصيرة عن أكثر ما يسأل عنه الناس، حول الحفظ والنماذج الكبيرة وتنعيم الحواف والذكاء الاصطناعي والطباعة، ومع كل إجابة الطريق إلى الشرح الكامل.</p>
+<div class="toc toc-deep"><b>في هذه الصفحة</b><ul><li><a href="#saving-and-backups">الحفظ والنسخ الاحتياطي</a><ul><li><a href="#where-are-my-designs-stored-and-is-there-a-cloud">أين تُحفظ تصاميمي، وهل هناك سحابة؟</a></li><li><a href="#my-designs-are-gone-what-happened">اختفت تصاميمي. ماذا حدث؟</a></li><li><a href="#how-do-i-back-up-everything-also-by-itself-into-a-folder">كيف أنسخ كل شيء احتياطيًا، وتلقائيًا أيضًا إلى مجلد؟</a></li><li><a href="#iphone-ipad">كيف أحفظ نسخة احتياطية في مجلد على iPhone أو iPad؟</a></li><li><a href="#dropbox-layerling-ipad">ملفات Dropbox غير ظاهرة في layerling على iPad. ماذا أفعل؟</a></li><li><a href="#zip">أي ملفات ZIP للنسخ الاحتياطي يجب أن أحتفظ بها؟</a></li><li><a href="#how-do-i-take-a-design-to-another-computer-or-browser">كيف أنقل تصميمًا إلى جهاز أو متصفح آخر؟</a></li><li><a href="#what-happens-when-i-clear-the-browser-s-data">ماذا يحدث عندما أمسح بيانات المتصفح؟</a></li><li><a href="#my-settings-do-not-stick-for-new-designs-what-do-i-do">إعداداتي لا تبقى للتصاميم الجديدة. ماذا أفعل؟</a></li><li><a href="#how-do-i-reuse-parts-in-other-designs">كيف أعيد استخدام أجزاء في تصاميم أخرى؟</a></li><li><a href="#how-do-i-get-back-to-an-earlier-state">كيف أعود إلى حالة سابقة؟</a></li><li><a href="#stl-3mf">هل يمكن أن تذهب ملفات STL و3MF مباشرة إلى مجلد مشروعي؟ وكيف أعود إلى التنزيل؟</a></li><li><a href="#the-save-dialog-closed-and-there-is-no-file-why">أُغلقت نافذة الحفظ ولا يوجد ملف. لماذا؟</a></li></ul></li><li><a href="#installing-and-updates">التثبيت والتحديثات</a><ul><li><a href="#is-there-an-app-to-download">هل هناك تطبيق للتنزيل؟</a></li><li><a href="#layerling">هل يعمل layerling دون إنترنت؟</a></li><li><a href="#how-do-i-get-an-update">كيف أحصل على تحديث؟</a></li><li><a href="#which-browsers-and-tablets-work">ما المتصفحات والأجهزة اللوحية التي تعمل؟</a></li><li><a href="#why-is-my-view-bar-in-two-columns">لماذا يظهر شريط العرض عندي في عمودين؟</a></li><li><a href="#my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do">لا يتعرف layerling على فأرتي ثلاثية الأبعاد أو أنها تدير بالاتجاه المعاكس. ماذا أفعل؟</a></li><li><a href="#clicking-top-on-the-view-cube-spins-my-whole-design-why">النقر على الأعلى في مكعب العرض يدير تصميمي كله. لماذا؟</a></li></ul></li><li><a href="#ai">الذكاء الاصطناعي</a><ul><li><a href="#what-is-the-easiest-way-to-set-up-an-ai">ما أسهل طريقة لإعداد ذكاء اصطناعي؟</a></li><li><a href="#layerling-com">لماذا لا يستطيع الذكاء الاصطناعي الوصول إلى layerling.com؟</a></li><li><a href="#is-the-installed-app-a-local-copy">هل التطبيق المثبّت نسخة محلية؟</a></li><li><a href="#which-ai-works-and-what-does-it-cost">أي ذكاء اصطناعي يعمل، وكم يكلّف؟</a></li><li><a href="#gemini-cli">لم يعد Gemini CLI يعمل، فماذا الآن؟</a></li><li><a href="#how-does-my-own-copy-get-updates">كيف تحصل نسختي الخاصة على التحديثات؟</a></li><li><a href="#which-data-goes-to-the-ai-s-provider">ما البيانات التي تذهب إلى مزوّد الذكاء الاصطناعي؟</a></li></ul></li><li><a href="#memory-speed-and-history">الذاكرة والسرعة والسجل</a><ul><li><a href="#layerling-stl">لماذا يصبح layerling بطيئًا مع ملف STL الخاص بي؟</a></li><li><a href="#why-are-steps-missing-from-my-history">لماذا تنقص خطوات من سجلي؟</a></li><li><a href="#what-do-i-do-when-the-browser-s-storage-is-full">ماذا أفعل عندما تمتلئ مساحة تخزين المتصفح؟</a></li><li><a href="#the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now">لا يُحفظ التصميم مع أن مساحة التخزين شبه فارغة. ماذا أفعل؟</a></li><li><a href="#how-large-can-a-design-be">ما الحجم الأقصى للتصميم؟</a></li><li><a href="#my-design-is-too-large-to-save-what-now">تصميمي أكبر من أن يُحفظ. ما العمل الآن؟</a></li><li><a href="#the-browser-has-run-out-of-memory-what-helps">نفدت ذاكرة المتصفح. ما الذي يفيد؟</a></li><li><a href="#a-design-opens-very-slowly-or-not-at-all-what-can-i-do">يُفتح تصميم ببطء شديد أو لا يُفتح أبدًا. ماذا أستطيع أن أفعل؟</a></li><li><a href="#layerling-stutters-which-settings-help">يتقطّع layerling. أي الإعدادات تفيد؟</a></li><li><a href="#the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload">المحرّر متوقف أو يحسب منذ وقت طويل. أأنتظر أم أعيد التحميل؟</a></li><li><a href="#the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now">يبقى العرض ثلاثي الأبعاد فارغًا، أو تقول رسالة إنه تعذّر تشغيله. ما العمل؟</a></li></ul></li><li><a href="#imported-models">النماذج المستوردة</a><ul><li><a href="#simplify-mesh-or-make-exact-which-one">«تبسيط الشبكة» أم «تحويل إلى جسم دقيق»: أيهما أختار؟</a></li><li><a href="#why-does-a-cut-fail-or-why-is-my-mesh-not-watertight">لماذا يفشل القطع، أو لماذا تُعدّ شبكتي «ليست محكمة الإغلاق»؟</a></li><li><a href="#svg">كيف أستورد ملف SVG بالطريقة الصحيحة؟</a></li><li><a href="#how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours">كيف أحصل على الحد الخارجي أو الظل الخارجي لملف SVG متعدد الألوان؟</a></li><li><a href="#how-do-i-make-a-hollow-imported-model-solid">كيف أجعل نموذجًا مستوردًا مجوفًا صلبًا؟</a></li></ul></li><li><a href="#fillets-and-chamfers">التنعيم والشطف</a><ul><li><a href="#section-50">كيف أنعّم زوايا صندوق أو لوح؟</a></li><li><a href="#section-51">لماذا يتعذّر تطبيق تنعيم؟</a></li><li><a href="#section-52">لماذا اختفت تنعيماتي بعد أن غيّرت الرسم التخطيطي؟</a></li><li><a href="#section-53">لماذا لا أستطيع تحديد بعض حواف نموذج مستورد؟</a></li><li><a href="#section-54">لماذا تبتعد نسخ نمط الدائرة عن بعضها كثيرًا؟</a></li><li><a href="#section-55">كيف أشطف أو أنعّم حواف الفتحات في مجسم ذي نسيج سطح أو شبكة كثيفة؟</a></li></ul></li><li><a href="#groups-holes-and-sizes">المجموعات والثقوب والمقاسات</a><ul><li><a href="#section-57">لماذا تصبح الثقوب بيضاوية عندما أمطّ مجموعة؟</a></li><li><a href="#section-58">لماذا تبقى أسطوانتي دائرية عندما أسحب أحد جانبيها؟</a></li><li><a href="#section-59">لماذا يفشل التجميع، أو لماذا تظهر فجوات في النتيجة؟</a></li><li><a href="#section-60">لماذا اختفت قطعة عندما جمّعتها؟</a></li><li><a href="#section-61">لماذا لا أستطيع فكّ تجميع مجموعة؟</a></li><li><a href="#section-62">هل يمكنني ربط النسخ بحيث يؤدي تغيير واحدة منها إلى تغييرها كلها؟</a></li><li><a href="#section-63">لماذا لا تعمل منطقة محمية عندما أغيّر حجم جزء بالمقابض؟</a></li><li><a href="#section-64">كيف أغيّر قطعة واحدة داخل مجموعة؟</a></li><li><a href="#section-65">كيف أستعيد قطعة واحدة من حالة سابقة؟</a></li><li><a href="#section-66">كيف أضع ثقبًا في وسط مثلث؟</a></li><li><a href="#section-67">ما ارتفاع الجسم الناتج عن رسم تخطيطي، وكيف أغيّره؟</a></li><li><a href="#lightburn">كيف أحصل على إطار حول اسم، مثل الإزاحة في LightBurn؟</a></li><li><a href="#section-69">كيف أجعل المسافات بين قطعي متساوية؟</a></li><li><a href="#section-70">كيف أجعل أرضية الجسم المجوّف أسمك من جدرانه؟</a></li><li><a href="#section-71">كيف أختار أي نصف من التقسيم يحصل على الأوتاد؟</a></li><li><a href="#section-72">كيف أصنع قمعًا أو مخروطًا مجوفًا؟</a></li><li><a href="#section-73">كيف أغيّر نصًا بعد أن لففته حول أسطوانة؟</a></li></ul></li><li><a href="#printing-and-export">الطباعة والتصدير</a><ul><li><a href="#stl-3mf-obj-step">STL أم 3MF أم OBJ أم STEP: أيها أختار؟</a></li><li><a href="#3mf">يفتح ملف 3MF في برنامج التقطيع على لوحة واحدة. كيف أحصل على لوحة لكل قطعة؟</a></li><li><a href="#how-do-my-colours-get-into-the-slicer">كيف تصل ألواني إلى برنامج التقطيع؟</a></li><li><a href="#my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need">لا تتركّب قطعي بعضها في بعض. كم تحتاج من خلوص؟</a></li><li><a href="#why-does-layerling-say-a-part-does-not-fit-the-printer">لماذا يقول layerling إن قطعة لا تتسع لها الطابعة؟</a></li><li><a href="#why-do-holes-in-the-side-of-a-print-sag-at-the-top">لماذا تتدلى الثقوب الجانبية من أعلى عند الطباعة؟</a></li></ul></li><li><a href="#about-layerling">حول layerling</a><ul><li><a href="#how-is-layerling-built-and-what-does-it-cost">كيف يُبنى layerling، وكم يكلّف؟</a></li><li><a href="#is-layerling-free-and-may-i-sell-what-i-design-with-it">هل layerling مجاني، وهل يجوز لي بيع ما أصممه به؟</a></li><li><a href="#can-i-use-layerling-with-a-school-class">هل يمكنني استخدام layerling مع فصل مدرسي؟</a></li><li><a href="#how-do-i-report-a-bug-or-ask-for-something">كيف أبلّغ عن خطأ أو أطلب شيئًا؟</a></li><li><a href="#where-can-i-download-the-layerling-logo">أين يمكنني تنزيل شعار layerling؟</a></li></ul></li></ul></div>
+<p>كل إجابة قصيرة، وتنتهي بالموضع الذي يشرحها شرحًا كاملًا في هذا الدليل. ويجد مربع البحث في الأعلى السؤال بأي كلمة ترد فيه.</p>
+<section class="guide-part"><h2 id="saving-and-backups">الحفظ والنسخ الاحتياطي</h2>
+<section class="guide-part"><h3 id="where-are-my-designs-stored-and-is-there-a-cloud">أين تُحفظ تصاميمي، وهل هناك سحابة؟</h3>
+<p>في المتصفح على جهازك أنت. لا يوجد حساب ولا سحابة، ولا يُرفع أي شيء؛ وكل تغيير يحفظ نفسه. ومن يشغّل layerling على خادم خاص به يستطيع أيضًا حفظ التصاميم في مجلد مشترك عليه.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#where-your-designs-live">أين تُحفظ تصاميمك</a></p>
+</section><section class="guide-part"><h3 id="my-designs-are-gone-what-happened">اختفت تصاميمي. ماذا حدث؟</h3>
+<p>تُحفظ التصاميم في متصفح واحد على جهاز واحد. وتختفي إذا مُسحت بيانات المتصفح الخاصة بالصفحة، ولا تظهر في متصفح آخر أو على جهاز آخر. يفعل Chrome ذلك في كل مرة تُغلق فيها كل نوافذه، بما في ذلك التطبيق المثبّت، إذا كان مضبوطًا على حذف بيانات المواقع عند الإغلاق؛ أوقف ذلك من <code>chrome://settings/content/siteData</code>. وعندها يعود السمة وباقي الإعدادات إلى قيمها الافتراضية أيضًا. يحذف Safari على Mac وiPhone وiPad بيانات الصفحة بعد سبعة أيام دون زيارة، ما لم يكن layerling مثبّتًا كتطبيق. وإذا كانت لديك نسخة احتياطية، فإن <strong class="ui">«استعادة نسخة احتياطية»</strong> في الصفحة الرئيسية يعيد التصاميم مع مجلداتها وصورها. إذا بقيت بطاقة التصميم لكن محتواه اختفى، فلن يفتحه layerling فارغًا حتى لا يُحفظ شيء فوقه؛ استعده عبر <strong class="ui">«استعادة نسخة احتياطية»</strong> أو <strong class="ui">«الإصدارات السابقة»</strong>. إذا فقدت تصاميم محتواها، يذكرها <strong class="ui">«نسخ احتياطي للكل»</strong> قبل النسخ الاحتياطي، ويبقى مجلد النسخ الاحتياطية كما هو، فلا يُكتب فوق نسخة أقدم ما زالت تحتويها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#your-designs-your-backup">تصاميمك، نسختك الاحتياطية</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-back-up-everything-also-by-itself-into-a-folder">كيف أنسخ كل شيء احتياطيًا، وتلقائيًا أيضًا إلى مجلد؟</h3>
+<p>يجمع <strong class="ui">«نسخ احتياطي للكل»</strong> في الصفحة الرئيسية كل التصاميم في ملف ZIP واحد. وإلى جانب ذلك يحتفظ layerling تلقائيًا بإصدارات سابقة من كل تصميم، ويستطيع في Chrome وEdge كتابة كل منها في مجلد تختاره، كملف .lyl. أما الإصدارات المحفوظة في المتصفح فتزول بزوال بيانات المتصفح، لذلك لا تغني عن ملف ZIP ولا عن المجلد.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#earlier-versions">الإصدارات السابقة</a></p>
+</section><section class="guide-part"><h3 id="iphone-ipad"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>كيف أحفظ نسخة احتياطية في مجلد على iPhone أو iPad؟</h3>
+<p>على iPhone وiPad يسلّم <strong class="ui">«نسخ احتياطي للكل»</strong> ملف ZIP إلى قائمة المشاركة. اختر هناك «حفظ في الملفات» ومجلدًا، مثلًا على iPad أو في iCloud Drive. إذا استغرق التجميع وقتًا أطول، تفتح القائمة بلمسة على <strong class="ui">«حفظ النسخة الاحتياطية»</strong> في الرسالة، لأن Safari يطلب لذلك لمسة جديدة. إذا أغلقت القائمة دون حفظ، تعرض الرسالة <strong class="ui">«تنزيل بدلاً من ذلك»</strong>. عند التنزيل يسأل Safari إن كنت تريد تنزيل الملف «على layerling.com»؛ والمقصود: من layerling.com.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section><section class="guide-part"><h3 id="dropbox-layerling-ipad"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>ملفات Dropbox غير ظاهرة في layerling على iPad. ماذا أفعل؟</h3>
+<p>لا يرى layerling إلا ما يعرضه تطبيق «الملفات»، لأن نافذة الملفات على iPad هي نافذة النظام. إذا كانت مجلدات أو ملفات ناقصة هناك مع أن تطبيق Dropbox يعرضها، فافتح Dropbox على iPad، وانتقل إلى Account → Settings → Files واختر “Convert all to classic integration”. ثم افتح «الملفات» وانظر إلى Dropbox مرة أخرى.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section><section class="guide-part"><h3 id="zip"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>أي ملفات ZIP للنسخ الاحتياطي يجب أن أحتفظ بها؟</h3>
+<p>كل ملف ZIP من <strong class="ui">«نسخ احتياطي للكل»</strong> يحتوي على كل تصاميم هذا المتصفح في تلك اللحظة، مع مجلداتها وأشكالك الخاصة، لذلك يكفي أحدثها وحده لاستعادة كل شيء. لا تحتاج إلى ملفات ZIP الأقدم إلا لتصميم حذفته منذ ذلك الحين أو لحالة أقدم من تصميم. الاحتفاظ بآخر بضعة ملفات وبملف واحد لكل شهر أكثر من كافٍ.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-take-a-design-to-another-computer-or-browser">كيف أنقل تصميمًا إلى جهاز أو متصفح آخر؟</h3>
+<p>احفظه كملف .lyl من نافذة التصدير، وافتح هذا الملف على الجهاز الآخر من الصفحة الرئيسية. ولنقل كل التصاميم دفعة واحدة، استخدم <strong class="ui">«نسخ احتياطي للكل»</strong> هنا و<strong class="ui">«استعادة نسخة احتياطية»</strong> هناك؛ ولا تُضاف التصاميم الموجودة من قبل مرتين. إذا كانت في النسخة الاحتياطية نسخة أحدث من تصميم موجود، فسيُطلب رأيك: <strong class="ui">«استبدال»</strong> أو <strong class="ui">«الاحتفاظ بكليهما»</strong>. هكذا يبقى حاسوبان متطابقين: <strong class="ui">«نسخ احتياطي للكل»</strong> على أحدهما و<strong class="ui">«استعادة نسخة احتياطية»</strong> على الآخر.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section><section class="guide-part"><h3 id="what-happens-when-i-clear-the-browser-s-data">ماذا يحدث عندما أمسح بيانات المتصفح؟</h3>
+<p>تُحذف التصاميم المحفوظة في ذلك المتصفح، وكذلك الإصدارات السابقة التي احتفظ بها layerling فيه. أما ملف ZIP الناتج عن <strong class="ui">«نسخ احتياطي للكل»</strong> وملفاتك بصيغة .lyl ومجلد النسخ الاحتياطي على قرصك فلا يمسها شيء. انسخ احتياطيًا أولًا، ثم امسح.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#your-designs-your-backup">تصاميمك، نسختك الاحتياطية</a></p>
+</section><section class="guide-part"><h3 id="my-settings-do-not-stick-for-new-designs-what-do-i-do">إعداداتي لا تبقى للتصاميم الجديدة. ماذا أفعل؟</h3>
+<p>التغييرات في نافذة الإعدادات تنطبق على التصميم المفتوح. لكي يبدأ بها كل تصميم جديد وكل ملف STL أو 3MF تفتحه، اضغط <strong class="ui">«حفظ كإعداد افتراضي للتصاميم الجديدة»</strong> في أسفل نافذة الإعدادات؛ يعرض الزر بعدها <strong class="ui">«تم حفظ الافتراضي»</strong>. أما <strong class="ui">«حفظ كقيم افتراضية»</strong> في خصائص الشكل فيحفظ فقط حجم هذا النوع من الأشكال وإعداداته ولونه. ملف .lyl يأتي بإعداداته الخاصة؛ و<strong class="ui">«استخدام إعداداتي الافتراضية»</strong> يعطي هذا التصميم إعداداتك. على layerling.com تُحفظ الإعدادات الافتراضية في تخزين المتصفح، لذلك يزيلها مسح بيانات المتصفح، حتى عند إغلاقه.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#the-settings-window">نافذة الإعدادات</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-reuse-parts-in-other-designs">كيف أعيد استخدام أجزاء في تصاميم أخرى؟</h3>
+<p>الجزء الذي تريد وضعه في تصاميم كثيرة يُحفظ ضمن <strong class="ui">«الأشكال المخصصة»</strong>: حدده، وافتح مكتبة الأشكال، وانقر <strong class="ui">«حفظ التحديد»</strong>. بعدها تضيفه إلى أي تصميم بنقرة أو بالسحب. أما إذا أردت أن تصبح الأجزاء المحددة تصميمًا مستقلًا تبني عليه شيئًا جديدًا فاستخدم <strong class="ui">«تصميم جديد من التحديد»</strong>؛ ويبقى التصميم المفتوح كما هو.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/shapes.html#custom-shapes">الأشكال المخصصة</a>, <a href="/api/desktop/layerling/ui/dalil/shapes.html#new-design-from-selection">تصميم جديد من التحديد</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-get-back-to-an-earlier-state">كيف أعود إلى حالة سابقة؟</h3>
+<p>يرجع التراجع خطوة بخطوة. ويعرض عرض السجل كل خطوة بشريط تمرير دون تغيير التصميم، ويستطيع إنشاء تصميم جديد من أي خطوة منها. ولحالة من وقت سابق اليوم أو من الأسبوع الماضي، تفتح قائمة الإصدارات السابقة إصدارًا قديمًا كتصميم جديد وتترك التصميم الحالي كما هو.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#looking-back-the-history-view">عرض ما مضى: عرض السجل</a> و<a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#earlier-versions">الإصدارات السابقة</a></p>
+</section><section class="guide-part"><h3 id="stl-3mf"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>هل يمكن أن تذهب ملفات STL و3MF مباشرة إلى مجلد مشروعي؟ وكيف أعود إلى التنزيل؟</h3>
+<p>في Chrome وEdge يسأل أول تصدير للتصميم عن مكان الحفظ، وتكتب عمليات التصدير اللاحقة في الملف نفسه دون سؤال. أما Firefox وSafari فينزّلان الملف دائمًا. وإذا أردت تنزيلًا في كل مرة، فشغّل <strong class="ui">«حفظ STL/3MF كتنزيل»</strong> في الإعدادات.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#exporting">التصدير</a></p>
+</section><section class="guide-part"><h3 id="the-save-dialog-closed-and-there-is-no-file-why">أُغلقت نافذة الحفظ ولا يوجد ملف. لماذا؟</h3>
+<p>يبلّغ المتصفح عن نافذة لم يستطع استخدامها بالطريقة نفسها التي يبلّغ بها عن نافذة ألغيتها، كما لا يمكن كتابة ملف يحظره برنامج مكافحة الفيروسات. وعندئذ تعرض الرسالة في الأعلى <strong class="ui">«تنزيل بدلاً من ذلك»</strong>، فيوضع الملف في تنزيلاتك. ولتخطي النافذة نهائيًا، شغّل <strong class="ui">«حفظ التصاميم كتنزيل»</strong> و<strong class="ui">«حفظ STL/3MF كتنزيل»</strong> في الإعدادات.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section></section><section class="guide-part"><h2 id="installing-and-updates">التثبيت والتحديثات</h2>
+<section class="guide-part"><h3 id="is-there-an-app-to-download">هل هناك تطبيق للتنزيل؟</h3>
+<p>يُثبَّت layerling من المتصفح: فيحصل عندها على أيقونة ونافذة خاصة به ويبدأ دون شبكة. لا يوجد برنامج تثبيت للتنزيل، ولن يكون هناك واحد لأنظمة Windows أو macOS أو iOS أو iPadOS أو Linux أو أي نظام آخر: فنسخة المتصفح تعمل أصلاً على جميع المنصات تقريباً، ولكان لا بد من بناء نسخة لكل نظام من جديد مع كل تحديث، وهذا يكلّف مالاً، كما أن تطبيقات أجهزة Apple لا يمكن بناؤها إلا على أجهزة Apple. ولن تقدّم مثل هذه النسخ أي ميزة في الأداء أو الأمان أو غيرهما، بل على العكس تماماً: ستجلب عبئاً إضافياً، لأن كل نسخة منها ستحتاج إلى خادم ويب خاص بها. والنسخة الأصلية موجودة على layerling.com فقط. <strong>لا تنزّل أو تشغّل برنامج تثبيت «layerling» لأي نظام من أي موقع آخر:</strong> فهو لا يأتي من layerling وقد يحتوي على برمجيات خبيثة. وللأمان، احصل على layerling دائماً من layerling.com فقط. ولتشغيل نسختك الخاصة هناك بدء سريع لنظام Windows وصورة Docker.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#installing-as-an-app">التثبيت كتطبيق</a> و<a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#running-it-yourself">التشغيل على جهازك</a></p>
+</section><section class="guide-part"><h3 id="layerling"><span class="heading-alias" id="does-layerling-work-without-internet"></span>هل يعمل layerling دون إنترنت؟</h3>
+<p>نعم، فبعد الزيارة الأولى يبدأ دون شبكة، والأفضل تثبيته كتطبيق. وهناك شيء واحد لا يُحمَّل إلا عند أول حاجة إليه: نواة CAD لأول تصدير بصيغة STEP، وحجمها نحو 22 MB.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#installing-as-an-app">التثبيت كتطبيق</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-get-an-update">كيف أحصل على تحديث؟</h3>
+<p>يأتي من تلقاء نفسه. تلاحظ الصفحة المفتوحة وجود إصدار جديد وتعرض بطاقة بالجديد فيه؛ ويحفظ <strong class="ui">«حفظ وإعادة التحميل»</strong> التصميم المفتوح أولًا ثم يحمّل الإصدار الجديد. وتعرض الصفحة الرئيسية أيضًا وجود إصدار أحدث.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#updates">التحديثات</a></p>
+</section><section class="guide-part"><h3 id="which-browsers-and-tablets-work">ما المتصفحات والأجهزة اللوحية التي تعمل؟</h3>
+<p>Chrome وEdge وFirefox وSafari، على كمبيوتر أو جهاز لوحي أو هاتف؛ ويحتاج العرض ثلاثي الأبعاد إلى WebGL. وهناك أمور قليلة لا يستطيعها إلا Chrome وEdge: الكتابة في ملفاتك ومجلداتك، ومجلد النسخ الاحتياطي، وفتح ملفات .lyl بالنقر المزدوج. وعلى الجهاز اللوحي يفعل الإصبع ما يفعله زر الفأرة الأيسر. يستطيع Brave أيضًا الكتابة في ملفاتك ومجلد النسخ الاحتياطية إذا فتحت <code>brave://flags</code> وضبطت <strong>File System Access API</strong> على Enabled ثم أعدت تشغيل Brave؛ فهو معطّل فيه في البداية.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/tablet-and-touch.html#fingers-and-a-stylus">الأصابع وقلم الاستشعار</a></p>
+</section><section class="guide-part"><h3 id="why-is-my-view-bar-in-two-columns">لماذا يظهر شريط العرض عندي في عمودين؟</h3>
+<p>لأن العرض ثلاثي الأبعاد ليس مرتفعًا بما يكفي لعمود واحد؛ في عمودين لا يختفي أي زر تحت الحافة السفلية. عناصر التحكم الأكبر (<strong class="ui">«حجم عناصر التحكم»</strong>) تحتاج إلى ارتفاع أكبر: في عمود واحد يحتاج الشريط إلى نافذة متصفح بارتفاع 1030 px تقريبًا مع العناصر المتوسطة و1430 px تقريبًا مع الكبيرة. عند تشغيل <strong class="ui">«أدوات القياس في شريط خاص»</strong> يصبح الشريط أقصر بثلاثة أزرار ويبقى في عمود واحد بدءًا من 920 px تقريبًا (متوسطة) أو 1270 px (كبيرة).</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#the-view-bar">شريط العرض</a></p>
+</section><section class="guide-part"><h3 id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do">لا يتعرف layerling على فأرتي ثلاثية الأبعاد أو أنها تدير بالاتجاه المعاكس. ماذا أفعل؟</h3>
+<p>في Chrome أو Edge، افتح الإعدادات وانقر تحت <strong class="ui">«التحكم»</strong> على <strong class="ui">«توصيل الفأرة ثلاثية الأبعاد»</strong> ثم اختر الجهاز؛ ولا يلزم ذلك إلا مرة واحدة. بعض الفأرات ثلاثية الأبعاد يعثر عليها المتصفح أيضًا كذراع ألعاب: وعندئذ يستخدمها layerling بمجرد تحريك الغطاء، دون هذه النقرة. الاتجاه المعكوس تحدّده تحت الزر؛ وتُحفظ الاتجاهات المحدّدة لكل من الطريقتين على حدة. أما الأزرار الإضافية في الفأرة فلا تُستخدم.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#moving-around">التنقل</a></p>
+</section><section class="guide-part"><h3 id="clicking-top-on-the-view-cube-spins-my-whole-design-why">النقر على الأعلى في مكعب العرض يدير تصميمي كله. لماذا؟</h3>
+<p>الأعلى يدير العرض دائمًا بحيث تكون مقدمة اللوح في الأسفل. إذا كنت تنظر قبلها من الخلف أو من الجانب، يدور التصميم ليصل إلى ذلك. لإبقاء العرض مستدارًا كما هو، افتح الإعدادات وفعّل <strong class="ui">«الأعلى والأسفل يحتفظان بدوران العرض»</strong> ضمن <strong class="ui">«المظهر»</strong>: عندها ينظر الأعلى والأسفل، والمفتاحان <kbd>5</kbd> و<kbd>6</kbd>، مباشرة إلى الأسفل أو الأعلى ويحتفظان بالاستدارة، مقرّبة إلى أقرب ربع دورة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#appearance-the-view">المظهر: العرض</a></p>
+</section></section><section class="guide-part"><h2 id="ai">الذكاء الاصطناعي</h2>
+<section class="guide-part"><h3 id="what-is-the-easiest-way-to-set-up-an-ai">ما أسهل طريقة لإعداد ذكاء اصطناعي؟</h3>
+<p>أعطِ ذكاءً اصطناعيًا يستطيع العمل على جهازك العنوان <code>https://github.com/henmedia/layerling</code> واطلب منه أن يُعدّ لك layerling مع خادم MCP الخاص به. وهو يحتاج إلى برنامج مثل علامة تبويب Code في تطبيق Claude، أو Claude Code أو Codex أو Antigravity أو Grok Build. ويحتوي الدليل أيضًا على الخطوات واحدة واحدة لنظامي Windows وMac.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#step-by-step-for-beginners">خطوة بخطوة للمبتدئين</a></p>
+</section><section class="guide-part"><h3 id="layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>لماذا لا يستطيع الذكاء الاصطناعي الوصول إلى layerling.com؟</h3>
+<p>لا يوجد الجسر بين الذكاء الاصطناعي والمحرّر إلا في نسخة من layerling تعمل على جهازك. وهو مطفأ دائمًا على layerling.com، ولا تستطيع محادثة في المتصفح تثبيت أي شيء. لذلك يحتاج الذكاء الاصطناعي إلى layerling مشغَّل محليًا وإلى برنامج يدعم MCP.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#setting-up">الإعداد</a></p>
+</section><section class="guide-part"><h3 id="is-the-installed-app-a-local-copy">هل التطبيق المثبّت نسخة محلية؟</h3>
+<p>لا، إذا ثبّتّه من layerling.com: فهو يظل layerling.com في نافذة خاصة به، حتى لو كان يعمل دون إنترنت. في النسخة المحلية يعمل على جهازك خادم صغير، ومن خلاله يتحدث الذكاء الاصطناعي مع المحرّر عبر MCP؛ أما تطبيق الويب فليس له خادم كهذا. بعد البدء السريع تعمل نسختك على <code>http://127.0.0.1:3000/</code>.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#setting-up">الإعداد</a></p>
+</section><section class="guide-part"><h3 id="which-ai-works-and-what-does-it-cost">أي ذكاء اصطناعي يعمل، وكم يكلّف؟</h3>
+<p>أي برنامج يدعم MCP؛ ويصف الدليل Claude وCodex وAntigravity وGrok Build. أما الدردشة على موقع ويب أو في تطبيق هاتف فلا تصل إلى layerling، لأنها لا تستطيع تشغيل أي شيء على جهازك. أما layerling نفسه فلا يكلّف شيئًا. وتكلفة الذكاء الاصطناعي يحددها مزوّده: فعلامة تبويب Code في تطبيق Claude، مثلًا، جزء من خطط Claude المدفوعة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#setting-up">الإعداد</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>لم يعد Gemini CLI يعمل، فماذا الآن؟</h3>
+<p>منذ يونيو 2026 لم تعد Google تسمح للحسابات الشخصية باستخدام Gemini CLI. استخدم بدلًا منه Google Antigravity، التطبيق أو أداة سطر الأوامر الخاصة به <code>agy</code>: فهو يعثر بنفسه على مهارة layerling في مجلد المشروع، أما خادم MCP فيُضاف إلى إعداداته العامة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="how-does-my-own-copy-get-updates">كيف تحصل نسختي الخاصة على التحديثات؟</h3>
+<p>إذا شغّلتها عبر الاختصار &quot;Start layerling&quot;، فإنها تجلب أحدث إصدار في كل مرة تبدأ فيها، بما في ذلك خادم MCP. أما إذا شُغّلت بطريقة أخرى، مثلًا من الذكاء الاصطناعي بالأمر <code>npm run dev</code>، فتبقى كما هي: شغّلها من الآن فصاعدًا عبر الاختصار، أو اطلب من الذكاء الاصطناعي تحديث layerling (<code>git pull</code> و<code>npm install</code>) وتشغيله من جديد. وبعد ذلك أعد تشغيل عميل الذكاء الاصطناعي أيضًا كي يرى الأدوات الجديدة. ما دام layerling يعمل، فإن الاختصار يفتحه من جديد فقط: أغلق نافذة &quot;layerling server&quot; أولًا. النافذة التي يفتحها الاختصار تقول هل حدّث أو لماذا تخطّى التحديث، مثلًا لأن ملفات في المجلد تغيّرت. إذا أردت إبقاء الإصدار كما هو دون تحديث، فأنشئ في مجلد layerling ملفًا فارغًا باسم no-update.txt؛ احذفه لتعود التحديثات. لا تحتاج ملف zip من ملاحظات الإصدار.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#setting-up">الإعداد</a></p>
+</section><section class="guide-part"><h3 id="which-data-goes-to-the-ai-s-provider">ما البيانات التي تذهب إلى مزوّد الذكاء الاصطناعي؟</h3>
+<p>ما يقرؤه الذكاء الاصطناعي: كائنات التصميم المفتوح وصور العرض التي يلتقطها. وتذهب إلى مزوّد برنامج الذكاء الاصطناعي الذي تستخدمه مثل أي شيء آخر تكتبه فيه. أما الجسر نفسه فيعمل على جهازك، ودون ذكاء اصطناعي لا يغادر الجهاز شيء.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html#what-the-ai-can-do">ما يستطيع الذكاء الاصطناعي فعله</a></p>
+</section></section><section class="guide-part"><h2 id="memory-speed-and-history">الذاكرة والسرعة والسجل</h2>
+<section class="guide-part"><h3 id="layerling-stl"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>لماذا يصبح layerling بطيئًا مع ملف STL الخاص بي؟</h3>
+<p>ملف STL شبكة من المثلثات، والشبكة الكبيرة جدًا تُبطئ المحرّر وتستهلك ذاكرة كثيرة وتجعل الحفظ بطيئًا. ويخبرك layerling بذلك بعد الاستيراد بدءًا من 400000 مثلث في شبكة واحدة، أو مليون في التصميم كله. بسّط الشبكة أولًا، أو استورد الأجزاء التي تحتاجها فقط، أو ابنِ القطعة من أشكال layerling نفسه.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#large-meshes">الشبكات الكبيرة</a></p>
+</section><section class="guide-part"><h3 id="why-are-steps-missing-from-my-history">لماذا تنقص خطوات من سجلي؟</h3>
+<p>هناك أمران يقصّرانه. يحتفظ الإعداد <strong class="ui">«السجل المحفوظ»</strong> بـ100 خطوة لكل تصميم ما لم تغيّره، وتُحذف الخطوات الأقدم. وعندما يكون التصميم أكبر من أن يُحفظ مع سجله كاملًا، يحفظه layerling بنصف الخطوات، ثم بنصف ذلك، ويخبرك. أما التصميم نفسه فيُحفظ كاملًا دائمًا.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#saved-history">السجل المحفوظ</a></p>
+</section><section class="guide-part"><h3 id="what-do-i-do-when-the-browser-s-storage-is-full">ماذا أفعل عندما تمتلئ مساحة تخزين المتصفح؟</h3>
+<p>لا تغلق علامة التبويب ولا تُعد تحميلها: فأحدث تغييراتك موجودة هناك فقط. احتفظ أولًا بنسخة عبر التصدير بصيغة .lyl. ثم أفسح مكانًا: احذف خطوات في عرض السجل، أو أزل التصاميم التي لم تعد تحتاجها، أو انسخها احتياطيًا ثم احذفها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#your-designs-your-backup">تصاميمك، نسختك الاحتياطية</a></p>
+</section><section class="guide-part"><h3 id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now">لا يُحفظ التصميم مع أن مساحة التخزين شبه فارغة. ماذا أفعل؟</h3>
+<p>عندها تكون مساحة تخزين المتصفح الخاصة بـ layerling.com تالفة: فهي ترفض كل عملية كتابة مع وجود مكان، ولا يفيد حذف التصاميم ولا التحديث. احتفظ بتصاميمك أولًا: هذا التصميم عبر التصدير بصيغة .lyl، والبقية عبر <strong class="ui">«نسخ احتياطي للكل»</strong> في الصفحة الرئيسية. ثم احذف بيانات موقع layerling.com من إعدادات المتصفح (في Chrome ضمن <code>chrome://settings/content/all</code>؛ ويشمل ذلك التطبيق المثبّت)، وافتح layerling من جديد واسترجع كل شيء عبر <strong class="ui">«استعادة نسخة احتياطية»</strong>. وإذا عادت الرسالة، فتحقق من المساحة الحرة المتبقية على القرص. يمكن طيّ الملاحظة الحمراء إلى شريط صغير بالسهم في أعلاها، ونقلها من شريط عنوانها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#your-designs-your-backup">تصاميمك، نسختك الاحتياطية</a></p>
+</section><section class="guide-part"><h3 id="how-large-can-a-design-be">ما الحجم الأقصى للتصميم؟</h3>
+<p>لا يوجد رقم واحد؛ الأمر يعتمد على مكان حفظ التصميم. في المتصفح، المتصفح هو من يحدد الحد وليس layerling: يسمح Chrome وEdge للموقع باستخدام ما يصل إلى 60 % من القرص، أي عادةً عدة غيغابايتات لكل تصاميمك معًا. التصميم الواحد، كملف .lyl أو محفوظًا كقطعة واحدة، يمكن أن يصل إلى 512 ميغابايت مضغوطًا و1 غيغابايت غير مضغوط، والشبكة المستوردة الواحدة إلى نحو 3.3 مليون مثلث. مع التخزين على خادمك الخاص، 512 ميغابايت لكل تصميم أيضًا. ما يجعل التصميم كبيرًا هو غالبًا سجله، لأن كل خطوة تحتفظ بشبكاتها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section><section class="guide-part"><h3 id="my-design-is-too-large-to-save-what-now">تصميمي أكبر من أن يُحفظ. ما العمل الآن؟</h3>
+<p>يشغل سجله وشبكاته معًا مساحة أكبر من اللازم. وقد جرّب layerling بالفعل الحفظ بخطوات سجل أقل قبل أن يقول ذلك. احذف السجل في عرض السجل، أو بسّط أثقل الشبكات المستوردة، أو احفظ ملف .lyl بالحالة الحالية فقط. للملاحظة الحمراء في المحرر زر <strong class="ui">«حذف السجل»</strong>، فلا حاجة إلى فتح عرض السجل لذلك. وإذا قالت الرسالة إن جسمًا واحدًا كبير جدًا، فإن شبكة واحدة أو ملفًا مستوردًا يتجاوز ما يتسع له ملف المشروع: عندها ليس السجل هو العائق، ولا يفيد إلا تبسيط تلك الشبكة أو إزالة الجسم.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a> و<a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#simplifying-an-imported-mesh">تبسيط شبكة مستوردة</a></p>
+</section><section class="guide-part"><h3 id="the-browser-has-run-out-of-memory-what-helps">نفدت ذاكرة المتصفح. ما الذي يفيد؟</h3>
+<p>يحدث هذا مع شبكات فيها ملايين المثلثات، حيث تحتاج خطوة واحدة إلى ذاكرة أكبر مما تحصل عليه علامة تبويب في المتصفح. قلّل مثلثات الشبكات المستوردة بـ<strong class="ui">«تبسيط الشبكة»</strong>، وأغلق علامات التبويب الأخرى، ثم حاول مرة أخرى. ويفيد أيضًا سجل أقصر إذا حدث ذلك أثناء الحفظ. وتعرض الملاحظة الحمراء في المحرر زر <strong class="ui">«حذف السجل»</strong> لذلك.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#large-meshes">الشبكات الكبيرة</a></p>
+</section><section class="guide-part"><h3 id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do">يُفتح تصميم ببطء شديد أو لا يُفتح أبدًا. ماذا أستطيع أن أفعل؟</h3>
+<p>السبب في الغالب أن سجل خطوات التراجع فيه صار كبيرًا جدًا. يقرأ <strong class="ui">«فتح بدون السجل»</strong> في قائمة التصميم بالصفحة الرئيسية الحالة الحالية فقط؛ وهو يحذف الخطوات السابقة نهائيًا، فانسخ التصميم احتياطيًا أولًا إذا أردت الاحتفاظ بها. ويُفتح الإصدار السابق من النسخ الاحتياطية كتصميم جديد.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#backing-up-and-passing-on">النسخ الاحتياطي والمشاركة</a></p>
+</section><section class="guide-part"><h3 id="layerling-stutters-which-settings-help">يتقطّع layerling. أي الإعدادات تفيد؟</h3>
+<p>يوقف <strong class="ui">«الوضع السريع»</strong> في الإعدادات الظلال وخطوط الحواف على كل الأجسام وقصور الكاميرا الذاتي، ويرسم العرض بدقة الشاشة فقط. تحقق من أن المتصفح يستخدم بطاقة الرسوميات: ينبغي أن تُظهر الصفحة <code>chrome://gpu</code> أو <code>edge://gpu</code> عبارة «Hardware accelerated» بجانب WebGL. والشبكات المستوردة الكبيرة هي السبب الشائع الآخر.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#when-layerling-feels-slow">عندما يشعر layerling بالبطء</a></p>
+</section><section class="guide-part"><h3 id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload">المحرّر متوقف أو يحسب منذ وقت طويل. أأنتظر أم أعيد التحميل؟</h3>
+<p>انتظر أولًا. تُحسب عمليات القطع والتجميع ومعالجة الحواف في الخلفية، ويظهر <strong class="ui">«جارٍ الحساب… يمكنك متابعة العمل»</strong> أثناء تنفيذها؛ وتتوقف المهام الطويلة مثل التفريغ من تلقاء نفسها مع رسالة دون أن تغيّر شيئًا. وإذا اضطرت نواة CAD إلى إعادة التشغيل، فإن الرسالة تقول ذلك ولا حاجة إلى إعادة التحميل. إعادة التحميل آمنة، لأن كل تغيير يحفظ نفسه، مع استثناء واحد: ما دام التنبيه الأحمر <strong class="ui">«هذا التصميم غير محفوظ»</strong> ظاهرًا، فصدّر ملف .lyl أولًا.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#when-layerling-feels-slow">عندما يشعر layerling بالبطء</a></p>
+</section><section class="guide-part"><h3 id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now">يبقى العرض ثلاثي الأبعاد فارغًا، أو تقول رسالة إنه تعذّر تشغيله. ما العمل؟</h3>
+<p>لم يستطع المتصفح تشغيل WebGL، وهو الذي يرسم العرض ثلاثي الأبعاد. السبب في المتصفح أو في تعريف بطاقة الرسوميات، لا في تصميمك، ولا تُحذف تصاميمك المحفوظة. أغلق علامات التبويب الأخرى ذات المحتوى ثلاثي الأبعاد وأعد تشغيل المتصفح، وشغّل تسريع العتاد، واسمح بـWebGL إذا كان إعداد خصوصية أو إضافة يحظره، وحدّث المتصفح وتعريف بطاقة الرسوميات. وتجربة متصفح آخر اختبار سريع.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html#when-layerling-feels-slow">عندما يشعر layerling بالبطء</a></p>
+</section></section><section class="guide-part"><h2 id="imported-models">النماذج المستوردة</h2>
+<section class="guide-part"><h3 id="simplify-mesh-or-make-exact-which-one">«تبسيط الشبكة» أم «تحويل إلى جسم دقيق»: أيهما أختار؟</h3>
+<p>يبقي <strong class="ui">«تبسيط الشبكة»</strong> على نسبة من المثلثات، فيصبح النموذج الثقيل أخف؛ لكنه يظل شبكة. أما <strong class="ui">«تحويل إلى جسم دقيق»</strong> فيعيد بناء نموذج مكوّن من مستويات وأسطوانات ومخاريط وكرات كجسم CAD حقيقي، فتتبع التنعيمات والشطفات حوافّ نظيفة، ويحمل تصدير STEP أوجهًا حقيقية. وهو يقبل حتى 400000 مثلث؛ أما المجسّم الفني أو المسح الضوئي فيظل شبكة. وللقطعة التقنية الكبيرة: بسّطها أولًا مع تشغيل <strong class="ui">«الحفاظ على الحواف والثقوب»</strong>، ثم حوّلها إلى جسم دقيق.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#simplifying-an-imported-mesh">تبسيط شبكة مستوردة</a> و<a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#making-an-imported-mesh-exact">تحويل شبكة مستوردة إلى جسم دقيق</a></p>
+</section><section class="guide-part"><h3 id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight">لماذا يفشل القطع، أو لماذا تُعدّ شبكتي «ليست محكمة الإغلاق»؟</h3>
+<p>لا يمكن قطع جسم إلا إذا كان سطحه مغلقًا. فإذا كانت في شبكة مستوردة فجوات، يذكر layerling اسم القطعة وعدد الحواف المفتوحة ويستبعدها. وهو يغلق الثقوب الصغيرة بنفسه؛ أما الأكبر منها فيجب إصلاحها في البرنامج الذي جاء منه النموذج أو في أداة لإصلاح الشبكات. ويُظهر فحص الطباعة أي جسم مفتوح.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/printing.html#checking-the-print">فحص الطباعة</a></p>
+</section><section class="guide-part"><h3 id="svg"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>كيف أستورد ملف SVG بالطريقة الصحيحة؟</h3>
+<p>يدخل ملف SVG كجسم رسم تخطيطي بارتفاع 4 مم، ويمكن تغيير نقاطه في وضع الرسم التخطيطي. اكتب العرض بالمليمتر في نافذة الاستيراد قبل الاستيراد؛ ودون رقم يحتفظ بحجمه الأصلي. أما المحيطات التي تتقاطع مع نفسها فلا يمكن أن تصبح جسمًا صلبًا، فتُستبعد وتُعدّ: ادمج القطع المتداخلة وأغلق المحيطات في برنامج الرسم، ثم استورد من جديد. إذا لم تُبنَ الخطوط الخارجية جسمًا دقيقًا، يدخل ملف SVG كشبكة، ويقول المحرر ذلك: لا توجد للشبكة إعدادات تعبئة ولا <strong class="ui">«إنشاء طبقات»</strong>.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#importing">الاستيراد</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours">كيف أحصل على الحد الخارجي أو الظل الخارجي لملف SVG متعدد الألوان؟</h3>
+<p>يُستورد ملف SVG متعدد الألوان كجسم لكل لون، لذلك لا يمكن ضبط تعبئته لها كلها مرة واحدة. حدّد كل أجزائه وانقر <strong class="ui">«رسم من الحد الخارجي»</strong> في شريط العرض: يصبح حدها الخارجي المشترك كما يُرى من الأعلى رسمًا تخطيطيًا جديدًا، و<strong class="ui">«إنهاء الرسم التخطيطي»</strong> يجعله جسمًا. في خصائصه يترك <strong class="ui">«ظل خارجي (بدون ثقوب)»</strong> الثقوب، و<strong class="ui">«تعبئة»</strong> <strong class="ui">«خط بعرض للخارج»</strong> يجعله خطًا خارجيًا. تبقى الأجزاء الملونة كما هي.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/sketches.html#fill-and-silhouette">التعبئة والظل الخارجي</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-make-a-hollow-imported-model-solid">كيف أجعل نموذجًا مستوردًا مجوفًا صلبًا؟</h3>
+<p>النموذج الذي يُصدَّر بجدار وفراغ في الداخل يتكوّن من سطحين: القشرة الخارجية والقشرة الداخلية. حدّده وانقر على <strong class="ui">«فصل الأجزاء»</strong> (وهو موجود أيضًا في قائمة النقر بزر الماوس الأيمن): تتحوّل القشرة الداخلية إلى جسم مستقل. حدّدها واحذفها، فتبقى القشرة الخارجية جسمًا صلبًا. لا حاجة إلى أي قطع.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#separating-parts">فصل الأجزاء</a></p>
+</section></section><section class="guide-part"><h2 id="fillets-and-chamfers"><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>التنعيم والشطف</h2>
+<section class="guide-part"><h3 id="section-50">كيف أنعّم زوايا صندوق أو لوح؟</h3>
+<p>لقطعة جديدة، خذ <strong class="ui">«صندوق مستدير»</strong> من <strong class="ui">«الأشكال الأساسية»</strong> بدلًا من <strong class="ui">«صندوق»</strong>. يضبط <strong class="ui">«تنعيم الزاوية»</strong> في خصائصه، أو النقطة على النموذج، نصف قطر الزوايا الأربع القائمة، وتبقى مستديرة عند تغيير الحجم. يُنعّم <strong class="ui">«تنعيم الأعلى/الأسفل»</strong> الحواف العلوية والسفلية أيضًا؛ اتركه على 0 للوح مسطح. أما الجسم الموجود فعلًا، فحدّده وانقر <strong class="ui">«تنعيم (Fillet)»</strong>، ثم <strong class="ui">«الحواف الرأسية»</strong>، واضبط الحجم وانقر <strong class="ui">«تطبيق»</strong>.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/edges-and-hollowing.html#chamfering-and-filleting-edges">شطف الحواف وتنعيمها</a></p>
+</section><section class="guide-part"><h3 id="section-51">لماذا يتعذّر تطبيق تنعيم؟</h3>
+<p>السبب في الغالب أنه أكبر مما يتسع له المكان: فهو سيمتد إلى الأوجه المجاورة، أو تنحني الحافة انحناءً أشد من نصف القطر. وكثيرًا ما يكفي أقل بمليمتر أو اثنين، وعند الزوايا الحادة يحتاج التنعيم إلى مساحة أكبر مما يوحي به نصف قطره. وإذا تعذّر تنعيم الحواف معًا، فخذ عددًا أقل منها في كل مرة؛ وتُرسم الحافة التي تعترض الطريق باللون الأحمر. ويبحث <strong class="ui">«ابحث عن أكبر مقاس مناسب»</strong> عن المقاس نيابة عنك.</p>
+<p>للحواف الخارجية طريقة بديلة أيضًا: أنشئ شكلًا بسيطًا له المحيط نفسه والمقاسات نفسها، مثل صندوق أو كبسولة، واشطف حوافه أو دوّرها، ثم ضعه فوق القطعة تمامًا وحدّد الاثنين وانقر <strong class="ui">«تقاطع (Boolean)»</strong>. لا يبقى إلا ما يشترك فيه الاثنان، فتحصل القطعة على الحواف نفسها. بهذه الطريقة يمكن إزالة المادة فقط.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/edges-and-hollowing.html#chamfering-and-filleting-edges">شطف الحواف وتنعيمها</a></p>
+</section><section class="guide-part"><h3 id="section-52">لماذا اختفت تنعيماتي بعد أن غيّرت الرسم التخطيطي؟</h3>
+<p>بعد <strong class="ui">«تعديل الرسم التخطيطي»</strong> يُبنى الجسم من جديد وتكون له حواف جديدة. ويعيد layerling وضع التنعيمات والشطفات على الحواف الواقعة حيث كانت القديمة، ما دام للجسم العدد نفسه من الحواف كما من قبل. أما مع زيادة زاوية أو نقصانها فتُترك، وتذكر الرسالة عددها. والتراجع يعيد كل شيء.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/sketches.html#making-a-body-from-it">صنع جسم منه</a></p>
+</section><section class="guide-part"><h3 id="section-53">لماذا لا أستطيع تحديد بعض حواف نموذج مستورد؟</h3>
+<p>لا تجلب صيغ STL وOBJ و3MF سوى مثلثات، وتعمل أدوات الحواف على الشبكات التي لا تزيد على 4000 مثلث. ويحوّل <strong class="ui">«تحويل إلى جسم دقيق»</strong> القطعة التقنية إلى جسم CAD حقيقي، يكون للثقب المحفور فيه حافة دائرية واحدة يستطيع التنعيم اتباعها. أما ملف STEP فيحمل الهندسة الدقيقة منذ البداية.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#making-an-imported-mesh-exact">تحويل شبكة مستوردة إلى جسم دقيق</a></p>
+</section><section class="guide-part"><h3 id="section-54">لماذا تبتعد نسخ نمط الدائرة عن بعضها كثيرًا؟</h3>
+<p>يدير نمط الدائرة النسخ حول مركز، والمسافة من القطعة إلى هذا المركز هي نصف القطر. وما لم تعيّن محور دوران، يكون المركز منتصف اللوحة. لذلك تحصل القطعة البعيدة عن المنتصف على دائرة واسعة. للحصول على حلقة ضيقة اضبط <strong class="ui">«المركز X»</strong> و<strong class="ui">«المركز Y»</strong> في النمط على موضع القطعة نفسها، أو انقر على وجه من القطعة بأداة <strong class="ui">«تعيين محور الدوران»</strong> قبل فتح النمط.</p>
+<p>المزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#patterns-row-and-circle">الأنماط: صف ودائرة</a></p>
+</section><section class="guide-part"><h3 id="section-55">كيف أشطف أو أنعّم حواف الفتحات في مجسم ذي نسيج سطح أو شبكة كثيفة؟</h3>
+<p>يحوّل <strong class="ui">«نسيج السطح»</strong> الشكل إلى شبكة مثلثات كثيفة تتجاوز حد 4,000 مثلث لأداتي <strong class="ui">«شطف (Chamfer)»</strong> و<strong class="ui">«تنعيم (Fillet)»</strong>، وتقليل الشبكة عبر <strong class="ui">«تبسيط الشبكة»</strong> إلى 4,000 مثلث سيتلف الأخاديد والنقوش الدقيقة. طبّق النسيج في الخطوة الأخيرة بدلًا من ذلك: فكّ التجميع، وانقر <strong class="ui">«إزالة النسيج»</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) لاستعادة الشكل الدقيق الأملس، ثم اجمعه مع الثقوب وطبّق <strong class="ui">«شطف (Chamfer)»</strong> أو <strong class="ui">«تنعيم (Fillet)»</strong> على الحواف، وأعد تطبيق <strong class="ui">«نسيج السطح»</strong> في النهاية (اترك <strong class="ui">«الجدران الداخلية»</strong> متوقفًا أو استخدم <strong class="ui">«اختيار الأوجه»</strong> لقصر النقش على الجدران الخارجية). أما في شبكة STL مستوردة، فضَع <strong class="ui">«أسطوانة»</strong> كثقب بمحاذاة سطح الفتحة بارتفاع يساوي مقدار الشطف، وفعّل <strong class="ui">«الحفاظ على النسب»</strong> تحت <strong class="ui">«استدقاق»</strong> واجعل <strong class="ui">«العرض العلوي»</strong> أكبر من <strong class="ui">«العرض السفلي»</strong> بضعف الشطف ثم اجمعهما لقطع شطف بزاوية 45° مباشرةً في الشبكة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/shapes.html#a-surface-texture">نسيج السطح</a> و<a href="/api/desktop/layerling/ui/dalil/edges-and-hollowing.html#chamfering-and-filleting-edges">شطف الحواف وتنعيمها</a></p>
+</section></section><section class="guide-part"><h2 id="groups-holes-and-sizes"><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>المجموعات والثقوب والمقاسات</h2>
+<section class="guide-part"><h3 id="section-57">لماذا تصبح الثقوب بيضاوية عندما أمطّ مجموعة؟</h3>
+<p>عند تغيير حجم مجموعة يُمطّ كل ما فيها، كأنه مرسوم على مطاط. اختر <strong class="ui">«الإبقاء على الثقوب والأجزاء الصغيرة»</strong> تحت <strong class="ui">«عند تغيير الحجم»</strong> في إعدادات المجموعة: فتُمطّ الأجزاء الممتدة عبر المجموعة، وتحتفظ الثقوب والأجزاء الصغيرة بحجمها وبمسافتها من الجانب الأقرب.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#resizing-a-group-keeping-holes-and-small-parts">تغيير حجم مجموعة: الإبقاء على الثقوب والأجزاء الصغيرة</a></p>
+</section><section class="guide-part"><h3 id="section-58">لماذا تبقى أسطوانتي دائرية عندما أسحب أحد جانبيها؟</h3>
+<p>للأسطوانة قطر واحد، لذلك يغيّر كل مقبض الجانبين معًا، سواء كان <strong class="ui">«الحفاظ على النسب»</strong> مفعّلًا أم لا. للحصول على شكل بيضاوي حدّد الأسطوانة وانقر <strong class="ui">«جعله شكلًا بيضاويًا»</strong> في خصائصها: فتصبح <strong class="ui">«شكل بيضاوي»</strong>، الجسم نفسه، وتضبط بعدها طولها وعرضها كلًّا على حدة. لا يمكن تحويل أسطوانة عليها شطفة أو تنعيم أو جدار، ولا أسطوانة مدوّرة أو داخل مجموعة، بهذه الطريقة؛ خذ <strong class="ui">«شكل بيضاوي»</strong> من البداية في هذه الحالات.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/shapes.html#the-shape-s-settings">إعدادات الشكل</a></p>
+</section><section class="guide-part"><h3 id="section-59">لماذا يفشل التجميع، أو لماذا تظهر فجوات في النتيجة؟</h3>
+<p>إما أن إحدى القطع غير مغلقة، وتذكرها الرسالة، أو أن قطعتين تكادان تلتقيان دون أن تتلامسا فعلًا. فك التجميع، وحاذِ القطع بدقة أو غيّر مقاسًا أو موضعًا قليلًا، ثم جمّع من جديد. أما الشبكات الكثيفة جدًا التي تتجاوز حد قطع الشبكات المستوردة فلا تُدمج أبدًا.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#grouping">التجميع</a></p>
+</section><section class="guide-part"><h3 id="section-60">لماذا اختفت قطعة عندما جمّعتها؟</h3>
+<p>داخل المجموعة تقطع الثقوب كل جسم صلب فيها تلمسه. والقطعة المفترض أن تكون داخل ثقب، كجلبة داخل تجويف، تُقطع أيضًا إذا جمّعت كل شيء في خطوة واحدة. فكّ المجموعة من جديد بـ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>، ثم جمّع أولًا الجسم مع ثقوبه، ثم حدّد هذه المجموعة مع القطعة وجمّع مرة أخرى. عندئذ لا تقطع ثقوب المجموعة الأولى إلا ما بداخلها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#grouping">التجميع</a></p>
+</section><section class="guide-part"><h3 id="section-61">لماذا لا أستطيع فكّ تجميع مجموعة؟</h3>
+<p>المجموعة أو الحزمة مقفلة، أو شكلها مقفل (أيقونة القفل أو الدرع أعلى إعداداتها مضاءة، ويظهر قفل بجانب المقابض). افتح القفل بـ<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (أو <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> لقفل الشكل)، أو انقر القفل أو الدرع في الإعدادات أو في قائمة الأجسام؛ بعدها يعمل <strong class="ui">«فك التجميع»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) و<strong class="ui">«فصل الأجزاء»</strong> من جديد.</p>
+<p>إذا رُفض تقسيم مجموعة أو تغيير حجمها أو تعديلها مع رسالة تذكر اسم جزء بداخلها، فإن شكل هذا الجزء مقفل (يظهر درعه عند توسيع المجموعة في قائمة الأجسام). حدد المجموعة واضغط <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> أو انقر درعها لفك قفل المجموعة وجميع الأجزاء المقفلة الشكل بداخلها دفعة واحدة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#grouping">التجميع</a></p>
+</section><section class="guide-part"><h3 id="section-62">هل يمكنني ربط النسخ بحيث يؤدي تغيير واحدة منها إلى تغييرها كلها؟</h3>
+<p>لا، وهذا مقصود. يعمل layerling مثل Tinkercad: ما تراه هو ما لديك، وتغيير جزء واحد لا يغيّر أبدًا جزءًا آخر من دون علمك. layerling ليس برنامج CAD بارامتريًا ولا يريد أن يصبح كذلك. فالروابط بين الأجزاء ستثير أسئلة في كل أداة تقريبًا (الثقوب داخل المجموعات، والعكس، وتدوير حواف نسخة واحدة فقط، والتصدير)، وستجعل layerling أصعب في الاستخدام، خاصة للمبتدئين، وسيكون بناؤها والحفاظ على عملها جهدًا كبيرًا جدًا. لتغيير نسخ كثيرة دفعة واحدة، حدّدها كلها: المقاس الذي تكتبه في إعداداتها ينطبق على كل واحدة منها، وتبقى كل نسخة في مكانها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#changing-several-parts-at-once">تغيير عدة أجزاء مرة واحدة</a></p>
+</section><section class="guide-part"><h3 id="section-63">لماذا لا تعمل منطقة محمية عندما أغيّر حجم جزء بالمقابض؟</h3>
+<p>لا تعمل منطقة محمية إلا مع الأوامر التي تغيّر مقياس الجزء أو تشوّهه حولها: <strong class="ui">«التكبير/التصغير بالنسبة المئوية»</strong> (انقر بزر الماوس الأيمن على الجزء)، والتمديد، و<strong class="ui">«تطبيق حول المناطق المحمية»</strong> للتدقيق أو الالتواء أو الميل. إذا سحبت مقبضًا أو كتبت مقاسًا، فإن layerling يغيّر مقياس الجزء كله كالمعتاد ولا يكون للمنطقة أي تأثير. تحقق أيضًا من أن المنطقة تتداخل مع الجزء ومن تفعيل <strong class="ui">«منطقة محمية»</strong> في خصائص المنطقة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#scaling-by-percent">التكبير/التصغير بالنسبة المئوية</a></p>
+</section><section class="guide-part"><h3 id="section-64">كيف أغيّر قطعة واحدة داخل مجموعة؟</h3>
+<p>حدد المجموعة واضغط <kbd>E</kbd>، أو انقر عليها نقرًا مزدوجًا. فتصبح القطع منفصلة ويمكن تغييرها؛ وعند الإنهاء تُبنى المجموعة من جديد. وتضيع عند إعادة البناء التنعيمات والشطفات التي وُضعت على المجموعة كلها.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#editing-a-group">تعديل مجموعة</a></p>
+</section><section class="guide-part"><h3 id="section-65">كيف أستعيد قطعة واحدة من حالة سابقة؟</h3>
+<p>افتح عرض السجل، وحرّك شريط التمرير إلى الحالة التي كانت القطعة لا تزال فيها، وانقر على القطعة واختر <strong class="ui">«إعادة إلى التصميم»</strong>. فتوضع نسخة منها في التصميم الحالي كما كانت وحيث كانت، ويتضمن اسمها الوقت.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#looking-back-the-history-view">عرض ما مضى: عرض السجل</a></p>
+</section><section class="guide-part"><h3 id="section-66">كيف أضع ثقبًا في وسط مثلث؟</h3>
+<p>تعتمد <strong class="ui">«محاذاة»</strong> في التوسيط على الإطار المحيط بالشكل. وفي المثلث ليس وسط هذا الإطار هو النقطة المتساوية البعد عن الزوايا الثلاث، وهي موضع المحور أو البرغي. في <strong class="ui">«مضلع»</strong> بثلاثة أضلاع متساوية: وسّط الثقب باستخدام <strong class="ui">«محاذاة»</strong> من اليسار إلى اليمين ومن الأمام إلى الخلف، ثم حرّكه بمقدار <strong class="ui">«الطول»</strong> مقسومًا على 6 نحو الضلع المستوي الممتد على طول <strong class="ui">«العرض»</strong>. افعل ذلك قبل تدوير المثلث. تتساوى الأضلاع الثلاثة عندما يكون <strong class="ui">«الطول»</strong> مساويًا لـ <strong class="ui">«العرض»</strong> مضروبًا في 0.866: مع عرض 30 مم يكون الطول 25.98 مم، ويتحرك الثقب 4.33 مم.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/shapes.html#adding-a-shape">وضع الأشكال وضبطها</a></p>
+</section><section class="guide-part"><h3 id="section-67">ما ارتفاع الجسم الناتج عن رسم تخطيطي، وكيف أغيّره؟</h3>
+<p>لا توجد خطوة منفصلة لسحب المحيط إلى الأعلى. يحدد <strong class="ui">«بثق الرسم التخطيطي»</strong> فقط ما سيصبح عليه المحيط، ثم يبني <strong class="ui">«إنهاء الرسم التخطيطي»</strong> الجسم بارتفاع 10 مم. حدّده وغيّر <strong class="ui">«الارتفاع»</strong> في خصائصه، كما في أي شكل آخر.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/sketches.html#making-a-body-from-it">صنع جسم منه</a></p>
+</section><section class="guide-part"><h3 id="lightburn">كيف أحصل على إطار حول اسم، مثل الإزاحة في LightBurn؟</h3>
+<p>حدّد النص وانقر <strong class="ui">«إنشاء طبقات»</strong> في أعلى إعداداته: تبقى الحروف في الأعلى، وتقع تحتها طبقات أعرض بألوان خاصة بها. حدّد مقدار تجاوز كل طبقة للحروف، واحذف الطبقات بالزر <strong>–</strong>، وفعّل <strong class="ui">«بدون ثقوب»</strong> للحصول على قاعدة بلا فتحات، وأضف <strong class="ui">«ثقب حلقة المفاتيح»</strong> إن احتجت إليه. مع الأجسام الأخرى، يكبّر <strong class="ui">«إزاحة»</strong> مع تفعيل <strong class="ui">«الجوانب فقط: تبقى الأوجه العلوية والسفلية المستوية على ارتفاعها»</strong> المحيط فقط ويبقي الارتفاع كما هو.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/text.html#layers-and-name-tags">الطبقات وبطاقات الأسماء</a></p>
+</section><section class="guide-part"><h3 id="section-69">كيف أجعل المسافات بين قطعي متساوية؟</h3>
+<p>حدّد ثلاث قطع أو أكثر، واضغط <kbd>L</kbd> (<strong class="ui">«محاذاة»</strong>)، ثم انقر النقطة الأعرض ذات الشرطة على كل جانب، بجوار النقطة الوسطى في أحد الخطوط. تصبح المسافة بين الحواف المتجاورة متساوية في كل مكان، حتى لو اختلفت أحجام القطع؛ وتبقى الأولى والأخيرة في مكانهما. وإذا حدّدت أيضًا الصندوق المسطّح الذي تقف عليه وكان أطول منها جميعًا في ذلك الاتجاه، صارت المسافة إلى حافتيه مساوية أيضًا. ولتكرار قطعة واحدة بمسافة تكتبها بنفسك، استخدم <strong class="ui">«نمط»</strong>.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#equal-gaps">مسافات متساوية</a></p>
+</section><section class="guide-part"><h3 id="section-70">كيف أجعل أرضية الجسم المجوّف أسمك من جدرانه؟</h3>
+<p><strong class="ui">«تفريغ»</strong> يعطي الجدران والأرضية السماكة نفسها. جوّف الجسم أولاً، ثم حدّده وافتح <strong class="ui">«الوجه»</strong> في مجموعة <strong class="ui">«انعكاس ونمط»</strong>، وانقر على داخل الأرضية، واختر <strong class="ui">«للخارج: إضافة مادة»</strong>، واترك <strong class="ui">«الهامش الداخلي من حافة الوجه»</strong> على 0 واضبط <strong class="ui">«العمق»</strong> على السماكة الإضافية، مثلاً 2 مم لأرضية بسماكة 4 مم تحت جدران بسماكة 2 مم. ثم انقر على <strong class="ui">«إنشاء»</strong>. يبقى الحجم الخارجي كما هو.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html#pushing-a-face-out-or-in">دفع وجه للخارج أو الداخل</a></p>
+</section><section class="guide-part"><h3 id="section-71">كيف أختار أي نصف من التقسيم يحصل على الأوتاد؟</h3>
+<p>في <strong class="ui">«نتوءات»</strong> و<strong class="ui">«شفة»</strong> و<strong class="ui">«ذيل الحمامة»</strong> تكون الأوتاد أو الشفة أو اللسان دائمًا على النصف خلف سهم مستوى القطع (النصف السالب)، وتذهب الثقوب أو التجويف أو المجرى إلى النصف الذي يشير إليه السهم (النصف الموجب). انقر <strong class="ui">«تبديل الجانبين»</strong> في نافذة <strong class="ui">«تقسيم»</strong> لإدارة المستوى في مكانه 180 درجة؛ فتتبادل النصفان الأدوار دون تحريك القطع.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html#splitting">التقسيم</a></p>
+</section><section class="guide-part"><h3 id="section-72">كيف أصنع قمعًا أو مخروطًا مجوفًا؟</h3>
+<p>اختر <strong class="ui">«انتقال (Loft)»</strong> من مكتبة الأشكال (ضمن <strong class="ui">«الأوعية والأنابيب والانتقالات»</strong>). اضبط المحيطين على <strong class="ui">«دائرة / شكل بيضاوي»</strong>، وأعطِ القاعدة والجزء العلوي عرضًا وطولًا خاصًّا بكلٍّ منهما (قطراك)، واضبط الارتفاع و<strong class="ui">«سمك الجدار (0 = صلب)»</strong>، مثلًا 3 مم: يصبح الجسم أنبوبًا مفتوحًا من الطرفين. يمنح <strong class="ui">«سماكة الجدار في الأعلى»</strong> الجزء العلوي جدارًا خاصًّا به، ويميله الإزاحة والميل في الجزء العلوي إلى الجانب، كما في ميزاب الصب، ويحدد <strong class="ui">«عدد المقاطع في الدائرة»</strong> مدى استدارته.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/threads-and-mechanics.html#loft">الانتقال</a></p>
+</section><section class="guide-part"><h3 id="section-73">كيف أغيّر نصًا بعد أن لففته حول أسطوانة؟</h3>
+<p>اللف يخبز النص إلى شبكة، فتختفي إعدادات النص ولا يعود تحريره ممكنًا. تراجع عن اللف بـ <strong class="ui">«تراجع»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>)، ثم غيّر النص المسطح والفّه من جديد بالقطر نفسه؛ ويتيح عرض السجل النظر أبعد إلى الوراء. للاحتياط، كرّر النص المسطح قبل اللف وأخفِ النسخة، فتستطيع العودة إليه دائمًا.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/shapes.html#wrapping-around-a-cylinder">اللف حول أسطوانة</a></p>
+</section></section><section class="guide-part"><h2 id="printing-and-export">الطباعة والتصدير</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-step"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL أم 3MF أم OBJ أم STEP: أيها أختار؟</h3>
+<p>للطابعة، 3MF أو STL. يحتفظ 3MF بكل جسم كقطعة لها اسمها ولونها؛ أما STL فشبكة واحدة بلون واحد. ويحمل OBJ الألوان أيضًا. وصيغة STEP لبرامج CAD الأخرى: فهي تحتوي على الهندسة الدقيقة مع التنعيمات والشطفات.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#exporting">التصدير</a></p>
+</section><section class="guide-part"><h3 id="3mf"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>يفتح ملف 3MF في برنامج التقطيع على لوحة واحدة. كيف أحصل على لوحة لكل قطعة؟</h3>
+<p>لا يحمل ملف 3MF من layerling لوحات خاصة به: يقرأ Bambu Studio وOrcaSlicer اللوحات من ملف 3MF فقط مع إعدادات المشروع، وهذه ستستبدل ملفاتك الخاصة للطابعة والخيوط والعملية، ولذلك يتركها التصدير. بعد فتح الملف اضغط <strong>Arrange</strong> (A) في برنامج التقطيع: القطع التي تشغل معظم سطح الطباعة توضع قطعة على كل لوحة. أو اختر <strong class="ui">«ملف لكل لوح (ZIP)»</strong> ضمن <strong class="ui">«الألواح»</strong> في التصدير: تحصل على ملف ZIP فيه ملف 3MF لكل لوحة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#exporting">التصدير</a></p>
+</section><section class="guide-part"><h3 id="how-do-my-colours-get-into-the-slicer">كيف تصل ألواني إلى برنامج التقطيع؟</h3>
+<p>صدّر بصيغة 3MF. يحتفظ كل جسم بلونه، والجسم الملوّن بعدة ألوان يحمل تلوينه على أوجهه. ويسأل Bambu Studio وOrcaSlicer عند الفتح كيف تُوزَّع الألوان على خيوط الطباعة لديك. ويصل كل جسم بخيط لونه، ويمكنك تغييره في برنامج التقطيع؛ والجسم ذو الألوان المتعددة تُطلى أوجهه أيضًا بخيوطها، فيأخذ OrcaSlicer وبرامج التقطيع المبنية عليه تلك الألوان كذلك. تعرض نافذة التصدير الألوان تحت <strong class="ui">«الألوان والخيوط»</strong> مرقّمة بالترتيب الذي يجعلها به برنامج التقطيع الخيوط 1 و2 و3 …: إذا خرجت الألوان مبدّلة في الطباعة فتحقق من الخيط الذي أخذه كل رقم. لونان متشابهان تقريبًا يصبحان مع ذلك خيطين؛ <strong class="ui">«اجعلهما لونًا واحدًا»</strong> يجعلهما لونًا واحدًا. أي لونين آخرين يُدمجان تحت <strong class="ui">«لونان كلون واحد:»</strong>: اختر اللون الذي يزول واللون الذي يصبح عليه. هكذا يختفي أيضًا لون طليتَ فوقه في كل مكان تقريبًا وما زالت بقاياه الصغيرة تصبح خيطًا خاصًا بها. هل تستورد ملف 3MF إلى مشروع Bambu Studio مفتوح بالفعل؟ عندها يحتفظ Bambu Studio بخيوط المشروع ويطلي الأوجه المطلية بأرقام الملف: اللون الوردي الذي هو الخيط 2 في الملف يصل على الخيط 2 في المشروع. لذلك اختر في نافذة التصدير لكل لون رقم الخيط الذي يحمله في طابعتك. يحتفظ التصميم بهذه الأرقام؛ والرقم الذي لا يأخذه أي لون يصبح خيطًا غير مستخدم في الملف، و<strong class="ui">«ترقيم بالترتيب»</strong> يعيد الألوان إلى ترتيبها.</p>
+<p>إذا لم يأخذ برنامج التقطيع لديك، مثل Creality Print، ألوان الأجسام المنفصلة، فحدّد كل الأجزاء وانقر <strong class="ui">«تجميع»</strong> وفعّل <strong class="ui">«متعدد الألوان»</strong> ‏(<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) ثم صدّر 3MF من جديد.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/shapes.html#painting-in-several-colours">التلوين بعدة ألوان</a></p>
+</section><section class="guide-part"><h3 id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need">لا تتركّب قطعي بعضها في بعض. كم تحتاج من خلوص؟</h3>
+<p>عادةً من 0.2 إلى 0.4 مم، بحسب الطابعة. ويقيسه اختبار الملاءمة: اطبع اللوحة الصغيرة ذات الثقوب السبعة، وابحث عن أضيق ثقب لا يزال المسمار يدور فيه، وأدخل تلك القيمة على أنها خلوص طابعتك. فتنطلق منها بعد ذلك الأغطية ووصلات ذيل الحمامة والأسنان اللولبية الجديدة.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/printing.html#your-printer-s-play-the-fit-test">خلوص طابعتك: اختبار الملاءمة</a></p>
+</section><section class="guide-part"><h3 id="why-does-layerling-say-a-part-does-not-fit-the-printer">لماذا يقول layerling إن قطعة لا تتسع لها الطابعة؟</h3>
+<p>القطعة تتجاوز حافة اللوح أو أعلى مما تستطيع الطابعة التي اخترتها بناءه. هذا تلميح فقط ويمكن إغلاقه. اختر طابعتك في الإعدادات، أو قسّم القطعة الكبيرة جدًا بـ<strong class="ui">«تقسيم»</strong>.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/printing.html#when-something-does-not-fit">عندما لا يتسع شيء ما</a></p>
+</section><section class="guide-part"><h3 id="why-do-holes-in-the-side-of-a-print-sag-at-the-top">لماذا تتدلى الثقوب الجانبية من أعلى عند الطباعة؟</h3>
+<p>يجب جسر الثقب الأفقي من أعلى، وهناك يتدلى الخيط. الثقب ذو الرأس المدبب في الأعلى يتجنب ذلك لأن كل طبقة تستند إلى التي تحتها. لثقب واحد أضف الشكل <strong class="ui">«ثقب دمعي»</strong> واجعله تجويفًا وجمّعه مع القطعة. ولثقوب كثيرة افتح <strong class="ui">«نمط الثقوب»</strong> واختر <strong class="ui">«دمعة»</strong> في <strong class="ui">«شكل الثقب»</strong>.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/threads-and-mechanics.html#teardrop-hole">الثقب الدمعي</a></p>
+</section></section><section class="guide-part"><h2 id="about-layerling">حول layerling</h2>
+<section class="guide-part"><h3 id="how-is-layerling-built-and-what-does-it-cost">كيف يُبنى layerling، وكم يكلّف؟</h3>
+<p>يُطوَّر layerling بدوام كامل كل يوم، بالتعاون مع وكلاء ذكاء اصطناعي. يبني أحد الوكلاء تغييرًا، ثم يفحصه وكلاء آخرون باستقلالية، ويحاولون العثور على الأخطاء ويختبرونه، ثم يعود إلى الوكيل الأول ليصحّحه. ويتكرر هذا ذهابًا وإيابًا عبر جولات كثيرة، وتستغرق كل جولة وقتًا طويلًا، لأن كل خطوة تُفحص جيدًا قبل أن يصدر أي شيء. والوحدات التي ساهم بها آخرون في layerling تمرّ بالفحوص نفسها تمامًا، وكذلك البلاغات وطلبات pull requests من المستخدمين: الذكاء الاصطناعي يعمل على ذلك كله.</p>
+<p>layerling مجاني، ولا يحتاج إلى حساب، وسيبقى مجانيًا. لكن صنعه ليس مجانيًا: فوكلاء الذكاء الاصطناعي الذين يقفون خلفه يكلّفون مبلغًا كبيرًا كل شهر، وlayerling عمل بدوام كامل ينبغي أن يوفّر دخلًا للعيش أيضًا. و<a href="https://layerling.com/support.html?lang=ar" rel="noopener">تبرّع صغير</a> يساعد في تغطية ذلك كله: عمل الذكاء الاصطناعي والخادم ووقت المطوّر.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#running-it-yourself">التشغيل على جهازك</a></p>
+</section><section class="guide-part"><h3 id="is-layerling-free-and-may-i-sell-what-i-design-with-it">هل layerling مجاني، وهل يجوز لي بيع ما أصممه به؟</h3>
+<p>layerling برنامج حر برخصة AGPL-3.0، دون حساب. والرخصة تخص البرنامج: فمن يغيّر layerling ويقدمه للآخرين عبر شبكة، عليه أن يقدم الشيفرة المصدرية أيضًا. وهي لا تضع أي شروط على النماذج التي تصنعها. وتحتفظ الخطوط والنماذج التي تستوردها بتراخيصها الخاصة.</p>
+<p>وإذا أردت دعم المشروع، فإن <a href="https://layerling.com/support.html?lang=ar" rel="noopener">تبرعًا صغيرًا</a> يساعد في تكاليف الخادم والتطوير. وهو اختياري، ولا يتوقف عليه أي شيء في layerling.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#running-it-yourself">التشغيل على جهازك</a></p>
+</section><section class="guide-part"><h3 id="can-i-use-layerling-with-a-school-class">هل يمكنني استخدام layerling مع فصل مدرسي؟</h3>
+<p>نعم. على layerling.com أو عند تثبيته كتطبيق يعمل دون اتصال، يبدأ الفصل دون حسابات أو تسجيل دخول؛ ويضبط <strong class="ui">«الوضع المبسّط»</strong> (<code>?mode=simple</code>) شريط أدوات مختصرًا للطلاب الأصغر سنًا، ويطابق <strong class="ui">«المظهر الكلاسيكي»</strong> شبكة Tinkercad وإضاءته، كما يمكن لملفات <code>.lyl</code> التمهيدية أن تحمل <a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html#notes">ملاحظات</a> خطوة بخطوة و<a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#attachments"><strong class="ui">«المرفقات»</strong></a>. وإذا استضفت layerling بنفسك على شبكة المدرسة أو على خادم سحابي، فإن <code>LAYERLING_SHARED_PROJECTS_DIR</code> مع <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> يبقي كل التصاميم على الخادم، ويمكن للطلاب فتح القوالب عبر <strong class="ui">«فتح نسخة»</strong>، ويعزل <code>LAYERLING_USER_HEADER</code> خلف Basic Auth أو نظام الدخول الموحّد للمدرسة كل طالب في مجلد <code>.users/&lt;user&gt;/</code> على الخادم.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#using-layerling-in-schools-and-classes">استخدام layerling في المدارس والفصول الدراسية</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-report-a-bug-or-ask-for-something">كيف أبلّغ عن خطأ أو أطلب شيئًا؟</h3>
+<p>يحفظ <strong class="ui">«تقرير عن خطأ»</strong> في تذييل الصفحة ملف ZIP يحتوي على التصميم ونص قصير عن الإصدار والمتصفح؛ ولا يتضمن أي شيء شخصي. أرفقه في المنتدى أو في النقاشات على GitHub. والأسئلة والاقتراحات مرحب بها في كليهما.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/files-and-saving.html#reporting-a-bug">الإبلاغ عن خطأ</a> و<a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#help-and-feedback">المساعدة والملاحظات</a></p>
+</section><section class="guide-part"><h3 id="where-can-i-download-the-layerling-logo">أين يمكنني تنزيل شعار layerling؟</h3>
+<p>تتوفر العلامة المصوّرة، والعلامة النصية للخلفيات الفاتحة والداكنة، وأيقونة التطبيق بصيغة SVG وPNG بخلفية شفافة وفي أرشيف ZIP واحد على <a href="/api/desktop/layerling/ui/logos.html?lang=ar">صفحة الشعارات</a>. ويسعدنا أن تستخدمها في مقاطع الفيديو والشروح والمقالات ومنشورات المنتديات التي تتحدث عن layerling.</p>
+<p>للمزيد: <a href="/api/desktop/layerling/ui/dalil/offline-and-install.html#help-and-feedback">المساعدة والملاحظات</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/dalil/tablet-and-touch.html"><small>الفصل السابق</small>الأجهزة اللوحية واللمس</a><a class="next" href="/api/desktop/layerling/ui/dalil/features.html"><small>الفصل التالي</small>كل شيء بنظرة واحدة</a></div>
+      </main>
+    </div>
+    <footer class="note">ينمو هذا الدليل مع البرنامج. إذا كان هناك شيء ناقص أو خاطئ، فأخبرنا في <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">النقاشات</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ar" rel="noopener">تبرع لـ layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">المناقشات</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">المزيد على GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad هي علامة تجارية لشركة Autodesk, Inc. برنامج layerling هو مشروع مستقل وليس تابعًا لشركة Autodesk أو مدعومًا منها.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="العودة إلى المحرّر";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="افتح المحرّر";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

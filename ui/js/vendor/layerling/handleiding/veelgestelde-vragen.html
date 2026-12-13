@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Veelgestelde vragen - layerling handleiding</title>
+    <meta name="description" content="Korte antwoorden op wat het vaakst wordt gevraagd, over opslaan, grote modellen, afrondingen, AI en printen, telkens met de weg naar de volledige uitleg.">
+    <link rel="canonical" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Veelgestelde vragen - layerling handleiding">
+    <meta property="og:description" content="Korte antwoorden op wat het vaakst wordt gevraagd, over opslaan, grote modellen, afrondingen, AI en printen, telkens met de weg naar de volledige uitleg.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handleiding/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Handleiding</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handleiding/search-index.json" data-nothing="Niets gevonden." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Handleiding doorzoeken" aria-label="Handleiding doorzoeken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Taal">Nederlands</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl" aria-current="true">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Naar de editor</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>De editor is al open in een ander tabblad - schakel daar gewoon naartoe.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Hoofdstukken"><h2>Hoofdstukken</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handleiding/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hele handleiding, om af te drukken</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html">Aan de slag</a></li><li><a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html">Weergave en werkvlak</a></li><li><a href="/api/desktop/layerling/ui/handleiding/vormen.html">Vormen plaatsen en aanpassen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html">Selecteren en schikken</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html">Lichamen en gaten</a></li><li><a href="/api/desktop/layerling/ui/handleiding/randen-en-uithollen.html">Randen breken en lichamen uithollen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html">Schetsen: van omtrek naar lichaam</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html">Tekst en gebogen belettering</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schroefdraad-en-mechanica.html">Schroefdraad, tandwielen en andere onderdelen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html">Meten en notities</a></li><li><a href="/api/desktop/layerling/ui/handleiding/printen.html">Voorbereiden op 3D-printen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html">Bestanden, opslaan en delen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/sneltoetsen.html">Sneltoetsen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html">Bouwen met een AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html">Installeren als app, offline werken en zelf hosten</a></li><li><a href="/api/desktop/layerling/ui/handleiding/videos.html">Video's over layerling</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html">Tablet en touch</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" aria-current="page">Veelgestelde vragen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html">Alles in één oogopslag</a></li></ol></nav>
+      <main>
+<h1>Veelgestelde vragen</h1>
+<p class="lead">Korte antwoorden op wat het vaakst wordt gevraagd, over opslaan, grote modellen, afrondingen, AI en printen, telkens met de weg naar de volledige uitleg.</p>
+<div class="toc toc-deep"><b>Op deze pagina</b><ul><li><a href="#opslaan-en-back-ups">Opslaan en back-ups</a><ul><li><a href="#waar-worden-mijn-ontwerpen-bewaard-en-is-er-een-cloud">Waar worden mijn ontwerpen bewaard, en is er een cloud?</a></li><li><a href="#mijn-ontwerpen-zijn-weg-wat-is-er-gebeurd">Mijn ontwerpen zijn weg. Wat is er gebeurd?</a></li><li><a href="#hoe-maak-ik-een-back-up-van-alles-ook-vanzelf-in-een-map">Hoe maak ik een back-up van alles, ook vanzelf in een map?</a></li><li><a href="#hoe-maak-ik-op-een-iphone-of-ipad-een-back-up-in-een-map">Hoe maak ik op een iPhone of iPad een back-up in een map?</a></li><li><a href="#bestanden-uit-dropbox-ontbreken-in-layerling-op-een-ipad-wat-nu">Bestanden uit Dropbox ontbreken in layerling op een iPad. Wat nu?</a></li><li><a href="#welke-back-up-zip-s-moet-ik-bewaren">Welke back-up-ZIP's moet ik bewaren?</a></li><li><a href="#hoe-neem-ik-een-ontwerp-mee-naar-een-andere-computer-of-browser">Hoe neem ik een ontwerp mee naar een andere computer of browser?</a></li><li><a href="#wat-gebeurt-er-als-ik-de-browsergegevens-wis">Wat gebeurt er als ik de browsergegevens wis?</a></li><li><a href="#mijn-instellingen-blijven-niet-voor-nieuwe-ontwerpen-wat-nu">Mijn instellingen blijven niet voor nieuwe ontwerpen. Wat nu?</a></li><li><a href="#hoe-gebruik-ik-onderdelen-opnieuw-in-andere-ontwerpen">Hoe gebruik ik onderdelen opnieuw in andere ontwerpen?</a></li><li><a href="#hoe-kom-ik-terug-bij-een-eerdere-stand">Hoe kom ik terug bij een eerdere stand?</a></li><li><a href="#kunnen-stl-en-3mf-rechtstreeks-in-mijn-projectmap-en-hoe-krijg-ik-weer-een-download">Kunnen STL en 3MF rechtstreeks in mijn projectmap? En hoe krijg ik weer een download?</a></li><li><a href="#het-opslagvenster-ging-dicht-en-er-is-geen-bestand-waarom">Het opslagvenster ging dicht en er is geen bestand. Waarom?</a></li></ul></li><li><a href="#installeren-en-updates">Installeren en updates</a><ul><li><a href="#is-er-een-app-om-te-downloaden">Is er een app om te downloaden?</a></li><li><a href="#werkt-layerling-zonder-internet">Werkt layerling zonder internet?</a></li><li><a href="#hoe-krijg-ik-een-update">Hoe krijg ik een update?</a></li><li><a href="#welke-browsers-en-tablets-werken">Welke browsers en tablets werken?</a></li><li><a href="#waarom-staat-mijn-weergavebalk-in-twee-kolommen">Waarom staat mijn weergavebalk in twee kolommen?</a></li><li><a href="#mijn-3d-muis-wordt-niet-herkend-of-draait-verkeerd-om-wat-kan-ik-doen">Mijn 3D-muis wordt niet herkend of draait verkeerd om. Wat kan ik doen?</a></li><li><a href="#een-klik-op-boven-van-de-weergavekubus-draait-mijn-hele-ontwerp-rond-waarom">Een klik op Boven van de weergavekubus draait mijn hele ontwerp rond. Waarom?</a></li></ul></li><li><a href="#ai">AI</a><ul><li><a href="#wat-is-de-makkelijkste-manier-om-een-ai-in-te-stellen">Wat is de makkelijkste manier om een AI in te stellen?</a></li><li><a href="#waarom-kan-de-ai-layerling-com-niet-bereiken">Waarom kan de AI layerling.com niet bereiken?</a></li><li><a href="#is-de-geinstalleerde-app-een-lokale-kopie">Is de geïnstalleerde app een lokale kopie?</a></li><li><a href="#welke-ai-werkt-en-wat-kost-het">Welke AI werkt, en wat kost het?</a></li><li><a href="#gemini-cli-werkt-niet-meer-wat-nu">Gemini CLI werkt niet meer – wat nu?</a></li><li><a href="#hoe-krijgt-mijn-eigen-kopie-updates">Hoe krijgt mijn eigen kopie updates?</a></li><li><a href="#welke-gegevens-gaan-naar-de-aanbieder-van-de-ai">Welke gegevens gaan naar de aanbieder van de AI?</a></li></ul></li><li><a href="#geheugen-snelheid-en-geschiedenis">Geheugen, snelheid en geschiedenis</a><ul><li><a href="#waarom-wordt-layerling-traag-met-mijn-stl">Waarom wordt layerling traag met mijn STL?</a></li><li><a href="#waarom-ontbreken-er-stappen-in-mijn-geschiedenis">Waarom ontbreken er stappen in mijn geschiedenis?</a></li><li><a href="#wat-doe-ik-als-de-opslag-van-de-browser-vol-is">Wat doe ik als de opslag van de browser vol is?</a></li><li><a href="#het-ontwerp-wordt-niet-opgeslagen-hoewel-de-opslag-bijna-leeg-is-wat-nu">Het ontwerp wordt niet opgeslagen, hoewel de opslag bijna leeg is. Wat nu?</a></li><li><a href="#hoe-groot-mag-een-ontwerp-zijn">Hoe groot mag een ontwerp zijn?</a></li><li><a href="#mijn-ontwerp-is-te-groot-om-op-te-slaan-wat-nu">Mijn ontwerp is te groot om op te slaan. Wat nu?</a></li><li><a href="#de-browser-heeft-geen-geheugen-meer-wat-helpt">De browser heeft geen geheugen meer. Wat helpt?</a></li><li><a href="#een-ontwerp-opent-heel-traag-of-helemaal-niet-wat-kan-ik-doen">Een ontwerp opent heel traag of helemaal niet. Wat kan ik doen?</a></li><li><a href="#layerling-hapert-welke-instellingen-helpen">layerling hapert. Welke instellingen helpen?</a></li><li><a href="#de-editor-staat-stil-of-rekent-heel-lang-wachten-of-herladen">De editor staat stil of rekent heel lang. Wachten of herladen?</a></li><li><a href="#de-3d-weergave-blijft-leeg-of-een-melding-zegt-dat-ze-niet-kon-starten-wat-nu">De 3D-weergave blijft leeg, of een melding zegt dat ze niet kon starten. Wat nu?</a></li></ul></li><li><a href="#geimporteerde-modellen">Geïmporteerde modellen</a><ul><li><a href="#mesh-vereenvoudigen-of-exact-maken-welke-van-de-twee">&quot;Mesh vereenvoudigen&quot; of &quot;Exact maken&quot;: welke van de twee?</a></li><li><a href="#waarom-mislukt-een-snede-of-waarom-is-mijn-mesh-niet-waterdicht">Waarom mislukt een snede, of waarom is mijn mesh &quot;niet waterdicht&quot;?</a></li><li><a href="#hoe-importeer-ik-een-svg-op-de-juiste-manier">Hoe importeer ik een SVG op de juiste manier?</a></li><li><a href="#hoe-krijg-ik-de-omtrek-of-het-silhouet-van-een-svg-met-meerdere-kleuren">Hoe krijg ik de omtrek of het silhouet van een SVG met meerdere kleuren?</a></li><li><a href="#hoe-maak-ik-een-hol-geimporteerd-model-massief">Hoe maak ik een hol geïmporteerd model massief?</a></li></ul></li><li><a href="#afrondingen-en-afschuiningen">Afrondingen en afschuiningen</a><ul><li><a href="#hoe-rond-ik-de-hoeken-van-een-blok-of-plaat-af">Hoe rond ik de hoeken van een blok of plaat af?</a></li><li><a href="#waarom-kan-een-afronding-niet-worden-toegepast">Waarom kan een afronding niet worden toegepast?</a></li><li><a href="#waarom-zijn-mijn-afrondingen-weg-nadat-ik-de-schets-heb-gewijzigd">Waarom zijn mijn afrondingen weg nadat ik de schets heb gewijzigd?</a></li><li><a href="#waarom-kan-ik-sommige-randen-van-een-geimporteerd-model-niet-kiezen">Waarom kan ik sommige randen van een geïmporteerd model niet kiezen?</a></li><li><a href="#waarom-liggen-de-kopieen-van-een-cirkelpatroon-zo-ver-uit-elkaar">Waarom liggen de kopieën van een cirkelpatroon zo ver uit elkaar?</a></li><li><a href="#hoe-schuin-ik-openingen-af-of-rond-ik-ze-af-op-een-lichaam-met-een-oppervlaktestructuur-of-dichte-mesh">Hoe schuin ik openingen af of rond ik ze af op een lichaam met een oppervlaktestructuur of dichte mesh?</a></li></ul></li><li><a href="#groepen-gaten-en-maten">Groepen, gaten en maten</a><ul><li><a href="#waarom-worden-gaten-ovaal-als-ik-een-groep-uitrek">Waarom worden gaten ovaal als ik een groep uitrek?</a></li><li><a href="#waarom-blijft-mijn-cilinder-rond-als-ik-aan-een-kant-trek">Waarom blijft mijn cilinder rond als ik aan één kant trek?</a></li><li><a href="#waarom-mislukt-het-groeperen-of-waarom-heeft-het-resultaat-openingen">Waarom mislukt het groeperen, of waarom heeft het resultaat openingen?</a></li><li><a href="#waarom-verdween-een-onderdeel-toen-ik-groepeerde">Waarom verdween een onderdeel toen ik groepeerde?</a></li><li><a href="#waarom-kan-ik-een-groep-niet-opheffen">Waarom kan ik een groep niet opheffen?</a></li><li><a href="#kan-ik-kopieen-koppelen-zodat-het-wijzigen-van-een-ze-allemaal-wijzigt">Kan ik kopieën koppelen, zodat het wijzigen van één ze allemaal wijzigt?</a></li><li><a href="#waarom-werkt-een-beschermde-zone-niet-als-ik-een-onderdeel-met-de-grepen-groter-maak">Waarom werkt een beschermde zone niet als ik een onderdeel met de grepen groter maak?</a></li><li><a href="#hoe-wijzig-ik-een-onderdeel-binnen-een-groep">Hoe wijzig ik één onderdeel binnen een groep?</a></li><li><a href="#hoe-haal-ik-een-onderdeel-terug-uit-een-eerdere-stand">Hoe haal ik één onderdeel terug uit een eerdere stand?</a></li><li><a href="#hoe-zet-ik-een-gat-in-het-midden-van-een-driehoek">Hoe zet ik een gat in het midden van een driehoek?</a></li><li><a href="#hoe-hoog-wordt-een-lichaam-uit-een-schets-en-hoe-verander-ik-dat">Hoe hoog wordt een lichaam uit een schets, en hoe verander ik dat?</a></li><li><a href="#hoe-maak-ik-een-rand-om-een-naam-zoals-een-offset-in-lightburn">Hoe maak ik een rand om een naam, zoals een offset in LightBurn?</a></li><li><a href="#hoe-krijg-ik-evenveel-ruimte-tussen-mijn-onderdelen">Hoe krijg ik evenveel ruimte tussen mijn onderdelen?</a></li><li><a href="#hoe-maak-ik-de-bodem-van-een-uitgehold-lichaam-dikker-dan-de-wanden">Hoe maak ik de bodem van een uitgehold lichaam dikker dan de wanden?</a></li><li><a href="#hoe-kies-ik-welke-helft-bij-het-splitsen-de-pennen-krijgt">Hoe kies ik welke helft bij het splitsen de pennen krijgt?</a></li><li><a href="#hoe-maak-ik-een-trechter-of-een-holle-kegel">Hoe maak ik een trechter of een holle kegel?</a></li><li><a href="#hoe-verander-ik-een-tekst-nadat-ik-hem-om-een-cilinder-heb-gewikkeld">Hoe verander ik een tekst nadat ik hem om een cilinder heb gewikkeld?</a></li></ul></li><li><a href="#printen-en-exporteren">Printen en exporteren</a><ul><li><a href="#stl-3mf-obj-of-step-welke-kies-ik">STL, 3MF, OBJ of STEP: welke kies ik?</a></li><li><a href="#mijn-3mf-opent-in-de-slicer-op-een-plaat-hoe-krijg-ik-een-plaat-per-onderdeel">Mijn 3MF opent in de slicer op één plaat. Hoe krijg ik één plaat per onderdeel?</a></li><li><a href="#hoe-komen-mijn-kleuren-in-de-slicer">Hoe komen mijn kleuren in de slicer?</a></li><li><a href="#mijn-onderdelen-passen-niet-in-elkaar-hoeveel-speling-hebben-ze-nodig">Mijn onderdelen passen niet in elkaar. Hoeveel speling hebben ze nodig?</a></li><li><a href="#waarom-zegt-layerling-dat-een-onderdeel-niet-in-de-printer-past">Waarom zegt layerling dat een onderdeel niet in de printer past?</a></li><li><a href="#waarom-zakken-gaten-in-de-zijkant-van-een-print-bovenaan-door">Waarom zakken gaten in de zijkant van een print bovenaan door?</a></li></ul></li><li><a href="#over-layerling">Over layerling</a><ul><li><a href="#hoe-is-layerling-gebouwd-en-wat-kost-het">Hoe is layerling gebouwd, en wat kost het?</a></li><li><a href="#is-layerling-gratis-en-mag-ik-verkopen-wat-ik-ermee-ontwerp">Is layerling gratis, en mag ik verkopen wat ik ermee ontwerp?</a></li><li><a href="#kan-ik-layerling-gebruiken-met-een-schoolklas">Kan ik layerling gebruiken met een schoolklas?</a></li><li><a href="#hoe-meld-ik-een-fout-of-vraag-ik-om-iets">Hoe meld ik een fout of vraag ik om iets?</a></li><li><a href="#waar-kan-ik-het-logo-van-layerling-downloaden">Waar kan ik het logo van layerling downloaden?</a></li></ul></li></ul></div>
+<p>Elk antwoord is kort en eindigt met de plek in deze handleiding die het volledig uitlegt. Het zoekveld bovenaan vindt een vraag op elk woord erin.</p>
+<section class="guide-part"><h2 id="opslaan-en-back-ups"><span class="heading-alias" id="saving-and-backups"></span>Opslaan en back-ups</h2>
+<section class="guide-part"><h3 id="waar-worden-mijn-ontwerpen-bewaard-en-is-er-een-cloud"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Waar worden mijn ontwerpen bewaard, en is er een cloud?</h3>
+<p>In de browser op je eigen computer. Er is geen account en geen cloud, en er wordt niets geüpload; elke wijziging slaat zichzelf op. Wie layerling op een eigen server draait, kan ontwerpen daar ook in een gedeelde map bewaren.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#waar-je-ontwerpen-staan">Waar je ontwerpen staan</a></p>
+</section><section class="guide-part"><h3 id="mijn-ontwerpen-zijn-weg-wat-is-er-gebeurd"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Mijn ontwerpen zijn weg. Wat is er gebeurd?</h3>
+<p>Ontwerpen staan in één browser op één computer. Ze zijn weg als de browsergegevens van de pagina zijn gewist, en ze verschijnen niet in een andere browser of op een andere computer. Chrome doet dat telkens als alle vensters sluiten, ook in de geïnstalleerde app, als het is ingesteld om sitegegevens bij het sluiten te wissen; zet dat uit onder <code>chrome://settings/content/siteData</code>. Dan gaan ook het thema en de andere instellingen terug naar hun standaard. Safari op Mac, iPhone en iPad wist de gegevens van een pagina na zeven dagen zonder bezoek, tenzij layerling als app is geïnstalleerd. Heb je een back-up, dan haalt <strong class="ui">“Back-up terugzetten”</strong> op de startpagina de ontwerpen terug, met hun mappen en afbeeldingen. Staat de kaart van een ontwerp er nog, maar is de inhoud weg, dan opent layerling het niet leeg, zodat er niets overheen wordt opgeslagen; haal het terug met <strong class="ui">“Back-up terugzetten”</strong> of <strong class="ui">“Eerdere versies”</strong>. Zijn ontwerpen hun inhoud kwijt, dan noemt <strong class="ui">“Alles back-uppen”</strong> ze vóór de back-up, en de back-upmap blijft zoals hij is, zodat een oudere back-up die ze nog bevat niet wordt overschreven.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#jouw-ontwerpen-jouw-back-up">Jouw ontwerpen, jouw back-up</a></p>
+</section><section class="guide-part"><h3 id="hoe-maak-ik-een-back-up-van-alles-ook-vanzelf-in-een-map"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Hoe maak ik een back-up van alles, ook vanzelf in een map?</h3>
+<p><strong class="ui">“Alles back-uppen”</strong> op de startpagina pakt alle ontwerpen in één ZIP-bestand. Daarnaast bewaart layerling vanzelf eerdere versies van elk ontwerp, en in Chrome en Edge kan het elke versie als .lyl-bestand in een map schrijven die je zelf kiest. De versies in de browser verdwijnen met de browsergegevens, dus ze vervangen het ZIP-bestand of de map niet.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#eerdere-versies">Eerdere versies</a></p>
+</section><section class="guide-part"><h3 id="hoe-maak-ik-op-een-iphone-of-ipad-een-back-up-in-een-map"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Hoe maak ik op een iPhone of iPad een back-up in een map?</h3>
+<p>Op iPhone en iPad geeft <strong class="ui">“Alles back-uppen”</strong> het ZIP-bestand aan het deelmenu. Kies daar 'Bewaar in Bestanden' en een map, bijvoorbeeld op de iPad of in iCloud Drive. Duurt het inpakken langer, dan opent pas een tik op <strong class="ui">“Back-up bewaren”</strong> in de melding het menu, want Safari wil daarvoor een verse tik. Sluit je het menu zonder te bewaren, dan biedt de melding <strong class="ui">“In plaats daarvan downloaden”</strong> aan. Als download vraagt Safari of je het bestand 'op layerling.com' wilt downloaden; bedoeld is: van layerling.com.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section><section class="guide-part"><h3 id="bestanden-uit-dropbox-ontbreken-in-layerling-op-een-ipad-wat-nu"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>Bestanden uit Dropbox ontbreken in layerling op een iPad. Wat nu?</h3>
+<p>layerling ziet alleen wat de app Bestanden toont, want het bestandsvenster op een iPad is dat van het systeem. Ontbreken daar mappen of bestanden terwijl de Dropbox-app ze wel toont, open dan Dropbox op de iPad, ga naar Account → Settings → Files en kies “Convert all to classic integration”. Open daarna Bestanden en kijk nog eens naar Dropbox.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section><section class="guide-part"><h3 id="welke-back-up-zip-s-moet-ik-bewaren"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Welke back-up-ZIP's moet ik bewaren?</h3>
+<p>Elke ZIP van <strong class="ui">“Alles back-uppen”</strong> bevat alle ontwerpen van deze browser op dat moment, met hun mappen en je eigen vormen, dus de nieuwste alleen haalt alles terug. Oudere ZIP's heb je alleen nodig voor een ontwerp dat je sindsdien hebt verwijderd of voor een oudere stand van een ontwerp. De laatste paar en één per maand bewaren is ruim voldoende.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section><section class="guide-part"><h3 id="hoe-neem-ik-een-ontwerp-mee-naar-een-andere-computer-of-browser"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Hoe neem ik een ontwerp mee naar een andere computer of browser?</h3>
+<p>Sla het vanuit het exportvenster op als .lyl-bestand en open dat bestand op de andere computer vanaf de startpagina. Voor alle ontwerpen tegelijk gebruik je hier <strong class="ui">“Alles back-uppen”</strong> en daar <strong class="ui">“Back-up terugzetten”</strong>; ontwerpen die er al zijn, worden niet twee keer toegevoegd. Heeft de back-up een nieuwere versie van een ontwerp dat er al is, dan wordt het gevraagd: <strong class="ui">“Vervangen”</strong> of <strong class="ui">“Beide houden”</strong>. Zo blijven twee computers gelijk: <strong class="ui">“Alles back-uppen”</strong> op de ene, <strong class="ui">“Back-up terugzetten”</strong> op de andere.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section><section class="guide-part"><h3 id="wat-gebeurt-er-als-ik-de-browsergegevens-wis"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Wat gebeurt er als ik de browsergegevens wis?</h3>
+<p>De ontwerpen die in die browser zijn opgeslagen, worden verwijderd, net als de eerdere versies die layerling daar bewaarde. Een ZIP-bestand van <strong class="ui">“Alles back-uppen”</strong>, je .lyl-bestanden en een back-upmap op je schijf blijven onaangeroerd. Maak dus eerst een back-up en wis daarna.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#jouw-ontwerpen-jouw-back-up">Jouw ontwerpen, jouw back-up</a></p>
+</section><section class="guide-part"><h3 id="mijn-instellingen-blijven-niet-voor-nieuwe-ontwerpen-wat-nu"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Mijn instellingen blijven niet voor nieuwe ontwerpen. Wat nu?</h3>
+<p>Wijzigingen in het instellingenvenster gelden voor het ontwerp dat open is. Om elk nieuw ontwerp, en elk STL- of 3MF-bestand dat je opent, ermee te laten beginnen, druk je onderaan het instellingenvenster op <strong class="ui">“Als standaard instellen voor nieuwe ontwerpen”</strong>; de knop toont dan <strong class="ui">“Standaard opgeslagen”</strong>. <strong class="ui">“Als standaard opslaan”</strong> in de eigenschappen van een vorm onthoudt alleen grootte, instellingen en kleur van dat soort vorm. Een .lyl-bestand brengt zijn eigen instellingen mee; <strong class="ui">“Mijn standaard gebruiken”</strong> geeft zo'n ontwerp de jouwe. Op layerling.com staat de standaard in de opslag van de browser, dus het wissen van browsergegevens, ook bij het sluiten, haalt hem weg.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#het-instellingenvenster">Het instellingenvenster</a></p>
+</section><section class="guide-part"><h3 id="hoe-gebruik-ik-onderdelen-opnieuw-in-andere-ontwerpen"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Hoe gebruik ik onderdelen opnieuw in andere ontwerpen?</h3>
+<p>Een onderdeel dat in veel ontwerpen moet komen, bewaar je bij <strong class="ui">“Eigen vormen”</strong>: selecteer het, open de vormenbibliotheek en klik op <strong class="ui">“Selectie bewaren”</strong>. Daarna zet je het in elk ontwerp met een klik of door te slepen. Moeten de geselecteerde onderdelen liever een eigen ontwerp worden om iets nieuws mee te beginnen, gebruik dan <strong class="ui">“Nieuw ontwerp uit selectie”</strong>; het open ontwerp blijft zoals het is.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/vormen.html#eigen-vormen">Eigen vormen</a>, <a href="/api/desktop/layerling/ui/handleiding/vormen.html#nieuw-ontwerp-uit-selectie">Nieuw ontwerp uit selectie</a></p>
+</section><section class="guide-part"><h3 id="hoe-kom-ik-terug-bij-een-eerdere-stand"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Hoe kom ik terug bij een eerdere stand?</h3>
+<p>Ongedaan maken gaat stap voor stap terug. De geschiedenisweergave toont met een schuifregelaar elke stap zonder het ontwerp te veranderen, en kan van elke stap een nieuw ontwerp maken. Voor een stand van eerder vandaag of van vorige week opent de lijst met eerdere versies een oude versie als nieuw ontwerp; het huidige blijft zoals het is.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#terugkijken-de-geschiedenisweergave">Terugkijken: de geschiedenisweergave</a> en <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#eerdere-versies">Eerdere versies</a></p>
+</section><section class="guide-part"><h3 id="kunnen-stl-en-3mf-rechtstreeks-in-mijn-projectmap-en-hoe-krijg-ik-weer-een-download"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Kunnen STL en 3MF rechtstreeks in mijn projectmap? En hoe krijg ik weer een download?</h3>
+<p>In Chrome en Edge vraagt de eerste export van een ontwerp waar je wilt opslaan, en latere exports schrijven zonder te vragen naar datzelfde bestand. Firefox en Safari downloaden altijd. Wil je elke keer een download, zet dan <strong class="ui">“STL/3MF opslaan als download”</strong> aan in de instellingen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#exporteren">Exporteren</a></p>
+</section><section class="guide-part"><h3 id="het-opslagvenster-ging-dicht-en-er-is-geen-bestand-waarom"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Het opslagvenster ging dicht en er is geen bestand. Waarom?</h3>
+<p>De browser meldt een venster dat hij niet kon gebruiken op dezelfde manier als een venster dat je hebt geannuleerd, en een bestand dat een virusscanner blokkeert, kan ook niet worden geschreven. De melding bovenaan biedt dan <strong class="ui">“In plaats daarvan downloaden”</strong> aan, en dat zet het bestand in je downloads. Wil je het venster voorgoed overslaan, zet dan <strong class="ui">“Ontwerpen opslaan als download”</strong> en <strong class="ui">“STL/3MF opslaan als download”</strong> aan in de instellingen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section></section><section class="guide-part"><h2 id="installeren-en-updates"><span class="heading-alias" id="installing-and-updates"></span>Installeren en updates</h2>
+<section class="guide-part"><h3 id="is-er-een-app-om-te-downloaden"><span class="heading-alias" id="is-there-an-app-to-download"></span>Is er een app om te downloaden?</h3>
+<p>layerling installeer je vanuit de browser: het krijgt dan een eigen pictogram en venster en start zonder netwerk. Er is geen installatieprogramma om te downloaden, en er komt er ook geen voor Windows, macOS, iOS, iPadOS, Linux of een ander systeem: de browserversie draait al op bijna elk platform, voor elk systeem zou bij elke update opnieuw een versie gebouwd moeten worden, dat kost geld, en apps voor Apple-apparaten kunnen alleen op Apple-apparaten worden gebouwd. Zulke versies zouden geen voordeel opleveren in snelheid, veiligheid of anders, eerder het tegendeel: ze brengen extra ballast mee, omdat elk daarvan een eigen webserver zou moeten meeleveren. Het origineel staat alleen op layerling.com. <strong>Download of start geen &quot;layerling&quot;-installatieprogramma voor welk systeem ook van een andere website:</strong> het komt niet van layerling en kan malware bevatten. Haal layerling voor de zekerheid altijd alleen van layerling.com. Wil je een eigen kopie draaien, dan is er een snelstart voor Windows en een Docker-image.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#installeren-als-app">Installeren als app</a> en <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#zelf-draaien">Zelf draaien</a></p>
+</section><section class="guide-part"><h3 id="werkt-layerling-zonder-internet"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Werkt layerling zonder internet?</h3>
+<p>Ja, na het eerste bezoek start het zonder netwerk, het best als geïnstalleerde app. Eén ding wordt pas geladen als het voor het eerst nodig is: de CAD-kernel voor de eerste STEP-export, ongeveer 22 MB.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#installeren-als-app">Installeren als app</a></p>
+</section><section class="guide-part"><h3 id="hoe-krijg-ik-een-update"><span class="heading-alias" id="how-do-i-get-an-update"></span>Hoe krijg ik een update?</h3>
+<p>Vanzelf. Een open pagina merkt een nieuwe versie op en toont een kaart met wat er nieuw is; <strong class="ui">“Opslaan en herladen”</strong> slaat eerst het open ontwerp op en laadt dan de nieuwe versie. Ook de startpagina toont een nieuwere versie.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#updates">Updates</a></p>
+</section><section class="guide-part"><h3 id="welke-browsers-en-tablets-werken"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Welke browsers en tablets werken?</h3>
+<p>Chrome, Edge, Firefox en Safari, op een computer, tablet of telefoon; de 3D-weergave heeft WebGL nodig. Een paar dingen kunnen alleen Chrome en Edge: in je eigen bestanden en mappen schrijven, de back-upmap en .lyl-bestanden openen met een dubbelklik. Op een tablet doet een vinger wat de linkermuisknop doet. Brave kan ook in je eigen bestanden en de back-upmap schrijven als je <code>brave://flags</code> opent, <strong>File System Access API</strong> op Enabled zet en Brave opnieuw start; daar staat het in het begin uit.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html#vingers-en-een-stylus">Vingers en een stylus</a></p>
+</section><section class="guide-part"><h3 id="waarom-staat-mijn-weergavebalk-in-twee-kolommen"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Waarom staat mijn weergavebalk in twee kolommen?</h3>
+<p>Omdat de 3D-weergave niet hoog genoeg is voor één kolom; in twee kolommen verdwijnt geen enkele knop onder de onderrand. Grotere bedieningselementen (<strong class="ui">“Grootte van de bedieningselementen”</strong>) hebben meer hoogte nodig: in één kolom wil de balk een browservenster van ongeveer 1030 px hoog bij middelgrote elementen en ongeveer 1430 px bij grote. Met <strong class="ui">“Meetgereedschappen in een eigen balk”</strong> aan is de balk drie knoppen korter en blijft hij al vanaf ongeveer 920 px (middel) of 1270 px (groot) in één kolom.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#de-weergavebalk">De weergavebalk</a></p>
+</section><section class="guide-part"><h3 id="mijn-3d-muis-wordt-niet-herkend-of-draait-verkeerd-om-wat-kan-ik-doen"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>Mijn 3D-muis wordt niet herkend of draait verkeerd om. Wat kan ik doen?</h3>
+<p>Open in Chrome of Edge de instellingen, klik onder <strong class="ui">“Bediening”</strong> op <strong class="ui">“3D-muis verbinden”</strong> en kies het apparaat; dit hoeft maar één keer. Sommige 3D-muizen vindt de browser ook als gamecontroller: layerling neemt de muis dan in gebruik zodra je de dop beweegt, zonder die klik. Een richting die verkeerd om voelt, vink je onder de knop aan; beide manieren onthouden hun vinkjes apart. De extra knoppen van de muis worden niet gebruikt.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#rondkijken">Rondkijken</a></p>
+</section><section class="guide-part"><h3 id="een-klik-op-boven-van-de-weergavekubus-draait-mijn-hele-ontwerp-rond-waarom"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Een klik op Boven van de weergavekubus draait mijn hele ontwerp rond. Waarom?</h3>
+<p>Boven draait de weergave altijd zo dat de voorkant van de plaat onderaan ligt. Keek je eerst van achteren of van opzij, dan zwaait het ontwerp daarvoor rond. Wil je de weergave gedraaid houden zoals ze staat, open dan de instellingen en zet onder <strong class="ui">“Weergave”</strong> <strong class="ui">“Boven en Onder houden de draaiing van de weergave”</strong> aan: Boven en Onder, en de toetsen <kbd>5</kbd> en <kbd>6</kbd>, kijken dan recht omlaag of omhoog en houden de draaiing, afgerond op de dichtstbijzijnde kwartslag.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#weergave-het-beeld">Weergave: het beeld</a></p>
+</section></section><section class="guide-part"><h2 id="ai">AI</h2>
+<section class="guide-part"><h3 id="wat-is-de-makkelijkste-manier-om-een-ai-in-te-stellen"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Wat is de makkelijkste manier om een AI in te stellen?</h3>
+<p>Geef een AI die op je computer kan werken het adres <code>https://github.com/henmedia/layerling</code> en vraag haar om layerling met de MCP-server voor je in te stellen. Daarvoor is een programma nodig zoals het tabblad Code van de Claude-app, Claude Code, Codex, Antigravity of Grok Build. Voor Windows en Mac staan in de handleiding ook de stappen een voor een.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#stap-voor-stap-voor-beginners">Stap voor stap voor beginners</a></p>
+</section><section class="guide-part"><h3 id="waarom-kan-de-ai-layerling-com-niet-bereiken"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Waarom kan de AI layerling.com niet bereiken?</h3>
+<p>De brug tussen de AI en de editor bestaat alleen in een kopie van layerling die op je eigen computer draait. Op layerling.com staat die altijd uit, en een chat in de browser kan niets installeren. De AI heeft dus een lokaal gestarte layerling nodig en een programma dat MCP spreekt.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#instellen">Instellen</a></p>
+</section><section class="guide-part"><h3 id="is-de-geinstalleerde-app-een-lokale-kopie"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Is de geïnstalleerde app een lokale kopie?</h3>
+<p>Nee, niet als je hem vanaf layerling.com hebt geïnstalleerd: het is nog steeds layerling.com in een eigen venster, ook al start hij ook zonder internet. Bij een lokale kopie draait er op je computer een kleine server, en daarlangs praat de AI via MCP met de editor; de webapp heeft zo'n server niet. Na de snelstart draait je eigen kopie op <code>http://127.0.0.1:3000/</code>.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#instellen">Instellen</a></p>
+</section><section class="guide-part"><h3 id="welke-ai-werkt-en-wat-kost-het"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Welke AI werkt, en wat kost het?</h3>
+<p>Elk programma dat MCP spreekt; de handleiding beschrijft Claude, Codex, Antigravity en Grok Build. Een chat op een website of in een telefoonapp kan layerling niet bereiken, omdat die niets op je computer kan starten. layerling zelf kost niets. Wat de AI kost, bepaalt de aanbieder: het tabblad Code van de Claude-app hoort bijvoorbeeld bij de betaalde Claude-abonnementen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#instellen">Instellen</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-werkt-niet-meer-wat-nu"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI werkt niet meer – wat nu?</h3>
+<p>Sinds juni 2026 laat Google persoonlijke accounts Gemini CLI niet meer gebruiken. Neem in plaats daarvan Google Antigravity, de app of het opdrachtregelprogramma <code>agy</code>: het vindt de layerling-skill in de projectmap vanzelf, en de MCP-server komt in de globale configuratie.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="hoe-krijgt-mijn-eigen-kopie-updates"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Hoe krijgt mijn eigen kopie updates?</h3>
+<p>Start je hem met de snelkoppeling &quot;Start layerling&quot;, dan haalt hij bij elke start de nieuwste versie op, de MCP-server inbegrepen. Is hij op een andere manier gestart, bijvoorbeeld door de AI met <code>npm run dev</code>, dan blijft hij zoals hij is: start hem voortaan met de snelkoppeling, of vraag de AI om layerling bij te werken (<code>git pull</code> en <code>npm install</code>) en opnieuw te starten. Start daarna ook de AI-client opnieuw, zodat die de nieuwe tools ziet. Draait layerling nog, dan opent de snelkoppeling het alleen opnieuw: sluit eerst het venster &quot;layerling server&quot;. Het venster dat de snelkoppeling opent, zegt of het heeft bijgewerkt of waarom het de update heeft overgeslagen, bijvoorbeeld omdat bestanden in de map zijn gewijzigd. Wil je de versie houden zoals ze is en niet bijwerken, maak dan in de layerling-map een leeg bestand met de naam no-update.txt; verwijder het om weer updates te krijgen. Het zip-bestand uit de release notes heb je niet nodig.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#instellen">Instellen</a></p>
+</section><section class="guide-part"><h3 id="welke-gegevens-gaan-naar-de-aanbieder-van-de-ai"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Welke gegevens gaan naar de aanbieder van de AI?</h3>
+<p>Wat de AI leest: de objecten van het open ontwerp en de afbeeldingen die ze van de weergave maakt. Dat gaat naar de aanbieder van je AI-programma, net als alles wat je daar verder typt. De brug zelf draait op je computer, en zonder AI verlaat niets je computer.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html#wat-de-ai-kan">Wat de AI kan</a></p>
+</section></section><section class="guide-part"><h2 id="geheugen-snelheid-en-geschiedenis"><span class="heading-alias" id="memory-speed-and-history"></span>Geheugen, snelheid en geschiedenis</h2>
+<section class="guide-part"><h3 id="waarom-wordt-layerling-traag-met-mijn-stl"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Waarom wordt layerling traag met mijn STL?</h3>
+<p>Een STL is een mesh van driehoeken, en een heel grote maakt de editor trager, kost veel geheugen en maakt het opslaan traag. layerling meldt dat na het importeren vanaf 400.000 driehoeken in één mesh, of een miljoen in het hele ontwerp. Vereenvoudig eerst de mesh, importeer alleen de onderdelen die je nodig hebt, of bouw het onderdeel uit de eigen vormen van layerling.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#grote-meshes">Grote meshes</a></p>
+</section><section class="guide-part"><h3 id="waarom-ontbreken-er-stappen-in-mijn-geschiedenis"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Waarom ontbreken er stappen in mijn geschiedenis?</h3>
+<p>Twee dingen maken haar korter. De instelling <strong class="ui">“Opgeslagen geschiedenis”</strong> bewaart 100 stappen per ontwerp tenzij je dat verandert, en oudere vallen weg. En als een ontwerp te groot is om met de hele geschiedenis te worden opgeslagen, slaat layerling het op met de helft van de stappen, daarna weer met de helft, en meldt dat. Het ontwerp zelf wordt altijd compleet opgeslagen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#bewaarde-geschiedenis">Bewaarde geschiedenis</a></p>
+</section><section class="guide-part"><h3 id="wat-doe-ik-als-de-opslag-van-de-browser-vol-is"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Wat doe ik als de opslag van de browser vol is?</h3>
+<p>Sluit het tabblad niet en herlaad het niet: je nieuwste wijzigingen staan alleen daar. Bewaar eerst een kopie door het als .lyl te exporteren. Maak daarna ruimte: verwijder stappen in de geschiedenisweergave, haal ontwerpen weg die je niet meer nodig hebt, of maak er een back-up van en verwijder ze.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#jouw-ontwerpen-jouw-back-up">Jouw ontwerpen, jouw back-up</a></p>
+</section><section class="guide-part"><h3 id="het-ontwerp-wordt-niet-opgeslagen-hoewel-de-opslag-bijna-leeg-is-wat-nu"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Het ontwerp wordt niet opgeslagen, hoewel de opslag bijna leeg is. Wat nu?</h3>
+<p>Dan is de opslag van de browser voor layerling.com beschadigd: hij weigert elke schrijfactie terwijl er ruimte is, en ontwerpen verwijderen of een update helpt niet. Bewaar eerst je ontwerpen: dit ontwerp door het als .lyl te exporteren, de andere met <strong class="ui">“Alles back-uppen”</strong> op de startpagina. Verwijder daarna in de instellingen van de browser de sitegegevens van layerling.com (in Chrome onder <code>chrome://settings/content/all</code>; dat geldt ook voor de geïnstalleerde app), open layerling opnieuw en haal alles terug met <strong class="ui">“Back-up terugzetten”</strong>. Komt de melding terug, kijk dan hoeveel vrije ruimte er nog op de schijf is. De rode melding kan met de pijl rechtsboven tot een smalle strook worden ingeklapt en via de titelbalk worden verplaatst.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#jouw-ontwerpen-jouw-back-up">Jouw ontwerpen, jouw back-up</a></p>
+</section><section class="guide-part"><h3 id="hoe-groot-mag-een-ontwerp-zijn"><span class="heading-alias" id="how-large-can-a-design-be"></span>Hoe groot mag een ontwerp zijn?</h3>
+<p>Er is niet één getal; het hangt ervan af waar het ontwerp staat. In de browser bepaalt de browser de grens, niet layerling: Chrome en Edge laten een site tot 60 % van de schijf gebruiken, meestal vele gigabytes voor al je ontwerpen samen. Eén ontwerp, als .lyl of in één stuk opgeslagen, mag ingepakt tot 512 MB en uitgepakt tot 1 GB zijn, en één geïmporteerde mesh tot ongeveer 3,3 miljoen driehoeken. Met serveropslag op je eigen server is het ook 512 MB per ontwerp. Wat een ontwerp groot maakt, is meestal de geschiedenis, want elke stap houdt zijn meshes.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section><section class="guide-part"><h3 id="mijn-ontwerp-is-te-groot-om-op-te-slaan-wat-nu"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Mijn ontwerp is te groot om op te slaan. Wat nu?</h3>
+<p>De geschiedenis en de meshes nemen samen te veel ruimte in. layerling heeft het al met minder geschiedenisstappen geprobeerd voordat het dit meldt. Verwijder de geschiedenis in de geschiedenisweergave, vereenvoudig de zwaarste geïmporteerde meshes, of sla een .lyl op met alleen de huidige stand. De rode melding in de editor heeft de knop <strong class="ui">“Geschiedenis verwijderen”</strong>, dus je hoeft daarvoor de geschiedenisweergave niet te openen. Zegt de melding dat één object te groot is, dan is een enkele mesh of een geïmporteerd bestand meer dan een projectbestand kan bevatten: dan staat niet de geschiedenis in de weg, en helpt alleen die mesh vereenvoudigen of het object eruit halen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a> en <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#een-geimporteerde-mesh-vereenvoudigen">Een geïmporteerde mesh vereenvoudigen</a></p>
+</section><section class="guide-part"><h3 id="de-browser-heeft-geen-geheugen-meer-wat-helpt"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>De browser heeft geen geheugen meer. Wat helpt?</h3>
+<p>Dit gebeurt bij meshes met miljoenen driehoeken, waarbij één stap meer geheugen nodig heeft dan een browsertabblad krijgt. Verminder de driehoeken van geïmporteerde meshes met <strong class="ui">“Mesh vereenvoudigen”</strong>, sluit andere tabbladen en probeer het opnieuw. Gebeurt het tijdens het opslaan, dan helpt ook een kortere geschiedenis. De rode melding in de editor biedt daarvoor <strong class="ui">“Geschiedenis verwijderen”</strong> aan.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#grote-meshes">Grote meshes</a></p>
+</section><section class="guide-part"><h3 id="een-ontwerp-opent-heel-traag-of-helemaal-niet-wat-kan-ik-doen"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Een ontwerp opent heel traag of helemaal niet. Wat kan ik doen?</h3>
+<p>Meestal is de geschiedenis met stappen voor Ongedaan maken erg groot geworden. <strong class="ui">“Openen zonder geschiedenis”</strong> in het menu van het ontwerp op de startpagina leest alleen de huidige stand; de eerdere stappen worden daarbij definitief verwijderd, dus maak eerst een back-up van het ontwerp als je ze wilt houden. Een eerdere versie uit de back-ups opent als nieuw ontwerp.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#back-up-maken-en-doorgeven">Back-up maken en doorgeven</a></p>
+</section><section class="guide-part"><h3 id="layerling-hapert-welke-instellingen-helpen"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling hapert. Welke instellingen helpen?</h3>
+<p><strong class="ui">“Snelle modus”</strong> in de instellingen zet de schaduwen, de randlijnen op alle lichamen en het naglijden van de camera uit, en tekent de weergave alleen op schermresolutie. Controleer of de browser de grafische kaart gebruikt: op <code>chrome://gpu</code> of <code>edge://gpu</code> moet bij WebGL &quot;Hardware accelerated&quot; staan. Grote geïmporteerde meshes zijn de andere veelvoorkomende oorzaak.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#als-layerling-traag-aanvoelt">Als layerling traag aanvoelt</a></p>
+</section><section class="guide-part"><h3 id="de-editor-staat-stil-of-rekent-heel-lang-wachten-of-herladen"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>De editor staat stil of rekent heel lang. Wachten of herladen?</h3>
+<p>Wacht eerst. Sneden, groepen en randbewerkingen worden op de achtergrond berekend, en <strong class="ui">“Bezig met berekenen… je kunt doorwerken”</strong> staat er zolang ze lopen; lange taken zoals uithollen stoppen vanzelf met een melding en veranderen niets. Moest de CAD-kernel opnieuw worden gestart, dan zegt de melding dat en hoef je niet te herladen. Herladen is veilig, omdat elke wijziging zichzelf opslaat, met één uitzondering: zolang de rode melding <strong class="ui">“Dit ontwerp is niet opgeslagen”</strong> er staat, exporteer je eerst een .lyl.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#als-layerling-traag-aanvoelt">Als layerling traag aanvoelt</a></p>
+</section><section class="guide-part"><h3 id="de-3d-weergave-blijft-leeg-of-een-melding-zegt-dat-ze-niet-kon-starten-wat-nu"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>De 3D-weergave blijft leeg, of een melding zegt dat ze niet kon starten. Wat nu?</h3>
+<p>De browser kon WebGL niet starten, dat de 3D-weergave tekent. De oorzaak ligt bij de browser of het grafische stuurprogramma, niet bij je ontwerp, en je opgeslagen ontwerpen worden niet verwijderd. Sluit andere tabbladen met 3D-inhoud en start de browser opnieuw, zet hardwareversnelling aan, sta WebGL toe als een privacy-instelling of een extensie het blokkeert, en werk de browser en het grafische stuurprogramma bij. Een andere browser is een snelle test.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html#als-layerling-traag-aanvoelt">Als layerling traag aanvoelt</a></p>
+</section></section><section class="guide-part"><h2 id="geimporteerde-modellen"><span class="heading-alias" id="imported-models"></span>Geïmporteerde modellen</h2>
+<section class="guide-part"><h3 id="mesh-vereenvoudigen-of-exact-maken-welke-van-de-twee"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>&quot;Mesh vereenvoudigen&quot; of &quot;Exact maken&quot;: welke van de twee?</h3>
+<p><strong class="ui">“Mesh vereenvoudigen”</strong> behoudt een deel van de driehoeken, zodat een zwaar model lichter wordt; het blijft een mesh. <strong class="ui">“Exact maken”</strong> bouwt een model dat uit platte vlakken, cilinders, kegels en bollen bestaat opnieuw op als een echt CAD-lichaam, zodat afrondingen en afschuiningen nette randen volgen en een STEP-export echte vlakken bevat. Het neemt tot 400.000 driehoeken aan; een figuur of een scan blijft een mesh. Bij een groot technisch onderdeel: vereenvoudig eerst, met <strong class="ui">“Randen en gaten behouden”</strong> aan, en maak het daarna exact.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#een-geimporteerde-mesh-vereenvoudigen">Een geïmporteerde mesh vereenvoudigen</a> en <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#een-geimporteerde-mesh-exact-maken">Een geïmporteerde mesh exact maken</a></p>
+</section><section class="guide-part"><h3 id="waarom-mislukt-een-snede-of-waarom-is-mijn-mesh-niet-waterdicht"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Waarom mislukt een snede, of waarom is mijn mesh &quot;niet waterdicht&quot;?</h3>
+<p>Een lichaam kan alleen worden gesneden als zijn oppervlak gesloten is. Heeft een geïmporteerde mesh gaten in het oppervlak, dan noemt layerling het onderdeel en het aantal open randen en laat het weg. Kleine gaten sluit het zelf; grotere moeten worden gerepareerd in het programma waar het model vandaan komt, of in een hulpmiddel voor meshreparatie. De printcontrole toont welk lichaam open is.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/printen.html#de-print-controleren">De print controleren</a></p>
+</section><section class="guide-part"><h3 id="hoe-importeer-ik-een-svg-op-de-juiste-manier"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Hoe importeer ik een SVG op de juiste manier?</h3>
+<p>Een SVG komt binnen als schetslichaam van 4 mm hoog, en de punten ervan kun je in de schetsmodus wijzigen. Typ vóór het importeren de breedte in millimeters in het importvenster; zonder getal houdt het zijn eigen grootte. Omtrekken die zichzelf kruisen, kunnen geen massief lichaam worden; ze worden weggelaten en geteld: voeg overlappende stukken in het tekenprogramma samen, sluit de omtrekken en importeer opnieuw. Vormen de omtrekken geen exact lichaam, dan komt de SVG binnen als mesh, en de editor meldt dat: een mesh heeft geen vulinstellingen en geen <strong class="ui">“Lagen maken”</strong>.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#importeren">Importeren</a></p>
+</section><section class="guide-part"><h3 id="hoe-krijg-ik-de-omtrek-of-het-silhouet-van-een-svg-met-meerdere-kleuren"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Hoe krijg ik de omtrek of het silhouet van een SVG met meerdere kleuren?</h3>
+<p>Een SVG met meerdere kleuren komt binnen als één lichaam per kleur, dus de vulling is niet voor allemaal tegelijk in te stellen. Selecteer alle delen en klik op <strong class="ui">“Schets van omtrek”</strong> in de weergavebalk: hun gezamenlijke omtrek van bovenaf wordt een nieuwe schets, en <strong class="ui">“Schets voltooien”</strong> maakt er een lichaam van. In de eigenschappen laat <strong class="ui">“Silhouet (zonder gaten)”</strong> de gaten weg en maakt <strong class="ui">“Vulling”</strong> <strong class="ui">“Lijn buiten”</strong> er een buitenlijn van. De gekleurde delen blijven zoals ze zijn.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#importeren">Importeren</a></p>
+</section><section class="guide-part"><h3 id="hoe-maak-ik-een-hol-geimporteerd-model-massief"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Hoe maak ik een hol geïmporteerd model massief?</h3>
+<p>Een model dat met een wand en een lege binnenkant is geëxporteerd, bestaat uit twee oppervlakken: de buitenste en de binnenste schil. Selecteer het en klik op <strong class="ui">“Delen scheiden”</strong> (ook in het menu met de rechtermuisknop): de binnenste schil wordt een eigen lichaam. Selecteer die en verwijder hem, dan blijft de buitenste schil over als massief lichaam. Een snede is niet nodig.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#onderdelen-scheiden">Onderdelen scheiden</a></p>
+</section></section><section class="guide-part"><h2 id="afrondingen-en-afschuiningen"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Afrondingen en afschuiningen</h2>
+<section class="guide-part"><h3 id="hoe-rond-ik-de-hoeken-van-een-blok-of-plaat-af">Hoe rond ik de hoeken van een blok of plaat af?</h3>
+<p>Voor een nieuw onderdeel neem je <strong class="ui">“Afgerond blok”</strong> uit <strong class="ui">“Basisvormen”</strong> in plaats van <strong class="ui">“Blok”</strong>. <strong class="ui">“Afronding hoeken”</strong> in de eigenschappen, of de stip op het model, stelt de straal van de vier staande hoeken in, en die blijven rond als je de maat verandert. <strong class="ui">“Afronding boven/onder”</strong> rondt ook de randen boven en onder af; laat het op 0 voor een vlakke plaat. Bij een lichaam dat er al is: selecteer het, klik op <strong class="ui">“Afronding”</strong>, dan op <strong class="ui">“Verticale randen”</strong>, stel de maat in en klik op <strong class="ui">“Toepassen”</strong>.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/randen-en-uithollen.html#randen-afschuinen-en-afronden">Randen afschuinen en afronden</a></p>
+</section><section class="guide-part"><h3 id="waarom-kan-een-afronding-niet-worden-toegepast">Waarom kan een afronding niet worden toegepast?</h3>
+<p>Meestal is ze te groot voor die plek: ze zou in de aangrenzende vlakken lopen, of de rand buigt scherper dan de straal. Eén of twee millimeter minder is vaak genoeg, en bij scherpe hoeken heeft een afronding meer ruimte nodig dan haar straal doet vermoeden. Kunnen de randen niet samen worden afgerond, neem er dan minder tegelijk; de rand die in de weg zit, wordt rood getekend. <strong class="ui">“Grootste passende maat zoeken”</strong> zoekt de maat voor je.</p>
+<p>Voor buitenranden is er ook een omweg: maak een eenvoudige vorm met dezelfde omtrek en dezelfde maten, bijvoorbeeld een doos of een capsule, schuin die af of rond die af, leg hem precies over je onderdeel, selecteer beide en klik op <strong class="ui">“Doorsnijding”</strong>. Alleen wat beide gemeen hebben blijft over, zodat je onderdeel dezelfde randen krijgt. Zo kun je alleen materiaal wegnemen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/randen-en-uithollen.html#randen-afschuinen-en-afronden">Randen afschuinen en afronden</a></p>
+</section><section class="guide-part"><h3 id="waarom-zijn-mijn-afrondingen-weg-nadat-ik-de-schets-heb-gewijzigd">Waarom zijn mijn afrondingen weg nadat ik de schets heb gewijzigd?</h3>
+<p>Na <strong class="ui">“Schets bewerken”</strong> wordt het lichaam opnieuw opgebouwd en heeft het nieuwe randen. layerling brengt afrondingen en afschuiningen opnieuw aan op de randen die liggen waar de oude lagen, zolang het lichaam evenveel randen heeft als daarvoor. Met een hoek meer of minder worden ze weggelaten, en de melding zegt hoeveel. Ongedaan maken brengt alles terug.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/schetsen.html#er-een-lichaam-van-maken">Er een lichaam van maken</a></p>
+</section><section class="guide-part"><h3 id="waarom-kan-ik-sommige-randen-van-een-geimporteerd-model-niet-kiezen">Waarom kan ik sommige randen van een geïmporteerd model niet kiezen?</h3>
+<p>STL, OBJ en 3MF bevatten alleen driehoeken, en de randgereedschappen werken op meshes tot 4.000 driehoeken. <strong class="ui">“Exact maken”</strong> maakt van een technisch onderdeel een echt CAD-lichaam, waarop een boring één ronde rand heeft die een afronding kan volgen. Een STEP-bestand brengt vanaf het begin exacte geometrie mee.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#een-geimporteerde-mesh-exact-maken">Een geïmporteerde mesh exact maken</a></p>
+</section><section class="guide-part"><h3 id="waarom-liggen-de-kopieen-van-een-cirkelpatroon-zo-ver-uit-elkaar">Waarom liggen de kopieën van een cirkelpatroon zo ver uit elkaar?</h3>
+<p>Een cirkelpatroon draait de kopieën rond een middelpunt, en de afstand van het onderdeel tot dat middelpunt is de straal. Zonder ingesteld draaipunt is het middelpunt het midden van de plaat. Een onderdeel buiten het midden krijgt daardoor een grote cirkel. Voor een strakke ring zet je <strong class="ui">“Middelpunt X”</strong> en <strong class="ui">“Middelpunt Y”</strong> in het patroon op de eigen positie van het onderdeel, of klik je vóór het openen van het patroon met <strong class="ui">“Draaipunt instellen”</strong> op een vlak van het onderdeel.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#patronen-rij-en-cirkel">Patronen: rij en cirkel</a></p>
+</section><section class="guide-part"><h3 id="hoe-schuin-ik-openingen-af-of-rond-ik-ze-af-op-een-lichaam-met-een-oppervlaktestructuur-of-dichte-mesh">Hoe schuin ik openingen af of rond ik ze af op een lichaam met een oppervlaktestructuur of dichte mesh?</h3>
+<p><strong class="ui">“Oppervlaktestructuur”</strong> verandert een vorm in een dichte driehoeksmesh boven de grens van 4.000 driehoeken van <strong class="ui">“Afschuining”</strong> en <strong class="ui">“Afronding”</strong>, en <strong class="ui">“Mesh vereenvoudigen”</strong> terugbrengen tot 4.000 driehoeken zou fijne groeven of patronen verpesten. Breng de structuur daarom pas als laatste aan: hef de groep op, klik op <strong class="ui">“Structuur verwijderen”</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) om de gladde exacte vorm terug te krijgen, groepeer die met de gaten, pas <strong class="ui">“Afschuining”</strong> of <strong class="ui">“Afronding”</strong> toe op de randen en zet <strong class="ui">“Oppervlaktestructuur”</strong> er pas aan het einde weer op (laat <strong class="ui">“Binnenwanden”</strong> uit of kies met <strong class="ui">“Vlakken aanklikken”</strong> alleen de buitenwanden). Bij een geïmporteerde STL-mesh zet je een <strong class="ui">“Cilinder”</strong> als gat gelijk met de bovenkant van de opening met de hoogte van de afschuining, schakel je onder <strong class="ui">“Tapsheid”</strong> <strong class="ui">“Verhoudingen behouden”</strong> in, maak je <strong class="ui">“Breedte boven”</strong> tweemaal de afschuining breder dan <strong class="ui">“Breedte onder”</strong> en groepeer je om direct een 45°-afschuining in de mesh te snijden.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/vormen.html#een-oppervlaktestructuur-aanbrengen">Een oppervlaktestructuur aanbrengen</a> en <a href="/api/desktop/layerling/ui/handleiding/randen-en-uithollen.html#randen-afschuinen-en-afronden">Randen afschuinen en afronden</a></p>
+</section></section><section class="guide-part"><h2 id="groepen-gaten-en-maten"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Groepen, gaten en maten</h2>
+<section class="guide-part"><h3 id="waarom-worden-gaten-ovaal-als-ik-een-groep-uitrek">Waarom worden gaten ovaal als ik een groep uitrek?</h3>
+<p>Een groep die van formaat verandert, rekt alles erin uit, alsof het op rubber getekend is. Kies in de instellingen van de groep onder <strong class="ui">“Bij formaat wijzigen”</strong> de optie <strong class="ui">“Gaten en kleine onderdelen behouden”</strong>: onderdelen die over de hele groep reiken, rekken mee, en gaten en kleine onderdelen houden hun grootte en hun afstand tot de dichtstbijzijnde zijde.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#een-groep-van-formaat-veranderen-gaten-en-kleine-onderdelen-behouden">Een groep van formaat veranderen: gaten en kleine onderdelen behouden</a></p>
+</section><section class="guide-part"><h3 id="waarom-blijft-mijn-cilinder-rond-als-ik-aan-een-kant-trek">Waarom blijft mijn cilinder rond als ik aan één kant trek?</h3>
+<p>Een cilinder heeft één diameter, dus elke greep verandert beide zijden tegelijk, of <strong class="ui">“Verhoudingen behouden”</strong> nu aan staat of niet. Voor een ovaal selecteer je de cilinder en klik je in de eigenschappen op <strong class="ui">“Tot ellips maken”</strong>: hij wordt een <strong class="ui">“Ellips”</strong>, hetzelfde lichaam, waarvan je lengte en breedte daarna los instelt. Een cilinder met een afschuining, afronding of wand, of een gedraaide of gegroepeerde, kan zo niet worden omgezet; neem daarvoor meteen de <strong class="ui">“Ellips”</strong>.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/vormen.html#de-instellingen-van-de-vorm">De instellingen van de vorm</a></p>
+</section><section class="guide-part"><h3 id="waarom-mislukt-het-groeperen-of-waarom-heeft-het-resultaat-openingen">Waarom mislukt het groeperen, of waarom heeft het resultaat openingen?</h3>
+<p>Óf een onderdeel is niet gesloten, en dan noemt de melding het, óf twee onderdelen raken elkaar bijna zonder elkaar echt te raken. Hef de groep op, lijn de onderdelen precies uit of verander een maat of positie een klein beetje, en groepeer opnieuw. Heel dichte meshes boven de limiet voor het snijden van geïmporteerde meshes worden helemaal niet samengevoegd.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#groeperen">Groeperen</a></p>
+</section><section class="guide-part"><h3 id="waarom-verdween-een-onderdeel-toen-ik-groepeerde">Waarom verdween een onderdeel toen ik groepeerde?</h3>
+<p>In een groep snijden de gaten elk massief lichaam in die groep dat ze raken. Een onderdeel dat in een gat hoort, bijvoorbeeld een bus in een boring, wordt ook weggesneden als je alles in één keer groepeert. Haal de groep weer uit elkaar met <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, groepeer eerst het lichaam met zijn gaten, selecteer dan die groep samen met het onderdeel en groepeer opnieuw. De gaten van de eerste groep snijden dan alleen wat erin zit.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#groeperen">Groeperen</a></p>
+</section><section class="guide-part"><h3 id="waarom-kan-ik-een-groep-niet-opheffen">Waarom kan ik een groep niet opheffen?</h3>
+<p>De groep of bundel is vergrendeld, of de vorm is vergrendeld (het hangslot of schild bovenaan de instellingen licht op en naast de grepen staat een hangslot). Ontgrendel met <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (of <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> voor de vormvergrendeling), of klik op het hangslot of schild in de instellingen of de objectenlijst; daarna werken <strong class="ui">“Groep opheffen”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) en <strong class="ui">“Delen scheiden”</strong> weer.</p>
+<p>Als splitsen, schalen of bewerken van een groep wordt geweigerd met een melding die een onderdeel erin noemt, heeft dat onderdeel een vergrendelde vorm (het schild is zichtbaar wanneer je de groep uitklapt in de objectlijst). Selecteer de groep en druk op <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> of klik op het schild om de groep en alle vormvergrendelde onderdelen erin in één keer te ontgrendelen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#groeperen">Groeperen</a></p>
+</section><section class="guide-part"><h3 id="kan-ik-kopieen-koppelen-zodat-het-wijzigen-van-een-ze-allemaal-wijzigt">Kan ik kopieën koppelen, zodat het wijzigen van één ze allemaal wijzigt?</h3>
+<p>Nee, en dat is met opzet. layerling werkt zoals Tinkercad: wat je ziet is wat je hebt, en het wijzigen van één onderdeel wijzigt nooit stiekem een ander. layerling is geen parametrisch CAD-programma en wil dat ook niet worden. Koppelingen tussen onderdelen zouden in bijna elk gereedschap vragen oproepen (gaten in groepen, spiegelen, slechts één kopie afronden, exporteren), layerling lastiger maken, vooral voor beginners, en zeer veel werk zijn om te bouwen en te onderhouden. Wil je veel kopieën tegelijk wijzigen, selecteer ze dan allemaal: een maat die je in hun instellingen typt, geldt voor elk ervan, en elk blijft waar het is.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#meerdere-onderdelen-tegelijk-veranderen">Meerdere onderdelen tegelijk veranderen</a></p>
+</section><section class="guide-part"><h3 id="waarom-werkt-een-beschermde-zone-niet-als-ik-een-onderdeel-met-de-grepen-groter-maak">Waarom werkt een beschermde zone niet als ik een onderdeel met de grepen groter maak?</h3>
+<p>Een beschermde zone werkt alleen met de opdrachten die een onderdeel eromheen schalen of vervormen: <strong class="ui">“Schalen in procenten”</strong> (rechtsklik op het onderdeel), uitrekken en <strong class="ui">“Rond beschermde zones toepassen”</strong> voor een taps toelopen, verdraaien of scheeftrekken. Sleep je een greep of typ je een maat, dan schaalt layerling het hele onderdeel zoals altijd en heeft de zone geen effect. Controleer ook dat de zone het onderdeel overlapt en dat <strong class="ui">“Beschermde zone”</strong> in de eigenschappen van de zone is aangevinkt.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#ongedaan-maken">Ongedaan maken</a></p>
+</section><section class="guide-part"><h3 id="hoe-wijzig-ik-een-onderdeel-binnen-een-groep">Hoe wijzig ik één onderdeel binnen een groep?</h3>
+<p>Selecteer de groep en druk op <kbd>E</kbd>, of dubbelklik erop. De onderdelen liggen dan los en kun je wijzigen; als je klaar bent, wordt de groep opnieuw opgebouwd. Afrondingen en afschuiningen die op de hele groep waren aangebracht, gaan verloren bij het opnieuw opbouwen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#een-groep-bewerken">Een groep bewerken</a></p>
+</section><section class="guide-part"><h3 id="hoe-haal-ik-een-onderdeel-terug-uit-een-eerdere-stand">Hoe haal ik één onderdeel terug uit een eerdere stand?</h3>
+<p>Open de geschiedenisweergave, schuif de regelaar naar de stand die het onderdeel nog had, klik op het onderdeel en kies <strong class="ui">“In het ontwerp halen”</strong>. Er komt een kopie in het huidige ontwerp, zoals het onderdeel was en waar het stond, met de tijd in de naam.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#terugkijken-de-geschiedenisweergave">Terugkijken: de geschiedenisweergave</a></p>
+</section><section class="guide-part"><h3 id="hoe-zet-ik-een-gat-in-het-midden-van-een-driehoek">Hoe zet ik een gat in het midden van een driehoek?</h3>
+<p><strong class="ui">“Uitlijnen”</strong> lijnt uit op het kader om een vorm. Bij een driehoek is het midden van dat kader niet het punt dat even ver van alle drie de hoeken ligt, en daar hoort een as of schroef. Voor een <strong class="ui">“Veelhoek”</strong> met drie even lange zijden: centreer het gat met <strong class="ui">“Uitlijnen”</strong> van links naar rechts en van voor naar achter, en schuif het dan over <strong class="ui">“Lengte”</strong> gedeeld door 6 naar de vlakke zijde die langs <strong class="ui">“Breedte”</strong> loopt. Doe dit voordat je de driehoek draait. De drie zijden zijn even lang als <strong class="ui">“Lengte”</strong> gelijk is aan <strong class="ui">“Breedte”</strong> maal 0,866: bij een breedte van 30 mm is dat een lengte van 25,98 mm, en het gat schuift 4,33 mm op.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/vormen.html#een-vorm-toevoegen">Vormen plaatsen en aanpassen</a></p>
+</section><section class="guide-part"><h3 id="hoe-hoog-wordt-een-lichaam-uit-een-schets-en-hoe-verander-ik-dat">Hoe hoog wordt een lichaam uit een schets, en hoe verander ik dat?</h3>
+<p>Er is geen aparte stap om de omtrek omhoog te trekken. <strong class="ui">“Schets extruderen”</strong> bepaalt alleen wat er van de omtrek wordt, en <strong class="ui">“Schets voltooien”</strong> bouwt het lichaam daarna 10 mm hoog. Selecteer het en pas bij de eigenschappen <strong class="ui">“Hoogte”</strong> aan, zoals bij elke andere vorm.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/schetsen.html#er-een-lichaam-van-maken">Er een lichaam van maken</a></p>
+</section><section class="guide-part"><h3 id="hoe-maak-ik-een-rand-om-een-naam-zoals-een-offset-in-lightburn">Hoe maak ik een rand om een naam, zoals een offset in LightBurn?</h3>
+<p>Selecteer de tekst en klik bovenaan in de instellingen op <strong class="ui">“Lagen maken”</strong>: de letters blijven bovenop en daaronder liggen bredere lagen in eigen kleuren. Stel in hoe ver elke laag buiten de letters uitsteekt, haal lagen weg met <strong>–</strong>, vink <strong class="ui">“Geen gaten”</strong> aan voor een onderlaag zonder openingen en voeg zo nodig <strong class="ui">“Gat voor sleutelring”</strong> toe. Bij andere lichamen maakt <strong class="ui">“Offset”</strong> met <strong class="ui">“Alleen zijwaarts: vlakke boven- en onderkanten blijven op hun hoogte”</strong> aangevinkt alleen de omtrek groter en blijft de hoogte gelijk.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/tekst.html#lagen-en-naambordjes">Lagen en naambordjes</a></p>
+</section><section class="guide-part"><h3 id="hoe-krijg-ik-evenveel-ruimte-tussen-mijn-onderdelen">Hoe krijg ik evenveel ruimte tussen mijn onderdelen?</h3>
+<p>Selecteer drie of meer onderdelen, druk op <kbd>L</kbd> (<strong class="ui">“Uitlijnen”</strong>) en klik naast het middelste punt van een lijn op het bredere punt met aan beide kanten een streepje. De ruimte tussen aangrenzende randen is dan overal gelijk, ook als de onderdelen verschillend groot zijn; het eerste en het laatste blijven staan. Is de platte balk waarop ze staan ook geselecteerd en is die in die richting langer dan alle onderdelen, dan is de afstand tot zijn randen ook gelijk. Wil je één onderdeel herhalen met een afstand die je zelf intypt, gebruik dan <strong class="ui">“Patroon”</strong>.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#gelijke-tussenruimte">Gelijke tussenruimte</a></p>
+</section><section class="guide-part"><h3 id="hoe-maak-ik-de-bodem-van-een-uitgehold-lichaam-dikker-dan-de-wanden">Hoe maak ik de bodem van een uitgehold lichaam dikker dan de wanden?</h3>
+<p><strong class="ui">“Uithollen”</strong> geeft de wanden en de bodem dezelfde dikte. Hol het lichaam eerst uit, selecteer het dan en open <strong class="ui">“Vlak”</strong> in de groep <strong class="ui">“Spiegelen &amp; patroon”</strong>, klik op de binnenkant van de bodem, kies <strong class="ui">“Naar buiten: materiaal toevoegen”</strong>, laat <strong class="ui">“Inspringing vanaf de rand van het vlak”</strong> op 0 staan en zet <strong class="ui">“Diepte”</strong> op de extra dikte, bijvoorbeeld 2 mm voor een bodem van 4 mm onder wanden van 2 mm. Klik daarna op <strong class="ui">“Maken”</strong>. De buitenmaten blijven zoals ze zijn.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html#een-vlak-naar-buiten-of-naar-binnen-trekken">Een vlak naar buiten of naar binnen trekken</a></p>
+</section><section class="guide-part"><h3 id="hoe-kies-ik-welke-helft-bij-het-splitsen-de-pennen-krijgt">Hoe kies ik welke helft bij het splitsen de pennen krijgt?</h3>
+<p>Bij <strong class="ui">“Tappen”</strong>, <strong class="ui">“Mof”</strong> en <strong class="ui">“Zwaluwstaart”</strong> staan de pennen, de rand of de tong altijd op de helft achter de pijl van het snijvlak (de min-helft), en de gaten, uitsparing of groef in de helft waar de pijl naartoe wijst (de plus-helft). Klik in het venster <strong class="ui">“Splitsen”</strong> op <strong class="ui">“Kanten omwisselen”</strong> om het vlak ter plekke 180° om te draaien — de twee helften wisselen van rol zonder dat de snede verschuift.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html#splitsen">Splitsen</a></p>
+</section><section class="guide-part"><h3 id="hoe-maak-ik-een-trechter-of-een-holle-kegel">Hoe maak ik een trechter of een holle kegel?</h3>
+<p>Neem de <strong class="ui">“Loft”</strong> uit de vormenbibliotheek (onder <strong class="ui">“Vaten, buizen en overgangen”</strong>). Zet beide contouren op <strong class="ui">“Cirkel / ellips”</strong>, geef de onderkant en de bovenkant een eigen breedte en lengte (je twee diameters), stel de hoogte en een <strong class="ui">“Wanddikte (0 = massief)”</strong> in, bijvoorbeeld 3 mm: het lichaam wordt een buis die aan beide kanten open is. <strong class="ui">“Wanddikte boven”</strong> geeft de bovenkant een eigen wand, de verschuiving en de kanteling van de bovenkant laten hem opzij hellen, zoals bij een schenktuit, en <strong class="ui">“Segmenten per cirkel”</strong> bepaalt hoe rond hij wordt.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/schroefdraad-en-mechanica.html#loft">Loft</a></p>
+</section><section class="guide-part"><h3 id="hoe-verander-ik-een-tekst-nadat-ik-hem-om-een-cilinder-heb-gewikkeld">Hoe verander ik een tekst nadat ik hem om een cilinder heb gewikkeld?</h3>
+<p>Het wikkelen bakt de tekst tot een mesh: de tekstinstellingen zijn dan weg en de tekst is niet meer te bewerken. Maak het wikkelen ongedaan met <strong class="ui">“Ongedaan maken”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), pas de platte tekst aan en wikkel hem opnieuw met dezelfde diameter; de geschiedenisweergave kijkt verder terug. Voor de zekerheid: dupliceer de platte tekst vóór het wikkelen en verberg de kopie, dan kun je er altijd naar terug.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/vormen.html#om-een-cilinder-wikkelen">Om een cilinder wikkelen</a></p>
+</section></section><section class="guide-part"><h2 id="printen-en-exporteren"><span class="heading-alias" id="printing-and-export"></span>Printen en exporteren</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-of-step-welke-kies-ik"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ of STEP: welke kies ik?</h3>
+<p>Voor de printer 3MF of STL. 3MF bewaart elk lichaam als onderdeel met naam en kleur; STL is één mesh in één kleur. OBJ bevat ook kleuren. STEP is voor andere CAD-programma's: het bevat de exacte geometrie met afrondingen en afschuiningen.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#exporteren">Exporteren</a></p>
+</section><section class="guide-part"><h3 id="mijn-3mf-opent-in-de-slicer-op-een-plaat-hoe-krijg-ik-een-plaat-per-onderdeel"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>Mijn 3MF opent in de slicer op één plaat. Hoe krijg ik één plaat per onderdeel?</h3>
+<p>De 3MF van layerling bevat geen eigen platen: Bambu Studio en OrcaSlicer lezen de platen uit een 3MF alleen samen met de projectinstellingen, en die zouden je eigen printer-, filament- en procesprofielen vervangen, daarom laat de export ze weg. Druk na het openen in de slicer op <strong>Arrange</strong> (A): onderdelen die het grootste deel van het bed innemen, komen één per plaat. Of kies bij het exporteren onder <strong class="ui">“Platen”</strong> <strong class="ui">“Eén bestand per plaat (ZIP)”</strong>: je krijgt een ZIP met één 3MF per plaat.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#exporteren">Exporteren</a></p>
+</section><section class="guide-part"><h3 id="hoe-komen-mijn-kleuren-in-de-slicer"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Hoe komen mijn kleuren in de slicer?</h3>
+<p>Exporteer 3MF. Elk lichaam houdt zijn kleur, en een lichaam dat in meerdere kleuren is beschilderd, heeft de verf op zijn vlakken. Bambu Studio en OrcaSlicer vragen bij het openen hoe de kleuren aan je filamenten moeten worden gekoppeld. Elk lichaam komt binnen op het filament van zijn kleur, dat je in de slicer kunt wijzigen; bij een lichaam met meerdere kleuren zijn ook de vlakken beschilderd met hun filamenten, zodat ook OrcaSlicer en de slicers die daarop gebouwd zijn die kleuren overnemen. Het exportvenster toont de kleuren onder <strong class="ui">“Kleuren en filamenten”</strong>, genummerd in de volgorde waarin de slicer er filament 1, 2, 3 … van maakt: komen kleuren in de print verwisseld uit, kijk dan welk filament elk nummer kreeg. Twee bijna gelijke kleuren worden toch twee filamenten; <strong class="ui">“Maak er één van”</strong> maakt er één van. Twee willekeurige andere voeg je samen onder <strong class="ui">“Twee kleuren als één:”</strong>: kies de kleur die verdwijnt en de kleur die het wordt. Zo verdwijnt ook een kleur die je bijna overal hebt overgeschilderd, maar waarvan de laatste spikkels toch een eigen filament werden. Importeer je de 3MF in een Bambu Studio-project dat al open is? Dan houdt Bambu Studio de filamenten van het project en schildert het de beschilderde vlakken met de nummers uit het bestand: een roze dat in het bestand filament 2 is, komt op filament 2 van het project. Kies daarom in het exportvenster voor elke kleur het nummer van het filament waarop die in je printer zit. Het ontwerp onthoudt deze nummers; een nummer dat geen kleur heeft, wordt in het bestand een ongebruikt filament, en <strong class="ui">“Op volgorde nummeren”</strong> zet de kleuren terug in hun volgorde.</p>
+<p>Neemt je slicer, bijvoorbeeld Creality Print, de kleuren van losse lichamen niet over, selecteer dan alle onderdelen, klik op <strong class="ui">“Groeperen”</strong>, zet <strong class="ui">“Meerkleurig”</strong> aan (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) en exporteer opnieuw als 3MF.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/vormen.html#in-meerdere-kleuren-beschilderen">In meerdere kleuren beschilderen</a></p>
+</section><section class="guide-part"><h3 id="mijn-onderdelen-passen-niet-in-elkaar-hoeveel-speling-hebben-ze-nodig"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Mijn onderdelen passen niet in elkaar. Hoeveel speling hebben ze nodig?</h3>
+<p>Meestal 0,2 tot 0,4 mm, afhankelijk van de printer. De pastest meet het: print de kleine plaat met zeven gaten, zoek het krapste gat waarin de pen nog draait, en vul die waarde in als de speling van je printer. Nieuwe deksels, zwaluwstaarten en schroefdraden gaan daar dan van uit.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/printen.html#de-speling-van-je-printer-de-pastest">De speling van je printer: de pastest</a></p>
+</section><section class="guide-part"><h3 id="waarom-zegt-layerling-dat-een-onderdeel-niet-in-de-printer-past"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Waarom zegt layerling dat een onderdeel niet in de printer past?</h3>
+<p>Het onderdeel steekt over de rand van de plaat uit of is hoger dan de gekozen printer kan bouwen. Het is alleen een hint en je kunt hem sluiten. Kies je printer in de instellingen, of verdeel een te groot onderdeel met <strong class="ui">“Splitsen”</strong>.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/printen.html#als-iets-niet-past">Als iets niet past</a></p>
+</section><section class="guide-part"><h3 id="waarom-zakken-gaten-in-de-zijkant-van-een-print-bovenaan-door"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Waarom zakken gaten in de zijkant van een print bovenaan door?</h3>
+<p>Een liggend gat moet bovenaan overbrugd worden, en daar zakt het filament door. Een gat met een punt bovenaan voorkomt dat, omdat elke laag op de laag eronder rust. Voeg voor één gat de vorm <strong class="ui">“Druppelgat”</strong> toe, maak er een uitsparing van en groepeer die met het onderdeel. Open voor veel gaten <strong class="ui">“Gatenpatroon”</strong> en kies bij <strong class="ui">“Gatvorm”</strong> voor <strong class="ui">“Druppel”</strong>.</p>
+<p>Meer hierover: <a href="/api/desktop/layerling/ui/handleiding/schroefdraad-en-mechanica.html#druppelgat">Druppelgat</a></p>
+</section></section><section class="guide-part"><h2 id="over-layerling"><span class="heading-alias" id="about-layerling"></span>Over layerling</h2>
+<section class="guide-part"><h3 id="hoe-is-layerling-gebouwd-en-wat-kost-het"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Hoe is layerling gebouwd, en wat kost het?</h3>
+<p>layerling wordt fulltime ontwikkeld, elke dag, samen met AI-agenten. Een agent bouwt een wijziging, andere agenten bekijken die onafhankelijk, zoeken naar fouten en testen haar, en dan gaat ze terug naar de eerste om verbeterd te worden. Dat gaat in veel rondes heen en weer, en elke ronde duurt lang, omdat elke stap goed wordt gecontroleerd voordat er iets uitgaat. Modules die anderen aan layerling hebben bijgedragen gaan door precies dezelfde controles, en dat geldt ook voor meldingen en pull requests van gebruikers: de AI werkt aan alles.</p>
+<p>layerling is gratis, heeft geen account nodig en blijft gratis. Maken is wel niet gratis: de AI-agenten erachter kosten elke maand veel geld, en layerling is een fulltime baan die ook een inkomen moet opleveren. Een <a href="https://layerling.com/support.html?lang=nl" rel="noopener">kleine bijdrage</a> helpt om dat allemaal te betalen: het AI-werk, de server en de tijd van de ontwikkelaar.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#zelf-draaien">Zelf draaien</a></p>
+</section><section class="guide-part"><h3 id="is-layerling-gratis-en-mag-ik-verkopen-wat-ik-ermee-ontwerp"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Is layerling gratis, en mag ik verkopen wat ik ermee ontwerp?</h3>
+<p>layerling is vrije software onder de AGPL-3.0-licentie, zonder account. De licentie gaat over het programma: wie layerling wijzigt en via een netwerk aan anderen aanbiedt, moet ook de broncode aanbieden. Ze stelt geen voorwaarden aan de modellen die je maakt. Lettertypen en modellen die je importeert, houden hun eigen licenties.</p>
+<p>Wil je het project steunen, dan helpt een <a href="https://layerling.com/support.html?lang=nl" rel="noopener">kleine donatie</a> bij de server- en ontwikkelkosten. Ze is vrijwillig, en niets in layerling hangt ervan af.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#zelf-draaien">Zelf draaien</a></p>
+</section><section class="guide-part"><h3 id="kan-ik-layerling-gebruiken-met-een-schoolklas"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Kan ik layerling gebruiken met een schoolklas?</h3>
+<p>Ja. Op layerling.com of geïnstalleerd als offline app start een klas zonder accounts of inloggen; <strong class="ui">“Eenvoudige modus”</strong> (<code>?mode=simple</code>) maakt de werkbalk overzichtelijker voor jongere leerlingen, <strong class="ui">“Klassieke weergave”</strong> sluit aan bij het raster en de belichting van Tinkercad, en startbestanden (<code>.lyl</code>) kunnen stap-voor-stap-<a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html#notities">notities</a> en <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#bijlagen"><strong class="ui">“Bijlagen”</strong></a> bevatten. Host je layerling zelf op een schoolnetwerk of cloudserver, dan houdt <code>LAYERLING_SHARED_PROJECTS_DIR</code> met <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> alle ontwerpen op de server, kunnen leerlingen sjablonen openen via <strong class="ui">“Kopie openen”</strong> en schermt <code>LAYERLING_USER_HEADER</code> achter Basic Auth of school-SSO elke leerling af in <code>.users/&lt;user&gt;/</code> op de server.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#using-layerling-in-schools-and-classes">layerling gebruiken op school en in de klas</a></p>
+</section><section class="guide-part"><h3 id="hoe-meld-ik-een-fout-of-vraag-ik-om-iets"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Hoe meld ik een fout of vraag ik om iets?</h3>
+<p><strong class="ui">“Foutrapport”</strong> in de voettekst slaat een ZIP-bestand op met het ontwerp en een korte tekst over de versie en de browser; er staat niets persoonlijks in. Voeg het toe op het forum of in de discussies op GitHub. Vragen en wensen zijn op beide plekken welkom.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html#een-fout-melden">Een fout melden</a> en <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#hulp-en-feedback">Hulp en feedback</a></p>
+</section><section class="guide-part"><h3 id="waar-kan-ik-het-logo-van-layerling-downloaden"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Waar kan ik het logo van layerling downloaden?</h3>
+<p>Het beeldmerk, het woordmerk voor lichte en donkere achtergronden en het app-pictogram staan als SVG, transparante PNG en als één ZIP-archief op de <a href="/api/desktop/layerling/ui/logos.html?lang=nl">logopagina</a>. Gebruik ze gerust in video's, uitleg, artikelen of forumberichten over layerling.</p>
+<p>Meer: <a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html#hulp-en-feedback">Hulp en feedback</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html"><small>Vorig hoofdstuk</small>Tablet en touch</a><a class="next" href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html"><small>Volgend hoofdstuk</small>Alles in één oogopslag</a></div>
+      </main>
+    </div>
+    <footer class="note">Deze handleiding groeit mee met het programma. Mis je iets of klopt er iets niet, laat het ons weten in de <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discussies</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=nl" rel="noopener">Doneer aan layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Discussies</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Meer op GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad is een handelsmerk van Autodesk, Inc. layerling is een onafhankelijk project en is niet gelieerd aan, goedgekeurd of gesponsord door Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Terug naar de editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Naar de editor";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

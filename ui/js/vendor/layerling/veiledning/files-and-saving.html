@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Filer, lagring og deling - layerling brukerveiledning</title>
+    <meta name="description" content="Hvor designene dine ligger, hvordan du sikkerhetskopierer dem, hvilke formater layerling importerer og eksporterer, og hva som er mulig på en delt server.">
+    <link rel="canonical" href="https://layerling.com/veiledning/files-and-saving.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/files-and-saving.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/files-and-saving.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/files-and-saving.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/files-and-saving.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/dateien-und-speichern.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/files-and-saving.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/files-and-saving.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/files-and-saving.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/files-and-saving.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/bestanden-en-opslaan.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/files-and-saving.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/files-and-saving.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/files-and-saving.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/datoteke-in-shranjevanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/files-and-saving.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/files-and-saving.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/files-and-saving.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/files-and-saving.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/files-and-saving.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/files-and-saving.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/files-and-saving.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/files-and-saving.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/files-and-saving.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/files-and-saving.html">
+    <meta property="og:title" content="Filer, lagring og deling - layerling brukerveiledning">
+    <meta property="og:description" content="Hvor designene dine ligger, hvordan du sikkerhetskopierer dem, hvilke formater layerling importerer og eksporterer, og hva som er mulig på en delt server.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/veiledning/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Brukerveiledning</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/veiledning/search-index.json" data-nothing="Fant ingenting." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Søk i veiledningen" aria-label="Søk i veiledningen" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Norsk bokmål</summary><ul><li><a href="/api/desktop/layerling/ui/guide/files-and-saving.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/files-and-saving.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/dateien-und-speichern.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/files-and-saving.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/files-and-saving.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/files-and-saving.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html" hreflang="nb" lang="nb" aria-current="true">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/files-and-saving.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/files-and-saving.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/files-and-saving.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/files-and-saving.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Åpne editoren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editoren er allerede åpen i en annen fane - bare bytt til den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitler"><h2>Kapitler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/veiledning/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hele veiledningen til utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html">Kom i gang</a></li><li><a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shapes.html">Plassere og justere former</a></li><li><a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html">Velge og ordne</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html">Massiv og hull</a></li><li><a href="/api/desktop/layerling/ui/veiledning/edges-and-hollowing.html">Bryte kanter og hule ut legemer</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html">Skisser: fra omriss til legeme</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html">Tekst og buet skrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/threads-and-mechanics.html">Gjenger, tannhjul og andre deler</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html">Måling og notater</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html">Forberede 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html" aria-current="page">Filer, lagring og deling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html">Hurtigtaster</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html">Bygge med en KI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html">Installere som app, jobbe uten nett og kjøre selv</a></li><li><a href="/api/desktop/layerling/ui/veiledning/videos.html">Videoer om layerling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/tablet-and-touch.html">Nettbrett og berøring</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html">Ofte stilte spørsmål</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html">Alt på ett blikk</a></li></ol></nav>
+      <main>
+<h1>Filer, lagring og deling</h1>
+<p class="lead">Hvor designene dine ligger, hvordan du sikkerhetskopierer dem, hvilke formater layerling importerer og eksporterer, og hva som er mulig på en delt server.</p>
+<div class="toc"><b>På denne siden</b><ul><li><a href="#hvor-designene-dine-ligger">Hvor designene dine ligger</a></li><li><a href="#dine-design-din-sikkerhetskopi">Dine design, din sikkerhetskopi</a></li><li><a href="#tidligere-versjoner">Tidligere versjoner</a></li><li><a href="#mapper-for-designene-dine">Mapper for designene dine</a></li><li><a href="#sikkerhetskopiere-og-dele-videre">Sikkerhetskopiere og dele videre</a></li><li><a href="#vedlegg">Vedlegg</a></li><li><a href="#eksportere">Eksportere</a></li><li><a href="#importere">Importere</a></li><li><a href="#store-nett">Store nett</a></li><li><a href="#forenkle-et-importert-nett">Forenkle et importert nett</a></li><li><a href="#gj-re-et-importert-nett-eksakt">Gjøre et importert nett eksakt</a></li><li><a href="#rapportere-en-feil">Rapportere en feil</a></li><li><a href="#delte-design-pa-en-server">Delte design på en server</a></li></ul></div>
+<section class="guide-part"><h2 id="hvor-designene-dine-ligger"><span class="heading-alias" id="where-your-designs-live"></span>Hvor designene dine ligger</h2>
+<p>layerling lagrer alt i nettleseren på datamaskinen din. Det finnes ingen konto, og ingenting lastes opp. (Med en kopi du drifter selv, kan designene i stedet ligge i en delt mappe på serveren; se avsnittet om den delte mappen lenger ned.) Hver endring lagrer seg selv. Forhåndsbildet på startsiden viser den visningen du sist hadde foran deg da du gikk tilbake med <strong class="ui">«Startside»</strong>. Åpner du layerling i den samme nettleseren dager senere, er alt der fortsatt.</p>
+<p>Hvis du går tilbake til startsiden fra et design med ingenting i, spør layerling om det skal beholdes. <strong class="ui">«Behold»</strong> eller <kbd>Enter</kbd> beholder det, mens <strong class="ui">«Slett»</strong> fjerner det, slik at tomme design ikke hoper seg opp. For et design i en delt mappe på en server sletter <strong class="ui">«Slett»</strong> filen fra serveren – for alle som bruker den.</p>
+<p>Det har en bakside: den som tømmer nettleserlageret eller bytter til en annen datamaskin, mister designene. <strong>Ta derfor sikkerhetskopi av viktig arbeid til en fil.</strong></p>
+</section><section class="guide-part"><h2 id="dine-design-din-sikkerhetskopi"><span class="heading-alias" id="your-designs-your-backup"></span>Dine design, din sikkerhetskopi</h2>
+<p>Designene dine ligger i denne nettleseren på datamaskinen din. Som med alle data er det bare det som finnes en ekstra gang på et annet sted, som er trygt: en ødelagt disk, en ny PC, slettede nettleserdata eller en programfeil – og uten en sikkerhetskopi er arbeidet borte. Å ta vare på den sikkerhetskopien er opp til deg; ingen programvare kan gjøre det for deg. layerling gjør det enkelt: knappen <strong class="ui">«Sikkerhetskopier alle»</strong> på startsiden legger hvert design inn i én fil med ett enkelt klikk (se nedenfor). Oppbevar denne filen på en minnepinne, i en skymappe eller på en NAS etter hver litt større arbeidsøkt.</p>
+<p>layerling minner deg på det. Linjen over designene i denne nettleseren blir tydeligere jo lenger det er siden forrige <strong class="ui">«Sikkerhetskopier alle»</strong>: med knappen <strong class="ui">«Sikkerhetskopier nå»</strong> så snart det har gått flere dager enn det som er angitt under <strong class="ui">«Påminnelse om sikkerhetskopi»</strong> (7 fra start) og design er endret siden da, og i rødt når det finnes mer enn tre design uten noen sikkerhetskopi i det hele tatt, eller ingen på 30 dager. Editoren minner deg på det én gang om dagen i statuslinjen, med den samme knappen. De automatiske sikkerhetskopiene nedenfor teller ikke her: de ligger på den samme datamaskinen.</p>
+</section><section class="guide-part"><h2 id="tidligere-versjoner"><span class="heading-alias" id="earlier-versions"></span>Tidligere versjoner</h2>
+<p>layerling tar også vare på to typer sikkerhetskopier av seg selv:</p>
+<ul><li><strong>Før en fil overskrives.</strong> Når <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> eller <strong class="ui">«Lagre layerling-design»</strong> skriver til en <code>.lyl</code>-fil som allerede finnes (Chrome og Edge, se nedenfor), blir filen slik den var, tatt vare på først. En fil som ikke har endret seg siden forrige sikkerhetskopi, blir ikke lagret to ganger.</li><li><strong>Tilstander mens du jobber.</strong> Mens du jobber med et design, lagres en tilstand av det hvert 10. minutt, men bare når noe har endret seg; de siste seks av hvert design beholdes. Så lenge design viser figurer på kortet sitt, men denne nettleseren ikke lenger har innholdet, legges ingen ZIP i mappen, slik at de eldre, som kanskje fortsatt har dem, blir liggende; startsiden sier fra én gang per besøk.</li></ul>
+<p><strong class="ui">«Tidligere versjoner»</strong> lister dem opp: i editoren i eksportvinduet under <strong>LYL</strong> og i kommandosøket, på startsiden ved siden av <strong class="ui">«Gjenopprett sikkerhetskopi»</strong> for alle design, og i menyen til et design for akkurat det designet. Hver versjon vises med bilde, tidspunkt, type, navn og størrelse. <strong class="ui">«Åpne»</strong> åpner versjonen som et nytt design: designet du har åpent forblir slik det er, og det nye er ikke knyttet til den opprinnelige filen, slik at lagring av det aldri overskriver den filen. Nedlastingsknappen lagrer versjonen som en <code>.lyl</code>-fil, søppelbøtten sletter den.</p>
+<p>I innstillingene (tannhjulet i verktøybåndet) bestemmer siden <strong class="ui">«Sikkerhetskopier»</strong> hvor mange tidligere versjoner av en fil som beholdes (fra ingen opptil 20, 5 fra start), hvor ofte en tilstand lagres (aldri, hvert 10. eller hvert 30. minutt) og når påminnelsene starter. Disse innstillingene tilhører denne nettleseren, ikke et design. Alle sikkerhetskopier til sammen tar høyst 500 MB; over det forsvinner de eldste tilstandene først.</p>
+<p><strong>Sikkerhetskopimappe (Chrome og Edge).</strong> Under <strong class="ui">«Sikkerhetskopimappe på denne datamaskinen»</strong> kan du velge en mappe på datamaskinen din. Hver sikkerhetskopi havner da også der som en <code>.lyl</code>-fil oppkalt etter designet og tidspunktet, for eksempel <code>Bracket 2026-11-11 20-31-05.lyl</code>, og en arbeidstilstand får <code> auto</code> før filendelsen. Gamle filer forsvinner der som i nettleseren; ingenting annet i mappen blir rørt. Etter en ny innlasting av siden spør nettleseren én gang til om tillatelse første gang du lagrer; en tilstand som er lagret før det, blir i nettleseren, og meldingen tilbyr <strong class="ui">«Gi tilgang til mappen»</strong>. Hvis spørsmålet blir stående ubesvart i 20 sekunder, lagres designet uten denne kopien, og meldingen sier fra om det. En mappe som synkroniseres med skyen eller ligger på en annen stasjon, teller også som et ekstra lagringssted. <strong class="ui">«Gjenopprett sikkerhetskopi»</strong> åpner filvelgeren i denne mappen, slik at sikkerhetskopiene der er klare med en gang; uten mappe, og i Firefox og Safari, åpner den som før. Så lenge mappen tar imot sikkerhetskopiene, viser startsiden bare et grønt skjold ved siden av Innstillinger (<strong class="ui">«Sikkerhetskopi aktiv»</strong>); et klikk på det viser tidspunktet for siste sikkerhetskopi. Når en sikkerhetskopi trenger oppmerksomhet, blir skjoldet rødt (<strong class="ui">«Problem med sikkerhetskopi»</strong>) og varselet vises over designene, også når ingenting har kunnet skrives til mappen på et døgn mens design ble endret.</p>
+<p>Sikkerhetskopiene i nettleseren blir borte når nettleserens data slettes. Derfor erstatter de ikke <strong class="ui">«Sikkerhetskopier alle»</strong>.</p>
+</section><section class="guide-part"><h2 id="mapper-for-designene-dine"><span class="heading-alias" id="folders-for-your-designs"></span>Mapper for designene dine</h2>
+<p>Med flere titalls design strekker én enkelt liste ikke til. På startsiden oppretter <strong class="ui">«Ny mappe»</strong> en mappe for designene i denne nettleseren; et klikk på mappen åpner den. Mapper kan inneholde mapper.</p>
+<ul><li><strong>Inn i en mappe:</strong> dra et design over på mappen, eller velg <strong class="ui">«Flytt til …»</strong> i designets meny, som lister opp alle mappene. <strong class="ui">«Ny mappe»</strong> nederst i det vinduet lager en mappe og legger designet rett inn i den. Et nytt design, eller en fil du åpner eller importerer mens en mappe er åpen, havner i den mappen.</li><li><strong>Flere samtidig:</strong> velg <strong class="ui">«Velg»</strong>, kryss av designene og velg <strong class="ui">«Flytt til …»</strong> i linjen over listen; det samme vinduet åpnes og legger dem alle i én mappe.</li><li><strong>Ut igjen:</strong> den første ruten i en mappe, <code>..</code>, og linjen under fanene leder tilbake; du kan slippe et design på dem også. En mappe som dras over på en annen mappe, havner inni den.</li><li><strong>Gi nytt navn og slett</strong> ligger i mappens meny. Sletter du en mappe, slettes ingen design: alt som lå i den, flyttes ett nivå opp.</li><li><strong>Et bilde til en mappe:</strong> start navnet med en emoji, for eksempel <code>💡 Ideer</code>. Mappen viser da emojien stort i stedet for mappeikonet, og resten som navnet sitt. Siden emojien er en del av navnet, følger den med overalt der mappen går; gi mappen nytt navn for å endre eller fjerne den. Dette virker for mappene på en server også.</li><li><strong>Søket</strong> leter gjennom alle mapper, både i navn og beskrivelser: ord som <code>glassbrikke, drikke</code> i en beskrivelse fungerer som stikkord, slik at «glassbrikke» finner designet. Et design som blir funnet, viser mappen sin, og et klikk på mappenavnet åpner mappen. Krysset bakerst i søkefeltet, eller <kbd>Esc</kbd> i feltet, tømmer det igjen.</li><li><strong>Rekkefølgen</strong> på kortene velges ved siden av søket: <strong class="ui">«Nylige»</strong> legger designene du brukte sist først, slik at det å åpne et design flytter det opp; <strong class="ui">«Opprettet»</strong> beholder dem i rekkefølgen du opprettet dem i, med det nyeste først, uansett hvor ofte du åpner dem; <strong class="ui">«Navn»</strong> sorterer dem alfabetisk. Nettleseren husker valget. Design på en server lagrer ingen opprettelsesdato, så der følger <strong class="ui">«Opprettet»</strong> siste endring.</li></ul>
+<p><strong class="ui">«Sikkerhetskopier alle»</strong> tar vare på mappene: designene ligger i sikkerhetskopifilen i mappene sine, og når du gjenoppretter sikkerhetskopien, havner de tilbake der. Mappene i denne nettleseren er atskilt fra mappene på en server. Kortbildene blir med i filen også, så de er tilbake så snart du gjenoppretter.</p>
+</section><section class="guide-part"><h2 id="sikkerhetskopiere-og-dele-videre"><span class="heading-alias" id="backing-up-and-passing-on"></span>Sikkerhetskopiere og dele videre</h2>
+<p>På startsiden har hvert design en meny med valgene for å gi nytt navn, duplisere og slette. Raden ved siden av fanene har de samme knappene på hver fane. For å slette flere design på én gang klikker du på <strong class="ui">«Velg»</strong>: et klikk på et kort velger det (en hake viser hva som er valgt), <strong class="ui">«Velg alle»</strong> velger alle designene i listen, og <strong class="ui">«Slett»</strong> spør én gang for alle sammen. <strong class="ui">«Ferdig»</strong> eller <kbd>Esc</kbd> avslutter utvalget. Med <strong class="ui">«Sikkerhetskopier alle»</strong> pakker du alle designene i den åpne fanen inn i én enkelt ZIP-fil. Knappen <strong class="ui">«Gjenopprett sikkerhetskopi»</strong> ved siden av (den er der også på en ny datamaskin uten design) henter dem tilbake, også i en annen nettleser eller på en annen datamaskin; <strong class="ui">«Åpne et design eller importer geometri»</strong> tar imot den samme filen. En gjenoppretting som blir avbrutt, for eksempel hvis nettleseren lukker siden, beholder alle designene den rakk frem til; gjenoppretter du den samme sikkerhetskopien igjen, hoppes de over, og resten kommer med. <strong class="ui">«Egne former»</strong> blir med i den samme filen, i mappen <code>Custom shapes</code>, se <a href="/api/desktop/layerling/ui/veiledning/shapes.html">Former</a>. Hvis du gjenoppretter en sikkerhetskopi til en nettleser som allerede har noen av disse designene, legges de ikke inn en gang til; meldingen sier hvor mange som allerede var der. Et design som ikke lar seg lese, hoppes over, og meldingen nevner det. Hvis siden lastes inn på nytt midt i en sikkerhetskopiering, som regel fordi et svært stort design brukte opp alt minnet nettleseren tillater, forteller startsiden etterpå hvilket design den stoppet ved: lagre det designet alene som en fil (se nedenfor) eller forenkle de største nettene i det, og ta sikkerhetskopi på nytt. Over designene i denne nettleseren står det en kort linje om hvordan de ligger an: i oransje så lenge de ikke er med i noen sikkerhetskopi ennå, eller når noen er lagt til eller endret siden forrige <strong class="ui">«Sikkerhetskopier alle»</strong> (den sier når det var og hvor mange), og i grått så snart alle er med. Bare en sikkerhetskopi av alle designene teller her, ikke av én mappe eller utvalgte design. Der et design allerede finnes her og sikkerhetskopien har en nyere versjon av det, spør et vindu til slutt, én gang for alle sammen: <strong class="ui">«Erstatt»</strong> legger sikkerhetskopiens versjon inn på det samme kortet og tar vare på den forrige under <strong class="ui">«Tidligere versjoner»</strong>, blant de siste tilstandene til designet, der den eldste forsvinner etter hvert som nye kommer til; <strong class="ui">«Behold begge»</strong> legger inn sikkerhetskopiens versjon som en kopi ved siden av; <strong class="ui">«La dem være som de er»</strong> endrer ingenting. Om to versjoner er ulike, avgjøres av innholdet – legemene og notatene i dem – ikke av tidspunktene. Et design som avviker og er endret her etter sikkerhetskopiens versjon, blir aldri erstattet; meldingen sier hvor mange som ble latt være. Det blir ikke spurt om design på en server. Viser design figurer på kortet sitt mens denne nettleseren ikke lenger har innholdet, nevner vinduet <strong class="ui">«Design uten innhold»</strong> dem først: sikkerhetskopien ville ha dem tomme, så ikke lagre den over en eldre sikkerhetskopi som kanskje fortsatt har dem. Et design som er tomt i en sikkerhetskopi, kommer tilbake uten bilde, og meldingen nevner det. En sikkerhetskopi av alle design inneholder også innstillingene i denne nettleseren: standardinnstillingene dine for nye design, temaet, verktøybåndet, egne hurtigtaster og skriverne. Når du gjenoppretter den, spør en avkrysningsboks om de skal tas med også; den er krysset av når denne nettleseren ikke har noen egne standardinnstillinger ennå.</p>
+<p><strong class="ui">«Beskrivelse»</strong> i den samme menyen (et høyreklikk på kortet åpner den også) gir plass til noen linjer om designet: størrelsen, materialet, hvilken versjon det er, om det er skrevet ut. Et kort med en beskrivelse har et lite merke foran datoen, og teksten vises når du holder pekeren over kortet, uten å åpne designet. På et nettbrett leser du den i den samme menyen. Beskrivelsen følger med inn i designets <code>.lyl</code>-fil, i sikkerhetskopier, opp på serveren og inn i en kopi. Den vises i en boks ved siden av kortet, ferdig formatert: Markdown som <code>**fet**</code>, lister, lenker og overskrifter virker, og hvert linjeskift du skriver, blir stående som en linje. Flytt musen inn på boksen for å rulle gjennom en lang tekst eller åpne en lenke. Design på en server har dette også: der skrives beskrivelsen inn i filen på serveren. Et design som ble lagret der med versjon 1.187.0, viser teksten sin på kortet etter neste lagring.</p>
+<p>Bare noen design: etter <strong class="ui">«Velg»</strong> pakker <strong class="ui">«Sikkerhetskopier»</strong> bare de valgte designene, i mappene sine, inn i én ZIP-fil, og <strong class="ui">«Sikkerhetskopier»</strong> i menyen til en mappe pakker den mappen med alle design og undermapper i den. Ingen av dem tar med egne former, og <strong class="ui">«Gjenopprett sikkerhetskopi»</strong> henter begge deler tilbake på samme måte som en full sikkerhetskopi. Dette gjelder designene i denne nettleseren.</p>
+<p>Hvor sikkerhetskopien havner: i Chrome og Edge spør en lagringsdialog om mappe og navn, og den husker mappen til neste sikkerhetskopi. Slik havner sikkerhetskopiene dine rett i en egen mappe, for eksempel på en skylagring. Det samme gjelder <strong class="ui">«Sikkerhetskopier egne former»</strong>. Andre nettlesere legger filen i nedlastingsmappen sin; hvilken mappe det er, stiller du inn i nettleserens innstillinger. Hvis dialogen ikke gir tilbake noen fil, tilbyr meldingen knappen <strong class="ui">«Last ned i stedet»</strong>: sikkerhetskopien går da til Nedlastinger-mappen som en vanlig nedlasting. På en iPhone eller iPad åpnes delingsmenyen i stedet, og «Arkiver i Filer» legger sikkerhetskopien i en mappe du velger selv.</p>
+<p>For å prøve ut noe uten å røre et design, velger du <strong class="ui">«Åpne en kopi»</strong> i menyen på startsiden. layerling lager en kopi, akkurat som <strong class="ui">«Dupliser»</strong> gjør, og åpner kopien med én gang; originalen forblir slik den var, uansett hva du gjør i kopien. På en server ligger kopien der ved siden av originalen.</p>
+<p>Hvis et design åpner seg veldig sakte eller ikke i det hele tatt, vanligvis fordi historikken over angretrinn har blitt svært stor, velger du <strong class="ui">«Åpne uten historikk»</strong> i menyen på startsiden. layerling leser da bare den gjeldende tilstanden, sletter alle tidligere trinn for godt og åpner designet – etter å ha spurt først, siden dette ikke kan angres. For å ta vare på trinnene tar du først en sikkerhetskopi av designet med <strong class="ui">«Sikkerhetskopier»</strong>.</p>
+<p>Du sikkerhetskopierer et enkelt design i editoren: klikk på <strong class="ui">«Eksporter»</strong>, velg formatet <strong>LYL</strong> og klikk på <strong class="ui">«Lagre layerling-design»</strong>. LYL-filen er det egne designformatet til layerling og inneholder alt: former, grupper, skisser, CAD-data, importerte kilder og historikken, det vil si angretrinnene. Under <strong class="ui">«Lagret handlingshistorikk»</strong> velger du hvor mange av de siste trinnene som skal følge med; den starter på det innstillingene (tannhjulet i verktøybåndet) tar vare på under <strong class="ui">«Historikk»</strong>. Det siste valget, <strong class="ui">«Ingen»</strong>, lagrer bare den gjeldende tilstanden til designet – måten å dele en fil uten angretrinnene på. Eksporten er en kopi under navnet du oppgir i <strong class="ui">«Filnavn»</strong>; designet i nettleseren din beholder historikken sin. Eldre <code>.skf</code>-filer fra tidligere versjoner kan fortsatt åpnes; de blir da lagret som <code>.lyl</code>. Hvis designet blir for stort for filen med alle disse trinnene, blir bare de nyeste trinnene som får plass tatt med, akkurat som i nettleserens egen kopi og i sikkerhetskopiene, og meldingen sier hvor mange; selve designet lagres alltid helt.</p>
+<p>Under <strong class="ui">«Hva som skal med i filen»</strong> tar filen med hele designet (som før) eller bare de valgte objektene, <strong class="ui">«Bare valgte»</strong>. Det blir et eget nytt design: uten de andre objektene, angrehistorikken, notatene og vedlagte filer, og med et bilde av bare disse objektene. Det har ikke noe eget prosjektnummer ennå, så å åpne det erstatter aldri dette designet. Dette designet forblir knyttet til sin egen fil: den nye filen huskes ikke som filen til designet, det kommer ingen melding om å gi det nytt navn, og <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> lagrer fortsatt hele designet der det gjorde før. Når ingenting er valgt, kan bare hele designet velges. Praktisk for en del du oppbevarer i et bibliotek og henter inn i andre design med <strong class="ui">«Sett inn i dette designet»</strong>.</p>
+<p><strong>Lagre i din egen mappe (Chrome og Edge).</strong> Der åpner knappen systemets lagringsdialog, slik at du velger mappe og navn selv og kan erstatte en eksisterende fil. Etterpå lagrer <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> designet i den samme filen igjen, uten dialog. Et design som er åpnet fra en <code>.lyl</code>-fil med <strong class="ui">«Åpne et design eller importer geometri»</strong> eller åpne-knappen i eksportvinduet, lagres også tilbake i den filen. Nettleseren kan spørre én gang om tillatelse til å endre filen. Etter at siden er lastet inn på nytt, glemmer designet filen sin, og neste <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> spør om den igjen; dialogen starter i mappen du brukte sist. Firefox og Safari tillater ikke at en nettside skriver til filer på denne måten. Der lastes filen ned til Nedlastinger-mappen som før, og <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> laster den ned igjen; Firefox kan stilles inn til å spørre om mappe hver gang under Innstillinger, Generelt, Nedlastinger. Hvis du gir filen et annet navn der, beholder designet sitt eget navn, siden en versjon eller en dato i filnavnet ofte er ment akkurat slik; meldingen etter lagring tilbyr da <strong class="ui">«Gi designet samme navn»</strong>.</p>
+<p><strong>Når filen ble endret et annet sted (Chrome og Edge).</strong> En designfil i en mappe som synkroniseres med skyen, kan redigeres på en annen datamaskin. Hvis filen har endret seg siden du åpnet eller lagret den her, skriver ikke <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> over den: meldingen sier fra og blir stående til du svarer på den. Velger du <strong class="ui">«Overskriv likevel»</strong>, overskrives filen likevel, og filen slik den var, blir liggende under <strong class="ui">«Tidligere versjoner»</strong>, som ved enhver lagring. For å beholde begge versjonene lagrer du under et annet navn med <strong class="ui">«Lagre layerling-design»</strong> i eksportvinduet. Etter at siden er lastet inn på nytt, kjenner ikke designet filen sin lenger, så da sammenlignes ingenting.</p>
+<p><strong>Når lagringsdialogen ikke lagrer noe.</strong> Hvis dialogen lukkes uten noen fil, sier meldingen øverst fra og tilbyr <strong class="ui">«Last ned i stedet»</strong>: designet går da til Nedlastinger-mappen slik som i Firefox. Nettleseren melder fra om en dialog som ble lukket med Avbryt på samme måte som en den ikke kunne bruke, så på en PC der lagringsdialogen feiler for alle mapper, er dette måten å fortsette å lagre på. Den samme knappen dukker opp når filen ble valgt, men ikke kunne skrives, for eksempel fordi en virusskanner blokkerer den; en fil som ble stående tom, fjernes igjen.</p>
+<p>En STL-eksport der dialogen ikke gir tilbake noen fil, får den samme meldingen og knappen. For å hoppe over lagringsdialogen helt slår du på <strong class="ui">«Lagre design som nedlasting»</strong> i innstillingene under <strong class="ui">«Lagring og eksport»</strong>: <strong class="ui">«Lagre layerling-design»</strong> og <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> lagrer da alltid designet som en nedlasting, og <strong class="ui">«Lagre STL og 3MF som nedlasting»</strong> gjør det samme for STL og 3MF.</p>
+</section><section class="guide-part"><h2 id="vedlegg"><span class="heading-alias" id="attachments"></span>Vedlegg</h2>
+<p>Instruksjoner, en deleliste, notater, et bilde eller et datablad kan følge med designet som filer. Knappen <strong class="ui">«Vedlegg»</strong> i gruppen <strong class="ui">«Fil»</strong> i verktøybåndet, bindersen, åpner listen; en liten prikk på bindersen viser at designet har vedlegg.</p>
+<ul><li><strong><strong class="ui">«Last opp vedlegg»</strong>:</strong> Velg én eller flere filer: <code>.md</code> (Markdown) eller <code>.txt</code> som ren tekst (UTF-8), bilder i <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code> eller <code>.webp</code>, eller <code>.pdf</code>-dokumenter. En fil kontrolleres ut fra innholdet sitt, så en fil som ikke er det navnet sier, blir avvist, og andre filtyper, blant dem <code>.svg</code>, kan ikke legges ved. En tekstfil kan være høyst 2 MB, et bilde 16 MB og en PDF 32 MB; et design rommer opptil 32 filer og 64 MB til sammen.</li><li><strong>Listen:</strong> Pilen laster ned en fil slik den ble lastet opp. Søppelbøtten fjerner den; raden spør én gang til først, og en fjernet fil kan ikke hentes tilbake med angre, fordi vedlegg ikke er en del av angrehistorikken.</li><li><strong>Lese en fil:</strong> Øyet på raden til en <code>.md</code>- eller <code>.txt</code>-fil åpner den i et lesevindu, uten å laste den ned. Markdown vises formatert, med overskrifter, lister, avkrysningsbokser, tabeller og kode; en tekstfil vises nøyaktig slik den er skrevet. Bare lenker til nettsider og e-postadresser fungerer, og de åpnes i en ny fane. Bilder som er nevnt i filen, lastes ikke inn: beskrivelsen deres står i stedet. Escape, krysset eller et klikk ved siden av vinduet lukker det. Lesing fungerer i historikkvisningen også.</li><li><strong>Se på et bilde:</strong> Øyet på raden til et bilde åpner det i det samme vinduet, nedskalert så det får plass når det er stort. En PDF har ikke noe øye: last den ned og åpne den i programmet du leser PDF-filer med.</li><li><strong>Et navn som allerede finnes:</strong> layerling spør hva du vil gjøre. <strong class="ui">«Erstatt»</strong> legger det nye innholdet inn i filen med det navnet, som beholder plassen sin i listen. <strong class="ui">«Gi nytt navn»</strong> legger til den nye filen under et annet navn og foreslår det første ledige, for eksempel <code>notater 2.md</code>. Krysset utelater den nye filen. Store og små bokstaver regnes som like, og den samme filen lastet opp på nytt endrer ingenting.</li></ul>
+<p>Vedlegg lagres sammen med designet som alt annet: i nettleseren, i en LYL-fil, i en sikkerhetskopi og i et design på en server, som de sendes til så snart ett legges til eller fjernes. De følger ikke med ved <strong class="ui">«Sett inn i dette designet»</strong> eller med en egen form, og en feilrapport inneholder dem ikke. Et design med vedlegg lagres som en nyere type LYL-fil: en eldre utgave av layerling sier at den ikke kan åpne den, i stedet for å miste filene. Et design uten vedlegg lagres nøyaktig som før.</p>
+</section><section class="guide-part"><h2 id="eksportere"><span class="heading-alias" id="exporting"></span>Eksportere</h2>
+<p>Klikk på <strong class="ui">«Eksporter»</strong> eller trykk på <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span>.</p>
+<p>Hvis vinduet dekker over noe, drar du det etter tittellinjen til et annet sted; vinduene for import og vedlegg flyttes på samme måte. Et dobbeltklikk på tittellinjen setter det tilbake.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/export-panel.webp" alt="Eksportvinduet med formatene STL, 3MF, OBJ, STEP, SVG, PNG, LYL og 2D." width="1280" height="800" loading="lazy"><figcaption>Eksportvinduet med formatene STL, 3MF, OBJ, STEP, SVG, PNG, LYL og 2D.</figcaption></figure>
+<p>Øverst står filnavnet, og nedenfor velger du formatet. Det foreslåtte navnet er designets navn; når ett legeme blant flere eksporteres og har et eget navn, foreslås navnet til det legemet. Når noe er valgt, eksporteres bare utvalget, ellers hele designet. Hvis utvalget utelater synlige deler, sier en merknad i vinduet det rett ut, og <strong class="ui">«Velg alle»</strong> velger alt som er synlig med ett klikk. Så snart filen er skrevet, lukker vinduet seg av seg selv; hvis eksporten mislykkes, blir det stående åpent med meldingen.</p>
+<div class="table-scroll"><table><thead><tr><th>Format</th><th>Til</th><th>Greit å vite</th></tr></thead><tbody><tr><td><strong>STL</strong></td><td>slicer og 3D-utskrift</td><td>Et trekantnett. Det enkleste og mest utbredte formatet. En STL har ingen deler: legemer som overlapper, slås sammen til ett nett. For å beholde dem som egne deler eksporterer du 3MF. I Chrome og Edge spør den første STL-eksporten hvor du vil lagre, og senere STL-eksporter av designet skriver inn i den samme filen helt til du skriver et annet navn i filnavnfeltet eller trykker på <strong class="ui">«Lagre som…»</strong>.</td></tr><tr><td><strong>3MF</strong></td><td>slicer med farger</td><td>Hvert legeme forblir en egen del med navn og farge. Overlappende legemer slås bare sammen når de har samme farge; der en form ligger inni en annen i en annen farge, for eksempel en logo i en plate, gir den som ble bygget først plass til den neste. Egnet for PrusaSlicer, Bambu Studio, OrcaSlicer og Cura. Bambu Studio og OrcaSlicer spør ved åpning hvordan fargene skal kobles til filamentene dine, og kaller filen «ikke fra Bambu» – meldingen er ufarlig. Hvert legeme kommer inn på filamentet til sin farge, som du kan endre i sliceren som på ethvert objekt; OrcaSlicer og slicerne som bygger på den, tar den også med derfra. De leser imidlertid ikke farge per flate, så et legeme med flere farger, en flerfarget gruppe eller et legeme som er malt i layerling, får også flatene sine malt med filamentene til fargene sine, slik maling i sliceren ville gjort: OrcaSlicer og PrusaSlicer 2.9 skriver da ut hver farge med sitt filament, PrusaSlicer opptil 15 farger, og Bambu Studio 2.9 henter filamentene fra malingen i stedet for å spørre. Et legeme i én farge blir ikke malt, så inni utskriften skifter fargen nøyaktig der det ene legemet møter det neste. Under <strong class="ui">«Farger og filamenter»</strong> lister eksportvinduet opp fargene i rekkefølgen sliceren nummererer filamentene sine i, og peker ut to farger som ligner veldig på hverandre: <strong class="ui">«Gjør dem til én»</strong> gir begge den fargen som brukes mest.</td></tr><tr><td><strong>OBJ</strong></td><td>modellering og utveksling</td><td>Et utbredt nettformat. Fargene lagres som hjørnepunktfarger i den samme filen, uten noen ekstra <code>.mtl</code>-fil. Bambu Studio og OrcaSlicer leser dem og spør, som med 3MF, hvordan de skal kobles til filamentene dine; andre programmer ser bare formen. Som med 3MF slås overlappende legemer bare sammen når de har samme farge. Bruk 3MF for malte legemer: En OBJ lagrer farger bare i punktene, så slicere blander dem langs grensene.</td></tr><tr><td><strong>STEP</strong></td><td>et fullverdig CAD-program</td><td>Beholder bokser, sylindere, kuler og kjegler som eksakt geometri, og likeså former laget av et omriss (stjerne, hjerte, ellipse, rør, halvkule, rundt tak, avrundet boks, svalehale, boringene og flere), det bøyde røret, kilen, pyramiden, paraboloiden, den buede kjeglen, den slette runde vasen, gjenger, fjærer og tannhjul, i tillegg til avrundinger og faser. Den første STEP-eksporten i en økt laster inn CAD-kjernen (omtrent 22 MB) én gang.</td></tr><tr><td><strong>SVG</strong></td><td>laserskjærer og skjæreplotter</td><td>En ren visning ovenfra i millimeter, inkludert hull og buede omriss. Under <strong class="ui">«Visning»</strong> skriver <strong class="ui">«Fotavtrykk på arbeidsplanet»</strong> bare ut omrissene der objektene står på arbeidsplanet. <strong class="ui">«Synlige kanter ovenfra»</strong> skriver ut kantene du ser ovenfra som linjer, hvert legeme i sin farge; se nedenfor.</td></tr><tr><td><strong>DXF</strong></td><td>laserskjæreverksted</td><td>Den samme visningen ovenfra (<strong class="ui">«Silhuett ovenfra»</strong> eller <strong class="ui">«Fotavtrykk på arbeidsplanet»</strong>) som ett omriss av linjer, ekte buer og sirkler – ingen polylinjer, spliner eller kurver laget av korte rette stykker – på lag 0 i hvitt, DXF 2000 i millimeter, ikke speilvendt. Legemer som berører hverandre, blir ett omriss, slik at ingen linje skjæres to ganger. Verksteder ber om én del per fil: velg delen før du eksporterer. Ikke prøvd på laserskjærer ennå: tilbakemeldinger er velkomne.</td></tr><tr><td><strong>PNG</strong></td><td>foruminnlegg, utskriftssider, spørsmål</td><td>Et bilde av visningen slik den er, i dobbel oppløsning og uten håndtak, utvalgsrammer og mål. <strong class="ui">«Vis utskriftsplaten»</strong> og <strong class="ui">«Gjennomsiktig bakgrunn»</strong> velges i vinduet. Drei og zoom først til bildet ser riktig ut; utvalget spiller ingen rolle her.</td></tr><tr><td><strong>LYL</strong></td><td>layerling selv</td><td>Det redigerbare designet med alt som hører til det.</td></tr><tr><td><strong>2D</strong></td><td>verksted, dreiebenk og fres, dokumentasjon</td><td>En tegning i 1:1 som PDF eller SVG: visning forfra, ovenfra og fra høyre på et ISO-ark. Se nedenfor.</td></tr></tbody></table></div>
+<p><strong>Broer for deler som ellers faller ut (DXF og SVG).</strong> Når en plate med tekst skjæres ut av en laser eller en skjæreplotter, faller midten av bokstaver som o, a og b ut. Kryss av for <strong class="ui">«Broer for deler som ellers faller ut»</strong> i eksportvinduet for DXF, eller for SVG med visningen ovenfra, så holder små broer slike deler fast til materialet rundt dem, som på en sjablong: <strong class="ui">«Brobredde»</strong> (0,5 til 3 mm) og <strong class="ui">«Broer per del»</strong> (1 til 4) stilles inn ved siden av. En bro berører aldri et annet omriss eller en annen bro og etterlater aldri en spalte som er for smal til å skjære; deler som bare ville holdt fast i hverandre, bindes til platen også. Hvis en del ikke får noen bro med den valgte bredden, sier meldingen etter eksporten hvor mange det gjelder. Ingenting endres med mindre boksen er krysset av.</p>
+<p><strong>STL til din egen mappe (Chrome og Edge).</strong> Der åpner den første STL-eksporten av et design systemets lagringsdialog, slik at du velger mappe og navn selv og kan erstatte en eksisterende fil. Deretter skriver hver STL-eksport av designet inn i den samme filen uten dialog; eksportvinduet viser hvilken fil det er, og <strong>Lagre som…</strong> ved siden av eksportknappen velger en annen. Dialogen husker sin egen mappe, atskilt fra mappen for design, slik at slicerfilene kan bli liggende hos sliceren. Etter at siden er lastet inn på nytt, glemmer designet STL-filen sin, og neste eksport spør igjen. Firefox og Safari laster ned filen som før. Hvis du heller vil ha hver STL som en vanlig nedlasting, slik at nettleseren nummererer et navn den allerede har brukt (<code>navn (1).stl</code>, <code>navn (2).stl</code>) slik Tinkercad gjør, slår du på <strong class="ui">«Lagre STL og 3MF som nedlasting»</strong> i innstillingene under <strong class="ui">«Lagring og eksport»</strong>.</p>
+<p><strong>3MF</strong> fungerer på samme måte: den første eksporten spør hvor filen skal lagres, senere 3MF-eksporter av designet skriver til den filen, og <strong class="ui">«Lagre STL og 3MF som nedlasting»</strong> gjør det til en nedlasting også. STL og 3MF beholder hver sin egen fil, i det samme mappeminnet.</p>
+<p>En 3MF inneholder også et lite kvadratisk bilde av designet som forhåndsvisning, laget av formene som havner i filen (med én fil per plate: den platen). Kan ikke bildet lages, skrives filen uten.</p>
+<p>Et hull du ikke har gruppert, skjæres ut av hvert legeme det når borti når du eksporterer, akkurat slik visningen viser det. Det er derfor ikke nødvendig å gruppere før hver eksport. Med et utvalg teller bare de valgte hullene. Et hull kan ikke eksporteres alene; det gjør layerling deg oppmerksom på.</p>
+<p>STEP tar bare med eksakte CAD-legemer. Et importert nett gjøres eksakt for filen, slik <strong class="ui">«Gjør eksakt»</strong> gjør (se «Gjøre et importert nett eksakt» nedenfor), noe som kan gjøre at eksporten tar opptil ett minutt; et nett som stort sett er friform, som en figur, utelates, og det samme gjelder alt annet som ikke kan skrives eksakt. Meldingen etter eksporten navngir disse legemene og sier hvorfor. Til skriveren bruker du STL eller 3MF, som tar med alt. En gruppe går inn i filen som ett legeme der delene møtes, slik du ser den; med <strong class="ui">«Flerfarget»</strong> slått på forblir hver del et eget legeme i sin farge.</p>
+<section class="guide-part"><h3 id="svg-for-laser-eller-skj-replotter"><span class="heading-alias" id="svg-for-a-laser-or-plotter"></span>SVG for laser eller skjæreplotter</h3>
+<p>Med <strong class="ui">«Synlige kanter ovenfra»</strong> under <strong class="ui">«Visning»</strong> viser SVG-filen designet slik du ser det ovenfra, som toppvisningen på en tegning: hver kant du kan se blir en linje, og kanter som er skjult av andre deler, utelates. Hver linje får fargen til legemet sitt, slik at et laser- eller plotterprogram som sorterer etter farge, legger hver farge på sitt eget lag. Om et lag skal skjæres, risses eller graveres, velger du der.</p>
+<p>Hver flate en farge viser, har et lukket omriss, og der to legemer møtes, får begge linjen. Områdene fylles etter oddetallsregelen (even-odd), slik at det å fylle en farge for gravering lar hullene og plassene til andre legemer stå åpne. En del som går gjennom en annen, får linjen der den kommer ut. SVG-filen er i 1:1 i millimeter, med forsiden av designet nederst på siden, på samme sted som silhuetten. Et design med for mange kanter for denne visningen, som en plate med hundrevis av hull, får i stedet sin fylte silhuett, og meldingen etter eksporten sier fra om det.</p>
+<p>Under <strong class="ui">«Visning»</strong> finnes det også fire bilder av designet akkurat slik du ser på det nå, til en illustrasjon, en bruksanvisning eller en penneplotter: <strong class="ui">«Gjeldende visning: synlige kanter»</strong> tegner kantene du kan se, <strong class="ui">«Gjeldende visning: med skjulte kanter»</strong> legger til dem bak som tynne stiplede linjer, og <strong class="ui">«Gjeldende visning: omriss»</strong> bare omrisset. <strong class="ui">«Gjeldende visning: trekantnett»</strong> tegner hver trekantkant du kan se – nettet som legemene skrives ut fra – som tynne linjer; på runde deler blir det tettpakket. Drei visningen slik du vil ha den før du eksporterer. Bildet ser rett fra den retningen, uten perspektiv, slik at det holder 1:1 i millimeter og parallelle kanter forblir parallelle. Hver linje får fargen til legemet sitt; overflater skyggelegges ikke. Et design med for mange kanter avvises med en melding; velg i så fall færre objekter.</p>
+</section><section class="guide-part"><h3 id="en-tegning-til-verkstedet"><span class="heading-alias" id="a-drawing-for-the-workshop"></span>En tegning til verkstedet</h3>
+<p>Velg formatet <strong>2D</strong> (holder du pekeren over det, står det Tegning) og, under filnavnet, PDF eller SVG. Når noe er valgt, tegnes bare utvalget, ellers hele det synlige designet; hull du ikke har gruppert, skjærer fortsatt gjennom delene de når.</p>
+<p>layerling tegner visningen forfra, ovenfra og fra høyre i europeisk projeksjon (first-angle: høyre side til venstre for visningen forfra, visningen ovenfra under den) på det minste ISO-arket som passer, fra A4 til A0, eller et større ark hvis delen trenger det. Den er alltid i 1:1. Hver visning viser sin samlede bredde og høyde, og kanter du ikke kan se, er stiplet. Runde boringer som går parallelt med en visningsretning, får et senterkryss og en merkelapp (F1, T1, R1), og en tabell lister opp diameter og plassering, målt fra det nederste venstre hjørnet i visningen. Tittelfeltet nederst i høyre hjørne inneholder navn, målestokk, enheter, dato og arknummer. Teksten på arket følger språket i grensesnittet.</p>
+<p>PDF-en tegnes på papiret du velger under <strong class="ui">«Papir»</strong>, A4, A3, US Letter eller US Tabloid: en større tegning deles over flere slike sider, fortsatt i 1:1, og bare en visning som ikke får plass på noen side, beholder ett større ark. SVG-en forblir alltid ett ark. Skrevet ut på papir gir tegningen en rask kontroll av størrelsen før 3D-utskriften, se <a href="/api/desktop/layerling/ui/veiledning/printing.html">Forberede 3D-utskrift</a>.</p>
+<p>Under PDF eller SVG kan du fylle inn <strong class="ui">«Tegningsnummer»</strong>, <strong class="ui">«Revisjon»</strong> og <strong class="ui">«Tegnet av»</strong>; de havner i tittelfeltet, og et felt som står tomt, viser en strek. Nummeret og revisjonen følger med designet, også i <code>.lyl</code>-filen, og navnet ditt lagres i denne nettleseren for alle design. Datoen er alltid eksportdagen.</p>
+<p><strong class="ui">«Legg til mål…»</strong> åpner et vindu for dine egne mål, én visning om gangen. Klikk på to hjørner eller boringsentre, eller én rett kant, og klikk deretter der mållinjen skal ligge: ved siden av punktene måler den opp og ned, over eller under dem måler den på tvers, og mellom dem måler den rett fra det ene punktet til det andre; <strong class="ui">«Retning»</strong> låser retningen. Et klikk på kanten av en boring gir diameteren dens. Målene blir værende i designet, også i <code>.lyl</code>-filen, og vises i PDF-en og SVG-en. Hvis du endrer delen slik at hjørnene til et mål blir borte, utelates målet fra tegningen og vinduet markerer det.</p>
+<p>Skriv ut i 100 % eller «faktisk størrelse», ellers vil ikke lengdene stemme. Dette gjør tegningen ikke: gjenger, dybder, toleranser og skrå boringer målsettes ikke, og målene hentes fra modellen som et nett, så de er nominelle. En svært detaljert del (over 100 000 trekanter) eller mer enn 200 boringer avvises med en melding; velg i så fall færre objekter.</p>
+<p>Projeksjonen bygger på tegningsarbeidet i Cadverix-3D av WC3D.</p>
+</section><section class="guide-part"><h3 id="hvor-mye-filament-gar-med"><span class="heading-alias" id="how-much-filament-does-it-take"></span>Hvor mye filament går med?</h3>
+<p><strong><strong class="ui">«Behold overlappende legemer som de er»</strong>:</strong> <strong class="ui">«Legemer som ligger i hverandre, blir verken slått sammen eller skåret ut for hverandre: hvert kommer helt med i filen. For en fil du jobber videre med i et annet program. La det stå av for utskrift: slicere melder slike legemer som feil eller skriver ut overlappet to ganger.»</strong></p>
+<p>For STL, 3MF, OBJ og STEP viser boksen <strong class="ui">«Materiale»</strong> volum, vekt og lengde av 1,75 mm filament for det som eksporteres. Den teller på samme måte som filen: bare synlige legemer, hull trukket fra, og overlappinger bare én gang. Til høyre velger du filamentet – PLA, PETG, ABS, ASA, TPU eller PA (nylon) – og vekten følger tettheten til materialet. Volumet er legemets eget. Vekt og filamentlengde er et grovt anslag for en utskrift med vegger og fyll: du stiller inn <strong class="ui">«Fyll»</strong> (15 % fra start) og <strong class="ui">«Vegger»</strong> (2) under overskriften, og boksen forteller hva den regnet med og hva den samme delen ville veid massiv. Innstillingene i sliceren din avgjør det virkelige tallet, så ta det som en rettesnor: fint til å sammenligne design og til å se om spolen holder. Ved 100 % fyll regner boksen delen som massiv, som en øvre grense. Boksen regner ut tallene når du trykker på <strong class="ui">«Beregn»</strong>, slik at eksportvinduet åpner seg med én gang selv for en svært detaljert modell.</p>
+</section><section class="guide-part"><h3 id="sende-til-en-slicer"><span class="heading-alias" id="sending-to-a-slicer"></span>Sende til en slicer</h3>
+<p>layerling kan kjøre inni en slicer, i en fane som et slicertillegg legger til. Når tillegget har presentert seg for editoren, viser eksportvinduet en ekstra knapp ved siden av nedlastingen, oppkalt etter sliceren, for eksempel <strong>Send til OrcaSlicer</strong>. Den dukker opp for formatene sliceren tar imot, vanligvis STL og 3MF. Ett klikk sender filen eksportvinduet ville skrevet (samme navn, format og utvalg) til tillegget, som legger den inn i sliceren: uten noen nedlastingsmappe imellom. Ingenting forlater editoren før du klikker, og i en vanlig nettleserfane finnes ikke denne knappen.</p>
+<p>Hvilke slicere som støtter dette i dag: <strong>OrcaSlicer</strong> fra versjon 2.5 og oppover, der tillegg kan vise en nettside i sin egen fane. <strong>Bambu Studio</strong> har ingen tillegg av denne typen, og tilleggene i <strong>PrusaSlicer</strong> (i forhåndsversjonene av 3.0) spør bare om innstillinger i en dialog og kan ikke vise noen side; med disse to eksporterer du STL eller 3MF og åpner filen i sliceren som før. Tillegget til OrcaSlicer er <a href="https://github.com/joaobordignon/orca-layerling" rel="noopener">orca-layerling</a> av joaobordignon, et eget prosjekt: det er ikke en del av layerling, vi har ikke testet det selv, og den første versjonen kjører bare på Linux. For utviklere av tillegg er det lille meldingsformatet beskrevet i <a href="https://github.com/henmedia/layerling/blob/main/docs/EMBEDDING.md" rel="noopener">EMBEDDING.md</a>.</p>
+</section></section><section class="guide-part"><h2 id="importere"><span class="heading-alias" id="importing"></span>Importere</h2>
+<p>Med <strong class="ui">«Importer»</strong> eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span> henter du eksterne filer inn i designet.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/import-panel.webp" alt="Importvinduet: åpne eller sett inn design og slipp geometri." width="1280" height="800" loading="lazy"><figcaption>Importvinduet: åpne eller sett inn design og slipp geometri.</figcaption></figure>
+<ul><li><strong><strong class="ui">«Åpne layerling-design»</strong>:</strong> Et layerling-design (<code>.lyl</code>, eller en eldre <code>.skf</code>) åpnes som et nytt design.</li><li><strong><strong class="ui">«Sett inn i dette designet»</strong>:</strong> Legemene fra et layerling-design legges til i det åpne designet. Praktisk for grunnformer du trenger om og om igjen: bygg dem én gang, lagre dem og hent dem inn hver gang. Slipp én eller flere <code>.lyl</code>-filer på slippsonen nedenfor, så settes de inn på samme måte. Designets <a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html">notater</a> følger med, lukket og nummerert videre etter dem som allerede finnes i designet, og det samme gjør referansepunktene.</li><li><strong><strong class="ui">«Sett inn fra serveren»</strong>:</strong> Det samme for et design som ligger på serveren (vises når det finnes et serverlager). Velg mappen og klikk på designet; legemene fra det legges til i det åpne designet.</li><li><strong>DXF:</strong> En DXF-fil, slik et laserskjæreverksted eller en leverandør sender et delomriss, kommer inn som deler du kan jobbe videre med: hvert lukkede omriss blir et 4 mm høyt legeme, og hvert hull i det blir et eget hull ved siden av det (et rundt hull blir en sylinder), slik at et hull kan flyttes og endres i størrelse i 3D-editoren som alle andre; velg alle sammen for å flytte hele delen. Målene er i millimeter (en fil i tommer regnes om, en uten enhet leses som millimeter), og buer og sirkler beholdes som ekte buer. Linjer, buer, sirkler, ellipser, polylinjer, spliner og blokker leses inn; tekst, målsettinger og skravering utelates, og det samme gjelder omriss som ikke lukker seg – meldingen sier hvor mange. Tykkelsen stiller du inn i egenskapene.</li><li><strong>Legg til geometri:</strong> Slipp STL-, OBJ-, 3MF-, STEP-, SVG-, PNG- eller JPG-filer i vinduet, eller klikk for å velge en fil. Du kan også slippe dem rett på 3D-visningen uten vinduet; <code>.lyl</code>-design som slippes der, legges til i det åpne designet. Importerte nett kan dreies, flyttes, skjæres ut med hull og bygges videre på. En STEP-fil med flere massive legemer, altså en sammenstilling fra et annet CAD-program, kommer inn som ett legeme per del med navnet filen gir det, på sin plass i forhold til de andre og i fargen filen oppgir; flere legemer under én oppføring i filen, for eksempel skruene til en del, blir hver sin del. Sammenstillingene blir til bunter under sine navn, og en sammenstilling inni en annen blir en bunt inni bunten; slik kan en hel sammenstilling skjules eller flyttes på én gang, og et dobbeltklikk åpner den for å jobbe med én enkelt del. En SVG kommer inn som et skisselegeme, også en som er sporet med for eksempel picsvg.com eller «Trace Bitmap» i Inkscape: omrissene blir linjene og kurvene i en skisse, 4 mm høy og lesbar ovenfra slik som i tegningen. I egenskapene stiller du inn <strong class="ui">«Fyll»</strong>, en flate eller en strek på utsiden, innsiden eller midtstilt, og <strong class="ui">«Silhuett (uten hull)»</strong> utelater hullene, se <a href="/api/desktop/layerling/ui/veiledning/sketches.html">Skisser</a>, «Fyll og silhuett». Selv punktene endrer du i skissemodus. Hvis den skal komme inn i en egen størrelse, skriver du først inn bredden i importvinduet under <strong>SVG og bilde: bredde i mm</strong>, som i Tinkercad: tegningen skaleres til dette målet, med høyde og dybde i samme forhold, og feltet tømmes igjen etter den ene importen; står feltet tomt, kommer en SVG inn i sin egen størrelse og et bilde i 50 mm bredde. Bare en svært detaljert SVG med mer enn 10 000 linjer og kurver kommer inn som et fast nett. Et PNG- eller JPG-bilde spores til et omriss og kommer inn på samme måte, som et 50 mm bredt skisselegeme du kan endre størrelsen på etterpå: det er den delen av bildet som ikke er bakgrunnen, der bakgrunnen er det som tar opp størsteparten av bildekanten. En SVG som ikke inneholder annet enn ett bilde, spores på samme måte. En form som ikke kan bygges til et massivt legeme, for eksempel et omriss som krysser seg selv eller berører seg selv i et punkt, utelates, og etter importen sier layerling hvor mange det var. Da hjelper det å slå sammen overlappende deler i tegneprogrammet, lukke omrissene og lagre filen på nytt. Tegninger som er laget på ett ark, som lagene fra ett dokument eksportert som egne filer, kommer på linje med hverandre igjen når du slår på <strong class="ui">«SVG: behold plasseringen på tegnearket»</strong> i importvinduet før du importerer dem: hver beholder plassen sin på arket, der hver ellers midtstilles på seg selv. En SVG tegnet i flere farger kommer også inn som ett legeme per farge, hvert i sin farge og på sin plass; ved mer enn 12 farger, slik et sporet bilde har, forblir det ett legeme. En fargelagt OBJ eller 3MF kommer inn som ett legeme per farge, hvert på sin plass. I en OBJ ligger fargene enten i selve filen, slik som i en OBJ fra layerling, eller i en <code>.mtl</code>-fil ved siden av. Velg den også, eller importer hele ZIP-filen slik Tinkercad leverer sine OBJ-filer. En 3MF bærer fargene sine selv, og i et prosjekt fra Bambu Studio, OrcaSlicer eller PrusaSlicer får hver del fargen til filamentet sitt. En 3MF med flere objekter, for eksempel et prosjekt med ett objekt per plate, kommer inn som ett legeme per objekt; modifikatorer, negative volumer og støtteblokkere fra sliceren utelates. Farge som er malt på flater i sliceren, blir ikke lest. Et prosjekt som skifter filament ved bestemte høyder, slik at fargene ligger i lag oppå hverandre, spør ved import om det skal deles der til ett legeme per farge; uten det kommer det inn i én farge. Deler av én modell eksportert som egne filer, som kropp, armer og bein på en miniatyrfigur, passer sammen igjen når du slår på <strong class="ui">«STL, OBJ, 3MF: behold plasseringen fra filen»</strong> i importvinduet: hver STL, OBJ eller 3MF blir da stående der filen plasserer den, med filens origo midt på platen og høyden over platen som i filen, slik at en del som filen legger under origo, blir stående under platen. Ellers kommer hver fil inn for seg selv nær midten av platen. <strong class="ui">«Farge på importerte legemer»</strong> i importvinduet angir fargen på legemer der filen ikke oppgir noen farge; nettleseren din husker valget.</li></ul>
+<p>To avkrysningsbokser under dette feltet (Discussion #2121): med <strong class="ui">«Tallet er høyden»</strong> blir tallet høyden på tegningen på arket i stedet for bredden, og <strong class="ui">«Behold for kommende importer»</strong> lar tallet bli stående i feltet, slik at hver tegning som følger kommer inn i samme størrelse, også neste gang du åpner layerling. En PNG eller JPG med skanneroppløsning (en skanner skriver for eksempel 300 dpi) kommer inn like bred som den er på papir når feltet er tomt; et bilde uten oppløsning eller med 72 eller 96 dpi kommer som før inn 50 mm bredt.</p>
+<ul><li><strong>Fra Tinkercad:</strong> En STL- eller OBJ-eksport fra Tinkercad kommer inn som geometri på lik linje med ethvert annet nett, og en OBJ beholder fargene. De virkelige formene får du med over ved hjelp av et gratis verktøy fra fellesskapet: <a href="https://taylormadearmy.github.io/tinkercad-layerling-importer/" rel="noopener">Export to layerling</a> av taylormadearmy, et bokmerke som gjør om et Tinkercad-design i nettleseren din til en <code>.lyl</code>-fil som du åpner her med <strong class="ui">«Åpne layerling-design»</strong>. Du finner også lenken direkte i importvinduet under <strong class="ui">«Fra Tinkercad»</strong>. Det er ikke en del av layerling, vi har ikke testet det og tar intet ansvar for det; opphavsmannen testet det på Windows med Chrome.</li></ul>
+<p>Et design som er lagret med en <strong>nyere versjon av layerling</strong>, kan inneholde ting som din versjon ikke kjenner ennå, som en ny form, en ny innstilling eller egne skrifttyper. Hvis layerling ikke kan åpne det av den grunn, nevner meldingen begge versjonene. Hvis det lar seg åpne, sier varselet at nyere ting kan se annerledes ut her. Uansett hjelper det å laste inn siden på nytt: layerling.com serverer alltid den nyeste versjonen. Den installerte appen henter den neste gang den starter; på din egen server installerer du oppdateringen.</p>
+<p>Malbilder legges til i skissemodus, se <a href="/api/desktop/layerling/ui/veiledning/sketches.html">Skisser</a>.</p>
+</section><section class="guide-part"><h2 id="store-nett"><span class="heading-alias" id="large-meshes"></span>Store nett</h2>
+<p>layerling er først og fremst laget for å bygge eksakte CAD-legemer: en sylinder lagres som en sirkel og en høyde, og en avrunding som én buet flate. Et importert nett er en tilnærming laget av trekanter – jo finere, desto flere av dem – og hver eneste trekant holdes i minnet, tegnes og lagres. Mindre deler som nett er ikke noe problem. Svært store nett, som skanninger, skulpturer eller modeller fra Blender med hundretusener eller millioner av trekanter, gjør editoren tregere, bruker mye minne og gjør lagring treg, og det er ikke sikkert at det går å skjære i dem i det hele tatt. Etter en import som tar inn slike nett, sier layerling fra én gang. Forenkle et slikt nett først (se nedenfor), importer bare de delene du trenger, eller bygg enkle deler av de egne formene i layerling. Meldingen har knappen <strong class="ui">«Forenkle nå»</strong>: den åpner <strong class="ui">«Forenkle nett»</strong> for det tyngste nettet.</p>
+</section><section class="guide-part"><h2 id="forenkle-et-importert-nett"><span class="heading-alias" id="simplifying-an-imported-mesh"></span>Forenkle et importert nett</h2>
+<p>Et skannet eller skulptert nett har ofte langt flere trekanter enn formen trenger, og hver eneste av dem slepes med mens du flytter, skjærer og lagrer. Verktøyet <strong class="ui">«Forenkle nett»</strong> i gruppen Endre (eller i høyreklikkmenyen til legemet) viser nettet slik det er, ved siden av hva en valgt andel av trekantene vil etterlate av det; begge visningene dreier og zoomer sammen med museknappene til arbeidsplanet. Still inn hvor mye som skal beholdes i prosent eller antall trekanter, og <strong class="ui">«Forenkle»</strong> tar i bruk det lettere nettet. Resultatet er et rent nett: for resultatet av et utsnitt eller en sammenslåing oppgis <strong class="ui">«Rediger gruppe»</strong> og de opprinnelige delene. Med <strong class="ui">«Behold kanter og hull»</strong> slått på, slik det er fra start, blir skarpe kanter og kanter rundt hull stående nøyaktig der de er, mens flate flater likevel mister de fleste trekantene sine; slått av kan forenklingen runde dem av for å nå et lavere tall. Hvis forenklingen stopper over tallet du ba om, sier vinduet det og forklarer hvorfor: med <strong class="ui">«Behold kanter og hull»</strong> på kan et legeme av flate flater og skarpe kanter, som bokser og kiler, ofte ikke miste flere.</p>
+<p>Å skjære i, slå sammen og finne snittet av et importert nett beregnes i nettleseren din, så arbeidsområdeinnstillingene begrenser hvor mange trekanter et slikt nett kan ha (<strong class="ui">«Skjær i importerte nett opptil»</strong>). Et nett over grensen blir ikke behandlet, og meldingen oppgir trekanttallet; forenkle nettet først, eller øk grensen hvis datamaskinen din klarer det.</p>
+</section><section class="guide-part"><h2 id="gj-re-et-importert-nett-eksakt"><span class="heading-alias" id="making-an-imported-mesh-exact"></span>Gjøre et importert nett eksakt</h2>
+<p>En STL-, OBJ- eller 3MF-fil inneholder bare trekanter, selv når delen ble tegnet i CAD med flate flater og runde boringer. Verktøyet <strong class="ui">«Gjør eksakt»</strong> i gruppen <strong class="ui">«Overflate»</strong> (eller i høyreklikkmenyen til legemet) leter gjennom disse trekantene etter planene, sylinderne, kjeglene, kulene og torusene de ble laget av, og bygger legemet opp igjen av dem som et eksakt CAD-legeme: en boring blir én ekte sylinder med rund kant i stedet for hundre smale striper. Etterpå følger <strong class="ui">«Avrunding»</strong> og <strong class="ui">«Fas»</strong> én ren kant, <strong class="ui">«Slett flate»</strong> fjerner en hel avrunding eller veggen i et hull, og en STEP-eksport tar med de ekte flatene. Statuslinjen forteller hva som ble funnet, for eksempel «plan: 9, sylindere: 4».</p>
+<p>Det som ikke passer til noen av disse flatene, blir stående som små flate fasetter, og meldingen sier hvor stor del av overflaten det utgjør. Et legeme som stort sett er friform, som en figur eller en skulpturert form, forblir et nett, og det samme gjelder et nett med åpninger eller kryssende vegger, som ikke kan lukkes til et massivt legeme. Opptil 400 000 trekanter tas imot, og et stort nett kan ta noen minutter. Et større nett bringes under den grensen med <strong class="ui">«Forenkle nett»</strong> og <strong class="ui">«Behold kanter og hull»</strong> slått på; ellers tar du nettet slik det kom, for det gir det reneste resultatet. Ett angretrinn henter nettet tilbake.</p>
+<p>Etter import av et enkelt nett fra 10 000 trekanter og opp til grensen for et stort nett ser layerling gjennom det i bakgrunnen i noen sekunder. Hvis det består av enkle flater som plan og sylindere, tilbyr en melding <strong class="ui">«Gjør eksakt»</strong> med en knapp: en slik del trenger ofte langt færre trekanter som eksakt legeme. Med dette tilbudet beholdes nettet hvis det eksakte legemet ikke ville blitt lettere, og meldingen sier fra om det; en figur eller en skanning får ikke noe tilbud.</p>
+<p>For et lite nett med runde flater, opptil 4000 trekanter, gjør kantverktøyene dette av seg selv: når du avrunder en kant på en slik STL, bygges den først opp igjen på samme måte.</p>
+</section><section class="guide-part"><h2 id="rapportere-en-feil"><span class="heading-alias" id="reporting-a-bug"></span>Rapportere en feil</h2>
+<p>Hvis layerling gjør noe uventet, kan du lagre en <strong class="ui">«Feilrapport»</strong>: lenken ligger i bunnteksten nederst, ved siden av forumet. Det er en ZIP-fil, fordi GitHub og mange forum avviser en ren .lyl-fil: inni ligger designet ditt som en .lyl-fil og en kort tekstfil med versjon, nettleser, skjermstørrelse, de siste meldingene og eventuelle feil. Startsiden åpner ZIP-filen som en sikkerhetskopi, eller så pakker du den ut og åpner .lyl-filen. Ingenting personlig ligger i den. Legg filen ved innlegget ditt i forumet eller på GitHub, slik at problemet kan følges med nøyaktig ditt design.</p>
+<p>Hvis layerling stopper med en feil, vises et vindu med feilmeldingen i stedet for en tom side. Derfra kan du lagre tilstanden av designet som sist ble lagret i nettleseren som en .lyl-fil, gå tilbake til oversikten eller starte et nytt design. Feilmeldingen fra vinduet og den lagrede filen hjelper når du melder fra om feilen.</p>
+</section><section class="guide-part"><h2 id="delte-design-pa-en-server"><span class="heading-alias" id="shared-designs-on-a-server"></span>Delte design på en server</h2>
+<p>Når layerling kjører på din egen datamaskin eller webserver, kan det tilby en delt mappe der alle brukere oppbevarer design. Startsiden har da designene fordelt på to faner, <strong class="ui">«Server»</strong> for den delte mappen og én for denne nettleseren, hver med antallet design i seg; fanen med flest design kommer først og er åpen. Du oppretter mapper der, flytter design ved å dra dem og søker på tvers av hele mappen. Et design som ligger der, lagrer seg selv tilbake dit. Et design fra denne nettleseren legges på serveren ved å dra kortet over på fanen <strong class="ui">«Server»</strong>, eller med <strong class="ui">«Legg på serveren»</strong> i kortets meny. En mappe fra denne nettleseren havner på serveren på samme måte, med alt innholdet i den, og design som legges på serveren, beholder mappene sine der, også med <strong class="ui">«Legg alle på serveren»</strong>. Veien tilbake er <strong class="ui">«Legg i denne nettleseren»</strong> i menyen til et design på serveren, eller å dra kortet til fanen for denne nettleseren: designet ligger da bare i denne nettleseren og forsvinner fra servermappen, også for de andre. Mens fanen <strong class="ui">«Server»</strong> er åpen, legger <strong class="ui">«Opprett nytt 3D-design»</strong> og <strong class="ui">«Gjenopprett sikkerhetskopi»</strong> designet i servermappen du har åpen, og <strong class="ui">«Sikkerhetskopier alle»</strong> pakker alle designene på serveren, i mappene sine, og de egne formene der inn i én ZIP-fil. Startsiden viser et design med filnavnet sitt, så det å gi et design nytt navn – på kortet eller øverst i editoren – gir også filen på serveren nytt navn. Å slette et design eller en mappe fjerner det for godt, sammen med arbeidskopien i denne nettleseren. Egne former som oppbevares på serveren, ligger i mappen <code>Custom shapes</code>, se <a href="/api/desktop/layerling/ui/veiledning/shapes.html">Former</a>.</p>
+<p>To ting gjør det raskere: <strong class="ui">«Legg alle på serveren»</strong> på startsiden legger alle designene i denne nettleseren over på serveren i én omgang, og hvis du krysser av for <strong class="ui">«Nye design på serveren»</strong>, starter hvert nytt design i servermappen, slik at det lagres der fra første endring. Med avkrysningen starter også alt annet som lager et design der: å åpne eller importere en fil, <strong class="ui">«Gjenopprett sikkerhetskopi»</strong> (med mappene fra sikkerhetskopien), duplisering og det å hente en tilstand fra historikken, hvert inn i servermappen du hadde åpen; <strong class="ui">«Ny mappe»</strong> på startsiden oppretter da en mappe på serveren. Et design som lages i de første øyeblikkene, venter til serveren har svart. Når nye design alltid skal starte på serveren og denne nettleseren ikke har noen egne, viser startsiden bare serverens design. Avkrysningen huskes i denne nettleseren. Et design som ikke kan flyttes over – for eksempel fordi navnet allerede er i bruk på serveren – blir værende i nettleseren, og meldingen sier hvor mange.</p>
+<p>De andre eksportformatene (STL, 3MF, OBJ, STEP, SVG, PNG og tegningen) kan havne i den samme mappen: i eksportvinduet skriver <strong class="ui">«Lagre på serveren»</strong> filen ved siden av designet ditt, eller inn i mappen du har åpen på startsiden for et design som ikke ligger på serveren. Et program som deler mappen, for eksempel en slicer i Docker, kan åpne den derfra. Filen vises ikke i listen over design. Hvis en fil med det navnet allerede finnes der, sier meldingen fra om det, og et nytt trykk på knappen erstatter den.</p>
+<p>Dette er ikke samtidig redigering: den som åpner en fil, jobber på sin egen kopi. Hvis noen andre har endret filen i mellomtiden, nekter layerling å overskrive den.</p>
+<p>På layerling.com er ikke denne funksjonen slått på. Hvordan du setter den opp på din egen server, er beskrevet i <a href="https://github.com/henmedia/layerling/blob/main/README.md" rel="noopener">README på GitHub</a>.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/veiledning/printing.html"><small>Forrige kapittel</small>Forberede 3D-utskrift</a><a class="next" href="/api/desktop/layerling/ui/veiledning/shortcuts.html"><small>Neste kapittel</small>Hurtigtaster</a></div>
+      </main>
+    </div>
+    <footer class="note">Denne veiledningen vokser sammen med programmet. Mangler det noe eller er noe feil, si fra i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskusjonene</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=nb" rel="noopener">Doner til layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskusjoner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad er et varemerke som tilhører Autodesk, Inc. layerling er et uavhengig prosjekt og er ikke tilknyttet, godkjent eller sponset av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tilbake til editoren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Åpne editoren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

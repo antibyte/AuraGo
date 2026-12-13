@@ -1702,7 +1702,7 @@ go2rtc:
     agent_access: true
     store_media: true
     # Keep the reviewed digest pin unless you deliberately audit another release.
-    image: "alexxit/go2rtc:1.9.14@sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae"
+    image: "alexxit/go2rtc:1.10.0@sha256:1908d097d1747e52abc5d17b337869d8bc7c3929938b7d26606550b23287752f"
     container_name: "aurago_go2rtc"
     url: ""                         # default: http://go2rtc:1984 in Docker, otherwise http://127.0.0.1:1984
     api_host_port: 1984             # native AuraGo only; always bound to 127.0.0.1
@@ -1721,7 +1721,7 @@ go2rtc:
         render_group: ""            # vaapi: numeric non-root host render group ID
         device_id: ""               # cuda: one NVIDIA GPU index or GPU UUID
     # GPU profiles require an explicit successful hardware test in Config.
-    # Standard images automatically select the digest-pinned 1.9.14-hardware build.
+    # Standard images automatically select the digest-pinned 1.10.0-hardware build.
     # Source URLs are entered through the Config UI and stored only in the Vault.
     # streams:
     #   - id: "front-door"

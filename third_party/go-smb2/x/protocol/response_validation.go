@@ -61,6 +61,9 @@ func validateRequestedOutput(rr *outstandingRequest, rp *recvPacket) error {
 		if r.OutputCount() > rr.payloadRequest.maxOutput {
 			return invalidResponse(wire.SMB2_IOCTL, "IOCTL output exceeds requested length")
 		}
+		if r.InputCount() > rr.payloadRequest.maxInput {
+			return invalidResponse(wire.SMB2_IOCTL, "IOCTL input exceeds requested length")
+		}
 	case wire.SMB2_CHANGE_NOTIFY:
 		if status != erref.STATUS_SUCCESS && status != erref.STATUS_NOTIFY_ENUM_DIR {
 			return nil
@@ -83,12 +86,18 @@ func validateResponseBody(cmd wire.Command, body []byte, dialect uint16, expecte
 	invalid := func() error {
 		name := cmd.String()
 		switch cmd {
+		case wire.SMB2_NEGOTIATE:
+			name = "negotiate"
 		case wire.SMB2_SESSION_SETUP:
 			name = "session setup"
 		}
 		return invalidResponse(cmd, fmt.Sprintf("broken %s response format", name))
 	}
 	switch cmd {
+	case wire.SMB2_NEGOTIATE:
+		if wire.NegotiateResponseDecoder(body).IsInvalid() {
+			return invalid()
+		}
 	case wire.SMB2_CREATE:
 		if wire.CreateResponseDecoder(body).IsInvalid() {
 			return invalid()

@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Vanliga frågor - layerling användarhandbok</title>
+    <meta name="description" content="Korta svar på det som folk oftast frågar, om att spara, stora modeller, avrundningar, AI och utskrift, alltid med vägen till den fullständiga förklaringen.">
+    <link rel="canonical" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Vanliga frågor - layerling användarhandbok">
+    <meta property="og:description" content="Korta svar på det som folk oftast frågar, om att spara, stora modeller, avrundningar, AI och utskrift, alltid med vägen till den fullständiga förklaringen.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" aria-current="page">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Vanliga frågor</h1>
+<p class="lead">Korta svar på det som folk oftast frågar, om att spara, stora modeller, avrundningar, AI och utskrift, alltid med vägen till den fullständiga förklaringen.</p>
+<div class="toc toc-deep"><b>På den här sidan</b><ul><li><a href="#spara-och-saekerhetskopiera">Spara och säkerhetskopiera</a><ul><li><a href="#var-sparas-mina-designer-och-finns-det-ett-moln">Var sparas mina designer, och finns det ett moln?</a></li><li><a href="#mina-designer-aer-borta-vad-har-haent">Mina designer är borta. Vad har hänt?</a></li><li><a href="#hur-saekerhetskopierar-jag-allt-aeven-automatiskt-till-en-mapp">Hur säkerhetskopierar jag allt, även automatiskt till en mapp?</a></li><li><a href="#hur-saekerhetskopierar-jag-till-en-mapp-pa-iphone-eller-ipad">Hur säkerhetskopierar jag till en mapp på iPhone eller iPad?</a></li><li><a href="#filer-fran-dropbox-saknas-i-layerling-pa-en-ipad-vad-goera">Filer från Dropbox saknas i layerling på en iPad. Vad göra?</a></li><li><a href="#vilka-saekerhetskopior-i-zip-behoever-jag-spara">Vilka säkerhetskopior i ZIP behöver jag spara?</a></li><li><a href="#hur-tar-jag-med-en-design-till-en-annan-dator-eller-webblaesare">Hur tar jag med en design till en annan dator eller webbläsare?</a></li><li><a href="#vad-haender-naer-jag-rensar-webblaesarens-data">Vad händer när jag rensar webbläsarens data?</a></li><li><a href="#mina-instaellningar-foeljer-inte-med-till-nya-designer-vad-goer-jag">Mina inställningar följer inte med till nya designer. Vad gör jag?</a></li><li><a href="#hur-ateranvaender-jag-delar-i-andra-designer">Hur återanvänder jag delar i andra designer?</a></li><li><a href="#hur-kommer-jag-tillbaka-till-ett-tidigare-laege">Hur kommer jag tillbaka till ett tidigare läge?</a></li><li><a href="#kan-stl-och-3mf-hamna-direkt-i-min-projektmapp-och-hur-far-jag-en-nedladdning-igen">Kan STL och 3MF hamna direkt i min projektmapp? Och hur får jag en nedladdning igen?</a></li><li><a href="#spardialogen-staengdes-och-det-finns-ingen-fil-varfoer">Spardialogen stängdes och det finns ingen fil. Varför?</a></li></ul></li><li><a href="#installation-och-uppdateringar">Installation och uppdateringar</a><ul><li><a href="#finns-det-en-app-att-ladda-ner">Finns det en app att ladda ner?</a></li><li><a href="#fungerar-layerling-utan-internet">Fungerar layerling utan internet?</a></li><li><a href="#hur-far-jag-en-uppdatering">Hur får jag en uppdatering?</a></li><li><a href="#vilka-webblaesare-och-surfplattor-fungerar">Vilka webbläsare och surfplattor fungerar?</a></li><li><a href="#varfoer-star-mitt-vyfaelt-i-tva-kolumner">Varför står mitt vyfält i två kolumner?</a></li><li><a href="#min-3d-mus-hittas-inte-eller-vrider-at-fel-hall-vad-kan-jag-goera">Min 3D-mus hittas inte eller vrider åt fel håll. Vad kan jag göra?</a></li><li><a href="#ett-klick-pa-ovan-pa-vykuben-vrider-hela-min-design-varfoer">Ett klick på Ovan på vykuben vrider hela min design. Varför?</a></li></ul></li><li><a href="#ai">AI</a><ul><li><a href="#vad-aer-det-enklaste-saettet-att-staella-in-en-ai">Vad är det enklaste sättet att ställa in en AI?</a></li><li><a href="#varfoer-nar-ai-n-inte-layerling-com">Varför når AI:n inte layerling.com?</a></li><li><a href="#aer-den-installerade-appen-en-lokal-kopia">Är den installerade appen en lokal kopia?</a></li><li><a href="#vilken-ai-fungerar-och-vad-kostar-det">Vilken AI fungerar, och vad kostar det?</a></li><li><a href="#gemini-cli-fungerar-inte-laengre-vad-nu">Gemini CLI fungerar inte längre – vad nu?</a></li><li><a href="#hur-far-min-egen-kopia-uppdateringar">Hur får min egen kopia uppdateringar?</a></li><li><a href="#vilka-data-gar-till-ai-leverantoeren">Vilka data går till AI-leverantören?</a></li></ul></li><li><a href="#minne-hastighet-och-historik">Minne, hastighet och historik</a><ul><li><a href="#varfoer-blir-layerling-langsamt-med-min-stl">Varför blir layerling långsamt med min STL?</a></li><li><a href="#varfoer-saknas-det-steg-i-min-historik">Varför saknas det steg i min historik?</a></li><li><a href="#vad-goer-jag-naer-webblaesarens-lagring-aer-full">Vad gör jag när webbläsarens lagring är full?</a></li><li><a href="#designen-sparas-inte-fast-lagringen-aer-naestan-tom-vad-goer-jag-nu">Designen sparas inte, fast lagringen är nästan tom. Vad gör jag nu?</a></li><li><a href="#hur-stor-far-en-design-vara">Hur stor får en design vara?</a></li><li><a href="#min-design-aer-foer-stor-foer-att-sparas-vad-goer-jag-nu">Min design är för stor för att sparas. Vad gör jag nu?</a></li><li><a href="#webblaesaren-har-slut-pa-minne-vad-hjaelper">Webbläsaren har slut på minne. Vad hjälper?</a></li><li><a href="#en-design-oeppnas-mycket-langsamt-eller-inte-alls-vad-kan-jag-goera">En design öppnas mycket långsamt eller inte alls. Vad kan jag göra?</a></li><li><a href="#layerling-hackar-vilka-instaellningar-hjaelper">layerling hackar. Vilka inställningar hjälper?</a></li><li><a href="#editorn-star-still-eller-raeknar-laenge-vaenta-eller-ladda-om">Editorn står still eller räknar länge. Vänta eller ladda om?</a></li><li><a href="#3d-vyn-foerblir-tom-eller-ett-meddelande-saeger-att-den-inte-kunde-starta-vad-goer-jag-nu">3D-vyn förblir tom, eller ett meddelande säger att den inte kunde starta. Vad gör jag nu?</a></li></ul></li><li><a href="#importerade-modeller">Importerade modeller</a><ul><li><a href="#foerenkla-naet-eller-goer-exakt-vilken-ska-jag-vaelja">”Förenkla nät” eller ”Gör exakt”: vilken ska jag välja?</a></li><li><a href="#varfoer-misslyckas-en-skaerning-eller-varfoer-aer-mitt-naet-inte-vattentaett">Varför misslyckas en skärning, eller varför är mitt nät ”inte vattentätt”?</a></li><li><a href="#hur-importerar-jag-en-svg-pa-raett-saett">Hur importerar jag en SVG på rätt sätt?</a></li><li><a href="#hur-far-jag-konturen-eller-silhuetten-av-en-svg-i-flera-faerger">Hur får jag konturen eller silhuetten av en SVG i flera färger?</a></li><li><a href="#hur-goer-jag-en-ihalig-importerad-modell-massiv">Hur gör jag en ihålig importerad modell massiv?</a></li></ul></li><li><a href="#avrundningar-och-fasningar">Avrundningar och fasningar</a><ul><li><a href="#hur-rundar-jag-av-hoernen-pa-en-lada-eller-platta">Hur rundar jag av hörnen på en låda eller platta?</a></li><li><a href="#varfoer-gar-en-avrundning-inte-att-anvaenda">Varför går en avrundning inte att använda?</a></li><li><a href="#varfoer-aer-mina-avrundningar-borta-efter-att-jag-aendrade-skissen">Varför är mina avrundningar borta efter att jag ändrade skissen?</a></li><li><a href="#varfoer-kan-jag-inte-vaelja-vissa-kanter-pa-en-importerad-modell">Varför kan jag inte välja vissa kanter på en importerad modell?</a></li><li><a href="#varfoer-ligger-kopiorna-i-ett-cirkelmoenster-sa-langt-fran-varandra">Varför ligger kopiorna i ett cirkelmönster så långt från varandra?</a></li><li><a href="#hur-fasar-eller-avrundar-jag-oeppningar-pa-en-kropp-med-ytstruktur-eller-ett-taett-naet">Hur fasar eller avrundar jag öppningar på en kropp med ytstruktur eller ett tätt nät?</a></li></ul></li><li><a href="#grupper-hal-och-storlekar">Grupper, hål och storlekar</a><ul><li><a href="#varfoer-blir-hal-ovala-naer-jag-straecker-ut-en-grupp">Varför blir hål ovala när jag sträcker ut en grupp?</a></li><li><a href="#varfoer-foerblir-min-cylinder-rund-naer-jag-drar-i-en-sida">Varför förblir min cylinder rund när jag drar i en sida?</a></li><li><a href="#varfoer-misslyckas-grupperingen-eller-varfoer-har-resultatet-glipor">Varför misslyckas grupperingen, eller varför har resultatet glipor?</a></li><li><a href="#varfoer-foersvann-en-del-naer-jag-grupperade">Varför försvann en del när jag grupperade?</a></li><li><a href="#varfoer-kan-jag-inte-loesa-upp-en-grupp">Varför kan jag inte lösa upp en grupp?</a></li><li><a href="#kan-jag-laenka-kopior-sa-att-en-aendring-av-en-aendrar-alla">Kan jag länka kopior så att en ändring av en ändrar alla?</a></li><li><a href="#varfoer-fungerar-inte-en-skyddad-zon-naer-jag-aendrar-storleken-pa-en-del-med-handtagen">Varför fungerar inte en skyddad zon när jag ändrar storleken på en del med handtagen?</a></li><li><a href="#hur-aendrar-jag-en-del-inuti-en-grupp">Hur ändrar jag en del inuti en grupp?</a></li><li><a href="#hur-far-jag-tillbaka-en-enda-del-fran-ett-tidigare-laege">Hur får jag tillbaka en enda del från ett tidigare läge?</a></li><li><a href="#hur-saetter-jag-ett-hal-i-mitten-av-en-triangel">Hur sätter jag ett hål i mitten av en triangel?</a></li><li><a href="#hur-hoeg-blir-en-kropp-fran-en-skiss-och-hur-aendrar-jag-det">Hur hög blir en kropp från en skiss, och hur ändrar jag det?</a></li><li><a href="#hur-far-jag-en-kant-runt-ett-namn-som-en-offset-i-lightburn">Hur får jag en kant runt ett namn, som en offset i LightBurn?</a></li><li><a href="#hur-far-jag-lika-stora-mellanrum-mellan-mina-delar">Hur får jag lika stora mellanrum mellan mina delar?</a></li><li><a href="#hur-goer-jag-botten-pa-en-urholkad-kropp-tjockare-aen-vaeggarna">Hur gör jag botten på en urholkad kropp tjockare än väggarna?</a></li><li><a href="#hur-vaeljer-jag-vilken-halva-vid-delning-som-far-tapparna">Hur väljer jag vilken halva vid delning som får tapparna?</a></li><li><a href="#hur-goer-jag-en-tratt-eller-en-ihalig-kon">Hur gör jag en tratt eller en ihålig kon?</a></li><li><a href="#hur-aendrar-jag-en-text-efter-att-jag-har-svept-den-runt-en-cylinder">Hur ändrar jag en text efter att jag har svept den runt en cylinder?</a></li></ul></li><li><a href="#utskrift-och-export">Utskrift och export</a><ul><li><a href="#stl-3mf-obj-eller-step-vilken-ska-jag-vaelja">STL, 3MF, OBJ eller STEP: vilken ska jag välja?</a></li><li><a href="#min-3mf-oeppnas-pa-en-enda-platta-i-slicern-hur-far-jag-en-platta-per-del">Min 3MF öppnas på en enda platta i slicern. Hur får jag en platta per del?</a></li><li><a href="#hur-far-jag-in-mina-faerger-i-slicern">Hur får jag in mina färger i slicern?</a></li><li><a href="#mina-delar-passar-inte-i-varandra-hur-mycket-spelrum-behoever-de">Mina delar passar inte i varandra. Hur mycket spelrum behöver de?</a></li><li><a href="#varfoer-saeger-layerling-att-en-del-inte-far-plats-i-skrivaren">Varför säger layerling att en del inte får plats i skrivaren?</a></li><li><a href="#varfoer-haenger-hal-i-sidan-av-en-utskrift-ned-upptill">Varför hänger hål i sidan av en utskrift ned upptill?</a></li></ul></li><li><a href="#om-layerling">Om layerling</a><ul><li><a href="#hur-byggs-layerling-och-vad-kostar-det">Hur byggs layerling, och vad kostar det?</a></li><li><a href="#aer-layerling-gratis-och-far-jag-saelja-det-jag-designar-med-det">Är layerling gratis, och får jag sälja det jag designar med det?</a></li><li><a href="#kan-jag-anvaenda-layerling-med-en-skolklass">Kan jag använda layerling med en skolklass?</a></li><li><a href="#hur-rapporterar-jag-ett-fel-eller-oenskar-nagot">Hur rapporterar jag ett fel eller önskar något?</a></li><li><a href="#var-kan-jag-ladda-ner-layerlings-logotyp">Var kan jag ladda ner layerlings logotyp?</a></li></ul></li></ul></div>
+<p>Varje svar är kort och slutar med stället i den här handboken som förklarar det i sin helhet. Sökrutan längst upp hittar en fråga via vilket ord som helst i den.</p>
+<section class="guide-part"><h2 id="spara-och-saekerhetskopiera"><span class="heading-alias" id="saving-and-backups"></span>Spara och säkerhetskopiera</h2>
+<section class="guide-part"><h3 id="var-sparas-mina-designer-och-finns-det-ett-moln"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Var sparas mina designer, och finns det ett moln?</h3>
+<p>I webbläsaren på din egen dator. Det finns inget konto och inget moln, och ingenting laddas upp; varje ändring sparas automatiskt. Den som kör layerling på en egen server kan också ha designer i en delad mapp där.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#var-dina-designer-bor">Var dina designer bor</a></p>
+</section><section class="guide-part"><h3 id="mina-designer-aer-borta-vad-har-haent"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Mina designer är borta. Vad har hänt?</h3>
+<p>Designer finns i en webbläsare på en dator. De är borta om webbläsarens data för sidan har rensats, och de syns inte i en annan webbläsare eller på en annan dator. Chrome gör det varje gång alla fönster stängs, även i den installerade appen, om det är inställt på att radera webbplatsdata vid stängning; stäng av det under <code>chrome://settings/content/siteData</code>. Då återgår även temat och de andra inställningarna till standard. Safari på Mac, iPhone och iPad raderar en sidas data efter sju dagar utan besök, om inte layerling är installerat som app. Har du en säkerhetskopia hämtar <strong class="ui">”Återställ säkerhetskopia”</strong> på startsidan tillbaka designerna, med deras mappar och bilder. Om ett designs kort finns kvar men innehållet är borta öppnar layerling det inte tomt, så att inget sparas över det; hämta tillbaka det med <strong class="ui">”Återställ säkerhetskopia”</strong> eller <strong class="ui">”Tidigare versioner”</strong>. Har designer förlorat sitt innehåll nämner <strong class="ui">”Säkerhetskopiera alla”</strong> dem före säkerhetskopieringen, och säkerhetskopiemappen lämnas som den är, så att en äldre säkerhetskopia som fortfarande har dem inte skrivs över.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#dina-designer-din-saekerhetskopia">Dina designer, din säkerhetskopia</a></p>
+</section><section class="guide-part"><h3 id="hur-saekerhetskopierar-jag-allt-aeven-automatiskt-till-en-mapp"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Hur säkerhetskopierar jag allt, även automatiskt till en mapp?</h3>
+<p><strong class="ui">”Säkerhetskopiera alla”</strong> på startsidan packar alla designer i en enda ZIP-fil. Dessutom sparar layerling självt tidigare versioner av varje design, och i Chrome och Edge kan det skriva var och en av dem som en .lyl-fil i en mapp som du väljer. Versionerna i webbläsaren försvinner när webbläsarens data försvinner, så de ersätter varken ZIP-filen eller mappen.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#tidigare-versioner">Tidigare versioner</a></p>
+</section><section class="guide-part"><h3 id="hur-saekerhetskopierar-jag-till-en-mapp-pa-iphone-eller-ipad"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Hur säkerhetskopierar jag till en mapp på iPhone eller iPad?</h3>
+<p>På iPhone och iPad lämnar <strong class="ui">”Säkerhetskopiera alla”</strong> ZIP-filen till delningsmenyn. Välj ”Spara i Filer” där och en mapp, till exempel på iPaden eller i iCloud Drive. Tar packningen längre tid öppnar först ett tryck på <strong class="ui">”Spara säkerhetskopia”</strong> i meddelandet menyn, eftersom Safari kräver ett nytt tryck för det. Stänger du menyn utan att spara erbjuder meddelandet <strong class="ui">”Ladda ner i stället”</strong>. Som nedladdning frågar Safari om filen ska laddas ned ”på layerling.com”; det betyder: från layerling.com.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#backing-up-and-passing-on">Säkerhetskopiera och dela</a></p>
+</section><section class="guide-part"><h3 id="filer-fran-dropbox-saknas-i-layerling-pa-en-ipad-vad-goera"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>Filer från Dropbox saknas i layerling på en iPad. Vad göra?</h3>
+<p>layerling ser bara det som appen Filer visar, eftersom fönstret för filer på en iPad är systemets. Saknas mappar eller filer där fast Dropbox-appen visar dem, öppna Dropbox på iPaden, gå till Account → Settings → Files och välj ”Convert all to classic integration”. Öppna sedan Filer och titta på Dropbox igen.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#backing-up-and-passing-on">Säkerhetskopiera och dela</a></p>
+</section><section class="guide-part"><h3 id="vilka-saekerhetskopior-i-zip-behoever-jag-spara"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Vilka säkerhetskopior i ZIP behöver jag spara?</h3>
+<p>Varje ZIP från <strong class="ui">”Säkerhetskopiera alla”</strong> innehåller alla designer i den här webbläsaren vid det tillfället, med sina mappar och dina egna former, så den senaste ensam tar tillbaka allt. Äldre ZIP-filer behövs bara för en design du har tagit bort sedan dess eller för ett äldre läge av en design. Att spara de senaste och en per månad räcker gott.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#backing-up-and-passing-on">Säkerhetskopiera och dela</a></p>
+</section><section class="guide-part"><h3 id="hur-tar-jag-med-en-design-till-en-annan-dator-eller-webblaesare"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Hur tar jag med en design till en annan dator eller webbläsare?</h3>
+<p>Spara den som en .lyl-fil från exportfönstret och öppna filen på den andra datorn från startsidan. För alla designer på en gång använder du <strong class="ui">”Säkerhetskopiera alla”</strong> här och <strong class="ui">”Återställ säkerhetskopia”</strong> där; designer som redan finns läggs inte till två gånger. Har säkerhetskopian en nyare version av en design som redan finns får du en fråga: <strong class="ui">”Ersätt”</strong> eller <strong class="ui">”Behåll båda”</strong>. Så hålls två datorer lika: <strong class="ui">”Säkerhetskopiera alla”</strong> på den ena, <strong class="ui">”Återställ säkerhetskopia”</strong> på den andra.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#saekerhetskopiera-och-dela">Säkerhetskopiera och dela</a></p>
+</section><section class="guide-part"><h3 id="vad-haender-naer-jag-rensar-webblaesarens-data"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Vad händer när jag rensar webbläsarens data?</h3>
+<p>Designerna som finns i den webbläsaren tas bort, och även de tidigare versioner som layerling sparade där. En ZIP-fil från <strong class="ui">”Säkerhetskopiera alla”</strong>, dina .lyl-filer och en säkerhetskopieringsmapp på din hårddisk påverkas inte. Säkerhetskopiera först och rensa sedan.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#dina-designer-din-saekerhetskopia">Dina designer, din säkerhetskopia</a></p>
+</section><section class="guide-part"><h3 id="mina-instaellningar-foeljer-inte-med-till-nya-designer-vad-goer-jag"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Mina inställningar följer inte med till nya designer. Vad gör jag?</h3>
+<p>Ändringar i inställningsfönstret gäller designen som är öppen. För att varje ny design, och varje STL- eller 3MF-fil du öppnar, ska börja med dem trycker du på <strong class="ui">”Gör till standard för nya designer”</strong> längst ner i inställningsfönstret; knappen visar sedan <strong class="ui">”Standard sparad”</strong>. <strong class="ui">”Spara som standard”</strong> i en forms egenskaper sparar bara storlek, inställningar och färg för den sortens form. En .lyl-fil har med sig sina egna inställningar; <strong class="ui">”Använd min standard”</strong> ger en sådan design dina. På layerling.com ligger standarden i webbläsarens lagring, så om webbläsarens data rensas, även när den stängs, försvinner den.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#instaellningsfoenstret">Inställningsfönstret</a></p>
+</section><section class="guide-part"><h3 id="hur-ateranvaender-jag-delar-i-andra-designer"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Hur återanvänder jag delar i andra designer?</h3>
+<p>En del som ska in i många designer sparar du under <strong class="ui">”Egna former”</strong>: markera den, öppna formbiblioteket och klicka på <strong class="ui">”Spara markering”</strong>. Sedan sätter du in den i vilken design som helst med ett klick eller genom att dra. Ska de markerade delarna hellre bli en egen design att bygga vidare på, använd <strong class="ui">”Ny design från markering”</strong>; den öppna designen förblir som den är.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/shapes.html#egna-former">Egna former</a>, <a href="/api/desktop/layerling/ui/handbok/shapes.html#ny-design-fran-markering">Ny design från markering</a></p>
+</section><section class="guide-part"><h3 id="hur-kommer-jag-tillbaka-till-ett-tidigare-laege"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Hur kommer jag tillbaka till ett tidigare läge?</h3>
+<p>Ångra går bakåt steg för steg. Historikvyn visar varje steg med ett skjutreglage utan att ändra designen, och kan göra en ny design av vilket som helst av dem. För ett läge från tidigare i dag eller förra veckan öppnar listan över tidigare versioner en gammal version som en ny design och lämnar den nuvarande som den är.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#se-bakat-historikvyn">Se bakåt: historikvyn</a> och <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#tidigare-versioner">Tidigare versioner</a></p>
+</section><section class="guide-part"><h3 id="kan-stl-och-3mf-hamna-direkt-i-min-projektmapp-och-hur-far-jag-en-nedladdning-igen"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Kan STL och 3MF hamna direkt i min projektmapp? Och hur får jag en nedladdning igen?</h3>
+<p>I Chrome och Edge frågar den första exporten av en design var den ska sparas, och senare exporter skrivs till samma fil utan att fråga. Firefox och Safari laddar alltid ner. Vill du ha en nedladdning varje gång slår du på <strong class="ui">”Spara STL/3MF som nedladdning”</strong> i inställningarna.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#exportera">Exportera</a></p>
+</section><section class="guide-part"><h3 id="spardialogen-staengdes-och-det-finns-ingen-fil-varfoer"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Spardialogen stängdes och det finns ingen fil. Varför?</h3>
+<p>Webbläsaren rapporterar en dialog som den inte kunde använda på samma sätt som en som du har avbrutit, och en fil som ett antivirusprogram blockerar kan inte heller skrivas. Meddelandet längst upp erbjuder då <strong class="ui">”Ladda ner i stället”</strong>, som lägger filen bland dina nedladdningar. Vill du slippa dialogen för gott slår du på <strong class="ui">”Spara designer som nedladdning”</strong> och <strong class="ui">”Spara STL/3MF som nedladdning”</strong> i inställningarna.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#saekerhetskopiera-och-dela">Säkerhetskopiera och dela</a></p>
+</section></section><section class="guide-part"><h2 id="installation-och-uppdateringar"><span class="heading-alias" id="installing-and-updates"></span>Installation och uppdateringar</h2>
+<section class="guide-part"><h3 id="finns-det-en-app-att-ladda-ner"><span class="heading-alias" id="is-there-an-app-to-download"></span>Finns det en app att ladda ner?</h3>
+<p>layerling installeras från webbläsaren: då får det en egen ikon och ett eget fönster och startar utan nätverk. Det finns inget installationsprogram att ladda ner, och det kommer inte heller något för Windows, macOS, iOS, iPadOS, Linux eller något annat system: webbläsarversionen fungerar redan på nästan alla plattformar, en version för varje system skulle behöva byggas om vid varje uppdatering, det kostar pengar, och appar för Apple-enheter kan bara byggas på Apple-enheter. Sådana versioner skulle inte ge några fördelar i prestanda, säkerhet eller något annat, snarare tvärtom: de skulle ge extra ballast, eftersom var och en måste leverera sin egen webbserver. Originalet finns bara på layerling.com. <strong>Ladda inte ner och kör inte ett installationsprogram för ”layerling” för något system från någon annan webbplats:</strong> det kommer inte från layerling och kan innehålla skadlig kod. För säkerhets skull ska du alltid hämta layerling bara från layerling.com. Vill du köra en egen kopia finns det en snabbstart för Windows och en Docker-avbildning.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#installera-som-app">Installera som app</a> och <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#koera-sjaelv">Köra själv</a></p>
+</section><section class="guide-part"><h3 id="fungerar-layerling-utan-internet"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Fungerar layerling utan internet?</h3>
+<p>Ja, efter det första besöket startar det utan nätverk, helst installerat som app. En sak laddas först när den behövs för första gången: CAD-kärnan för den första STEP-exporten, cirka 22 MB.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#installera-som-app">Installera som app</a></p>
+</section><section class="guide-part"><h3 id="hur-far-jag-en-uppdatering"><span class="heading-alias" id="how-do-i-get-an-update"></span>Hur får jag en uppdatering?</h3>
+<p>Av sig själv. En öppen sida märker att det finns en ny version och visar ett kort med vad som är nytt; <strong class="ui">”Spara och ladda om”</strong> sparar först den öppna designen och laddar sedan den nya versionen. Startsidan visar också en nyare version.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#uppdateringar">Uppdateringar</a></p>
+</section><section class="guide-part"><h3 id="vilka-webblaesare-och-surfplattor-fungerar"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Vilka webbläsare och surfplattor fungerar?</h3>
+<p>Chrome, Edge, Firefox och Safari, på en dator, en surfplatta eller en telefon; 3D-vyn kräver WebGL. Några saker kan bara Chrome och Edge: skriva i dina egna filer och mappar, säkerhetskopieringsmappen och att öppna .lyl-filer med ett dubbelklick. På en surfplatta gör ett finger det som vänster musknapp gör. Brave kan också skriva i dina egna filer och säkerhetskopiemappen om du öppnar <code>brave://flags</code>, sätter <strong>File System Access API</strong> till Enabled och startar om Brave; där är det avstängt från början.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html#fingrar-och-pekpenna">Fingrar och pekpenna</a></p>
+</section><section class="guide-part"><h3 id="varfoer-star-mitt-vyfaelt-i-tva-kolumner"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Varför står mitt vyfält i två kolumner?</h3>
+<p>För att 3D-vyn inte är hög nog för en kolumn; i två hamnar ingen knapp under nederkanten. Större reglage (<strong class="ui">”Kontrollernas storlek”</strong>) behöver mer höjd: i en kolumn vill fältet ha ett webbläsarfönster som är ungefär 1030 px högt med mellanstora reglage och ungefär 1430 px med stora. Med <strong class="ui">”Mätverktyg i ett eget fält”</strong> påslaget är fältet tre knappar kortare och stannar i en kolumn redan från ungefär 920 px (mellan) eller 1270 px (stor).</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#the-view-bar">Vyfältet</a></p>
+</section><section class="guide-part"><h3 id="min-3d-mus-hittas-inte-eller-vrider-at-fel-hall-vad-kan-jag-goera"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>Min 3D-mus hittas inte eller vrider åt fel håll. Vad kan jag göra?</h3>
+<p>Öppna inställningarna i Chrome eller Edge, klicka under <strong class="ui">”Styrning”</strong> på <strong class="ui">”Anslut 3D-mus”</strong> och välj enheten; det behövs bara en gång. Vissa 3D-möss hittar webbläsaren också som en spelkontroll: då tar layerling musen i bruk så fort du rör på hatten, utan det klicket. En omvänd riktning bockar du för under knappen; de två sätten minns sina bockar var för sig. Musens extra knappar används inte.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#moving-around">Förflytta sig i vyn</a></p>
+</section><section class="guide-part"><h3 id="ett-klick-pa-ovan-pa-vykuben-vrider-hela-min-design-varfoer"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Ett klick på Ovan på vykuben vrider hela min design. Varför?</h3>
+<p>Ovan vrider alltid vyn så att plattans framsida hamnar nederst. Tittade du innan bakifrån eller från sidan svänger designen runt för att komma dit. Vill du att vyn ska stå kvar vriden som den är, öppna inställningarna och slå på <strong class="ui">”Ovan och Under behåller vyns vridning”</strong> under <strong class="ui">”Utseende”</strong>: Ovan och Under, och tangenterna <kbd>5</kbd> och <kbd>6</kbd>, tittar då rakt ned eller upp och behåller vridningen, avrundad till närmaste kvarts varv.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#appearance-the-view">Utseende: vyn</a></p>
+</section></section><section class="guide-part"><h2 id="ai">AI</h2>
+<section class="guide-part"><h3 id="vad-aer-det-enklaste-saettet-att-staella-in-en-ai"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Vad är det enklaste sättet att ställa in en AI?</h3>
+<p>Ge en AI som kan arbeta på din dator adressen <code>https://github.com/henmedia/layerling</code> och be den att ställa in layerling med dess MCP-server åt dig. Den behöver ett program som fliken Code i Claude-appen, Claude Code, Codex, Antigravity eller Grok Build. För Windows och Mac har handboken också stegen ett i taget.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#steg-foer-steg-foer-nyboerjare">Steg för steg för nybörjare</a></p>
+</section><section class="guide-part"><h3 id="varfoer-nar-ai-n-inte-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Varför når AI:n inte layerling.com?</h3>
+<p>Bryggan mellan AI:n och editorn finns bara i en kopia av layerling som körs på din egen dator. På layerling.com är den alltid avstängd, och en chatt i webbläsaren kan inte installera något. AI:n behöver alltså ett layerling som startats lokalt och ett program som talar MCP.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#staella-in">Ställa in</a></p>
+</section><section class="guide-part"><h3 id="aer-den-installerade-appen-en-lokal-kopia"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Är den installerade appen en lokal kopia?</h3>
+<p>Nej, inte om du har installerat den från layerling.com: det är fortfarande layerling.com i ett eget fönster, även om den också startar utan internet. Med en lokal kopia körs en liten server på din dator, och genom den pratar AI:n med editorn via MCP; webbappen har ingen sådan server. Efter snabbstarten körs din egen kopia på <code>http://127.0.0.1:3000/</code>.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#staella-in">Ställa in</a></p>
+</section><section class="guide-part"><h3 id="vilken-ai-fungerar-och-vad-kostar-det"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Vilken AI fungerar, och vad kostar det?</h3>
+<p>Alla program som talar MCP; handboken beskriver Claude, Codex, Antigravity och Grok Build. En chatt på en webbplats eller i en mobilapp når inte layerling, eftersom den inte kan starta något på din dator. layerling självt kostar ingenting. Vad AI:n kostar bestämmer dess leverantör: fliken Code i Claude-appen ingår till exempel i de betalda Claude-abonnemangen.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#staella-in">Ställa in</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-fungerar-inte-laengre-vad-nu"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI fungerar inte längre – vad nu?</h3>
+<p>Sedan juni 2026 låter Google inte längre privata konton använda Gemini CLI. Ta Google Antigravity i stället, appen eller dess kommandoradsverktyg <code>agy</code>: det hittar layerling-skillen i projektmappen av sig självt, och MCP-servern läggs in i dess globala konfiguration.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="hur-far-min-egen-kopia-uppdateringar"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Hur får min egen kopia uppdateringar?</h3>
+<p>Startar du den med genvägen &quot;Start layerling&quot; hämtar den den senaste versionen varje gång den startar, MCP-servern inräknad. Har den startats på annat sätt, till exempel av AI:n med <code>npm run dev</code>, förblir den som den är: starta den med genvägen från och med nu, eller be AI:n uppdatera layerling (<code>git pull</code> och <code>npm install</code>) och starta den igen. Starta sedan om AI-klienten också, så att den ser nya verktyg. Medan layerling fortfarande körs öppnar genvägen det bara igen: stäng först fönstret &quot;layerling server&quot;. Fönstret som genvägen öppnar säger om det uppdaterade eller varför uppdateringen hoppades över, till exempel för att filer i mappen ändrats. Vill du behålla versionen som den är och hoppa över uppdateringen, skapa en tom fil med namnet no-update.txt i layerling-mappen; ta bort den för att få uppdateringar igen. Du behöver inte zip-filen från versionsinformationen.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#staella-in">Ställa in</a></p>
+</section><section class="guide-part"><h3 id="vilka-data-gar-till-ai-leverantoeren"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Vilka data går till AI-leverantören?</h3>
+<p>Det som AI:n läser: objekten i den öppna designen och de bilder av vyn som den tar. Det går till leverantören av ditt AI-program, precis som allt annat du skriver där. Själva bryggan körs på din dator, och utan en AI lämnar ingenting den.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html#vad-ai-n-kan-goera">Vad AI:n kan göra</a></p>
+</section></section><section class="guide-part"><h2 id="minne-hastighet-och-historik"><span class="heading-alias" id="memory-speed-and-history"></span>Minne, hastighet och historik</h2>
+<section class="guide-part"><h3 id="varfoer-blir-layerling-langsamt-med-min-stl"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Varför blir layerling långsamt med min STL?</h3>
+<p>En STL är en mesh av trianglar, och en mycket stor sådan gör editorn långsammare, tar mycket minne och gör sparandet långsamt. layerling säger det efter importen från 400 000 trianglar i en mesh, eller en miljon i hela designen. Förenkla meshen först, importera bara de delar du behöver, eller bygg delen av layerlings egna former.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#stora-mesh">Stora mesh</a></p>
+</section><section class="guide-part"><h3 id="varfoer-saknas-det-steg-i-min-historik"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Varför saknas det steg i min historik?</h3>
+<p>Två saker kortar den. Inställningen <strong class="ui">”Sparad historik”</strong> behåller 100 steg per design om du inte ändrar den, och äldre tas bort. Och när en design är för stor för att sparas med hela sin historik sparar layerling den med hälften av stegen, sedan hälften igen, och talar om det för dig. Själva designen sparas alltid hel.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#sparad-historik">Sparad historik</a></p>
+</section><section class="guide-part"><h3 id="vad-goer-jag-naer-webblaesarens-lagring-aer-full"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Vad gör jag när webbläsarens lagring är full?</h3>
+<p>Stäng inte fliken och ladda inte om den: dina senaste ändringar finns bara där. Spara först en kopia genom att exportera som .lyl. Skaffa sedan plats: ta bort steg i historikvyn, ta bort designer som du inte längre behöver, eller säkerhetskopiera dem och ta bort dem.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#dina-designer-din-saekerhetskopia">Dina designer, din säkerhetskopia</a></p>
+</section><section class="guide-part"><h3 id="designen-sparas-inte-fast-lagringen-aer-naestan-tom-vad-goer-jag-nu"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Designen sparas inte, fast lagringen är nästan tom. Vad gör jag nu?</h3>
+<p>Då är webbläsarens lagring för layerling.com skadad: den vägrar varje skrivning fast det finns plats, och varken att ta bort designer eller en uppdatering hjälper. Spara först dina designer: den här genom att exportera som .lyl, de andra med <strong class="ui">”Säkerhetskopiera alla”</strong> på startsidan. Ta sedan bort webbplatsdata för layerling.com i webbläsarens inställningar (i Chrome under <code>chrome://settings/content/all</code>; det gäller även den installerade appen), öppna layerling igen och hämta tillbaka allt med <strong class="ui">”Återställ säkerhetskopia”</strong>. Kommer meddelandet tillbaka, kontrollera hur mycket ledigt utrymme som finns kvar på disken. Den röda notisen kan fällas ihop till en liten remsa med pilen uppe till höger och flyttas i titelraden.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#dina-designer-din-saekerhetskopia">Dina designer, din säkerhetskopia</a></p>
+</section><section class="guide-part"><h3 id="hur-stor-far-en-design-vara"><span class="heading-alias" id="how-large-can-a-design-be"></span>Hur stor får en design vara?</h3>
+<p>Det finns inget enskilt tal; det beror på var designen ligger. I webbläsaren sätter webbläsaren gränsen, inte layerling: Chrome och Edge låter en webbplats använda upp till 60 % av disken, oftast många gigabyte för alla dina designer tillsammans. En design, som .lyl eller sparad i ett stycke, får vara upp till 512 MB packad och 1 GB uppackad, och ett enskilt importerat nät upp till ungefär 3,3 miljoner trianglar. Med serverlagring på din egen server är det också 512 MB per design. Det som gör en design stor är oftast historiken, eftersom varje steg behåller sina nät.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#saekerhetskopiera-och-dela">Säkerhetskopiera och dela</a></p>
+</section><section class="guide-part"><h3 id="min-design-aer-foer-stor-foer-att-sparas-vad-goer-jag-nu"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Min design är för stor för att sparas. Vad gör jag nu?</h3>
+<p>Dess historik och mesh tar tillsammans för mycket plats. layerling har redan försökt med färre historiksteg innan det säger det. Ta bort historiken i historikvyn, förenkla de tyngsta importerade mesharna, eller spara en .lyl med bara det aktuella läget. Den röda noteringen i redigeraren har knappen <strong class="ui">”Ta bort historik”</strong>, så du behöver inte öppna historikvyn för det. Om meddelandet säger att ett objekt är för stort är ett enda nät eller en importerad fil mer än en projektfil rymmer: då är det inte historiken som står i vägen, och det hjälper bara att förenkla nätet eller ta bort objektet.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#saekerhetskopiera-och-dela">Säkerhetskopiera och dela</a> och <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#foerenkla-en-importerad-mesh">Förenkla en importerad mesh</a></p>
+</section><section class="guide-part"><h3 id="webblaesaren-har-slut-pa-minne-vad-hjaelper"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Webbläsaren har slut på minne. Vad hjälper?</h3>
+<p>Det händer med mesh på miljontals trianglar, där ett enda steg behöver mer minne än en webbläsarflik får. Minska antalet trianglar i importerade mesh med <strong class="ui">”Förenkla nät”</strong>, stäng andra flikar och försök igen. En kortare historik hjälper också om det händer när du sparar. Den röda noteringen i redigeraren erbjuder <strong class="ui">”Ta bort historik”</strong> för det.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#stora-mesh">Stora mesh</a></p>
+</section><section class="guide-part"><h3 id="en-design-oeppnas-mycket-langsamt-eller-inte-alls-vad-kan-jag-goera"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>En design öppnas mycket långsamt eller inte alls. Vad kan jag göra?</h3>
+<p>Oftast har dess historik av ångrasteg blivit väldigt stor. <strong class="ui">”Öppna utan historik”</strong> i designens meny på startsidan läser bara det aktuella läget; de tidigare stegen tas bort för gott, så säkerhetskopiera designen först om du vill behålla dem. En tidigare version från säkerhetskopiorna öppnas som en ny design.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#saekerhetskopiera-och-dela">Säkerhetskopiera och dela</a></p>
+</section><section class="guide-part"><h3 id="layerling-hackar-vilka-instaellningar-hjaelper"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling hackar. Vilka inställningar hjälper?</h3>
+<p><strong class="ui">”Snabbläge”</strong> i inställningarna stänger av skuggorna, kantlinjerna på alla kroppar och kamerans tröghet, och ritar vyn bara i skärmens upplösning. Kontrollera att webbläsaren använder grafikkortet: på <code>chrome://gpu</code> eller <code>edge://gpu</code> ska det stå ”Hardware accelerated” bredvid WebGL. Stora importerade mesh är den andra vanliga orsaken.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#naer-layerling-kaenns-langsamt">När layerling känns långsamt</a></p>
+</section><section class="guide-part"><h3 id="editorn-star-still-eller-raeknar-laenge-vaenta-eller-ladda-om"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Editorn står still eller räknar länge. Vänta eller ladda om?</h3>
+<p>Vänta först. Skärningar, grupper och kantbearbetningar beräknas i bakgrunden, och <strong class="ui">”Beräknar… du kan fortsätta arbeta”</strong> visas medan de pågår; långa jobb som urgröpning avbryts av sig själva med ett meddelande och ändrar ingenting. Om CAD-kärnan måste startas om säger meddelandet det, och du behöver inte ladda om. Det är säkert att ladda om, eftersom varje ändring sparas automatiskt, med ett undantag: så länge den röda notisen <strong class="ui">”Den här designen är inte sparad”</strong> visas ska du först exportera en .lyl.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#naer-layerling-kaenns-langsamt">När layerling känns långsamt</a></p>
+</section><section class="guide-part"><h3 id="3d-vyn-foerblir-tom-eller-ett-meddelande-saeger-att-den-inte-kunde-starta-vad-goer-jag-nu"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>3D-vyn förblir tom, eller ett meddelande säger att den inte kunde starta. Vad gör jag nu?</h3>
+<p>Webbläsaren kunde inte starta WebGL, som ritar 3D-vyn. Orsaken ligger i webbläsaren eller grafikdrivrutinen, inte i din design, och dina sparade designer tas inte bort. Stäng andra flikar med 3D-innehåll och starta om webbläsaren, slå på maskinvaruacceleration, tillåt WebGL om en sekretessinställning eller ett tillägg blockerar det, och uppdatera webbläsaren och grafikdrivrutinen. En annan webbläsare är ett snabbt test.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html#naer-layerling-kaenns-langsamt">När layerling känns långsamt</a></p>
+</section></section><section class="guide-part"><h2 id="importerade-modeller"><span class="heading-alias" id="imported-models"></span>Importerade modeller</h2>
+<section class="guide-part"><h3 id="foerenkla-naet-eller-goer-exakt-vilken-ska-jag-vaelja"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>”Förenkla nät” eller ”Gör exakt”: vilken ska jag välja?</h3>
+<p><strong class="ui">”Förenkla nät”</strong> behåller en andel av trianglarna, så att en tung modell blir lättare; den förblir en mesh. <strong class="ui">”Gör exakt”</strong> bygger om en modell som består av plan, cylindrar, koner och sfärer till en riktig CAD-kropp, så att avrundningar och fasningar följer rena kanter och en STEP-export får med sig riktiga ytor. Den tar upp till 400 000 trianglar; en figur eller en skanning förblir en mesh. För en stor teknisk del: förenkla först, med <strong class="ui">”Behåll kanter och hål”</strong> påslagen, och gör den sedan exakt.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#foerenkla-en-importerad-mesh">Förenkla en importerad mesh</a> och <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#goera-en-importerad-mesh-exakt">Göra en importerad mesh exakt</a></p>
+</section><section class="guide-part"><h3 id="varfoer-misslyckas-en-skaerning-eller-varfoer-aer-mitt-naet-inte-vattentaett"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Varför misslyckas en skärning, eller varför är mitt nät ”inte vattentätt”?</h3>
+<p>En kropp kan bara skäras när dess yta är sluten. Om en importerad mesh har glipor anger layerling vilken del det är och antalet öppna kanter, och utelämnar den. Små hål stänger det självt; större måste repareras i programmet som modellen kommer från eller i ett verktyg för reparation av mesh. Utskriftskontrollen visar vilken kropp som är öppen.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/printing.html#kontrollera-utskriften">Kontrollera utskriften</a></p>
+</section><section class="guide-part"><h3 id="hur-importerar-jag-en-svg-pa-raett-saett"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Hur importerar jag en SVG på rätt sätt?</h3>
+<p>En SVG kommer in som en skisskropp, 4 mm hög, och dess punkter kan ändras i skissläget. Skriv in bredden i millimeter i importfönstret före importen; utan ett tal behåller den sin egen storlek. Konturer som korsar sig själva kan inte bli en solid; de utelämnas och räknas: slå ihop överlappande delar och slut konturerna i ritprogrammet, och importera sedan igen. Går konturerna inte att bygga till en exakt kropp kommer SVG-filen in som ett nät, och redigeraren säger det: ett nät har inga fyllningsinställningar och inget <strong class="ui">”Skapa lager”</strong>.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#importera">Importera</a></p>
+</section><section class="guide-part"><h3 id="hur-far-jag-konturen-eller-silhuetten-av-en-svg-i-flera-faerger"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Hur får jag konturen eller silhuetten av en SVG i flera färger?</h3>
+<p>En SVG i flera färger kommer in som en kropp per färg, så dess fyllning går inte att ställa in för alla på en gång. Markera alla dess delar och klicka på <strong class="ui">”Skiss från kontur”</strong> i vyfältet: deras gemensamma kontur sedd ovanifrån blir en ny skiss, och <strong class="ui">”Slutför skiss”</strong> gör den till en kropp. I dess egenskaper utelämnar <strong class="ui">”Silhuett (inga hål)”</strong> hålen, och <strong class="ui">”Fyllning”</strong> <strong class="ui">”Linje utåt”</strong> gör den till en yttre linje. De färgade delarna förblir som de är.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#importera">Importera</a></p>
+</section><section class="guide-part"><h3 id="hur-goer-jag-en-ihalig-importerad-modell-massiv"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Hur gör jag en ihålig importerad modell massiv?</h3>
+<p>En modell som exporterats med vägg och tomt inre består av två ytor: det yttre och det inre skalet. Markera den och klicka på <strong class="ui">”Separera delar”</strong> (finns också i menyn med högerklick): det inre skalet blir en egen kropp. Markera det och radera det, så finns det yttre skalet kvar som en massiv kropp. Du behöver inte skära.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#dela-upp-delar">Dela upp delar</a></p>
+</section></section><section class="guide-part"><h2 id="avrundningar-och-fasningar"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Avrundningar och fasningar</h2>
+<section class="guide-part"><h3 id="hur-rundar-jag-av-hoernen-pa-en-lada-eller-platta">Hur rundar jag av hörnen på en låda eller platta?</h3>
+<p>För en ny del tar du <strong class="ui">”Rundad box”</strong> från <strong class="ui">”Grundformer”</strong> i stället för <strong class="ui">”Box”</strong>. <strong class="ui">”Hörnavrundning”</strong> i egenskaperna, eller punkten på modellen, ställer in radien för de fyra stående hörnen, och de förblir runda när du ändrar storleken. <strong class="ui">”Avrundning upptill/nedtill”</strong> rundar även kanterna upptill och nedtill; låt den stå på 0 för en platt platta. På en kropp som redan finns: markera den, klicka på <strong class="ui">”Avrunda”</strong>, sedan på <strong class="ui">”Vertikala kanter”</strong>, ställ in storleken och klicka på <strong class="ui">”Tillämpa”</strong>.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html#fasa-och-avrunda-kanter">Fasa och avrunda kanter</a></p>
+</section><section class="guide-part"><h3 id="varfoer-gar-en-avrundning-inte-att-anvaenda">Varför går en avrundning inte att använda?</h3>
+<p>Oftast är den för stor för platsen: den skulle gå in i de angränsande ytorna, eller så böjer kanten snävare än radien. En eller två millimeter mindre räcker ofta, och vid spetsiga vinklar behöver en avrundning mer plats än radien antyder. Om kanterna inte kan avrundas tillsammans tar du färre åt gången; kanten som är i vägen ritas röd. <strong class="ui">”Hitta största storlek som får plats”</strong> söker fram storleken åt dig.</p>
+<p>För yttre kanter finns det också en omväg: bygg en enkel form med samma kontur och samma mått, till exempel en låda eller en kapsel, fasa eller runda av den, lägg den exakt över din del, markera båda och klicka på <strong class="ui">”Booleskt snitt”</strong>. Bara det som båda har gemensamt blir kvar, så din del får samma kanter. På så sätt kan man bara ta bort material.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html#fasa-och-avrunda-kanter">Fasa och avrunda kanter</a></p>
+</section><section class="guide-part"><h3 id="varfoer-aer-mina-avrundningar-borta-efter-att-jag-aendrade-skissen">Varför är mina avrundningar borta efter att jag ändrade skissen?</h3>
+<p>Efter <strong class="ui">”Redigera skiss”</strong> byggs kroppen på nytt och får nya kanter. layerling lägger avrundningar och fasningar på nytt på de kanter som ligger där de gamla låg, så länge kroppen har lika många kanter som förut. Med ett hörn mer eller mindre utelämnas de, och meddelandet säger hur många. Ångra hämtar tillbaka allt.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/sketches.html#goera-en-kropp-av-skissen">Göra en kropp av skissen</a></p>
+</section><section class="guide-part"><h3 id="varfoer-kan-jag-inte-vaelja-vissa-kanter-pa-en-importerad-modell">Varför kan jag inte välja vissa kanter på en importerad modell?</h3>
+<p>STL, OBJ och 3MF innehåller bara trianglar, och kantverktygen fungerar på mesh med upp till 4 000 trianglar. <strong class="ui">”Gör exakt”</strong> gör en teknisk del till en riktig CAD-kropp, där ett borrhål har en enda rund kant som en avrundning kan följa. En STEP-fil har exakt geometri från början.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#goera-en-importerad-mesh-exakt">Göra en importerad mesh exakt</a></p>
+</section><section class="guide-part"><h3 id="varfoer-ligger-kopiorna-i-ett-cirkelmoenster-sa-langt-fran-varandra">Varför ligger kopiorna i ett cirkelmönster så långt från varandra?</h3>
+<p>Ett cirkelmönster vrider kopiorna runt en mittpunkt, och delens avstånd till mittpunkten är radien. Har du inte angett någon rotationspunkt är mittpunkten mitt på plattan. En del som står vid sidan om mitten får därför en stor cirkel. För en tät ring sätter du <strong class="ui">”Centrum X”</strong> och <strong class="ui">”Centrum Y”</strong> i mönstret till delens egen position, eller klickar på en yta på delen med <strong class="ui">”Ange rotationspunkt”</strong> innan du öppnar mönstret.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#moenster-rad-och-cirkel">Mönster: rad och cirkel</a></p>
+</section><section class="guide-part"><h3 id="hur-fasar-eller-avrundar-jag-oeppningar-pa-en-kropp-med-ytstruktur-eller-ett-taett-naet">Hur fasar eller avrundar jag öppningar på en kropp med ytstruktur eller ett tätt nät?</h3>
+<p><strong class="ui">”Ytstruktur”</strong> gör om en form till ett tätt triangelnät över gränsen på 4 000 trianglar för <strong class="ui">”Fasa”</strong> och <strong class="ui">”Avrunda”</strong>, och <strong class="ui">”Förenkla nät”</strong> ner till 4 000 trianglar skulle förstöra fina räfflor eller mönster. Lägg i stället på strukturen sist: dela upp gruppen, klicka på <strong class="ui">”Ta bort struktur”</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) för att få tillbaka den släta exakta formen, gruppera den med hålen, kör <strong class="ui">”Fasa”</strong> eller <strong class="ui">”Avrunda”</strong> på kanterna och lägg på <strong class="ui">”Ytstruktur”</strong> igen på slutet (lämna <strong class="ui">”Innerväggar”</strong> av eller välj bara ytterväggarna med <strong class="ui">”Välj ytor”</strong>). På ett importerat STL-nät sätter du en <strong class="ui">”Cylinder”</strong> som hål i liv med öppningen med fasens höjd, slår på <strong class="ui">”Behåll proportioner”</strong> under <strong class="ui">”Avsmalning”</strong>, gör <strong class="ui">”Toppbredd”</strong> dubbelt så mycket bredare än <strong class="ui">”Bottenbredd”</strong> som fasen och grupperar för att skära en 45°-fas direkt i nätet.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/shapes.html#en-ytstruktur">En ytstruktur</a> och <a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html#fasa-och-avrunda-kanter">Fasa och avrunda kanter</a></p>
+</section></section><section class="guide-part"><h2 id="grupper-hal-och-storlekar"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Grupper, hål och storlekar</h2>
+<section class="guide-part"><h3 id="varfoer-blir-hal-ovala-naer-jag-straecker-ut-en-grupp">Varför blir hål ovala när jag sträcker ut en grupp?</h3>
+<p>En grupp som får ny storlek sträcker ut allt i den, som om det vore ritat på gummi. Välj <strong class="ui">”Behåll hål och smådelar”</strong> under <strong class="ui">”Vid storleksändring”</strong> i gruppens inställningar: delar som sträcker sig tvärs över gruppen sträcks ut, och hål och små delar behåller sin storlek och sitt avstånd till den närmaste sidan.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#aendra-storlek-pa-en-grupp-behalla-hal-och-sma-delar">Ändra storlek på en grupp: behålla hål och små delar</a></p>
+</section><section class="guide-part"><h3 id="varfoer-foerblir-min-cylinder-rund-naer-jag-drar-i-en-sida">Varför förblir min cylinder rund när jag drar i en sida?</h3>
+<p>En cylinder har bara en diameter, så varje handtag ändrar båda sidorna samtidigt, oavsett om <strong class="ui">”Behåll proportioner”</strong> är på eller av. För en oval markerar du cylindern och klickar på <strong class="ui">”Gör till en ellips”</strong> i dess egenskaper: den blir en <strong class="ui">”Ellips”</strong>, samma kropp, vars längd och bredd du sedan ställer in var för sig. En cylinder med fas, avrundning eller vägg, eller en vriden eller grupperad, kan inte ändras så; ta <strong class="ui">”Ellips”</strong> från början för dem.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/shapes.html#formens-instaellningar">Formens inställningar</a></p>
+</section><section class="guide-part"><h3 id="varfoer-misslyckas-grupperingen-eller-varfoer-har-resultatet-glipor">Varför misslyckas grupperingen, eller varför har resultatet glipor?</h3>
+<p>Antingen är en del inte sluten, och då anger meddelandet vilken, eller så möts två delar nästan utan att röra vid varandra på riktigt. Dela upp gruppen, rikta in delarna exakt eller ändra en storlek eller en position lite, och gruppera igen. Mycket täta mesh över gränsen för att skära i importerade mesh slås inte ihop alls.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#gruppera">Gruppera</a></p>
+</section><section class="guide-part"><h3 id="varfoer-foersvann-en-del-naer-jag-grupperade">Varför försvann en del när jag grupperade?</h3>
+<p>I en grupp skär hålen i varje solid kropp i gruppen som de rör vid. En del som hör hemma inuti ett hål, till exempel en bussning i ett borrhål, skärs också bort om du grupperar allt på en gång. Dela upp gruppen igen med <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, gruppera först kroppen med dess hål, markera sedan den gruppen tillsammans med delen och gruppera igen. Hålen i den första gruppen skär då bara i det som finns i den.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#gruppera">Gruppera</a></p>
+</section><section class="guide-part"><h3 id="varfoer-kan-jag-inte-loesa-upp-en-grupp">Varför kan jag inte lösa upp en grupp?</h3>
+<p>Gruppen eller bunten är låst, eller så är formen låst (hänglåset eller skölden högst upp i inställningarna lyser och ett hänglås syns vid handtagen). Lås upp med <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> för formlåset), eller klicka på hänglåset eller skölden i inställningarna eller objektlistan; sedan fungerar <strong class="ui">”Dela upp grupp”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) och <strong class="ui">”Separera delar”</strong> igen.</p>
+<p>Om delning, skalning eller redigering av en grupp nekas med ett meddelande som anger en del inuti den har den delen låst form (dess sköld syns när du fäller ut gruppen i objektlistan). Markera gruppen och tryck <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> eller klicka på dess sköld för att låsa upp gruppen och alla formlåsta delar i den på en gång.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#gruppera">Gruppera</a></p>
+</section><section class="guide-part"><h3 id="kan-jag-laenka-kopior-sa-att-en-aendring-av-en-aendrar-alla">Kan jag länka kopior så att en ändring av en ändrar alla?</h3>
+<p>Nej, och det är med flit. layerling fungerar som Tinkercad: det du ser är det du har, och en ändring av en del ändrar aldrig en annan bakom din rygg. layerling är inte ett parametriskt CAD-program och vill inte heller bli det. Länkar mellan delar skulle väcka frågor i nästan varje verktyg (hål i grupper, spegling, avrundning av bara en kopia, export), göra layerling svårare att använda, särskilt för nybörjare, och vara ett mycket stort arbete att bygga och hålla igång. Vill du ändra många kopior på en gång, markera alla: ett mått du skriver i deras inställningar gäller för var och en, och var och en stannar där den är.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#aendra-flera-delar-pa-en-gang">Ändra flera delar på en gång</a></p>
+</section><section class="guide-part"><h3 id="varfoer-fungerar-inte-en-skyddad-zon-naer-jag-aendrar-storleken-pa-en-del-med-handtagen">Varför fungerar inte en skyddad zon när jag ändrar storleken på en del med handtagen?</h3>
+<p>En skyddad zon fungerar bara med de kommandon som skalar eller deformerar en del runt den: <strong class="ui">”Skala i procent”</strong> (högerklicka på delen), sträckning och <strong class="ui">”Använd runt skyddade zoner”</strong> för avsmalning, vridning eller lutning. Om du drar i ett handtag eller skriver en storlek skalar layerling hela delen som vanligt, och zonen har ingen effekt. Kontrollera också att zonen överlappar delen och att <strong class="ui">”Skyddad zon”</strong> är ikryssad i zonens egenskaper.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#skala-i-procent">Skala i procent</a></p>
+</section><section class="guide-part"><h3 id="hur-aendrar-jag-en-del-inuti-en-grupp">Hur ändrar jag en del inuti en grupp?</h3>
+<p>Markera gruppen och tryck <kbd>E</kbd>, eller dubbelklicka på den. Delarna ligger då var för sig och kan ändras; när du avslutar byggs gruppen upp igen. Avrundningar och fasningar som lagts på hela gruppen går förlorade när den byggs om.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#redigera-en-grupp">Redigera en grupp</a></p>
+</section><section class="guide-part"><h3 id="hur-far-jag-tillbaka-en-enda-del-fran-ett-tidigare-laege">Hur får jag tillbaka en enda del från ett tidigare läge?</h3>
+<p>Öppna historikvyn, dra reglaget till det läge som fortfarande hade delen, klicka på delen och välj <strong class="ui">”Hämta till designen”</strong>. En kopia hamnar i den aktuella designen, som delen var och där den var, med tidpunkten i namnet.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#se-bakat-historikvyn">Se bakåt: historikvyn</a></p>
+</section><section class="guide-part"><h3 id="hur-saetter-jag-ett-hal-i-mitten-av-en-triangel">Hur sätter jag ett hål i mitten av en triangel?</h3>
+<p><strong class="ui">”Rikta in”</strong> centrerar efter ramen runt en form. På en triangel är mitten av den ramen inte den punkt som ligger lika långt från alla tre hörnen, och det är där en axel eller skruv ska sitta. För en <strong class="ui">”Polygon”</strong> med tre lika långa sidor: centrera hålet med <strong class="ui">”Rikta in”</strong> från vänster till höger och framifrån och bakåt, och flytta det sedan <strong class="ui">”Längd”</strong> delat med 6 mot den plana sida som går längs <strong class="ui">”Bredd”</strong>. Gör det innan du vrider triangeln. De tre sidorna är lika långa när <strong class="ui">”Längd”</strong> är <strong class="ui">”Bredd”</strong> gånger 0,866: med 30 mm bredd blir längden 25,98 mm, och hålet flyttas 4,33 mm.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/shapes.html#laegga-till-en-form">Placera och anpassa former</a></p>
+</section><section class="guide-part"><h3 id="hur-hoeg-blir-en-kropp-fran-en-skiss-och-hur-aendrar-jag-det">Hur hög blir en kropp från en skiss, och hur ändrar jag det?</h3>
+<p>Det finns inget eget steg för att dra upp konturen. <strong class="ui">”Extrudera skiss”</strong> anger bara vad konturen ska bli, och <strong class="ui">”Slutför skiss”</strong> bygger sedan kroppen 10 mm hög. Markera den och ändra <strong class="ui">”Höjd”</strong> bland dess egenskaper, som för vilken annan form som helst.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/sketches.html#goera-en-kropp-av-skissen">Göra en kropp av skissen</a></p>
+</section><section class="guide-part"><h3 id="hur-far-jag-en-kant-runt-ett-namn-som-en-offset-i-lightburn">Hur får jag en kant runt ett namn, som en offset i LightBurn?</h3>
+<p>Markera texten och klicka på <strong class="ui">”Skapa lager”</strong> överst i dess inställningar: bokstäverna ligger kvar överst och under dem ligger bredare lager i egna färger. Ställ in hur långt varje lager sticker ut utanför bokstäverna, ta bort lager med <strong>–</strong>, kryssa i <strong class="ui">”Inga hål”</strong> för en botten utan öppningar och lägg till <strong class="ui">”Nyckelringshål”</strong> vid behov. För andra kroppar gör <strong class="ui">”Förskjut”</strong> med <strong class="ui">”Bara sidorna: plana ovan- och undersidor behåller sin höjd”</strong> ikryssat bara konturen större och höjden blir kvar.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/text.html#lager-och-namnskyltar">Lager och namnskyltar</a></p>
+</section><section class="guide-part"><h3 id="hur-far-jag-lika-stora-mellanrum-mellan-mina-delar">Hur får jag lika stora mellanrum mellan mina delar?</h3>
+<p>Markera tre eller fler delar, tryck på <kbd>L</kbd> (<strong class="ui">”Rikta in”</strong>) och klicka på den bredare punkten med ett streck på var sida, bredvid mittpunkten på en linje. Då är avståndet mellan intilliggande kanter lika stort överallt, även om delarna är olika stora; den första och den sista står kvar. Är den platta låda de står på också markerad och längre i den riktningen än alla delarna, blir avståndet till dess kanter lika stort. Vill du upprepa en del med ett avstånd som du skriver in, använd <strong class="ui">”Mönster”</strong>.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#lika-mellanrum">Lika mellanrum</a></p>
+</section><section class="guide-part"><h3 id="hur-goer-jag-botten-pa-en-urholkad-kropp-tjockare-aen-vaeggarna">Hur gör jag botten på en urholkad kropp tjockare än väggarna?</h3>
+<p><strong class="ui">”Gröp ur”</strong> ger väggarna och botten samma tjocklek. Urholka först kroppen, markera den sedan och öppna <strong class="ui">”Yta”</strong> i gruppen <strong class="ui">”Spegla &amp; mönster”</strong>, klicka på insidan av botten, välj <strong class="ui">”Utåt: lägg till material”</strong>, låt <strong class="ui">”Indrag från ytans kant”</strong> stå på 0 och ställ in <strong class="ui">”Djup”</strong> på den extra tjockleken, till exempel 2 mm för en 4 mm tjock botten under 2 mm tjocka väggar. Klicka sedan på <strong class="ui">”Skapa”</strong>. Yttermåtten förblir som de är.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html#dra-ut-eller-trycka-in-en-yta">Dra ut eller trycka in en yta</a></p>
+</section><section class="guide-part"><h3 id="hur-vaeljer-jag-vilken-halva-vid-delning-som-far-tapparna">Hur väljer jag vilken halva vid delning som får tapparna?</h3>
+<p>Med <strong class="ui">”Tappar”</strong>, <strong class="ui">”Muff”</strong> och <strong class="ui">”Laxstjärt”</strong> sitter tapparna, kanten eller fjädern alltid på halvan bakom snittplanets pil (minushalvan), och hålen, urtaget eller spåret hamnar i halvan som pilen pekar mot (plushalvan). Klicka på <strong class="ui">”Byt sidor”</strong> i fönstret <strong class="ui">”Dela”</strong> för att vända planet 180° på plats — halvorna byter roller utan att snittet flyttas.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html#dela">Dela</a></p>
+</section><section class="guide-part"><h3 id="hur-goer-jag-en-tratt-eller-en-ihalig-kon">Hur gör jag en tratt eller en ihålig kon?</h3>
+<p>Ta <strong class="ui">”Loft”</strong> från formbiblioteket (under <strong class="ui">”Kärl, rör &amp; övergångar”</strong>). Ställ båda konturerna på <strong class="ui">”Cirkel / ellips”</strong>, ge botten och toppen var sin bredd och längd (dina två diametrar), ställ in höjden och en <strong class="ui">”Väggtjocklek (0 = solid)”</strong>, till exempel 3 mm: kroppen blir ett rör som är öppet i båda ändar. <strong class="ui">”Väggtjocklek i toppen”</strong> ger toppen en egen vägg, förskjutningen och lutningen av toppen lutar den åt sidan, som för en hällpip, och <strong class="ui">”Segment per cirkel”</strong> bestämmer hur rund den blir.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html#loft">Loft</a></p>
+</section><section class="guide-part"><h3 id="hur-aendrar-jag-en-text-efter-att-jag-har-svept-den-runt-en-cylinder">Hur ändrar jag en text efter att jag har svept den runt en cylinder?</h3>
+<p>Svepningen bakar texten till ett nät: dess textinställningar försvinner och den går inte längre att redigera. Ångra svepningen med <strong class="ui">”Ångra”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), ändra den platta texten och svep den igen med samma diameter; historikvyn kan se längre tillbaka. För säkerhets skull: duplicera den platta texten innan du sveper och dölj kopian, så kan du alltid gå tillbaka till den.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/shapes.html#svepa-runt-en-cylinder">Svepa runt en cylinder</a></p>
+</section></section><section class="guide-part"><h2 id="utskrift-och-export"><span class="heading-alias" id="printing-and-export"></span>Utskrift och export</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-eller-step-vilken-ska-jag-vaelja"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ eller STEP: vilken ska jag välja?</h3>
+<p>Till skrivaren 3MF eller STL. 3MF behåller varje kropp som en del med namn och färg; STL är en enda mesh i en färg. OBJ har också med färger. STEP är för andra CAD-program: den innehåller den exakta geometrin med avrundningar och fasningar.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#exportera">Exportera</a></p>
+</section><section class="guide-part"><h3 id="min-3mf-oeppnas-pa-en-enda-platta-i-slicern-hur-far-jag-en-platta-per-del"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>Min 3MF öppnas på en enda platta i slicern. Hur får jag en platta per del?</h3>
+<p>layerlings 3MF har inga egna plattor: Bambu Studio och OrcaSlicer läser bara plattorna i en 3MF tillsammans med projektinställningarna, och de skulle ersätta dina egna skrivar-, filament- och processprofiler, så exporten utelämnar dem. Tryck på <strong>Arrange</strong> (A) i slicern när filen är öppnad: delar som tar det mesta av byggplattan hamnar en per platta. Eller välj <strong class="ui">”En fil per platta (ZIP)”</strong> under <strong class="ui">”Plattor”</strong> vid exporten: då får du en ZIP med en 3MF per platta.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#exportera">Exportera</a></p>
+</section><section class="guide-part"><h3 id="hur-far-jag-in-mina-faerger-i-slicern"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Hur får jag in mina färger i slicern?</h3>
+<p>Exportera 3MF. Varje kropp behåller sin färg, och en kropp som är målad i flera färger har målningen på sina ytor. Bambu Studio och OrcaSlicer frågar vid öppning hur färgerna ska fördelas på dina filament. Varje kropp kommer in med sin färgs filament, som du kan ändra i slicern; en kropp i flera färger har också sina ytor målade med sina filament, så att även OrcaSlicer och slicers som bygger på den tar med de färgerna. Exportfönstret visar färgerna under <strong class="ui">”Färger och filament”</strong>, numrerade i den ordning slicern gör dem till filament 1, 2, 3 …: kommer färgerna ombytta i utskriften, kontrollera vilket filament varje nummer fick. Två nästan likadana färger blir ändå två filament; <strong class="ui">”Gör dem till en”</strong> gör dem till en. Två valfria andra slår du ihop under <strong class="ui">”Två färger som en:”</strong>: välj färgen som försvinner och den den blir. Så försvinner också en färg som du har målat över nästan överallt men vars sista fläckar ändå blev ett eget filament. Importerar du 3MF-filen i ett Bambu Studio-projekt som redan är öppet? Då behåller Bambu Studio projektets filament och målar de målade ytorna med filens nummer: en rosa som är filament 2 i filen hamnar på projektets filament 2. Välj därför i exportfönstret för varje färg numret på det filament den ligger på i din skrivare. Designen minns numren; ett nummer som ingen färg har blir ett oanvänt filament i filen, och <strong class="ui">”Numrera i ordning”</strong> sätter tillbaka färgerna i sin ordning.</p>
+<p>Om din slicer, till exempel Creality Print, inte tar över färgerna från separata kroppar, markera alla delar, klicka på <strong class="ui">”Gruppera”</strong>, slå på <strong class="ui">”Flerfärg”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) och exportera 3MF igen.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/shapes.html#mala-i-flera-faerger">Måla i flera färger</a></p>
+</section><section class="guide-part"><h3 id="mina-delar-passar-inte-i-varandra-hur-mycket-spelrum-behoever-de"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Mina delar passar inte i varandra. Hur mycket spelrum behöver de?</h3>
+<p>Oftast 0,2 till 0,4 mm, beroende på skrivaren. Passningstestet mäter det: skriv ut den lilla plattan med sju hål, hitta det trängsta hålet där stiftet fortfarande går att vrida, och ange det värdet som din skrivares spel. Nya lock, laxstjärtar och gängor utgår sedan från det.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/printing.html#skrivarens-spel-passningstestet">Skrivarens spel: passningstestet</a></p>
+</section><section class="guide-part"><h3 id="varfoer-saeger-layerling-att-en-del-inte-far-plats-i-skrivaren"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Varför säger layerling att en del inte får plats i skrivaren?</h3>
+<p>Delen sticker ut över plattans kant eller är högre än vad skrivaren du har valt kan bygga. Det är bara ett tips och kan stängas. Välj din skrivare i inställningarna, eller dela en för stor del med <strong class="ui">”Dela”</strong>.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/printing.html#naer-nagot-inte-far-plats">När något inte får plats</a></p>
+</section><section class="guide-part"><h3 id="varfoer-haenger-hal-i-sidan-av-en-utskrift-ned-upptill"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Varför hänger hål i sidan av en utskrift ned upptill?</h3>
+<p>Ett liggande hål måste överbryggas upptill, och där hänger filamentet ned. Ett hål med en spets upptill undviker det, eftersom varje lager vilar på lagret under. För ett enstaka hål lägger du till formen <strong class="ui">”Dropphål”</strong>, gör den till ett hål och grupperar den med delen. För många hål öppnar du <strong class="ui">”Hålmönster”</strong> och väljer <strong class="ui">”Droppe”</strong> under <strong class="ui">”Hålform”</strong>.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html#dropphal">Dropphål</a></p>
+</section></section><section class="guide-part"><h2 id="om-layerling"><span class="heading-alias" id="about-layerling"></span>Om layerling</h2>
+<section class="guide-part"><h3 id="hur-byggs-layerling-och-vad-kostar-det"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Hur byggs layerling, och vad kostar det?</h3>
+<p>layerling utvecklas på heltid, varje dag, tillsammans med AI-agenter. En agent bygger en ändring, andra agenter granskar den oberoende av varandra, försöker hitta fel och testar den, och sedan går den tillbaka till den första för att rättas. Det går fram och tillbaka genom många varv, och varje varv tar lång tid, eftersom varje steg kontrolleras ordentligt innan något går ut. Moduler som andra har bidragit med till layerling går igenom exakt samma kontroller, och det gör även rapporter och pull requests från användare: AI:n arbetar med allt detta.</p>
+<p>layerling är gratis, kräver inget konto och kommer att förbli gratis. Att göra det är däremot inte gratis: AI-agenterna bakom kostar mycket pengar varje månad, och layerling är ett heltidsjobb som också måste gå att leva på. En <a href="https://layerling.com/support.html?lang=sv" rel="noopener">liten donation</a> hjälper till att betala för allt detta: AI-arbetet, servern och utvecklarens tid.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#koera-sjaelv">Köra själv</a></p>
+</section><section class="guide-part"><h3 id="aer-layerling-gratis-och-far-jag-saelja-det-jag-designar-med-det"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Är layerling gratis, och får jag sälja det jag designar med det?</h3>
+<p>layerling är fri programvara under licensen AGPL-3.0, utan konto. Licensen gäller programmet: den som ändrar layerling och erbjuder det till andra via ett nätverk måste också erbjuda källkoden. Den ställer inga villkor för modellerna du gör. Typsnitt och modeller som du importerar behåller sina egna licenser.</p>
+<p>Om du vill stötta projektet hjälper en <a href="https://layerling.com/support.html?lang=sv" rel="noopener">liten donation</a> till med kostnaderna för server och utveckling. Den är frivillig, och ingenting i layerling är beroende av den.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#koera-sjaelv">Köra själv</a></p>
+</section><section class="guide-part"><h3 id="kan-jag-anvaenda-layerling-med-en-skolklass"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Kan jag använda layerling med en skolklass?</h3>
+<p>Ja. På layerling.com eller installerad som offlineapp sätter en klass igång utan konton eller inloggning; <strong class="ui">”Enkelt läge”</strong> (<code>?mode=simple</code>) smalnar av verktygsfältet för yngre elever, <strong class="ui">”Klassiskt utseende”</strong> matchar Tinkercads rutnät och ljussättning, och <code>.lyl</code>-startfiler kan innehålla <a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html#notes">anteckningar</a> steg för steg samt <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#attachments"><strong class="ui">”Bilagor”</strong></a>. Om du kör layerling på egen server i skolans nätverk eller i molnet ser <code>LAYERLING_SHARED_PROJECTS_DIR</code> tillsammans med <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> till att alla designer sparas på servern, eleverna kan öppna mallar via <strong class="ui">”Öppna en kopia”</strong>, och <code>LAYERLING_USER_HEADER</code> bakom Basic Auth eller skolans SSO isolerar varje elev i <code>.users/&lt;user&gt;/</code> på servern.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#using-layerling-in-schools-and-classes">Använda layerling i skolor och klassrum</a></p>
+</section><section class="guide-part"><h3 id="hur-rapporterar-jag-ett-fel-eller-oenskar-nagot"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Hur rapporterar jag ett fel eller önskar något?</h3>
+<p><strong class="ui">”Felrapport”</strong> i sidfoten sparar en ZIP-fil med designen och en kort text om version och webbläsare; ingenting personligt finns i den. Bifoga den i forumet eller i diskussionerna på GitHub. Frågor och önskemål är välkomna på båda ställena.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html#rapportera-ett-fel">Rapportera ett fel</a> och <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#hjaelp-och-aterkoppling">Hjälp och återkoppling</a></p>
+</section><section class="guide-part"><h3 id="var-kan-jag-ladda-ner-layerlings-logotyp"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Var kan jag ladda ner layerlings logotyp?</h3>
+<p>Bildmärket, ordmärket för ljusa och mörka bakgrunder och appikonen finns som SVG, transparent PNG och samlat i en ZIP-fil på <a href="/api/desktop/layerling/ui/logos.html?lang=sv">logotypsidan</a>. Använd dem gärna i videor, guider, artiklar eller foruminlägg om layerling.</p>
+<p>Mer: <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html#hjaelp-och-aterkoppling">Hjälp och återkoppling</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html"><small>Föregående kapitel</small>Surfplatta och pekskärm</a><a class="next" href="/api/desktop/layerling/ui/handbok/features.html"><small>Nästa kapitel</small>Allt i en överblick</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

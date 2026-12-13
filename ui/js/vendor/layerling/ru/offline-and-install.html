@@ -7,6 +7,7 @@
     <meta name="description" content="Как запускать layerling как обычную программу, даже без сети, и как поднять его на своём компьютере.">
     <link rel="canonical" href="https://layerling.com/ru/offline-and-install.html">
     <link rel="alternate" hreflang="en" href="https://layerling.com/guide/offline-and-install.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/offline-and-install.html">
     <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/offline-and-install.html">
     <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/offline-and-install.html">
     <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/offline-und-installieren.html">
@@ -15,13 +16,24 @@
     <link rel="alternate" hreflang="it" href="https://layerling.com/it/offline-and-install.html">
     <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/offline-and-install.html">
     <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/offline-en-installeren.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/offline-and-install.html">
     <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/offline-and-install.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/offline-and-install.html">
     <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/offline-and-install.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/offline-and-install.html">
     <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/offline-in-namestitev.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/offline-and-install.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/offline-and-install.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/offline-and-install.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/offline-and-install.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/offline-and-install.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/offline-and-install.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/offline-and-install.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/offline-and-install.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/offline-and-install.html">
     <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/offline-and-install.html">
     <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/offline-and-install.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/offline-and-install.html">
     <meta property="og:title" content="Установка как приложения, работа офлайн и свой сервер - Руководство layerling">
     <meta property="og:description" content="Как запускать layerling как обычную программу, даже без сети, и как поднять его на своём компьютере.">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
@@ -139,11 +151,17 @@ table.keys td:first-child { width: 42%; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
 th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 /* Where a link from the program lands, the section is outlined from its heading to its end. */
-.guide-part:has(> :is(h2, h3):target) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
-:is(h2, h3):target { scroll-margin-top: 24px; }
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
 .toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
 .toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
 .pager a small { display: block; color: var(--muted); font-size: 12px; }
@@ -177,6 +195,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 .print-link.in-page { margin: 0 0 22px; max-width: 360px; }
 .print-actions { margin: 0 0 24px; }
 .print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
 .print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .print-chapter > h2 { margin-top: 20px; font-size: 28px; }
 .print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
@@ -199,6 +224,16 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
   figure img { max-height: 120mm; width: auto; max-width: 100%; }
   .print-all .site-footer, .print-all footer.note { display: none; }
   .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
 }
 </style>
   </head>
@@ -206,19 +241,20 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/ru/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Руководство</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/ru/search-index.json" data-nothing="Ничего не найдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Поиск по руководству" aria-label="Поиск по руководству" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="Язык">Русский</summary><ul><li><a href="/api/desktop/layerling/ui/guide/offline-and-install.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/offline-and-install.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/offline-und-installieren.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/offline-and-install.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/offline-and-install.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/offline-and-install.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/offline-and-install.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/offline-and-install.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/offline-and-install.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" hreflang="ru" lang="ru" aria-current="true">Русский</a></li><li><a href="/api/desktop/layerling/ui/dalil/offline-and-install.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/offline-and-install.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="Язык">Русский</summary><ul><li><a href="/api/desktop/layerling/ui/guide/offline-and-install.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/offline-and-install.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/offline-und-installieren.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/offline-and-install.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/offline-and-install.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/offline-and-install.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/offline-and-install.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/offline-and-install.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/offline-and-install.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" hreflang="ru" lang="ru" aria-current="true">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/offline-and-install.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/offline-and-install.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/offline-and-install.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Открыть редактор</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже открыт в другой вкладке — просто переключитесь туда.</p></header>
     <div class="shell">
-      <nav class="chapters" aria-label="Главы"><h2>Главы</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ru/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Всё руководство для печати</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ru/getting-started.html">С чего начать</a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html">Вид и рабочая плоскость</a></li><li><a href="/api/desktop/layerling/ui/ru/shapes.html">Размещение и настройка фигур</a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html">Выделение и упорядочивание</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html">Тела и отверстия</a></li><li><a href="/api/desktop/layerling/ui/ru/edges-and-hollowing.html">Обработка кромок и выдолбливание тел</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html">Эскизы: от контура к телу</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html">Текст и надписи по дуге</a></li><li><a href="/api/desktop/layerling/ui/ru/threads-and-mechanics.html">Резьба, шестерни и другие детали</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html">Измерения и заметки</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html">Подготовка к 3D-печати</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html">Файлы, сохранение и обмен</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html">Сочетания клавиш</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html">Создание с помощью ИИ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" aria-current="page">Установка как приложения, работа офлайн и свой сервер</a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html">Видео о layerling</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html">Планшет и сенсорный экран</a></li></ol></nav>
+      <nav class="chapters" aria-label="Главы"><h2>Главы</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ru/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Всё руководство для печати</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ru/getting-started.html">С чего начать</a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html">Вид и рабочая плоскость</a></li><li><a href="/api/desktop/layerling/ui/ru/shapes.html">Размещение и настройка фигур</a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html">Выделение и упорядочивание</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html">Тела и отверстия</a></li><li><a href="/api/desktop/layerling/ui/ru/edges-and-hollowing.html">Обработка кромок и выдолбливание тел</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html">Эскизы: от контура к телу</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html">Текст и надписи по дуге</a></li><li><a href="/api/desktop/layerling/ui/ru/threads-and-mechanics.html">Резьба, шестерни и другие детали</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html">Измерения и заметки</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html">Подготовка к 3D-печати</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html">Файлы, сохранение и обмен</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html">Сочетания клавиш</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html">Создание с помощью ИИ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" aria-current="page">Установка как приложения, работа офлайн и свой сервер</a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html">Видео о layerling</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html">Планшет и сенсорный экран</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html">Частые вопросы</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html">Всё на одной странице</a></li></ol></nav>
       <main>
 <h1>Установка как приложения, работа офлайн и свой сервер</h1>
 <p class="lead">Как запускать layerling как обычную программу, даже без сети, и как поднять его на своём компьютере.</p>
-<div class="toc"><b>На этой странице</b><ul><li><a href="#ustanovka-kak-prilozheniya">Установка как приложения</a></li><li><a href="#obnovleniya">Обновления</a></li><li><a href="#yazyk-i-oformlenie">Язык и оформление</a></li><li><a href="#svoy-server">Свой сервер</a></li><li><a href="#spravka-i-obratnaya-svyaz">Справка и обратная связь</a></li></ul></div>
+<div class="toc"><b>На этой странице</b><ul><li><a href="#ustanovka-kak-prilozheniya">Установка как приложения</a></li><li><a href="#obnovleniya">Обновления</a></li><li><a href="#yazyk-i-oformlenie">Язык и оформление</a></li><li><a href="#svoy-server">Свой сервер</a></li><li><a href="#ispolzovanie-layerling-v-shkolakh-i-na-zanyatiyakh">Использование layerling в школах и на занятиях</a></li><li><a href="#spravka-i-obratnaya-svyaz">Справка и обратная связь</a></li></ul></div>
 <section class="guide-part"><h2 id="ustanovka-kak-prilozheniya"><span class="heading-alias" id="installing-as-an-app"></span>Установка как приложения</h2>
 <p>layerling можно установить как обычную программу. Тогда у него появляется своя иконка и своё окно, без адресной строки. После первого посещения он запускается даже без интернета. Ваши проекты остаются на вашем компьютере. Установка того стоит: приложение запускается быстрее, потому что его не нужно каждый раз загружать заново, оно работает без интернета и разгружает сервер. Вы ничего не теряете, ведь layerling по-прежнему сообщает о выходе новой версии. Это защищает и ваши проекты: Safari на Mac, iPhone и iPad удаляет сохранённые данные сайта, который не посещали семь дней, но не данные установленного приложения.</p>
+<p>В первый раз layerling в фоне сохраняет свою копию для работы офлайн (около 100 МБ). Как только она готова, карточка справа внизу сообщает <strong class="ui">«layerling теперь работает и без интернета»</strong>. Дождитесь её, прежде чем впервые отключить интернет.</p>
 <p>На стартовой странице появляется подсказка с <strong class="ui">«Установить»</strong>, если ваш браузер это умеет. Иначе:</p>
-<ul><li>Chrome и Edge: нажмите значок установки справа от адресной строки или выберите «Установить как приложение» в меню браузера.</li><li>Safari на Mac: меню «Файл», затем «Добавить в Dock».</li><li>Safari на iPhone и iPad: значок «Поделиться», затем «Добавить на экран Домой».</li><li>Firefox: не умеет устанавливать приложения. layerling всё равно запускается офлайн во вкладке.</li></ul>
+<ul><li>Chrome и Edge: нажмите значок установки справа от адресной строки или выберите «Установить как приложение» в меню браузера.</li><li>Safari на Mac: меню «Файл», затем «Добавить в Dock».</li><li>Safari на iPhone и iPad: значок «Поделиться», затем «Добавить на экран Домой».</li><li>Firefox: в Windows начиная с версии 143 нажмите справа в адресной строке значок «Добавить вкладку на панель задач»; в приватном окне его нет. Ваши проекты остаются на месте. В остальных случаях layerling запускается офлайн во вкладке.</li></ul>
 <p>Подсказку на стартовой странице можно закрыть кнопкой <strong class="ui">«Скрыть подсказку»</strong>. Повторный запуск установленного приложения в Chrome или Edge выводит открытое окно вперёд вместо того, чтобы открыть ещё одно.</p>
 <p>На компьютере layerling, установленный в Chrome или Edge, регистрируется и как программа для файлов <code>.lyl</code>: двойной щелчок по проекту в файловом менеджере открывает его в layerling, а <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> сохраняет обратно в этот файл. На Android это не работает, там браузер не предлагает связь с файлами для установленных веб-приложений; откройте проект кнопкой <strong class="ui">«Открыть проект или импортировать геометрию»</strong> на стартовой странице.</p>
 </section><section class="guide-part"><h2 id="obnovleniya"><span class="heading-alias" id="updates"></span>Обновления</h2>
@@ -227,19 +263,23 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>Когда layerling открыт в нескольких вкладках, они следят друг за другом: если в другой вкладке уже работает более новая версия, примечание внизу старой вкладки просит перезагрузить её. А если один и тот же проект открыт в двух вкладках, обе предупреждают, потому что они сохраняются автоматически и перезаписывали бы друг друга. Если вы откроете layerling ещё в одной вкладке, когда одна уже открыта, новая вкладка предлагает продолжить работу в старой и закрыть себя. Если две вкладки нужны вам намеренно, скажем для двух проектов рядом, нажмите там <strong class="ui">«Продолжить здесь»</strong>. Это руководство тоже открывается в отдельной вкладке: пока layerling открыт рядом, его кнопка в правом верхнем углу называется «Вернуться в редактор» и закрывает руководство, а не открывает редактор второй раз.</p>
 </section><section class="guide-part"><h2 id="yazyk-i-oformlenie"><span class="heading-alias" id="language-and-appearance"></span>Язык и оформление</h2>
 <p>Язык выбирается в правом верхнем углу, в списке языков. Цветовая схема рядом предлагает <strong class="ui">«Системная»</strong> (следует за операционной системой), <strong class="ui">«Светлая»</strong>, <strong class="ui">«Тёмная»</strong> и <strong class="ui">«Графит»</strong> — нейтральный тёмно-серый.</p>
+<p>Если нужно лишь несколько, <strong class="ui">«Выбрать языки…»</strong> в конце списка оставит только отмеченные языки; <strong class="ui">«Показать все»</strong> вернёт все.</p>
 </section><section class="guide-part"><h2 id="svoy-server"><span class="heading-alias" id="running-it-yourself"></span>Свой сервер</h2>
 <p>layerling — свободное программное обеспечение (AGPL-3.0), и его можно запустить на своём компьютере или сервере, например в мастерской, клубе или школе. Есть несколько способов, описанных в README на GitHub:</p>
 <ul><li>Быстрый запуск в Windows: одна строка в PowerShell устанавливает всё и создаёт ярлык на рабочем столе. Когда layerling уже запущен, повторный двойной щелчок не поднимает второй сервер, а только открывает страницу.</li><li>Docker: для NAS и домашних серверов, без необходимости устанавливать Node.js. Каждый выпуск выходит готовым образом <code>henmedia/layerling</code> в Docker Hub (а также <code>ghcr.io/henmedia/layerling</code>) для amd64 и arm64; <code>docker run -d -p 3000:3000 -v layerling-thumbnails:/app/.codex/project-thumbnails henmedia/layerling:latest</code> запускает его, а на NAS вы ищете образ в реестре менеджера контейнеров.</li><li>Статический экспорт: получаются обычные файлы, которые отдаст любой веб-сервер. Они должны лежать в корне адреса (https://layerling.example.com/ или http://192.168.0.5:8080/), а не в подпапке и не открываться с диска; шаги описаны в README. С доступной для записи папкой store рядом с index.html и PHP на сервере он становится ещё и общим хранилищем проектов.</li></ul>
-<p>Связующее звено MCP для помощников с ИИ есть только в сервере разработки, см. Создание с помощью ИИ (MCP).</p>
+<p>Связующее звено MCP для помощников с ИИ есть только в сервере разработки или в копии, которую вы размещаете сами и в которой оно включено, см. Создание с помощью ИИ (MCP).</p>
+</section><section class="guide-part"><h2 id="ispolzovanie-layerling-v-shkolakh-i-na-zanyatiyakh"><span class="heading-alias" id="using-layerling-in-schools-and-classes"></span>Использование layerling в школах и на занятиях</h2>
+<p>layerling не требует ни аккаунта, ни регистрации, поэтому класс может сразу приступить к работе в браузере или в установленном офлайн-приложении. Встроенные коды классов, учётные записи учеников или контрольные списки прохождения уроков намеренно не входят в layerling, но его настройки и серверные параметры покрывают типичные сценарии работы в классе:</p>
+<ul><li><strong>Привычное управление и лаконичная панель инструментов:</strong> <strong class="ui">«Классический вид»</strong> включает белую рабочую плоскость, миллиметровую сетку, линии кромок и верхний свет, знакомые по Tinkercad, а <strong class="ui">«Выделять перед перемещением»</strong> защищает от случайного перетаскивания. Для младших классов <strong class="ui">«Простой режим»</strong> (ссылка, оканчивающаяся на <code>?mode=simple</code>, или <code>LAYERLING_SIMPLE_MODE=always</code> на сервере) сокращает ленту и библиотеку фигур до основных инструментов, увеличивает кнопки и убирает внешние ссылки со стартовой страницы. На собственном сервере <code>LAYERLING_EDITOR_PROFILE</code> позволяет настроить отдельные инструменты ленты и значения по умолчанию для каждого класса.</li><li><strong>Стартовые заготовки и задания к уроку:</strong> файл <code>.lyl</code> хранит не только 3D-тела и их историю, но и закреплённые <a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html">заметки</a> на рабочей плоскости или на деталях, а также <a href="/api/desktop/layerling/ui/ru/files-and-saving.html"><strong class="ui">«Вложения»</strong></a> (рабочие листы в формате <code>.md</code>, <code>.txt</code>, изображений или PDF). Раздайте ученикам частично готовый стартовый файл <code>.lyl</code> или положите его в общую папку на сервере, где ученики выберут <strong class="ui">«Открыть копию»</strong>, чтобы каждый работал в своей копии, не изменяя шаблон.</li><li><strong>Централизованное хранение в школьной сети или на сервере:</strong> на общих компьютерах в кабинете, где данные браузера сбрасываются или ученики пересаживаются, запустите layerling с <code>LAYERLING_SHARED_PROJECTS_DIR</code> и <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> (см. <a href="https://github.com/henmedia/layerling/blob/main/docs/docker/README.md" rel="noopener"><code>docs/docker</code></a>), чтобы переключатель <strong class="ui">«Новые проекты — на сервере»</strong> был постоянно включён и каждый проект сохранялся в виде файла <code>.lyl</code> на сервере.</li><li><strong>Отдельные папки учеников и проверка учителем:</strong> в доверенной локальной сети класса подпапки по классам или ученикам в общей папке сервера позволяют учителю открыть любой проект прямо со стартовой страницы, когда кому-то нужна помощь. Там, где ученики должны входить под своим именем и видеть только свои файлы, поставьте перед layerling аутентифицирующий обратный прокси (HTTP Basic Auth или школьный SSO, например Authelia, oauth2-proxy или Cloudflare Access) и задайте <code>LAYERLING_USER_HEADER</code>: каждый ученик получит изолированную папку <code>.users/&lt;user&gt;/</code>, а учитель сможет просматривать, копировать файлы или открывать любой файл <code>.users/&lt;user&gt;/*.lyl</code> из серверного каталога.</li></ul>
 </section><section class="guide-part"><h2 id="spravka-i-obratnaya-svyaz"><span class="heading-alias" id="help-and-feedback"></span>Справка и обратная связь</h2>
-<ul><li>В редакторе область <strong class="ui">«Справка»</strong> содержит <strong class="ui">«Краткое руководство»</strong> с самыми важными действиями и обзором сочетаний клавиш. У каждого раздела краткого руководства есть вопросительный знак, ведущий к соответствующей главе этого руководства.</li></ul>
-<figure><img src="/api/desktop/layerling/ui/guide/img/quick-guide.webp" alt="Краткое руководство в редакторе. Видео других авторов перечислены сверху, и у каждого раздела есть вопросительный знак." width="1280" height="800" loading="lazy"><figcaption>Краткое руководство в редакторе. Видео других авторов перечислены сверху, и у каждого раздела есть вопросительный знак.</figcaption></figure>
+<ul><li>В редакторе область <strong class="ui">«Справка»</strong> содержит <strong class="ui">«Краткое руководство»</strong> с самыми важными действиями и обзором сочетаний клавиш. У каждого раздела краткого руководства есть вопросительный знак, ведущий к соответствующей главе этого руководства. Вверху краткого руководства <strong class="ui">«Открыть полное руководство пользователя, с картинками»</strong> открывает это руководство; его находит и поиск команд (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>).</li></ul>
+<figure><img src="/api/desktop/layerling/ui/ru/img/quick-guide.webp" alt="Краткое руководство в редакторе. Видео других авторов перечислены сверху, и у каждого раздела есть вопросительный знак." width="1280" height="800" loading="lazy"><figcaption>Краткое руководство в редакторе. Видео других авторов перечислены сверху, и у каждого раздела есть вопросительный знак.</figcaption></figure>
 <ul><li>Вопросы, пожелания и сообщения об ошибках ждём в форуме и на GitHub.</li><li>Что изменилось в какой версии, написано в заметках о выпуске; они находятся внизу стартовой страницы и редактора.</li></ul></section>
 <div class="pager"><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html"><small>Предыдущая глава</small>Создание с помощью ИИ (MCP)</a><a class="next" href="/api/desktop/layerling/ui/ru/videos.html"><small>Следующая глава</small>Видео о layerling</a></div>
       </main>
     </div>
     <footer class="note">Это руководство растёт вместе с программой. Если чего-то не хватает или что-то не так — напишите в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обсуждениях</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ru" rel="noopener">Поддержать проект</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обсуждения</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Подробнее на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">Заметки о выпуске v1.154.1</a></div><p class="trademark">Tinkercad — товарный знак Autodesk, Inc. layerling — независимый проект, не связанный с Autodesk, не одобренный и не спонсируемый ею.</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ru" rel="noopener">Пожертвовать на layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обсуждения</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Подробнее на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad — товарный знак Autodesk, Inc. layerling — независимый проект, не связанный с Autodesk, не одобренный и не спонсируемый ею.</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Вернуться в редактор";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Открыть редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
@@ -256,22 +296,51 @@ function guideForms(word        , umlauts         )           {
   if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
   return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
 }
 function guideFind(text        , forms          , from        )                    {
   var best                    = null;
-  for (var i = 0; i < forms.length; i++) { var k = text.indexOf(forms[i], from); if (k >= 0 && (!best || k < best.at)) best = { at: k, len: forms[i].length }; }
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
   return best;
 }
 function guidePrepare(entries                    )                  {
   return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
 }
 function guideTokens(query        )           {
-  return guideFold(query).split(" ").filter(function (w) { return w.length > 0; });
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
 }
 function guideSearch(prepared                 , query        , limit         , umlauts          )             {
   var tokens = guideTokens(query); if (!tokens.length) return [];
-  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" "), !!umlauts), found             = [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
   prepared.forEach(function (p) {
     var score = 0;
     for (var i = 0; i < tokens.length; i++) {

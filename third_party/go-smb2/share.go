@@ -93,8 +93,8 @@ func fileAttributesFromPerm(perm os.FileMode) uint32 {
 type Share struct {
 	treeConn         *protocol.Tree
 	aaplCapabilities uint64
-	closeOnce        sync.Once
-	closeErr         error
+	closeMu          sync.Mutex
+	unmounted        bool
 }
 
 // Unmount disconnects the current SMB tree and cached DFS trees.
@@ -113,12 +113,18 @@ func (fs *Share) Unmount(ctx context.Context) error {
 	if fs == nil {
 		return errors.New("smb2: nil Share")
 	}
-	fs.closeOnce.Do(func() {
-		if fs.treeConn != nil {
-			fs.closeErr = fs.treeConn.Disconnect(ctx)
+	fs.closeMu.Lock()
+	defer fs.closeMu.Unlock()
+	if fs.unmounted {
+		return nil
+	}
+	if fs.treeConn != nil {
+		if err := fs.treeConn.Disconnect(ctx); err != nil {
+			return err
 		}
-	})
-	return fs.closeErr
+	}
+	fs.unmounted = true
+	return nil
 }
 
 func (fs *Share) Create(ctx context.Context, name string) (*File, error) {
@@ -139,6 +145,9 @@ func (fs *Share) OpenFile(ctx context.Context, name string, flag int, perm os.Fi
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return nil, os.ErrInvalid
+	}
 	var err error
 	name, err = pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
@@ -158,19 +167,19 @@ func (fs *Share) OpenFile(ctx context.Context, name string, flag int, perm os.Fi
 		access |= wire.GENERIC_WRITE
 	}
 
+	// Truncation uses SET_INFO instead of the overwrite dispositions, which
+	// replace an existing file's attributes with those derived from perm
+	// ([MS-FSA] 2.1.5.1.2). As with os, perm applies only to a new file.
 	var createmode uint32
 	switch {
 	case flag&(os.O_CREATE|os.O_EXCL) == (os.O_CREATE | os.O_EXCL):
 		createmode = wire.FILE_CREATE
-	case flag&(os.O_CREATE|os.O_TRUNC) == (os.O_CREATE | os.O_TRUNC):
-		createmode = wire.FILE_OVERWRITE_IF
 	case flag&os.O_CREATE == os.O_CREATE:
 		createmode = wire.FILE_OPEN_IF
-	case flag&os.O_TRUNC == os.O_TRUNC:
-		createmode = wire.FILE_OVERWRITE
 	default:
 		createmode = wire.FILE_OPEN
 	}
+	truncate := flag&os.O_TRUNC != 0 && createmode != wire.FILE_CREATE
 
 	var createoptions uint32
 	if flag&(os.O_CREATE|os.O_EXCL) == (os.O_CREATE | os.O_EXCL) {
@@ -179,9 +188,15 @@ func (fs *Share) OpenFile(ctx context.Context, name string, flag int, perm os.Fi
 	if flag&os.O_SYNC != 0 {
 		createoptions |= wire.FILE_WRITE_THROUGH
 	}
+	if truncate {
+		createoptions |= wire.FILE_NON_DIRECTORY_FILE
+	}
 
 	req := fs.Request().WithFollowSymlinks(true).
 		Create(name, access, createmode, createoptions, fileAttributesFromPerm(perm), wire.QueryOnDiskIDRequest{})
+	if truncate {
+		req.SetInfo(wire.SMB2_0_INFO_FILE, wire.FileEndOfFileInformation, 0, &wire.FileEndOfFileInformationEncoder{})
+	}
 	res, err := req.Do(ctx)
 	if err != nil {
 		return nil, &os.PathError{Op: "open", Path: name, Err: err}
@@ -194,11 +209,6 @@ func (fs *Share) OpenFile(ctx context.Context, name string, flag int, perm os.Fi
 	}
 	f := fs.newFile(r, name)
 	f.appendMode = flag&os.O_APPEND != 0
-	// Overwrite creation truncates the file. Some servers report the old
-	// EndofFile in CREATE even though the file has already been truncated.
-	if f.appendMode && flag&os.O_TRUNC == 0 {
-		f.offset = r.EndofFile()
-	}
 	// Record read access so copyFile can choose an IOCTL supported by this
 	// handle ([MS-SMB2] 2.2.31, 3.2.5.15.6).
 	f.readAccess = access&(wire.FILE_READ_DATA|wire.GENERIC_READ|wire.GENERIC_ALL) != 0
@@ -208,6 +218,9 @@ func (fs *Share) OpenFile(ctx context.Context, name string, flag int, perm os.Fi
 func (fs *Share) Mkdir(ctx context.Context, name string, perm os.FileMode) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
@@ -228,6 +241,9 @@ func (fs *Share) Mkdir(ctx context.Context, name string, perm os.FileMode) error
 func (fs *Share) Remove(ctx context.Context, name string) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
@@ -267,6 +283,9 @@ func (fs *Share) Remove(ctx context.Context, name string) error {
 func (fs *Share) Rename(ctx context.Context, oldpath, newpath string) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	var err error
 	oldpath, err = pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(oldpath))
@@ -313,6 +332,9 @@ func (fs *Share) Readlink(ctx context.Context, name string) (string, error) {
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return "", os.ErrInvalid
+	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
 		return "", err
@@ -351,7 +373,10 @@ func (fs *Share) Symlink(ctx context.Context, target, linkpath string) error {
 	if ctx == nil {
 		panic("nil context")
 	}
-	target = pathpkg.Normalize(pathpkg.ToSMBPath(target))
+	if fs == nil {
+		return os.ErrInvalid
+	}
+	target = pathpkg.NormalizeSymlinkTarget(pathpkg.ToSMBPath(target))
 	if len(target) == 0 {
 		return os.ErrInvalid
 	}
@@ -402,6 +427,9 @@ func (fs *Share) Symlink(ctx context.Context, target, linkpath string) error {
 func (fs *Share) ReadFile(ctx context.Context, filename string) ([]byte, error) {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return nil, os.ErrInvalid
 	}
 	filename, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(filename))
 	if err != nil {
@@ -492,11 +520,11 @@ func (fs *Share) ReadFile(ctx context.Context, filename string) ([]byte, error) 
 		// readAt splits the remaining range by the effective READ limit and
 		// reserves credits for each request before sending it.
 		n, readErr := fs.readAt(ctx, f.fd, data[off:], int64(off))
-		if errors.Is(readErr, io.EOF) || (readErr == nil && n < len(data)-off) {
+		if readErr == io.EOF || (readErr == nil && n < len(data)-off) {
 			readErr = io.ErrUnexpectedEOF
 		}
 		if readErr != nil {
-			return nil, &os.PathError{Op: "readfile", Path: filename, Err: readErr}
+			return data[:off+n], &os.PathError{Op: "readfile", Path: filename, Err: readErr}
 		}
 	}
 
@@ -519,6 +547,9 @@ func (fs *Share) WriteFile(ctx context.Context, filename string, data []byte, pe
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return os.ErrInvalid
+	}
 	filename, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(filename))
 	if err != nil {
 		return err
@@ -526,11 +557,13 @@ func (fs *Share) WriteFile(ctx context.Context, filename string, data []byte, pe
 
 	attrs := fileAttributesFromPerm(perm)
 
-	maxWriteSize := fs.maxWriteSize(2)
+	maxWriteSize := fs.maxWriteSize(3)
 
 	if len(data) <= maxWriteSize { // first path
+		// Truncate like OpenFile so an existing file keeps its attributes.
 		res, err := fs.Request().WithFollowSymlinks(true).
-			Create(filename, wire.GENERIC_WRITE, wire.FILE_OVERWRITE_IF, wire.FILE_NON_DIRECTORY_FILE, attrs).
+			Create(filename, wire.GENERIC_WRITE, wire.FILE_OPEN_IF, wire.FILE_NON_DIRECTORY_FILE, attrs).
+			SetInfo(wire.SMB2_0_INFO_FILE, wire.FileEndOfFileInformation, 0, &wire.FileEndOfFileInformationEncoder{}).
 			Write(data, 0).
 			Close().
 			Do(ctx)
@@ -539,7 +572,7 @@ func (fs *Share) WriteFile(ctx context.Context, filename string, data []byte, pe
 		}
 		defer res.Close()
 
-		writeR, err := res.Write(1)
+		writeR, err := res.Write(2)
 		if err != nil {
 			return &os.PathError{Op: "writefile", Path: filename, Err: err}
 		}
@@ -552,7 +585,10 @@ func (fs *Share) WriteFile(ctx context.Context, filename string, data []byte, pe
 
 	f, err := fs.OpenFile(ctx, filename, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
 	if err != nil {
-		return err
+		if pathErr, ok := err.(*os.PathError); ok {
+			err = pathErr.Err
+		}
+		return &os.PathError{Op: "writefile", Path: filename, Err: err}
 	}
 
 	_, err = f.Write(ctx, data)
@@ -562,6 +598,9 @@ func (fs *Share) WriteFile(ctx context.Context, filename string, data []byte, pe
 func (fs *Share) Truncate(ctx context.Context, name string, size int64) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
@@ -578,6 +617,9 @@ func (fs *Share) Chtimes(ctx context.Context, name string, atime time.Time, mtim
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return os.ErrInvalid
+	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
 		return err
@@ -592,6 +634,9 @@ func (fs *Share) Chtimes(ctx context.Context, name string, atime time.Time, mtim
 func (fs *Share) Chmod(ctx context.Context, name string, mode os.FileMode) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
@@ -785,6 +830,9 @@ func (fs *Share) Stat(ctx context.Context, name string) (os.FileInfo, error) {
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return nil, os.ErrInvalid
+	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
 		return nil, err
@@ -800,6 +848,9 @@ func (fs *Share) Stat(ctx context.Context, name string) (os.FileInfo, error) {
 func (fs *Share) Lstat(ctx context.Context, name string) (os.FileInfo, error) {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return nil, os.ErrInvalid
 	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
@@ -897,6 +948,9 @@ func (fs *Share) Statfs(ctx context.Context, name string) (FileFsInfo, error) {
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return nil, os.ErrInvalid
+	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
 		return nil, err
@@ -942,6 +996,9 @@ func (fs *Share) ReadDir(ctx context.Context, dirname string) ([]os.FileInfo, er
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return nil, os.ErrInvalid
+	}
 	var err error
 	dirname, err = pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(dirname))
 	if err != nil {
@@ -983,14 +1040,19 @@ func (fs *Share) ReadDir(ctx context.Context, dirname string) ([]os.FileInfo, er
 	}
 	fis, err := f.readdirAll(ctx, queryRes)
 	if err != nil {
-		return nil, &os.PathError{Op: "readdir", Path: dirname, Err: err}
+		if _, ok := err.(*os.PathError); !ok {
+			err = &os.PathError{Op: "readdir", Path: dirname, Err: err}
+		}
 	}
-
-	return fis, nil
+	return fis, err
 }
 
-func (fs *Share) readdir(ctx context.Context, fd wire.FileId, pattern string) ([]os.FileInfo, error) {
-	return directory.ReadPage(ctx, fs.Request, fd, pattern, func(entry wire.FileIdBothDirectoryInformationDecoder) os.FileInfo {
+func (fs *Share) readdir(ctx context.Context, fd wire.FileId, pattern string, restart bool) ([]os.FileInfo, error) {
+	read := directory.ReadPage[os.FileInfo]
+	if restart {
+		read = directory.RestartPage[os.FileInfo]
+	}
+	return read(ctx, fs.Request, fd, pattern, func(entry wire.FileIdBothDirectoryInformationDecoder) os.FileInfo {
 		return newFileStatFromFileIdBothDirectoryInformation(entry, entry.FileName())
 	})
 }
@@ -1265,6 +1327,30 @@ func (fs *Share) maxTransactSize(companions int) int {
 
 func (fs *Share) ioPipelineDepth() uint { return fs.treeConn.IOPipelineDepth() }
 
+// pipelinesIO reports whether multi-chunk reads and writes keep several
+// requests in flight. Named pipe and printer shares are processed in order.
+func (fs *Share) pipelinesIO() bool {
+	shareType := fs.treeConn.ShareType()
+	return fs.ioPipelineDepth() > 1 && (shareType == 0 || shareType == wire.SMB2_SHARE_TYPE_DISK)
+}
+
+// maxCopyBufferSize bounds the buffer a buffered copy uses to keep the I/O
+// pipeline full. A single chunk larger than this is still used as is.
+const maxCopyBufferSize = 8 << 20
+
+// copyBufferSize returns a buffered copy's buffer size for chunk-sized
+// requests: enough for IOPipelineDepth requests, within maxCopyBufferSize.
+func (fs *Share) copyBufferSize(chunk int) int {
+	if chunk <= 0 || !fs.pipelinesIO() {
+		return chunk
+	}
+	chunks := max(1, maxCopyBufferSize/chunk)
+	if depth := fs.ioPipelineDepth(); uint(chunks) > depth {
+		chunks = int(depth)
+	}
+	return chunk * chunks
+}
+
 type ioPipelineJob struct {
 	start int
 	end   int
@@ -1385,7 +1471,7 @@ func (fs *Share) readAt(ctx context.Context, fd wire.FileId, b []byte, off int64
 	if maxChunk <= 0 {
 		return 0, errors.New("smb2: invalid maximum read size")
 	}
-	if fs.ioPipelineDepth() == 1 || (fs.treeConn.ShareType() != 0 && fs.treeConn.ShareType() != wire.SMB2_SHARE_TYPE_DISK) || len(b) <= maxChunk {
+	if !fs.pipelinesIO() || len(b) <= maxChunk {
 		return fs.readAtSequential(ctx, fd, b, off)
 	}
 
@@ -1495,7 +1581,7 @@ func (fs *Share) writeAt(ctx context.Context, fd wire.FileId, b []byte, off int6
 	if maxChunk <= 0 {
 		return 0, errors.New("smb2: invalid maximum write size")
 	}
-	if fs.ioPipelineDepth() == 1 || (fs.treeConn.ShareType() != 0 && fs.treeConn.ShareType() != wire.SMB2_SHARE_TYPE_DISK) || len(b) <= maxChunk {
+	if !fs.pipelinesIO() || len(b) <= maxChunk {
 		return fs.writeAtSequential(ctx, fd, b, off)
 	}
 	// Requests already sent for later offsets may complete after an earlier
@@ -1552,6 +1638,9 @@ func (fs *Share) writeAtSequential(ctx context.Context, fd wire.FileId, b []byte
 func (fs *Share) MkdirAll(ctx context.Context, path string, perm os.FileMode) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	var err error
 	path, err = pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(path))
@@ -1622,6 +1711,9 @@ func (fs *Share) RemoveAll(ctx context.Context, path string) error {
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return os.ErrInvalid
+	}
 	// An empty path is a no-op, matching os.RemoveAll. A path that only
 	// normalizes to empty (".", ".\") names the share root per
 	// [MS-SMB2] 2.2.13 and is rejected instead of deleting the root.
@@ -1686,7 +1778,7 @@ func (fs *Share) RemoveAll(ctx context.Context, path string) error {
 		if err == nil && readErr != nil && !errors.Is(readErr, io.EOF) {
 			err = readErr
 		}
-		closeErr := fd.Close(ctx)
+		closeErr := fd.closeAfterOperation(ctx)
 		if err == nil {
 			err = closeErr
 		}
@@ -1836,6 +1928,9 @@ func (fs *Share) GetSecurityDescriptor(ctx context.Context, name string, selecti
 	if ctx == nil {
 		panic("nil context")
 	}
+	if fs == nil {
+		return nil, os.ErrInvalid
+	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {
 		return nil, err
@@ -1894,6 +1989,9 @@ func (fs *Share) GetSecurityDescriptor(ctx context.Context, name string, selecti
 func (fs *Share) SetSecurityDescriptor(ctx context.Context, name string, descriptor *security.Descriptor) error {
 	if ctx == nil {
 		panic("nil context")
+	}
+	if fs == nil {
+		return os.ErrInvalid
 	}
 	name, err := pathpkg.NormalizeRelPath(pathpkg.ToSMBPath(name))
 	if err != nil {

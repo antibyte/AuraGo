@@ -38,29 +38,51 @@ Examples
 
 A `smb2.Dialer` creates an independent `Session` for each `Dial` call. Mount a
 share by name; its operations take share-relative paths. `Share.Unmount`
-disconnects that tree, while `Session.Close` closes the connection and invalidates
+disconnects that tree, while `Session.Close` closes all its connections and invalidates
 all its Shares and Files. The Dialer owns no connections and needs no Close.
 Do not modify its configuration while it is in use, including by a DFS client.
 
 For transparent DFS and cross-server symbolic links, use `client.New(dialer)`.
-Its path operations take absolute UNCs and it owns and reuses Sessions and Shares
-until `Client.Close`, including sessions used only to retrieve referrals. Close
-cancels connection establishment and invalidates open Files. Custom credential
-and transport factories must cooperate with context cancellation.
+Its path operations take absolute UNCs. It owns and reuses Sessions and Shares,
+including sessions used only to retrieve referrals. By default, a Session and
+its Shares and connection are closed after 10 seconds with no active operation
+or open File using that Session. Pass `client.WithSessionIdleTimeout(0)` to
+`client.New` to disable idle expiry and keep cached Sessions and Shares until
+`Client.Close`. Close cancels connection establishment and invalidates open
+Files. Custom credential and transport factories must cooperate with context
+cancellation.
 
 Cancellation does not always return control immediately. Kerberos KDC exchanges
 use the authentication dependency's timeouts and cannot be interrupted by a
-context. CREATE and LOCK requests may wait for the server's final response so
-that handles and locks can be cleaned up safely.
+context. CREATE, TREE_CONNECT, and LOCK requests may wait for the server's final
+response so that handles, trees, and locks can be cleaned up safely. A canceled
+TREE_CONNECT allows five seconds for disconnecting a tree created by a late
+successful response. This cleanup timeout does not bound the wait for that final
+response; an unresponsive server can delay cancellation until the connection is
+closed.
 
-Atomic append across independently opened file handles, sessions, or clients
-is not guaranteed. Applications must coordinate multiple writers to the same
-file; the library does not implicitly acquire SMB locks for append operations.
+For both `smb2.File` and `client.File`, concurrent `ReadAt` calls are supported.
+`WriteAt` calls may run concurrently with `ReadAt` or `WriteAt` on non-overlapping
+byte ranges. If a write overlaps another operation, ordering and contents are
+unspecified. Callers must serialize all other operations on the same File,
+including `Read`, `Write`, `Seek`, directory enumeration, `Close`, and `Truncate`,
+against other operations on that File. Copies require exclusive use of both
+files. Context adapters share the underlying File and these restrictions.
+Separate File objects and independent requests sharing a connection can operate
+concurrently. These guarantees are narrower than those of Go's `os.File`.
+
+`O_APPEND` supports single-writer append: before each non-empty `Write`, the
+library queries EOF, then writes at that offset. This query-and-write sequence
+is not atomic and does not provide full POSIX atomic-append guarantees across
+independently opened file handles, sessions, or clients. Applications must
+coordinate multiple writers to the same file; the library does not implicitly
+acquire SMB locks for append operations.
 As with `os.File`, the behavior of `Seek` on an `O_APPEND` file is unspecified.
 Append opens require ordinary write permission, rather than append-only access.
-Copies within a share use server-side copy when the source and destination
-positions match, including append-opened destinations. Copies between different
-positions use client-side reads and writes.
+Copies within a share can use server-side copy when the source and destination
+positions match and the destination is not opened with `O_APPEND`. Copies to
+append-opened destinations or between different positions use client-side reads
+and writes.
 
 ### File manipulation ###
 
@@ -342,6 +364,26 @@ if err != nil {
 size := info.EndOfFile()
 ```
 
+### NTLM domain selection ###
+
+`auth.NTLMCredential.Domain` is a `*string`. Leave it nil to use the
+server's challenge `TargetName` as the authentication domain. Set it to a
+string pointer to use that domain exactly, including an empty string:
+
+```go
+domain := "" // Use "WORKGROUP", for example, to select an explicit domain.
+credentials := auth.NTLMCredential{
+ User:     "USERNAME",
+ Password: "PASSWORD",
+ Domain:   &domain,
+}
+```
+
+`TargetSPN` on `auth.NTLMCredential` and all three Kerberos configuration types
+is a `*string`: nil generates `cifs/<server>`, and a non-nil pointer supplies
+an explicit SPN. For NTLM, an empty string omits the client-supplied target
+name. For Kerberos, an explicit empty SPN is a configuration error.
+
 ### Custom transport settings ###
 
 By default, `Dialer.Dial` connects to Direct TCP on port 445 using `TCPDialer{}`.
@@ -385,10 +427,12 @@ dialer := &smb2.Dialer{
 
 ### Kerberos authentication ###
 
-`auth.NewKerberosCredential` loads credentials and performs Kerberos login
-with AES mutual authentication. No external client object is needed;
-`auth.KerberosCredential` derives the registered `cifs/<server FQDN>` SPN from the
-server name passed to `Dial`:
+`auth.NewKerberosCredential` accepts one `auth.KerberosConfig`:
+`auth.KerberosPassword`, `auth.KerberosKeytab`, or `auth.KerberosCCache`.
+Each configuration holds all settings for that authentication method. The constructor
+logs in and returns a `*auth.KerberosCredential` that implements `Credentials`
+and shares its ticket cache across connections. By default, the registered
+`cifs/<server FQDN>` SPN is derived from the server name passed to `Dial`:
 
 ```go
 package main
@@ -403,11 +447,11 @@ import (
 )
 
 func main() {
-    creds, err := auth.NewKerberosCredential(auth.KerberosOptions{
-        User:       "USERNAME",
-        Realm:      "EXAMPLE.COM",
-        Password:   os.Getenv("KRB5_PASSWORD"),
+    creds, err := auth.NewKerberosCredential(auth.KerberosPassword{
         ConfigFile: "/etc/krb5.conf",
+        User:      "USERNAME",
+        Realm:     "EXAMPLE.COM",
+        Password:  os.Getenv("KRB5_PASSWORD"),
     })
     if err != nil {
         panic(err)
@@ -435,16 +479,25 @@ func main() {
 }
 ```
 
-Use `KeytabFile` instead of `Password` for keytab authentication. For an
-existing file credential cache, use `CCacheFile` without `User`, `Realm`, or
-`Password`; its tickets retain their existing lifetime. `ConfigFile` is
-required. The credential owns its cache and password/keytab ticket renewal;
-call `Close` after all uses. Each authentication gets a fresh initiator.
-KDC exchanges use internal timeouts and cannot be canceled by the
-`Dialer.Dial` context.
+Pass `auth.KerberosKeytab{ConfigFile: "...", User: "...", Realm: "...", File: "..."}`
+for keytab authentication, or `auth.KerberosCCache{ConfigFile: "...", File: "..."}`
+for an existing credential cache. Configurations may be passed as values or non-nil
+pointers. The cache supplies its own identity and its
+tickets retain their existing lifetime. An empty `Realm` uses the configuration's
+default realm. The underlying Kerberos client currently rejects empty passwords.
+
+Configurations hold no runtime state and are copied by the constructor. The returned
+credential owns the ticket cache and password/keytab renewal, is safe for
+concurrent use, and must not be copied. Call its `Close` after all uses. Each
+authentication gets a fresh initiator. KDC exchanges use the underlying client's
+timeouts; the `Dialer.Dial` context cannot interrupt service-ticket acquisition.
 
 Integration Testing
 -------------------
+
+For NTLM sessions, omit `domain` (or set it to `null`) to use the server's
+challenge `TargetName`. Set `"domain": ""` to authenticate with an empty
+domain, or provide a non-empty string to select an explicit domain.
 
 ```jsonc
 // client_conf.json — place in the repository root for integration tests.
@@ -452,6 +505,7 @@ Integration Testing
 [
   {
     "name": "samba-ntlm",
+    "benchmark": true, // Use share1 for Go versus OS-native benchmarks.
     "max_credit_balance": 128,
     "transport": {
       "type": "tcp",

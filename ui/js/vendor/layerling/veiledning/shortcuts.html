@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Hurtigtaster - layerling brukerveiledning</title>
+    <meta name="description" content="Alle taster på ett sted, hentet rett fra programmet slik at listen alltid stemmer.">
+    <link rel="canonical" href="https://layerling.com/veiledning/shortcuts.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/shortcuts.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/shortcuts.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/shortcuts.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/shortcuts.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/tastenkuerzel.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/shortcuts.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/shortcuts.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/shortcuts.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/shortcuts.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/sneltoetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/shortcuts.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/shortcuts.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/shortcuts.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/shortcuts.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/shortcuts.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/bliznjice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/shortcuts.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/shortcuts.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/shortcuts.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/shortcuts.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/shortcuts.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/shortcuts.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/shortcuts.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/shortcuts.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/shortcuts.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/shortcuts.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/shortcuts.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/shortcuts.html">
+    <meta property="og:title" content="Hurtigtaster - layerling brukerveiledning">
+    <meta property="og:description" content="Alle taster på ett sted, hentet rett fra programmet slik at listen alltid stemmer.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/veiledning/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Brukerveiledning</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/veiledning/search-index.json" data-nothing="Fant ingenting." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Søk i veiledningen" aria-label="Søk i veiledningen" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Norsk bokmål</summary><ul><li><a href="/api/desktop/layerling/ui/guide/shortcuts.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/shortcuts.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/shortcuts.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/tastenkuerzel.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/shortcuts.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/shortcuts.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/shortcuts.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/shortcuts.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/sneltoetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html" hreflang="nb" lang="nb" aria-current="true">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/shortcuts.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/shortcuts.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/shortcuts.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/bliznjice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shortcuts.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/shortcuts.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shortcuts.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/shortcuts.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Åpne editoren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editoren er allerede åpen i en annen fane - bare bytt til den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitler"><h2>Kapitler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/veiledning/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hele veiledningen til utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html">Kom i gang</a></li><li><a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shapes.html">Plassere og justere former</a></li><li><a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html">Velge og ordne</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html">Massiv og hull</a></li><li><a href="/api/desktop/layerling/ui/veiledning/edges-and-hollowing.html">Bryte kanter og hule ut legemer</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html">Skisser: fra omriss til legeme</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html">Tekst og buet skrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/threads-and-mechanics.html">Gjenger, tannhjul og andre deler</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html">Måling og notater</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html">Forberede 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html">Filer, lagring og deling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html" aria-current="page">Hurtigtaster</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html">Bygge med en KI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html">Installere som app, jobbe uten nett og kjøre selv</a></li><li><a href="/api/desktop/layerling/ui/veiledning/videos.html">Videoer om layerling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/tablet-and-touch.html">Nettbrett og berøring</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html">Ofte stilte spørsmål</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html">Alt på ett blikk</a></li></ol></nav>
+      <main>
+<h1>Hurtigtaster</h1>
+<p class="lead">Alle taster på ett sted, hentet rett fra programmet slik at listen alltid stemmer.</p>
+<div class="toc"><b>På denne siden</b><ul><li><a href="#kommandos-k">Kommandosøk</a></li><li><a href="#dine-egne-taster">Dine egne taster</a></li><li><a href="#interaktiv-hjelp">Interaktiv hjelp</a></li></ul></div>
+<p>Hurtigtastene virker så lenge arbeidsplanet har fokus. Mens du skriver i et felt, holder de seg unna. På Mac gjelder <kbd>Cmd</kbd> overalt der <kbd>Ctrl</kbd> står oppført her. Tastene heter det samme som på tastaturet for språket ditt. En bokstav er bokstaven på tastaturet ditt; på et tastatur med et annet skriftsystem (kyrillisk, gresk, arabisk, hebraisk) er det tasten på plassen til den latinske bokstaven som teller.</p>
+<p>I editoren åpner <strong class="ui">«Tastatursnarveier»</strong> i området <strong class="ui">«Hjelp»</strong> den samme listen som et vindu. Skriverknappen i vinduet (<strong class="ui">«Skriv ut eller lagre som PDF»</strong>) skriver ut selve listen for seg, svart på hvitt, hele listen på én side av et A4- eller Letter-ark i tre spalter, så du kan ha den for hånden som en rask oversikt; utskriftsdialogen i nettleseren tilbyr også å lagre den som PDF.</p>
+<p>Feltet øverst i vinduet søker i listen: det beholder bare hurtigtastene der setningen, gruppen eller tastene inneholder hvert ord du skriver inn, slik at «avrunding» eller «ctrl+z» bare lar de radene stå igjen. Store og små bokstaver og aksenter spiller ingen rolle, og én enkelt bokstav eller ett siffer finner den tasten og ordene som begynner med den. X-en i enden av feltet tømmer det; når feltet er tomt, er hele listen tilbake. Skriverknappen skriver ut det vinduet viser, så etter et søk skriver den bare ut hurtigtastene som ble funnet.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/shortcuts.webp" alt="Vinduet med hurtigtaster i editoren." width="1280" height="800" loading="lazy"><figcaption>Vinduet med hurtigtaster i editoren.</figcaption></figure>
+<section class="guide-part"><h2 id="kommandos-k"><span class="heading-alias" id="command-search"></span>Kommandosøk</h2>
+<p>Finner du ikke et verktøy? Trykk <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> eller klikk på forstørrelsesglasset i området <strong class="ui">«Hjelp»</strong>, og skriv det du leter etter: et verktøy («avrunding», «speil»), en form («sylinder») eller en kommando («eksporter», «angre»). Flytt med piltastene og trykk <kbd>Enter</kbd>, eller klikk på oppføringen.</p>
+<ul><li>Søket forstår både norske, engelske og tyske ord og bryr seg ikke om store og små bokstaver eller omlyder: «aushoehlen» finner <strong class="ui">«Hul ut»</strong>. Søket fungerer med alle skriftsystemer: et navn finnes slik det vises på språket i grensesnittet («円柱» på japansk). Tegn med full og halv bredde, katakana og hiragana og aksenter regnes som like.</li><li>Hver oppføring viser tastene som gjør det samme, og gruppen på verktøybåndet den ligger i, slik at du lærer hvor den er.</li><li>Oppføringer som er grået ut, kan ikke kjøres akkurat nå, som oftest fordi ingenting er valgt. De blir likevel stående i listen slik at søket fortsatt forteller deg hvor verktøyet ligger.</li><li>Navnet på en form legger den formen til på arbeidsplanet, akkurat som når du klikker på den i formmenyen.</li><li>Når feltet er tomt, viser søket kommandoene du brukte sist øverst.</li><li>Navnet på et legeme i designet ditt finner det legemet og velger det, noe som er nyttig i et design med mange deler. Legemer dukker først opp når du begynner å skrive.</li><li>En egen form du har lagret, finnes også på navnet sitt når du begynner å skrive, og et klikk setter den inn i designet på samme måte som i formbiblioteket.</li><li>Det virker i skissemodus også, med skisseverktøyene.</li></ul>
+<p>Veiledningen du leser har også et søkefelt øverst på hver side: skriv inn ett ord eller to, så viser den avsnittene som inneholder alle ordene, med treffene markert. Klikk på ett av dem, eller trykk <kbd>Enter</kbd> for det første, for å hoppe rett dit. Siden som åpnes, markerer hvert sted der ordene dine står, og ruller til det første treffet i det avsnittet; <kbd>Esc</kbd> eller et klikk på en markering fjerner markeringene. Ord i anførselstegn søkes som en nøyaktig frase: «en sirkelbue» viser bare avsnittene der disse ordene står rett etter hverandre i denne rekkefølgen, og et enkelt ord i anførselstegn blir bare funnet som et helt ord, ikke som del av et lengre ord.</p>
+</section><section class="guide-part"><h2 id="dine-egne-taster"><span class="heading-alias" id="your-own-keys"></span>Dine egne taster</h2>
+<p>Enhver kommando fra kommandosøket kan legges på din egen tast: et verktøy du bruker hele tiden, en form, <strong class="ui">«Sentrer på arbeidsplanet»</strong> eller <strong class="ui">«Åpne formpanelet»</strong>.</p>
+<ol><li>Åpne <strong class="ui">«Tastatursnarveier»</strong> og klikk på <strong class="ui">«Legg til en tast»</strong> under <strong class="ui">«Dine egne taster»</strong> øverst i vinduet.</li><li>Skriv inn noen bokstaver fra kommandoen og klikk på den, eller trykk <kbd>Enter</kbd> for den første.</li><li>Trykk på tasten du vil bruke, alene eller sammen med <kbd>Ctrl</kbd>, <kbd>Alt</kbd> eller <kbd>Shift</kbd>. Bokstaver, sifre og F1 til F12 kan brukes til en kommando.</li></ol>
+<p>En tast som editoren allerede bruker, en som nettleseren holder for seg selv (for eksempel <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>W</kbd></span>), eller en av dine egne taster blir avvist, og vinduet forteller hva den gjør. Klikk på en tast i listen for å endre den, på X-en ved siden av for å fjerne den, eller på <strong class="ui">«Fjern alle mine taster»</strong> for å begynne på nytt.</p>
+<ul><li>Tasten kjører kommandoen akkurat som kommandosøket gjør. Hvis den ikke kan kjøres akkurat nå, som oftest fordi ingenting er valgt, sier statuslinjen fra om det.</li><li>Tastene dine vises ved siden av kommandoene i kommandosøket og på den utskrevne listen.</li><li>De blir lagret i denne nettleseren, akkurat som temaet. En tast for et skisseverktøy virker i skissemodus, og en tast for 3D-editoren virker utenfor skissemodus.</li><li>Mens du skriver i et felt, holder tastene dine seg unna akkurat som alle de andre.</li></ul>
+</section><section class="guide-part"><h2 id="interaktiv-hjelp"><span class="heading-alias" id="interactive-help"></span>Interaktiv hjelp</h2>
+<p>Finner du ikke ut hvor du kan lese om en knapp eller et felt? La programmet ta deg dit. Klikk på spørsmålstegnet i området <strong class="ui">«Hjelp»</strong>, eller trykk <span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>. Pekeren blir til et spørsmålstegn, og det som ligger under den, får en ramme rundt seg.</p>
+<ul><li>Klikk på en knapp, et felt, en bryter, et håndtak, en gruppe på verktøybåndet eller tittellinjen på et vindu. Det gjør <strong>ikke</strong> det det vanligvis gjør. I stedet åpnes et lite vindu med navnet på elementet, et kort sammendrag av delen av denne veiledningen som handler om det, opptil to andre steder der det nevnes, og knappen <strong class="ui">«Åpne i veiledningen»</strong>.</li><li>Hjelpen gjelder elementet du pekte på, ikke hele vinduet rundt det. Et element uten eget navn bruker det nærmeste rundt seg; inni et vindu faller det tilbake på spørsmålstegnet til det vinduet.</li><li>Knappen <strong class="ui">«Åpne i veiledningen»</strong> åpner veiledningen på det avsnittet i en ny fane. Der er avsnittet markert med en farget ramme fra overskriften til slutten, slik at du ser hvor det begynner og slutter.</li><li>Hvis veiledningen ikke sier noe om elementet, gir vinduet beskjed om det og tilbyr <strong class="ui">«Søk i veiledningen»</strong>.</li><li><kbd>Esc</kbd>, eller spørsmålstegnet én gang til, avslutter modusen. På en berøringsskjerm kan du ikke holde pekeren over noe: et trykk på et element åpner vinduet med én gang.</li></ul>
+<p>Vinduet kan flyttes i tittellinjen slik som de andre vinduene. Programmet finner avsnittet ut fra navnet på elementet – teksten på en knapp, navnet på et felt – fordi denne veiledningen skriver navnet på hver knapp akkurat slik det står i programmet. Det slår det opp med det samme søket som feltet øverst på hver side i veiledningen, på språket du bruker, og alt kjører helt i nettleseren din.</p>
+</section><section class="guide-part"><h2 id="utvalg">Utvalg</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>Esc</kbd></td><td>Fjern utvalget</td></tr><tr><td><kbd>Delete</kbd> eller <kbd>Backspace</kbd></td><td>Slett utvalget</td></tr><tr><td><kbd>Delete</kbd> eller <kbd>Backspace</kbd></td><td>Når «Slett flate» er åpen: fjern de valgte flatene, ikke legemet</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>Velg alle synlige former</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Klikk</kbd></span></td><td>Legg til i utvalget eller fjern fra det</td></tr><tr><td><kbd>Alt</kbd></td><td>Holdt nede mens du drar en utvalgsramme: den velger bare det som ligger helt inni den, i stedet for alt den berører, eller omvendt</td></tr><tr><td><kbd>Høyreklikk</kbd></td><td>Meny med de mest brukte kommandoene for utvalget</td></tr><tr><td><kbd>Høyreklikk</kbd></td><td>På en knapp i båndet eller en form i biblioteket: legg den til i favoritter</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="utklippstavle">Utklippstavle</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>Kopier</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>Klipp ut</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>Lim inn</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span></td><td>Lim inn ved pekeren</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>Dupliser</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>C</kbd></span></td><td>Kopier teksturen til det valgte legemet</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>V</kbd></span></td><td>Lim inn den kopierte teksturen på de valgte legemene</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span></td><td>Fjern teksturen fra de valgte legemene</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="historikk">Historikk</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>Angre</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span></td><td>Gjør om</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> eller <kbd>Musehjul</kbd></td><td>I historikkvisningen: tidligere eller senere tilstand</td></tr><tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>I historikkvisningen: ti tilstander tidligere eller senere</td></tr><tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>I historikkvisningen: eldste tilstand eller den nåværende</td></tr><tr><td><kbd>E</kbd></td><td>I historikkvisningen: åpne den valgte gruppen</td></tr><tr><td><kbd>Esc</kbd></td><td>I historikkvisningen: tilbake til nåværende tilstand</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="fil">Fil</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td>Åpne eller lukk importvinduet</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span></td><td>Åpne eller lukk eksportvinduet</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span></td><td>Lagre designet i filen sin</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="gruppering-og-synlighet">Gruppering og synlighet</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span></td><td>Grupper</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></td><td>Bunt (hold sammen uten å slå sammen)</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span></td><td>Del opp gruppen eller bunten</td></tr><tr><td><kbd>E</kbd></td><td>Rediger den valgte gruppen</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>Lås eller lås opp utvalget</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span></td><td>Lås eller lås opp bare formen: delen kan fortsatt flyttes, dreies og grupperes</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span></td><td>Skjul utvalget</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></span></td><td>Vis alt skjult</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>Vis eller skjul notater og punkter</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span></td><td>Vis eller skjul objektlisten</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="forming-av-utvalget">Forming av utvalget</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>H</kbd></td><td>Gjør utvalget til et hull</td></tr><tr><td><kbd>S</kbd></td><td>Gjør utvalget tilbake til en massiv form</td></tr><tr><td><kbd>T</kbd></td><td>Gjør utvalget gjennomsiktig, eller ugjennomsiktig igjen</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span></td><td>Flerfarget for den valgte gruppen: hver del i sin egen farge, eller én farge for alle</td></tr><tr><td><kbd>M</kbd></td><td>Speilmodus</td></tr><tr><td><kbd>B</kbd></td><td>Avrundingsverktøy for det valgte legemet (trykk igjen for å lukke)</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>B</kbd></span></td><td>Fasverktøy for det valgte legemet (trykk igjen for å lukke)</td></tr><tr><td><kbd>L</kbd></td><td>Justeringsmodus</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Klikk</kbd></span></td><td>På en justeringsprikk: tilpass størrelsen i stedet for å flytte</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Klikk</kbd></span></td><td>På prikken for lik avstand: skriv inn ønsket avstand</td></tr><tr><td><kbd>D</kbd></td><td>Slipp utvalget ned på arbeidsplanet</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>D</kbd></span></td><td>Slipp utvalget ned samlet; delene beholder sin innbyrdes høyde</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>D</kbd></span></td><td>Senk utvalget ned i arbeidsplanet: toppen på arbeidsplanet, legemet under det</td></tr><tr><td><kbd>C</kbd></td><td>Plukk opp utvalget og sett det ned på en flate (som Cruise i Tinkercad)</td></tr><tr><td><kbd>Shift</kbd> eller <kbd>Alt</kbd></td><td>Når du bærer en form til en flate: Shift senker den ned i flaten, Alt hindrer en ny form i å feste seg til midten av flaten</td></tr><tr><td><kbd>N</kbd></td><td>Plasser et notat</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="flytting-og-rotering">Flytting og rotering</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Flytt ett rutenettrinn, i den retningen visningen er vendt</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Flytt fem rutenettrinn</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Flytt en femtedel av et rutenettrinn</td></tr><tr><td><span dir="ltr"><kbd>J</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> eller <span dir="ltr"><kbd>J</kbd>+<kbd>Ctrl</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></span> eller <span dir="ltr"><kbd>J</kbd>+<kbd>Dra</kbd></span></td><td>J holdt inne: flytt langs formens egne akser, eller langs rutenettet når «Flytt langs formens egne akser» er på. Trykk J før Ctrl.</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Hev eller senk utvalget</td></tr><tr><td><kbd>R</kbd></td><td>Roter 45°</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>R</kbd></span></td><td>Roter 22,5°</td></tr><tr><td><kbd>Shift</kbd></td><td>Når du drar på rotasjonssirkelen: trinn på 11,25° i stedet for 22,5°; utenfor sirkelen: trinn på 45° i stedet for 1°</td></tr><tr><td><kbd>Shift</kbd></td><td>Hold inne mens du drar: flytt bare langs X eller Y</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Dra</kbd></span></td><td>Dra ut en kopi, originalen blir stående</td></tr><tr><td><kbd>Alt</kbd></td><td>Trykket ned etter at draing har startet: sett festing til andre former på pause</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span></td><td>Når du skriver inn en størrelse ved siden av formen eller i egenskapene: voks rundt midten i alle tre retninger i stedet for fra motsatt kant</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span></td><td>Når du skriver inn en størrelse ved siden av formen: de to andre målene følger etter med samme faktor</td></tr><tr><td><kbd>Shift</kbd> eller <kbd>Alt</kbd></td><td>Når du drar i et størrelseshåndtak: Shift beholder proporsjonene, Alt endrer størrelsen rundt midten</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="visning-og-arbeidsplan">Visning og arbeidsplan</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>1 – 6</kbd></td><td>De seks standardvisningene</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>1 – 6</kbd></span></td><td>Standardvisning, zoomet til utvalget</td></tr><tr><td><kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd></td><td>Gå til visningen som er lagret under den tasten</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd></span></td><td>Lagre visningen – dreining, forskyvning og zoom – for dette designet</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Drei visningen 15° når ingenting er valgt</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Drei visningen 90° når ingenting er valgt</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Forskyv visningen når ingenting er valgt</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Forskyv visningen lenger når ingenting er valgt</td></tr><tr><td><kbd>Home</kbd></td><td>Tilpass hele scenen i visningen</td></tr><tr><td><kbd>F</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>Zoom til utvalget (F når ingenting er valgt: hele designet)</td></tr><tr><td><kbd>O</kbd></td><td>Ortografisk eller perspektiv</td></tr><tr><td><kbd>Q</kbd></td><td>Skjul eller vis mål og avstander rundt utvalget</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span></td><td>Skjul eller vis håndtakene rundt utvalget</td></tr><tr><td><kbd>V</kbd></td><td>Vis alt som detaljnivået skjuler så lenge tasten holdes inne</td></tr><tr><td><kbd>+</kbd> eller <kbd>−</kbd></td><td>Zoom inn eller ut</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>1 – 0</kbd></span></td><td>Velg et festetrinn i rutenettet: oppføringen med det tallet i menyen</td></tr><tr><td><kbd>,</kbd> eller <kbd>.</kbd></td><td>Gjør festerutenettet ett trinn finere eller grovere</td></tr><tr><td><kbd>Midtklikk</kbd></td><td>Meny for festerutenett rett ved pekeren</td></tr><tr><td><kbd>W</kbd></td><td>Plasser et arbeidsplan</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>W</kbd></span></td><td>Plasser det på den valgte flaten</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>W</kbd></span></td><td>Sett det tilbake på grunnplaten</td></tr><tr><td><kbd>P</kbd></td><td>Se rett ned på arbeidsplanet</td></tr><tr><td><kbd>Shift</kbd></td><td>Hold inne mens du plasserer for å snu retningen</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Klikk</kbd></span> eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Klikk</kbd></span></td><td>Målebånd: slett målingen du klikker på</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Klikk</kbd></span></td><td>Målebånd: for dette klikket, hele kanter i stedet for punkter, eller omvendt</td></tr><tr><td><kbd>Esc</kbd></td><td>Forlat arbeidsplan- eller målebåndmodus; lukk de andre måleverktøyene og snittvisningen</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="hjelp">Hjelp</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></td><td>Åpne kommandosøket</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span></td><td>Slå Interaktiv hjelp på eller av</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>Fokusmodus på eller av (skjuler tittelraden og bunnteksten)</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="skissemodus">Skissemodus</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></td><td>Åpne kommandosøket</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span></td><td>Slå Interaktiv hjelp på eller av</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>Fokusmodus på eller av (skjuler tittelraden og bunnteksten)</td></tr><tr><td><kbd>Esc</kbd></td><td>Legg fra deg verktøyet (tilbake til Velg), og fjern deretter utvalget</td></tr><tr><td><kbd>Delete</kbd> eller <kbd>Backspace</kbd></td><td>Slett det valgte elementet</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>Kopier</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>Klipp ut</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>Lim inn</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>Dupliser</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>Angre</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span></td><td>Gjør om</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>Velg alle punkter og linjer</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td>Legg til bilde</td></tr><tr><td><kbd>R</kbd></td><td>Roter en lukket skisse 45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>Lås eller lås opp det valgte omrisset eller referansebildet</td></tr><tr><td><kbd>N</kbd></td><td>Plasser et notat</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>Vis eller skjul notater og punkter</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Forskyv visningen når ingenting er valgt</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Forskyv visningen lenger når ingenting er valgt</td></tr><tr><td><kbd>Home</kbd></td><td>Tilpass hele skissen i visningen</td></tr><tr><td><kbd>F</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>Zoom til utvalget i skissen</td></tr><tr><td><kbd>+</kbd> eller <kbd>−</kbd></td><td>Zoom inn eller ut i skissen</td></tr><tr><td><kbd>V</kbd></td><td>Vis alt som detaljnivået skjuler så lenge tasten holdes inne</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>1 – 0</kbd></span></td><td>Velg et festetrinn i rutenettet: oppføringen med det tallet i menyen</td></tr><tr><td><kbd>,</kbd> eller <kbd>.</kbd></td><td>Gjør festerutenettet ett trinn finere eller grovere</td></tr><tr><td><kbd>Midtklikk</kbd></td><td>Meny for festerutenett rett ved pekeren</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span></td><td>I lengdefeltet til en linje: voks til begge sider</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> eller <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Flytt de valgte punktene, linjene eller bildet med ett rutenettrinn (Shift: et større trinn, Alt: en femtedel av det)</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> eller <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Flytt et valgt kurvehåndtak ett rutenettrinn (Shift: et større trinn, Alt: en femtedel av det)</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> eller <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> eller <kbd>Enter</kbd></td><td>Under tegning: flytt neste punkt ett rutenettsteg (Shift: større steg, Alt: en femtedel); Enter plasserer punktet</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Klikk</kbd></span> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>Dra</kbd></span></td><td>Med Velg: legg et punkt, en linje eller en form til utvalget eller ta den ut; med Shift legger en ramme til det den rommer</td></tr><tr><td><kbd>Shift</kbd> eller <kbd>Alt</kbd></td><td>Når du drar i et hjørne av utvalgsrammen: Shift beholder proporsjonene, Alt endrer størrelsen rundt midten</td></tr><tr><td><kbd>1</kbd> eller <kbd>2</kbd> eller <kbd>3</kbd> eller <kbd>4</kbd> eller <kbd>5</kbd></td><td>Velg et tegneverktøy: 1 Linje, 2 Bezier-kurve, 3 Jevn kurve, 4 Legg til eller fjern punkter, 5 Frihånd (når ingen linje tegnes)</td></tr><tr><td><kbd>1</kbd> eller <kbd>2</kbd> eller <kbd>3</kbd></td><td>Med «Velg» og noe valgt: 1 rett, 2 kurve, 3 jevn</td></tr><tr><td><kbd>Enter</kbd> eller <kbd>Esc</kbd></td><td>Spor og skjær bort på et bilde: lukk den lagte linjen, eller kast den</td></tr><tr><td><kbd>Shift</kbd></td><td>Når du tegner: fest den nye linjen i trinn på 15°</td></tr><tr><td><kbd>Shift</kbd></td><td>Mens du drar: hold flyttingen langs én akse</td></tr><tr><td><kbd>Alt</kbd></td><td>Når du setter eller drar et punkt: bare på rutenettet, ingen festing til hjørner og midtpunkter</td></tr><tr><td><kbd>0-9</kbd> eller <kbd>&lt;</kbd> eller <kbd>Tab</kbd> eller <kbd>Enter</kbd></td><td>Når du tegner: skriv inn lengden, «&lt;» eller Tab for vinkelen, Enter setter punktet</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="fas-og-avrunding">Fas og avrunding</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>Enter</kbd></td><td>Bruk forhåndsvisningen</td></tr><tr><td><kbd>Esc</kbd></td><td>Forkast forhåndsvisningen</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Klikk</kbd></span></td><td>Bare kanten du klikker på, uten kantene som fortsetter glatt fra den</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Klikk</kbd></span> eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Klikk</kbd></span></td><td>Velg en flate: legg kantene til flaten du klikker på, til i utvalget, eller ta dem ut igjen</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="del">Del</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> eller <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>Flytt skjæreplanet (Shift grovt, Alt fint)</td></tr><tr><td><kbd>Enter</kbd></td><td>Utfør delingen</td></tr><tr><td><kbd>Esc</kbd></td><td>Avslutt valg av sted; trykket igjen forlater Del uten å dele</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="maling">Maling</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>[</kbd> eller <kbd>]</kbd> eller <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Musehjul</kbd></span></td><td>Pensel eller sirkel mindre og større</td></tr><tr><td><kbd>Enter</kbd></td><td>Magnetisk lasso: lukk omrisset</td></tr><tr><td><kbd>Backspace</kbd> eller <kbd>Delete</kbd></td><td>Magnetisk lasso: angre siste klikk</td></tr><tr><td><kbd>Esc</kbd></td><td>Magnetisk lasso: forkast omrisset</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="utskriftsanalyse">Utskriftsanalyse</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>↑</kbd> / <kbd>↓</kbd> eller <kbd>←</kbd> / <kbd>→</kbd></td><td>Lagvisning: ett lag opp eller ned</td></tr><tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Lagvisning: ti lag opp eller ned</td></tr><tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Lagvisning: første eller siste lag</td></tr><tr><td><kbd>Mellomrom</kbd></td><td>Lagvisning: spill av lagene eller sett på pause</td></tr><tr><td><kbd>N</kbd> eller <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>Lagvisning: neste eller forrige funn</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="mal-pa-tegningen">Mål på tegningen</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>Angre siste endring av målene</td></tr><tr><td><kbd>Delete</kbd> eller <kbd>Backspace</kbd></td><td>Fjern det valgte målet</td></tr><tr><td><kbd>Esc</kbd></td><td>Avbryt målet du holder på å sette; trykket igjen: opphev valget eller lukk vinduet</td></tr></tbody></table></div></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html"><small>Forrige kapittel</small>Filer, lagring og deling</a><a class="next" href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html"><small>Neste kapittel</small>Bygge med en KI (MCP)</a></div>
+      </main>
+    </div>
+    <footer class="note">Denne veiledningen vokser sammen med programmet. Mangler det noe eller er noe feil, si fra i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskusjonene</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=nb" rel="noopener">Doner til layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskusjoner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad er et varemerke som tilhører Autodesk, Inc. layerling er et uavhengig prosjekt og er ikke tilknyttet, godkjent eller sponset av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tilbake til editoren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Åpne editoren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

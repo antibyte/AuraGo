@@ -136,7 +136,7 @@ func CloudflareTunnelConfigFromConfig(cfg *config.Config) CloudflareTunnelConfig
 
 const (
 	cfdContainerName = "aurago-cloudflared"
-	cfdImageName     = "cloudflare/cloudflared:2026.10.0@sha256:9b49eed8f62806d5d45ddf59ecefb5710429598ea6d3fcccd2af938f621b2b07"
+	cfdImageName     = "cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254"
 	cfdBinaryName    = "cloudflared"
 )
 

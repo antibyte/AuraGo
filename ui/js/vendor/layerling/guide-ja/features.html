@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ひと目でわかる全機能 - layerling ユーザーガイド</title>
+    <meta name="description" content="layerling のすべてのツールとオプションを一覧にしました。何ができるのか、どこから始めればよいかを調べるのに使えます。">
+    <link rel="canonical" href="https://layerling.com/guide-ja/features.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/features.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/features.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/features.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/features.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/alles-auf-einen-blick.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/features.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/features.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/features.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/features.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/alles-in-een-oogopslag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/features.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/features.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/features.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/features.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/features.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/vse-na-prvi-pogled.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/features.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/features.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/features.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/features.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/features.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/features.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/features.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/features.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/features.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/features.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/features.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/features.html">
+    <meta property="og:title" content="ひと目でわかる全機能 - layerling ユーザーガイド">
+    <meta property="og:description" content="layerling のすべてのツールとオプションを一覧にしました。何ができるのか、どこから始めればよいかを調べるのに使えます。">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ja/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">ユーザーガイド</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ja/search-index.json" data-nothing="見つかりませんでした。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ガイドを検索" aria-label="ガイドを検索" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="言語">日本語</summary><ul><li><a href="/api/desktop/layerling/ui/guide/features.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/features.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/features.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/alles-auf-einen-blick.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/features.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/features.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/features.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/features.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/features.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/features.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/features.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/features.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html" hreflang="ja" lang="ja" aria-current="true">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/features.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">エディターを開く</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>エディターはもう別のタブで開いています。そのタブに切り替えてください。</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="章"><h2>章</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ja/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>ガイドをまとめて印刷</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html">はじめに</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">ビューと作業平面</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shapes.html">シェイプを置いて調整する</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">選択と配置</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html">ソリッドと穴</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html">エッジの処理とボディの中空化</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html">スケッチ：輪郭からボディへ</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html">テキストと円弧の文字</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/threads-and-mechanics.html">ねじ、歯車、その他の部品</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html">計測とメモ</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html">3D プリントの準備</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">ファイル、保存と共有</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html">キーボードショートカット</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html">AI といっしょに作る（MCP）</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html">アプリとしてインストール、オフラインでの利用と自分でホスト</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/videos.html">layerling についての動画</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html">タブレットとタッチ操作</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html">よくある質問</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html" aria-current="page">ひと目でわかる全機能</a></li></ol></nav>
+      <main>
+<h1>ひと目でわかる全機能</h1>
+<p class="lead">layerling のすべてのツールとオプションを一覧にしました。何ができるのか、どこから始めればよいかを調べるのに使えます。</p>
+<div class="toc"><b>このページの内容</b><ul><li><a href="#building">作る</a></li><li><a href="#refining">仕上げる</a></li><li><a href="#files">ファイル</a></li><li><a href="#viewing">見る</a></li></ul></div>
+<p>これは長い一覧です。layerling でできることを、ひとつずつ短い文で紹介します。各ツールの手順はこれまでの章で説明しています。上の検索ボックスでは、この一覧の言葉も見つかります。</p>
+<section class="guide-part"><h2 id="building">作る</h2>
+<ul><li><strong>本物のビルドプレート</strong> – グリッド、スナップ、移動・サイズ変更・回転のハンドル、そして必要なときに正確な数値を入れられるパネルがあります。</li><li><strong>位置を数値で入力</strong> – 位置カードでボディを X、Y、Z の正確な位置に置けます。中心から測るか、左端と手前の端から測るかを選べます。Tinkercad と同じように、パーツをプレートの横に置いておくこともできます。</li><li><strong>軸の矢印</strong> – プレートの左手前の角にある赤・緑・青の矢印が、数値の数え方どおりに X、Y、Z を示します。Bambu Studio や OrcaSlicer と同じです。設定でオフにできます。</li><li><strong>残るピボット</strong> – 1 つのボディにピボットを設定すると、そのボディと一緒に動き、回転し、拡大縮小し、保存されます。X、Y、Z で入力することも、マウスでドラッグすることもでき、角やエッジの中点にスナップします。Shift を押すと面の中心（ピンの軸、円すいの先端、透明なボディ越しでも）にスナップします。ヒンジや関節に便利です。</li><li><strong>光と影をお好みで</strong> – 陰影のコントラスト、影の濃さとやわらかさ、光の向きと高さを、Tinkercad のような真上からの光まで、すべて設定で変えられます。「Tinkercad 風」ボタンを押すと、色・グリッド・光を一度に Tinkercad のようにします。濃いグリッド線を 1 センチごとに別の色で表示することもできます。</li><li><strong>高速モード</strong> – 遅めのパソコン向けです。設定のスイッチ 1 つで、影・エッジ線・カメラの慣性をオフにし、画面の解像度で描画します。カメラの慣性だけをオフにすることもでき、手を離した瞬間にビューが止まります。</li><li><strong>面を合わせて角度を見る</strong> – 「面を合わせる」ツールは、あるパーツの面を別のパーツの面に、接するように、またはそろえるように合わせます（すき間も指定できます）。穴やピンを別の穴の軸に合わせたり、角や基準点が別のパーツの点に重なるようにパーツをまっすぐ動かしたりもできます。X、Y、Z すべてでも一部だけでもかまいません。2 組目と 3 組目の点を指定すると、3 点合わせのように回転して所定の位置に収まります。回転したボディは選択の下に X、Y、Z まわりの角度を表示し、設定の回転カードではそれを数値で入力できます。同じ手順で中心どうしをそろえることもできます。</li><li><strong>ほかの形状にスナップ</strong> – 動かしている形状は、まわりの形状のエッジや中心に、ガイド線つきで自分のエッジや中心を合わせます。数値を入れなくてもパーツがぴったりそろいます。作業平面の中心も対象なので、パーツをプレートの真ん中に置けます。ドラッグ中に Alt を押すとスナップを一時停止します。Shift で動きを 1 軸に限定し、最初から Alt を押したままドラッグすると、Tinkercad と同じようにコピーをドラッグします。サイズ変更でもスナップします。側面のハンドルは、ほかの形状のエッジや、ぶつかった壁（箱の内壁も含む）で止まるので、ケースの壁から壁までパーツを満たせます。動かしたパーツもぶつかった壁にスナップするので、ケースの角にぴったり入ります。角のハンドルは両方の辺を同時にスナップします。</li><li><strong>面の上に置く</strong> – Tinkercad の Cruise と同じです。新しい形状はポインタの下の面（傾いた面も）に寝かせて置かれます。C を押すと選択したものを持ち上げ、同じように別の面に置きます。置くときや運ぶときに Shift を押していると、代わりに上面が面とそろうように、まっすぐ立ったまま沈み込みます。皿穴やざぐりに使えます。</li><li><strong>基準点</strong> – ボディを右クリックすると、中心・角・エッジの中点に点を付けられます。この点は印刷されず、ドラッグした形状がスナップします。点をドラッグしたり座標を入力したりでき、印はデザインと一緒に保存されます。メジャーでは測った距離の中点（たとえば丸穴の中心）にも印を付けられます。</li><li><strong>分度器</strong> – ビューバーの分度器は、3 回クリックして角の角度を測るか、2 つの平らな面のあいだの角度（45° の面取りなら 45° · 135° と表示）、または X、Y、Z に対する線の角度を測ります。メジャーと同じように角とエッジにスナップし、ボディについて動きます。</li><li><strong>計測バー</strong> – メジャー、角定規、分度器、断面表示を専用のバーにまとめ、別々に移動したりたたんだりできます。ビューバーは省くこともできます。</li><li><strong>固定した寸法</strong> – 寸法の横の小さなピンで、立体を選択していなくても寸法が画面に残り、デザインと一緒に保存されます。グループ内の穴、チューブやリングの内径、選択した複数の立体の全体の大きさにも使えます。</li><li><strong>Patties（パターンプレート）</strong> – 14 種類のパターン（パンチングボードを含む）から 1 つを選び、円形・長方形・扇形・多角形・星形の輪郭でステンシル、スタンプ、型のプレートを作ります。開口部の傾きと印刷用の面取りも付けられます。</li><li><strong>GridFlock パズル</strong> – プリンタに収まるように分割した Gridfinity ベースプレートを、別部品のキーやクリップではなく、小さなパズル状のタブではめ合わせられます。</li><li><strong>AI が読めるメモ</strong> – メモの <em>AIへ</em> にチェックを入れると、MCP ブリッジ上の AI エージェントがそれを依頼として受け取ります。メモを読み、作業を行い、あなたの文の下に返事を書きます。エージェントが自分でモデルにメモを置き、その場所について質問や報告をすることもできます。メモを見張るよう頼むと、エージェントはメモを待ち受けます（<code>layerling_wait_for_notes</code>）。チェックを入れた瞬間に依頼が拾われるので、エージェントのウィンドウに戻る必要はありません。</li><li><strong>インタラクティブヘルプ</strong> – Shift+F1 またはヘルプグループの「?」を押してから、ボタン・入力欄・ウィンドウをクリックします。小さなウィンドウにユーザーガイドの該当部分が表示され、必要ならガイドを開きます。</li><li><strong>コマンド検索</strong> – Ctrl+K を押し、ツール名・形状名・コマンド（「fillet」「mirror」「cylinder」など）を入力すると、すぐにそこへ移動します。英語とドイツ語の単語がわかり、各項目の横にキーボードショートカットを表示します。</li><li><strong>設定内の検索</strong> – 設定ウィンドウの各エリアの上に「zoom」や「ダークモード」と入力すると、すべてのエリアから該当する設定が一覧になり、その場で変更できます。</li><li><strong>自分だけのキー</strong> – キーボードショートカットのウィンドウで、コマンド検索にある任意のコマンドを好きなキーに割り当てられます。「作業平面の中央に置く」、形状パネル、お気に入りの形状などがキー 1 つで呼び出せます。</li><li><strong>自分だけのリボン</strong> – 使わないグループやボタンを設定（リボン）でリボンから外せます。コマンド検索やキーからは引き続き実行でき、リボンの並び順も変わりません。</li><li><strong>お気に入り</strong> – リボンのボタンやライブラリの形状を右クリックすると、ファイルの横にあるお気に入りグループに入れられます。このグループをビューにドラッグすると、たたんだり、動かしたり、1 列から 1 行まで伸ばしたりできるバーとして浮かびます。</li><li><strong>フォーカスモード</strong> – 小さなノートパソコンの画面では、ボタン 1 つまたは Ctrl+Shift+F でエディタのタイトル行とフッターを隠せます。ビューの上の小さなバーに、タブ、ホーム、デザイン名、コマンド検索、設定が残ります。ブラウザが全画面表示（F11）のときは自動でこのモードになります。</li><li><strong>表示するもの（詳細レベル）</strong> – ビューバーのスライダーで、モデルまわりの補助表示を段階的に隠せます。メモやラベルから、距離、寸法、軸の矢印、グリッドまで隠れます。V を押している間はすべてが一時的に表示されます。エディタとスケッチはそれぞれ別の設定を持ち、変わるのは表示だけです。</li><li><strong>ホバーヒントをオフ</strong> – マウスの下に出る小さなラベルを、すべての場所で、または 3D ビューの上だけで消せます。</li><li><strong>履歴ビュー</strong> – スライダーで、何も変えずにプロジェクトの過去の任意の状態を見られます。その状態をエクスポートしたり、そこから新しいプロジェクトを始めたりできます。元に戻す・やり直すのツールチップには、取り消す手順がその寸法つきで表示されます（「ボックスのエッジを丸めました（5 mm）」）。履歴ビューの一覧には各手順の名前が並び、1 クリックで任意の手順へ移動できます。</li><li><strong>ミリかインチか</strong> – ヤード・ポンド法の単位では、すべての寸法をインチで、Tinkercad のような分数（1 5/8）または小数で表示します。スナップグリッドは 1/64 から 1 インチまで、プレートのグリッドもインチで描かれます。</li><li><strong>お使いのプリンタのプレート</strong> – 230 種類以上の一般的なプリンタから選ぶと、プレートがそのサイズになります。FLSun のようなデルタ型プリンタなら円形です。プリンタ名と造形サイズが作業平面の隅に表示され（設定のスイッチでこれとデザイン名を隠せます）、ボディが端からはみ出すと警告が出ます。</li><li><strong>複数のビルドプレート</strong> – 1 枚のプレートで印刷できる量を超えるデザインには、作業平面と同じ大きさのプレートが横に並びます。ボディは自分が乗っているプレートに属します。「プレートに並べる」はパーツを 1 列ずつ並べ、必要に応じてプレートを追加します。各プレートは個別にプリンタと照合され、エクスポートでは 1 枚だけ、全部、またはプレートごとに 1 ファイルを ZIP にまとめて書き出し、順番に印刷できます。プレートバーでは、1 クリックでプレート上のすべてのボディを選んでプレートごと別のデザインへコピーや移動ができ、1 クリックで作業中のプレートを 3MF として書き出し、1 列に並べるプレート数も決められます。</li><li><strong>オーバーハングとフィラメント</strong> – 「オーバーハングを表示」は、サポートが必要になる 45°（またはプリンタ固有の角度）より急な面をすべてハッチングします。エクスポートウィンドウには、スライスの前に体積・重さ・フィラメントの長さ（メートル）が表示されます。</li><li><strong>プリントチェックとプリント分析</strong> – プリントチェックは、印刷で何がうまくいかないかを 1 つのウィンドウで教えてくれます。ノズルに対して薄すぎる壁、浮いているパーツ、接地面が小さすぎるパーツ、オーバーハング、開いたメッシュです。プリント分析は、スライサーの積層ピッチでパーツをレイヤーに切り、見つかった問題を下から順に、それぞれ対処法つきで並べます。1 つをクリックすると、その層のレイヤービューが開き、該当箇所が色付けされます。スライサーのプレビューではありません。</li><li><strong>サポートリブ</strong> – 1 辺で傾けて立てたパーツを、スライサーのサポートなしで印刷できます。パーツの下面をクリックすると、少し離れた下に楕円の足を持つ薄いリブが立ち、ちょうど 1 層分の高さと 1 ライン分の幅のブリッジでパーツを支えます。ブリッジは印刷後に折り取れます。ノズルとレイヤーはスライサーと同じ設定にします。</li><li><strong>ステンシルブリッジ</strong> – 文字をくり抜いたステンシルを印刷するとき、o、a、b のような文字の内側に、プレートとつなぐ小さなブリッジが付きます。幅と高さは自由に設定でき（底面・中央・上面にそろえる）、普通のボックスとしてプレートとグループ化されるので、動かしたり削除したりできます。文字を変えたら再度実行すると、ブリッジが作り直されます。</li><li><strong>形状ライブラリ</strong> – ボックス、円柱、カプセル（ベルトカバー用などに片端を小さくもできます）、球、円すい、曲線円すい（トランペットのように広がる形やドームのようにふくらむ形）、角すい、くさび、入隅アール材（入隅用に片側がへこんだ帯）、テキスト、屋根、半球、放物面、トーラス、チューブ、ある輪郭から別の輪郭へのロフト（四角から丸へなど。中実または壁付き、まっすぐまたはなめらかに広がる、ねじれる、上面が傾く、あるいは最大 12 の中間断面を通る）、3 角形から 24 角形までの角柱、コイルばねと板ばね（丸・ジグザグ・四角の波、両端に輪またはタブ）、時計のようなぜんまいばね、その場で印刷できるヒンジ（ねじ穴付き、またはフィンガーヒンジ）、熱圧入インサートやタッピンねじ用のボス（M2〜M5、#2-56〜1/4-20）、つめ付きスナップフィットフック、リブとガセット、カメラの電池ぶたのようなクリップラッチ（2 本のピンとその両方にかかるクリップ。クリップは「ふた」ツールのラッチにも合います）、Gridfinity ビン（各仕切りは横方向にも奥行き方向にもさらに分割できます）とベースプレート、ローレットつまみ（ストレート・クロス・丸）、USB-C、Micro-USB、USB-A、HDMI（Mini と Micro も）、DisplayPort、RJ45 の差し込み口、模型用バッテリーの XT30、XT60、MT60、MPX プラグ、1〜4 極の Anderson Powerpole ブロック、ねじ穴付きの D-Sub 9 シリアルポートの開口部（必要なら余分なすき間付きで箱の壁に）、ケースを作るための実寸の SBC ボード（Raspberry Pi 5、4、3 B+、Zero 2 W、BIGTREETECH Pi。穴としてグループ化するとコネクタ用の開口部をくり抜きます）、開口部が壁を貫通する実寸のシロッコファンと軸流ファンなど。パターンプレートは、14 種類のパターンまたは自作の図形からステンシル、スタンプ、型を作ります。<strong>積み重ね対応</strong>の Gridfinity トレイは、同じ大きさのトレイやビンの上に積み重ねられます。パイプクランプはパイプや棒を包み、ねじとナットで締め付けます。一体型または 2 つ割りで、M3〜M8 の穴、座ぐり、ナットポケット付きです。</li><li><strong>花びん、植木鉢、ランプシェード</strong> – 専用の「花びん」形状です。胴の形、断面（手描きも可）と、溶け込ませる 2 つ目の断面、ねじれ、模様、水抜き穴、脚、受け皿、ふたを設定でき、スライサーの花びんモード用に中実にも、中空にもできます。ティーポットのふたは花びんの上部そのものを使うので、溝やねじれが継ぎ目をこえて続きます。</li><li><strong>フォトフレーム</strong> – 入力したサイズの写真用フレームです。長方形、角丸、上部がアーチ、楕円から選べ、平らなものから S 字のものまで 9 種類の断面、波・スカラップ・パール・ジグザグの縁、そしてクリップ・裏板・写真・マット・ガラスが収まる深さの段付きの溝があります。</li><li><strong>模型の家のための建物パーツ</strong> – 鉄道模型やドールハウス用のドア、窓、店の正面、ドーマー窓、煙突、ガーゴイル、つり看板です。形状ライブラリの「家と建物パーツ」に 9 つの様式で 60 個のパーツがあり、それぞれ独自の設定から作られます。開口の数を自由に決められる窓枠、サイロやタンク用の背かご付きはしご、踊り場と手すりの付いた玄関階段も並んでいて、つり看板は両面に文字を入れられます。</li><li><strong>VESA プレート</strong> – 画面の裏にある VESA マウントの 4 つの穴をあけた平らなプレートです。穴の間隔は 75 または 100 mm で、M4 ねじ用です。幅、長さ、厚さ、穴の直径、角の半径は自由に設定できます。</li><li><strong>折りたたみハンドル</strong> – 平らに折りたためる持ち手で、組み立てなしで一度に印刷できます。面に取り付けるか、トレイに埋め込みます。一度押せば外れて動くようになります。</li><li><strong>工具インサート</strong> – 工具箱や引き出し用のトレイ、または Gridfinity ブロックに、工具ごとの輪郭どおりのポケットをくり抜きます。工具を紙の上に並べて真上から写真を撮るか、SVG の図面を使います。指を入れるくぼみとポケットの縁の面取りで、工具を取り出しやすくなります。</li><li><strong>Wall-System</strong> – 有孔ボード用のパーツ：IKEA Skådis のような 5 × 15 mm のスロットがあるボード用の Nordic Hook（ヘッドホン、工具、鍵のホルダーや小さな棚にもなります）、ラベルホルダーと指かけの切り欠きが付いた Nordic Box と Cup、任意のサイズの Nordic Board 本体（必要ならビルドプレートに合わせて分割）、25 mm グリッドの壁用の Slot Back と Slot Peg、openGrid のボードとスナップ、そしてフックなしでパーツをボードに固定し 4 分の 1 回転で外せる Nordic T-Clip とそのシート。</li><li><strong>開いたボックスフレーム</strong> – ボックスや角丸ボックスを、1 回の操作で 12 本のエッジに沿ったバーの開いたフレームに変えます。各方向にそれぞれの開口を設定でき（0 にすると閉じたままになり、角パイプになります）、内側と外側の角を丸められます。フィレットや STEP 用の正確なボディのままです。</li><li><strong>合うねじ</strong> – 全ねじ棒、六角穴付き・皿・六角・四角・フランジ頭、ちょうボルトや星形つまみのねじ、六角穴・Torx・プラス・マイナス・Robertson（四角）の駆動穴（頭の直径、駆動穴のサイズと深さは自由に指定でき、お好みで頭とねじ部のあいだやナットの上にカラーも付けられます）、六角・四角・フランジ・ちょうナットと星形つまみナット、ISO 7089 の座金、皿ねじ用の化粧座金（ロゼット）、ねじ穴。ざぐりと皿穴は、ねじサイズから軸と頭の寸法を取ります（ISO 273、DIN 974-1、ISO 15065）。止まり穴はドリル先端の形（118° または任意の角度。深さは図面と同じく肩まで）で終えることができ、六角形は ISO 4032 ナットのポケットになります。M2〜M12、#4〜1 インチの UNC/UNF、ウィットねじ系の管用ねじ G1/16〜G4（ISO 228-1）、テーパーの NPT 管用ねじ 1/16&quot;〜4&quot;（ASME B1.20.1）を 1 つ選ぶだけで使えます。直径とピッチを自分で決めることもでき、左ねじや、T8x8 のようなリードスクリュー用の最大 8 条ねじにも対応します。インチや G のサイズでは、ミリではなく 1 インチあたりの山数を入力します。端には面取りが付き、ねじ穴はカッターです。パーツに落としてグループ化すれば、ねじ付きの穴ができます。</li><li><strong>かみ合う歯車</strong> – 平歯車、はすば歯車、やまば歯車、かさ歯車（まがりばも）、内歯車、ラックをインボリュート歯で作ります。歯車ジェネレーターのようにモジュールと歯数で設定し、圧力角と印刷用のバックラッシも指定できます。あるいは丸い歯にすると、小さな印刷歯車でも許容範囲が広く、つまみでは手ざわりのよいグリップになります。歯車を 2 つ選ぶと、かみ合う中心距離がパネルに表示されます。</li><li><strong>ヒルスカップリング</strong> – 中心から放射状に V 字の歯が伸びる円板です。裏返したコピーと、歯 1 枚ぶんの倍数ごとにかみ合い、自動で中心が合います。角度調整できるヒンジ、三脚の雲台、割り出しつまみに使えます。歯数、歯の高さ（お好みで底まで）、穴を設定し、左右対称の歯か、ラチェットのようなのこぎり歯（急な側の歯面は左右どちらでも最大 90°）を選びます。エッジツールと STEP 用の正確なボディです。</li><li><strong>GT2 プーリー</strong> – 2 mm ピッチの GT2 タイミングベルト用プーリーで、円弧でできた本物の GT2 の溝を持ちます。歯数（市販のサイズだけでなく 10〜200 の任意の数）、ベルト幅、フランジ、ハブ、穴を設定でき、直径は歯数から決まります。エッジツールと STEP 用の正確なボディです。</li><li><strong>モーター軸用の穴</strong> – 歯車、ヒルスカップリング、GT2 プーリーに、平らな面のある軸用の D カットまたは両 D カットの穴を開けます。NEMA 17、14、11、NEMA 23、28BYJ-48 から選ぶか、データシートの二面幅を入力します。すべての側にすき間が付きます。</li><li><strong>ソリッドと穴</strong> – 形状をカッターにして、グループ化で最終形状を作ります。「グループを編集」（<strong>E</strong>）はグループのパーツをばらして変更できるようにし、「完了」で組み直します。グループの中のグループも、デザインの深さまでたどれます。穴に設定したボックスは、各角に小さな丸穴（角の逃げ穴）を付けられるので、角の鋭い四角いペグも入ります。</li><li><strong>多色グループ</strong> – グループは、穴をくり抜いたあとでも、各パーツをそれぞれの色で表示できます。3MF や OBJ のエクスポートはその色を保つので、スライサーでパーツをフィラメントに割り当てられます。</li><li><strong>ペイント</strong> – スライサーと同じように、デザインの中でボディの一部に直接色を塗れます。面を塗りつぶす、丸い斑点を置く、ペンの筆圧で幅が変わるブラシで塗る、ある高さでボディのまわりに水平な帯を塗る、なげなわで範囲を囲む、または表面の折れ目・輪郭・すでに塗った色に沿って、マグネットなげなわに境界を探させることができます。「すき間を埋める」は、まわりから外れた小さな斑点をまわりの色にします。3MF エクスポートは、OrcaSlicer、Bambu Studio、PrusaSlicer 用にペイントを保ちます。</li><li><strong>素材の見た目</strong> – ボディをマット、光沢、金属、ヘアライン金属、木、石のように見せたり、鋼、真ちゅう、オーク、大理石などの用意された素材にしたりできます。変わるのは見た目だけで、ボディもエクスポートもそのままです。</li><li><strong>バンドル</strong> – Ctrl+B は、Tinkercad のバンドルのようにパーツをまとめます。1 つとして動き、回転し、拡大縮小しますが、色はそのままで、エクスポートでは別々のボディのままです。多色印刷に便利です。</li><li><strong>オブジェクト一覧のフォルダー</strong> – 多くのオブジェクトを結合せずに整理。フォルダーごとにまとめて選択、非表示、ロックできます。</li><li><strong>ブーリアン交差</strong> – 選んだ 2 つ以上のソリッドの共通部分、またはソリッドと穴が重なる部分だけを残します。</li><li><strong>凸包</strong> – 選んだ形状を凸包で包みます。すべてを囲む、へこみのない最小のボディです。円柱の上の半球はドームに、4 本の柱は角の丸いボックスになります。選択に含まれる穴は、そのあとでくり抜かれます。</li><li><strong>クッキー型</strong> – スケッチや SVG の輪郭、または形状の下にあるものの輪郭のまわりに、壁と平らなつばを 1 つの小さなウィンドウから作ります。e や a の内側には専用の壁が付き、つばにつながるブリッジか、輪郭全体をおおうプレートで支えます。細い部分が折れないように小さなフィレットも付きます。低くすると、文字を切り抜かずに生地に押し付けるだけになります。輪郭は鏡像になるので、文字やロゴが生地に正しい向きで写り、壁は薄い刃先まで立ち上がります。壁の厚さ、刃先、高さ、つばはスケッチの塗りモードなので、あとからそれぞれ変更できます。</li><li><strong>フレキシジョイント</strong> – 自分で描いた平らなボディ（魚、ヘビ、ドラゴンなど）をリンクに切り分け、切れ目ごとにその場で印刷できる関節を付けます。45° の円すいを持つ縦向きのナックルが次のリンクの受け口に収まるので、サポートも組み立ても不要で、印刷したらすぐに動きます。関節の数、すき間、振れ幅、関節の大きさを設定できます。あるいは、フレキシキーホルダーのようにリンクを上下に曲げることもできます。切れ目ごとに、円すい付きナックルの平らなヒンジが、ボディの高さの半分でボディを横切ります。</li><li><strong>スケッチをロフト</strong> – 2 つのスケッチまたは読み込んだ SVG から、正確なボディを 1 つ作ります。下のスケッチの輪郭が底面に、上のスケッチの輪郭が上面になり、そのあいだはまっすぐな壁です。じょうご、四角から丸への変換、2 つのリングから先細りのフレームなどが作れます。「グループを編集」で 2 つのスケッチをもう一度開けます。</li><li><strong>分割</strong> – ソリッドや穴を平面で 2 つに切ります。中空にしたボディは空洞を保ちます。斜めに切るには平面を回転させるか、矢印をドラッグするか、「面を選ぶ」で任意の面に合わせます。<strong>ピース数</strong>は、同じ長さの最大 10 個のピースに一度に切り、それぞれの切れ目に設定したコネクタを付けます。<strong>のばす</strong>は、代わりに平面の位置でボディを長くしたり短くしたりします。平面の向こう側が動き、ボディの断面がすき間を埋めるので、ダウンロードしたケースはまっすぐな壁の部分で伸び、仕切りや丸い角の大きさはそのままです。<strong>うめかた</strong>で<strong>もよう</strong>を選ぶと、平面の先にあるハニカム、ローレット、リブを引き伸ばさずに繰り返し（間隔は自動で見つかるか手で指定します）、<strong>おきかえ</strong>は長さを変えずに、テクスチャをなめらかな断面に置き換えます。コネクタなしで分割したグループは、パーツを保った 2 つのグループになります。長いパイプのような中空のパーツでは、リップが半分どうしをつなぎます。開口部のまわりのリングがもう一方の半分に入り、内側はなめらかなままです。<strong>プリンターに合わせる</strong> は、プリンターに対して大きすぎるパーツを、ベッドに収まるできるだけ少ないピースに X・Y・Z 同時に切り分け、切ったあと各ピースを確かめます。</li><li><strong>パターンと巻き付け</strong> – 形状を 1 列、列と行のグリッド、円、らせんに繰り返したり、模様や文字を円柱に巻き付けたりできます。</li><li><strong>パーセントで拡大縮小</strong> – 1 つまたは複数のパーツをパーセントで大きくしたり小さくしたりします。まとめて行えば配置ごと大きくなり、個別に行えばそれぞれその場で変わります。H0 の 1:87 のような模型の縮尺に、お好みで実物の大きさから合わせることもできます（高さ 16 m の木は 184 mm になります）。ねじ穴がたくさんあるときのように同じ種類のパーツを複数選ぶと、プロパティに入力したサイズがすべてに適用され、それぞれ元の位置にとどまります。</li><li><strong>保護ゾーン</strong> – 直方体、円柱、球、円錐を保護ゾーンに切り替えると、それが届く範囲のボディは正確な大きさのまま保たれ、残りの部分だけがパーセントで拡大縮小されたり、のばされたりします。まわりのケースが大きくなっても、ねじ穴、ねじ山、ラベルは元のままです。</li><li><strong>サイズを合わせる</strong> – 整列の点の上で Alt を押していると、パーツは動く代わりに伸びます。別のパーツの側面まで、またはその幅・長さ・高さに合わせて伸びるので、たとえばボックスを同じ大きさの円柱に置き換えられます。</li><li><strong>等間隔</strong> – 大きさの違うパーツを、あいだの間隔がどこでも同じになるように並べます。外側の 2 つのあいだで、縁にも同じ間隔をとって板の上で、またはペグパズルのように 1 列ずつ配置できます。間隔を入力することもできます。</li></ul>
+</section><section class="guide-part"><h2 id="refining">仕上げる</h2>
+<ul><li><strong>面取りとフィレット</strong> – ソリッドの任意のエッジを面取りしたり丸めたりできます。まっすぐなエッジを凹形のフィレットとしてえぐることもでき、箱の切り欠いた角のようになります。あとで処理を削除・変更することもでき、変更した処理の上に重ねた新しいフィレットや面取りはかけ直されます。エッジに対してサイズが大きすぎるときは、1 クリックで収まる最大の値を探します。</li><li><strong>スケッチ</strong> – 線、曲線、既成の形で輪郭を描きます。ペン、指、マウスでフリーハンドでも描けます（線は編集できる少数の点になります）。描きながら長さと角度で線を決めたり（「50&lt;30」、Shift で 15° 刻みにスナップ）、選んだ輪郭・点・曲線ハンドルの長さ、角度、サイズ、位置を入力したりできます（「60+12.5」のような足し算はどの数値欄でも使えます）。角を丸めたり面取りしたり、線をほかの線と平行や直角にしたり、ほかのボディの輪郭にスナップしたり、スナップ用の補助線を描いたりできます。押し出し、回転、パスに沿ったスイープで正確なボディにでき、お好みで断面を終わりに向かって大きく、または小さくできます。ピッチ付きの回転では、輪郭がリングではなく 1 本につながったらせん状に巻き上がります。スプールに巻いたフィラメントのようです。スケッチは線としても作れます。閉じた輪郭は、線の内側・外側・中央に沿った枠になり、開いた線は端が平ら・四角・丸の帯になります。スケッチの下に置いた図面や写真は、1 クリックで、暗い部分または明るい部分を、設定したしきい値でスケッチの線になぞり取れます。</li><li><strong>曲線を反転</strong> – スケッチの曲線が逆の側にふくらんでいるときは、「曲線を反転」を 1 回クリックすれば反対側に向きます。</li><li><strong>中空にする</strong> – ボディを一定の厚さの壁にします。好きな面（上、下、前、後ろ、左、右を自由に組み合わせて）を開けるか、閉じたままにでき、箱、カップ、ケースに使えます。上が開いた箱には Gridfinity の底を付けられ、ソケットに磁石穴か皿ねじ穴を付けられます。仕切りがなければ、取り出せるシンプルなトレイを作れます。前と上が開いた箱ではそのトレイが引き出しになり、引き出すための丸いつまみか取っ手が付きます。前が開いた箱には、本棚のように棚板も入れられます。</li><li><strong>長さ方向に傾ける・細くする</strong> – ボックス、円柱、多角形、チューブ、くさび、丸屋根の上面を一方の端へ下げたり、チューブ以外の側面を一方の端へ向かって内側に寄せたりします。まっすぐにも曲線にもでき、数値で指定するか、端の点で操作します。長さ方向に下がる屋根、スロープ、斜めに切ったパイプの端、船の舳先などが作れます。傾斜は面取り、フィレット、STEP 用に正確なままで、細くしたボックス、くさび、丸屋根も同様です。</li><li><strong>ふた</strong> – 上が開いた箱、鉢、トレイ用のふたを、その輪郭から丸形または角形で作ります。開口部に押し込むもの、外側にかぶせるもの、食品容器のように壁を両側からはさむもの、上に平らに置くものから選べます。はめ合いはきつめ・普通・ゆるめ（片側 0.1、0.2、0.3 mm）か任意のすき間で、ふたの厚さとリップの深さ・壁も設定できます。ふたはボディの横に、プレート側を下にして裏返した状態で出てくるので、サポートなしで印刷できます。ふたは仕切りやサイズが変わると箱に追従し、仕切りごとにラベルを付けられ、仕切りをばらのインサートにすることもできます。箱に印刷したクリップやラッチで閉じられ、工具箱のようなパッチン錠や戸棚の扉のような回転式の留め具もあります。ヒンジでふたと箱をつなぐこともでき、別のピンなしではめ込めるスナップ式もあります。角の磁石やねじ、スライド式のふた、ねじで差しこむふた（貫通させると、管どうしをつなぐねじリングになります）、1 辺・2 辺・4 辺の指かけも、閉じたり開けたりするための方法です。</li><li><strong>型とプレス型</strong> – ボディを注型用の型にします。キー、湯口、空気抜きの付いた 2 つの印刷パーツ、原型のまわりにシリコーンを流し込む枠、または開いたトレイを作れます。型の開く方向は提案され（自由に設定も可）、アンダーカットは赤く塗られ、注型材料で収縮率が決まります。革、厚紙、箔を押すためのスタンプとプレス型も作れ、コインやロゴのレリーフをスタンプに写すエンボスモードもあります。ほかに、薄いシリコーンスキン型、鉢やカップ用の中子付きの型、型の半分を収めるケース、混ぜるもののメモも作れます。</li><li><strong>オフセットと切り抜き</strong> – 正確なボディをすべての面に沿って 0.01〜10 mm 大きく、または小さくします。高さを保つために横方向だけにすることもでき、圧入やスナップのすき間に使えます。また、1 回の操作で、まわりにすき間を付けてあるパーツを別のパーツから切り抜けます。パーツはその場に残ります。<strong>両方のパーツを残す</strong>を選ぶと、そのパーツは切り抜き用の形だけになり、ボディはその場で 2 つのピース、つまり空洞のあるピースと、その中にあったピースになります。</li><li><strong>打ち抜き</strong> – あるボディの輪郭を、X、Y、Z のいずれかの方向に、その前にあるもの全体へまっすぐ貫通させて切り抜きます。看板にティーポットのシルエットを、ふたにロゴを抜けます。打ち抜き用のボディは残るので動かして再利用でき、すき間を付ければ印刷したパーツが通り抜けられます。開口部は正確なスケッチボディです。</li><li><strong>すき間をチェック</strong> – その場で印刷するヒンジ、フレキシのおもちゃ、箱に入れるふたなど、動くはずのパーツを印刷する前に、選択したものか、表示されているすべてのオブジェクトをペアごとに調べます。重なっている、接している、設定した最小すき間に対してきつすぎる、問題ない、を層のあいだでも横並びでも判定し、ペアをクリックすると場所を表示します。</li><li><strong>表面テクスチャ</strong> – グリップや見た目のために、任意のボディにレリーフを付けます。溝、ローレット、ハニカム、突起、ボロノイ、地図の等高線や段々、れんが、板張り、屋根材（こけら板、シェイク、スレート、瓦、金属屋根）、ニット、ロープ、かご編み、カーボン、ちぢみ塗装、樹皮、木目、ひび割れ、高さマップとしての画像（タイル状または 1 回だけ押し付け）、文字があり、丸いボディのまわりに、または軸に沿って平らに付けられます。1 つのボディに最大 6 つの模様を、それぞれ別の面に付けられます。壁のまわりにれんが、上面にローレットといった具合です。2 色印刷では、模様を独自の色の独立したパーツにすることもできます。球など全方向に丸いボディでは、ハニカム、突起、セルを表面そのものに均等に配置することもでき、上でも中央と同じ大きさになります。</li><li><strong>テクスチャをコピー</strong> – <strong>Alt+C</strong> で選んだボディのテクスチャをコピーし、<strong>Alt+V</strong> でほかの選んだボディすべてに付けられます。テクスチャのカードを開く必要はありません。<strong>Alt+X</strong> でテクスチャを外せます。</li><li><strong>面を削除</strong> – フィレット、穴、ボスの面をクリックして削除します。まわりの面が伸びてすき間を閉じ、ボディはさらなるフィレットや STEP エクスポートのために正確なままです。</li><li><strong>カスタム形状</strong> – 何度も使うボディを形状ライブラリの先頭に置き、クリックかドラッグで任意のデザインに挿入できます。ブラウザ内に、またはサーバーの共有ストアですべての端末に保存できます。「すべてバックアップ」にも含まれます。</li><li><strong>選択から新しいデザイン</strong> – 選択したオブジェクトだけを含む新しいデザインを作成します.</li><li><strong>穴パターン</strong> – ボディの平らな面、または円柱・チューブ・穴の丸い壁（各穴は軸を向き、列は一周します）に穴をあけます。面を選び、丸・四角・長方形・六角・長穴・しずく形（上がとがった丸で、立った壁の穴もサポートなしで印刷できます）の穴を選びます。サイズ、間隔、グリッド、千鳥、ランダム（穴の数とシード）、縁に沿ったリング（間隔または数で。各角に 1 つ、お好みで面の中央にもう 1 つ）を設定し、普通の穴、ざぐり、皿穴（メートルねじのサイズ付き）、またはシーン上の自作の形状（リベット、縞鋼板。盛り上げるか切り込むか）を選び、縁までの余白と深さ（パーツ全体を貫通、または指定の深さ）を決めます。作る前にプレビューで穴を確認できます。穴はボディとグループ化された普通の穴のままなので、グループを解除すれば再び自由になります。</li><li><strong>インサートナット</strong> – 熱圧入インサート用の穴です。サイズを選び、平らな面または円柱・チューブの丸い壁の位置をクリックすると、インサートに必要な穴の横の壁と奥の深さがパーツにあるかどうかをリングが示します。穴はボディとグループ化された正確な円柱として作られます。</li><li><strong>磁石ポケット</strong> – 丸い磁石用のポケットで、その下に細い接着剤だまりがあります。平らな面または丸い壁の位置をクリックすると、横の壁と奥の深さが足りるかどうかをリングが緑か赤で示します。接するパーツにも対応するポケットを切り抜き、「分割」ではコネクタとして磁石を選べます。</li><li><strong>ケーブルの通り道</strong> – ケーブルや LED の配線を通す、ボディを貫くトンネルです。丸形や四角形のほか、フラットケーブルやベルトを通す平たいスリットにもできます。入口と出口をクリックすると、設定した壁の厚さと最小の曲げ半径で、layerling がボディの中央を通る経路を見つけます。</li><li><strong>面</strong> – ボディの平らな面を外へ押し出したり、面にポケットを切り込んだりします。複数の面を一度に処理することもできます。面を選び、「外へ」か「内へ」を選び、縁からの内側オフセット、角の半径、深さを設定して、結果をプレビューで確認します。読み込んだ STL にも使え、追加された部分はボディとグループ化された普通のスケッチボディのままです。</li><li><strong>円柱に巻き付け</strong> – SVG の模様、ロゴ、文字をカップやチューブの壁に、盛り上げて、または彫り込んで貼り、円柱の中央に合わせます。</li><li><strong>中身は本物の形状</strong> – layerling はメッシュだけでなく正確な CAD 形状を保持するので、丸めたエッジは丸めたエッジのまま、本格的な CAD ソフト用の STEP ファイルにまで引き継がれます。</li></ul>
+</section><section class="guide-part"><h2 id="files">ファイル</h2>
+<ul><li><strong>自分のフォント</strong> – TrueType、OpenType、WOFF のフォントを文字に使えます。Chrome と Edge ではパソコンにインストールしたフォントも使えます。デザインには A〜Z、a〜z と、使ったほかの文字の輪郭だけが保存されるので、どこでも開けます。アラビア語とヘブライ語は右から左へ書かれ、アラビア文字は連結します。</li><li><strong>自分のモデルを持ち込む</strong> – STL、OBJ、3MF、STEP、SVG、DXF を読み込み、そのまわりに組み立てられます。レーザー加工所や仕入れ先から届く DXF の部品輪郭は、穴をそれぞれ独立した穴とするボディとして読み込まれ、円弧と円は正確に保たれます。SVG はスケッチボディとして読み込まれます。面、線の外側または内側の輪郭線、穴のないシルエット、全体を広げた図形から選べ、組み合わせれば 1 つのファイルからクッキー型や多色ロゴのレイヤーが作れます。テキスト形状にも同じ塗りモードがあり、文字の上端・下端（文字で切り抜くときは V 字の溝）・両端を丸めたり面取りしたりでき、文字を上から下へ縦に積むことも、円弧上で細く・太く描くこともでき、左寄せ・中央・右寄せの複数行のテキストブロックにもなります。形状ライブラリにはネームタグがあります。多色印刷用の色分けレイヤーの文字で、キーリング用の穴（任意）、文字の丸めた縁や面取りした縁、表を下にして印刷する 1 つの平らな面にすべての色を沈める平らなはめ込みを付けられます。アイコンタグもあり、SVG、PNG、JPG のアイコンを同じ色分けレイヤーで作り、個数や「入るだけ」でプレートを埋められます。色付きの OBJ（layerling から、または Tinkercad から <code>.mtl</code> 付きの ZIP で）や色付きの 3MF（スライサーのプロジェクトも含む）は、色ごとに 1 つのボディとして、複数のオブジェクトを含む 3MF はオブジェクトごとに 1 つのボディとして読み込まれます。読み込みウィンドウのスイッチで、各 STL、OBJ、3MF をファイルが指定する位置に置けるので、1 つのモデルを別々のファイルでエクスポートしたパーツどうしがぴったり合います。複数のソリッドを含む STEP ファイルは、それぞれの名前と色で 1 つずつのボディとして読み込まれます。スキャン解像度を持つ PNG や JPG は、幅を空欄にすると紙の上と同じ幅で読み込まれます。また、パソコンからファイルを 3D ビューに直接ドラッグできます。</li><li><strong>裏面付きのタグを、どんな画像からでも</strong> – ネームタグとアイコンタグには裏面に文字を入れられます。なくしたキーリングのための電話番号などを、沈めて、または色で面一に埋めて入れます。アイコンタグは SVG、PNG、JPG から作り、仕上がりのタグの幅を指定します。</li><li><strong>回転したパーツ</strong> – <strong>J</strong> を押していると、矢印キー、ドラッグ、ハンドルで、回転したり傾いたりしたパーツをグリッドの軸ではなくそのパーツ自身の軸に沿って動かせます。回転カードでは 1 クリックですべての角度を 0 に戻すか、読み込んだメッシュの現在の姿勢を新しいゼロとして採用できます。設定の<strong>回転矢印をプレートに合わせる</strong>（最初はオフ）をオンにすると、曲がった矢印はパーツ自身の軸ではなく、プレートや配置した作業平面の軸を中心に回します。</li><li><strong>メッシュを正確に</strong> – Printables や Thingiverse の STL、OBJ、3MF は三角形の集まりにすぎません。「正確にする」は、その中から平面、円柱、円すい、球、トーラスを見つけて正確な CAD ボディに作り直すので、穴は 1 本の本物の円柱になります。フィレットや面取りはきれいなエッジに沿い、面を削除でき、STEP には本物の面が入ります。「メッシュを簡略化」は、鋭いエッジと穴の縁を正確に保ちながら平らな面を間引きます。</li><li><strong>スライサーが求める形式でエクスポート</strong> – STL、名前と色付きの 3MF、色付きの OBJ を、選択したものかシーン全体（非表示のパーツは除外）で書き出せます。デザインを本格的な CAD ソフトに渡すなら STEP も使えます。上面図は、レーザーカッター用に、本物の円弧と円を持つ SVG または DXF で書き出せ、o や b の内側を支えるステンシルブリッジも付けられます。PNG はビューのきれいな画像を保存し、お好みで 2 倍の解像度と透明な背景にできます。SVG は今見ているビューを線でも描き、隠れたエッジを破線にするか輪郭だけにでき、イラストやペンプロッター向けです。スライサーのプラグインのように、エディタを内部に表示するアプリは、ファイルを直接受け取れます。<strong>重なり合うボディをそのまま残す</strong>にチェックを入れると、各ボディは結合も相互の切り抜きもされず、まるごと STL、3MF、OBJ に書き出されます。ほかのソフトで続けて作業するためのものです。</li><li><strong>図面のエクスポート</strong> – パーツを選ぶか、表示されているデザイン全体なら選択を解除してから、<strong>エクスポート → 図面 → PDF または SVG</strong> を選びます。第一角法の配置で、正面図・平面図・右側面図を、枠・区域番号・右下の表題欄のある製図用紙に作成し、全体寸法、隠れ線、軸に平行な円形の穴の直径・位置の表を付けます。<strong>寸法を追加…</strong> では、角と穴のあいだの長さや穴の直径を自分で追加できます。ウィンドウ内でクリックして指定し、デザインと一緒に（<code>.lyl</code> ファイルにも）保存され、PDF と SVG に描かれます。ビューはミリ単位の 1:1 で、用紙は収まる最小の ISO 横向きサイズ（またはより大きい任意のサイズ）です。PDF はお使いのプリンタの A4、A3、US Letter、US Tabloid のページに、大きな図面は複数ページに分けて、1:1 のまま印刷されます。<strong>100% / 実寸</strong>で印刷し、実物のパーツを用紙に当てれば、3D 印刷の前にサイズをすばやく確認できます。位置は各ビューの全体の左下角から測ります。穴の表はメッシュの公称形状を使い、斜めの穴や円形でない穴、ねじ、深さ、公差には自動で寸法を付けません。投影エンジンは <a href="https://github.com/WC3D/Cadverix-3D" rel="noopener">Cadverix-3D</a> の図面機能をもとにしています。</li><li><strong>更新のお知らせ</strong> – 公開版のプログラムでは、開いているページが新しいバージョンを自分で検知し、保存して再読み込みすることを提案し、新機能を一覧にします。</li><li><strong>複数のデザインを一度に削除</strong> – スタートページの<strong>選ぶ</strong>で、カードをクリックしてデザインを選び（すべて選ぶことも可）、1 回の確認で選んだものをまとめて削除します。サーバーのフォルダでも使えます。</li><li><strong>デザイン用のフォルダ</strong> – スタートページのデザインを、ドラッグするか「移動先 …」でフォルダ（フォルダの中のフォルダも）に整理できます。検索はすべてのフォルダと説明文を対象にし、説明文の言葉はタグのように働きます。並べ替えは最近・名前・作成日で、「すべてバックアップ」はフォルダも保持します。すでにあるデザインの新しいバージョンを含むバックアップを復元するときは、置き換える・両方残す・そのままにする、を 1 回だけたずねます。フォルダ名を絵文字で始めると（<code>💡 アイデア</code>）、フォルダはそれを自分の画像として表示します。カードのメニューの<strong>説明</strong>には、サイズ、素材、印刷済みかどうかなど、デザインについての数行を書いておけます。カードにマウスを乗せると、書式付きで横に表示されます（Markdown が使えます）。</li><li><strong>プロジェクトをファイルに</strong> – 履歴、スケッチ、グループを含むプロジェクト全体を <code>.lyl</code> ファイルとして保存し、別の場所で続きができます。Chrome と Edge では保存先のフォルダを自分で選べ、Ctrl+S で同じファイルにもう一度保存します。ほかのブラウザではダウンロードされます。以前のバージョンの古い <code>.skf</code> ファイルも開けます。その場合、保存するとその横に <code>.lyl</code> が書き出されます。</li><li><strong>以前のバージョン</strong> – 保存で <code>.lyl</code> ファイルを上書きする前に、layerling は元のファイルを残し、作業中も数分ごとにデザインの状態を残します。どれも新しいデザインとして開き直せます。残す数は設定 → バックアップで決め、Chrome と Edge では自分のフォルダに保存することもできます。スタートページとエディタのお知らせが、すべてのデザインを 1 つのファイルにバックアップして別の場所に保管するよう促します。あなたのデザインは、あなたのバックアップで守ります。Chrome と Edge では、開いてからファイルがほかの場所（たとえば同期フォルダ経由で 2 台目のパソコン）で変更されていた場合、保存の前に確認します。</li><li><strong>不具合の報告</strong> – フッターのリンク 1 つで、デザインの <code>.lyl</code> と、バージョン・ブラウザ・最近のメッセージを書いたテキストを ZIP に保存します。<code>.lyl</code> 単体を受け付けないフォーラムや GitHub にそのまま添付できます。</li><li><strong>ひと目でわかるデザイン</strong> – 自分のブラウザ内でもサーバーのフォルダでも、各デザインにサムネイルが付きます。</li><li><strong>添付ファイル</strong> – メモ、印刷したパーツの写真、データシートをデザインの中に保管できます。<code>.md</code> と <code>.txt</code> のファイル、<code>.png</code>、<code>.jpg</code>、<code>.webp</code> の画像、PDF ファイルが <code>.lyl</code> ファイルと一緒に移動します。目のアイコンで文字や画像をウィンドウで開き、PDF はダウンロードされます。SVG はスクリプトを含む可能性があるため受け付けません。</li></ul>
+</section><section class="guide-part"><h2 id="viewing">見る</h2>
+<ul><li><strong>透視か正投影か</strong> – ズーム操作の横の立方体ボタン、または <strong>O</strong> キーで、通常のビューと平らな正投影ビューを切り替えます。見ている方向と構図はそのままです。</li><li><strong>キューブでビューを回す</strong> – ビューキューブをドラッグすると、マウスの右ボタンと同じようにビューが回ります。タブレットでは指 1 本で回せます。クリックすればその面へ移動し、角やエッジをクリックするとそこから見ます。<strong>1</strong>〜<strong>6</strong> キーでも移動でき、<strong>Shift+1</strong>〜<strong>6</strong> ではさらに選択範囲にズームします。</li><li><strong>デザインごとに 4 つの保存ビュー</strong> – <strong>Shift+7</strong>、<strong>8</strong>、<strong>9</strong>、<strong>0</strong> で、今のビューを角度・パン・ズームそのままに保存し、キーだけを押すと元に戻ります。デザインごとに別々に保存され、保存した <code>.lyl</code> ファイルにも含まれます。選択もオブジェクトリストに名前を付けて保存でき、ワークスペースの設定も、たとえばプリンタごとに 1 つずつ、最大 12 個のプロファイルとして保存できます。</li><li><strong>作業平面を正面から見る</strong> – <strong>P</strong> キー、またはビューバーの「作業平面を配置」の横のボタンで、傾いた面の上でも、作業平面を真正面から、原点を中央にして見ます。</li><li><strong>ビューキューブを好きな角に</strong> – 設定 &gt; 外観 &gt; <strong>ビュー方向キューブの位置</strong>で、キューブを左上・右上・左下・右下に置けます。左上以外の角では、ビューバーがキューブのあった場所に上がります。</li><li><strong>あなたの言語で</strong> – プログラムとユーザーガイドは、英語、ドイツ語ほか 25 の言語に対応しています。言語の一覧は右上の端にあります。</li><li><strong>下から見る</strong> – ビューバーのグリッドの上の目のアイコンでプレートを隠すと、プレートにじゃまされずにデザインの底面を見られます。</li><li><strong>別ウィンドウに 2 つ目のビュー</strong> – ビューバーのボタンで 2 つ目のウィンドウを開くと、同じデザインを専用のカメラで、専用のビューキューブとビューバー付きで表示し、すべての変更に追従します。前回閉じた場所に開きます。</li><li><strong>パネルは好きな場所に</strong> – オブジェクトリスト、設定、断面表示、メジャー、エッジ・中空・パターンのツールパネルは、タイトルバーで動かせ、次も同じ場所に開きます。ダブルクリックでドッキングします。</li><li><strong>右クリックメニュー</strong> – ボディを短く右クリックすると、よく使うコマンドが出てきます。複製、穴またはソリッド、グループ化、1 つのボディの面取り・フィレット・中空、ミラーとパーセントで拡大縮小、非表示、ロック、形状をロック（移動・回転・グループ化はできますが、サイズと設定は保たれます）、作業平面に落とす、削除です。右ボタンでドラッグすれば、これまでどおりビューが回ります。</li><li><strong>ほかをかくす・選択を反転</strong> – デザインの奥深くにある少数のパーツを作業するときは、それを選んでほかをすべて 1 回で隠せます（右クリックメニューまたは表示メニュー。Ctrl+Z か Ctrl+Shift+H で元に戻ります）。選択を反転して、表示されているほかのパーツをすべて選ぶこともできます。</li><li><strong>断面表示</strong> – X、Y、Z のいずれかを横切る平面でビューを切り開き、壁、空洞、はめ合うパーツを見られます。粗いスライダーと細かいスライダーがあります。切れるのはビューだけで、デザインとすべてのエクスポートはそのままです。断面は図面のようにハッチングされ、ほかのボディの内側にあるボディは逆向きのハッチングになります。単色で塗ることも、開いたままにすることもできます。「断面をSVGに」は断面そのものを 1:1 で保存し、レーザーや型紙に使えます。「計測」は断面上で直接、壁の厚さやすき間を、壁に直角にスナップして読み取ります。「断面からスケッチ」は、断面の輪郭（穴は本物の円）を入れたスケッチを断面上ですぐに始め、ぴったり合うふた、インサート、ガスケットを作れます。作業平面ボタンの横の「面からスケッチ」は、断面表示を使わずに、パーツの平らな面を 1 回クリックするだけで同じことをします。別のパーツのボルト穴に合わせる必要のあるプレートに便利です。その横の<strong>輪郭からスケッチ</strong>は、選んだオブジェクト全体を使います。作業平面を真正面から見た輪郭がスケッチになり、上から見るなら作業平面をプレートに、横から見るなら側面に置きます。</li><li><strong>どの面にも作業平面</strong> – W を押して面をクリックすると、その面の上で作業できます。角の近くをクリックすると角にぴったり、エッジの近くならエッジ上にグリッドをエッジに沿わせて、何もないプレートならクリックした位置に置きます。目のアイコンで平面を隠しても、平面は有効なままです。AI も作業平面を面に置けます。</li><li><strong>スライサーと同じマウスボタン、そして 3D マウス</strong> – 設定で、マウスボタンを Bambu Studio や OrcaSlicer と同じ動作にできます。何もない場所での左ドラッグでビューを回し、右ボタンでずらし、Shift を押しながら左ドラッグで選択枠を描きます。SpaceMouse などの 3D マウスは、Chrome と Edge に接続すれば、ビューの回転・移動・ズームができます。</li><li><strong>タブレットで</strong> – 指 1 本は、マウスの左ボタンとまったく同じようにデザインを操作します。タップで選択、ドラッグで移動、何もない場所でドラッグすると選択枠です。<strong>指 2 本はビュー用です</strong>。広げたりつまんだりしてズームし、2 本一緒に動かして作業平面をずらします。2 本目の指を置くと、1 本目で始めた操作は取り消されるので、ピンチでパーツがずれることはありません。ビューの回転には専用のジェスチャーがありません。ビューバーに回転用のスイッチがあり（タッチ画面でのみ表示）、オンの間は指 1 本で選択する代わりに回転します。数値欄はタップすると値全体が選ばれ、そのまま上書きできます。数字キーパッドにはカーソルを動かす矢印キーがないためです。スケッチの点、線、ハンドル、計測点、エッジには、指のほうがマウスより少し遠くから届きますが、<strong>タブレットではスタイラスのほうが向いています</strong>。より細かく操作でき、ねらった場所を指でかくすこともありません。</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ja/faq.html"><small>前の章</small>よくある質問</a></div>
+      </main>
+    </div>
+    <footer class="note">このガイドはプログラムといっしょに育っていきます。足りないところやまちがいがあったら、ここで教えてください: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ja" rel="noopener">layerling に寄付する</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">詳細はGitHubで</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">TinkercadはAutodesk, Inc.の商標です。layerlingは独立したプロジェクトであり、Autodeskとの提携、承認、後援はありません。</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="エディターに戻る";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="エディターを開く";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

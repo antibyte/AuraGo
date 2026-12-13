@@ -72,10 +72,10 @@ redirect checks for diagnostics and conversion.
 ## Managed profile and migration
 
 Compose and native auto-start pin
-`gotenberg/gotenberg:8.38.0@sha256:c36cdd730893e3941d27a196ff8b68675e473642d067ec7ee3668b9adaa37b75`
+`gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996`
 (amd64/arm64), drop all capabilities except `CHOWN`/`FOWNER`, enable
 `no-new-privileges`, and allocate 1 CPU, 1 GiB RAM and 256 MiB shared memory.
-Docker 8.38.0 matches the code in the [Go-module-only 8.38.1 release](https://github.com/gotenberg/gotenberg/releases/tag/v8.38.1).
+The managed image follows the [8.40.0 release](https://github.com/gotenberg/gotenberg/releases/tag/v8.40.0).
 
 Native management requires enabled, writable Docker access, a local Engine and
 an HTTP loopback target without a path prefix; the URL selects the published

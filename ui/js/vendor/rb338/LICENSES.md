@@ -2,7 +2,7 @@
 
 The RB-338 engine (`rb338-engine.wasm`) is the OpenRB-338 crates orb-engine, rbs and rbm, compiled unchanged to WebAssembly together with AuraGo's wrapper crate `tools/rb338-wasm`.
 
-Copyright (C) 2026 the OpenRB-338 authors. Upstream: https://github.com/pingw33n/OpenRB-338, commit 0bebfcdfd544b3cdea14536f19fb28a8de314df5.
+Copyright (C) 2026 the OpenRB-338 authors. Upstream: https://github.com/pingw33n/OpenRB-338, commit 40b0006df69fa5781adbf5bfe12fb424223a01d4.
 AuraGo wrapper crate, build script and RB-338 browser module: added 2026-11-20, GPL-3.0-only.
 
 The browser combination containing this module is distributed under the GPL-3.0-only terms; independent MIT-licensed AuraGo sources keep their licence. The full licence text is in [LICENSE.txt](LICENSE.txt).

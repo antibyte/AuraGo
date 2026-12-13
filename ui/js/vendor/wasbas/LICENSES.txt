@@ -259,7 +259,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## three 0.186.1 (MIT)
+## three 0.187.0 (MIT)
 
 In `three-core.iife.js`, and as the addons GLTFLoader, OBJLoader, MTLLoader and STLLoader in `three-loaders.iife.js`.
 

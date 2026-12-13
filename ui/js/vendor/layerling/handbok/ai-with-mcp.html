@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Bygga med en AI (MCP) - layerling användarhandbok</title>
+    <meta name="description" content="Hur en AI-assistent som Antigravity, Claude eller Codex skapar och ändrar former, grupperar dem och tar bilder av vyn i din öppna redigerare.">
+    <link rel="canonical" href="https://layerling.com/handbok/ai-with-mcp.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/ai-with-mcp.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/ai-with-mcp.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/ki-mit-mcp.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/ai-with-mcp.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/ai-with-mcp.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/ai-with-mcp.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/ai-with-mcp.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/ai-met-mcp.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/ai-z-mcp.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/ai-with-mcp.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/ai-with-mcp.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/ai-with-mcp.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/ai-with-mcp.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/ai-with-mcp.html">
+    <meta property="og:title" content="Bygga med en AI (MCP) - layerling användarhandbok">
+    <meta property="og:description" content="Hur en AI-assistent som Antigravity, Claude eller Codex skapar och ändrar former, grupperar dem och tar bilder av vyn i din öppna redigerare.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/ai-with-mcp.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/ai-with-mcp.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/ki-mit-mcp.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/ai-with-mcp.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/ai-with-mcp.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/ai-with-mcp.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/ai-with-mcp.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/ai-with-mcp.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/ai-with-mcp.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/ai-with-mcp.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html" aria-current="page">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Bygga med en AI (MCP)</h1>
+<p class="lead">Hur en AI-assistent som Antigravity, Claude eller Codex skapar och ändrar former, grupperar dem och tar bilder av vyn i din öppna redigerare.</p>
+<div class="toc"><b>På den här sidan</b><ul><li><a href="#steg-foer-steg-foer-nyboerjare">Steg för steg för nybörjare</a></li><li><a href="#staella-in">Ställa in</a></li><li><a href="#en-kopia-pa-en-nas-eller-server">En kopia på en NAS eller server</a></li><li><a href="#vad-ai-n-kan-goera">Vad AI:n kan göra</a></li><li><a href="#ett-exempel">Ett exempel</a></li></ul></div>
+<p>layerling skickar med en MCP-server. MCP är en standard som låter en AI-assistent använda verktyg i andra program. Med den ser en AI-klient som Antigravity, Claude eller Codex en öppen redigerarflik och arbetar i den: den skapar former, ändrar mått, grupperar, skär ut, rundar av kanter, läser av scenen och tar bilder av vyn. Du beskriver delen, AI:n bygger den, du ser på och kan kliva in när som helst.</p>
+<p>Bryggan mellan AI-klient och redigerare körs <strong>lokalt på din dator</strong>. Tänk dock på att det AI:n läser – alltså scenen och bilderna av vyn – skickas till leverantören av din AI-klient, precis som all annan indata där.</p>
+<aside class="tip"><p><strong>Viktigt:</strong> MCP-bryggan finns i utvecklingsservern som du själv startar på din dator. På layerling.com och i installationer med statisk hosting är den avstängd. En kopia som du driftar själv, till exempel Docker-avbildningen på en NAS, kan slå på den med en åtkomsttoken; se ”En kopia på en NAS eller server” nedan.</p></aside>
+<aside class="tip"><p><strong>Enklast: fråga din AI.</strong> Ge din AI-assistent adressen till det här projektet, <code>https://github.com/henmedia/layerling</code>, och skriv: ”Jag vill bygga 3D-modeller med dig i layerling via dess MCP-server. Ställ in allt på min dator, tack.” Den laddar ner och installerar layerling, ansluter sig själv till MCP-servern och säger till när allt är klart. Det kräver en AI som kan arbeta på din dator, som fliken Code i Claude-appen, Claude Code, Codex, Antigravity eller Grok Build; en chatt i webbläsaren kan inte installera något. Om det inte fungerar följer du stegen nedan.</p></aside>
+<section class="guide-part"><h2 id="steg-foer-steg-foer-nyboerjare"><span class="heading-alias" id="step-by-step-for-beginners"></span>Steg för steg för nybörjare</h2>
+<p>Du behöver inte kunna någonting om programmering för att göra det här.</p>
+<p><strong>Eller gör det själv, på Windows med Claude-appen, i fem steg:</strong></p>
+<p><strong>1. Installera layerling.</strong> Öppna Start-menyn, skriv <code>PowerShell</code> och öppna Windows PowerShell. Kopiera den här raden, klistra in den i fönstret med ett högerklick och tryck Enter:</p>
+<pre><code>irm https://raw.githubusercontent.com/henmedia/layerling/main/scripts/windows-quickstart.ps1 | iex</code></pre>
+<p>Den installerar det som layerling behöver, laddar ner layerling till mappen <code>layerling</code> i din användarmapp (<code>C:\Users\&lt;ditt namn&gt;\layerling</code>) och öppnar det i din webbläsare. Första gången tar detta några minuter.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/ai-quickstart-powershell.webp" alt="Windows PowerShell med raden inklistrad. Tryck Enter så startar det." width="1280" height="385" loading="lazy"><figcaption>Windows PowerShell med raden inklistrad. Tryck Enter så startar det.</figcaption></figure>
+<p><strong>2. Låt layerling fortsätta köra.</strong> layerling körs så länge PowerShell-fönstret är öppet, och AI:n kan bara bygga medan det körs. Nästa gång dubbelklickar du i stället på ”Start layerling” på skrivbordet.</p>
+<p><strong>3. Installera Claude-appen.</strong> Installera Claude-appen för Windows och logga in. Fliken Code som används i nästa steg ingår i de betalda Claude-abonnemangen.</p>
+<p><strong>4. Öppna mappen layerling i fliken Code.</strong> I Claude-appen byter du till Code längst upp och väljer mappen <code>layerling</code> i din användarmapp som arbetsmapp. layerling har redan med sig allt som Claude behöver för att hitta sina verktyg. Om Claude frågar om den får använda MCP-servern ”layerling” i den här mappen tillåter du det.</p>
+<p><strong>5. Berätta för Claude vad den ska bygga.</strong> Till exempel: ”Använd layerling-verktygen och bygg en rund dosa, 60 mm i diameter och 40 mm hög, med 2,5 mm vägg.” Om ingen redigerare är öppen öppnar Claude en i din webbläsare, bygger dosan där steg för steg och tar bilder för att kontrollera sitt arbete. Du ser på och kan ändra vad som helst själv när som helst.</p>
+<p><strong>På en Mac</strong> går det till på samma sätt, med de här ändringarna. I steg 1 öppnar du appen Terminal (tryck Cmd+Mellanslag, skriv <code>Terminal</code> och tryck Enter), klistrar in den här raden och trycker Enter:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/henmedia/layerling/main/scripts/mac-quickstart.sh | sh</code></pre>
+<p>Om Git eller Node.js saknas talar den om vad du ska installera (macOS erbjuder Git i ett fönster, Node.js finns som installationsprogram på nodejs.org); kör därefter samma rad igen. I steg 2 heter genvägen på skrivbordet också ”Start layerling”. I steg 3 installerar du Claude-appen för Mac.</p>
+<aside class="tip"><p><strong>Tips:</strong> Om något inte fungerar berättar du för Claude vad du ser. Den kan läsa felet och rättar oftast till det själv. Om ingenting händer i redigeraren kontrollerar du först att layerling fortfarande körs (steg 2).</p></aside>
+</section><section class="guide-part"><h2 id="staella-in"><span class="heading-alias" id="setting-up"></span>Ställa in</h2>
+<p>Prova först den enklaste vägen överst i det här kapitlet: ge din AI projektets adress och låt den ställa in allt. Stegen nedan är till för att göra det för hand, eller om det inte fungerar.</p>
+<ol><li>Hämta layerling från <a href="https://github.com/henmedia/layerling" rel="noopener">GitHub</a> och starta det i projektmappen med <code>npm run dev</code>. Node.js måste vara installerat. På Windows sköter snabbstartsraden i README det.</li><li>Öppna en redigerarflik, till exempel <code>http://127.0.0.1:3000/?editor=1</code>. Du kan lämna det åt AI:n: när ingen redigerare är öppen startar det första verktyget som behöver en din webbläsare med en redigerare och väntar tills den har anslutit. Det fungerar för layerling på din egen dator; en kopia på en NAS eller server kräver att du själv öppnar redigeraren. Sätt <code>LAYERLING_MCP_OPEN_EDITOR=0</code> för MCP-servern för att stänga av det.</li><li>Anslut din AI-klient till MCP-servern. Klienten startar den själv med <code>node scripts/layerling-mcp-server.mjs</code>.</li></ol>
+<section class="guide-part"><h3 id="claude-code">Claude Code</h3>
+<p>Inget att installera: projektet har redan en <code>.mcp.json</code> som registrerar servern, och skillen under <code>.claude/skills/layerling-mcp-skill</code>. Öppna mappen layerling i Claude Code och fråga till exempel: ”Använd layerlings MCP-verktyg för att lista mina öppna redigerare och inspektera scenen.”</p>
+</section><section class="guide-part"><h3 id="claude-desktop">Claude Desktop</h3>
+<p>Claude Desktop läser inte projektfiler. Lägg in servern i dess egen konfiguration. Använd <code>docs/mcp/claude-desktop-config.example.json</code> i projektet som mall och ersätt skriptsökvägen med den absoluta sökvägen på din dator. Starta sedan om Claude Desktop.</p>
+</section><section class="guide-part"><h3 id="codex">Codex</h3>
+<p>Kopiera skillen från <code>docs/skills/layerling-mcp-skill</code> till din Codex-mapp för skills, lägg in servern i din Codex-konfiguration med hjälp av <code>docs/mcp/codex-config.example.toml</code> och starta om Codex.</p>
+</section><section class="guide-part"><h3 id="antigravity"><span class="heading-alias" id="gemini-antigravity"></span><span class="heading-alias" id="gemini-y-antigravity"></span><span class="heading-alias" id="gemini-e-antigravity"></span><span class="heading-alias" id="gemini-i-antigravity"></span>Antigravity</h3>
+<p>Google Antigravity (appen, och <code>agy</code> på kommandoraden) hittar skillen i projektmappen under <code>.agents/skills/layerling-mcp-skill</code> av sig själv. Servern lägger du in i Antigravitys globala konfiguration, <code>~/.gemini/config/mcp_config.json</code> (i appen under Customizations › Installed › MCP Servers), med <code>docs/mcp/antigravity-config.example.json</code> som mall och den absoluta sökvägen till skriptet på din dator; en serverfil i projektmappen läser Antigravity inte. Starta sedan en ny konversation, och starta om Antigravity om verktygen inte syns. Gemini CLI fungerar sedan juni 2026 inte längre med privata Google-konton; Antigravity ersätter det.</p>
+</section><section class="guide-part"><h3 id="grok-build">Grok Build</h3>
+<p>Grok Build, xAI:s kommandoradsverktyg (<code>grok</code>), läser också projektets <code>.mcp.json</code>: starta det i layerling-mappen så finns servern där. På andra ställen lägger du till den med <code>grok mcp add layerling -- node /path/to/layerling/scripts/layerling-mcp-server.mjs</code>, med den fullständiga sökvägen på din dator. Grok-chatten på webbplatsen, i dess app eller på X kan inte det, eftersom den inte kan starta något på din dator. Vi har inte själva provat Grok Build än.</p>
+<p>De utförliga instruktionerna för varje klient finns i <a href="https://github.com/henmedia/layerling/blob/main/README.md#layerling-mcp-skill" rel="noopener">README på GitHub</a>.</p>
+</section></section><section class="guide-part"><h2 id="en-kopia-pa-en-nas-eller-server"><span class="heading-alias" id="a-copy-on-a-nas-or-server"></span>En kopia på en NAS eller server</h2>
+<p>En kopia som du driftar själv kan låta en AI-klient styra sina öppna redigerare över nätverket. Det är avstängt som standard, eftersom den som kan styra bryggan kan läsa och ändra de öppna designerna. På servern sätter du <code>LAYERLING_MCP_REMOTE</code> till <code>true</code> och <code>LAYERLING_MCP_TOKEN</code> till en hemlighet på minst 16 tecken (för Docker-avbildningen under <code>environment:</code> i compose-filen; inget nybygge behövs). Öppna en redigerarflik av den kopian och låt den vara öppen, och ge MCP-klienten adressen och samma token: <code>LAYERLING_URL=http://nas:3000</code> och <code>LAYERLING_MCP_TOKEN=&lt;ditt token&gt;</code>.</p>
+<p>Bara en klient med detta token kan lista eller styra redigerarna. Redigerarsidorna behöver inget, men de räknas bara under en adress eller ett namn som enbart ditt eget nätverk kan använda (en IP-adress, ett namn utan punkt, eller ett som slutar på <code>.local</code> eller <code>.lan</code>); en riktig domän bakom en omvänd proxy läggs i <code>LAYERLING_MCP_ALLOWED_HOSTS</code>. Använd det i ett nätverk du litar på, och HTTPS utanför det. README har detaljerna.</p>
+</section><section class="guide-part"><h2 id="vad-ai-n-kan-goera"><span class="heading-alias" id="what-the-ai-can-do"></span>Vad AI:n kan göra</h2>
+<p>AI:n arbetar med samma funktioner som du, via samma väg som din användning i redigeraren. Nya funktioner i layerling får sin MCP-åtgärd direkt. Verktygen:</p>
+<div class="table-scroll"><table><thead><tr><th>Verktyg</th><th>Vad det gör</th></tr></thead><tbody><tr><td><code>layerling_list_editors</code></td><td>listar de öppna redigerarflikarna</td></tr><tr><td><code>layerling_rename_project</code></td><td>ger projektet ett namn, precis som pennan bredvid projektnamnet</td></tr><tr><td><code>layerling_open_editor</code></td><td>öppnar en ny redigerarflik i din standardwebbläsare och väntar tills den har anslutit (endast på din egen dator)</td></tr><tr><td><code>layerling_read_scene</code></td><td>läser av scen, markering, enheter och de exakta måtten för alla objekt</td></tr><tr><td><code>layerling_list_objects</code></td><td>listar alla objekt med mått, position, rotation och id</td></tr><tr><td><code>layerling_select_objects</code></td><td>markerar objekt</td></tr><tr><td><code>layerling_hide_others</code></td><td>döljer allt utom markeringen eller de angivna objekten, i ett enda ångra-steg</td></tr><tr><td><code>layerling_delete_objects</code></td><td>tar bort objekt</td></tr><tr><td><code>layerling_move_object</code></td><td>flyttar ett objekt till en annan plats i objektlistan</td></tr><tr><td><code>layerling_shape_settings</code></td><td>ger inställningarna för en eller flera sorters former, med enheter och gränser; AI:n slår upp dem innan den ställer in dem</td></tr><tr><td><code>layerling_create_shape</code></td><td>skapar en form: låda, cylinder, text (även längs båge), gänga, kugghjul, skisskropp och alla de andra</td></tr><tr><td><code>layerling_import_file</code></td><td>importerar en fil som importfönstret gör: en färgad OBJ eller 3MF som en kropp per färg, en 3MF med flera objekt som en kropp per objekt</td></tr><tr><td><code>layerling_add_font</code></td><td>lägger till ett eget typsnitt för text från en TrueType-, OpenType- eller WOFF-fil; det stannar i webbläsaren och en design behåller bara A till Z, a till z och de andra bokstäver den använder</td></tr><tr><td><code>layerling_list_fonts</code></td><td>listar de inbyggda typsnitten och dina egna typsnitt, med id och namn</td></tr><tr><td><code>layerling_import_mesh</code></td><td>tar in ett triangelnät i designen</td></tr><tr><td><code>layerling_update_object</code></td><td>ändrar mått, position, färg, namn, solid eller hål och allt annat som utgör formen, inklusive en texts bokstavskant; mappen i objektlistan</td></tr><tr><td><code>layerling_align_objects</code></td><td>riktar in objekt mot varandra</td></tr><tr><td><code>layerling_scale_objects</code></td><td>skalar objekt med en procentsats, tillsammans eller vart och ett på sin plats, eller till en modellskala som 1:87</td></tr><tr><td><code>layerling_lay_flat</code></td><td>lägger ett objekt med en yta mot plattan</td></tr><tr><td><code>layerling_place_on_face</code></td><td>sätter ner objekt på en yta av ett annat objekt, även lutande ytor, som C-tangenten</td></tr><tr><td><code>layerling_perforate_face</code></td><td>skär ut ett hålmönster i en plan yta eller runt väggen på en cylinder, ett rör eller ett borrhål; hålen stannar kvar som hål grupperade med kroppen</td></tr><tr><td><code>layerling_thread_insert</code></td><td>gör hålet för en värmeinsatt gänginsats (M2 till M8, 1/4-20 eller din egen storlek) i en plan yta eller på utsidan av väggen på en cylinder eller ett rör, efter att ha kontrollerat att väggen bredvid hålet och djupet bakom det räcker; hålet stannar kvar som hål grupperat med kroppen</td></tr><tr><td><code>layerling_magnet_pocket</code></td><td>skär en ficka för en rund magnet (2 × 1 till 12 × 3 mm eller egen storlek) med en smalare limgrop under i en plan yta eller ytterväggen på en cylinder eller ett rör, efter samma kontroll, och samma ficka mittemot i delen som ligger an; var och en förblir ett hål grupperat med sin del</td></tr><tr><td><code>layerling_sweep_sketch</code></td><td>drar ett rektangulärt eller runt tvärsnitt längs en bana av punkter som en enda exakt kropp; en sluten bana ger en ring</td></tr><tr><td><code>layerling_push_face</code></td><td>skjuter ut en plan yta eller skär in en ficka i den, eller flera ytor på samma kropp samtidigt (<code>targetFaces</code>), med indrag från kanten och hörnradie; den nya delen blir en skisskropp grupperad med kroppen, eller en egen fri kropp med <code>separate</code></td></tr><tr><td><code>layerling_paint</code></td><td>målar delar av en kropp i egna färger för flerfärgsutskrift (Måla): fyll en yta ända ut till dess skarpa kanter, en rund fläck eller en lasso ritad i en platt vy; sudda, rensa allt; sparas med kroppen och skrivs till en 3MF som målade ytor</td></tr><tr><td><code>layerling_support_rib</code></td><td>ställer en tunn stödribba under den undre ytan på en del som skrivs ut lutad på en kant, med bryggor som är ett lager höga (Stödribba)</td></tr><tr><td><code>layerling_stencil_bridges</code></td><td>håller fast delarna i en platta med genomskuren text som annars skulle falla ut, med bryggor grupperade med plattan, så breda och höga som ställts in (Schablonbryggor)</td></tr><tr><td><code>layerling_mate_faces</code></td><td>för en yta på ett objekt mot en yta på ett annat, yta mot yta eller i jämnhöjd, eller lägger två runda ytor på samma axel</td></tr><tr><td><code>layerling_open_group</code></td><td>öppnar en grupp så att dess delar kan ändras var för sig, även en grupp inuti en öppen grupp</td></tr><tr><td><code>layerling_close_group</code></td><td>stänger den igen (”Klar”) eller avbryter</td></tr><tr><td><code>layerling_add_to_group</code></td><td>lägger lösa objekt i en grupp utan att öppna den</td></tr><tr><td><code>layerling_take_out_of_group</code></td><td>tar ut en del ur en grupp utan att öppna den</td></tr><tr><td><code>layerling_group_objects</code></td><td>grupperar objekt</td></tr><tr><td><code>layerling_ungroup_objects</code></td><td>delar upp grupper</td></tr><tr><td><code>layerling_boolean_cut</code></td><td>skär solider med hål</td></tr><tr><td><code>layerling_intersect_objects</code></td><td>behåller bara det som objekten har gemensamt (Booleskt snitt)</td></tr><tr><td><code>layerling_hull_objects</code></td><td>sveper in objekten i en enda konvex kropp, som med krympplast (Hölje)</td></tr><tr><td><code>layerling_cookie_cutter</code></td><td>gör en pepparkaksform av objekten: en vägg med en skäregg och en kant runt den spegelvända konturen (Pepparkaksform)</td></tr><tr><td><code>layerling_flexi_joints</code></td><td>skär upp en platt kropp i länkar med leder som skrivs ut på plats och svänger åt sidorna (Flexileder)</td></tr><tr><td><code>layerling_make_lid</code></td><td>gör ett lock till en kropp som är öppen upptill: intryckt, utanpå eller platt, med den passning du väljer och magneter om du vill (Lock)</td></tr><tr><td><code>layerling_make_mold</code></td><td>skapar en form eller en stans från ett original: en tvådelad form att gjuta i, en gjutlåda för silikon, en öppen form eller en stämpel och en matris för tunt material (Gjutform &amp; stans)</td></tr><tr><td><code>layerling_make_cable_channel</code></td><td>drar en rund kanal för en kabel genom en kropp från en ingång till en utgång och letar själv upp vägen med mjuka böjar (Kabelkanal)</td></tr><tr><td><code>layerling_loft_sketches</code></td><td>förenar två skisskroppar till en övergång från ena konturen till den andra (Lofta skisser)</td></tr><tr><td><code>layerling_separate_parts</code></td><td>delar upp en form i dess lösa delar, en skisskropp i en kropp per kontur</td></tr><tr><td><code>layerling_split_objects</code></td><td>skär solider eller hål i två delar med ett plan</td></tr><tr><td><code>layerling_list_edges</code></td><td>listar de riktiga CAD-kanterna på ett objekt</td></tr><tr><td><code>layerling_apply_edge_treatment</code></td><td>fasar eller rundar av valda kanter</td></tr><tr><td><code>layerling_change_edge_treatment</code></td><td>ger en befintlig fasning eller avrundning ett annat mått; de nyare läggs på igen</td></tr><tr><td><code>layerling_hollow_object</code></td><td>gröper ur en kropp med jämntjock vägg</td></tr><tr><td><code>layerling_cut_out</code></td><td>skär ut en solid ur en annan så att de passar: delen blir kvar, en kopia utökad med spelrummet dras ifrån den andra kroppen; med <code>keepBoth</code> är delen en skärform och kroppen skärs i två delar på plats</td></tr><tr><td><code>layerling_punch</code></td><td>stansar konturen av en solid, sedd längs x, y eller z, rakt igenom en annan; stansen ligger kvar och behöver inte röra vid den</td></tr><tr><td><code>layerling_offset_object</code></td><td>bygger spelrummet för en presspassning: förstorar eller krymper en solid, lägger till den förstorade kopian som ett hål, eller flyttar bara sidorna</td></tr><tr><td><code>layerling_list_faces</code></td><td>listar ytorna på en exakt kropp</td></tr><tr><td><code>layerling_delete_faces</code></td><td>tar bort ytor och sluter luckan</td></tr><tr><td><code>layerling_array_objects</code></td><td>mångfaldigar i en rad, ett rutnät eller på en cirkel</td></tr><tr><td><code>layerling_bundle_objects</code></td><td>buntar ihop objekt som Ctrl+B: de flyttas tillsammans, behåller sin färg och typ och går ut var för sig vid export</td></tr><tr><td><code>layerling_layer_text</code></td><td>gör om en text till en stapel av lager för flerfärgsutskrift (bokstäver, bredare kanter, en platta utan hål) eller bygger om en stapel, med nyckelringshål, hörn per lager och rundad eller fasad bokstavskant; med en namnlista, en namnskylt per namn; <code>flush</code> sänker lagren i det understa så att alla färger slutar i en plan yta (true, false eller ett djup på 0,2 till 5 mm)</td></tr><tr><td><code>layerling_text_block</code></td><td>gör ett textblock: en text blir den första av flera rader, var och en egen text under den ovanför, vänster-, mitt- eller högerjusterad, varje rad lika stor eller mindre</td></tr><tr><td><code>layerling_layer_icon</code></td><td>gör om en SVG-ikon (filens text, eller en extruderad skisskropp) till en ikonskylt i lager för flerfärgsutskrift – ikonen, bredare kanter, en platta utan hål – eller bygger om en med ny bredd eller nya lager; med ett antal fylls plattan med kopior; <code>flush</code> sänker lagren i det understa så att alla färger slutar i en plan yta (true, false eller ett djup på 0,2 till 5 mm)</td></tr><tr><td><code>layerling_create_qr_code</code></td><td>gör en QR-kod av en text eller webbadress, som <strong class="ui">”QR-kod”</strong> i formbiblioteket – enbart koden, upphöjd på en platta eller graverad, med felkorrigering, bredd, höjd, fri zon och som hål vid behov; varnar när en modul hamnar under 0,8 mm</td></tr><tr><td><code>layerling_create_tool_insert</code></td><td>skapar en insats med fickor formade efter verktyg, som <strong class="ui">”Verktygsinsats”</strong> i formbiblioteket – från ett foto av verktygen på ett pappersark (A4, Letter och andra storlekar, eller med arkets hörn angivna) eller från en SVG-ritning, med utrymmet runt verktygen, fickornas djup, botten, greppurtag, och som block för en låda eller utdragslåda eller som Gridfinity-låda</td></tr><tr><td><code>layerling_create_sbc_board</code></td><td>placerar ett SBC-kort i verklig storlek, som <strong class="ui">”SBC-kort”</strong> i formbiblioteket – Raspberry Pi 5, 4, 3 B+, Zero 2 W eller BIGTREETECH Pi, med sina hål och kontakter, spelrummet runt kantkontakterna, positionen och som hål för att skära ut ett chassi</td></tr><tr><td><code>layerling_create_fan</code></td><td>placerar en fläkt i verklig storlek, som <strong class="ui">”Fläkt”</strong> i formbiblioteket – 5015 radialfläkten eller 30 x 10 axialfläkten; inlopp, utlopp och skruvhål kan nå ut för att skära genom en vägg</td></tr><tr><td><code>layerling_create_folding_handle</code></td><td>placerar ett fällbart bärhandtag, som <strong class="ui">”Fällbart handtag”</strong> i formbiblioteket: färdigmonterat utskrivet med fästen och tappar, på en yta eller försänkt i ett eget tråg</td></tr><tr><td><code>layerling_reference_image</code></td><td>lägger till en referensbild från en bild, som <strong class="ui">”Referensbild”</strong> gör, eller flyttar, vrider, kalibrerar (två punkter i bilden och deras verkliga avstånd), tonar ned eller låser en – ett hjälpmedel som aldrig exporteras eller skrivs ut; <code>trace</code> gör dess mörka eller ljusa del till en skisskropp som står på den</td></tr><tr><td><code>layerling_measure_section</code></td><td>mäter på ett snittplan mellan två punkter som fäster mot konturen – väggtjocklek, mellanrum, passningar</td></tr><tr><td><code>layerling_show_overhangs</code></td><td>slår på eller av överhängsskrafferingen, ställer in vinkeln och anger för varje kropp den yta som skulle behöva stöd</td></tr><tr><td><code>layerling_estimate_print</code></td><td>beräknar volym, vikt och filament för markeringen eller hela designen: för en massiv kropp, och som en grov uppskattning med väggar och fyllning som exportfönstret</td></tr><tr><td><code>layerling_check_clearance</code></td><td>kontrollerar före utskrift vilka delar som överlappar, nuddar varandra eller kommer närmare än ett minsta mellanrum (Kontrollera spelrum), även de lösa delarna i ett och samma objekt</td></tr><tr><td><code>layerling_printer_play</code></td><td>läser av, ställer in eller rensar skrivarens spel (<strong class="ui">”Skrivarens spelrum”</strong> i inställningarna) och placerar passningstestet som mäter upp det</td></tr><tr><td><code>layerling_check_print</code></td><td>kontrollerar före utskrift vad som skulle gå fel: väggar som är för tunna för munstycket, svävande delar, för liten kontaktyta mot plattan, överhäng och öppna nät (Utskriftskontroll)</td></tr><tr><td><code>layerling_check_layers</code></td><td>delar utskriften i lager och listar lager för lager vad som skulle gå fel: överhäng, ställen utan stöd, broar, tunna väggar, små öar, en del i bädden (Utskriftsanalys)</td></tr><tr><td><code>layerling_split_bolt</code></td><td>delar en skruv eller gängstång på längden genom axeln och lägger båda halvorna på snittytan för utskrift, valfritt med styrpinnar</td></tr><tr><td><code>layerling_add_reference_points</code></td><td>markerar referenspunkter – på objekts mittpunkt, hörn eller kanters mittpunkter, eller vid exakta koordinater – som former fäster mot</td></tr><tr><td><code>layerling_list_reference_points</code></td><td>listar referenspunkterna med sina id:n och positioner</td></tr><tr><td><code>layerling_remove_reference_points</code></td><td>tar bort referenspunkter efter id, eller alla tillsammans</td></tr><tr><td><code>layerling_list_notes</code></td><td>läser användarens anteckningar med deras text, kroppen var och en är fäst vid och om den är en förfrågan till AI:n</td></tr><tr><td><code>layerling_wait_for_notes</code></td><td>väntar tills du kryssar i <strong class="ui">”Till AI:n”</strong> på en anteckning, och lämnar över förfrågan direkt</td></tr><tr><td><code>layerling_add_note</code></td><td>sätter en anteckning på modellen, fäst vid ett objekt eller fritt på plattan</td></tr><tr><td><code>layerling_update_note</code></td><td>ändrar en anteckning eller svarar på den; ett svar stänger förfrågan</td></tr><tr><td><code>layerling_remove_notes</code></td><td>tar bort anteckningar efter id</td></tr><tr><td><code>layerling_inspect_errors</code></td><td>visar det senaste meddelandet och det senaste felet, plus sessionens meddelanden och fel</td></tr><tr><td><code>layerling_wrap_around_cylinder</code></td><td>sveper en kropp som ligger plant, till exempel en SVG eller text, runt en cylinder, utåt eller inåt som en gravyr</td></tr><tr><td><code>layerling_take_rotation_as_zero</code></td><td>använder ett vridet näts nuvarande läge som 0: kroppen står kvar, dess vinklar är 0; en vanlig grupp grupperas om där den står, dess delar behåller sina mått; med <code>point</code> och <code>normal</code> för en plan yta riktas ramen i stället efter den ytan utan att flytta kroppen (även vid 0°)</td></tr><tr><td><code>layerling_texture_surface</code></td><td>lägger en ytstruktur på en kropp: spår, lättring, bikaka eller knoppar, för grepp eller för utseendet, och ändrar eller tar bort den senare</td></tr><tr><td><code>layerling_simplify_mesh</code></td><td>minskar antalet trianglar i ett importerat nät, till en andel i procent eller till ett antal trianglar</td></tr><tr><td><code>layerling_make_exact</code></td><td>gör om ett importerat nät till en exakt CAD-kropp: plan, cylindrar, koner, sfärer och torusar blir riktiga ytor, så att kanter rundas av rent och STEP bär dem vidare</td></tr><tr><td><code>layerling_save_custom_shape</code></td><td>sparar kroppar som en egen form, på servern eller i webbläsaren, för att kunna infoga dem i andra designer</td></tr><tr><td><code>layerling_new_design_from_selection</code></td><td>skapar en ny design med bara de markerade kropparna (eller <code>ids</code>) och lämnar den öppna designen oförändrad</td></tr><tr><td><code>layerling_list_custom_shapes</code></td><td>listar de egna formerna på servern och i webbläsaren</td></tr><tr><td><code>layerling_insert_custom_shape</code></td><td>infogar en egen form i den öppna designen, på en plats x/z om du vill</td></tr><tr><td><code>layerling_delete_custom_shape</code></td><td>tar bort en egen form; redan infogade kroppar stannar kvar</td></tr><tr><td><code>layerling_show_workplane</code></td><td>döljer och visar plattan med dess rutnät, till exempel för en bild av undersidan (endast vyn)</td></tr><tr><td><code>layerling_focus_mode</code></td><td>slår på och av fokusläge: döljer rubrikraden och sidfoten för mer plats (endast redigerarens ram)</td></tr><tr><td><code>layerling_detail_level</code></td><td>läser eller ställer in detaljnivån för redigeraren eller skissen: hur många hjälpmedel som ritas runt modellen (endast vyn)</td></tr><tr><td><code>layerling_set_section_view</code></td><td>skär upp vyn längs ett plan för att titta inuti (endast vyn, ingenting skärs isär)</td></tr><tr><td><code>layerling_measurements</code></td><td>visar eller döljer måttbandets mätningar och listar dem med sina längder, döljer eller visar måtten runt markeringen som <kbd>Q</kbd>, och skriver in en längd för en av dem, vilket flyttar kroppen i dess ände precis som ett klick på dess siffra</td></tr><tr><td><code>layerling_measure_angle</code></td><td>mäter en vinkel som gradskivan: vid hörnet mellan tre punkter, mellan två plana ytor eller för en linje mot axlarna, och visar den i vyn</td></tr><tr><td><code>layerling_saved_view</code></td><td>sparar den aktuella vyn under tangenten 7, 8, 9 eller 0 och går tillbaka till den, som Skift+tangent och själva tangenten (endast vyn); anger också startvyn för nya designer; med frame zoomar den så att de angivna objekten, eller alla synliga, fyller vyn, som F</td></tr><tr><td><code>layerling_build_plates</code></td><td>listar, lägger till, namnger, ordnar och tar bort byggplattorna, flyttar objekt till en platta och ordnar dem på plattorna, som plattraden</td></tr><tr><td><code>layerling_clear_history</code></td><td>raderar alla ångra-steg för gott, precis som historikvyns knapp ”Ta bort historik”; kräver <code>confirm: true</code></td></tr><tr><td><code>layerling_delete_history_steps</code></td><td>tar bort enskilda tillstånd i historiken för gott, aldrig det aktuella, som papperskorgen bredvid ett steg i historikvyns lista; kräver <code>steps</code> och <code>confirm: true</code></td></tr><tr><td><code>layerling_list_backups</code></td><td>listar de automatiska säkerhetskopiorna (Tidigare versioner) av den öppna designen, eller med <code>all: true</code> av alla designer i den här webbläsaren</td></tr><tr><td><code>layerling_open_backup</code></td><td>öppnar en säkerhetskopia via dess <code>id</code> som en ny design, aldrig kopplad till den ursprungliga filen</td></tr><tr><td><code>layerling_set_history_view</code></td><td>blickar tillbaka på ett tidigare tillstånd i projektet, som historikvyn (den riktiga designen förblir orörd; verktyg som ändrar modellen väntar tills den stängs)</td></tr><tr><td><code>layerling_restore_from_history</code></td><td>hämtar tillbaka objekt (även delar inuti grupper) från ett tidigare tillstånd in i designen som kopierade objekt, som historikvyns ”Hämta till designen” – ett enda steg som Ångra tar tillbaka</td></tr><tr><td><code>layerling_export_section_svg</code></td><td>returnerar konturerna på ett snittplan som en SVG i skala 1:1, från samma kroppar som vid export</td></tr><tr><td><code>layerling_sketch_from_section</code></td><td>gör en skiss av konturerna på ett snittplan, liggande på snittet: öppnad i redigeraren för att ändra, eller direkt byggd till en kropp med en angiven höjd</td></tr><tr><td><code>layerling_sketch_from_face</code></td><td>gör en skiss av konturen på en plan sida av ett objekt, med dess hål, liggande på den sidan: öppnad i redigeraren för att ändra, eller direkt byggd till en kropp med en angiven höjd</td></tr><tr><td><code>layerling_sketch_from_outline</code></td><td>gör en skiss av konturen av hela objekt sedda rakt mot det aktuella arbetsplanet, liggande på det: öppnad i redigeraren för att ändras eller byggd direkt till en kropp med given höjd</td></tr><tr><td><code>layerling_export_drawing</code></td><td>gör verkstadsritningen från exporten ”2D”: tre vyer i skala 1:1 på ett ISO-blad med yttermått och en tabell över de runda hålen, som SVG-text eller PDF</td></tr><tr><td><code>layerling_export_mesh</code></td><td>skriver exportfönstrets fil som STL, 3MF, OBJ, STEP, SVG (vy ovanifrån, fotavtryck, synliga kanter eller den aktuella vyn som linjer) eller DXF för laserskärning, från samma kroppar; till en sökväg på den här datorn, eller som base64</td></tr><tr><td><code>layerling_save_project</code></td><td>sparar hela den redigerbara designen som en .lyl-fil på en sökväg på den dator där MCP-servern körs, utan dialog; en befintlig fil ersätts bara med <code>overwrite</code>, den skrivs via en temporär fil, och målet för Ctrl+S i redigeraren förblir som det är</td></tr><tr><td><code>layerling_open_project</code></td><td>öppnar en sparad .lyl-fil från en sökväg på den dator där MCP-servern körs som en ny design, precis som när du själv öppnar filen; den nya designen är inte kopplad till filen, så ändringar skrivs tillbaka med <code>layerling_save_project</code> till samma sökväg med <code>overwrite</code></td></tr><tr><td><code>layerling_list_attachments</code></td><td>listar filerna som är bifogade till designen (namn, typ, storlek), som panelen Bilagor visar dem</td></tr><tr><td><code>layerling_get_attachment</code></td><td>läser en bifogad fil, dess byte som base64, som Ladda ner i panelen gör</td></tr><tr><td><code>layerling_add_attachment</code></td><td>bifogar en fil angiven som base64, med panelens kontroller; ett namn som redan är bifogat skrivs bara över med <code>replace</code></td></tr><tr><td><code>layerling_rename_attachment</code></td><td>ger en bifogad fil ett annat namn; dess innehåll förblir oförändrat</td></tr><tr><td><code>layerling_remove_attachment</code></td><td>tar bort en bifogad fil för gott; kräver <code>confirm: true</code></td></tr><tr><td><code>layerling_set_workplane</code></td><td>lägger arbetsytan på en sida av en kropp eller tillbaka på grundplattan, och döljer eller visar den</td></tr><tr><td><code>layerling_capture_image</code></td><td>tar en bild av vyn: framifrån, ovanifrån, från sidan, snett från ett hörn med mera</td></tr></tbody></table></div>
+<p>Det låter AI:n kontrollera sig själv: den skapar något, tar en bild, tittar och förbättrar.</p>
+</section><section class="guide-part"><h2 id="ett-exempel"><span class="heading-alias" id="an-example"></span>Ett exempel</h2>
+<p>Du säger: ”Bygg en rund dosa 60 mm i diameter, 40 mm hög med 2,5 mm vägg, öppen upptill, samt ett platt lock med 'Te' skrivet i en båge.” AI:n skapar cylindrarna, gröper ur den ena, sätter den bågformade texten på locket och tar bilder på slutet för att se om det passar.</p>
+<aside class="tip"><p><strong>Tips:</strong> Ge AI:n konkreta mått och berätta vad delen är till för (”hållare för en 12 mm stång, passar på en Bambu Lab A1”). Då fattar den klokare beslut. Och se på när den bygger: du kan kliva in själv när som helst, eftersom det är samma redigerare.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/shortcuts.html"><small>Föregående kapitel</small>Kortkommandon</a><a class="next" href="/api/desktop/layerling/ui/handbok/offline-and-install.html"><small>Nästa kapitel</small>Installera som app, arbeta offline och driva själv</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

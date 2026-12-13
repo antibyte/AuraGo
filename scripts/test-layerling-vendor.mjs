@@ -24,6 +24,22 @@ for(const file of actual.filter(f=>f.startsWith('_next/static/chunks/')&&f.endsW
 assert(workers>=2,'CAD workers missing');
 assert(actual.some(f=>f.endsWith('.wasm')),'WASM absent');
 assert(actual.some(f=>f.startsWith('guide/')&&f.endsWith('.html')),'offline help absent');
+assert(fs.statSync(root+'/source.zip').size < 100 * 1024 * 1024,'source archive exceeds file limit');
+for(const license of ['OFL.txt','OFL-resource-han-rounded.txt']) {
+    assert(actual.includes('fonts/japanese/'+license),'font notice missing: '+license);
+}
+const indexes=actual.filter(f=>f.endsWith('/search-index.json'));
+for(const locale of ['guide','anleitung'])assert(indexes.includes(locale+'/search-index.json'),'missing help index: '+locale);
+const resources=new Set(actual);
+for(const index of indexes) {
+    const entries=JSON.parse(fs.readFileSync(root+'/'+index,'utf8'));
+    assert(entries.length,index+' is empty');
+    for(const entry of entries) {
+        assert(entry.u.startsWith(base+'/'),index+' unscoped help link');
+        const page=entry.u.slice(base.length+1).split('#')[0];
+        assert(resources.has(page),index+' points to '+page);
+    }
+}
 const html=fs.readFileSync(root+'/index.html','utf8');
 for(const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
     const url=match[1];
@@ -47,8 +63,8 @@ for(const locale of ['cs','da','de','el','en','es','fr','hi','it','ja','nl','no'
 const extracted='disposable/_layerling/layerling-'+manifest.commit;
 if(fs.existsSync(extracted+'/node_modules/fflate')) {
     const {unzipSync}=createRequire(path.resolve(extracted,'package.json'))('fflate');
-    const archive=unzipSync(fs.readFileSync(root+'/source.zip'),{filter:e=>['layerling/LICENSE','layerling/package-lock.json','aurago/scripts/layerling/bridge.ts','aurago/scripts/layerling/page.tsx','AURAGO-BUILD.txt'].includes(e.name)});
-    assert.equal(Object.keys(archive).length,5,'corresponding source missing');
-    for(const name of ['bridge.ts','page.tsx'])assert.equal(Buffer.from(archive['aurago/scripts/layerling/'+name]).toString('utf8'),fs.readFileSync('scripts/layerling/'+name,'utf8').replaceAll('\r\n','\n'),'source archive adapter drift');
+    const archive=unzipSync(fs.readFileSync(root+'/source.zip'),{filter:e=>['layerling/LICENSE','layerling/package-lock.json','aurago/scripts/layerling/bridge.ts','aurago/scripts/layerling/page.tsx','aurago/scripts/layerling/export.mjs','layerling/fonts/resource-han-rounded/OFL.txt','layerling/fonts/zen-maru-gothic/OFL.txt','AURAGO-BUILD.txt'].includes(e.name)});
+    assert.equal(Object.keys(archive).length,8,'corresponding source missing');
+    for(const name of ['bridge.ts','page.tsx','export.mjs'])assert.equal(Buffer.from(archive['aurago/scripts/layerling/'+name]).toString('utf8'),fs.readFileSync('scripts/layerling/'+name,'utf8').replaceAll('\r\n','\n'),'source archive adapter drift');
 }
 console.log('Layerling workers, resources, source archive and all 16 locales verified.');

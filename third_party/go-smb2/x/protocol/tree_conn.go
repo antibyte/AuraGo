@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	pathpkg "github.com/hirochachacha/go-smb2/v2/internal/path"
 	"github.com/hirochachacha/go-smb2/v2/x/wire"
@@ -32,8 +33,19 @@ func (s *session) treeConnect(ctx context.Context, serverName string, shareName 
 		Path:  pathpkg.JoinUNC(serverName, shareName),
 	}
 
-	res, err := s.sendRecv(ctx, req)
+	encrypt := s.sessionFlags&wire.SMB2_SESSION_FLAG_ENCRYPT_DATA != 0
+	rrs, err := s.send(ctx, encrypt, req)
 	if err != nil {
+		return nil, err
+	}
+	// A server may finish TREE_CONNECT successfully after CANCEL. Retain
+	// its final response so the newly created tree can be disconnected.
+	rrs[0].waitFinal = true
+	res, err := recvAll(rrs, s)
+	if err != nil {
+		if ctx.Err() != nil {
+			err = errors.Join(err, ctx.Err())
+		}
 		return nil, err
 	}
 	defer res.close()
@@ -55,6 +67,11 @@ func (s *session) treeConnect(ctx context.Context, serverName string, shareName 
 		// maximalAccess: r.MaximalAccess(),
 	}
 
+	if err := ctx.Err(); err != nil {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return nil, errors.Join(err, tc.disconnect(cleanupCtx))
+	}
 	return tc, nil
 }
 
@@ -106,21 +123,21 @@ func (tc *Tree) MaxReadSize(companions int) int {
 	if tc == nil || tc.session == nil || tc.session.conn == nil {
 		return 0
 	}
-	return tc.effectivePayloadSize(tc.maxReadSize, companions)
+	return tc.channelPayloadSize(wire.SMB2_READ, companions)
 }
 
 func (tc *Tree) MaxWriteSize(companions int) int {
 	if tc == nil || tc.session == nil || tc.session.conn == nil {
 		return 0
 	}
-	return tc.effectivePayloadSize(tc.maxWriteSize, companions)
+	return tc.channelPayloadSize(wire.SMB2_WRITE, companions)
 }
 
 func (tc *Tree) MaxTransactSize(companions int) int {
 	if tc == nil || tc.session == nil || tc.session.conn == nil {
 		return 0
 	}
-	return tc.effectivePayloadSize(tc.maxTransactSize, companions)
+	return tc.channelPayloadSize(wire.SMB2_IOCTL, companions)
 }
 
 func (tc *Tree) IOPipelineDepth() uint {
@@ -248,26 +265,59 @@ func (tc *Tree) closeResponseFile(reqs []wire.Packet, res *Response) {
 func requestFileID(req wire.Packet) (wire.FileId, bool) {
 	switch r := req.(type) {
 	case *wire.CloseRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.FlushRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.ReadRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *DirectReadRequest:
+		if r == nil || r.ReadRequest == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.WriteRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.LockRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.IoctlRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.QueryDirectoryRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.ChangeNotifyRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.QueryInfoRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	case *wire.SetInfoRequest:
+		if r == nil {
+			return wire.FileId{}, false
+		}
 		return r.FileId, true
 	default:
 		return wire.FileId{}, false

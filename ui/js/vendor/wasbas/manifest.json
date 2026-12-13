@@ -1,5 +1,5 @@
 {
-  "three": "0.186.1",
+  "three": "0.187.0",
   "rapier": "0.21.0",
   "esbuild": "0.28.2",
   "files": {
@@ -9,7 +9,7 @@
     },
     "LICENSES.txt": {
       "bytes": 28638,
-      "sha256": "b5f27eae9b6820e1b3c4e3a9aed10ea86c351d12821398b5289ff0a88175b9e2"
+      "sha256": "58e4c38af1a56101e701d15c9762959d4e1110de3ead866391f0715930dedf99"
     },
     "openmpt.iife.js": {
       "bytes": 2092122,
@@ -20,12 +20,12 @@
       "sha256": "f7ed32ebbd43084c381e3b05d9bc62f410a6ebbaeb064568de0bb270e71f03f8"
     },
     "three-core.iife.js": {
-      "bytes": 764944,
-      "sha256": "766f6b33e36f796514142cb3a8b68116b8720809617b2d87fb04bfdbee013c36"
+      "bytes": 771515,
+      "sha256": "dff7333271b9a7adb337be86448f234dfb23f17f06fbe23cd51ae6d526d20690"
     },
     "three-loaders.iife.js": {
-      "bytes": 105884,
-      "sha256": "8f774c89db357b7bcafa2112bf52d19c9d82e9de160a50c869b7d9fe9f2c70a0"
+      "bytes": 107441,
+      "sha256": "1d2d813034c9ed7ff392fa79b61118af60728849d1cb3c3e87b07daf2b044f02"
     }
   }
 }

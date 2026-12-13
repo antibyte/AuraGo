@@ -118,15 +118,22 @@ type ErrorContextResponse struct {
 }
 
 func (c *ErrorContextResponse) Size() int {
-	return 8 + c.ErrorData.Size()
+	return 8 + c.errorDataSize()
 }
 
 func (c *ErrorContextResponse) Encode(p []byte) {
-	le.PutUint32(p[:4], uint32(c.ErrorData.Size()))
+	le.PutUint32(p[:4], uint32(c.errorDataSize()))
 	le.PutUint32(p[4:8], c.ErrorId)
 	if c.ErrorData != nil {
 		c.ErrorData.Encode(p[8:])
 	}
+}
+
+func (c *ErrorContextResponse) errorDataSize() int {
+	if c.ErrorData == nil {
+		return 0
+	}
+	return c.ErrorData.Size()
 }
 
 type ErrorContextResponseDecoder []byte
@@ -432,10 +439,6 @@ func (r NegotiateResponseDecoder) IsInvalid() bool {
 	}
 
 	if r.StructureSize() != 65 {
-		return true
-	}
-
-	if r.SystemTime().IsInvalid() || r.ServerStartTime().IsInvalid() {
 		return true
 	}
 
@@ -979,7 +982,7 @@ func (r CreateResponseDecoder) IsInvalid() bool {
 		r.LastWriteTime(),
 		r.ChangeTime(),
 	} {
-		if timestamp.IsInvalid() {
+		if timestamp.HighDateTime()&0x80000000 != 0 {
 			return true
 		}
 	}
@@ -1169,7 +1172,7 @@ func (r CloseResponseDecoder) IsInvalid() bool {
 		r.LastWriteTime(),
 		r.ChangeTime(),
 	} {
-		if timestamp.IsInvalid() {
+		if timestamp.HighDateTime()&0x80000000 != 0 {
 			return true
 		}
 	}
@@ -1450,8 +1453,7 @@ func (c *LockResponse) Encode(pkt []byte) {
 	c.encodeHeader(c.Command(), c.CreditCharge(), pkt)
 
 	res := pkt[64:]
-	le.PutUint16(res[:2], 4)  // StructureSize ([MS-SMB2] 2.2.27)
-	le.PutUint16(res[2:4], 0) // Reserved
+	le.PutUint16(res[:2], 4) // StructureSize ([MS-SMB2] 2.2.27)
 }
 
 type LockResponseDecoder []byte

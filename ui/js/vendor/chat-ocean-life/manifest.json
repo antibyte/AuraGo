@@ -1,7 +1,7 @@
 {
-  "three": "0.186.1",
+  "three": "0.187.0",
   "license": "MIT",
   "entry": "ui/js/chat/ocean-life-scene.js",
-  "bytes": 650474,
-  "sha256": "e1b9bf56be86d7427e2561c795e4530255b041c92a13e9e3fa45c63f44e0631a"
+  "bytes": 656819,
+  "sha256": "97f3c2411f1ebfe7aab5e83bd020c3ab47fb48880209f061d46e06b77e2c6f28"
 }

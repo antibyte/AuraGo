@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Persediaan untuk cetakan 3D - Panduan pengguna layerling</title>
+    <meta name="description" content="Memilih pencetak anda sendiri, menerima amaran apabila sesuatu tidak muat, dan meletakkan bahagian pada arah yang betul.">
+    <link rel="canonical" href="https://layerling.com/guide-ms/printing.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/printing.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/printing.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/printing.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/printing.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/drucken.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/printing.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/printing.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/printing.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/printing.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/printen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/printing.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/printing.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/printing.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/printing.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/printing.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/tiskanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/printing.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/printing.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/printing.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/printing.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/printing.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/printing.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/printing.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/printing.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/printing.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/printing.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/printing.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/printing.html">
+    <meta property="og:title" content="Persediaan untuk cetakan 3D - Panduan pengguna layerling">
+    <meta property="og:description" content="Memilih pencetak anda sendiri, menerima amaran apabila sesuatu tidak muat, dan meletakkan bahagian pada arah yang betul.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ms/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Panduan pengguna</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ms/search-index.json" data-nothing="Tiada padanan ditemui." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Cari dalam panduan" aria-label="Cari dalam panduan" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Bahasa">Bahasa Melayu</summary><ul><li><a href="/api/desktop/layerling/ui/guide/printing.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html" hreflang="ms" lang="ms" aria-current="true">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/printing.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/printing.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/drucken.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/printing.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/printing.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/printing.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/printing.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/printen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/printing.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/printing.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/printing.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/tiskanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/printing.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/printing.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/printing.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Buka editor</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editor sudah dibuka dalam tab lain - sila beralih ke tab tersebut.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Bab"><h2>Bab</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ms/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Seluruh panduan, untuk dicetak</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html">Bermula</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/view-and-workplane.html">Paparan dan satah kerja</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shapes.html">Meletak dan melaraskan bentuk</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/select-and-arrange.html">Memilih dan menyusun</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html">Pepejal dan lubang</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/edges-and-hollowing.html">Memecahkan tepi dan meronggakkan badan</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html">Lakaran: daripada garis luar kepada jasad</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html">Teks dan huruf melengkung</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/threads-and-mechanics.html">Benang, gear dan bahagian lain</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html">Mengukur dan nota</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html" aria-current="page">Persediaan untuk cetakan 3D</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html">Fail, menyimpan dan berkongsi</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html">Pintasan papan kekunci</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html">Membina dengan AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html">Memasang sebagai aplikasi, bekerja di luar talian dan pengehosan kendiri</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/videos.html">Video tentang layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/tablet-and-touch.html">Tablet dan sentuhan</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html">Soalan lazim</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html">Semua sekali imbas</a></li></ol></nav>
+      <main>
+<h1>Persediaan untuk cetakan 3D</h1>
+<p class="lead">Memilih pencetak anda sendiri, menerima amaran apabila sesuatu tidak muat, dan meletakkan bahagian pada arah yang betul.</p>
+<div class="toc"><b>Pada halaman ini</b><ul><li><a href="#memilih-pencetak-anda">Memilih pencetak anda</a></li><li><a href="#apabila-sesuatu-tidak-muat">Apabila sesuatu tidak muat</a></li><li><a href="#meletakkan-bahagian-pada-arah-yang-betul">Meletakkan bahagian pada arah yang betul</a></li><li><a href="#mengesan-juraian">Mengesan juraian</a></li><li><a href="#rusuk-sokongan-untuk-bahagian-condong">Rusuk sokongan untuk bahagian condong</a></li><li><a href="#ketebalan-dinding-kelegaan-dan-serongan">Ketebalan dinding, kelegaan dan serongan</a></li><li><a href="#kelonggaran-pencetak-anda-ujian-padanan">Kelonggaran pencetak anda: ujian padanan</a></li><li><a href="#menyemak-saiz-di-atas-kertas">Menyemak saiz di atas kertas</a></li><li><a href="#menyemak-cetakan">Menyemak cetakan</a></li><li><a href="#apabila-anda-sudah-bersedia">Apabila anda sudah bersedia</a></li></ul></div>
+<section class="guide-part"><h2 id="memilih-pencetak-anda"><span class="heading-alias" id="choosing-your-printer"></span>Memilih pencetak anda</h2>
+<p>Buka tetapan (ikon gear pada baris tajuk, <strong class="ui">“Tetapan ruang kerja”</strong>) dan tukar ke bahagian <strong class="ui">“Platform kerja”</strong>. Di bawah <strong class="ui">“Mesin pencetak”</strong>, anda boleh memilih pencetak anda daripada senarai lebih 230 model biasa, termasuk Bambu Lab, Prusa, Creality, Anycubic, Elegoo dan banyak lagi.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/settings-workplane.webp" alt="Tetapan satah kerja dengan pencetak yang telah dipilih. Plat cetakan dan ketinggian cetakan maksimum diambil daripada profil slicer." width="1280" height="800" loading="lazy"><figcaption>Tetapan satah kerja dengan pencetak yang telah dipilih. Plat cetakan dan ketinggian cetakan maksimum diambil daripada profil slicer.</figcaption></figure>
+<p>Tiga perkara akan berlaku:</p>
+<ul><li>Satah kerja mengikut saiz plat cetakan.</li><li>Di penjuru satah kerja akan muncul nama pencetak dan isi padu binaannya. Jika tulisan itu mengganggu paparan, matikannya melalui <strong class="ui">“Label Platform”</strong> di bawah <strong class="ui">“Platform kerja”</strong>; perkara yang sama berlaku untuk nama reka bentuk di bahagian kiri hadapan.</li><li>layerling <strong>memberi amaran</strong> apabila sesuatu tidak muat.</li></ul>
+<p>Kebanyakan profil pencetak berasal daripada OrcaSlicer. Jika anda lebih suka bekerja tanpa pencetak, pilih <strong class="ui">“Tiada mesin pencetak - saiz bebas”</strong>. Anda juga boleh menetapkan saiz satah kerja secara manual.</p>
+<p>Pencetak delta seperti keluaran FLSun atau SeeMeCNC, atau Anycubic Predator, mencetak di atas plat bulat. Dengan pencetak jenis ini, satah kerja juga berbentuk bulat dengan lebar yang sama seperti plat, dan sesuatu jasad dikira terlalu besar sebaik sahaja ia melepasi birai. Jasad bulat diukur mengikut garis bentuknya sendiri, bukan kotak di sekelilingnya, jadi silinder yang hampir selebar plat masih boleh dimuatkan.</p>
+</section><section class="guide-part"><h2 id="apabila-sesuatu-tidak-muat"><span class="heading-alias" id="when-something-does-not-fit"></span>Apabila sesuatu tidak muat</h2>
+<p>Jasad yang terkeluar melepasi tepi plat cetakan akan ditandakan. Satu mesej akan memberitahu anda sisi mana yang terjulur dan sebanyak mana. Perkara yang sama berlaku jika bahagian tersebut <strong>terlalu tinggi</strong>: ketinggian dikira dari jasad yang paling rendah, sama seperti cara slicer meletakkan model di atas plat.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/printer-overhang.webp" alt="Kotak ini lebih lebar daripada plat cetakan Bambu Lab A1 mini. Mesej di bahagian bawah menyatakan sebanyak mana ia melepasi had." width="1280" height="800" loading="lazy"><figcaption>Kotak ini lebih lebar daripada plat cetakan Bambu Lab A1 mini. Mesej di bahagian bawah menyatakan sebanyak mana ia melepasi had.</figcaption></figure>
+<p>Amaran ini tidak menghalang anda daripada meneruskan kerja. Ia sekadar petunjuk supaya anda tidak hanya menyedari bahagian itu terlalu besar setelah membukanya dalam slicer. Bahagian yang terlalu besar selalunya boleh dibahagikan: potongkannya kepada dua dengan <strong class="ui">“Pisahkan”</strong> dan cetak kedua-dua belah secara berasingan.</p>
+<p>Jika anda sengaja meletakkan bahagian di tepi plat, klik pangkah kecil pada mesej tersebut. Amaran itu akan hilang khusus untuk jasad-jasad berkenaan sahaja. Sebaik sahaja salah satu daripadanya muat semula dan anda mengalihkannya keluar kemudian, atau jasad lain terkeluar, mesej itu akan muncul kembali. Jasad tersembunyi tidak pernah dikira, jadi menyembunyikan bahagian yang diletakkan di tepi juga berkesan.</p>
+</section><section class="guide-part"><h2 id="meletakkan-bahagian-pada-arah-yang-betul"><span class="heading-alias" id="laying-the-part-right"></span>Meletakkan bahagian pada arah yang betul</h2>
+<p>Cara sesuatu bahagian diletakkan di atas plat menentukan kekuatan dan rupanya. Dua alat dalam bahagian <strong class="ui">“Susun”</strong> dapat membantu:</p>
+<ul><li><strong class="ui">“Baringkan pada permukaan”</strong>: klik satu muka dan bahagian itu akan diletakkan dengan sisi tersebut menghadap ke bawah. Arah cetakan terbaik dalam satu klik.</li><li><strong class="ui">“Letakkan pada Workplane”</strong> (<kbd>D</kbd>): meletakkan bahagian di atas satah kerja apabila ia terapung di udara.</li></ul>
+<p>Beberapa panduan asas untuk menentukan arah:</p>
+<ul><li>Letakkan muka rata yang besar menghadap ke bawah. Ia melekat dengan paling baik.</li><li>Letakkan bahagian panjang yang menanggung beban supaya lapisan cetakan tidak berserenjang dengan arah beban. Garis lapisan ialah arah yang paling lemah.</li><li>Elakkan juraian yang lebih curam daripada 45°, atau berikan sokongan dalam slicer.</li></ul>
+</section><section class="guide-part"><h2 id="mengesan-juraian"><span class="heading-alias" id="finding-overhangs"></span>Mengesan juraian</h2>
+<p>Dalam menu di sebelah ikon mata (<strong class="ui">“Paparan”</strong>), <strong>Tunjukkan juraian</strong> mengaktifkan paparan juraian. Setiap muka yang menghala ke bawah lebih curam daripada 45° akan berlorek merah dan putih — di situlah pencetak memerlukan sokongan. Bahagian yang terletak di atas plat kekal bersih tanpa lorekan. Dengan ini anda dapat melihat semasa mereka bentuk sama ada sfera, gerbang atau lubang mendatar boleh dicetak tanpa sokongan; <a href="/api/desktop/layerling/ui/guide-ms/threads-and-mechanics.html">lubang titisan air</a> direka khas untuk tujuan tersebut. Pusingkan bahagian atau baringkannya pada muka lain dengan <strong class="ui">“Baringkan pada permukaan”</strong>, dan lorekan akan mengikutinya serta-merta.</p>
+<p>Tahap kecuraman yang mampu dicetak oleh pencetak anda ditetapkan dalam tetapan di bawah <strong class="ui">“Penampilan”</strong>: daripada 30° (berhati-hati) hingga 70° (untuk pencetak dengan penyejukan bahagian yang baik). Muka yang berada di dalam jasad lain atau terletak di atasnya mungkin masih berlorek, tetapi ia tidak dikira dalam angka di bawah paparan atau dalam semakan cetakan: ia akan dicetak sebagai bahagian dalam jasad tersebut.</p>
+</section><section class="guide-part"><h2 id="rusuk-sokongan-untuk-bahagian-condong"><span class="heading-alias" id="support-ribs-for-a-tilted-part"></span>Rusuk sokongan untuk bahagian condong</h2>
+<p>Bahagian yang dicetak condong pada satu tepi, katakan pada sudut 45°, selalunya tidak memerlukan sokongan kerana muka-mukanya cukup curam. Namun ia berdiri di atas tepi yang nipis dan boleh tumbang. <strong class="ui">“Tulang rusuk sokongan”</strong> menahannya: satu rusuk nipis berdiri di bawah muka bawahnya dengan sedikit ruang kelegaan, di atas tapak bujur, dan jambatan-jambatan kecil memegang bahagian itu padanya. Pusingkan bahagian ke tepinya dahulu dan biarkan ia berdiri di atas plat.</p>
+<ol><li>Pilih bahagian tersebut dan klik <strong class="ui">“Tulang rusuk sokongan”</strong> dalam kumpulan <strong class="ui">“Pisah &amp; bentuk”</strong> pada reben, klik kanan bahagian itu, atau carinya dengan <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>.</li><li>Klik muka bawah tempat rusuk patut berdiri. Muka itu mesti menghadap ke bawah, bercerun antara 15° hingga 75° dan sampai ke plat; rusuk akan berdiri lurus mengikut muka ke bawah dari titik klik anda. Jika tepi bawah bahagian itu dibulatkan atau diserongkan, muka tersebut boleh berhenti sehingga 3 mm di atas plat: klik muka rata di atas lengkungan itu.</li><li>Tetapkan <strong class="ui">“Nozel”</strong>, <strong class="ui">“Ketinggian lapisan”</strong> dan <strong class="ui">“Lapisan pertama”</strong> mengikut tetapan slicer anda. Rusuk mempunyai ketebalan dua garisan muncung dan jarak ke bahagian ialah separuh garisan; setiap jambatan selebar satu garisan dan setinggi tepat satu lapisan serta terletak pada satu lapisan cetakan, jadi slicer mencetaknya sebagai satu garisan nipis yang mudah dipatahkan dengan kemas. <strong class="ui">“Tinggi tulang rusuk”</strong> menentukan sejauh mana rusuk naik ke atas muka (separuh jalan pada mulanya), manakala <strong class="ui">“Jambatan setiap”</strong> menentukan jarak antara jambatan dalam unit lapisan penuh.</li><li>Di bawah <strong class="ui">“Tetapan lanjut”</strong>, ketebalan, jarak kelegaan, lebar jambatan dan ketebalan tapak boleh ditetapkan secara manual (sebelum itu ia mengikut saiz muncung dan lapisan), begitu juga lebar tapak serta lengkungan di tempat rusuk bertemu tapak dan di bahagian atasnya. Dengan nilai <strong class="ui">“Jurang di hujung jambatan”</strong> melebihi 0, jambatan tidak lagi masuk ke dalam bahagian tetapi berhenti pada jarak tersebut sebelum menyentuhnya, diukur pada lapisan: slicer kemudian mencetak setiap satunya sebagai laluan berasingan, yang menahan bahagian melalui himpitan garisannya dan tanggal tanpa meninggalkan kesan (separuh garisan, iaitu 0.2 mm bagi muncung 0.4 mm, ialah permulaan yang baik). Besarkan <strong class="ui">“Jurang ke bahagian”</strong> bersamanya supaya jambatan masih merentasi sebahagian ruang itu.</li><li><strong class="ui">“Cipta”</strong> akan menambah rusuk tersebut. Dengan <strong class="ui">“Gabungkan dengan bahagian”</strong> (aktif secara lalai), rusuk dan bahagian digabungkan: kedua-duanya bergerak bersama dan dihantar ke slicer sebagai dua jasad bersebelahan yang disambungkan oleh jambatan semasa cetakan.</li></ol>
+<p>Rusuk ini ialah jasad jejaring: untuk mengubahnya, padamkannya dan buat semula. Setiap klik menghasilkan satu rusuk; untuk menambah lagi, klik <strong class="ui">“Permukaan lain”</strong> atau ulanginya dengan <strong class="ui">“Corak”</strong>. Rusuk tidak boleh bertembung dengan bahagian di mana-mana tempat, dan bahagian itu mesti berdiri di atas plat — jika tidak, tetingkap akan menyatakan sebabnya. Tetapan anda disimpan dalam pelayar ini untuk rusuk seterusnya.</p>
+<p><strong class="ui">“Periksa kelegaan”</strong> dan <strong class="ui">“Pemeriksaan cetakan”</strong> mengenali rusuk ini: hakikat bahawa jambatannya masuk ke dalam bahagian, serta rusuk dan jambatannya nipis dan terletak setinggi satu lapisan merentasi ruang kelegaan, sememangnya disengajakan dan tidak akan dilaporkan. Rusuk yang dibuat menggunakan layerling 1.148.0 belum mempunyai tanda ini; buat semula dan semakan akan mengecualikannya.</p>
+</section><section class="guide-part"><h2 id="ketebalan-dinding-kelegaan-dan-serongan"><span class="heading-alias" id="wall-thickness-clearance-and-chamfers"></span>Ketebalan dinding, kelegaan dan serongan</h2>
+<ul><li>Dinding hendaklah sekurang-kurangnya selebar dua garisan penyemperitan, iaitu 0.8 mm dengan muncung 0.4 mm. Bahagian yang kukuh memerlukan 1.2 hingga 2 mm.</li><li>Di tempat dua bahagian dimasukkan antara satu sama lain, anda memerlukan kelegaan: biasanya 0.2 hingga 0.4 mm, bergantung pada pencetak. Buat sepasang ujian kecil sebelum mencetak bahagian yang besar.</li><li>Ramai pengguna menyerongkan sedikit tepi bawah yang terletak di atas plat. Ini mengelakkan lapisan pertama daripada melebar (&quot;kaki gajah&quot; / <em>elephant foot</em>).</li></ul>
+</section><section class="guide-part"><h2 id="kelonggaran-pencetak-anda-ujian-padanan"><span class="heading-alias" id="your-printer-s-play-the-fit-test"></span>Kelonggaran pencetak anda: ujian padanan</h2>
+<p>Setiap pencetak menghasilkan lubang yang sedikit lebih kecil dan pin yang sedikit lebih tebal daripada ukuran yang dilukis, masing-masing dengan perbezaan tersendiri, jadi kelegaan yang diperlukan antara dua bahagian cetakan pada mulanya hanyalah anggaran. Sebaliknya, ukur sekali sahaja. Dalam tetapan di bawah <strong class="ui">“Platform kerja”</strong>, <strong class="ui">“Hasilkan ujian padanan”</strong> meletakkan ujian padanan di atas plat: sekeping plat bersaiz 60 × 20 × 4 mm dengan tujuh lubang untuk satu pin 5 mm, setiap satu dilukis 5 mm ditambah dua kali ganda 0.05, 0.10, 0.15, 0.20, 0.25, 0.30 atau 0.40 mm dengan nilai timbul di sebelahnya, serta pin 5 mm itu sendiri yang berdiri di sebelah plat dengan serongan kecil di bahagian atas. Ia terbina daripada bentuk biasa, jadi ia dicetak bersama bahagian lain pada plat tanpa memerlukan sokongan.</p>
+<p>Pada pencetak yang platnya bergerak ke hadapan dan ke belakang, pin yang tinggi dan nipis boleh bergoyang sehingga tertanggal atau menjadi beralun di pangkalnya, walaupun menggunakan <em>brim</em>. Tandakan <strong class="ui">“Pin ujian pada tapak mudah patah”</strong> sebelum anda membuat ujian padanan: pin tersebut kemudiannya akan berdiri di atas tapak kecil 10 mm yang mencengkam plat cetakan. Ia tidak menyentuh soket tapak itu secara langsung, sebaliknya terletak di atas tonjolan kecil di lantainya; selepas dicetak, bengkokkan pin ke depan dan ke belakang untuk mematahkannya.</p>
+<p>Cetak mengikut kedudukannya, kemudian masukkan pin — bahagian hujung berserong dahulu — ke dalam lubang bermula daripada yang paling ketat. <strong>Lubang paling ketat di mana pin masih boleh diputar</strong> menunjukkan nilai kelonggaran pencetak anda. Taipkan nombornya di bawah <strong class="ui">“Kelonggaran mesin pencetak”</strong>, atau klik nilai tersebut di bawah medan input. Nilai kelonggaran ini dikira bagi setiap sisi dalam unit milimeter, dan pelayar menyimpannya untuk setiap reka bentuk; medan kosong bermakna belum diukur. Jika anda mempunyai beberapa pencetak, pilih pencetak yang digunakan di bawah <strong class="ui">“Mesin pencetak”</strong> terlebih dahulu: setiap pencetak menyimpan nilai kelonggaran tersendiri, dan penggunaan baharu akan bermula daripada nilai kelonggaran pencetak yang ditetapkan pada reka bentuk tersebut. Pencetak yang belum mempunyai nilai akan menggunakan nilai kelonggaran yang ditetapkan semasa tiada pencetak dipilih.</p>
+<p>Selepas itu, penggunaan baharu akan bermula daripada nilai kelonggaran ini dan bukannya nilai terbina dalam: <strong class="ui">“Kelegaan setiap sisi”</strong> dan <strong class="ui">“Kelegaan pin (setiap sisi)”</strong> dalam alat <strong class="ui">“Penutup”</strong>, kelegaan bagi <strong class="ui">“Sambungan dovetail”</strong> dan <strong class="ui">“Pemasangan snap”</strong> baharu, <strong class="ui">“Kelegaan (XY)”</strong> bagi nat atau lubang berbenang baharu — iaitu dua kali ganda nilai kelonggaran kerana ia merupakan ruang merentasi keseluruhan diameter — serta <strong class="ui">“Jurang minimum”</strong> dalam <strong class="ui">“Periksa kelegaan”</strong>. Perkara yang sama terpakai pada <strong class="ui">“Kelegaan pada setiap sisi”</strong> bagi pasak, palam dan tanggam ekor merpati dalam <strong class="ui">“Pisahkan”</strong>. Selagi medan tersebut masih memegang nilai itu, label &quot;<strong class="ui">“Daripada ujian padanan”</strong>&quot; di sebelahnya menunjukkan asal nombor berkenaan. Engsel yang dicetak sekali gus di tempatnya serta sendi alat <strong class="ui">“Flexi joints”</strong> mengekalkan nilai 0.4 mm: kerana dicetak sebagai satu kepingan, ruang antaranya juga mesti kekal terbuka antara lapisan, iaitu perkara yang tidak diukur oleh pin yang dicetak berasingan. Ruang untuk menekan masuk magnet atau kekunci Gridfinity, serta ruang untuk soket atau papan litar siap beli, turut mengekalkan nilai tersendiri. Jasad yang sedia ada dalam reka bentuk tidak pernah berubah, begitu juga reka bentuk yang anda buka.</p>
+</section><section class="guide-part"><h2 id="menyemak-saiz-di-atas-kertas"><span class="heading-alias" id="checking-the-size-on-paper"></span>Menyemak saiz di atas kertas</h2>
+<p>Bahagian yang perlu dipadankan dengan sesuatu — kipas, papan litar, susunan lubang skru — boleh disemak dengan pantas di atas kertas sebelum anda mencetaknya dalam 3D. Sehelai kertas hanya mengambil masa beberapa saat; cetakan ujian memakan masa dan filamen, dan jika ada ukuran yang tersasar, ia perlu dicetak semula.</p>
+<ol><li>Pilih bahagian tersebut, klik <strong class="ui">“Eksport”</strong> dan pilih format <strong>2D</strong>, kemudian PDF.</li><li>Di bawah <strong class="ui">“Kertas”</strong>, pilih saiz kertas dalam pencetak anda, sama ada A4, A3, US Letter atau US Tabloid. Lukisan yang lebih besar akan dibahagikan merentasi beberapa helaian kertas.</li><li>Cetak pada skala 100 % atau &quot;saiz sebenar&quot; (<em>actual size</em>), jangan sekali-kali pilih &quot;muat ke halaman&quot; (<em>fit to page</em>).</li><li>Ukur satu ukuran keseluruhan pada helaian kertas dengan pembaris. Apabila ia sepadan dengan nombor di sebelahnya, cetakan itu berada pada saiz sebenar: letakkan komponen sebenar di atasnya.</li></ol>
+<p>Perkara yang tidak dapat ditunjukkan oleh kertas ialah sisihan pencetak anda: plastik mengecut sedikit dan lubang terhasil lebih ketat. Ujian padanan di atas menunjukkan perkara itu. Maklumat lanjut tentang lukisan terdapat dalam <a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html">Fail, penyimpanan dan perkongsian</a>.</p>
+</section><section class="guide-part"><h2 id="menyemak-cetakan"><span class="heading-alias" id="checking-the-print"></span>Menyemak cetakan</h2>
+<p><strong class="ui">“Pemeriksaan cetakan”</strong>, di sebelah <strong class="ui">“Periksa kelegaan”</strong> dalam <strong class="ui">“Gabung”</strong>, memeriksa objek yang dipilih, atau semua objek yang kelihatan jika tiada apa-apa yang dipilih, dan memaparkan dalam satu tetingkap perkara yang boleh menyebabkan masalah semasa mencetak. Setiap satu daripada lima barisnya berwarna hijau jika tiada masalah ditemui, dan berwarna jingga beserta butiran masalah serta lokasinya jika ada:</p>
+<ul><li><strong><strong class="ui">“Dinding nipis”</strong></strong>: bahagian yang lebih nipis daripada dua garisan muncung — 0.8 mm bagi muncung 0.4 mm. Slicer akan mengabaikan dinding sedemikian atau mencetaknya sebagai satu garisan yang lemah. Pilih muncung anda di bawah <strong class="ui">“Nozel”</strong> di bahagian atas tetingkap (0.2 hingga 0.8 dengan satu klik, atau nilai lain dalam medan input). Bahagian nipis akan diwarnakan merah dengan grid halus pada jasad, dan baris tersebut menyatakan bahagian yang paling nipis serta keluasan permukaan yang terlalu nipis. Kawasan lebih kecil daripada 1 mm² dan tepi tajam, seperti hujung baji, dikecualikan.</li><li><strong><strong class="ui">“Bahagian terapung”</strong></strong>: jasad, atau bahagian berasingan daripadanya, yang tidak menyentuh plat mahupun bahagian lain (dalam julat 0.05 mm). Ia akan dicetak di udara. Bahagian yang terletak di atas bahagian lain yang berdiri di plat tidak menjadi masalah.</li><li><strong><strong class="ui">“Sentuhan kecil dengan Platform”</strong></strong>: bahagian di atas plat yang lapisan pertamanya terlalu kecil berbanding ketinggiannya, seperti sfera atau kon yang berdiri di hujungnya. Ia boleh tertanggal semasa dicetak. Semakan ini memberi amaran di bawah 0.5 mm² keluasan tapak, diukur 0.1 mm di atas plat, bagi setiap milimeter ketinggian: sfera sentiasa berada di bawah nilai itu, manakala kubus 10 mm mempunyai nilai 10.</li><li><strong><strong class="ui">“Overhang”</strong></strong>: angka yang sama seperti <strong>Tunjukkan juraian</strong>, pada sudut yang ditetapkan di sana.</li><li><strong><strong class="ui">“Jejaring terbuka”</strong></strong>: jejaring yang diimport dengan tepi terbuka, atau tepi yang dikongsi oleh tiga muka atau lebih. Slicer terpaksa meneka di mana bahagian dalam jejaring sedemikian.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/print-check.webp" alt="Dulang yang dinding kanannya hanya setebal 0.6 mm: Semakan cetakan mewarnakannya merah dan menyatakannya dalam tetingkap." width="1280" height="800" loading="lazy"><figcaption>Dulang yang dinding kanannya hanya setebal 0.6 mm: Semakan cetakan mewarnakannya merah dan menyatakannya dalam tetingkap.</figcaption></figure>
+<p><strong class="ui">“Tunjukkan”</strong> pada sesuatu baris mengarahkan kamera ke lokasi tersebut; ia memilih bahagian terapung, bahagian yang bertapak terlalu kecil dan jejaring terbuka, manakala untuk juraian ia menghidupkan <strong>Tunjukkan juraian</strong>, dan mematikannya semula apabila tetingkap ditutup (jika dihidupkan secara manual, ia kekal aktif). Jasad yang bertindih disemak sebagai satu gabungan, sama seperti cara slicer menggabungkannya. Jika anda mengubah reka bentuk semasa tetingkap dibuka, ia memaparkan <strong class="ui">“Berubah — periksa semula”</strong>; klik padanya atau <strong class="ui">“Periksa semula”</strong>. <kbd>Esc</kbd> menutup tetingkap. Tiada apa-apa dalam reka bentuk berubah. AI menjalankan semakan yang sama menggunakan <code>layerling_check_print</code>. Tetingkap ini hanya menyemak, ia tidak mencetak atau menyimpan apa-apa: untuk mencetak, eksport reka bentuk untuk slicer anda dengan <strong class="ui">“Eksport”</strong> dalam <strong class="ui">“Fail”</strong>. <strong class="ui">“Eksport…”</strong> dalam tetingkap akan menutup semakan dan membuka eksport.</p>
+<section class="guide-part"><h3 id="analisis-cetakan-dan-paparan-lapisan"><span class="heading-alias" id="print-analysis-and-layer-view"></span>Analisis cetakan dan paparan lapisan</h3>
+<p><strong class="ui">“Analisis cetakan”</strong>, di sebelah <strong class="ui">“Pemeriksaan cetakan”</strong>, melangkah setapak lebih jauh: ia memotong objek yang dipilih (atau semua objek yang kelihatan) kepada lapisan-lapisan yang dicetak oleh pencetak anda dan membandingkan setiap lapisan dengan lapisan di bawahnya sekaligus. Anda tidak perlu menyelak lapisan demi lapisan untuk mencari masalah: tetingkap ini menyenaraikan <strong>dapatan</strong>nya — masalah (merah) dahulu, diikuti petunjuk (kuning), dari bawah ke atas. Setiap baris menyatakan lokasi dan tahap keseriusannya, contohnya &quot;Lapisan 83–97 (16.6–19.4 mm): Juraian 62°, 1.4 cm²&quot;, serta cara yang dapat membantu. Lapisan berturut-turut dengan masalah yang sama di tempat yang sama digabungkan menjadi satu dapatan.</p>
+<p>Sebelum memeriksa lapisan, ia menyemak keseluruhan model: bahagian yang menembusi plat cetakan (<strong class="ui">“Bahagian berada di dalam Platform cetakan”</strong>; lapisan di bawah satah kerja tidak dikira), bahagian yang terapung di atasnya, jejaring yang tidak tertutup, dan bahagian yang lebih besar daripada pencetak yang dipilih dalam tetapan. Kemudian, lapisan demi lapisan: <strong class="ui">“Kawasan tanpa sokongan”</strong> (bahagian yang bermula tanpa apa-apa di bawahnya, seperti lengan huruf T), <strong class="ui">“Overhang”</strong> (petunjuk bermula dari 45°, masalah bermula dari 60° daripada garis tegak), <strong class="ui">“Jambatan”</strong> (petunjuk bagi rentangan bermula 10 mm), <strong class="ui">“Dinding nipis”</strong> (kurang daripada dua garisan muncung), <strong class="ui">“Pulau kecil”</strong> (bahagian berasingan di bawah 2 mm² yang berterusan sepanjang 2 mm atau lebih) dan <strong class="ui">“lekatan pada Platform”</strong>. Pilih <strong class="ui">“Ketinggian lapisan”</strong> dan <strong class="ui">“Nozel”</strong> di bahagian atas; had-hadnya terdapat di bawah <strong class="ui">“Had”</strong>. Kawasan di bawah 0.05 mm², seperti hujung tajam atau lapisan terakhir, tidak dinilai. Semakan berjalan di latar belakang dengan bar kemajuan; <strong class="ui">“Hentikan”</strong> menghentikannya serta-merta.</p>
+<p>Klik pada satu dapatan: <strong>paparan lapisan</strong> terbuka pada lapisan pertama yang terlibat, kamera bergerak ke lokasi itu, kawasan tersebut diwarnakan merah atau kuning pada lapisan berkenaan, dan lapisan di bawahnya kekal kelihatan. Peluncur berdiri tegak di sebelah profil keratan rentas mengikut ketinggian; tanda di sisinya menunjukkan lokasi dapatan, dan satu klik padanya terus melompat ke sana. Pada peluncur, <kbd>↑</kbd> dan <kbd>↓</kbd> menggerakkan satu lapisan, <kbd>Page Up</kbd> dan <kbd>Page Down</kbd> sepuluh lapisan, <kbd>Home</kbd> dan <kbd>End</kbd> ke hujung awal atau akhir, <kbd>Space</kbd> memainkan animasi, <kbd>N</kbd> pergi ke dapatan seterusnya dan <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> ke dapatan sebelumnya. <strong class="ui">“Paparkan”</strong> memaparkan <strong class="ui">“Hingga di sini”</strong>, <strong class="ui">“Lapisan ini sahaja”</strong> atau <strong class="ui">“Dari – hingga”</strong>; lapisan yang belum dicetak boleh dipaparkan sebagai bayang samar. Apabila layerling mempunyai alat bagi dapatan tersebut, satu butang akan membukanya: <strong class="ui">“Letakkan pada satah kerja”</strong>, <strong class="ui">“Letakkan rata”</strong> atau <strong class="ui">“Rusuk sokongan”</strong>. Selepas sebarang perubahan, senarai ditandakan sebagai lapuk sehingga anda mengklik <strong class="ui">“Periksa semula”</strong>. Menutup tetingkap mengembalikan kamera ke kedudukan asal. Ini bukan pratonton slicer: sokongan, isian dalam (<em>infill</em>) dan masa cetakan datang daripada slicer anda.</p>
+</section></section><section class="guide-part"><h2 id="apabila-anda-sudah-bersedia"><span class="heading-alias" id="when-you-are-ready"></span>Apabila anda sudah bersedia</h2>
+<p>Pilih <strong class="ui">“Eksport”</strong> dan kemudian <strong>STL</strong> atau <strong>3MF</strong>. STL ialah format yang paling ringkas. 3MF mengekalkan nama dan warna setiap jasad individu dan oleh itu sangat berguna apabila anda mencetak dalam beberapa warna. Tetingkap eksport juga menunjukkan berapa gram dan meter filamen yang diperlukan jika bahagian tersebut dicetak padu. Maklumat lanjut dalam <a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html">Fail, penyimpanan dan perkongsian</a>.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html"><small>Bab sebelumnya</small>Mengukur dan nota</a><a class="next" href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html"><small>Bab seterusnya</small>Fail, menyimpan dan berkongsi</a></div>
+      </main>
+    </div>
+    <footer class="note">Panduan ini dikemas kini bersama program. Jika ada yang hilang atau salah, maklumkan kepada kami dalam <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">perbincangan</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ms" rel="noopener">Sumbang kepada layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Perbincangan</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Maklumat lanjut di GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad ialah tanda dagangan Autodesk, Inc. layerling ialah projek bebas dan tidak bersekutu dengan, disokong atau ditaja oleh Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Kembali ke editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Buka editor";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

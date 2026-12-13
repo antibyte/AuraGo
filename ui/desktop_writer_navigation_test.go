@@ -80,8 +80,8 @@ func verifyWriterNavigation(t *testing.T, page *rod.Page) {
         await app.act('tracking');
         q('[data-panel-command="replace_one"]').click();
         const revisions=editor.getReviewItems({placement:false}).filter(x=>x.kind==='revision');
-        if(!revisions.some(x=>x.text==='Second') || !revisions.some(x=>x.text==='Third'))
-            throw Error('Replacement bypassed tracking '+JSON.stringify(revisions.map(x=>[x.revisionKind,x.text])));
+        if(!revisions.some(x=>x.revisionKind==='replace' && x.replacedText==='Second' && x.text==='Third'))
+            throw Error('Replacement bypassed tracking '+JSON.stringify(revisions.map(x=>[x.revisionKind,x.replacedText,x.text])));
         run({type:'undo'});
         if(editor.getReviewItems({placement:false}).length || !editor.surface.session.bodyText().includes('Second oak tree'))throw Error('Undo left a tracked change');
         await app.act('tracking');

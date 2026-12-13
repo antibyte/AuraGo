@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Kom i gang - layerling brukerveiledning</title>
+    <meta name="description" content="Fra blanke ark til din første del til 3D-skriveren på fem minutter – uten konto og uten å installere noe.">
+    <link rel="canonical" href="https://layerling.com/veiledning/getting-started.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/getting-started.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/getting-started.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/getting-started.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/getting-started.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/erste-schritte.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/getting-started.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/getting-started.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/getting-started.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/getting-started.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/aan-de-slag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/getting-started.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/getting-started.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/getting-started.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/getting-started.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/getting-started.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/prvi-koraki.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/getting-started.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/getting-started.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/getting-started.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/getting-started.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/getting-started.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/getting-started.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/getting-started.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/getting-started.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/getting-started.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/getting-started.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/getting-started.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/getting-started.html">
+    <meta property="og:title" content="Kom i gang - layerling brukerveiledning">
+    <meta property="og:description" content="Fra blanke ark til din første del til 3D-skriveren på fem minutter – uten konto og uten å installere noe.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/veiledning/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Brukerveiledning</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/veiledning/search-index.json" data-nothing="Fant ingenting." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Søk i veiledningen" aria-label="Søk i veiledningen" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Norsk bokmål</summary><ul><li><a href="/api/desktop/layerling/ui/guide/getting-started.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/getting-started.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/erste-schritte.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/getting-started.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/getting-started.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/getting-started.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html" hreflang="nb" lang="nb" aria-current="true">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/getting-started.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/getting-started.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/getting-started.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/getting-started.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/getting-started.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/getting-started.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Åpne editoren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editoren er allerede åpen i en annen fane - bare bytt til den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitler"><h2>Kapitler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/veiledning/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hele veiledningen til utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html" aria-current="page">Kom i gang</a></li><li><a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shapes.html">Plassere og justere former</a></li><li><a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html">Velge og ordne</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html">Massiv og hull</a></li><li><a href="/api/desktop/layerling/ui/veiledning/edges-and-hollowing.html">Bryte kanter og hule ut legemer</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html">Skisser: fra omriss til legeme</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html">Tekst og buet skrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/threads-and-mechanics.html">Gjenger, tannhjul og andre deler</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html">Måling og notater</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html">Forberede 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html">Filer, lagring og deling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html">Hurtigtaster</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html">Bygge med en KI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html">Installere som app, jobbe uten nett og kjøre selv</a></li><li><a href="/api/desktop/layerling/ui/veiledning/videos.html">Videoer om layerling</a></li><li><a href="/api/desktop/layerling/ui/veiledning/tablet-and-touch.html">Nettbrett og berøring</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html">Ofte stilte spørsmål</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html">Alt på ett blikk</a></li></ol></nav>
+      <main>
+<h1>Kom i gang</h1>
+<p class="lead">Fra blanke ark til din første del til 3D-skriveren på fem minutter – uten konto og uten å installere noe.</p>
+<div class="toc"><b>På denne siden</b><ul><li><a href="#opprette-et-design">Opprette et design</a></li><li><a href="#oversikt-over-editoren">Oversikt over editoren</a></li><li><a href="#knappene-rundt-arbeidsomradet">Knappene rundt arbeidsområdet</a></li><li><a href="#din-f-rste-del">Din første del</a></li><li><a href="#nytt-siden-forrige-bes-k">Nytt siden forrige besøk</a></li><li><a href="#fra-design-til-utskrift">Fra design til utskrift</a></li></ul></div>
+<p>layerling er et designprogram for 3D-utskrift som kjører rett i nettleseren din. Du bygger en del av enkle former, skjærer ut hull i den, runder av kantene og sender den til sliceren din. Du trenger ikke installere noe eller opprette noen konto. Det du lager blir på datamaskinen din.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/start-page.webp" alt="Startsiden i layerling: «Opprett nytt 3D-design» øverst, designene dine og hurtigveiledningen nedenfor." width="1280" height="800" loading="lazy"><figcaption>Startsiden i layerling: «Opprett nytt 3D-design» øverst, designene dine og hurtigveiledningen nedenfor.</figcaption></figure>
+<section class="guide-part"><h2 id="opprette-et-design"><span class="heading-alias" id="creating-a-design"></span>Opprette et design</h2>
+<p>Åpne <a href="https://layerling.com/" rel="noopener">layerling.com</a>. Klikk på <strong class="ui">«Opprett nytt 3D-design»</strong> på startsiden. Editoren åpner med et tomt arbeidsplan – rutenettet der alt tar form.</p>
+<p>Hvis du allerede har en fil du vil jobbe videre med, bruker du <strong class="ui">«Åpne et design eller importer geometri»</strong>. Det fungerer for design laget i layerling (<code>.lyl</code>) så vel som STL-, OBJ-, 3MF-, STEP- eller SVG-filer.</p>
+<p>Alle designene dine dukker senere opp på startsiden med et forhåndsbilde. De ligger lagret i nettleserens lager og lagres automatisk etter hver endring, så det finnes ingen lagre-knapp. <strong>layerling tar ikke ansvar for design som oppbevares i nettleseren.</strong> En nettleser kan svikte, eller en nettleseroppdatering kan skape problemer, så ta en sikkerhetskopi av designene dine innimellom med <strong class="ui">«Sikkerhetskopier alle»</strong> på startsiden, eller lagre dem som filer. En sikkerhetskopi henter du tilbake med <strong class="ui">«Gjenopprett sikkerhetskopi»</strong>. Hvordan du pakker design inn i en fil og deler dem videre, står i <a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html">Filer og lagring</a>. Hvis du vil ha en påminnelse, kan du slå på <strong class="ui">«Spør før fanen lukkes»</strong> i innstillingene (tannhjulet i verktøybåndet): da spør nettleseren før en fane med et åpent design lukkes eller lastes inn på nytt. Innstillingen gjelder for alle design i denne nettleseren.</p>
+</section><section class="guide-part"><h2 id="oversikt-over-editoren"><span class="heading-alias" id="the-editor-at-a-glance"></span>Oversikt over editoren</h2>
+<figure><img src="/api/desktop/layerling/ui/guide/img/editor-areas.webp" alt="Editoren med navn på de ulike områdene: verktøybåndet øverst, visningskuben til venstre med visningslinjen under, statusmeldingen og objektlisten ved siden av, og egenskapene til den valgte formen til høyre." width="1280" height="800" loading="lazy"><figcaption>Editoren med navn på de ulike områdene: verktøybåndet øverst, visningskuben til venstre med visningslinjen under, statusmeldingen og objektlisten ved siden av, og egenskapene til den valgte formen til høyre.</figcaption></figure>
+<ul><li><strong>Øverst</strong> finner du <strong>verktøybåndet</strong>. Det er sortert etter oppgave: <strong class="ui">«Utklippstavle»</strong>, <strong class="ui">«Historikk»</strong>, <strong class="ui">«Former»</strong>, <strong class="ui">«Synlighet»</strong>, <strong class="ui">«Kombiner»</strong>, <strong class="ui">«Speil og mønster»</strong>, <strong class="ui">«Del og form»</strong>, <strong class="ui">«Kanter og vegger»</strong>, <strong class="ui">«Overflate»</strong>, <strong class="ui">«Ordne»</strong> og <strong class="ui">«Fil»</strong>; <strong class="ui">«Hjelp»</strong> sitter over det i tittelraden, og huset ved siden av fanene tar deg tilbake til startsiden. Når vinduet er for smalt til alle gruppene, slår de som brukes minst seg sammen til én knapp under sitt eget navn, med en liten pil i gruppens farge hengende under: pek på den eller trykk på den, så åpner verktøyene i gruppen seg under den. Når <strong class="ui">«Historikk»</strong> er slått sammen, er den et unntak: knappen er <strong class="ui">«Angre»</strong> selv, og bare pilen under åpner <strong class="ui">«Gjør om»</strong> og resten. Knappen for <strong class="ui">«Former»</strong> har den samme pilen: la musen hvile på den, så åpnes formbiblioteket, og det lukkes igjen rett etter at musen har forlatt det, med mindre du klikker på knappen, jobber i biblioteket eller fester det. Tegnestiften øverst til høyre, til venstre for forstørrelsesglasset, holder i stedet alle gruppene åpne. Hold musen over et ikon for å se navnet på det – også når det er grått; <strong class="ui">«Interaktiv hjelp»</strong> (spørsmålstegnet under <strong class="ui">«Hjelp»</strong>, eller Shift+F1) forklarer alle ikonene med ett klikk og tar deg til avsnittet om dem i denne veiledningen. Overalt hvor du ser et lite spørsmålstegn – for eksempel i egenskapene til en form, i formbiblioteket eller i verktøyvinduene – leder det deg rett til det tilhørende kapittelet i denne veiledningen. Et grått ikon forteller også hva det venter på, for eksempel <strong class="ui">«Velg ett legeme»</strong> eller <strong class="ui">«Utvalget er låst: lås det opp først»</strong>. Finner du ikke et verktøy? Trykk <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> og skriv navnet på det; et tomt design minner deg om dette nederst i visningen.</li><li><strong>I midten</strong> ligger arbeidsplanet. Det er her du plasserer former, drar dem i fasong og ser resultatet.</li><li><strong>Til høyre</strong> finner du <strong>egenskapspanelet</strong> for den valgte formen: farge, mål, posisjon og alt annet som hører til formen. Det er mer nøyaktig å skrive inn tall enn å dra.</li><li><strong>Til venstre</strong> er <strong>visningslinjen</strong> med <strong>visningskuben</strong> over. Med dem flytter du deg rundt i scenen – mer om dette i <a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a>.</li><li><strong>Ved siden av visningslinjen</strong> åpner <strong>objektlisten</strong> seg (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>), med alle formene i designet. Mer i <a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html">Velge og ordne</a>.</li><li><strong>Til høyre for visningskuben</strong> dukker <strong>statusmeldingen</strong> opp når layerling har noe å fortelle deg, for eksempel hva et verktøy venter på fra deg som neste steg. Når det ikke er noe å si, er den ikke der. Etter et trinn som en sammenslåing forteller den kort hva som ble gjort, og tilbyr <strong class="ui">«Angre»</strong>; <strong class="ui">«Vis en melding etter hvert trinn»</strong> under innstillingene slår av disse meldingene.</li><li><strong>Verktøyvinduer</strong> åpner seg over arbeidsplanet når du starter et verktøy som avrunding, mønster eller uthuling. Dra et vindu til side i tittellinjen hvis det dekker over noe.</li><li><strong>Helt øverst</strong> bytter du mellom <strong class="ui">«3D-redigering»</strong> og <strong class="ui">«Skisse»</strong>, gir designet nytt navn og velger språk og fargetema.</li></ul>
+</section><section class="guide-part"><h2 id="knappene-rundt-arbeidsomradet"><span class="heading-alias" id="the-buttons-around-the-work-area"></span>Knappene rundt arbeidsområdet</h2>
+<p>Hold musen over en knapp for å se navnet på den. Hvis du er usikker på hva en knapp gjør, klikker du på <strong class="ui">«Interaktiv hjelp»</strong> i området <strong class="ui">«Hjelp»</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>) og deretter på knappen. Dette er knappene det spørres mest om.</p>
+<section class="guide-part"><h3 id="lim-inn"><span class="heading-alias" id="paste"></span>Lim inn</h3>
+<p><strong class="ui">«Lim inn»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>) legger til det du kopierte med <strong class="ui">«Kopier»</strong> i designet. <strong class="ui">«Dupliser»</strong> kopierer og limer inn i ett trinn. Når du limer inn, plasseres hver del litt ved siden av der den var. Deler som kommer fra et annet program kan havne langt unna utskriftsplaten, og for dem finnes <strong class="ui">«Lim inn i midten og slipp ned»</strong> i innstillingene, under <strong class="ui">«Kontroller»</strong>: da settes delene samlet midt på arbeidsplanet og slippes ned på det. Vil du lime inn på et bestemt sted, høyreklikker du der og velger <strong class="ui">«Lim inn her»</strong>, eller peker på stedet og trykker <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span>. Delene kommer da samlet med midten sin til det stedet og blir stående på arbeidsplanet.</p>
+</section><section class="guide-part"><h3 id="slett"><span class="heading-alias" id="delete"></span>Slett</h3>
+<p><strong class="ui">«Slett»</strong> (<kbd>Delete</kbd>) fjerner de valgte formene. <strong class="ui">«Angre»</strong> henter dem tilbake.</p>
+</section><section class="guide-part"><h3 id="del-opp-gruppen"><span class="heading-alias" id="ungroup"></span>Del opp gruppen</h3>
+<p><strong class="ui">«Del opp gruppen»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) løser opp den valgte gruppen tilbake til formene den ble laget av.</p>
+</section><section class="guide-part"><h3 id="innstillinger-for-arbeidsomradet"><span class="heading-alias" id="workspace-settings"></span>Innstillinger for arbeidsområdet</h3>
+<p><strong class="ui">«Innstillinger for arbeidsområdet»</strong> åpner innstillingene for arbeidsområdet: enhet, størrelse på utskriftsplaten, skriver, rutenett, farger, lys og mer. Mer i <a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a>.</p>
+</section><section class="guide-part"><h3 id="tema"><span class="heading-alias" id="theme"></span>Tema</h3>
+<p><strong class="ui">«Tema»</strong> helt øverst velger hvordan layerling ser ut: som systemet ditt, lyst, mørkt eller grafitt.</p>
+</section><section class="guide-part"><h3 id="gi-designet-nytt-navn"><span class="heading-alias" id="rename-design"></span>Gi designet nytt navn</h3>
+<p><strong class="ui">«Gi designet nytt navn»</strong>: blyanten ved siden av navnet helt øverst. Skriv inn det nye navnet og trykk <kbd>Enter</kbd>.</p>
+</section><section class="guide-part"><h3 id="designnavn"><span class="heading-alias" id="design-name"></span>Designnavn</h3>
+<p>Navnet på designet (<strong class="ui">«Designnavn»</strong>) står helt øverst. Klikk på det, skriv, og trykk <kbd>Enter</kbd> for å beholde navnet.</p>
+</section><section class="guide-part"><h3 id="synlighetsvalg"><span class="heading-alias" id="visibility-options"></span>Synlighetsvalg</h3>
+<p><strong class="ui">«Synlighetsvalg»</strong>, pilen ved siden av øyeikonet, inneholder det du kan vise eller skjule: objektlisten, alt du har skjult, notatene og overhengene for utskriften. Mer i <a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html">Velge og ordne</a>.</p>
+</section><section class="guide-part"><h3 id="skjul-valgte"><span class="heading-alias" id="hide-selected"></span>Skjul valgte</h3>
+<p><strong class="ui">«Skjul valgte»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span>) skjuler de valgte formene. De blir værende i designet og i objektlisten; <strong class="ui">«Synlighetsvalg»</strong> viser dem igjen.</p>
+</section><section class="guide-part"><h3 id="s-k-i-kommandoer"><span class="heading-alias" id="search-commands"></span>Søk i kommandoer</h3>
+<p><strong class="ui">«Søk i kommandoer (Ctrl+K)»</strong>: skriv det du leter etter – et verktøy, en form eller en innstilling – og klikk på resultatet.</p>
+</section><section class="guide-part"><h3 id="skjul-visningslinjen"><span class="heading-alias" id="hide-the-view-bar"></span>Skjul visningslinjen</h3>
+<p><strong class="ui">«Skjul visningslinje»</strong> feller bort visningslinjen til venstre og gir arbeidsområdet mer plass; <strong class="ui">«Vis visningslinje»</strong> henter den tilbake.</p>
+</section><section class="guide-part"><h3 id="fest-til-rutenett"><span class="heading-alias" id="snap-grid"></span>Fest til rutenett</h3>
+<p><strong class="ui">«Fest til rutenett»</strong>, nederst i egenskapene, er trinnet som flytting og størrelsesendring fester seg til. Ved siden av endrer den lille bryteren <strong>mm | in</strong> enheten. Mer i <a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html">Visning og arbeidsplan</a>.</p>
+</section><section class="guide-part"><h3 id="enhet-millimeter-eller-tommer"><span class="heading-alias" id="unit-millimetres-or-inches"></span>Enhet: millimeter eller tommer</h3>
+<p>Bryteren <strong>mm | in</strong> ved siden av <strong class="ui">«Fest til rutenett»</strong> endrer enheten, rutenettet på platen og festetrinnet for dette designet.</p>
+</section><section class="guide-part"><h3 id="bunnteksten"><span class="heading-alias" id="the-footer"></span>Bunnteksten</h3>
+<p>Nederst i vinduet: <strong class="ui">«Doner til layerling»</strong> fører til siden der du kan støtte prosjektet; <strong class="ui">«Brukerveiledning»</strong> åpner denne veiledningen; <strong class="ui">«Diskusjoner»</strong> fører til stedet for spørsmål, ideer og feilrapporter (diskusjonene på GitHub, eller forumet til drucktipps3d på tysk); <strong class="ui">«Feilrapport»</strong> lager en ZIP-fil til en feilrapport; <strong class="ui">«Mer på GitHub»</strong> fører til prosjektet på GitHub, og versjonsnummeret åpner utgivelsesnotatene. Lenkene til impressum og personvernerklæring tilhører den som driver kopien av layerling du bruker. På startsiden åpner <strong class="ui">«Snarveier»</strong> listen over hurtigtaster, og kolofon og personvernerklæring står i den lille linjen under, ved siden av varemerkemerknaden.</p>
+</section><section class="guide-part"><h3 id="fokusmodus"><span class="heading-alias" id="focus-mode"></span>Fokusmodus</h3>
+<p>På en liten skjerm gir <strong class="ui">«Fokusmodus»</strong> plassen fra tittelraden og bunnteksten til arbeidet: knappen med de to pilene som peker utover øverst til høyre, <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span> eller kommandosøket slår den på. Verktøybåndet flytter seg opp, og visningen når helt ned til kanten av vinduet. En liten linje under verktøybåndet beholder huset til startsiden, fanene <strong class="ui">«3D-redigering»</strong> og <strong class="ui">«Skisse»</strong>, forstørrelsesglasset, innstillingene og knappen med de to pilene som peker innover, som avslutter fokusmodus; dra linjen etter håndtaket til et annet sted, og et dobbeltklikk på håndtaket setter den tilbake. layerling husker valget i denne nettleseren, og når nettleseren fyller hele skjermen (F11), bytter den til fokusmodus av seg selv. Linjen viser også navnet på designet; klikk på det for å gi designet nytt navn uten å forlate fokusmodus.</p>
+</section></section><section class="guide-part"><h2 id="din-f-rste-del"><span class="heading-alias" id="your-first-part"></span>Din første del</h2>
+<p>Som eksempel bygger vi en kube med et hull.</p>
+<ol><li>Klikk på <strong class="ui">«Legg til form»</strong> i verktøybåndet og velg <strong class="ui">«Boks»</strong>. Formen henger nå på musepekeren din. Ett klikk på arbeidsplanet setter den ned.</li><li>Still inn målene til høyre, for eksempel 40 mm lang, 40 mm bred og 20 mm høy.</li><li>Plasser en <strong class="ui">«Sylinder»</strong> i midten på samme måte, 14 mm i diameter og 30 mm høy. Den bør være høyere enn kuben slik at den går helt gjennom.</li><li>Velg sylinderen og klikk på <strong class="ui">«Hull»</strong> til høyre. Den blir gjennomsiktig: den massive formen har blitt et verktøy som fjerner materiale.</li><li>Velg begge formene og klikk på <strong class="ui">«Grupper»</strong>. Kuben har nå et hull.</li></ol>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="Sylinderen er et hull og stikker ut på oversiden av kuben." width="1280" height="800" loading="lazy"><figcaption>Sylinderen er et hull og stikker ut på oversiden av kuben.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="Etter gruppering har kuben et borehull." width="1280" height="800" loading="lazy"><figcaption>Etter gruppering har kuben et borehull.</figcaption></figure>
+<p>Slik lages borehull, spor og lommer. Kapittelet <a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html">Massive former og hull</a> forklarer dette i detalj.</p>
+</section><section class="guide-part"><h2 id="nytt-siden-forrige-bes-k"><span class="heading-alias" id="new-since-your-last-visit"></span>Nytt siden forrige besøk</h2>
+<p>Når du åpner layerling igjen etter en oppdatering, viser et kort på startsiden hva som har kommet til siden du var her sist: hver versjon siden da, med den nyeste først. Har du vært borte lenge, ruller du nedover inne i kortet. Nedenfor legger knappen <strong class="ui">«Vis tidligere versjoner»</strong> også til versjonene fra før forrige besøk. Lukk kortet med <strong class="ui">«Den er grei»</strong>, så blir det borte frem til neste oppdatering. <strong class="ui">«Hva er nytt?»</strong> i bunnteksten på startsiden viser de nyeste endringene igjen når som helst. I editoren åpner knappen <strong class="ui">«Hva er nytt?»</strong> ved siden av <strong class="ui">«Hurtigveiledning»</strong> øverst til høyre, eller kommandosøket, den samme listen; den blir stående åpen ved siden av designet ditt mens du prøver ut det nye. Nettleseren husker den siste versjonen du så, og ingen opplysninger om deg forlater den.</p>
+<p>Av og til står det et annet kort over dette: en melding fra forfatteren av layerling, for eksempel om en pause der svar kan ta litt lengre tid. Den vises bare i de dagene den gjelder for, og knappen <strong class="ui">«Den er grei»</strong> legger den bort.</p>
+<p>På en kopi av layerling på din egen datamaskin eller server har meldingen «Oppdatering tilgjengelig» en knapp, <strong class="ui">«Forhåndsvisning: hva bringer oppdateringen?»</strong>, som lister opp hva oppdateringen inneholder før du installerer den. Listen hentes fra GitHub først når du trykker på knappen.</p>
+</section><section class="guide-part"><h2 id="fra-design-til-utskrift"><span class="heading-alias" id="from-design-to-print"></span>Fra design til utskrift</h2>
+<p>Når delen din er ferdig, klikker du på <strong class="ui">«Eksporter»</strong>, velger STL eller 3MF og laster ned filen. Åpne den i sliceren din, for eksempel Bambu Studio, PrusaSlicer, OrcaSlicer eller Cura. Hvis du velger skriveren din i innstillingene, kan du se mens du bygger om delen får plass på utskriftsplaten. Mer i <a href="/api/desktop/layerling/ui/veiledning/printing.html">Utskrift</a>.</p>
+<aside class="tip"><p><strong>Tips:</strong> Hvis du kommer fra Tinkercad, finner du raskt frem: utskriftsplate, former, massiv og hull, gruppering, justering og speiling fungerer nesten helt likt. Det som er nytt, er først og fremst fas og avrunding, uthuling, gjenger og skisser. Dine egne design fra Tinkercad kan også bli med over – se <a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html">Filer, lagring og deling</a>.</p></aside></section>
+<div class="pager"><a class="next" href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html"><small>Neste kapittel</small>Visning og arbeidsplan</a></div>
+      </main>
+    </div>
+    <footer class="note">Denne veiledningen vokser sammen med programmet. Mangler det noe eller er noe feil, si fra i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskusjonene</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=nb" rel="noopener">Doner til layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskusjoner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad er et varemerke som tilhører Autodesk, Inc. layerling er et uavhengig prosjekt og er ikke tilknyttet, godkjent eller sponset av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tilbake til editoren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Åpne editoren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

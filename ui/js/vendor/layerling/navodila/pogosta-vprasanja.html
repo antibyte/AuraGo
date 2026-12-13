@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Pogosta vprašanja - layerling navodila</title>
+    <meta name="description" content="Kratki odgovori na najpogostejša vprašanja o shranjevanju, velikih modelih, zaokrožitvah, umetni inteligenci in tiskanju, vsak s potjo do podrobne razlage.">
+    <link rel="canonical" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Pogosta vprašanja - layerling navodila">
+    <meta property="og:description" content="Kratki odgovori na najpogostejša vprašanja o shranjevanju, velikih modelih, zaokrožitvah, umetni inteligenci in tiskanju, vsak s potjo do podrobne razlage.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/navodila/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Navodila</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/navodila/search-index.json" data-nothing="Nič ni najdeno." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Išči po navodilih" aria-label="Išči po navodilih" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Jezik">Slovenščina</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl" aria-current="true">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">V urejevalnik</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Urejevalnik je že odprt v drugem zavihku – preprosto preklopi nanj.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Poglavja"><h2>Poglavja</h2><p class="print-link"><a href="/api/desktop/layerling/ui/navodila/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Celotna navodila za tiskanje</span></a></p><ol><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html">Prvi koraki</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html">Pogled in delovna ravnina</a></li><li><a href="/api/desktop/layerling/ui/navodila/oblike.html">Postavljanje in nastavljanje oblik</a></li><li><a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html">Izbiranje in razporejanje</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html">Telesa in luknje</a></li><li><a href="/api/desktop/layerling/ui/navodila/robovi-in-izdolbljenje.html">Posnetje robov in izdolbljenje teles</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html">Skice: od obrisa do telesa</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html">Besedilo in ukrivljen napis</a></li><li><a href="/api/desktop/layerling/ui/navodila/navoji-in-mehanika.html">Navoji, zobniki in drugi sestavni deli</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html">Merjenje in opombe</a></li><li><a href="/api/desktop/layerling/ui/navodila/tiskanje.html">Priprava za 3D-tisk</a></li><li><a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html">Datoteke, shranjevanje in deljenje</a></li><li><a href="/api/desktop/layerling/ui/navodila/bliznjice.html">Bližnjice na tipkovnici</a></li><li><a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html">Gradnja z umetno inteligenco (MCP)</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html">Namestitev kot aplikacije, delo brez interneta in lastno gostovanje</a></li><li><a href="/api/desktop/layerling/ui/navodila/videi.html">Videoposnetki o programu layerling</a></li><li><a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html">Tablica in dotik</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" aria-current="page">Pogosta vprašanja</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html">Vse na prvi pogled</a></li></ol></nav>
+      <main>
+<h1>Pogosta vprašanja</h1>
+<p class="lead">Kratki odgovori na najpogostejša vprašanja o shranjevanju, velikih modelih, zaokrožitvah, umetni inteligenci in tiskanju, vsak s potjo do podrobne razlage.</p>
+<div class="toc toc-deep"><b>Na tej strani</b><ul><li><a href="#shranjevanje-in-varnostne-kopije">Shranjevanje in varnostne kopije</a><ul><li><a href="#kje-so-shranjeni-moji-nacrti-in-ali-obstaja-oblak">Kje so shranjeni moji načrti in ali obstaja oblak?</a></li><li><a href="#mojih-nacrtov-ni-vec-kaj-se-je-zgodilo">Mojih načrtov ni več. Kaj se je zgodilo?</a></li><li><a href="#kako-varnostno-kopiram-vse-tudi-samodejno-v-mapo">Kako varnostno kopiram vse, tudi samodejno v mapo?</a></li><li><a href="#kako-na-iphonu-ali-ipadu-shranim-varnostno-kopijo-v-mapo">Kako na iPhonu ali iPadu shranim varnostno kopijo v mapo?</a></li><li><a href="#datoteke-iz-dropboxa-manjkajo-v-layerlingu-na-ipadu-kaj-naj-naredim">Datoteke iz Dropboxa manjkajo v layerlingu na iPadu. Kaj naj naredim?</a></li><li><a href="#katere-varnostne-datoteke-zip-moram-obdrzati">Katere varnostne datoteke ZIP moram obdržati?</a></li><li><a href="#kako-prenesem-nacrt-na-drug-racunalnik-ali-v-drug-brskalnik">Kako prenesem načrt na drug računalnik ali v drug brskalnik?</a></li><li><a href="#kaj-se-zgodi-ce-izbrisem-podatke-brskalnika">Kaj se zgodi, če izbrišem podatke brskalnika?</a></li><li><a href="#moje-nastavitve-ne-ostanejo-za-nove-nacrte-kaj-naj-naredim">Moje nastavitve ne ostanejo za nove načrte. Kaj naj naredim?</a></li><li><a href="#kako-dele-znova-uporabim-v-drugih-nacrtih">Kako dele znova uporabim v drugih načrtih?</a></li><li><a href="#kako-se-vrnem-na-prejsnje-stanje">Kako se vrnem na prejšnje stanje?</a></li><li><a href="#ali-lahko-gresta-stl-in-3mf-naravnost-v-mapo-mojega-projekta-in-kako-spet-dobim-navaden-prenos">Ali lahko gresta STL in 3MF naravnost v mapo mojega projekta? In kako spet dobim navaden prenos?</a></li><li><a href="#okno-za-shranjevanje-se-je-zaprlo-datoteke-pa-ni-zakaj">Okno za shranjevanje se je zaprlo, datoteke pa ni. Zakaj?</a></li></ul></li><li><a href="#namestitev-in-posodobitve">Namestitev in posodobitve</a><ul><li><a href="#ali-obstaja-aplikacija-za-prenos">Ali obstaja aplikacija za prenos?</a></li><li><a href="#ali-layerling-deluje-brez-interneta">Ali layerling deluje brez interneta?</a></li><li><a href="#kako-dobim-posodobitev">Kako dobim posodobitev?</a></li><li><a href="#kateri-brskalniki-in-tablice-delujejo">Kateri brskalniki in tablice delujejo?</a></li><li><a href="#zakaj-je-moja-vrstica-pogleda-v-dveh-stolpcih">Zakaj je moja vrstica pogleda v dveh stolpcih?</a></li><li><a href="#moja-3d-miska-ni-zaznana-ali-vrti-v-napacno-smer-kaj-lahko-naredim">Moja 3D-miška ni zaznana ali vrti v napačno smer. Kaj lahko naredim?</a></li><li><a href="#klik-na-zgoraj-na-kocki-pogleda-zavrti-ves-moj-nacrt-zakaj">Klik na Zgoraj na kocki pogleda zavrti ves moj načrt. Zakaj?</a></li></ul></li><li><a href="#umetna-inteligenca">Umetna inteligenca</a><ul><li><a href="#kako-najlazje-nastavim-umetno-inteligenco">Kako najlažje nastavim umetno inteligenco?</a></li><li><a href="#zakaj-umetna-inteligenca-ne-pride-do-layerling-com">Zakaj umetna inteligenca ne pride do layerling.com?</a></li><li><a href="#ali-je-namescena-aplikacija-lokalna-kopija">Ali je nameščena aplikacija lokalna kopija?</a></li><li><a href="#katera-umetna-inteligenca-deluje-in-koliko-stane">Katera umetna inteligenca deluje in koliko stane?</a></li><li><a href="#gemini-cli-ne-deluje-vec-kaj-zdaj">Gemini CLI ne deluje več – kaj zdaj?</a></li><li><a href="#kako-dobi-moja-lastna-kopija-posodobitve">Kako dobi moja lastna kopija posodobitve?</a></li><li><a href="#kateri-podatki-gredo-ponudniku-umetne-inteligence">Kateri podatki gredo ponudniku umetne inteligence?</a></li></ul></li><li><a href="#pomnilnik-hitrost-in-zgodovina">Pomnilnik, hitrost in zgodovina</a><ul><li><a href="#zakaj-layerling-z-mojo-datoteko-stl-postane-pocasen">Zakaj layerling z mojo datoteko STL postane počasen?</a></li><li><a href="#zakaj-v-moji-zgodovini-manjkajo-koraki">Zakaj v moji zgodovini manjkajo koraki?</a></li><li><a href="#kaj-naredim-ko-je-shramba-brskalnika-polna">Kaj naredim, ko je shramba brskalnika polna?</a></li><li><a href="#nacrt-se-ne-shrani-ceprav-je-shramba-skoraj-prazna-kaj-zdaj">Načrt se ne shrani, čeprav je shramba skoraj prazna. Kaj zdaj?</a></li><li><a href="#kako-velik-je-lahko-nacrt">Kako velik je lahko načrt?</a></li><li><a href="#moj-nacrt-je-prevelik-za-shranjevanje-kaj-zdaj">Moj načrt je prevelik za shranjevanje. Kaj zdaj?</a></li><li><a href="#brskalniku-zmanjkuje-pomnilnika-kaj-pomaga">Brskalniku zmanjkuje pomnilnika. Kaj pomaga?</a></li><li><a href="#nacrt-se-odpira-zelo-pocasi-ali-sploh-ne-kaj-lahko-naredim">Načrt se odpira zelo počasi ali sploh ne. Kaj lahko naredim?</a></li><li><a href="#layerling-se-zatika-katere-nastavitve-pomagajo">layerling se zatika. Katere nastavitve pomagajo?</a></li><li><a href="#urejevalnik-stoji-ali-dolgo-racuna-naj-pocakam-ali-nalozim-znova">Urejevalnik stoji ali dolgo računa. Naj počakam ali naložim znova?</a></li><li><a href="#3d-pogled-ostane-prazen-ali-sporocilo-pravi-da-se-ni-mogel-zagnati-kaj-zdaj">3D-pogled ostane prazen ali sporočilo pravi, da se ni mogel zagnati. Kaj zdaj?</a></li></ul></li><li><a href="#uvozeni-modeli">Uvoženi modeli</a><ul><li><a href="#poenostavi-mrezo-ali-naredi-natancno-kaj-izbrati">»Poenostavi mrežo« ali »Naredi natančno«: kaj izbrati?</a></li><li><a href="#zakaj-rez-ne-uspe-ali-zakaj-moja-mreza-ni-vodotesna">Zakaj rez ne uspe ali zakaj moja mreža »ni vodotesna«?</a></li><li><a href="#kako-pravilno-uvozim-svg">Kako pravilno uvozim SVG?</a></li><li><a href="#kako-dobim-obris-ali-silhueto-vecbarvnega-svg">Kako dobim obris ali silhueto večbarvnega SVG?</a></li><li><a href="#kako-votel-uvozen-model-naredim-poln">Kako votel uvožen model naredim poln?</a></li></ul></li><li><a href="#zaokrozitve-in-posnetja">Zaokrožitve in posnetja</a><ul><li><a href="#kako-zaokrozim-vogale-kvadra-ali-plosce">Kako zaokrožim vogale kvadra ali plošče?</a></li><li><a href="#zakaj-zaokrozitve-ni-mogoce-uporabiti">Zakaj zaokrožitve ni mogoče uporabiti?</a></li><li><a href="#zakaj-so-po-spremembi-skice-moje-zaokrozitve-izginile">Zakaj so po spremembi skice moje zaokrožitve izginile?</a></li><li><a href="#zakaj-nekaterih-robov-uvozenega-modela-ne-morem-izbrati">Zakaj nekaterih robov uvoženega modela ne morem izbrati?</a></li><li><a href="#zakaj-so-kopije-kroznega-polja-tako-dalec-narazen">Zakaj so kopije krožnega polja tako daleč narazen?</a></li><li><a href="#kako-posnamem-ali-zaokrozim-odprtine-na-telesu-s-povrsinsko-teksturo-ali-gosto-mrezo">Kako posnamem ali zaokrožim odprtine na telesu s površinsko teksturo ali gosto mrežo?</a></li></ul></li><li><a href="#skupine-luknje-in-mere">Skupine, luknje in mere</a><ul><li><a href="#zakaj-luknje-postanejo-ovalne-ko-raztegnem-skupino">Zakaj luknje postanejo ovalne, ko raztegnem skupino?</a></li><li><a href="#zakaj-moj-valj-ostane-okrogel-ko-vlecem-eno-stran">Zakaj moj valj ostane okrogel, ko vlečem eno stran?</a></li><li><a href="#zakaj-zdruzevanje-v-skupino-ne-uspe-ali-zakaj-ima-rezultat-vrzeli">Zakaj združevanje v skupino ne uspe ali zakaj ima rezultat vrzeli?</a></li><li><a href="#zakaj-je-pri-zdruzevanju-v-skupino-izginil-del">Zakaj je pri združevanju v skupino izginil del?</a></li><li><a href="#zakaj-ne-morem-razdruziti-skupine">Zakaj ne morem razdružiti skupine?</a></li><li><a href="#ali-lahko-povezem-kopije-da-sprememba-ene-spremeni-vse">Ali lahko povežem kopije, da sprememba ene spremeni vse?</a></li><li><a href="#zakaj-zascitno-obmocje-ne-deluje-ko-spreminjam-velikost-dela-z-rocaji">Zakaj zaščitno območje ne deluje, ko spreminjam velikost dela z ročaji?</a></li><li><a href="#kako-spremenim-en-del-znotraj-skupine">Kako spremenim en del znotraj skupine?</a></li><li><a href="#kako-dobim-nazaj-en-del-iz-prejsnjega-stanja">Kako dobim nazaj en del iz prejšnjega stanja?</a></li><li><a href="#kako-postavim-luknjo-na-sredino-trikotnika">Kako postavim luknjo na sredino trikotnika?</a></li><li><a href="#kako-visoko-je-telo-iz-skice-in-kako-to-spremenim">Kako visoko je telo iz skice in kako to spremenim?</a></li><li><a href="#kako-naredim-rob-okoli-imena-kot-zamik-v-lightburnu">Kako naredim rob okoli imena, kot zamik v LightBurnu?</a></li><li><a href="#kako-dobim-enake-razmike-med-deli">Kako dobim enake razmike med deli?</a></li><li><a href="#kako-naredim-dno-izdolbenega-telesa-debelejse-od-njegovih-sten">Kako naredim dno izdolbenega telesa debelejše od njegovih sten?</a></li><li><a href="#kako-izberem-katera-polovica-pri-rezanju-dobi-cepe">Kako izberem, katera polovica pri rezanju dobi čepe?</a></li><li><a href="#kako-naredim-lijak-ali-votel-stozec">Kako naredim lijak ali votel stožec?</a></li><li><a href="#kako-spremenim-besedilo-potem-ko-sem-ga-ovil-okoli-valja">Kako spremenim besedilo, potem ko sem ga ovil okoli valja?</a></li></ul></li><li><a href="#tiskanje-in-izvoz">Tiskanje in izvoz</a><ul><li><a href="#stl-3mf-obj-ali-step-kaj-izbrati">STL, 3MF, OBJ ali STEP: kaj izbrati?</a></li><li><a href="#moj-3mf-se-v-slicerju-odpre-na-eni-plosci-kako-dobim-plosco-za-vsak-kos">Moj 3MF se v slicerju odpre na eni plošči. Kako dobim ploščo za vsak kos?</a></li><li><a href="#kako-spravim-svoje-barve-v-rezalnik">Kako spravim svoje barve v rezalnik?</a></li><li><a href="#moji-deli-se-ne-prilegajo-drug-v-drugega-koliko-zracnosti-potrebujejo">Moji deli se ne prilegajo drug v drugega. Koliko zračnosti potrebujejo?</a></li><li><a href="#zakaj-layerling-pravi-da-del-ne-gre-v-tiskalnik">Zakaj layerling pravi, da del ne gre v tiskalnik?</a></li><li><a href="#zakaj-se-luknje-na-boku-natisa-zgoraj-povesijo">Zakaj se luknje na boku natisa zgoraj povesijo?</a></li></ul></li><li><a href="#o-programu-layerling">O programu layerling</a><ul><li><a href="#kako-nastaja-layerling-in-koliko-stane">Kako nastaja layerling in koliko stane?</a></li><li><a href="#ali-je-layerling-brezplacen-in-ali-smem-prodajati-kar-v-njem-oblikujem">Ali je layerling brezplačen in ali smem prodajati, kar v njem oblikujem?</a></li><li><a href="#ali-lahko-layerling-uporabljam-pri-pouku-v-solskem-razredu">Ali lahko layerling uporabljam pri pouku v šolskem razredu?</a></li><li><a href="#kako-prijavim-napako-ali-kaj-predlagam">Kako prijavim napako ali kaj predlagam?</a></li><li><a href="#kje-lahko-prenesem-logotip-layerling">Kje lahko prenesem logotip layerling?</a></li></ul></li></ul></div>
+<p>Vsak odgovor je kratek in na koncu pove, kje v tem priročniku je vse podrobno razloženo. Iskalno polje zgoraj najde vprašanje po katerikoli besedi v njem.</p>
+<section class="guide-part"><h2 id="shranjevanje-in-varnostne-kopije"><span class="heading-alias" id="saving-and-backups"></span>Shranjevanje in varnostne kopije</h2>
+<section class="guide-part"><h3 id="kje-so-shranjeni-moji-nacrti-in-ali-obstaja-oblak"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Kje so shranjeni moji načrti in ali obstaja oblak?</h3>
+<p>V brskalniku na tvojem računalniku. Ni računa in ni oblaka, nič se ne nalaga na splet, vsaka sprememba pa se shrani sama. Kdor layerling poganja na lastnem strežniku, lahko načrte hrani tudi tam v skupni mapi.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#kje-lezijo-tvoji-nacrti">Kje ležijo tvoji načrti</a></p>
+</section><section class="guide-part"><h3 id="mojih-nacrtov-ni-vec-kaj-se-je-zgodilo"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Mojih načrtov ni več. Kaj se je zgodilo?</h3>
+<p>Načrti so shranjeni v enem brskalniku na enem računalniku. Izginejo, če se podatki brskalnika za to stran izbrišejo, in v drugem brskalniku ali na drugem računalniku jih ne vidiš. Chrome to naredi ob vsakem zaprtju vseh oken, tudi v nameščeni aplikaciji, če je nastavljen, da ob zaprtju izbriše podatke spletnih mest; to izklopiš v <code>chrome://settings/content/siteData</code>. Takrat se tudi tema in ostale nastavitve vrnejo na privzete. Safari na Macu, iPhonu in iPadu izbriše podatke strani po sedmih dneh brez obiska, razen če je layerling nameščen kot aplikacija. Če imaš varnostno kopijo, jih <strong class="ui">„Obnovi varnostno kopijo“</strong> na začetni strani vrne skupaj z mapami in slikami. Če je kartica načrta še tam, njegova vsebina pa je izginila, ga layerling ne odpre praznega, da se čezenj nič ne shrani; vrnite ga z <strong class="ui">„Obnovi varnostno kopijo“</strong> ali <strong class="ui">„Prejšnje različice“</strong>. Če so načrti izgubili vsebino, jih <strong class="ui">„Prenesi vse“</strong> našteje pred varnostnim kopiranjem, mapa varnostnih kopij pa ostane, kakršna je, da starejša kopija, ki jih še vsebuje, ni prepisana.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#vasi-projekti-vasa-varnostna-kopija">Vaši projekti, vaša varnostna kopija</a></p>
+</section><section class="guide-part"><h3 id="kako-varnostno-kopiram-vse-tudi-samodejno-v-mapo"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Kako varnostno kopiram vse, tudi samodejno v mapo?</h3>
+<p><strong class="ui">„Prenesi vse“</strong> na začetni strani spakira vse načrte v eno datoteko ZIP. Poleg tega layerling sam hrani prejšnje različice vsakega načrta, v Chromu in Edgeu pa lahko vsako od njih zapiše kot datoteko .lyl v mapo, ki jo izbereš. Različice v brskalniku izginejo skupaj s podatki brskalnika, zato ne nadomestijo ne datoteke ZIP ne mape.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#prejsnje-razlicice">Prejšnje različice</a></p>
+</section><section class="guide-part"><h3 id="kako-na-iphonu-ali-ipadu-shranim-varnostno-kopijo-v-mapo"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Kako na iPhonu ali iPadu shranim varnostno kopijo v mapo?</h3>
+<p>Na iPhonu in iPadu <strong class="ui">„Prenesi vse“</strong> preda datoteko ZIP meniju za deljenje. Tam izberite »Shrani v Datoteke« in mapo, na primer na iPadu ali v iCloud Drive. Če pakiranje traja dlje, meni odpre šele dotik gumba <strong class="ui">„Shrani kopijo“</strong> v sporočilu, ker Safari za to zahteva svež dotik. Če meni zaprete brez shranjevanja, sporočilo ponudi <strong class="ui">„Raje prenesi“</strong>. Pri prenosu Safari vpraša, ali naj datoteko prenese »na layerling.com«; mišljeno je: z layerling.com.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section><section class="guide-part"><h3 id="datoteke-iz-dropboxa-manjkajo-v-layerlingu-na-ipadu-kaj-naj-naredim"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>Datoteke iz Dropboxa manjkajo v layerlingu na iPadu. Kaj naj naredim?</h3>
+<p>layerling vidi samo tisto, kar prikaže aplikacija Datoteke, ker je okno za datoteke na iPadu sistemsko. Če tam manjkajo mape ali datoteke, čeprav jih aplikacija Dropbox prikaže, odpri Dropbox na iPadu, pojdi v Account → Settings → Files in izberi „Convert all to classic integration“. Nato odpri Datoteke in znova poglej Dropbox.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section><section class="guide-part"><h3 id="katere-varnostne-datoteke-zip-moram-obdrzati"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Katere varnostne datoteke ZIP moram obdržati?</h3>
+<p>Vsak ZIP iz <strong class="ui">„Prenesi vse“</strong> vsebuje vse načrte tega brskalnika v tistem trenutku, z njihovimi mapami in vašimi lastnimi oblikami, zato najnovejši sam povrne vse. Starejše datoteke ZIP potrebujete le za načrt, ki ste ga medtem izbrisali, ali za starejše stanje načrta. Obdržati zadnjih nekaj in eno na mesec je povsem dovolj.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section><section class="guide-part"><h3 id="kako-prenesem-nacrt-na-drug-racunalnik-ali-v-drug-brskalnik"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Kako prenesem načrt na drug računalnik ali v drug brskalnik?</h3>
+<p>V oknu za izvoz ga shrani kot datoteko .lyl in to datoteko na drugem računalniku odpri z začetne strani. Za vse načrte naenkrat uporabi tukaj <strong class="ui">„Prenesi vse“</strong> in tam <strong class="ui">„Obnovi varnostno kopijo“</strong>; načrti, ki so že tam, se ne dodajo še enkrat. Če ima kopija novejšo različico zasnove, ki je že tu, boste vprašani: <strong class="ui">„Zamenjaj“</strong> ali <strong class="ui">„Obdrži obe“</strong>. Tako ostaneta dva računalnika usklajena: na enem <strong class="ui">„Prenesi vse“</strong>, na drugem <strong class="ui">„Obnovi varnostno kopijo“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section><section class="guide-part"><h3 id="kaj-se-zgodi-ce-izbrisem-podatke-brskalnika"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Kaj se zgodi, če izbrišem podatke brskalnika?</h3>
+<p>Načrti, shranjeni v tem brskalniku, se izbrišejo, prav tako prejšnje različice, ki jih je layerling tam hranil. Datoteka ZIP iz <strong class="ui">„Prenesi vse“</strong>, tvoje datoteke .lyl in mapa z varnostnimi kopijami na disku ostanejo nedotaknjene. Najprej naredi kopijo, nato briši.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#vasi-projekti-vasa-varnostna-kopija">Vaši projekti, vaša varnostna kopija</a></p>
+</section><section class="guide-part"><h3 id="moje-nastavitve-ne-ostanejo-za-nove-nacrte-kaj-naj-naredim"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Moje nastavitve ne ostanejo za nove načrte. Kaj naj naredim?</h3>
+<p>Spremembe v oknu nastavitev veljajo za odprt načrt. Da se z njimi začne vsak nov načrt in vsaka odprta datoteka STL ali 3MF, pritisnite <strong class="ui">„Nastavi kot privzeto za nove projekte“</strong> na dnu okna nastavitev; gumb nato pokaže <strong class="ui">„Privzeto shranjeno“</strong>. <strong class="ui">„Shrani kot privzeto“</strong> v lastnostih oblike si zapomni le velikost, nastavitve in barvo te vrste oblike. Datoteka .lyl prinese svoje nastavitve; <strong class="ui">„Uporabi mojo privzeto“</strong> takemu načrtu da vaše. Na layerling.com je privzeto shranjeno v shrambi brskalnika, zato ga brisanje podatkov brskalnika, tudi ob zapiranju, odstrani.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#okno-nastavitev">Okno nastavitev</a></p>
+</section><section class="guide-part"><h3 id="kako-dele-znova-uporabim-v-drugih-nacrtih"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Kako dele znova uporabim v drugih načrtih?</h3>
+<p>Del, ki ga želite v veliko načrtov, shranite med <strong class="ui">„Oblike po meri“</strong>: izberite ga, odprite knjižnico oblik in kliknite <strong class="ui">„Shrani izbor“</strong>. Nato ga v kateri koli načrt vstavite s klikom ali z vlečenjem. Če naj izbrani deli raje postanejo samostojen načrt, iz katerega začnete nekaj novega, uporabite <strong class="ui">„Nov načrt iz izbora“</strong>; odprti načrt ostane, kakršen je.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/oblike.html#oblike-po-meri">Oblike po meri</a>, <a href="/api/desktop/layerling/ui/navodila/oblike.html#nov-nacrt-iz-izbora">Nov načrt iz izbora</a></p>
+</section><section class="guide-part"><h3 id="kako-se-vrnem-na-prejsnje-stanje"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Kako se vrnem na prejšnje stanje?</h3>
+<p>Razveljavitev gre nazaj korak za korakom. Pogled zgodovine z drsnikom pokaže vsak korak, ne da bi spremenil načrt, in iz kateregakoli lahko naredi nov načrt. Za stanje od danes zjutraj ali iz prejšnjega tedna seznam prejšnjih različic odpre staro različico kot nov načrt, trenutni pa ostane, kakršen je.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#pogled-nazaj-pogled-zgodovine">Pogled nazaj: pogled zgodovine</a> in <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#prejsnje-razlicice">Prejšnje različice</a></p>
+</section><section class="guide-part"><h3 id="ali-lahko-gresta-stl-in-3mf-naravnost-v-mapo-mojega-projekta-in-kako-spet-dobim-navaden-prenos"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Ali lahko gresta STL in 3MF naravnost v mapo mojega projekta? In kako spet dobim navaden prenos?</h3>
+<p>V Chromu in Edgeu prvi izvoz načrta vpraša, kam naj shrani, poznejši izvozi pa brez vprašanja pišejo v isto datoteko. Firefox in Safari vedno prenašata. Če želiš vsakič prenos, v nastavitvah vklopi <strong class="ui">„Shrani STL/3MF kot prenos“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#izvoz">Izvoz</a></p>
+</section><section class="guide-part"><h3 id="okno-za-shranjevanje-se-je-zaprlo-datoteke-pa-ni-zakaj"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Okno za shranjevanje se je zaprlo, datoteke pa ni. Zakaj?</h3>
+<p>Okna, ki ga brskalnik ni mogel uporabiti, ne loči od okna, ki ga prekličeš. Prav tako ni mogoče zapisati datoteke, ki jo blokira protivirusni program. Sporočilo na vrhu takrat ponudi <strong class="ui">„Raje prenesi“</strong>, kar datoteko shrani med prenose. Če želiš okno povsem preskočiti, v nastavitvah vklopi <strong class="ui">„Shrani zasnove kot prenos“</strong> in <strong class="ui">„Shrani STL/3MF kot prenos“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section></section><section class="guide-part"><h2 id="namestitev-in-posodobitve"><span class="heading-alias" id="installing-and-updates"></span>Namestitev in posodobitve</h2>
+<section class="guide-part"><h3 id="ali-obstaja-aplikacija-za-prenos"><span class="heading-alias" id="is-there-an-app-to-download"></span>Ali obstaja aplikacija za prenos?</h3>
+<p>layerling se namesti iz brskalnika: potem ima svojo ikono in svoje okno ter se zažene brez omrežja. Namestitvenega programa za prenos ni in ga tudi ne bo za Windows, macOS, iOS, iPadOS, Linux ali kateri koli drug sistem: različica v brskalniku že deluje na skoraj vseh platformah, različico za vsak sistem bi bilo treba ob vsaki posodobitvi znova sestaviti, to stane denar, aplikacije za naprave Apple pa je mogoče sestaviti samo na napravah Apple. Take različice ne bi prinesle nobene prednosti pri zmogljivosti, varnosti ali čemer koli drugem, prej nasprotno: prinesle bi dodaten balast, ker bi moral vsak vključevati svoj spletni strežnik. Izvirnik je samo na layerling.com. <strong>Ne prenašaj in ne zaganjaj namestitvenega programa »layerling« za noben sistem z nobene druge strani:</strong> ne prihaja od layerlinga in lahko vsebuje zlonamerno programsko opremo. Za varnost layerling vedno dobi samo na layerling.com. Za lastno kopijo sta na voljo hitri začetek za Windows in slika Docker.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#namestitev-kot-aplikacije">Namestitev kot aplikacije</a> in <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#lastno-upravljanje">Lastno upravljanje</a></p>
+</section><section class="guide-part"><h3 id="ali-layerling-deluje-brez-interneta"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Ali layerling deluje brez interneta?</h3>
+<p>Da, po prvem obisku se zažene brez omrežja, najbolje nameščen kot aplikacija. Ena stvar se naloži šele, ko je prvič potrebna: jedro CAD za prvi izvoz STEP, približno 22 MB.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#namestitev-kot-aplikacije">Namestitev kot aplikacije</a></p>
+</section><section class="guide-part"><h3 id="kako-dobim-posodobitev"><span class="heading-alias" id="how-do-i-get-an-update"></span>Kako dobim posodobitev?</h3>
+<p>Sama pride. Odprta stran opazi novo različico in pokaže kartico z novostmi; <strong class="ui">„Shrani in naloži znova“</strong> najprej shrani odprt načrt in nato naloži novo različico. Novejšo različico pokaže tudi začetna stran.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#posodobitve">Posodobitve</a></p>
+</section><section class="guide-part"><h3 id="kateri-brskalniki-in-tablice-delujejo"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Kateri brskalniki in tablice delujejo?</h3>
+<p>Chrome, Edge, Firefox in Safari, na računalniku, tablici ali telefonu; 3D-pogled potrebuje WebGL. Nekaj stvari zmoreta samo Chrome in Edge: pisanje v tvoje datoteke in mape, mapo za varnostne kopije in odpiranje datotek .lyl z dvoklikom. Na tablici prst naredi to, kar sicer leva miškina tipka. Tudi Brave lahko piše v tvoje datoteke in mapo varnostnih kopij, če odpreš <code>brave://flags</code>, nastaviš <strong>File System Access API</strong> na Enabled in znova zaženeš Brave; tam je sprva izklopljeno.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html#prsti-in-pisalo">Prsti in pisalo</a></p>
+</section><section class="guide-part"><h3 id="zakaj-je-moja-vrstica-pogleda-v-dveh-stolpcih"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Zakaj je moja vrstica pogleda v dveh stolpcih?</h3>
+<p>Ker 3D-pogled ni dovolj visok za en stolpec; v dveh noben gumb ne zdrsne pod spodnji rob. Večji kontrolniki (<strong class="ui">„Velikost kontrolnikov“</strong>) potrebujejo več višine: v enem stolpcu vrstica želi okno brskalnika, visoko približno 1030 px pri srednjih kontrolnikih in približno 1430 px pri velikih. Ko je vklopljeno <strong class="ui">„Merilna orodja v svoji vrstici“</strong>, je vrstica krajša za tri gumbe in ostane v enem stolpcu že od približno 920 px (srednji) ali 1270 px (veliki).</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#vrstica-pogleda">Vrstica pogleda</a></p>
+</section><section class="guide-part"><h3 id="moja-3d-miska-ni-zaznana-ali-vrti-v-napacno-smer-kaj-lahko-naredim"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>Moja 3D-miška ni zaznana ali vrti v napačno smer. Kaj lahko naredim?</h3>
+<p>V Chromu ali Edgeu odpri nastavitve, pod <strong class="ui">„Upravljanje“</strong> klikni <strong class="ui">„Poveži 3D miško“</strong> in izberi napravo; to je treba narediti le enkrat. Nekatere 3D-miške brskalnik najde tudi kot igralni krmilnik: layerling jo potem prevzame, takoj ko premakneš pokrovček, brez tega klika. Narobe obrnjeno smer obkljukaj pod gumbom; oba načina si kljukice zapomnita ločeno. Dodatnih gumbov miške program ne uporablja.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#premikanje">Premikanje</a></p>
+</section><section class="guide-part"><h3 id="klik-na-zgoraj-na-kocki-pogleda-zavrti-ves-moj-nacrt-zakaj"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Klik na Zgoraj na kocki pogleda zavrti ves moj načrt. Zakaj?</h3>
+<p>Zgoraj pogled vedno zavrti tako, da je sprednja stran plošče spodaj. Če si prej gledal od zadaj ali od strani, se načrt zato zavrti naokrog. Če želiš, da pogled ostane zavrten, kot je, odpri nastavitve in pod <strong class="ui">„Videz“</strong> vklopi <strong class="ui">„Zgoraj in Spodaj ohranita zasuk pogleda“</strong>: Zgoraj in Spodaj ter tipki <kbd>5</kbd> in <kbd>6</kbd> potem pogledajo naravnost navzdol ali navzgor in obdržijo zasuk, zaokrožen na najbližjo četrtino obrata.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#videz-pogled">Videz: pogled</a></p>
+</section></section><section class="guide-part"><h2 id="umetna-inteligenca"><span class="heading-alias" id="ai"></span>Umetna inteligenca</h2>
+<section class="guide-part"><h3 id="kako-najlazje-nastavim-umetno-inteligenco"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Kako najlažje nastavim umetno inteligenco?</h3>
+<p>Umetni inteligenci, ki lahko dela na tvojem računalniku, daj naslov <code>https://github.com/henmedia/layerling</code> in jo prosi, naj zate nastavi layerling z njegovim strežnikom MCP. Za to potrebuje program, na primer zavihek Code v aplikaciji Claude, Claude Code, Codex, Antigravity ali Grok Build. Za Windows in Mac so v priročniku tudi posamezni koraki.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#korak-za-korakom-za-zacetnike">Korak za korakom za začetnike</a></p>
+</section><section class="guide-part"><h3 id="zakaj-umetna-inteligenca-ne-pride-do-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Zakaj umetna inteligenca ne pride do layerling.com?</h3>
+<p>Most med umetno inteligenco in urejevalnikom obstaja samo v kopiji layerlinga, ki teče na tvojem računalniku. Na layerling.com je vedno izklopljen, klepet v brskalniku pa ne more ničesar namestiti. Umetna inteligenca torej potrebuje lokalno zagnan layerling in program, ki zna MCP.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#nastavitev">Nastavitev</a></p>
+</section><section class="guide-part"><h3 id="ali-je-namescena-aplikacija-lokalna-kopija"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Ali je nameščena aplikacija lokalna kopija?</h3>
+<p>Ne, če si jo namestil z layerling.com: to je še vedno layerling.com v svojem oknu, tudi če se zažene brez interneta. Pri lokalni kopiji na tvojem računalniku teče majhen strežnik in prek njega se umetna inteligenca z urejevalnikom pogovarja po MCP; spletna aplikacija takega strežnika nima. Po hitrem začetku tvoja lastna kopija teče na <code>http://127.0.0.1:3000/</code>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#nastavitev">Nastavitev</a></p>
+</section><section class="guide-part"><h3 id="katera-umetna-inteligenca-deluje-in-koliko-stane"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Katera umetna inteligenca deluje in koliko stane?</h3>
+<p>Vsak program, ki zna MCP; priročnik opisuje Claude, Codex, Antigravity in Grok Build. Klepet na spletni strani ali v aplikaciji za telefon ne doseže layerlinga, ker na tvojem računalniku ne more ničesar zagnati. Sam layerling ne stane nič. Koliko stane umetna inteligenca, določa njen ponudnik: zavihek Code v aplikaciji Claude je na primer del plačljivih naročnin Claude.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#nastavitev">Nastavitev</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-ne-deluje-vec-kaj-zdaj"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI ne deluje več – kaj zdaj?</h3>
+<p>Od junija 2026 Google osebnim računom ne dovoli več uporabe Gemini CLI. Namesto njega uporabi Google Antigravity, aplikacijo ali njeno orodje za ukazno vrstico <code>agy</code>: veščino layerling najde v mapi projekta sam, strežnik MCP pa vpišeš v njegove globalne nastavitve.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="kako-dobi-moja-lastna-kopija-posodobitve"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Kako dobi moja lastna kopija posodobitve?</h3>
+<p>Če jo zaženeš z bližnjico »Start layerling«, ob vsakem zagonu prenese najnovejšo različico, skupaj s strežnikom MCP. Če jo je zagnalo kaj drugega, na primer umetna inteligenca z <code>npm run dev</code>, ostane takšna, kot je: od takrat jo zaganjaj z bližnjico ali prosi umetno inteligenco, naj layerling posodobi (<code>git pull</code> in <code>npm install</code>) in ga znova zažene. Nato znova zaženi tudi odjemalca umetne inteligence, da vidi nova orodja. Dokler layerling še teče, ga bližnjica le znova odpre: najprej zapri okno »layerling server«. Okno, ki ga odpre bližnjica, pove, ali je posodobil ali zakaj je posodobitev preskočil, na primer ker so se datoteke v mapi spremenile. Če želiš obdržati različico in ne posodabljati, ustvari v mapi layerling prazno datoteko z imenom no-update.txt; izbriši jo, da se posodobitve vrnejo. Datoteke zip iz opomb ob izdaji ne potrebuješ.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#nastavitev">Nastavitev</a></p>
+</section><section class="guide-part"><h3 id="kateri-podatki-gredo-ponudniku-umetne-inteligence"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Kateri podatki gredo ponudniku umetne inteligence?</h3>
+<p>To, kar umetna inteligenca bere: predmeti odprtega načrta in slike pogleda, ki jih posname. To gre ponudniku tvojega programa z umetno inteligenco tako kot vse drugo, kar tja vpišeš. Sam most teče na tvojem računalniku in brez umetne inteligence ga nič ne zapusti.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html#kaj-zna-umetna-inteligenca">Kaj zna umetna inteligenca</a></p>
+</section></section><section class="guide-part"><h2 id="pomnilnik-hitrost-in-zgodovina"><span class="heading-alias" id="memory-speed-and-history"></span>Pomnilnik, hitrost in zgodovina</h2>
+<section class="guide-part"><h3 id="zakaj-layerling-z-mojo-datoteko-stl-postane-pocasen"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Zakaj layerling z mojo datoteko STL postane počasen?</h3>
+<p>STL je mreža iz trikotnikov in zelo velika mreža upočasni urejevalnik, zasede veliko pomnilnika in upočasni shranjevanje. layerling to po uvozu pove od 400.000 trikotnikov v eni mreži ali od milijona v celotnem načrtu. Najprej poenostavi mrežo, uvozi samo dele, ki jih potrebuješ, ali del zgradi iz layerlingovih lastnih oblik.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#velike-mreze">Velike mreže</a></p>
+</section><section class="guide-part"><h3 id="zakaj-v-moji-zgodovini-manjkajo-koraki"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Zakaj v moji zgodovini manjkajo koraki?</h3>
+<p>Skrajšata jo dve stvari. Nastavitev <strong class="ui">„Shranjena zgodovina“</strong> ohrani 100 korakov na načrt, dokler je ne spremeniš, starejši pa se zavržejo. Če je načrt prevelik, da bi se shranil s celotno zgodovino, ga layerling shrani s polovico korakov, nato spet s polovico, in ti to pove. Sam načrt se vedno shrani v celoti.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#shranjena-zgodovina">Shranjena zgodovina</a></p>
+</section><section class="guide-part"><h3 id="kaj-naredim-ko-je-shramba-brskalnika-polna"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Kaj naredim, ko je shramba brskalnika polna?</h3>
+<p>Zavihka ne zapiraj in ga ne nalagaj znova: tvoje najnovejše spremembe so samo v njem. Najprej si shrani kopijo z izvozom v .lyl. Nato naredi prostor: izbriši korake v pogledu zgodovine, odstrani načrte, ki jih ne potrebuješ več, ali jih varnostno kopiraj in izbriši.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#vasi-projekti-vasa-varnostna-kopija">Vaši projekti, vaša varnostna kopija</a></p>
+</section><section class="guide-part"><h3 id="nacrt-se-ne-shrani-ceprav-je-shramba-skoraj-prazna-kaj-zdaj"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Načrt se ne shrani, čeprav je shramba skoraj prazna. Kaj zdaj?</h3>
+<p>Potem je shramba brskalnika za layerling.com poškodovana: zavrne vsako pisanje, čeprav je prostor, in ne pomaga ne brisanje načrtov ne posodobitev. Najprej si shrani načrte: tega z izvozom v .lyl, ostale z <strong class="ui">„Prenesi vse“</strong> na začetni strani. Nato v nastavitvah brskalnika izbriši podatke spletnega mesta layerling.com (v Chromu pod <code>chrome://settings/content/all</code>; to velja tudi za nameščeno aplikacijo), znova odpri layerling in vse vrni z <strong class="ui">„Obnovi varnostno kopijo“</strong>. Če se sporočilo vrne, preveri, koliko prostora je še prostega na disku. Rdeče obvestilo lahko s puščico zgoraj desno skrčite v majhen trak in ga premaknete za naslovno vrstico.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#vasi-projekti-vasa-varnostna-kopija">Vaši projekti, vaša varnostna kopija</a></p>
+</section><section class="guide-part"><h3 id="kako-velik-je-lahko-nacrt"><span class="heading-alias" id="how-large-can-a-design-be"></span>Kako velik je lahko načrt?</h3>
+<p>Ene same številke ni; odvisno je od tega, kje je načrt shranjen. V brskalniku mejo določa brskalnik, ne layerling: Chrome in Edge spletnemu mestu dovolita do 60 % diska, običajno veliko gigabajtov za vse načrte skupaj. En načrt, kot .lyl ali shranjen v enem kosu, je lahko stisnjen do 512 MB in razširjen do 1 GB, ena uvožena mreža pa do približno 3,3 milijona trikotnikov. S strežniško shrambo na lastnem strežniku prav tako 512 MB na načrt. Načrt največkrat poveča zgodovina, saj vsak korak obdrži svoje mreže.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section><section class="guide-part"><h3 id="moj-nacrt-je-prevelik-za-shranjevanje-kaj-zdaj"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Moj načrt je prevelik za shranjevanje. Kaj zdaj?</h3>
+<p>Njegova zgodovina in mreže skupaj zasedejo preveč prostora. Preden layerling to sporoči, je že poskusil z manj koraki zgodovine. Izbriši zgodovino v pogledu zgodovine, poenostavi najtežje uvožene mreže ali shrani .lyl samo s trenutnim stanjem. Rdeče obvestilo v urejevalniku ima gumb <strong class="ui">„Izbriši zgodovino“</strong>, zato za to ni treba odpirati pogleda zgodovine. Če sporočilo pravi, da je prevelik en predmet, je ena sama mreža ali uvožena datoteka več, kot lahko vsebuje projektna datoteka: takrat ni v napoto zgodovina in pomaga le poenostaviti to mrežo ali odstraniti predmet.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a> in <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#poenostavitev-uvozene-mreze">Poenostavitev uvožene mreže</a></p>
+</section><section class="guide-part"><h3 id="brskalniku-zmanjkuje-pomnilnika-kaj-pomaga"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Brskalniku zmanjkuje pomnilnika. Kaj pomaga?</h3>
+<p>To se zgodi pri mrežah z milijoni trikotnikov, ko en korak potrebuje več pomnilnika, kot ga dobi zavihek brskalnika. Zmanjšaj število trikotnikov uvoženih mrež z orodjem <strong class="ui">„Poenostavi mrežo“</strong>, zapri druge zavihke in poskusi znova. Če se to zgodi pri shranjevanju, pomaga tudi krajša zgodovina. Rdeče obvestilo v urejevalniku za to ponuja <strong class="ui">„Izbriši zgodovino“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#velike-mreze">Velike mreže</a></p>
+</section><section class="guide-part"><h3 id="nacrt-se-odpira-zelo-pocasi-ali-sploh-ne-kaj-lahko-naredim"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Načrt se odpira zelo počasi ali sploh ne. Kaj lahko naredim?</h3>
+<p>Večinoma je zelo narasla njegova zgodovina korakov za razveljavitev. <strong class="ui">„Odpri brez zgodovine“</strong> v meniju načrta na začetni strani prebere samo trenutno stanje; prejšnje korake pri tem za vedno izbriše, zato načrt prej varnostno kopiraj, če jih želiš ohraniti. Prejšnja različica iz varnostnih kopij se odpre kot nov načrt.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#varnostno-kopiranje-in-deljenje">Varnostno kopiranje in deljenje</a></p>
+</section><section class="guide-part"><h3 id="layerling-se-zatika-katere-nastavitve-pomagajo"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling se zatika. Katere nastavitve pomagajo?</h3>
+<p><strong class="ui">„Hitri način“</strong> v nastavitvah izklopi sence, robne črte na vseh telesih in vztrajnost kamere ter pogled riše samo v ločljivosti zaslona. Preveri, ali brskalnik uporablja grafično kartico: na strani <code>chrome://gpu</code> ali <code>edge://gpu</code> bi moralo pri WebGL pisati »Hardware accelerated«. Drug pogost vzrok so velike uvožene mreže.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#kadar-se-layerling-zdi-pocasen">Kadar se layerling zdi počasen</a></p>
+</section><section class="guide-part"><h3 id="urejevalnik-stoji-ali-dolgo-racuna-naj-pocakam-ali-nalozim-znova"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Urejevalnik stoji ali dolgo računa. Naj počakam ali naložim znova?</h3>
+<p>Najprej počakaj. Rezi, skupine in delo z robovi se računajo v ozadju, med tem pa je prikazano <strong class="ui">„Računam … lahko delaš naprej“</strong>; dolga opravila, kot je izdolbljenje, se sama ustavijo s sporočilom in ničesar ne spremenijo. Če je bilo treba jedro CAD zagnati znova, to pove sporočilo in strani ni treba nalagati znova. Ponovno nalaganje je varno, ker se vsaka sprememba shrani sama, z eno izjemo: dokler je prikazano rdeče opozorilo <strong class="ui">„Ta načrt ni shranjen“</strong>, najprej izvozi .lyl.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#kadar-se-layerling-zdi-pocasen">Kadar se layerling zdi počasen</a></p>
+</section><section class="guide-part"><h3 id="3d-pogled-ostane-prazen-ali-sporocilo-pravi-da-se-ni-mogel-zagnati-kaj-zdaj"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>3D-pogled ostane prazen ali sporočilo pravi, da se ni mogel zagnati. Kaj zdaj?</h3>
+<p>Brskalnik ni mogel zagnati WebGL, ki riše 3D-pogled. Vzrok je v brskalniku ali gonilniku grafične kartice, ne v tvojem načrtu, in tvoji shranjeni načrti se ne izbrišejo. Zapri druge zavihke s 3D-vsebino in znova zaženi brskalnik, vklopi strojno pospeševanje, dovoli WebGL, če ga blokira nastavitev zasebnosti ali razširitev, ter posodobi brskalnik in gonilnik grafične kartice. Hiter preizkus je drug brskalnik.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html#kadar-se-layerling-zdi-pocasen">Kadar se layerling zdi počasen</a></p>
+</section></section><section class="guide-part"><h2 id="uvozeni-modeli"><span class="heading-alias" id="imported-models"></span>Uvoženi modeli</h2>
+<section class="guide-part"><h3 id="poenostavi-mrezo-ali-naredi-natancno-kaj-izbrati"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>»Poenostavi mrežo« ali »Naredi natančno«: kaj izbrati?</h3>
+<p><strong class="ui">„Poenostavi mrežo“</strong> ohrani le delež trikotnikov, zato težak model postane lažji; ostane mreža. <strong class="ui">„Naredi natančno“</strong> model iz ravnin, valjev, stožcev in krogel znova zgradi kot pravo telo CAD, tako da zaokrožitve in posnetja sledijo čistim robovom, izvoz STEP pa vsebuje prave ploskve. Sprejme do 400.000 trikotnikov; figura ali sken ostane mreža. Pri velikem tehničnem delu: najprej poenostavi z vklopljenim <strong class="ui">„Ohrani robove in luknje“</strong>, nato ga naredi natančnega.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#poenostavitev-uvozene-mreze">Poenostavitev uvožene mreže</a> in <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#uvozeno-mrezo-naredi-natancno">Uvoženo mrežo naredi natančno</a></p>
+</section><section class="guide-part"><h3 id="zakaj-rez-ne-uspe-ali-zakaj-moja-mreza-ni-vodotesna"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Zakaj rez ne uspe ali zakaj moja mreža »ni vodotesna«?</h3>
+<p>Telo je mogoče rezati le, če je njegova površina zaprta. Če ima uvožena mreža vrzeli, layerling pove ime dela in število odprtih robov ter ga izpusti. Majhne luknje zapre sam; večje je treba popraviti v programu, iz katerega model prihaja, ali v orodju za popravljanje mrež. Preverjanje tiska pokaže, katero telo je odprto.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/tiskanje.html#preverjanje-tiska">Preverjanje tiska</a></p>
+</section><section class="guide-part"><h3 id="kako-pravilno-uvozim-svg"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Kako pravilno uvozim SVG?</h3>
+<p>SVG pride v načrt kot telo iz skice, visoko 4 mm, njegove točke pa lahko spreminjaš v skicirnem načinu. Pred uvozom v oknu za uvoz vpiši širino v milimetrih; brez številke ohrani svojo velikost. Obrisi, ki se križajo sami s seboj, ne morejo postati telo, zato so izpuščeni in prešteti: v risarskem programu združi prekrivajoče se kose, zapri obrise in uvozi znova. Če se obrisi ne dajo zgraditi v natančno telo, pride SVG kot mreža, in urejevalnik to pove: mreža nima nastavitev polnila in ne <strong class="ui">„Naredi plasti“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#uvoz">Uvoz</a></p>
+</section><section class="guide-part"><h3 id="kako-dobim-obris-ali-silhueto-vecbarvnega-svg"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Kako dobim obris ali silhueto večbarvnega SVG?</h3>
+<p>Večbarvni SVG pride kot eno telo za vsako barvo, zato njegovega polnila ni mogoče nastaviti vsem hkrati. Izberite vse njegove dele in kliknite <strong class="ui">„Skica iz obrisa“</strong> v vrstici pogleda: njihov skupni obris, gledan od zgoraj, postane nova skica, <strong class="ui">„Zaključi skico“</strong> pa iz nje naredi telo. V njegovih lastnostih <strong class="ui">„Silhueta (brez lukenj)“</strong> izpusti luknje, <strong class="ui">„Zapolnitev“</strong> <strong class="ui">„Poteza navzven“</strong> pa iz njega naredi zunanjo črto. Barvni deli ostanejo, kot so.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#uvoz">Uvoz</a></p>
+</section><section class="guide-part"><h3 id="kako-votel-uvozen-model-naredim-poln"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Kako votel uvožen model naredim poln?</h3>
+<p>Model, izvožen s steno in praznim notranjim delom, je sestavljen iz dveh površin: zunanje in notranje lupine. Izberi ga in klikni <strong class="ui">„Loči dele“</strong> (je tudi v meniju z desnim klikom): notranja lupina postane samostojno telo. Izberi jo in jo izbriši, zunanja lupina pa ostane kot polno telo. Rezanje ni potrebno.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#locevanje-delov">Ločevanje delov</a></p>
+</section></section><section class="guide-part"><h2 id="zaokrozitve-in-posnetja"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Zaokrožitve in posnetja</h2>
+<section class="guide-part"><h3 id="kako-zaokrozim-vogale-kvadra-ali-plosce">Kako zaokrožim vogale kvadra ali plošče?</h3>
+<p>Za nov del vzemi <strong class="ui">„Zaobljen kvader“</strong> iz <strong class="ui">„Osnovne oblike“</strong> namesto <strong class="ui">„Kvader“</strong>. <strong class="ui">„Zaokrožitev vogalov“</strong> v lastnostih ali pika na modelu nastavi polmer štirih navpičnih vogalov, ki ostanejo okrogli, ko spremeniš velikost. <strong class="ui">„Zaokrožitev zgoraj/spodaj“</strong> zaokroži tudi zgornje in spodnje robove; za ravno ploščo ga pusti na 0. Pri telesu, ki že obstaja, ga izberi, klikni <strong class="ui">„Zaokrožitev“</strong>, nato <strong class="ui">„Navpični robovi“</strong>, nastavi velikost in klikni <strong class="ui">„Uporabi“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/robovi-in-izdolbljenje.html#posnetje-in-zaokrozitev-robov">Posnetje in zaokrožitev robov</a></p>
+</section><section class="guide-part"><h3 id="zakaj-zaokrozitve-ni-mogoce-uporabiti">Zakaj zaokrožitve ni mogoče uporabiti?</h3>
+<p>Večinoma je za to mesto prevelika: segla bi v sosednje ploskve ali pa se rob krivi tesneje, kot je polmer. Pogosto zadošča milimeter ali dva manj, pri ostrih kotih pa zaokrožitev potrebuje več prostora, kot bi sklepal po polmeru. Če robov ni mogoče zaokrožiti skupaj, jih vzemi manj naenkrat; rob, ki je v napoto, je narisan rdeče. <strong class="ui">„Poišči največjo velikost, ki se prilega“</strong> poišče velikost namesto tebe.</p>
+<p>Za zunanje robove obstaja tudi obvoz: izdelajte preprosto obliko z enakim obrisom in merami, na primer škatlo ali kapsulo, ji posnemite ali zaoblite robove, jo položite natančno čez svoj del, izberite oba in kliknite <strong class="ui">„Logični presek“</strong>. Ostane le tisto, kar imata skupnega, zato vaš del dobi enake robove. Na ta način je mogoče material le odvzemati.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/robovi-in-izdolbljenje.html#posnetje-in-zaokrozitev-robov">Posnetje in zaokrožitev robov</a></p>
+</section><section class="guide-part"><h3 id="zakaj-so-po-spremembi-skice-moje-zaokrozitve-izginile">Zakaj so po spremembi skice moje zaokrožitve izginile?</h3>
+<p>Po <strong class="ui">„Uredi skico“</strong> se telo zgradi na novo in ima nove robove. layerling zaokrožitve in posnetja znova nanese na robove, ki ležijo tam, kjer so ležali stari, če ima telo toliko robov kot prej. Z enim vogalom več ali manj se izpustijo, sporočilo pa pove, koliko jih je. Razveljavitev vrne vse.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/skice.html#iz-tega-narediti-telo">Iz tega narediti telo</a></p>
+</section><section class="guide-part"><h3 id="zakaj-nekaterih-robov-uvozenega-modela-ne-morem-izbrati">Zakaj nekaterih robov uvoženega modela ne morem izbrati?</h3>
+<p>STL, OBJ in 3MF prinesejo samo trikotnike, orodja za robove pa delujejo na mrežah do 4.000 trikotnikov. <strong class="ui">„Naredi natančno“</strong> tehnični del spremeni v pravo telo CAD, na katerem ima izvrtina en okrogel rob, ki mu zaokrožitev lahko sledi. Datoteka STEP prinese natančno geometrijo že od začetka.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#uvozeno-mrezo-naredi-natancno">Uvoženo mrežo naredi natančno</a></p>
+</section><section class="guide-part"><h3 id="zakaj-so-kopije-kroznega-polja-tako-dalec-narazen">Zakaj so kopije krožnega polja tako daleč narazen?</h3>
+<p>Krožno polje vrti kopije okoli središča, razdalja dela do tega središča pa je polmer. Če ne nastaviš osi vrtenja, je središče sredina plošče. Del, ki stoji stran od sredine, zato dobi velik krog. Za tesen obroč nastavi <strong class="ui">„Središče X“</strong> in <strong class="ui">„Središče Y“</strong> polja na položaj samega dela ali pa pred odpiranjem polja z <strong class="ui">„Nastavi središče vrtenja“</strong> klikni ploskev dela.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#polja-vrsta-in-krog">Polja: vrsta in krog</a></p>
+</section><section class="guide-part"><h3 id="kako-posnamem-ali-zaokrozim-odprtine-na-telesu-s-povrsinsko-teksturo-ali-gosto-mrezo">Kako posnamem ali zaokrožim odprtine na telesu s površinsko teksturo ali gosto mrežo?</h3>
+<p><strong class="ui">„Površinska tekstura“</strong> spremeni obliko v gosto trikotniško mrežo nad mejo 4.000 trikotnikov orodij <strong class="ui">„Posnetje“</strong> in <strong class="ui">„Zaokrožitev“</strong>, <strong class="ui">„Poenostavi mrežo“</strong> pod 4.000 trikotnikov pa bi uničil drobne utore ali vzorce. Teksturo zato nanesi šele na koncu: razdruži skupino, klikni <strong class="ui">„Odstrani teksturo“</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>), da dobiš gladko natančno obliko nazaj, združi jo z luknjami, uporabi <strong class="ui">„Posnetje“</strong> ali <strong class="ui">„Zaokrožitev“</strong> na robovih in šele na koncu znova nanesi <strong class="ui">„Površinska tekstura“</strong> (pusti <strong class="ui">„Notranje stene“</strong> izklopljeno ali z <strong class="ui">„Izberi ploskve“</strong> izberi le zunanje stene). Pri uvoženi mreži STL postavi <strong class="ui">„Valj“</strong> kot luknjo poravnano z vrhom odprtine in z višino posnetja, pod <strong class="ui">„Zožitev“</strong> vklopi <strong class="ui">„Ohrani razmerja“</strong>, nastavi <strong class="ui">„Zgornja širina“</strong> za dvakratnik posnetja širše od <strong class="ui">„Spodnja širina“</strong> ter združi, da neposredno v mrežo vrežeš 45°-posnetje.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/oblike.html#povrsinska-tekstura">Površinska tekstura</a> in <a href="/api/desktop/layerling/ui/navodila/robovi-in-izdolbljenje.html#posnetje-in-zaokrozitev-robov">Posnetje in zaokrožitev robov</a></p>
+</section></section><section class="guide-part"><h2 id="skupine-luknje-in-mere"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Skupine, luknje in mere</h2>
+<section class="guide-part"><h3 id="zakaj-luknje-postanejo-ovalne-ko-raztegnem-skupino">Zakaj luknje postanejo ovalne, ko raztegnem skupino?</h3>
+<p>Skupina, ki ji spremeniš velikost, raztegne vse v sebi, kot bi bilo narisano na gumi. V nastavitvah skupine pri <strong class="ui">„Pri spreminjanju velikosti“</strong> izberi <strong class="ui">„Ohrani luknje in majhne dele“</strong>: deli, ki segajo čez vso skupino, se raztegnejo, luknje in majhni deli pa ohranijo svojo velikost in razdaljo do bližje strani.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#spreminjanje-velikosti-skupine-luknje-in-majhni-deli-ostanejo">Spreminjanje velikosti skupine: luknje in majhni deli ostanejo</a></p>
+</section><section class="guide-part"><h3 id="zakaj-moj-valj-ostane-okrogel-ko-vlecem-eno-stran">Zakaj moj valj ostane okrogel, ko vlečem eno stran?</h3>
+<p>Valj ima en sam premer, zato vsaka ročica spremeni obe strani hkrati, ne glede na to, ali je <strong class="ui">„Ohrani razmerja“</strong> vklopljeno. Za oval izberi valj in v njegovih lastnostih klikni <strong class="ui">„Spremeni v elipso“</strong>: postane <strong class="ui">„Elipsa“</strong>, isto telo, ki mu nato dolžino in širino nastaviš posebej. Valja s posnetjem, zaokrožitvijo ali steno ali zasukanega ali združenega v skupino ni mogoče tako spremeniti; zanje že na začetku vzemi <strong class="ui">„Elipsa“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/oblike.html#nastavitve-oblike">Nastavitve oblike</a></p>
+</section><section class="guide-part"><h3 id="zakaj-zdruzevanje-v-skupino-ne-uspe-ali-zakaj-ima-rezultat-vrzeli">Zakaj združevanje v skupino ne uspe ali zakaj ima rezultat vrzeli?</h3>
+<p>Bodisi kateri od delov ni zaprt, kar sporočilo imenuje, bodisi se dva dela skoraj srečata, a se v resnici ne dotikata. Razdruži skupino, dele natančno poravnaj ali nekoliko spremeni velikost ali položaj in jih znova združi. Zelo goste mreže nad mejo za rezanje uvoženih mrež se sploh ne spojijo.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#zdruzevanje-v-skupino">Združevanje v skupino</a></p>
+</section><section class="guide-part"><h3 id="zakaj-je-pri-zdruzevanju-v-skupino-izginil-del">Zakaj je pri združevanju v skupino izginil del?</h3>
+<p>V skupini luknje izrežejo vsako polno telo v njej, ki se ga dotikajo. Del, ki sodi v luknjo, na primer puša v izvrtino, se prav tako izreže, če vse združiš v enem koraku. Skupino znova razdruži s <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, najprej združi telo z njegovimi luknjami, nato izberi to skupino skupaj z delom in združi še enkrat. Luknje prve skupine potem režejo samo to, kar je v njej.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#zdruzevanje-v-skupino">Združevanje v skupino</a></p>
+</section><section class="guide-part"><h3 id="zakaj-ne-morem-razdruziti-skupine">Zakaj ne morem razdružiti skupine?</h3>
+<p>Skupina ali sveženj je zaklenjen ali pa je zaklenjena njegova oblika (ključavnica ali ščit na vrhu nastavitev sveti, ob ročicah pa je ključavnica). Odkleni ga s <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (ali <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> za zaklep oblike) oziroma klikni ključavnico ali ščit v nastavitvah ali na seznamu objektov; nato <strong class="ui">„Razdruži“</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) in <strong class="ui">„Loči dele“</strong> spet delujeta.</p>
+<p>Če je deljenje, skaliranje ali urejanje skupine zavrnjeno s sporočilom, ki navaja ime dela v njej, ima ta del zaklenjeno obliko (njegov ščit se prikaže, ko skupino razširiš na seznamu objektov). Izberi skupino in pritisni <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> ali klikni njen ščit, da hkrati odkleneš skupino in vse dele z zaklenjeno obliko v njej.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#zdruzevanje-v-skupino">Združevanje v skupino</a></p>
+</section><section class="guide-part"><h3 id="ali-lahko-povezem-kopije-da-sprememba-ene-spremeni-vse">Ali lahko povežem kopije, da sprememba ene spremeni vse?</h3>
+<p>Ne, in to je namerno. layerling deluje kot Tinkercad: kar vidiš, to imaš, in sprememba enega dela nikoli na skrivaj ne spremeni drugega. layerling ni parametrični program CAD in to tudi noče postati. Povezave med deli bi odprle vprašanja v skoraj vsakem orodju (luknje v skupinah, zrcaljenje, zaokrožitev le ene kopije, izvoz), otežile bi uporabo layerlinga, zlasti za začetnike, njihova izdelava in vzdrževanje pa bi zahtevala ogromno dela. Če želiš spremeniti veliko kopij hkrati, izberi vse: mera, ki jo vpišeš v njihove nastavitve, velja za vsako od njih, in vsaka ostane, kjer je.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#sprememba-vec-delov-naenkrat">Sprememba več delov naenkrat</a></p>
+</section><section class="guide-part"><h3 id="zakaj-zascitno-obmocje-ne-deluje-ko-spreminjam-velikost-dela-z-rocaji">Zakaj zaščitno območje ne deluje, ko spreminjam velikost dela z ročaji?</h3>
+<p>Zaščitno območje deluje samo z ukazi, ki del okoli njega povečajo ali deformirajo: <strong class="ui">„Povečaj ali pomanjšaj v odstotkih“</strong> (z desnim klikom na del), raztegovanje in <strong class="ui">„Uporabi okoli zaščitnih območij“</strong> za zoženje, zasuk ali nagib. Če povlečeš ročaj ali vtipkaš velikost, layerling kot vedno poveča celoten del in območje nima učinka. Preveri tudi, ali območje prekriva del in ali je v lastnostih območja označeno <strong class="ui">„Zaščitno območje“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#povecava-v-odstotkih">Povečava v odstotkih</a></p>
+</section><section class="guide-part"><h3 id="kako-spremenim-en-del-znotraj-skupine">Kako spremenim en del znotraj skupine?</h3>
+<p>Izberi skupino in pritisni <kbd>E</kbd> ali jo dvoklikni. Deli takrat ležijo ločeno in jih lahko spreminjaš; ko končaš, se skupina zgradi znova. Zaokrožitve in posnetja, ki so bila na celi skupini, se pri ponovni gradnji izgubijo.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#urejanje-skupine">Urejanje skupine</a></p>
+</section><section class="guide-part"><h3 id="kako-dobim-nazaj-en-del-iz-prejsnjega-stanja">Kako dobim nazaj en del iz prejšnjega stanja?</h3>
+<p>Odpri pogled zgodovine, premakni drsnik na stanje, v katerem je del še bil, klikni del in izberi <strong class="ui">„Vrni v načrt“</strong>. V trenutnem načrtu se pojavi kopija, takšna, kot je bila, in tam, kjer je bila, s časom v imenu.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#pogled-nazaj-pogled-zgodovine">Pogled nazaj: pogled zgodovine</a></p>
+</section><section class="guide-part"><h3 id="kako-postavim-luknjo-na-sredino-trikotnika">Kako postavim luknjo na sredino trikotnika?</h3>
+<p><strong class="ui">„Poravnaj“</strong> centrira po okviru okoli oblike. Pri trikotniku sredina tega okvira ni točka, ki je enako oddaljena od vseh treh oglišč, tja pa sodi gred ali vijak. Za <strong class="ui">„Mnogokotnik“</strong> s tremi enako dolgimi stranicami: luknjo centrirajte z <strong class="ui">„Poravnaj“</strong> od leve proti desni in od spredaj nazaj, nato jo premaknite za <strong class="ui">„Dolžina“</strong>, deljeno s 6, proti ravni stranici, ki poteka vzdolž mere <strong class="ui">„Širina“</strong>. To naredite, preden trikotnik zavrtite. Vse tri stranice so enake, ko je <strong class="ui">„Dolžina“</strong> enaka <strong class="ui">„Širina“</strong>, pomnoženi z 0,866: pri širini 30 mm je dolžina 25,98 mm in luknja se premakne za 4,33 mm.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/oblike.html#dodaj-obliko">Postavljanje in nastavljanje oblik</a></p>
+</section><section class="guide-part"><h3 id="kako-visoko-je-telo-iz-skice-in-kako-to-spremenim">Kako visoko je telo iz skice in kako to spremenim?</h3>
+<p>Posebnega koraka za vlečenje obrisa navzgor ni. <strong class="ui">„Iztisni skico“</strong> določi le, kaj bo nastalo iz obrisa, <strong class="ui">„Zaključi skico“</strong> pa nato naredi 10 mm visoko telo. Izberi ga in v lastnostih spremeni <strong class="ui">„Višina“</strong>, kot pri vsaki drugi obliki.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/skice.html#iz-tega-narediti-telo">Iz tega narediti telo</a></p>
+</section><section class="guide-part"><h3 id="kako-naredim-rob-okoli-imena-kot-zamik-v-lightburnu">Kako naredim rob okoli imena, kot zamik v LightBurnu?</h3>
+<p>Izberite besedilo in na vrhu njegovih nastavitev kliknite <strong class="ui">„Naredi plasti“</strong>: črke ostanejo zgoraj, pod njimi pa so širše plasti v svojih barvah. Nastavite, koliko vsaka plast sega čez črke, plasti odstranite z <strong>–</strong>, za podlago brez odprtin označite <strong class="ui">„Brez lukenj“</strong> in po potrebi dodajte <strong class="ui">„Luknja za obesek“</strong>. Pri drugih telesih <strong class="ui">„Odmik“</strong> z označeno možnostjo <strong class="ui">„Samo ob straneh: ravne zgornje in spodnje ploskve ostanejo na svoji višini“</strong> poveča samo obris, višina pa ostane.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/besedilo.html#plasti-in-napisi-z-imenom">Plasti in napisi z imenom</a></p>
+</section><section class="guide-part"><h3 id="kako-dobim-enake-razmike-med-deli">Kako dobim enake razmike med deli?</h3>
+<p>Izberi tri ali več delov, pritisni <kbd>L</kbd> (<strong class="ui">„Poravnaj“</strong>) in ob srednji piki na eni od črt klikni širšo piko s črtico na vsaki strani. Razmik med sosednjimi robovi je potem povsod enak, tudi če so deli različno veliki; prvi in zadnji ostaneta na mestu. Če je izbran tudi ploski kvader, na katerem stojijo, in je v tej smeri daljši od vseh, je enak tudi odmik od njegovih robov. Če želiš en del ponoviti z razmikom, ki ga vtipkaš, uporabi <strong class="ui">„Polje“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#enaki-razmiki">Enaki razmiki</a></p>
+</section><section class="guide-part"><h3 id="kako-naredim-dno-izdolbenega-telesa-debelejse-od-njegovih-sten">Kako naredim dno izdolbenega telesa debelejše od njegovih sten?</h3>
+<p><strong class="ui">„Izdolbi“</strong> da stenam in dnu enako debelino. Telo najprej izdolbi, nato ga izberi in odpri <strong class="ui">„Ploskev“</strong> v skupini <strong class="ui">„Zrcaljenje in polje“</strong>, klikni na notranjo stran dna, izberi <strong class="ui">„Navzven: dodaj material“</strong>, pusti <strong class="ui">„Odmik od roba ploskve“</strong> pri 0 in nastavi <strong class="ui">„Globina“</strong> na dodatno debelino, na primer 2 mm za 4 mm debelo dno pod 2 mm debelimi stenami. Nato klikni <strong class="ui">„Ustvari“</strong>. Zunanje mere ostanejo take, kot so.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html#vlecenje-ploskve-navzven-ali-navznoter">Vlečenje ploskve navzven ali navznoter</a></p>
+</section><section class="guide-part"><h3 id="kako-izberem-katera-polovica-pri-rezanju-dobi-cepe">Kako izberem, katera polovica pri rezanju dobi čepe?</h3>
+<p>Pri <strong class="ui">„Čepi“</strong>, <strong class="ui">„Nasadni spoj“</strong> in <strong class="ui">„Lastovičji rep“</strong> stojijo čepi, rob ali pero vedno na polovici za puščico rezalne ravnine (minus polovici), luknje, poglobitev ali utor pa so v polovici, kamor kaže puščica (plus polovici). Klikni <strong class="ui">„Zamenjaj strani“</strong> v oknu <strong class="ui">„Razdeli“</strong>, da ravnino na mestu obrneš za 180° — polovici zamenjata vlogi brez premika reza.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html#rezanje">Rezanje</a></p>
+</section><section class="guide-part"><h3 id="kako-naredim-lijak-ali-votel-stozec">Kako naredim lijak ali votel stožec?</h3>
+<p>Vzemi <strong class="ui">„Prehod“</strong> iz knjižnice oblik (v <strong class="ui">„Posode, cevi in prehodi“</strong>). Oba obrisa nastavi na <strong class="ui">„Krog / elipsa“</strong>, dnu in vrhu daj vsakemu svojo širino in dolžino (tvoja dva premera), nastavi višino in <strong class="ui">„Debelina stene (0 = polno)“</strong>, na primer 3 mm: telo postane cev, odprta na obeh koncih. <strong class="ui">„Debelina stene zgoraj“</strong> da vrhu svojo steno, zamik in nagib vrha ga nagneta vstran, kot pri izlivu, <strong class="ui">„Odsekov na krog“</strong> pa določa, kako okrogel bo.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/navoji-in-mehanika.html#prehod">Prehod</a></p>
+</section><section class="guide-part"><h3 id="kako-spremenim-besedilo-potem-ko-sem-ga-ovil-okoli-valja">Kako spremenim besedilo, potem ko sem ga ovil okoli valja?</h3>
+<p>Pri ovijanju se besedilo spremeni v mrežo: njegove nastavitve besedila izginejo in ga ni več mogoče urejati. Ovijanje razveljavite z <strong class="ui">„Razveljavi“</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), spremenite ploščato besedilo in ga znova ovijte z istim premerom; pogled zgodovine omogoča pogled še dlje nazaj. Za vsak primer pred ovijanjem podvojite ploščato besedilo in skrijte kopijo: tako se vedno lahko vrnete k njemu.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/oblike.html#ovijanje-okoli-valja">Ovijanje okoli valja</a></p>
+</section></section><section class="guide-part"><h2 id="tiskanje-in-izvoz"><span class="heading-alias" id="printing-and-export"></span>Tiskanje in izvoz</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-ali-step-kaj-izbrati"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ ali STEP: kaj izbrati?</h3>
+<p>Za tiskalnik 3MF ali STL. 3MF ohrani vsako telo kot del z imenom in barvo; STL je ena mreža v eni barvi. Tudi OBJ prenese barve. STEP je za druge programe CAD: vsebuje natančno geometrijo z zaokrožitvami in posnetji.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#izvoz">Izvoz</a></p>
+</section><section class="guide-part"><h3 id="moj-3mf-se-v-slicerju-odpre-na-eni-plosci-kako-dobim-plosco-za-vsak-kos"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>Moj 3MF se v slicerju odpre na eni plošči. Kako dobim ploščo za vsak kos?</h3>
+<p>3MF iz layerlinga nima lastnih plošč: Bambu Studio in OrcaSlicer plošče iz 3MF prebereta le skupaj z nastavitvami projekta, te pa bi zamenjale tvoje profile tiskalnika, filamenta in procesa, zato jih izvoz izpusti. Po odprtju datoteke v slicerju pritisni <strong>Arrange</strong> (A): kosi, ki zasedejo večino podlage, gredo po eden na ploščo. Ali pa pri izvozu pod <strong class="ui">„Plošče“</strong> izberi <strong class="ui">„Ena datoteka na ploščo (ZIP)“</strong>: dobiš ZIP z enim 3MF na ploščo.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#izvoz">Izvoz</a></p>
+</section><section class="guide-part"><h3 id="kako-spravim-svoje-barve-v-rezalnik"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Kako spravim svoje barve v rezalnik?</h3>
+<p>Izvozi 3MF. Vsako telo ohrani svojo barvo, telo, pobarvano z več barvami, pa ima barve na svojih ploskvah. Bambu Studio in OrcaSlicer ob odpiranju vprašata, kako se barve ujemajo s tvojimi filamenti. Vsako telo pride s filamentom svoje barve, ki ga lahko v rezalniku spremeniš; telo z več barvami ima ploskve pobarvane še z njihovimi filamenti, tako da te barve prevzamejo tudi OrcaSlicer in rezalniki, zgrajeni na njem. Okno za izvoz pokaže barve pod <strong class="ui">„Barve in filamenti“</strong>, oštevilčene v vrstnem redu, v katerem jih rezalnik spremeni v filamente 1, 2, 3 …: če pridejo barve v tisku zamenjane, poglej, kateri filament je dobila katera številka. Dve skoraj enaki barvi sta kljub temu dva filamenta; <strong class="ui">„Združi v eno“</strong> ju združi v eno. Kateri koli drugi dve barvi združiš pod <strong class="ui">„Dve barvi kot ena:“</strong>: izberi barvo, ki izgine, in tisto, v katero se spremeni. Tako izgine tudi barva, ki si jo skoraj povsod prebarval, a so njeni zadnji ostanki še vedno postali svoj filament. Uvažaš 3MF v projekt Bambu Studia, ki je že odprt? Potem Bambu Studio obdrži filamente projekta in pobarvane ploskve barva s številkami iz datoteke: roza, ki je v datoteki filament 2, pride na filament 2 projekta. Zato v oknu za izvoz za vsako barvo izberi številko filamenta, na katerem je v tvojem tiskalniku. Model si te številke zapomni; številka, ki je nima nobena barva, postane v datoteki neuporabljen filament, <strong class="ui">„Oštevilči po vrsti“</strong> pa barve vrne v njihov vrstni red.</p>
+<p>Če vaš rezalnik, na primer Creality Print, ne prevzame barv ločenih teles, izberite vse dele, kliknite <strong class="ui">„Združi v skupino“</strong>, vklopite <strong class="ui">„Večbarvno“</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) in znova izvozite v 3MF.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/oblike.html#barvanje-v-vec-barvah">Barvanje v več barvah</a></p>
+</section><section class="guide-part"><h3 id="moji-deli-se-ne-prilegajo-drug-v-drugega-koliko-zracnosti-potrebujejo"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Moji deli se ne prilegajo drug v drugega. Koliko zračnosti potrebujejo?</h3>
+<p>Običajno od 0,2 do 0,4 mm, odvisno od tiskalnika. Izmeri jo preizkus ujemanja: natisni majhno ploščo s sedmimi luknjami, poišči najtesnejšo luknjo, v kateri se zatič še vrti, in to vrednost vpiši kot zračnost svojega tiskalnika. Novi pokrovi, lastovičji repi in navoji potem izhajajo iz nje.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/tiskanje.html#zracnost-tvojega-tiskalnika-preizkus-ujemanja">Zračnost tvojega tiskalnika: preizkus ujemanja</a></p>
+</section><section class="guide-part"><h3 id="zakaj-layerling-pravi-da-del-ne-gre-v-tiskalnik"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Zakaj layerling pravi, da del ne gre v tiskalnik?</h3>
+<p>Del sega čez rob plošče ali je višji, kot lahko natisne izbrani tiskalnik. To je samo namig in ga lahko zapreš. V nastavitvah izberi svoj tiskalnik ali prevelik del razreži z orodjem <strong class="ui">„Razdeli“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/tiskanje.html#kadar-kaj-ne-ustreza">Kadar kaj ne ustreza</a></p>
+</section><section class="guide-part"><h3 id="zakaj-se-luknje-na-boku-natisa-zgoraj-povesijo"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Zakaj se luknje na boku natisa zgoraj povesijo?</h3>
+<p>Vodoravno luknjo je treba zgoraj premostiti in tam se filament povesi. Luknja s konico zgoraj se temu izogne, ker vsaka plast leži na tisti pod njo. Za eno luknjo dodaj obliko <strong class="ui">„Solzasta luknja“</strong>, jo spremeni v luknjo in združi z delom. Za veliko lukenj odpri <strong class="ui">„Polje lukenj“</strong> in pri <strong class="ui">„Oblika luknje“</strong> izberi <strong class="ui">„Solza“</strong>.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/navoji-in-mehanika.html#kapljicna-izvrtina">Kapljična izvrtina</a></p>
+</section></section><section class="guide-part"><h2 id="o-programu-layerling"><span class="heading-alias" id="about-layerling"></span>O programu layerling</h2>
+<section class="guide-part"><h3 id="kako-nastaja-layerling-in-koliko-stane"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Kako nastaja layerling in koliko stane?</h3>
+<p>layerling razvijamo polni delovni čas, vsak dan, skupaj z agenti umetne inteligence. En agent zgradi spremembo, drugi agenti jo neodvisno pregledajo, poskusijo najti napake in jo preizkusijo, nato se vrne k prvemu, da jo popravi. To se ponavlja v številnih krogih in vsak krog traja dolgo, ker se vsak korak temeljito preveri, preden gre karkoli ven. Moduli, ki so jih drugi prispevali v layerling, gredo skozi popolnoma enaka preverjanja, prav tako prijave in pull requesti uporabnikov: umetna inteligenca dela na vsem tem.</p>
+<p>layerling je brezplačen, ne zahteva računa in bo ostal brezplačen. Ni pa brezplačno narediti ga: agenti umetne inteligence zanj vsak mesec stanejo veliko denarja, layerling pa je delo s polnim delovnim časom, ki mora tudi nekaj prinesti za preživetje. <a href="https://layerling.com/support.html?lang=sl" rel="noopener">Majhna donacija</a> pomaga pokriti vse to: delo umetne inteligence, strežnik in razvijalčev čas.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#lastno-upravljanje">Lastno upravljanje</a></p>
+</section><section class="guide-part"><h3 id="ali-je-layerling-brezplacen-in-ali-smem-prodajati-kar-v-njem-oblikujem"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Ali je layerling brezplačen in ali smem prodajati, kar v njem oblikujem?</h3>
+<p>layerling je prosta programska oprema pod licenco AGPL-3.0, brez računa. Licenca se nanaša na program: kdor layerling spremeni in ga drugim ponuja prek omrežja, mora ponuditi tudi izvorno kodo. Za modele, ki jih narediš, ne postavlja nobenih pogojev. Pisave in modeli, ki jih uvoziš, ohranijo svoje licence.</p>
+<p>Če želiš podpreti projekt, <a href="https://layerling.com/support.html?lang=sl" rel="noopener">majhna donacija</a> pomaga pri stroških strežnika in razvoja. Je prostovoljna in nič v layerlingu ni odvisno od nje.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#lastno-upravljanje">Lastno upravljanje</a></p>
+</section><section class="guide-part"><h3 id="ali-lahko-layerling-uporabljam-pri-pouku-v-solskem-razredu"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Ali lahko layerling uporabljam pri pouku v šolskem razredu?</h3>
+<p>Da. Na layerling.com ali v nameščeni aplikaciji za delo brez povezave razred začne brez računov in brez prijave; <strong class="ui">„Preprosti način“</strong> (<code>?mode=simple</code>) zoži orodno vrstico za mlajše učence, <strong class="ui">„Klasičen videz“</strong> se ujema z mrežo in osvetlitvijo iz Tinkercada, začetne datoteke <code>.lyl</code> pa lahko vsebujejo postopne <a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html#opombe">opombe</a> in <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#priloge"><strong class="ui">„Priloge“</strong></a>. Če layerling gostite sami v šolskem omrežju ali na strežniku v oblaku, <code>LAYERLING_SHARED_PROJECTS_DIR</code> skupaj z <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> ohrani vse načrte na strežniku, učenci lahko predloge odpirajo prek <strong class="ui">„Odpri kopijo“</strong>, <code>LAYERLING_USER_HEADER</code> za Basic Auth ali šolskim SSO pa vsakega učenca loči v lastno mapo <code>.users/&lt;user&gt;/</code> na strežniku.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#using-layerling-in-schools-and-classes">Uporaba programa layerling v šolah in pri pouku</a></p>
+</section><section class="guide-part"><h3 id="kako-prijavim-napako-ali-kaj-predlagam"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Kako prijavim napako ali kaj predlagam?</h3>
+<p><strong class="ui">„Poročilo o napaki“</strong> v nogi strani shrani datoteko ZIP z načrtom in kratkim besedilom o različici in brskalniku; osebnih podatkov v njej ni. Priloži jo na forumu ali v razpravah na GitHubu. Vprašanja in želje so dobrodošli na obeh mestih.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html#prijava-napake">Prijava napake</a> in <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#pomoc-in-povratne-informacije">Pomoč in povratne informacije</a></p>
+</section><section class="guide-part"><h3 id="kje-lahko-prenesem-logotip-layerling"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Kje lahko prenesem logotip layerling?</h3>
+<p>Slikovni znak, napis za svetla in temna ozadja ter ikona aplikacije so na <a href="/api/desktop/layerling/ui/logos.html?lang=sl">strani z logotipi</a> na voljo kot SVG, prosojni PNG in v enem arhivu ZIP. Z veseljem jih uporabi v videih, vodičih, člankih ali objavah na forumih o layerling.</p>
+<p>Več: <a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html#pomoc-in-povratne-informacije">Pomoč in povratne informacije</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html"><small>Prejšnje poglavje</small>Tablica in dotik</a><a class="next" href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html"><small>Naslednje poglavje</small>Vse na prvi pogled</a></div>
+      </main>
+    </div>
+    <footer class="note">Ta navodila rastejo skupaj s programom. Če kaj manjka ali ne drži, sporoči v <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">razpravah</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sl" rel="noopener">Doniraj layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Razprave</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Več na GitHubu</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad je blagovna znamka podjetja Autodesk, Inc. layerling je neodvisen projekt in ni povezan z Autodeskom, ga ne podpira in ga ne sponzorira.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Nazaj v urejevalnik";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="V urejevalnik";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -106,7 +107,7 @@ func pdfMerge(workspaceDir, sourceFilesJSON, outputFile string) string {
 	}
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.MergeCreateFile(files, outputFile, false, conf); err != nil {
+	if err := api.MergeCreateFile(context.Background(), files, outputFile, false, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("merge failed: %v", err)})
 	}
 
@@ -152,12 +153,12 @@ func pdfSplit(workspaceDir, inputFile, outputDir, pages string) string {
 		if err != nil {
 			return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("invalid pages: %v", err)})
 		}
-		if err := api.SplitByPageNrFile(inputFile, outputDir, pageNrs, conf); err != nil {
+		if err := api.SplitByPageNrFile(context.Background(), inputFile, outputDir, pageNrs, conf); err != nil {
 			return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("split failed: %v", err)})
 		}
 	} else {
 		// Split into individual pages (span=1)
-		if err := api.SplitFile(inputFile, outputDir, 1, conf); err != nil {
+		if err := api.SplitFile(context.Background(), inputFile, outputDir, 1, conf); err != nil {
 			return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("split failed: %v", err)})
 		}
 	}
@@ -204,7 +205,7 @@ func pdfWatermark(workspaceDir, inputFile, outputFile, text, pages string) strin
 	selectedPages := parseSelectedPages(pages)
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.AddTextWatermarksFile(inputFile, outputFile, selectedPages, true, text, desc, conf); err != nil {
+	if err := api.AddTextWatermarksFile(context.Background(), inputFile, outputFile, selectedPages, true, text, desc, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("watermark failed: %v", err)})
 	}
 
@@ -243,7 +244,7 @@ func pdfCompress(workspaceDir, inputFile, outputFile string) string {
 	}
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.OptimizeFile(inputFile, outputFile, conf); err != nil {
+	if err := api.OptimizeFile(context.Background(), inputFile, outputFile, conf, nil); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("compress failed: %v", err)})
 	}
 
@@ -302,7 +303,7 @@ func pdfEncrypt(workspaceDir, inputFile, outputFile, password string) string {
 	conf.EncryptUsingAES = true
 	conf.EncryptKeyLength = 256
 
-	if err := api.EncryptFile(inputFile, outputFile, conf); err != nil {
+	if err := api.EncryptFile(context.Background(), inputFile, outputFile, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("encrypt failed: %v", err)})
 	}
 
@@ -347,7 +348,7 @@ func pdfDecrypt(workspaceDir, inputFile, outputFile, password string) string {
 	conf.UserPW = password
 	conf.OwnerPW = password
 
-	if err := api.DecryptFile(inputFile, outputFile, conf); err != nil {
+	if err := api.DecryptFile(context.Background(), inputFile, outputFile, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("decrypt failed: %v", err)})
 	}
 
@@ -381,7 +382,7 @@ func pdfMetadata(workspaceDir, inputFile string) string {
 
 	conf := model.NewDefaultConfiguration()
 
-	pageCount, err := api.PageCountFile(inputFile)
+	pageCount, err := api.PageCountFile(context.Background(), inputFile)
 	if err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("cannot read PDF: %v", err)})
 	}
@@ -392,7 +393,7 @@ func pdfMetadata(workspaceDir, inputFile string) string {
 	}
 	defer f.Close()
 
-	props, _ := api.Properties(f, conf)
+	props, _ := api.Properties(context.Background(), f, conf)
 
 	// Re-open for keywords (ReadSeeker position may have moved)
 	f2, err := os.Open(inputFile)
@@ -400,7 +401,7 @@ func pdfMetadata(workspaceDir, inputFile string) string {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("cannot open file: %v", err)})
 	}
 	defer f2.Close()
-	kws, _ := api.Keywords(f2, conf)
+	kws, _ := api.Keywords(context.Background(), f2, conf)
 
 	info := pdfMetadataInfo{
 		Status:     "success",
@@ -422,7 +423,7 @@ func pdfPageCount(workspaceDir, inputFile string) string {
 	}
 	inputFile = securedInput
 
-	count, err := api.PageCountFile(inputFile)
+	count, err := api.PageCountFile(context.Background(), inputFile)
 	if err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("cannot read PDF: %v", err)})
 	}
@@ -488,7 +489,7 @@ func pdfFormFields(workspaceDir, inputFile string) string {
 	defer f.Close()
 
 	conf := model.NewDefaultConfiguration()
-	fields, err := api.FormFields(f, conf)
+	fields, err := api.FormFields(context.Background(), f, conf)
 	if err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("form_fields failed: %v", err)})
 	}
@@ -584,7 +585,7 @@ func pdfFillForm(workspaceDir, inputFile, outputFile, formDataJSON string) strin
 	tmpFile.Close()
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.FillFormFile(inputFile, tmpPath, outputFile, conf); err != nil {
+	if err := api.FillFormFile(context.Background(), inputFile, tmpPath, outputFile, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("fill_form failed: %v", err)})
 	}
 
@@ -624,7 +625,7 @@ func pdfExportForm(workspaceDir, inputFile, outputFile string) string {
 	}
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.ExportFormFile(inputFile, outputFile, conf); err != nil {
+	if err := api.ExportFormFile(context.Background(), inputFile, outputFile, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("export_form failed: %v", err)})
 	}
 
@@ -664,7 +665,7 @@ func pdfResetForm(workspaceDir, inputFile, outputFile string) string {
 	}
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.ResetFormFieldsFile(inputFile, outputFile, nil, conf); err != nil {
+	if err := api.ResetFormFieldsFile(context.Background(), inputFile, outputFile, nil, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("reset_form failed: %v", err)})
 	}
 
@@ -704,7 +705,7 @@ func pdfLockForm(workspaceDir, inputFile, outputFile string) string {
 	}
 
 	conf := model.NewDefaultConfiguration()
-	if err := api.LockFormFieldsFile(inputFile, outputFile, nil, conf); err != nil {
+	if err := api.LockFormFieldsFile(context.Background(), inputFile, outputFile, nil, conf); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("lock_form failed: %v", err)})
 	}
 

@@ -141,7 +141,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Aura Drift (`aura-drift`, category `games`) is a first-party offline Virtual Desktop racer
   with a three.js 3D view (default) and a Canvas 2D fallback. Its three.js runtime
-  (`js/vendor/aura-drift/`, three.js 0.186.1), lazy-loaded app modules, stylesheet, icon and
+  (`js/vendor/aura-drift/`, three.js 0.187.0), lazy-loaded app modules, stylesheet, icon and
   `aura_drift.*` keys in all sixteen `lang/desktop/*.json` bundles are owned by
   `js/desktop/apps/AGENTS.md`. The 3D models and sound pack are owned by
   `../ui/3d/aura-drift/` (payload) and `../assets/aura-drift/` (model kit and audio sources).
@@ -642,7 +642,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   distinguish unknown, deferred and needs-setup results from successful execution.
 
 - System World uses the Blender GLB kits in `3d/system-world/v1/` through `v4/` and its own
-  MIT Three.js 0.186.1 ESM bundle, isolated from the shared global Three.js.
+  MIT Three.js 0.187.0 ESM bundle, isolated from the shared global Three.js.
   Run `node scripts/build-system-world.js --check` before packaging. The harbour
   kit adds coastal scenery, an airship and modelled rooms with articulated
   robots in nearby windows from medium quality. Preserve the separate Tripo
@@ -691,7 +691,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `core/screensaver-runtime.js` in `main.bundle.js` owns idle detection, suppression
   and swallowed wake input; the overlay host, five scenes and CSS load lazily from
   `js/desktop/screensavers/` and `css/desktop-screensaver.css`. Tiefsee uses its own
-  Three.js 0.186.1 bundle (`js/vendor/screensaver-abyss/`) and Blender GLBs in
+  Three.js 0.187.0 bundle (`js/vendor/screensaver-abyss/`) and Blender GLBs in
   `3d/screensaver/`. Posters in `img/screensaver/` are the reduced-motion/no-WebGL
   fallback and Settings thumbnails. See the child contract.
 
@@ -754,7 +754,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Chat integrations drawer omits `boring_computers` from its webhost list.
   The shared webhosts API remains available to other consumers.
 
-- Tabellen uses the local Univer OSS 1.0.4 resource set under `js/vendor/sheets/`.
+- Tabellen uses the local Univer OSS 1.6.3 resource set under `js/vendor/sheets/`.
   Keep its own Autor-style chrome and permanently light grid. Localized input,
   native formulas/clipboard/undo, ETag saves, recovery and Chart.js overlays are
   covered by `TestDesktopSheetsAppBrowser`; the Aurora fixture's
@@ -1145,7 +1145,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Dashboard operational-issues view uses the sanitized admin API only, renders dynamic issue data with `textContent`, and requires an inline confirmation before archival or resolution. It must never decode or display internal fingerprints, raw logs, or unredacted error text.
 - Dashboard Audit and Cronjobs searches use one `createLatestRequestGate` per card: a newer request aborts the older one, only the newest response renders or reports an error, and the audit offset changes only after its page loaded. Verify `npm run test:ui-regressions`.
 - Config treats an unreadable `/api/vault/status` or `/api/runtime` as unknown, never as absent or available: runtime-gated sections (Firewall, Sandbox, Updates, Invasion Control) stay locked behind a retry banner, the master-key field is disabled, and the Knowledge Secrets tab shows `config.secrets.vault_status_unknown` with a retry instead of "No vault found". Retries never re-render over unsaved edits. Verify `TestConfigRuntimeStatusUnknownLocksSectionsBrowser` and `TestSecretsSectionShowsUnknownVaultStatusBrowser`.
-- The Dashboard knowledge-graph visual (`js/dashboard/widgets-knowledge.js`) ships two renderers: a 3D WebGL constellation (`ui/js/vendor/3d-force-graph.min.js`, default) and an enhanced 2D canvas (`force-graph.min.js`), switched by the 2D|3D toggle persisted in `aurago.dashboard.kgview.v1` with automatic 2D fallback when WebGL or the vendor bundle is unavailable. `3d-force-graph` **1.80.1** and its loaders share the vendored Three.js **0.186.1** global through `build-browser-vendor.js`; regenerate them together. Construct renderers with `new ForceGraph3D(element, {controlType: "orbit"})` / `new ForceGraph(element)`. WebGL2 is required for 3D; preserve the 2D fallback. Node clicks keep opening the KG detail modal; effects (glow, particles, pulse, starfields, auto-rotation) live inside the canvas only, honor `prefers-reduced-motion`, pause on hidden tabs, and rebuild on `aurago:themechange`. Renderer instances, ResizeObserver, visibility listener, and 3D geometries are disposed through `destroyKnowledgeGraphVisual` on every mode switch and empty state.
+- The Dashboard knowledge-graph visual (`js/dashboard/widgets-knowledge.js`) ships two renderers: a 3D WebGL constellation (`ui/js/vendor/3d-force-graph.min.js`, default) and an enhanced 2D canvas (`force-graph.min.js`), switched by the 2D|3D toggle persisted in `aurago.dashboard.kgview.v1` with automatic 2D fallback when WebGL or the vendor bundle is unavailable. `3d-force-graph` **1.80.3** and its loaders share the vendored Three.js **0.187.0** global through `build-browser-vendor.js`; regenerate them together. Construct renderers with `new ForceGraph3D(element, {controlType: "orbit"})` / `new ForceGraph(element)`. WebGL2 is required for 3D; preserve the 2D fallback. Node clicks keep opening the KG detail modal; effects (glow, particles, pulse, starfields, auto-rotation) live inside the canvas only, honor `prefers-reduced-motion`, pause on hidden tabs, and rebuild on `aurago:themechange`. Renderer instances, ResizeObserver, visibility listener, and 3D geometries are disposed through `destroyKnowledgeGraphVisual` on every mode switch and empty state.
 - The Dashboard personality card shows affect valence/arousal, recent sanitized affect events, and lived notes. Affect cause codes and sources are localized; chat-sourced event details never include the raw user message. Config Personality and Prompts warn when V2 mood, emotion synthesis, or inner voice need the Helper LLM; Prompts lists live notes as read-only and points management to the Dashboard. Note and event text use `textContent`.
 - Config Personality and the Dashboard share `js/shared/personality-dynamics.js` for load, familiarity, friction, trend and the short-term reset. Preserve config drafts, reject older state revisions and show reset failures without clearing current values. Keep all 16 common locale bundles complete; verify `TestPersonalityDynamicsBrowser` and `npm run check:ui`.
 - Skill-card list fields must render in deterministic sorted order matching
@@ -1357,7 +1357,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `debug.where()`. Tests: `TestSandstormDesertLifeCompanionStaysWired`,
   `TestSandstormDesertLifeVulturesAvoidTheChat` and
   `TestSandstormDesertLifeBrowserSmoke`.
-- Galaxy uses the shared Three.js 0.186.1 and a single lazy renderer/RAF loop.
+- Galaxy uses the shared Three.js 0.187.0 and a single lazy renderer/RAF loop.
   Keep the ten draw calls, shared sphere geometry and fixed 3500/850-star
   buffers. Exactly 20 stars flicker subtly with individually randomized pauses;
   four distinct low-poly ships (saucer cruiser, cargo freighter, ring explorer,

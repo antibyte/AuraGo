@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const check = process.argv.includes('--check'), output = 'ui/js/vendor/pinball';
 const three = JSON.parse(await fs.readFile('node_modules/three/package.json'));
-if (three.version !== '0.186.1') throw Error('AuraPinball requires pinned Three.js 0.186.1');
+if (three.version !== '0.187.0') throw Error('AuraPinball requires pinned Three.js 0.187.0');
 const result = await build({ entryPoints: ['ui/js/desktop/apps/pinball/game.js'], bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof', write: false });
 const bytes = result.outputFiles[0].contents;
 if (bytes.length > 3 * 1024 * 1024) throw Error('Pinball runtime exceeds 3 MiB');

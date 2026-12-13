@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ชิ้นงานตันและรู - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="วิธีเปลี่ยนรูปทรงพื้นฐานให้เป็นรูเจาะ ช่องบาก และหลุม รวมถึงวิธีกลับมาแก้ไขกลุ่มอีกครั้งในภายหลัง">
+    <link rel="canonical" href="https://layerling.com/guide-th/solids-and-holes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/solids-and-holes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/solids-and-holes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/solids-and-holes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/koerper-und-aussparungen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/solids-and-holes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/solids-and-holes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/solids-and-holes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/solids-and-holes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/lichamen-en-gaten.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/solids-and-holes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/solids-and-holes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/telesa-in-luknje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/solids-and-holes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/solids-and-holes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/solids-and-holes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/solids-and-holes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/solids-and-holes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/solids-and-holes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/solids-and-holes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/solids-and-holes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/solids-and-holes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/solids-and-holes.html">
+    <meta property="og:title" content="ชิ้นงานตันและรู - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="วิธีเปลี่ยนรูปทรงพื้นฐานให้เป็นรูเจาะ ช่องบาก และหลุม รวมถึงวิธีกลับมาแก้ไขกลุ่มอีกครั้งในภายหลัง">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/solids-and-holes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/solids-and-holes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/koerper-und-aussparungen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/solids-and-holes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/solids-and-holes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/solids-and-holes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/solids-and-holes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/solids-and-holes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/solids-and-holes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/solids-and-holes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html" aria-current="page">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>ชิ้นงานตันและรู</h1>
+<p class="lead">วิธีเปลี่ยนรูปทรงพื้นฐานให้เป็นรูเจาะ ช่องบาก และหลุม รวมถึงวิธีกลับมาแก้ไขกลุ่มอีกครั้งในภายหลัง</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#solid-or-hole">ชิ้นงานตันหรือรู</a></li><li><a href="#grouping">การจัดกลุ่ม</a></li><li><a href="#bundling">การมัดรวม</a></li><li><a href="#intersection">ส่วนตัดกัน</a></li><li><a href="#cutting-one-body-out-of-another">การตัดชิ้นงานหนึ่งออกจากอีกชิ้นงาน</a></li><li><a href="#punching-an-outline-through-a-body">การเจาะเส้นโครงร่างทะลุชิ้นงาน</a></li><li><a href="#editing-a-group">การแก้ไขกลุ่ม</a></li><li><a href="#splitting">การตัดแบ่ง</a></li><li><a href="#separating-parts">การแยกชิ้นส่วน</a></li></ul></div>
+<p>นี่คือแนวคิดที่สำคัญที่สุดใน layerling และเรียนรู้ได้ไม่ยาก: <strong>ทุกรูปทรงจะเป็นชิ้นงานตันหรือรูอย่างใดอย่างหนึ่ง</strong> ชิ้นงานตันจะคงอยู่ ส่วนรูคือเครื่องมือที่ใช้ตัดเนื้อชิ้นงานออก</p>
+<section class="guide-part"><h2 id="solid-or-hole">ชิ้นงานตันหรือรู</h2>
+<p>เลือกรูปทรงแล้วคลิก <strong class="ui">“ตัน”</strong> หรือ <strong class="ui">“รู”</strong> ในการตั้งค่าของรูปทรงนั้น หากใช้คีย์บอร์ดจะเร็วกว่า: กด <kbd>H</kbd> เพื่อเปลี่ยนสิ่งที่เลือกเป็นรู และกด <kbd>S</kbd> เพื่อเปลี่ยนกลับเป็นชิ้นงานตัน ทั้งสองคำสั่งยังอยู่ในเมนูที่เปิดขึ้นเมื่อคลิกขวาบนตัวชิ้นงานด้วย รูจะแสดงแบบโปร่งใสเพื่อให้คุณเห็นว่าวางอยู่ตรงไหน การกด <kbd>T</kbd> จะทำให้ชิ้นงานโปร่งใส เช่น เพื่อมองเข้าไปด้านในตัวเรือน และกดอีกครั้งเพื่อให้กลับมาทึบตามเดิม คำสั่งนี้ใช้กับสิ่งที่เลือกทั้งหมด: หากมีชิ้นงานใดโปร่งใสอยู่แล้ว ทุกชิ้นจะกลับมาทึบ มิฉะนั้นทุกชิ้นจะกลายเป็นโปร่งใส</p>
+<p>ตราบใดที่ยังไม่ได้จัดกลุ่ม รูจะยังไม่ตัดอะไรทั้งสิ้น มันจะวางอยู่เฉย ๆ เพื่อแสดงตำแหน่งที่จะถูกตัดหายไปในภายหลัง</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="ทรงกระบอกที่เป็นรูยื่นทะลุออกมาจากด้านบนของลูกบาศก์ เพื่อให้ตัดทะลุตลอดทั้งชิ้น" width="1280" height="800" loading="lazy"><figcaption>ทรงกระบอกที่เป็นรูยื่นทะลุออกมาจากด้านบนของลูกบาศก์ เพื่อให้ตัดทะลุตลอดทั้งชิ้น</figcaption></figure>
+<section class="guide-part"><h3 id="room-for-sharp-corners-in-a-box-hole">เผื่อพื้นที่สำหรับมุมแหลมในรูทรงกล่อง</h3>
+<p>เครื่องพิมพ์ไม่สามารถพิมพ์มุมด้านในที่แหลมคมของรูสี่เหลี่ยมได้: หัวฉีดมีลักษณะกลม ทุกมุมจึงออกมาโค้งมนเล็กน้อย และชิ้นส่วนที่มีมุมแหลม เช่น เดือยสี่เหลี่ยมหรือชิ้นส่วนสวมอัด จะใส่เข้าไปไม่ได้ ให้ตั้งค่า <strong class="ui">“กล่อง”</strong> เป็นรูแล้วเปิดใช้ <strong class="ui">“เจาะมุมเผื่อ”</strong> จากนั้นจะมีรูกลมขนาดเล็กอยู่ที่แต่ละมุมเพื่อเผื่อพื้นที่ให้มุมของชิ้นส่วนสอดเข้าไปได้ <strong class="ui">“เส้นผ่านศูนย์กลางรูที่มุม”</strong> มีค่าเริ่มต้นที่ 0.5 mm ซึ่งเหมาะกับหัวฉีด 0.4 mm โดยทั่วไปให้ใช้ขนาดประมาณหัวฉีดบวก 0.1 mm เส้นผ่านศูนย์กลางนี้จะคงเดิมเมื่อคุณปรับขนาดกล่อง และรูนี้ยังคงเป็นชิ้นงานแบบแม่นยำ ส่วนกล่องที่เป็นชิ้นงานตันจะยังคงมุมแหลมไว้ตามเดิม</p>
+</section></section><section class="guide-part"><h2 id="grouping">การจัดกลุ่ม</h2>
+<p>เลือกชิ้นงานตันและรูแล้วคลิก <strong class="ui">“จัดกลุ่ม”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>) ตอนนี้รูจะตัดเนื้อชิ้นงานตันส่วนที่สัมผัสออก และสิ่งที่เหลืออยู่จะรวมเป็นรูปทรงใหม่เพียงชิ้นเดียว</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="ผลลัพธ์ที่ได้: ลูกบาศก์ที่มีรูเจาะทะลุ" width="1280" height="800" loading="lazy"><figcaption>ผลลัพธ์ที่ได้: ลูกบาศก์ที่มีรูเจาะทะลุ</figcaption></figure>
+<p>ด้วยวิธีนี้ คุณจะสร้างสิ่งต่อไปนี้ได้:</p>
+<ul><li><strong>รูเจาะ:</strong> ทรงกระบอกที่เป็นรูเจาะผ่านตัวชิ้นงาน</li><li><strong>ช่องบาก:</strong> กล่องทรงยาวที่เป็นรูบริเวณขอบ</li><li><strong>หลุม:</strong> รูที่เจาะไม่ทะลุถึงอีกด้าน</li><li><strong>เกลียวในชิ้นงาน:</strong> รูเกลียวที่ตั้งค่าเป็นรู ดูที่ <a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียวและกลไก</a></li></ul>
+<p>หากมีชิ้นงานตันหลายชิ้นอยู่ในกลุ่ม ชิ้นงานเหล่านั้นจะถูกเชื่อมรวมกัน ชิ้นงานตันสองชิ้นที่สัมผัสกันจะกลายเป็นชิ้นส่วนเดียวกัน</p>
+<p>สำหรับเมชขนาดใหญ่ เช่น ไฟล์ STL ที่นำเข้าซึ่งมีรูปสามเหลี่ยมหลายแสนรูป การตัดจะใช้เวลาสองสามวินาที layerling จะทำงานในเบื้องหลังและแสดงข้อความ &quot;<strong class="ui">“กำลังคำนวณ… ทำงานต่อได้เลย”</strong>&quot; ในระหว่างนั้นคุณสามารถหมุนมุมมองและใช้งานส่วนติดต่อผู้ใช้ได้ตามปกติ หากคุณแก้ไขฉากในระหว่างนั้น ผลลัพธ์ที่กำลังคำนวณอยู่จะถูกยกเลิกและ layerling จะแจ้งให้ทราบ เช่นเดียวกันกับเครื่องมือ <strong class="ui">“แบ่ง”</strong></p>
+<p>คุณสามารถจัดการกลุ่มได้เหมือนรูปทรงทั่วไป ทั้งย้าย หมุน เปลี่ยนสี หรือจัดกลุ่มซ้อนอีกครั้ง <strong class="ui">“แยกกลุ่ม”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) จะแยกกลุ่มออกและคืนชิ้นส่วนแต่ละชิ้นกลับมา หากมีกลุ่มซ้อนอยู่ภายในกลุ่ม คำสั่ง <strong class="ui">“แยกกลุ่มทุกระดับ”</strong> ในเมนูคลิกขวาหรือในช่องค้นหาคำสั่ง (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) จะแยกทุกกลุ่มออกในขั้นตอนเดียว โดยที่มัดและกลุ่มที่ล็อกไว้ด้านในจะยังคงอยู่เหมือนเดิม</p>
+<section class="guide-part"><h3 id="making-a-group-a-hole">การเปลี่ยนทั้งกลุ่มให้เป็นรู</h3>
+<p>คุณสามารถเปลี่ยนทั้งกลุ่มให้เป็นชิ้นงานตันหรือรูได้เช่นกัน โดยมีกฎง่าย ๆ ดังนี้:</p>
+<ul><li>หากกลุ่มประกอบด้วยชิ้นงานตันล้วน (หรือรูล้วน) เมื่อคุณสลับสถานะทั้งกลุ่ม ชิ้นส่วนทั้งหมดข้างในจะเปลี่ยนตามไปด้วย</li><li>หากภายในมีทั้งสองอย่างปนกัน เช่น ลูกบาศก์ที่มีรูเจาะ ชิ้นส่วนแต่ละชิ้นจะคงสถานะเดิมของตัวเองไว้ จากนั้นทั้งกลุ่มจะกลายเป็นเครื่องมือตัด แต่รูเจาะข้างในก็ยังคงเป็นรูเจาะอยู่เช่นเดิม</li></ul>
+</section><section class="guide-part"><h3 id="resizing-a-group-keeping-holes-and-small-parts">การปรับขนาดกลุ่ม: การคงรูและชิ้นส่วนเล็กไว้</h3>
+<p>เมื่อยืดกลุ่มให้ยาว กว้าง หรือสูงขึ้น ชิ้นส่วนข้างในจะยืดตามไปด้วยราวกับวาดอยู่บนแผ่นยาง: รูกลมบนแผ่นเพลตจะกลายเป็นวงรีและขยับเข้ามาด้านใน เพื่อคงรูปทรงและระยะห่างไว้เหมือนเดิม ให้เลือก <strong class="ui">“คงรูและชิ้นส่วนเล็กไว้”</strong> ใต้หัวข้อ <strong class="ui">“เมื่อปรับขนาด”</strong> ในการตั้งค่าของกลุ่ม ส่วน <strong class="ui">“ยืดทุกอย่าง”</strong> คือค่าเริ่มต้นที่ทุกกลุ่มใช้จนกว่าคุณจะเปลี่ยน จากนั้นเป็นต้นไป ทุกครั้งที่ปรับขนาดกลุ่ม - ไม่ว่าจะลากด้วยจุดจับ พิมพ์ในช่องขนาด หรือใช้ <strong class="ui">“ปรับขนาดเป็นเปอร์เซ็นต์”</strong> - กลุ่มจะถูกสร้างขึ้นใหม่จากชิ้นส่วนภายในตามกฎเดียว โดยพิจารณาแยกทีละแกนทิศทาง:</p>
+<ul><li>ชิ้นส่วนที่พาดผ่านเกือบตลอดความยาวของกลุ่ม ตั้งแต่เก้าในสิบส่วนขึ้นไป จะขยายหรือหดตามกลุ่มและรักษาระยะห่างจากขอบทั้งสองด้านไว้: เช่น ตัวแผ่นเพลตเอง ผนัง หรือช่องด้านในของกล่อง ซึ่งทำให้ความหนาของผนังยังคงเท่าเดิม</li><li>ชิ้นส่วนอื่น ๆ ทั้งหมดจะคงขนาดของตัวเองและรักษาระยะห่างจากขอบด้านที่อยู่ใกล้กว่า ส่วนชิ้นส่วนที่อยู่ตรงกลางก็จะยังคงอยู่ตรงกลาง</li></ul>
+<p>ดังนั้น แผ่นเพลตที่มีรูห่างจากแต่ละมุมเข้ามา 5 mm และมีช่องบากตรงกลาง เมื่อขยายให้ยาวขึ้นอีก 40 mm รูจะยังคงกลมและอยู่ห่างจากมุม 5 mm เท่าเดิม ส่วนช่องบากก็ยังคงอยู่ตรงกลางเช่นเดิม เบื้องหลังการทำงานนี้ไม่มีตัวแก้สมการที่ซับซ้อนและไม่ต้องตั้งค่าทีละชิ้นส่วน: กฎเดียวกันนี้ใช้กับทุกชิ้นส่วน คุณจึงคาดการณ์ล่วงหน้าได้ว่าจะเกิดอะไรขึ้น ชิ้นส่วนที่หมุนเอียงอยู่จะนับตามกรอบสี่เหลี่ยมที่ครอบชิ้นส่วนนั้นในกลุ่มและยังคงมุมเอียงเดิมไว้ ส่วนกลุ่มย่อยที่อยู่ภายในกลุ่มจะนับเป็นชิ้นส่วนหนึ่งชิ้น เมื่อกลุ่มย่อยภายในนั้นถูกยืดเพราะวางพาดตลอดแนว กฎเดียวกันก็จะใช้ภายในกลุ่มย่อยนั้นด้วย รูที่จัดกลุ่มรวมกันไว้จึงยังคงกลมอยู่เช่นกัน ขณะที่คุณลากจุดจับ กลุ่มจะยืดออกทั้งก้อน และเมื่อปล่อยเมาส์ กลุ่มจะถูกสร้างขึ้นใหม่ภายในขั้นตอนเลิกทำเดียวกัน หากย่อขนาดจนเล็กกว่าพื้นที่ที่ชิ้นส่วนและระยะห่างของมันต้องการ ชิ้นส่วนนั้นจะหดตามกลุ่มเหมือนเดิมและจะมีข้อความแจ้งให้ทราบ กลุ่มที่ถูกสะท้อน เรียวสอบ หรือบิดเกลียว รวมถึงกลุ่มที่มีการลบมุมโค้ง ลบมุมเฉียง หรือมีพื้นผิวเฉพาะของตัวเอง จะยืดทุกอย่างตามเสมอ หากเลือกตัวเลือกนี้ให้กับกลุ่มที่ถูกยืดไปแล้ว การตั้งค่าจะจัดเรียงชิ้นส่วนภายในใหม่ให้ทันที</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/group-keep-parts.webp" alt="แผ่นเพลตที่มีรูห่างจากแต่ละมุมเข้ามา 5 mm และมีช่องบากตรงกลาง เมื่อยืดให้ยาวขึ้น 40 mm ด้วยตัวเลือกคงรูและชิ้นส่วนเล็กไว้: รูยังคงกลมและห่างจากมุม 5 mm และช่องบากยังคงอยู่ตรงกลาง" width="1280" height="800" loading="lazy"><figcaption>แผ่นเพลตที่มีรูห่างจากแต่ละมุมเข้ามา 5 mm และมีช่องบากตรงกลาง เมื่อยืดให้ยาวขึ้น 40 mm ด้วยตัวเลือกคงรูและชิ้นส่วนเล็กไว้: รูยังคงกลมและห่างจากมุม 5 mm และช่องบากยังคงอยู่ตรงกลาง</figcaption></figure>
+</section></section><section class="guide-part"><h2 id="bundling">การมัดรวม</h2>
+<p>บางครั้งคุณเพียงต้องการให้ชิ้นส่วนอยู่ด้วยกันโดยไม่หลอมรวมเป็นชิ้นเดียว เช่น โลโก้สีขาวบนแผ่นป้ายสีดำสำหรับงานพิมพ์หลายสี นั่นคือหน้าที่ของ <strong class="ui">“มัด”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span>) เช่นเดียวกับใน Tinkercad มัดสามารถย้าย หมุน และปรับขนาดได้เหมือนรูปทรงทั่วไป แต่ไม่มีการรวมเนื้อเข้าด้วยกัน:</p>
+<ul><li>ชิ้นส่วนทุกชิ้นจะคงสีเดิมของตัวเองและคงสถานะเป็นชิ้นงานตันหรือรู การตั้งค่าของมัดมีการ์ดชุดเดียวกับกลุ่ม: <strong class="ui">“ตัน”</strong> และ <strong class="ui">“รู”</strong> สำหรับทั้งมัด (ซึ่งยังคงสีของแต่ละชิ้นส่วนไว้), <strong class="ui">“โปร่งใส”</strong> (<kbd>T</kbd>) และ <strong class="ui">“หลายสี”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) หากปิดโหมดหลายสี มัดจะแสดงผลและส่งออกเป็นสีเดียว <strong class="ui">“แยกชิ้นส่วน”</strong> จะแยกชิ้นส่วนในมัดออกจากกัน เหมือนกับการกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span></li><li>รูในมัดจะไม่ตัดชิ้นส่วนใดเลย เมื่อคุณนำมัดไปจัดกลุ่มร่วมกับชิ้นส่วนอื่น รูในมัดจะไปตัดชิ้นส่วนเหล่านั้น แต่จะยังคงไม่ตัดชิ้นงานตันภายในมัดเอง เหมือนใน Tinkercad ดังนั้น คุณจึงนำเดือยพร้อมรูประกบของมันมาจัดเป็นมัดเพื่อใช้งานซ้ำได้เรื่อย ๆ</li><li>ในการส่งออกเป็นไฟล์ STL, 3MF หรือ OBJ ชิ้นส่วนทุกชิ้นจะแยกเป็นชิ้นงานอิสระของตัวเอง โดยในไฟล์ 3MF และ OBJ จะติดสีไปด้วย</li></ul>
+<p><strong class="ui">“แยกกลุ่ม”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) ใช้แยกมัดออกอีกครั้ง และการกด <kbd>E</kbd> จะเปิดมัดเพื่อเข้าไปแก้ไขได้เหมือนกลุ่ม การลบมุมเฉียง ลบมุมโค้ง และการเจาะกลวงจะใช้กับมัดไม่ได้ เนื่องจากมัดไม่ใช่ชิ้นงานเดียวกัน: หากต้องการใช้เครื่องมือเหล่านั้น ให้จัดกลุ่มมัดเสียก่อน หรือแก้ไขแต่ละชิ้นส่วนทีละชิ้น หากต้องการให้รูในมัดตัดชิ้นงานตันภายในมัดเองด้วย ให้แยกมัดออกแล้วจัดกลุ่มชิ้นส่วนเหล่านั้น (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>)</p>
+</section><section class="guide-part"><h2 id="intersection">ส่วนตัดกัน</h2>
+<p><strong class="ui">“Boolean ส่วนตัดกัน”</strong> จะเก็บไว้เฉพาะส่วนที่ชิ้นงานตั้งแต่สองชิ้นขึ้นไปซ้อนทับร่วมกัน ปุ่มนี้อยู่ในกลุ่ม <strong class="ui">“รวม”</strong> บนริบบอน และจะเป็นสีเทาจนกว่าจะเลือกรูปทรงอย่างน้อยสองชิ้น วางรูปทรงสองชิ้นให้ซ้อนกัน เลือกทั้งสองชิ้นแล้วคลิกเครื่องมือนี้ วิธีนี้จะเปลี่ยนทรงกระบอกและกล่องให้กลายเป็นชิ้นงานที่มีด้านหนึ่งโค้งมนและอีกด้านเรียบตรง กลุ่มจะถูกนับตามรูปร่างที่เห็น ซึ่งรวมถึงรูที่เจาะไว้ด้วย หากเลือกรูร่วมด้วย ส่วนที่เหลืออยู่คือบริเวณที่ชิ้นงานตันทั้งหมดซ้อนทับร่วมกับรูทั้งหมด หากรูปร่างไม่ได้ซ้อนทับกันเลย จะไม่มีการเปลี่ยนแปลงใด ๆ และมีข้อความแจ้งให้ทราบ การคลิกครั้งแรกจะแสดงตัวอย่างส่วนที่ร่วมกันก่อนนำไปใช้จริง: รูปทรงที่เลือกจะโปร่งใสขึ้น และส่วนที่ทับซ้อนกันจะแสดงเป็นสีเขียว คุณสามารถเลือกและขยับรูปทรงแต่ละชิ้นแยกกันได้โดยส่วนสีเขียวจะขยับตาม จากนั้นคลิก <strong class="ui">“Boolean ส่วนตัดกัน”</strong> ครั้งที่สองเพื่อยืนยันใช้งาน หรือกด <kbd>Esc</kbd> เพื่อปิดตัวอย่าง สำหรับรูปทรงที่มีจำนวนรูปสามเหลี่ยมมากเกินกว่าจะแสดงตัวอย่าง เช่น เมชขนาดใหญ่ที่นำเข้า ระบบจะหาส่วนตัดกันให้ทันทีตั้งแต่คลิกครั้งแรก</p>
+<p><strong class="ui">“เปลือกหุ้ม”</strong> จะห่อหุ้มรูปทรงที่เลือกทั้งหมดเป็นชิ้นงานทรงนูนชิ้นเดียว ราวกับห่อด้วยฟิล์มหด: คือรูปทรงที่เล็กที่สุดและไม่มีรอยเว้าที่คลุมทุกชิ้นไว้ได้หมด ครึ่งทรงกลมบนทรงกระบอกจะกลายเป็นโดมที่ไร้รอยต่อเป็นขั้น ทรงกระบอกสี่แท่งที่มุมจะกลายเป็นกล่องมุมมน และทรงกลมสองลูกจะกลายเป็นแคปซูล รูที่อยู่ในสิ่งที่เลือกจะถูกเจาะออกจากเปลือกหุ้มในภายหลัง ชิ้นส่วนเดิมยังคงอยู่ข้างใน: <strong class="ui">“แก้ไขกลุ่ม”</strong> จะเปิดเปลือกหุ้มออกเหมือนกลุ่ม เมื่อย้ายชิ้นส่วนข้างในแล้วปิดกลับ เปลือกหุ้มจะสร้างขึ้นใหม่ เปลือกหุ้มเป็นชิ้นงานแบบเมช ดังนั้นรูปทรงกลมจะเห็นเป็นเหลี่ยมหน้าตัดเล็ก ๆ และเครื่องมือจัดการขอบจะทำงานกับมันได้เหมือนเมชทั่วไป เมื่อเลือกเฉพาะรู เปลือกหุ้มที่ได้จะเป็นรูด้วยตัวเอง: เช่น รูทรงกระบอกสองอันจะตัดออกมาเป็นช่องบากยาว เปลือกหุ้มจะเติมเต็มส่วนที่กลวงในชิ้นส่วนของมันทั้งหมด ไม่ว่าจะเป็นท่อ ทรงกระบอกที่เจาะด้วย <strong class="ui">“เจาะกลวง”</strong> หรือชิ้นส่วนที่จัดกลุ่มไว้กับรูของมัน ให้เปิด <strong class="ui">“คงรูของชิ้นส่วน”</strong> ใต้หัวข้อคุณสมบัติเพื่อคงช่องว่างเหล่านั้นให้เปิดอยู่: เปลือกหุ้มจะเติมเฉพาะช่องว่างระหว่างชิ้นส่วนต่าง ๆ เท่านั้น และร่องเว้าด้านข้างของชิ้นส่วนก็จะยังคงอยู่เช่นกัน</p>
+<p><strong class="ui">“แม่พิมพ์คุกกี้”</strong> สร้างแม่พิมพ์คุกกี้จากสิ่งที่เลือก: โดยมีผนังบางล้อมรอบเส้นโครงร่าง สูง 15 mm และมีขอบฐานแบนกว้าง 2 mm รอบส่วนล่าง เพื่อใช้ตั้งฐานและให้ใช้นิ้วโป้งกดลงไปได้ หากเลือกไฟล์ SVG ที่นำเข้าหรือชิ้นงานสเก็ตช์หนึ่งชิ้น ระบบจะใช้เส้นโครงร่างของชิ้นงานนั้นโดยตรง ข้อความที่วางราบอยู่จะให้เส้นโค้งตามตัวอักษรของมันเอง ส่วนรูปทรงอื่นใด ไม่ว่าจะเป็นรูปทรงที่สร้างขึ้น เมชที่นำเข้า หรือชิ้นส่วนหลายชิ้น จะใช้รูปทรงส่วนที่สัมผัสพื้น: คือเส้นโครงร่างที่ระนาบทำงานตัดผ่าน ดังนั้นควรวางชิ้นงานลงบนระนาบทำงานก่อน ชิ้นส่วนที่ซ้อนทับกันจะให้เส้นโครงร่างเดียวล้อมรอบทั้งหมดราวกับจัดกลุ่มไว้ ส่วนชิ้นส่วนที่แยกห่างจากกันจะได้แม่พิมพ์คนละชิ้นรวมอยู่ในมัดเดียวกัน เส้นโครงร่างจะถูกกลับด้านซ้าย-ขวาให้โดยอัตโนมัติ: เพราะแม่พิมพ์จะถูกพิมพ์โดยตั้งขอบฐานลงบนแท่นพิมพ์แล้วพลิกคว่ำลงไปกดแป้ง ทำให้ข้อความหรือโลโก้ปรากฏถูกด้านบนเนื้อแป้ง สันด้านบนของผนังจะเรียวเข้าหากันเป็นขอบคมกว้าง 0.4 mm รูกลวงภายในเส้นโครงร่าง เช่น ด้านในของตัว e หรือตัว a จะมีผนังของตัวเองเพื่อให้ตัดทะลุออกจากคุกกี้ออกมาด้วย ส่วนนี้จะเป็นชิ้นงานแยกต่างหากในมัด ชื่อว่า <strong class="ui">“ผนังด้านใน”</strong>: หากต้องการให้ข้อความหรือลวดลายแค่กดประทับลงบนแป้งแทนการตัดขาด ให้ปรับความสูงลงในส่วนคุณสมบัติ ตัวอย่างเช่น เมื่อผนังสูง 15 mm และแป้งหนา 5 mm ผนังด้านในที่สูง 12 mm จะกดลึกลงไป 2 mm ผนังด้านในที่เตี้ยกว่าผนังด้านนอกจะมีสันบนแบนเรียบแทนขอบคม: เพราะใช้กดประทับเท่านั้น และขอบคมอาจทิ้งปลายบางที่หักง่ายและร่องที่ทำให้แป้งติดค้างอยู่ได้ แต่หากต้องการขอบคมก็สามารถเปิดเพิ่มได้ในส่วนคุณสมบัติ ที่บริเวณขอบฐานซึ่งเป็นด้านที่มือใช้กด จะมีสะพานเชื่อมสองจุดยึดผนังด้านในแต่ละอันเข้ากับผนังที่ล้อมรอบ โดยวางกระจายตัวรอบชิ้นส่วน กว้าง 4 mm และสูง 3 mm สะพานแต่ละอันจะตั้งเต็มความกว้างบนตัวผนังตรงกึ่งกลางด้านที่ขนานไปตามเส้นโครงร่าง และจะไม่พาดข้ามชิ้นส่วนอื่น ชิ้นส่วนที่เรียงข้างกัน เช่น ตัวอักษรของชื่อ จะถูกเชื่อมเข้าหากันด้วย โดยเชื่อมคู่ที่ใกล้ที่สุดก่อน สะพานจึงโยงต่อกันเป็นโครงข่ายผ่านทุกชิ้นและช่วยยึดตัวอักษรที่อยู่กลางคำไว้ได้ด้วย การคลิกที่เครื่องมือจะเปิดหน้าต่างเล็ก ๆ ขึ้นมา: ในนั้นคุณสามารถเลือก <strong class="ui">“แผ่น”</strong> แทนสะพานเชื่อมได้ ซึ่งจะปิดเต็มพื้นที่โครงร่างฝั่งที่ใช้มือกด ทำให้แข็งแรงขึ้นและยึดเกาะแท่นพิมพ์ได้ดีขึ้น แต่จะไม่สามารถดันแป้งออกจากด้านหลังได้อีก <strong class="ui">“มุมโค้ง”</strong> จะเพิ่มความลาดเอียงขนาดเล็กทำมุม 45° ตรงจุดที่ผนังตั้งอยู่บนขอบฐาน สะพานเชื่อม หรือแผ่นฐาน เพื่อให้ชิ้นส่วนเล็กบาง เช่น จุดบนตัว i ไม่หักหลุดง่าย โดยส่วนนี้จะแยกเป็นอีกชิ้นงานหนึ่งในมัด ในหน้าต่างนี้คุณยังตั้งค่าได้ด้วยว่าผนังด้านในจะเตี้ยลงเท่าใด และจะกลับด้านเส้นโครงร่างหรือไม่ ค่าเหล่านี้จะถูกจำไว้สำหรับแม่พิมพ์ชิ้นถัดไป คุณสามารถปรับความสูงของมันในส่วนคุณสมบัติได้เช่นเดียวกับขอบฐาน แม่พิมพ์คุกกี้จะเข้ามาแทนที่สิ่งที่เลือกในรูปของมัดชิ้นงานสเก็ตช์ และใช้ <strong class="ui">“แก้ไขกลุ่ม”</strong> เพื่อเปิดดูข้างในได้ ผนัง ผนังด้านใน และขอบฐานล้วนใช้โหมดเติมของสเก็ตช์แบบเส้นขอบด้านนอกของเงาร่าง: คุณสามารถเปลี่ยนความหนา ความสูง หรือสีของแต่ละส่วนได้ในส่วนคุณสมบัติ รวมถึงตั้งค่า <strong class="ui">“ขอบคม”</strong> ของผนังได้จากตรงนั้นเช่นกัน (ใส่ 0 เพื่อให้สันด้านบนแบน) ในจุดที่เป็นโค้งแคบจนไม่เหลือพื้นที่ให้ลบมุมเฉียงได้ทั้งสองด้าน ผนังจะถูกปาดเฉียงเฉพาะด้านนอกเข้าหาขอบคมเดียวกัน ในจุดที่ไม่สามารถลบมุมเฉียงได้เลย - เช่น โลโก้ที่มีปลายแหลม หรือเส้นโครงร่างที่ตัดมาจากรูปสามเหลี่ยมของชิ้นงาน - ระบบจะสร้างคมตัดเป็นขั้นละเอียดทีละ 0.1 mm แทน ซึ่งเมื่อพิมพ์ที่ความหนาชั้น 0.2 mm จะแทบแยกไม่ออกจากผิวลาดเอียง ทั้งนี้ผนังลักษณะดังกล่าวจะเป็นเมชรูปสามเหลี่ยมแทนที่จะเป็นชิ้นงานแบบแม่นยำ หากต้องการคงเส้นโครงร่างตามที่วาดไว้เดิม ให้สะท้อนแม่พิมพ์กลับด้วย <strong class="ui">“สะท้อน”</strong>, <strong class="ui">“ซ้าย-ขวา”</strong> รูปภาพ PNG หรือ JPG ก็ใช้ได้เช่นกัน: เมื่อนำเข้า ระบบจะแปลงลายเส้นเป็นชิ้นงานสเก็ตช์ และแม่พิมพ์คุกกี้จะสร้างตามชิ้นงานนั้น</p>
+<p><strong class="ui">“ลอฟต์สเก็ตช์”</strong> จะเชื่อมต่อชิ้นงานสเก็ตช์สองชิ้นหรือไฟล์ SVG ที่นำเข้าให้เป็นชิ้นงานเดียวกัน: โดยใช้เส้นโครงร่างของชิ้นล่างเป็นฐานล่าง เส้นโครงร่างของชิ้นบนเป็นด้านบน และสร้างผนังตรงเชื่อมระหว่างทั้งสองชิ้น วิธีนี้เหมาะสำหรับทำกรวย ข้อต่อแปลงจากทรงเหลี่ยมเป็นทรงกลม หรือกรอบที่สอบแคบลงด้านบน วางชิ้นงานทั้งสองซ้อนกันในตำแหน่งที่ต้องการ จะเลื่อนเยื้องหรือหมุนเอียงด้วยก็ได้ จากนั้นเลือกทั้งคู่แล้วคลิกเครื่องมือนี้ รูปทรงลอฟต์จะทอดตัวจากด้านล่างสุดของชิ้นล่างไปจนถึงด้านบนสุดของชิ้นบน</p>
+<p>ชิ้นงานทั้งสองต้องมีเส้นโครงร่างหลักเพียงหนึ่งเส้นเท่ากัน หากชิ้นหนึ่งมีรูอยู่ข้างใน เช่น รูปวงแหวน อีกชิ้นก็ต้องมีจำนวนรูเท่ากัน แล้วรูเหล่านั้นจะถูกเชื่อมต่อแบบลอฟต์ไปด้วย: วงแหวนสองวงจึงได้ออกมาเป็นผนังกลวง สเก็ตช์ที่สร้างในแบบเส้นขอบ (เส้นขอบด้านนอก เส้นขอบด้านใน หรือเส้นขอบกึ่งกลางในส่วนคุณสมบัติ) ก็นับเป็นวงแหวนลักษณะนี้เช่นกัน ส่วนไฟล์ SVG ที่นำเข้าจะถูกเติมเต็มพื้นที่มาให้ หากต้องการทำให้เป็นวงแหวน ให้ตั้งค่าเป็นเส้นขอบในส่วนคุณสมบัติ ชิ้นงานทั้งสองต้องวางราบขนานกับระนาบ เครื่องมือจะไม่ทำงานหากชิ้นใดเอียงอยู่</p>
+<p>รูปทรงลอฟต์ที่ได้จะเป็นชิ้นงาน CAD แบบแม่นยำ ซึ่งเครื่องมือจัดการขอบและการส่งออกไฟล์ STEP จะนำไปใช้งานต่อได้ทันที สเก็ตช์ทั้งสองจะยังคงอยู่ข้างใน: <strong class="ui">“แก้ไขกลุ่ม”</strong> จะเปิดออกมาให้แก้ไขได้เหมือนกลุ่ม เมื่อย้ายหรือปรับเปลี่ยนชิ้นใดข้างใน หรือแก้ไขตัวสเก็ตช์ แล้วปิดกลับ ลอฟต์จะถูกสร้างขึ้นใหม่ ส่วน <strong class="ui">“แยกกลุ่ม”</strong> จะปล่อยสเก็ตช์ทั้งสองให้แยกเป็นอิสระอีกครั้ง สำหรับการเชื่อมสี่เหลี่ยม วงกลม หรือรูปหลายเหลี่ยมสองรูป ยังมีรูปทรงลอฟต์สำเร็จรูปให้เลือกใช้ในหมวดรูปทรง ซึ่งกำหนดขนาดปลายทั้งสองด้านเป็นตัวเลขได้โดยตรง</p>
+<p>เมื่อกลุ่มหรือกลุ่มย่อยภายในมีรูกลมอยู่ (ทรงกระบอกที่ตั้งเป็นรู) หน้าต่างของกลุ่มจะแสดงแถบเลื่อน <strong class="ui">“เส้นผ่านศูนย์กลางรู”</strong> สำหรับปรับทุกรูพร้อมกัน และสวิตช์ <strong class="ui">“ทีละรู”</strong> ที่แสดงรายการแต่ละรูพร้อมขนาดเส้นผ่านศูนย์กลางแยกกัน รูทุกรูจะยังคงจุดกึ่งกลางและความลึกเดิมไว้ กลุ่มต่าง ๆ จะถูกสร้างใหม่ไล่จากด้านในออกมาด้านนอกแบบเดียวกับที่ <strong class="ui">“แก้ไขกลุ่ม”</strong> และ <strong class="ui">“เสร็จ”</strong> ทำงาน โดยรวมเป็นขั้นตอนเลิกทำเพียงครั้งเดียว แผ่นป้าย แท็ก รหัส QR และมัดจะไม่ได้รับผลกระทบ และจะนับเฉพาะรูกลมเท่านั้น: รูสี่เหลี่ยมหรือวงรีจะไม่เปลี่ยนแปลง แถบเลื่อนจะเริ่มทำงานเมื่อคุณปล่อยเมาส์หรือพิมพ์ค่าลงไป ไม่ได้คำนวณซ้ำในทุกจังหวะที่ลากผ่าน รูที่มีขนาดเท่ากันและเรียงระยะห่างสม่ำเสมอเป็นวงกลมเดียวกัน เช่น รูน็อตบนหน้าแปลนที่สร้างด้วยลวดลายทำซ้ำแบบวงกลม จะมีตัวเลือก <strong class="ui">“วงรู”</strong> เพิ่มเข้ามาด้วย: ซึ่งจะขยับรูเหล่านั้นเข้าหรือออกจากจุดศูนย์กลางวงกลม เพื่อให้วงกลมได้เส้นผ่านศูนย์กลางใหม่โดยที่ตัวรูยังคงขนาดเดิม ส่วนรูที่อยู่ตรงกลาง รูที่มีขนาดต่างออกไป มุมทั้งสี่ของสี่เหลี่ยมผืนผ้า และกริดของรูจะไม่ถูกนำมารวมด้วย แต่มุมทั้งสี่ของสี่เหลี่ยมจัตุรัสนับรวมได้ ส่วนแนวโค้งต้องมีรูอย่างน้อยสี่รู</p>
+</section><section class="guide-part"><h2 id="cutting-one-body-out-of-another">การตัดชิ้นงานหนึ่งออกจากอีกชิ้นงาน</h2>
+<p>สำหรับชิ้นส่วนที่ต้องประกอบเข้าด้วยกัน เช่น เพลาในปลอกสวม หรือสลักเกลียวในตัวเรือน ให้สร้างชิ้นส่วนหนึ่งขึ้นมาก่อนแล้วตัดรูปทรงนั้นออกจากอีกชิ้นงาน เลือกชิ้นงานทั้งสองแล้วคลิก <strong class="ui">“เจาะออก”</strong> ในส่วน <strong class="ui">“รวม”</strong> หรือคลิกขวาแล้วเลือกจากเมนู หน้าต่างเครื่องมือจะระบุชื่อชิ้นส่วนที่จะคงอยู่และชิ้นงานที่จะถูกเจาะเป็นเบ้า โดย layerling จะเลือกชิ้นที่เล็กกว่าเป็นชิ้นส่วนต้นแบบให้ก่อน และการคลิก <strong class="ui">“สลับ”</strong> จะสลับบทบาทกัน <strong class="ui">“ระยะเผื่อ”</strong> จะขยายเบ้าให้ใหญ่กว่าตัวชิ้นส่วนตามค่าที่กำหนดในทุกด้าน: ค่า 0 จะพอดีเป๊ะ ส่วน 0.2 mm เป็นระยะเผื่อที่นิยมใช้สำหรับงานพิมพ์ที่ต้องสวมเข้าด้วยกัน <strong class="ui">“เจาะออก”</strong> จะตัดสำเนาของชิ้นส่วนออกจากอีกชิ้นงานหนึ่งโดยคงชิ้นส่วนต้นแบบไว้ที่เดิม ผลลัพธ์ที่ได้จะเป็นกลุ่ม ซึ่งใช้ <strong class="ui">“แยกกลุ่ม”</strong> เพื่อแยกรอยตัดออกได้อีกครั้ง ทั้งนี้การใส่ระยะเผื่อจำเป็นต้องให้ชิ้นส่วนต้นแบบเป็นชิ้นงานแบบแม่นยำ เช่นเดียวกับเครื่องมือ <strong class="ui">“ออฟเซ็ต”</strong> ที่เครื่องมือนี้เรียกใช้งานอยู่เบื้องหลัง</p>
+<p>เมื่อเปิดใช้ <strong class="ui">“เก็บทั้งสองชิ้น”</strong> ชิ้นส่วนต้นแบบจะทำหน้าที่เป็นเพียงรูปทรงสำหรับตัด: ชิ้นงานเป้าหมายจะแยกออกเป็นสองชิ้นตรงตำแหน่งเดิม คือชิ้นที่มีเบ้าเว้ากับชิ้นเนื้อที่อยู่ภายในรูปทรงสำหรับตัด จากนั้นรูปทรงสำหรับตัดจะถูกลบออก วิธีนี้ช่วยให้คุณตัดแบ่งท่อนลำตัวเครื่องบิน หรือตัดแยกฝากล่องออกมาได้ในขั้นตอนเดียว ชิ้นงานตันใด ๆ ก็ใช้เป็นรูปทรงสำหรับตัดได้ รวมถึงกลุ่มหรือเมชที่นำเข้า แต่จะมีเพียงชิ้นงานแบบแม่นยำเท่านั้นที่กำหนดระยะเผื่อได้ เมื่อมีระยะเผื่อ ชิ้นส่วนที่ตัดออกมาจะคงขนาดเดิมไว้และส่วนเบ้าจะขยายออกเพื่อให้มีช่องว่างระหว่างทั้งสองชิ้น</p>
+</section><section class="guide-part"><h2 id="punching-an-outline-through-a-body">การเจาะเส้นโครงร่างทะลุชิ้นงาน</h2>
+<p>หากต้องการเจาะเส้นโครงร่างของชิ้นงานหนึ่งให้ทะลุตรงผ่านอีกชิ้นงาน ให้เลือกตัวเจาะก่อนแล้วจึงเลือกชิ้นงานที่จะเจาะ จากนั้นคลิก <strong class="ui">“เจาะ”</strong> ในส่วน <strong class="ui">“รวม”</strong> หรือคลิกขวาแล้วเลือกจากเมนู ทั้งสองชิ้นไม่จำเป็นต้องสัมผัสกัน: ตัวเจาะจะวางอยู่ที่ใดหน้าชิ้นงานก็ได้ และระบบจะใช้เพียงเส้นโครงร่างของมันเมื่อมองตามแนว <strong class="ui">“ทิศทาง”</strong> ดังนั้นหากวางกาน้ำชาไว้เหนือแผ่นเพลต ก็จะได้ช่องเปิดรูปกาน้ำชาบนแผ่นเพลตนั้น layerling จะเริ่มต้นด้วยแกนที่ตัวเจาะอยู่ห่างจากชิ้นงานมากที่สุด โดย X คือแนวซ้ายไปขวา Y คือหน้าไปหลัง และ Z คือแนวตั้งขึ้น <strong class="ui">“สลับ”</strong> จะสลับบทบาทระหว่างทั้งสองชิ้น และ <strong class="ui">“ระยะเผื่อ”</strong> จะขยายช่องเปิดให้กว้างขึ้นทุกด้าน เช่น 0.2 mm สำหรับชิ้นส่วนที่พิมพ์แล้วต้องสอดผ่านได้ <strong class="ui">“เจาะ”</strong> จะจัดกลุ่มช่องเปิดเข้ากับชิ้นงานในรูปของชิ้นงานสเก็ตช์แบบแม่นยำที่ตั้งค่าเป็นรู ดังนั้น <strong class="ui">“แยกกลุ่ม”</strong> จึงนำมันกลับออกมาได้ ส่วนตัวเจาะจะยังคงอยู่ที่เดิม คุณสามารถย้ายหรือหมุนตัวเจาะแล้วเจาะเพิ่มเป็นอีกช่องได้ทันที</p>
+</section><section class="guide-part"><h2 id="editing-a-group">การแก้ไขกลุ่ม</h2>
+<p>หากรูเจาะมีขนาดเล็กเกินไป คุณไม่จำเป็นต้องแยกกลุ่มออกแล้วสร้างใหม่ทั้งหมด เพียงเลือกกลุ่มแล้วคลิก <strong class="ui">“แก้ไขกลุ่ม”</strong> ในการตั้งค่าของกลุ่ม คลิกไอคอนโฟลเดอร์ในรายการชิ้นงาน หรือกด <kbd>E</kbd> ในรายการชิ้นงาน คุณยังสามารถกดลูกศรเพื่อกางกลุ่มออกแล้วคลิกที่ชิ้นส่วนใดชิ้นหนึ่งได้: กลุ่มจะเปิดออกโดยเลือกชิ้นส่วนนั้นไว้ให้ทันที การดับเบิลคลิกที่กลุ่มก็ทำแบบเดียวกันเหมือนใน Tinkercad และใช้ได้กับมัดด้วย หากไม่ต้องการพฤติกรรมนี้ ให้ปิด <strong class="ui">“ดับเบิลคลิกเพื่อเปิดกลุ่มหรือมัด”</strong> ในการตั้งค่า ชิ้นส่วนจะเริ่มขยับต่อเมื่อตัวชี้ถูกลากไปหลายพิกเซลแล้วเท่านั้น ดังนั้นการคลิกหรือดับเบิลคลิกที่มือสั่นเล็กน้อยจะไม่ทำให้ชิ้นงานเลื่อนหลุด ตอนนี้ชิ้นส่วนต่าง ๆ จะแยกอยู่เป็นอิสระและคุณสามารถแก้ไขด้วยเครื่องมือใดก็ได้: ขยายรูให้ใหญ่ขึ้น ย้ายชิ้นงาน หรือเพิ่มรูใหม่</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/open-group.webp" alt="กลุ่มที่กำลังอยู่ระหว่างการแก้ไข: แถบด้านล่างมีปุ่มยกเลิกและเสร็จ และรายการชิ้นงานแสดงชิ้นส่วนทั้งหมด" width="1280" height="800" loading="lazy"><figcaption>กลุ่มที่กำลังอยู่ระหว่างการแก้ไข: แถบด้านล่างมีปุ่มยกเลิกและเสร็จ และรายการชิ้นงานแสดงชิ้นส่วนทั้งหมด</figcaption></figure>
+<p>แถบควบคุมจะปรากฏขึ้นที่ด้านล่างของหน้าจอ <strong class="ui">“เสร็จ”</strong> จะสร้างกลุ่มขึ้นใหม่พร้อมคงชื่อ สี และสถานะว่าเป็นชิ้นงานตันหรือรูไว้ตามเดิม ส่วน <strong class="ui">“ยกเลิก”</strong> จะย้อนกลับโดยไม่เปลี่ยนแปลงอะไร</p>
+<p>หากชิ้นส่วนใดข้างในเป็นกลุ่มด้วย คุณก็เข้าไปแก้ไขต่อได้ด้วยวิธีเดียวกัน ลงลึกไปได้เท่าที่งานออกแบบของคุณซ้อนอยู่ แถบด้านล่างจะแสดงตำแหน่งที่คุณกำลังอยู่ เช่น &quot;Bracket › Screw boss&quot; ปุ่ม <strong class="ui">“เสร็จ”</strong> และ <strong class="ui">“ยกเลิก”</strong> จะปิดการทำงานของกลุ่มชั้นในสุดเสมอแล้วพาคุณถอยกลับออกมาหนึ่งระดับ ขณะที่อยู่ภายในกลุ่ม จะแก้ไขได้เฉพาะกลุ่มย่อยที่เป็นชิ้นส่วนอยู่ข้างในเท่านั้น หากต้องการแก้ไขกลุ่มอื่น ให้กดเสร็จสิ้นออกมาก่อน</p>
+<p>ต่างจาก <strong class="ui">“แยกกลุ่ม”</strong> ที่แยกกลุ่มออกจากกันถาวร การเข้าไปแก้ไขจะยังคงความเป็นกลุ่มไว้: ชื่อและการตั้งค่าทั้งหมดยังคงอยู่ และคุณย้อนกลับได้เสมอด้วย <strong class="ui">“ยกเลิก”</strong></p>
+<p>ข้อควรทราบ: การลบมุมโค้งและการลบมุมเฉียงที่คุณทำไว้กับ <strong>ทั้งกลุ่ม</strong> จะหายไปเมื่อสร้างกลุ่มใหม่ แถบด้านล่างจะแจ้งเตือนเรื่องนี้ให้ทราบ</p>
+</section><section class="guide-part"><h2 id="splitting">การตัดแบ่ง</h2>
+<p><strong class="ui">“แบ่ง”</strong> ในส่วน <strong class="ui">“แบ่งและขึ้นรูป”</strong> ใช้สำหรับตัดแบ่งวัตถุที่เลือกออกเป็นสองส่วนด้วยระนาบ เช่น ชิ้นส่วนที่มีขนาดใหญ่เกินฐานพิมพ์ หรือชิ้นงานที่ต้องการมองดูโครงสร้างด้านใน ให้เลือกวัตถุทึบหรือรูปทรงเจาะรูอย่างน้อยหนึ่งชิ้นแล้วคลิกปุ่มนี้ ระนาบกึ่งโปร่งแสงจะแสดงตำแหน่งที่จะตัดอย่างแม่นยำ และมีเส้นสีขาวพาดบนตัววัตถุตรงจุดที่ระนาบตัดผ่าน โดยจะยังไม่มีการเปลี่ยนแปลงใดๆ จนกว่าคุณจะกดใช้</p>
+<ul><li><strong class="ui">“ทิศทางของระนาบ”</strong>: <strong>X</strong> ตัดในแนวตั้งแบ่งระหว่างซ้ายและขวา, <strong>Y</strong> แบ่งระหว่างหน้าและหลัง, <strong>Z</strong> ตัดในแนวนอนแบ่งระหว่างด้านบนและด้านล่าง ชื่อแกนจะตรงกับการ์ดตำแหน่ง (Position) โดยแกน Z ชี้ขึ้นด้านบน เริ่มต้นระนาบจะขนานกับระนาบทำงาน ดังนั้นบนแผ่นฐานจะเริ่มที่แกน Z</li><li><strong class="ui">“จัดแนวตามระนาบทำงาน”</strong>: <strong class="ui">“ขนาน”</strong> วางระนาบตัดให้ขนานกับระนาบทำงาน ส่วน <strong class="ui">“ตัดขวางตาม X”</strong> และ <strong class="ui">“ตัดขวางตาม Y”</strong> ตั้งระนาบให้ตั้งฉากกับระนาบทำงาน โดยขวางตามแนวแกน X หรือ Y หากจุดกำเนิดของระนาบทำงานตัดผ่านวัตถุที่เลือก ระนาบตัดจะพาดผ่านจุดนั้น มิฉะนั้นจะพาดผ่านตรงกึ่งกลางของวัตถุที่เลือก แถวนี้จะแสดงก็ต่อเมื่อคุณเลื่อนหรือหมุนระนาบทำงานแล้ว เพราะบนแผ่นฐานมันจะทำงานเหมือน X, Y และ Z ทุกประการ คุณจึงสามารถวางระนาบทำงานลงบนพื้นผิวที่เอียงด้วย <kbd>W</kbd> แล้วตัดตรงตำแหน่งนั้นได้ทันทีโดยไม่ต้องปรับแถบเลื่อนมุมหมุน</li><li><strong class="ui">“ตำแหน่งระนาบ”</strong>: กำหนดตำแหน่งที่ระนาบตัดผ่านด้วยแถบเลื่อนหรือพิมพ์ค่าลงไป โดยจะเริ่มต้นที่ตรงกลาง คุณยังสามารถลากหัวลูกศรบนระนาบได้โดยตรง ซึ่งระนาบจะเลื่อนตามแนวลูกศรทีละ 0.1 mm</li><li>ปุ่มลูกศร <kbd>←</kbd>, <kbd>→</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd> ยังใช้เลื่อนระนาบตามระยะกริดยึดเกาะเดียวกับการเลื่อนรูปทรงได้ด้วย (<kbd>Shift</kbd> หยาบ, <kbd>Alt</kbd> ละเอียด) ทั้งในโหมด <strong class="ui">“แบ่งเป็นสอง”</strong> และ <strong class="ui">“ยืด”</strong></li><li><strong class="ui">“เลือกผิวหน้า”</strong> ปุ่มใต้ช่องตำแหน่ง ใช้สำหรับวางระนาบตัดทาบลงบนพื้นผิว: คลิกปุ่มนี้แล้วคลิกพื้นผิวที่ต้องการ ระบบจะตั้งค่าทิศทาง การหมุนทั้งสองแกน และตำแหน่งให้ตรงกับพื้นผิวนั้นทันที ระหว่างกำลังเลือก จะมีระนาบสีน้ำเงินใต้ตัวชี้เมาส์แสดงพื้นผิวที่จะเลือกใช้ คุณสามารถเลือกพื้นผิวของวัตถุที่ไม่ได้ถูกเลือกอยู่เพื่อจัดแนวการตัดให้ตรงกันได้เช่นกัน แต่ระนาบจะยังคงจำกัดอยู่ภายในขอบเขตของวัตถุที่เลือก กด <kbd>Esc</kbd> เพื่อหยุดการเลือกพื้นผิวและคงระนาบไว้ที่เดิม</li><li>หลังจากใช้ <strong class="ui">“เลือกผิวหน้า”</strong> ช่อง <strong class="ui">“จากผิวหน้า”</strong> จะปรากฏขึ้นใต้ปุ่มโดยมีค่าเริ่มต้นเป็น 0 เพื่อระบุระยะห่างของระนาบจากพื้นผิวที่เลือก พิมพ์ -25 เพื่อให้ระนาบเลื่อนลงไปต่ำกว่าพื้นผิว 25 mm หรือพิมพ์ 10 เพื่อให้เลื่อนสูงขึ้นไป 10 mm ช่วยให้ตัดที่ระยะห่างจากพื้นผิวที่ต้องการได้โดยไม่ต้องคำนวณเอง ส่วนค่าตำแหน่งระนาบด้านบนจะยังคงแสดงความสูงจริง ช่องนี้จะหายไปทันทีเมื่อระนาบเปลี่ยนทิศทางหรือมุมหมุน</li><li>ขณะลากลูกศรของระนาบ จะมีป้ายกำกับข้างตัวชี้เมาส์แสดงระยะทางที่เลื่อนไปนับตั้งแต่เริ่มลาก เช่น +12.50 mm และหากลากสวนทิศทางลูกศรตัวเลขจะมีเครื่องหมายลบ หลักการเดียวกันนี้ใช้ได้กับโหมด <strong class="ui">“ยืด”</strong> ด้วย และป้ายกำกับจะหายไปเมื่อปล่อยเมาส์</li><li>แถบเลื่อนการหมุนทั้งสองอันด้านล่างใช้หมุนระนาบตัดรอบแกนอีกสองแกนได้สูงสุดข้างละ 180° สำหรับการตัดแบบเอียง และสามารถปรับใช้ร่วมกันได้</li></ul>
+<p>กด <strong class="ui">“แบ่งโมเดล”</strong> หรือ <kbd>Enter</kbd> เพื่อทำการตัด กด <kbd>Esc</kbd> เพื่อยกเลิก (ระหว่างที่กำลังเลือกพื้นผิว การกด <kbd>Esc</kbd> ครั้งแรกจะเป็นการหยุดเลือกพื้นผิวเท่านั้น) วัตถุทุกชิ้นที่ระนาบตัดผ่านจะกลายเป็นวัตถุทรงปิดสองชิ้น โดยตั้งชื่อตามฝั่งของระนาบ เช่น &quot;Box (Z+)&quot; และ &quot;Box (Z-)&quot; ส่วนวัตถุที่ระนาบไม่ผ่านจะคงเดิม รูปทรงเจาะรูจะแยกเป็นรูปทรงเจาะรูสองชิ้น และวัตถุที่กลวงภายในก็จะยังคงโพรงด้านในไว้ ทั้งสองซีกจะอยู่ที่ตำแหน่งเดิม สำหรับการพิมพ์ 3 มิติ ให้วางแต่ละชิ้นลงบนหน้าตัดด้วย <strong class="ui">“วางราบบนผิวหน้า”</strong></p>
+<p><strong class="ui">“จำนวนชิ้น”</strong> ใช้สำหรับตัดแบ่งออกเป็นมากกว่าสองชิ้นในครั้งเดียว สูงสุด 10 ชิ้น โดยระนาบตัดจะเรียงห่างกันอย่างสม่ำเสมอตามทิศทางของระนาบครอบคลุมทั้งกลุ่มวัตถุที่เลือก เช่น การตั้งค่า 4 บนกล่องสูง 100 mm ที่ตัดในแนวระดับ จะได้ชิ้นงาน 4 ชิ้นสูงชิ้นละ 25 mm ทั้งนี้ความยาวที่เท่ากันหมายถึงระยะห่างระหว่างระนาบที่เท่ากัน ไม่ใช่ปริมาตรที่เท่ากัน ในโหมดนี้ระบบจะไม่ใช้ค่าตำแหน่ง การเลือกพื้นผิวจะใช้กำหนดทิศทางเท่านั้น และจะแสดงระนาบตัดทั้งหมด ทุกแนวตัดจะได้รับตัวเชื่อมต่อตามที่ตั้งค่าไว้ด้านล่าง ชิ้นงานจะถูกตั้งชื่อตามวัตถุเดิมพร้อมลำดับตามทิศทางของระนาบ เช่น &quot;Box (1/4)&quot; ถึง &quot;Box (4/4)&quot; และการกดเลิกทำเพียงครั้งเดียวจะย้อนกลับการตัดแบ่งทั้งหมด</p>
+<p><strong class="ui">“พอดีเครื่องพิมพ์”</strong> โหมดที่สาม ตัดชิ้นงานที่ใหญ่เกินเครื่องพิมพ์ของคุณให้เป็นชิ้นย่อยน้อยที่สุดที่แต่ละชิ้นวางบนแผ่นพิมพ์ได้ ทั้งแกน X, Y และ Z พร้อมกัน แผ่นพิมพ์มาจากเครื่องพิมพ์ที่เลือกในการตั้งค่าของงานออกแบบ (ถ้าไม่มีเครื่องพิมพ์ จะใช้พื้นที่ทำงาน โดยไม่มีความสูงในการพิมพ์) <strong class="ui">“ความกว้างแผ่นพิมพ์”</strong>, <strong class="ui">“ความลึกแผ่นพิมพ์”</strong> และ <strong class="ui">“ความสูงในการพิมพ์ (0: ไม่มี)”</strong> เปลี่ยนค่านี้สำหรับการตัดครั้งนี้ แต่ละชิ้นเว้น <strong class="ui">“ระยะห่างจากขอบ”</strong> จากขอบแผ่นพิมพ์ และหมุดเสียบ เดือยหางเหยี่ยว หรือขอบสวมที่ยื่นออกจากชิ้นจะนับรวมในความยาวของชิ้นนั้น ชิ้นที่มีตัวเชื่อมจึงยังวางได้ แผงจะแสดงตารางและชิ้นที่ใหญ่ที่สุดก่อนตัด ตัวเชื่อมจะอยู่ห่างจากรอยตัดที่พาดผ่านหน้าของมัน จึงไม่มีหมุดถูกตัดครึ่ง เดือยหางเหยี่ยวและขอบสวมใช้ได้เฉพาะชิ้นงานที่ตัดในทิศทางเดียว ถ้าตัดในทิศทางเดียว ชิ้นจะถูกนับเลขเหมือนข้างบน ถ้าตัดหลายทิศทาง ชิ้นจะตั้งชื่อตามตำแหน่ง เช่น &quot;Box (X2 Y1)&quot; หลังตัดแล้วจะวัดทุกชิ้นอีกครั้ง และแถบสถานะจะบอกว่าทุกชิ้นวางบนแผ่นพิมพ์ได้หรือบอกชื่อชิ้นที่วางไม่ได้ บนแผ่นพิมพ์ทรงสี่เหลี่ยมผืนผ้า จะลองหมุนชิ้นงาน 90° ด้วย และเลือกแบบที่ใช้ชิ้นน้อยกว่า แล้วแผงจะบอกให้วางชิ้นบนแผ่นพิมพ์โดยหมุน</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/split-pieces.webp" alt="แผงเครื่องมือตัดแบ่งเมื่อตั้งค่าจำนวนชิ้นเป็น 4: ระนาบสามแผ่นตัดกล่องทรงสูงออกเป็นสี่ชิ้นที่มีความสูงเท่ากัน" width="1280" height="800" loading="lazy"><figcaption>แผงเครื่องมือตัดแบ่งเมื่อตั้งค่าจำนวนชิ้นเป็น 4: ระนาบสามแผ่นตัดกล่องทรงสูงออกเป็นสี่ชิ้นที่มีความสูงเท่ากัน</figcaption></figure>
+<p><strong class="ui">“ตัวเชื่อม”</strong> ช่วยจัดแนวประกบชิ้นส่วนทั้งสองซีกกลับเข้าด้วยกันในลักษณะเดียวกับเครื่องมือตัดของ PrusaSlicer, OrcaSlicer และ Bambu Studio เมื่อเลือก <strong class="ui">“ไม่มี”</strong> ซึ่งเป็นค่าเริ่มต้น ระบบจะตัดแบ่งตามปกติข้างต้น <strong class="ui">“เดือย”</strong> จะสร้างรูบนทั้งสองซีกพร้อมเดือยแยกสำหรับสวมเชื่อมทั้งสองฝั่ง โดยเดือยจะถูกสร้างเป็นวัตถุชิ้นที่สามวางตั้งอยู่ข้างๆ ชิ้นส่วนทั้งสองซีกบนพื้นระดับเดียวกันเพื่อพิมพ์พร้อมกัน การวางตั้งทำให้เดือยพิมพ์ออกมาเป็นทรงกลมตามแนวชั้นเช่นเดียวกับรูรับ ซึ่งตรงกับค่าที่การทดสอบความพอดีใช้วัด <strong class="ui">“หมุดเสียบ”</strong> จะสร้างหมุดทรงกลมยื่นออกมาบนซีกที่ชื่อลงท้ายด้วยเครื่องหมายลบ และสร้างรูรับไว้ในอีกซีกหนึ่ง ตัวเชื่อมต่อทุกตัวจะตั้งฉากกับระนาบตัดเสมอไม่ว่าระนาบจะเอียงมุมใด โดยเว้นระยะจากขอบหน้าตัดทุกด้านอย่างน้อย 1.2 mm บวกกับขนาดเส้นผ่านศูนย์กลางของตัวเชื่อมต่อ และเว้นระยะห่างระหว่างตัวเชื่อมต่อสองตัวเป็นสองเท่าของระยะดังกล่าว หน้าตัดแต่ละส่วนที่แยกจากกันจะได้รับตัวเชื่อมต่อกระจายตัวอย่างสม่ำเสมอ: <strong class="ui">“ต่อผิวหน้าตัด (0 = อัตโนมัติ)”</strong> ใช้กำหนดจำนวนตัวเชื่อมต่อ หากตั้งเป็น 0 ระบบจะคำนวณตามขนาดของหน้าตัดโดยมีอย่างน้อยสองตัว ส่วนที่เล็กเกินกว่าจะวางได้แม้แต่ตัวเดียวจะไม่มีตัวเชื่อมต่อ และระบบจะข้ามตัวเชื่อมต่อในจุดที่ความหนาของชิ้นงานฝั่งใดฝั่งหนึ่งน้อยกว่าความลึกของรู ซึ่งแผงควบคุมจะแจ้งให้ทราบก่อนตัด พร้อมวงแหวนสีขาวบนระนาบแสดงตำแหน่งที่จะวาง หากไม่มีตำแหน่งใดวางได้เลย ชิ้นงานจะถูกตัดแบ่งโดยไม่มีตัวเชื่อมต่อและมีข้อความแจ้งในแถบสถานะ</p>
+<ul><li><strong class="ui">“เส้นผ่านศูนย์กลาง”</strong> คือขนาดเส้นผ่านศูนย์กลางของเดือยและหมุด ค่าเริ่มต้นคือ 5 mm</li><li><strong class="ui">“ความลึกเข้าไปในแต่ละซีก”</strong> คือความลึกของรูที่เจาะเข้าไปในแต่ละซีก ด้วยระยะเผื่อปกติ 0.2 mm เดือยจะมีความยาวเท่ากับสองเท่าของความลึกหักออก 0.6 mm และหมุดจะสั้นกว่ารู 0.3 mm (ลดหลั่นลงตามระยะเผื่อที่น้อยลง และไม่หักออกเลยเมื่อระยะเผื่อเป็น 0) เพื่อไม่ให้ปลายยันก้นรูและทำให้ทั้งสองซีกประกบกันได้สนิท ปลายเดือยและหมุดมีการลบมุมเล็กน้อย เช่นเดียวกับปากรู เพื่อป้องกันไม่ให้ฐานชั้นแรกที่แผ่บานออกมาทำให้รูแคบลง</li><li><strong class="ui">“เดือยบนฐานหักออกได้”</strong> เมื่อใช้ร่วมกับ <strong class="ui">“เดือย”</strong> จะวางเดือยแยกทั้งหมดตั้งอยู่บนแผ่นฐานเดียวกันเพื่อช่วยยึดเกาะกับฐานพิมพ์ สำหรับเครื่องพิมพ์ที่ฐานเคลื่อนที่ซึ่งอาจทำให้เดือยที่ตั้งโดดๆ โยกหลุดได้ เดือยแต่ละอันจะตั้งอยู่บนตุ่มเล็กๆ ในเบ้าของแผ่นฐาน หลังพิมพ์เสร็จให้โยกงอไปมาเพื่อหักเดือยออกมาใช้งาน เช่นเดียวกับเดือยในชุดทดสอบความพอดี</li><li><strong class="ui">“ใช้เส้นพลาสติกเป็นเดือย (1.75 mm)”</strong> เมื่อใช้ร่วมกับ <strong class="ui">“เดือย”</strong> จะใช้เส้นฟิลาเมนต์ขนาด 1.75 mm ตัดเป็นท่อนแทนเดือย เหมาะสำหรับแผ่นชิ้นงานที่บางเกินกว่าจะใช้เดือยพิมพ์ 3 มิติ รูจะถูกออกแบบให้พอดีกับเส้นฟิลาเมนต์และใช้พื้นที่น้อย จึงรองรับแผ่นงานที่หนาตั้งแต่ 3 mm ขึ้นไป โดยไม่ต้องพิมพ์ตัวเดือย แผงควบคุมจะระบุความยาวที่ต้องตัดเส้นฟิลาเมนต์ให้: หนึ่งท่อนต่อรูหนึ่งคู่</li><li>ในภาพตัวอย่าง เดือย เส้นฟิลาเมนต์ และหมุดแต่ละอันจะแสดงพาดผ่านระนาบในรูปแบบโปร่งแสงด้วย ทำให้มองเห็นตำแหน่งและความลึกได้อย่างชัดเจนแม้บนแผ่นบางที่มองหน้าตัดจากด้านข้าง เมื่อตั้งค่า <strong class="ui">“ต่อผิวหน้าตัด (0 = อัตโนมัติ)”</strong> เป็น 0 จำนวนตัวเชื่อมต่อจะปรับตามขนาดหน้าตัด: หากเลื่อนระนาบไปยังช่วงที่หน้าตัดสั้นลง จำนวนอาจลดลงหนึ่งตัว ให้ระบุจำนวนเองหากต้องการคงจำนวนไว้เท่าเดิม</li><li><strong class="ui">“ระยะเผื่อต่อด้าน”</strong> คือช่องว่างเผื่อระหว่างเดือยหรือหมุดกับรูรับ หากคุณได้วัดระยะคลอนของเครื่องพิมพ์ด้วยชุดทดสอบความพอดีแล้ว (ดูในบทการพิมพ์) ค่าเริ่มต้นจะอิงจากค่านั้น มิฉะนั้นจะเริ่มต้นที่ 0.2 mm</li></ul>
+<p><strong><strong class="ui">“ขอบสวม”</strong></strong> เหมาะสำหรับชิ้นส่วนกลวง เช่น ท่อยาวหรือขลุ่ยที่มีขนาดใหญ่เกินฐานพิมพ์ ขอบบ่ารอบปากช่องจะยื่นออกมาบนซีกที่ชื่อลงท้ายด้วยเครื่องหมายลบเพื่อสวมเข้ากับร่องบ่าของอีกซีกหนึ่งเพียงแค่ดันเข้าหากัน ขอบบ่านี้สร้างจากส่วนด้านในของผนัง ทำให้ด้านในยังคงเรียบเนียนและด้านนอกคงรูปทรงเดิมไว้ได้ไม่ว่าจะเป็นทรงกลมหรือทรงเหลี่ยม <strong class="ui">“ความลึกขอบสวม”</strong> คือความลึกของร่องบ่า โดยตัวขอบบ่าจะสั้นกว่า 0.3 mm ที่ระยะเผื่อปกติ (และลดลงตามระยะเผื่อที่น้อยลง) พร้อมบ่าลดระดับที่ปลายเพื่อนำร่องให้สวมเข้าง่าย <strong class="ui">“ความกว้างขอบสวม”</strong> หากตั้งเป็น 0 จะสร้างขอบบ่าหนาเป็นครึ่งหนึ่งของความหนาผนัง สูงสุดไม่เกิน 3 mm หรือจะพิมพ์กำหนดค่าเองก็ได้ <strong class="ui">“ระยะเผื่อต่อด้าน”</strong> คือช่องว่างระหว่างขอบบ่าและร่องรับ หน้าตัดส่วนที่กลวงทุกชิ้นจะได้ขอบบ่านี้ ส่วนหน้าตัดทึบหรือหน้าตัดที่มีผนังรอบช่องเปิดบางกว่าประมาณ 1.8 mm จะไม่ได้รับขอบบ่า ซึ่งแผงควบคุมจะแจ้งให้ทราบก่อนตัด และเส้นสีขาวบนระนาบจะแสดงตำแหน่งของขอบบ่า หากผนังด้านนอกแคบลงหลังผิวหน้าตัด (เช่น ทรงกลมกลวงหรือกรวย) หรืออีกครึ่งหนึ่งสั้น ขอบสวมจะตื้นลงโดยอัตโนมัติจนถึง 2 mm เพื่อให้เหลือผนังเพียงพอข้างร่องและเหนือก้นร่อง พร้อมแสดงความลึกที่ใช้ในแผง หากแม้แต่ 2 mm ก็ไม่พอจะไม่สร้างขอบสวม</p>
+<p><strong class="ui">“ลิ้นเข้าเดือยหางเหยี่ยว”</strong> ใช้ยึดทั้งสองซีกเข้าด้วยกันโดยไม่ต้องใช้กาว เช่นเดียวกับการตัดแบบหางเหยี่ยวของ OrcaSlicer: ลิ้นเดือยที่บานกว้างออกเมื่อยื่นพ้นหน้าตัดจะอยู่บนซีกที่ชื่อลงท้ายด้วยเครื่องหมายลบโดยพาดตรงจากขอบด้านหนึ่งไปยังอีกด้านหนึ่ง ส่วนอีกซีกหนึ่งจะมีร่องประกบที่เข้าคู่กันโดยเปิดปลายทั้งสองด้าน เลื่อนทั้งสองซีกสวมเข้าหากันจากด้านข้างตามแนวลิ้น เมื่อเข้าล็อกแล้วจะไม่สามารถดึงแยกออกจากกันในแนวตั้งฉากกับรอยตัดได้ ลิ้นหางเหยี่ยวจะวางตัวตามแนวยาวของหน้าตัด และหากวัตถุตัดผ่านระนาบหลายส่วน ลิ้นจะวางในทิศทางเดียวกันทั้งหมด เพื่อให้สวมซีกทั้งชิ้นเข้าด้วยกันได้ในจังหวะเดียว <strong class="ui">“ต่อผิวหน้าตัด (0 = อัตโนมัติ)”</strong> คือจำนวนลิ้นที่เรียงเคียงกันในแต่ละส่วน หากตั้งเป็น 0 ระบบจะคำนวณตามความกว้างของชิ้นส่วน โดยเพิ่มหนึ่งตัวต่อทุกๆ หกเท่าของความกว้างลิ้น และมีอย่างน้อยหนึ่งตัว ข้างส่วนยอดที่บานออกของลิ้นจะเว้นเนื้อวัสดุถึงขอบหน้าตัดไว้ครึ่งหนึ่งของความกว้างลิ้นบวกอีก 1.2 mm และเว้นระยะห่างระหว่างลิ้นสองตัวเป็นสองเท่าของระยะดังกล่าว ชิ้นส่วนที่แคบหรือสั้นเกินกว่าจะวางลิ้นได้จะไม่มีตัวเชื่อมต่อ และจะข้ามการสร้างลิ้นในจุดที่อีกซีกบางกว่าความลึกของร่อง เส้นโครงสีขาวบนระนาบจะแสดงตำแหน่งที่จะสร้าง: แถบทึบคือฐานของลิ้น ส่วนเส้นรอบนอกคือส่วนยอดที่บานกว้าง</p>
+<ul><li><strong class="ui">“ความกว้างที่ผิวหน้าตัด”</strong> คือความกว้างของโคนลิ้นตรงจุดที่ยื่นออกจากหน้าตัด ค่าเริ่มต้นคือ 6 mm</li><li><strong class="ui">“ความลึกเข้าไปในอีกซีก”</strong> คือระยะที่ลิ้นยื่นออกจากหน้าตัดเข้าไปในอีกซีกหนึ่ง ค่าเริ่มต้นคือ 4 mm ตัวร่องจะลึกกว่าเล็กน้อย โดยลึกกว่า 0.3 mm ที่ระยะเผื่อปกติ เพื่อให้ทั้งสองซีกประกบกันได้สนิท</li><li><strong class="ui">“มุมของข้าง”</strong> คือมุมเอียงของด้านข้างลิ้นแต่ละฝั่งที่กางออกจากแนวตั้งฉากกับหน้าตัด ปรับได้ตั้งแต่ 5° ถึง 30° ค่าเริ่มต้นคือ 15° ยิ่งมุมมาก ส่วนยอดของลิ้นก็จะยิ่งกว้างและยึดเกาะได้แน่นหนายิ่งขึ้น</li><li><strong class="ui">“ปลายลบมุมเฉียง”</strong> ซึ่งเปิดใช้งานไว้เป็นค่าเริ่มต้น จะลบมุมเล็กน้อยที่ปลายทั้งสองด้านของลิ้นและปากทางเข้าของร่อง เพื่อให้สวมประกบกันได้ง่ายขณะเลื่อนเข้าหากัน ปิดตัวเลือกนี้หากต้องการข้อต่อที่ขอบเสมอกันสนิท เช่น ข้อต่อหางเหยี่ยวในงานไม้ หรือชิ้นงานที่ตัดด้วยเครื่อง CNC router หรือเครื่องตัดพลาสมา โดยคุณยังสามารถลบมุมเฉพาะขอบที่ต้องการในภายหลังได้ด้วยเครื่องมือลบมุม</li><li><strong class="ui">“ทิศทางอัตโนมัติ”</strong> ซึ่งเปิดไว้เป็นค่าเริ่มต้น จะจัดวางแนวลิ้นให้ชี้ขึ้นบนหน้าตัดแนวตั้งโดยลดขนาดลงหากจำเป็น เพื่อให้พิมพ์ได้โดยไม่ต้องใช้ซัพพอร์ต (หากวางพาดขวางหน้าตัดแนวตั้ง ลิ้นจะยื่นออกด้านข้างในอากาศ) ส่วนบนหน้าตัดแนวนอน ระบบจะวางตามแนวยาวหากมีพื้นที่พอ และวางขวางหากหน้าตัดแคบเกินไป หากปิดตัวเลือกนี้ <strong class="ui">“ทิศทาง”</strong> จะเป็นตัวกำหนดทิศทาง: 0 คือวางตามแนวยาว, 90 คือวางขวาง และค่ามุมระหว่างนั้นจะหมุนแนวลิ้นไปตามองศาที่กำหนด</li><li>บนแผ่นบางที่มีความหนาตั้งแต่ 3 mm ขึ้นไป ลิ้นจะวางพาดขวางหน้าตัดจากด้านหนึ่งไปยังอีกด้านหนึ่งของแผ่นตามขนาดที่ตั้งไว้ ทำให้สามารถเลื่อนประกบทั้งสองซีกเข้าด้วยกันจากด้านบนคล้ายตัวต่อจิ๊กซอว์</li><li>เมื่อตั้ง <strong class="ui">“ต่อผิวหน้าตัด (0 = อัตโนมัติ)”</strong> เป็น 0 หากลิ้นกว้างหรือลึกเกินไปสำหรับหน้าตัด ระบบจะย่อขนาดลงจนกว่าจะวางได้พอดี โดยเล็กสุดได้ถึงกว้าง 3 mm และลึก 1.5 mm จากนั้นแผงควบคุมจะแสดงขนาดจริงที่ได้</li><li>ในภาพตัวอย่าง ลิ้นแต่ละอันจะแสดงยื่นพ้นระนาบออกมาเป็นทรงโปร่งแสง พร้อมลูกศรที่ปลายทั้งสองด้านแสดงทิศทางที่ทั้งสองซีกจะเลื่อนเข้าหากัน</li><li><strong class="ui">“ระยะเผื่อต่อด้าน”</strong> คือช่องว่างเผื่อในแต่ละด้านระหว่างลิ้นกับร่อง โดยอิงจากชุดทดสอบความพอดีเช่นเดียวกับเดือย ปลายลิ้นจะถูกลบมุมโดยรอบเพื่อให้สวมเข้าร่องได้ง่าย และปากร่องก็มีการลบมุมเช่นกัน เมื่อตั้งค่าเป็น 0 จะไม่มีระยะเผื่อที่ปลายลิ้นเช่นกัน แต่ตั้งแต่ 0.2 mm ขึ้นไป ร่องจะลึกกว่าความยาวของลิ้น 0.3 mm เพื่อไม่ให้ปลายลิ้นไปยันก้นร่อง</li><li>แผงจะจำสิ่งที่คุณเปลี่ยนในการตั้งค่าเหล่านี้ (ชนิดข้อต่อ ขนาด การลบมุม ระยะเผื่อ) ไว้ในเบราว์เซอร์นี้ และเริ่มจากค่านั้นในครั้งถัดไป</li></ul>
+<p>สำหรับการพิมพ์ ให้วางซีกที่มีร่องคว่ำหน้าตัดลงบนฐานพิมพ์ และพิมพ์ซีกที่มีลิ้นในทิศทางตรงกันข้ามโดยหันหน้าตัดขึ้นด้านบน: ด้านข้างของลิ้นจะเอียงกางออกไม่เกินมุมที่ตั้งไว้ ทำให้พิมพ์ได้โดยไม่ต้องใช้ซัพพอร์ต</p>
+<p>สำหรับ <strong class="ui">“หมุดเสียบ”</strong>, <strong class="ui">“ขอบสวม”</strong> และ <strong class="ui">“ลิ้นเข้าเดือยหางเหยี่ยว”</strong> เดือย ขอบ หรือลิ้นจะอยู่บนซีกด้านหลังลูกศรของระนาบเสมอ (ซีกลบ) ส่วนรู ร่องรับ หรือรางจะอยู่ในซีกที่ลูกศรชี้ไป (ซีกบวก) คลิก <strong class="ui">“สลับด้าน”</strong> เพื่อกลับระนาบอยู่กับที่ให้ทั้งสองซีกสลับบทบาทกันโดยไม่เลื่อนแนวตัด</p>
+<p><strong class="ui">“แม่เหล็ก”</strong> จะเจาะเบ้าสำหรับใส่แม่เหล็กทรงกลมลงในทั้งสองซีกให้หันหน้าตรงกันข้ามรอยตัด พร้อมบ่อกาวที่แคบกว่าอยู่ด้านใต้ ในแบบเดียวกับที่เครื่องมือ <strong class="ui">“หลุมแม่เหล็ก”</strong> สร้างขึ้น (ดูในบทการเลือกและการจัดวาง) ช่วยให้ชิ้นส่วนยึดติดกันได้และยังถอดแยกได้ เช่น ฟิกเกอร์สำหรับแยกชิ้นลงสี หรือกล่องที่เปิดปิดได้ <strong class="ui">“ขนาดแม่เหล็ก”</strong> มีขนาดแม่เหล็กมาตรฐานให้เลือกตั้งแต่ 2 × 1 ถึง 12 × 3 mm หรือจะกำหนด <strong class="ui">“เส้นผ่านศูนย์กลางแม่เหล็ก (mm)”</strong> และ <strong class="ui">“ความสูงแม่เหล็ก (mm)”</strong> เองก็ได้ ส่วน <strong class="ui">“ระยะเผื่อต่อด้าน”</strong> คือช่องว่างรอบแม่เหล็ก เบ้าแต่ละจุดต้องมีผนังด้านข้างและผิวด้านใต้เพียงพอในซีกของตน มิฉะนั้นจุดนั้นจะถูกข้ามไป ให้นำแม่เหล็กแต่ละคู่มาประกบดูดกันก่อนกดลงในเบ้าเพื่อให้ขั้วหันถูกด้าน</p>
+<p>รูปทรงเจาะรูจะถูกตัดแบ่งโดยไม่มีตัวเชื่อมต่อ</p>
+<p><strong class="ui">“ยืด”</strong> ที่ด้านบนของแผงควบคุมข้างๆ <strong class="ui">“แบ่งเป็นสอง”</strong> ใช้สำหรับยืดความยาวของวัตถุที่เลือกตรงตำแหน่งระนาบแทนการตัดแบ่งเป็นสองชิ้น เช่น เคสที่ดาวน์โหลดมาโดยไม่มีไฟล์ CAD ซึ่งคุณต้องการให้ช่องใส่ของยาวขึ้น ให้วางระนาบเหมือนการตัดแบ่งโดยพาดผ่านส่วนที่ต้องการยืด แล้วพิมพ์ค่า <strong class="ui">“ยาวขึ้น (ค่าลบ: สั้นลง)”</strong>: ส่วนที่อยู่ฝั่งที่ลูกศรชี้ไปจะเลื่อนออกไปตามระยะนั้น และหน้าตัดของวัตถุตรงระนาบจะถูกดึงยืดออกมาตามความยาวดังกล่าวเพื่อเติมเต็มช่องว่าง ผนังตรงและพื้นจะยาวขึ้น ส่วนช่องแบ่ง มุมโค้งมน และรูที่อยู่อีกฝั่งจะยังคงขนาดเดิม ค่าติดลบจะทำให้สั้นลง: เนื้อส่วนที่หนาเท่าค่านั้นในฝั่งลูกศรจะถูกตัดออกไปและส่วนที่เหลือจะเลื่อนกลับเข้ามาชิดกัน ขณะพิมพ์หรือลากปรับความยาว เส้นประทางฝั่งลูกศรจะแสดงตำแหน่งปลายทางของส่วนที่เลื่อนออกไป และสักครู่ชิ้นส่วนที่ยืดแล้วจะปรากฏแบบโปร่งแสงซ้อนทับชิ้นงานเดิมเพื่อให้ตรวจสอบความยาวก่อนกด <strong class="ui">“ยืด”</strong> เมื่อกด <strong class="ui">“ยืด”</strong> วัตถุทุกชิ้นที่ระนาบตัดผ่านจะยังคงเป็นวัตถุทรงปิดชิ้นเดียวภายใต้ชื่อเดิม โดยแปลงเป็นเมชเช่นเดียวกับชิ้นส่วนที่ได้จากการตัดแบ่ง หากระนาบตัดผ่านส่วนที่เอียงหรือโค้งมน หน้าตัดที่ดึงออกมาจะเป็นแนวตรง ดังนั้นควรวางระนาบในบริเวณที่รูปทรงเป็นแนวตรง <strong class="ui">“กลับทิศทาง”</strong> จะกลับลูกศร แล้วส่วนที่อยู่อีกด้านของระนาบจะเลื่อนไปในทิศตรงข้ามแทน เช่น ให้ชิ้นงานยืดไปทางซ้ายแทนทางขวา</p>
+<p><strong class="ui">“เติมด้วย”</strong> ใช้เลือกว่าจะเติมความยาวด้วยอะไร <strong class="ui">“รอยตัด”</strong> คือหน้าตัดที่ดึงยืดออกตามที่อธิบายไว้ข้างต้น <strong class="ui">“ลวดลาย”</strong> ใช้กับชิ้นงานที่มีลวดลายซ้ำไปตามทิศที่ยืดออก เช่น ด้ามจับลายรังผึ้ง ลายกันลื่น หรือซี่โครง ซึ่งถ้าดึงหน้าตัดยืดออก ช่องต่างๆ จะกลายเป็นแถบยาว ให้วางระนาบไว้ในลวดลาย โดยให้มีลวดลายซ้ำอย่างน้อยหนึ่งช่วงอยู่หลังระนาบ layerling จะหาว่าลวดลายซ้ำกันทุกระยะเท่าไร รวมถึงในกรณีที่แถวของช่องวางเหลื่อมกัน แล้วใส่ลวดลายซ้ำเท่าที่ใส่ได้ในความยาวนั้น โดยยืดแต่ละชุดเล็กน้อยให้ความยาวพอดี หากหาลวดลายไม่พบ ให้ใส่ค่า <strong class="ui">“ระยะลวดลาย (0: หาอัตโนมัติ)”</strong> เอง หากต้องการให้ layerling หาระยะห่างเอง ต้องมีลวดลายซ้ำสองช่วงอยู่หลังระนาบ แต่ถ้ากำหนดระยะห่างเอง หนึ่งช่วงก็พอ ส่วน <strong class="ui">“แทนที่”</strong> จะลบพื้นผิวที่มีลายออกแทนและคงความยาวเดิมไว้ ให้วางระนาบบนส่วนที่เรียบของชิ้นงาน เช่น วงแหวนเรียบใต้เกลียว โดยให้ลูกศรชี้ไปทางลาย แล้วตั้ง <strong class="ui">“แทนที่ยาว”</strong> ให้เท่ากับความยาวของส่วนที่มีลาย ส่วนนั้นจะถูกแทนที่ด้วยหน้าตัดที่ระนาบซึ่งดึงยืดออก รายละเอียดที่นูนหรือเว้าจึงหายไป และผนังจะกลับมาเรียบเหมือนวงแหวน โดยมีเส้นขอบแบบเดียวกัน ไม่มีส่วนใดเลื่อน วิธีนี้ใช้ได้ในบริเวณที่ชิ้นงานเป็นแนวตรงตามลูกศร หากต้องการลายในภายหลัง สามารถใส่กลับด้วยพื้นผิวลวดลาย ทั้งสองแบบต้องใช้ความยาวมากกว่า 0</p>
+<p>กลุ่มวัตถุจะยังคงเป็นกลุ่ม: ชิ้นส่วนภายในกลุ่มที่ระนาบตัดผ่านจะยาวขึ้น ชิ้นส่วนที่อยู่เลยระนาบไปจะเลื่อนตามออกไป และชิ้นส่วนที่อยู่ก่อนระนาบจะคงอยู่ที่เดิม รูปทรงเจาะรูยังคงเป็นรูปทรงเจาะรู ชิ้นส่วนที่ระนาบไม่ผ่านยังคงการตั้งค่าเดิมไว้ และยังสามารถใช้ <strong class="ui">“แยกกลุ่ม”</strong> เพื่อแยกกลุ่มออกในภายหลังได้ กลุ่มที่มีการสะท้อน ทำเรียว ลบมน หรือใส่พื้นผิว จะถูกยืดรวมกันเป็นชิ้นเดียว วัตถุที่เลือกไว้ร่วมกันซึ่งอยู่เลยระนาบออกไปทั้งชิ้นก็จะเลื่อนตามไปด้วย ดังนั้นรูที่ปลายเคสจึงยังคงอยู่ที่ตำแหน่งปลายเคสเช่นเดิม</p>
+<p>ชิ้นส่วนที่ได้จากการตัดแบ่งจะเป็นเมชธรรมดา: การตั้งค่าเฉพาะตัว เช่น จำนวนเหลี่ยมของทรงกระบอกหรือตัวอักษรของข้อความจะหายไป ดังนั้นควรตั้งค่าเหล่านี้ให้เรียบร้อยก่อน กด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> เพื่อย้อนกลับไปยังวัตถุต้นฉบับได้ในขั้นตอนเดียว วัตถุที่ถูกล็อกหรือซ่อนอยู่จะไม่สามารถตัดแบ่งได้</p>
+<p>กลุ่มวัตถุถือเป็นข้อยกเว้น: หากตัดแบ่งโดยไม่ใส่ตัวเชื่อมต่อ กลุ่มจะแยกออกเป็นสองกลุ่ม ชิ้นส่วนที่ระนาบตัดผ่านจะถูกตัดและกลายเป็นเมช ส่วนชิ้นอื่นๆ จะย้ายไปยังฝั่งของตนตามสภาพเดิม และรูปทรงเจาะรูของกลุ่มที่ระนาบตัดผ่านจะถูกนำไปใส่ไว้ทั้งชิ้นในทั้งสองซีก จึงยังคงความกลมของรูไว้ได้เหมือนเดิม ใช้ <strong class="ui">“แยกกลุ่ม”</strong> เพื่อแยกชิ้นส่วนของแต่ละซีกกลับมาได้ หากตัดแบ่งแบบมีตัวเชื่อมต่อ กลุ่มจะถูกตัดรวมเป็นชิ้นเดียว เช่นเดียวกับรูปทรงแบบหุ้ม (hull), ส่วนซ้อนทับ (intersection), การเชื่อมหน้าตัด (loft) และกลุ่มที่มีการสะท้อน บิดรูป ลบมน ลบมุม ใส่พื้นผิว หรือหุ้มลวดลายเฉพาะตัว</p>
+<p>เมชที่นำเข้าจำเป็นต้องมีพื้นผิวปิดสนิทจึงจะสามารถตัดแบ่ง จัดกลุ่ม หรือตัดเฉือนได้ หากมีช่องเปิดอยู่ เช่น ดวงตาของฟิกเกอร์ที่เปิดโหว่หรือรอยแตกจากงานสแกน layerling จะปิดช่องเหล่านั้นด้วยฝาปิดแบบเรียบให้ก่อนและแจ้งจำนวนช่องที่ปิดได้ ระบบสามารถปิดช่องเปิดขนาดเล็กและช่องเปิดขอบเรียบได้ทุกขนาด ส่วนช่องเปิดขนาดใหญ่ที่ขอบโค้งบิดเบี้ยวจะปล่อยให้คุณจัดการเองพร้อมแสดงข้อความแจ้ง ให้ปิดช่องดังกล่าวในโปรแกรมต้นทางของโมเดลหรือใช้เครื่องมือซ่อมแซมเมช แล้วนำเข้าใหม่อีกครั้ง</p>
+</section><section class="guide-part"><h2 id="separating-parts">การแยกชิ้นส่วน</h2>
+<p>หากรูปทรงหนึ่งประกอบด้วยชิ้นส่วนที่แยกออกจากกันหลายชิ้น เช่น ข้อความที่ประกอบด้วยตัวอักษรเดี่ยวๆ <strong class="ui">“แยกชิ้นส่วน”</strong> จะแยกรูปทรงนั้นออกเป็นรูปทรงอิสระแต่ละชิ้น คำสั่งนี้ยังอยู่ในเมนูที่ปรากฏขึ้นเมื่อคลิกขวาบนรูปทรงด้วย</p>
+<aside class="tip"><p><strong>เคล็ดลับ:</strong> ควรสร้างรูปทรงเจาะรูให้ยาวกว่าส่วนที่จะเจาะทะลุเล็กน้อยเสมอ หากรูปทรงเจาะรูไปสิ้นสุดเสมอกับพื้นผิวพอดี บางครั้งอาจเกิดแผ่นผิวบางเฉียบหลงเหลืออยู่ การเผื่อความยาวเกินออกมา 1 มิลลิเมตรจะช่วยให้มั่นใจได้ว่าเจาะทะลุเรียบร้อย</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html"><small>บทก่อนหน้า</small>การเลือกและการจัดเรียง</a><a class="next" href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html"><small>บทถัดไป</small>การลบขอบและการเจาะกลวงชิ้นงาน</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

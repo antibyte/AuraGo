@@ -147,6 +147,16 @@ func (p PacketCodec) IsInvalid() bool {
 	return false
 }
 
+// IsInvalidResponse reports whether the packet header is invalid as a response.
+func (p PacketCodec) IsInvalidResponse() bool {
+	return p.IsInvalid() || p.Flags()&SMB2_FLAGS_SERVER_TO_REDIR == 0
+}
+
+// IsInvalidRequest reports whether the packet header is invalid as a request.
+func (p PacketCodec) IsInvalidRequest() bool {
+	return p.IsInvalid() || p.Flags()&SMB2_FLAGS_SERVER_TO_REDIR != 0
+}
+
 func (p PacketCodec) ProtocolId() []byte {
 	return p[:4]
 }
@@ -282,7 +292,10 @@ func (p PacketCodec) SetChannelSequence(u uint16) {
 type TransformCodec []byte
 
 func (p TransformCodec) IsInvalid() bool {
-	if len(p) < 52+64 {
+	// MS-SMB2 3.2.5.1.1.1 requires ciphertext after the 52-byte header.
+	// It may hold a compressed message smaller than an SMB2 header; validate
+	// the inner SMB2 structure only after decryption and decompression.
+	if len(p) <= 52 {
 		return true
 	}
 	if uint64(52)+uint64(p.OriginalMessageSize()) != uint64(len(p)) {
@@ -291,6 +304,10 @@ func (p TransformCodec) IsInvalid() bool {
 
 	magic := p.ProtocolId()
 	if magic[0] != 0xfd || magic[1] != 'S' || magic[2] != 'M' || magic[3] != 'B' {
+		return true
+	}
+
+	if p.Flags() != Encrypted {
 		return true
 	}
 
@@ -330,11 +347,11 @@ func (p TransformCodec) SetOriginalMessageSize(u uint32) {
 }
 
 func (p TransformCodec) EncryptionAlgorithm() uint16 {
-	return le.Uint16(p[40:42])
+	return le.Uint16(p[42:44])
 }
 
 func (p TransformCodec) SetEncryptionAlgorithm(u uint16) {
-	le.PutUint16(p[40:42], u)
+	le.PutUint16(p[42:44], u)
 }
 
 func (p TransformCodec) SessionId() uint64 {
@@ -355,12 +372,12 @@ func (p TransformCodec) EncryptedData() []byte {
 
 // From SMB311
 
-func (t TransformCodec) Flags() uint16 {
-	return le.Uint16(t[42:44])
+func (p TransformCodec) Flags() uint16 {
+	return le.Uint16(p[42:44])
 }
 
-func (t TransformCodec) SetFlags(u uint16) {
-	le.PutUint16(t[42:44], u)
+func (p TransformCodec) SetFlags(u uint16) {
+	le.PutUint16(p[42:44], u)
 }
 
 // ----------------------------------------------------------------------------
@@ -383,13 +400,16 @@ func (p CompressionCodec) IsInvalid() bool {
 		return true
 	}
 
-	algo := p.CompressionAlgorithm()
-	if algo > 5 {
+	// [MS-SMB2] 2.2.42.1 and 3.1.4.4: LZNT1, LZ77, LZ77+Huffman or LZ4.
+	switch p.CompressionAlgorithm() {
+	case 1, 2, 3, SMB2_COMPRESSION_ALGORITHM_LZ4:
+	default:
 		return true
 	}
 
-	offset := p.Offset()
-	if offset&7 != 0 || uint64(offset) > uint64(len(p)-16) {
+	// Offset is the length of the uncompressed prefix; it has no alignment
+	// requirement ([MS-SMB2] 3.1.4.4).
+	if uint64(p.Offset()) > uint64(len(p)-16) {
 		return true
 	}
 

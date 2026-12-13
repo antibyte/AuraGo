@@ -10,9 +10,9 @@ description = "OpenRB-338 ReBirth engine as a WebAssembly module with a raw C AB
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-orb-engine = { git = "https://github.com/pingw33n/OpenRB-338", rev = "0bebfcdfd544b3cdea14536f19fb28a8de314df5" }
-rbs = { git = "https://github.com/pingw33n/OpenRB-338", rev = "0bebfcdfd544b3cdea14536f19fb28a8de314df5" }
-rbm = { git = "https://github.com/pingw33n/OpenRB-338", rev = "0bebfcdfd544b3cdea14536f19fb28a8de314df5" }
+orb-engine = { git = "https://github.com/pingw33n/OpenRB-338", rev = "40b0006df69fa5781adbf5bfe12fb424223a01d4" }
+rbs = { git = "https://github.com/pingw33n/OpenRB-338", rev = "40b0006df69fa5781adbf5bfe12fb424223a01d4" }
+rbm = { git = "https://github.com/pingw33n/OpenRB-338", rev = "40b0006df69fa5781adbf5bfe12fb424223a01d4" }
 
 [dev-dependencies]
 sha2 = "0.10"

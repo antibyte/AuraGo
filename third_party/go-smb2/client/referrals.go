@@ -61,7 +61,7 @@ func (d *Client) executeValue(ctx context.Context, name, op string, action route
 	}
 	value, err := d.execute(ctx, path, action)
 	if err != nil {
-		return nil, fsError(op, name, err)
+		return value, fsError(op, name, err)
 	}
 	return value, nil
 }
@@ -95,9 +95,7 @@ func (d *Client) resolveRoute(ctx context.Context, name string, allowMissing boo
 			}
 		}
 		final = route
-		d.mu.Lock()
 		route.session.retain()
-		d.mu.Unlock()
 		return nil, nil
 	})
 	if err != nil {
@@ -159,24 +157,26 @@ func (d *Client) invalidateRoute(route *resolvedRoute) {
 func (d *Client) lookupReferral(path string, checkExpiry bool) (*referralEntry, string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	var best *referralEntry
-	var bestSuffix string
-	for _, entry := range d.referrals {
+	// The longest matching prefix consumes the most components of path.
+	for prefix := range pathpkg.ComponentPrefixes(path) {
+		entry := d.referrals[foldKey(prefix)]
 		if entry == nil || !entry.cacheable {
 			continue
 		}
 		if checkExpiry && !time.Now().Before(entry.expires) {
 			continue
 		}
-		suffix, ok := pathpkg.CutPrefix(path, entry.prefix)
-		if !ok {
-			continue
-		}
-		if best == nil || len(entry.prefix) > len(best.prefix) {
-			best, bestSuffix = entry, suffix
+		if suffix, ok := pathpkg.CutPrefix(path, entry.prefix); ok {
+			return entry, suffix
 		}
 	}
-	return best, bestSuffix
+	return nil, ""
+}
+
+// referralKey indexes the referral cache so that lookupReferral finds an
+// entry from any path CutPrefix matches against its prefix.
+func referralKey(prefix string) string {
+	return foldKey(pathpkg.TrimSeparators(prefix))
 }
 
 func (d *Client) cacheEntry(path string) (*referralEntry, string, bool) {
@@ -230,14 +230,15 @@ func (d *Client) installReferral(response *dfs.ReferralResponse, request string)
 	}
 	d.mu.Lock()
 	if entry.cacheable {
-		if old := d.referrals[strings.ToLower(prefix)]; old != nil {
+		key := referralKey(prefix)
+		if old := d.referrals[key]; old != nil {
 			merged := *old
 			merged.targets = append([]referralTarget(nil), old.targets...)
 			mergeReferral(&merged, entry)
-			d.referrals[strings.ToLower(prefix)] = &merged
+			d.referrals[key] = &merged
 			entry = &merged
 		} else {
-			d.referrals[strings.ToLower(prefix)] = entry
+			d.referrals[key] = entry
 		}
 	}
 	d.mu.Unlock()
@@ -281,7 +282,7 @@ func equivalentTargets(a, b []referralTarget) bool {
 			if i == 0 || target.boundary {
 				out = append(out, nil)
 			}
-			out[len(out)-1] = append(out[len(out)-1], strings.ToLower(target.unc))
+			out[len(out)-1] = append(out[len(out)-1], canonicalKey(target.unc))
 		}
 		return out
 	}
@@ -293,11 +294,10 @@ func equivalentTargets(a, b []referralTarget) bool {
 		if len(aa[i]) != len(bb[i]) {
 			return false
 		}
-		for _, target := range aa[i] {
-			found := slices.Contains(bb[i], target)
-			if !found {
-				return false
-			}
+		slices.Sort(aa[i])
+		slices.Sort(bb[i])
+		if !slices.Equal(aa[i], bb[i]) {
+			return false
 		}
 	}
 	return true
@@ -347,16 +347,48 @@ func isUnavailable(err error) bool {
 	if errors.Is(err, erref.STATUS_NETWORK_SESSION_EXPIRED) || errors.Is(err, erref.STATUS_USER_SESSION_DELETED) || errors.Is(err, erref.STATUS_CONNECTION_DISCONNECTED) {
 		return true
 	}
-	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrPermission) {
+	// Status priority applies to the entire error tree, including transport boundaries.
+	return unavailableErrorBranch(err)
+}
+
+func unavailableErrorBranch(err error) bool {
+	if err == nil {
 		return false
 	}
-	if _, ok := errors.AsType[*net.OpError](err); ok {
+	switch err.(type) {
+	case *net.OpError, *protocol.TransportError:
+		// Cancellation and permission belong to this transport branch.
+		return !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, os.ErrPermission)
+	}
+	// Consult only this error's hooks; recursive matching here would let a
+	// canceled child suppress an independent failure in another child.
+	if hook, ok := err.(interface{ Is(error) bool }); ok {
+		if hook.Is(context.Canceled) || hook.Is(context.DeadlineExceeded) || hook.Is(os.ErrPermission) {
+			return false
+		}
+	}
+	if hook, ok := err.(interface{ As(any) bool }); ok {
+		var network *net.OpError
+		if hook.As(&network) {
+			return true
+		}
+		var transport *protocol.TransportError
+		if hook.As(&transport) {
+			return true
+		}
+	}
+	if hook, ok := err.(interface{ Is(error) bool }); ok && hook.Is(net.ErrClosed) {
 		return true
 	}
-	if _, ok := errors.AsType[*protocol.TransportError](err); ok {
-		return true
+	switch wrapped := err.(type) {
+	case interface{ Unwrap() []error }:
+		if slices.ContainsFunc(wrapped.Unwrap(), unavailableErrorBranch) {
+			return true
+		}
+	case interface{ Unwrap() error }:
+		return unavailableErrorBranch(wrapped.Unwrap())
 	}
-	return errors.Is(err, net.ErrClosed)
+	return err == net.ErrClosed
 }
 
 func (d *Client) queryReferral(ctx context.Context, path string) (*referralEntry, error) {
@@ -390,7 +422,16 @@ func (d *Client) queryInterlink(ctx context.Context, path string, entry *referra
 	d.mu.Unlock()
 	var last error
 	for _, index := range orderedTargets(targets, hint) {
-		queryPath := targets[index].unc + suffix
+		queryPath := pathpkg.AppendReferralSuffix(targets[index].unc, suffix)
+		if err := ctx.Err(); err != nil {
+			return "", nil, err
+		}
+		if cached, _, ok := d.cacheEntry(queryPath); ok {
+			d.mu.Lock()
+			entry.hint = index
+			d.mu.Unlock()
+			return queryPath, cached, nil
+		}
 		unc, err := pathpkg.ParseUNC(queryPath)
 		if err != nil {
 			return "", nil, err
@@ -442,7 +483,7 @@ func (d *Client) selectRoute(ctx context.Context, path string, entry *referralEn
 	d.mu.Unlock()
 	var last error
 	for _, index := range orderedTargets(targets, hint) {
-		targetPath := targets[index].unc + suffix
+		targetPath := pathpkg.AppendReferralSuffix(targets[index].unc, suffix)
 		routePath, err := pathpkg.ParseUNC(targetPath)
 		if err != nil {
 			return nil, err
@@ -520,8 +561,8 @@ func (d *Client) execute(ctx context.Context, path string, action routeAction) (
 			}
 		}
 		if route.source != nil && route.source.interlink {
-			// An interlink has no storage server. Query the next namespace using
-			// the selected target path, then restart resolution there.
+			// An interlink has no storage server. Resolve the selected target
+			// through the cache or a namespace query, then continue there.
 			queryPath, entry, err := d.queryInterlink(ctx, path, route.source)
 			if err != nil {
 				return nil, err
@@ -560,9 +601,14 @@ func (d *Client) execute(ctx context.Context, path string, action routeAction) (
 			if route.source != nil && !route.source.root && pathpkg.EqualReferralPath(referralErr.Path, actualPath) {
 				return nil, err
 			}
-			entry, qerr := d.queryReferral(ctx, referralErr.Path)
-			if qerr != nil {
-				return nil, qerr
+			// MS-DFSC 3.1.5.1: a cached link entry for the continuation path
+			// MUST be used. A root entry would route back to the same target.
+			var qerr error
+			entry, _, hit := d.cacheEntry(referralErr.Path)
+			if !hit || entry.root || entry == route.source {
+				if entry, qerr = d.queryReferral(ctx, referralErr.Path); qerr != nil {
+					return nil, qerr
+				}
 			}
 			suffix, ok := pathpkg.CutPrefix(referralErr.Path, entry.prefix)
 			if !ok {
@@ -578,7 +624,7 @@ func (d *Client) execute(ctx context.Context, path string, action routeAction) (
 			path = referralErr.Path
 			continue
 		}
-		return nil, err
+		return value, err
 	}
 	return nil, errReferralDepth
 }

@@ -15,7 +15,19 @@ import (
 	"aurago/internal/config"
 )
 
+// Upgrade only exact former defaults, including those saved by the configuration UI.
+const (
+	previousGo2RTCDefaultImage  = "alexxit/go2rtc:1.9.14@sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae"
+	previousGo2RTCHardwareImage = "alexxit/go2rtc:1.9.14-hardware@sha256:7fce3ffefe663753510ff4671d8b7496dead49b46c87392898ddef152c25687d"
+)
+
 func Go2RTCBaseImageFor(cfg config.Go2RTCConfig) string {
+	switch cfg.Image {
+	case previousGo2RTCDefaultImage:
+		cfg.Image = config.Go2RTCDefaultImage
+	case previousGo2RTCHardwareImage:
+		cfg.Image = config.Go2RTCHardwareImage
+	}
 	if cfg.Hardware.Backend != "" && cfg.Hardware.Backend != "software" && (cfg.Image == "" || cfg.Image == config.Go2RTCDefaultImage || cfg.Image == config.Go2RTCHardwareImage) {
 		return config.Go2RTCHardwareImage
 	}

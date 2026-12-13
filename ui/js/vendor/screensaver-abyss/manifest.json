@@ -1,7 +1,7 @@
 {
-  "three": "0.186.1",
+  "three": "0.187.0",
   "license": "MIT",
   "entry": "ui/js/desktop/screensavers/abyss-scene.js",
-  "bytes": 655707,
-  "sha256": "898edc6619e4f586f467550a0abd135f59e131fbd3fb31f6b7be6de793dc67f4"
+  "bytes": 662126,
+  "sha256": "df31c54c72144c05ba1e40100591347c2b18c7d41cbe69e9808a66612385f24a"
 }

@@ -12,6 +12,20 @@ import (
 	"aurago/internal/config"
 )
 
+func TestGo2RTCBaseImageForSavedDefaults(t *testing.T) {
+	for _, tc := range []struct{ image, backend, want string }{
+		{previousGo2RTCDefaultImage, "software", config.Go2RTCDefaultImage},
+		{previousGo2RTCDefaultImage, "vaapi", config.Go2RTCHardwareImage},
+		{previousGo2RTCHardwareImage, "cuda", config.Go2RTCHardwareImage},
+		{"alexxit/go2rtc:1.9.14", "cuda", "alexxit/go2rtc:1.9.14"},
+	} {
+		cfg := config.Go2RTCConfig{Image: tc.image, Hardware: config.Go2RTCHardwareConfig{Backend: tc.backend}}
+		if got := Go2RTCBaseImageFor(cfg); got != tc.want {
+			t.Errorf("base for %q with %s = %q, want %q", tc.image, tc.backend, got, tc.want)
+		}
+	}
+}
+
 func TestGo2RTCHardwareDevicesAndProbe(t *testing.T) {
 	host := map[string]interface{}{}
 	payload := map[string]interface{}{"Env": []string{}}

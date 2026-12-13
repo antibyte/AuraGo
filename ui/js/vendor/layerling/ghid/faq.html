@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Întrebări frecvente - Ghidul de utilizare layerling</title>
+    <meta name="description" content="Răspunsuri scurte la ce se întreabă cel mai des, despre salvare, modele mari, rotunjiri, IA și printare, fiecare cu trimiterea către explicația completă.">
+    <link rel="canonical" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Întrebări frecvente - Ghidul de utilizare layerling">
+    <meta property="og:description" content="Răspunsuri scurte la ce se întreabă cel mai des, despre salvare, modele mari, rotunjiri, IA și printare, fiecare cu trimiterea către explicația completă.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/ghid/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Ghid de utilizare</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/ghid/search-index.json" data-nothing="Nu s-a găsit nimic." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Caută în ghid" aria-label="Caută în ghid" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Limbă">Română</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro" aria-current="true">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Deschide editorul</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editorul este deja deschis într-o altă filă - treci la ea.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Capitole"><h2>Capitole</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ghid/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Ghidul complet, pentru tipărit</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html">Primii pași</a></li><li><a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html">Vizualizare și plan de lucru</a></li><li><a href="/api/desktop/layerling/ui/ghid/shapes.html">Plasarea și ajustarea formelor</a></li><li><a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html">Selectarea și aranjarea</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html">Corpuri și găuri</a></li><li><a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html">Teșirea muchiilor și scobirea corpurilor</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html">Schițe: de la contur la corp</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html">Text și scris curbat</a></li><li><a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html">Filete, roți dințate și alte piese</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html">Măsurare și notițe</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html">Pregătirea pentru printarea 3D</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html">Fișiere, salvare și partajare</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html">Comenzi rapide de la tastatură</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html">Construiește cu o IA (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html">Instalarea ca aplicație, lucrul offline și găzduirea proprie</a></li><li><a href="/api/desktop/layerling/ui/ghid/videos.html">Videoclipuri despre layerling</a></li><li><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html">Tabletă și atingere</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" aria-current="page">Întrebări frecvente</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html">Totul dintr-o privire</a></li></ol></nav>
+      <main>
+<h1>Întrebări frecvente</h1>
+<p class="lead">Răspunsuri scurte la ce se întreabă cel mai des, despre salvare, modele mari, rotunjiri, IA și printare, fiecare cu trimiterea către explicația completă.</p>
+<div class="toc toc-deep"><b>Pe această pagină</b><ul><li><a href="#salvare-si-copii-de-siguranta">Salvare și copii de siguranță</a><ul><li><a href="#unde-sunt-stocate-proiectele-mele-si-exista-un-cloud">Unde sunt stocate proiectele mele și există un cloud?</a></li><li><a href="#proiectele-mele-au-disparut-ce-s-a-intamplat">Proiectele mele au dispărut. Ce s-a întâmplat?</a></li><li><a href="#cum-fac-o-copie-de-siguranta-a-tuturor-proiectelor-inclusiv-automat-intr-un-dosar">Cum fac o copie de siguranță a tuturor proiectelor, inclusiv automat într-un dosar?</a></li><li><a href="#cum-fac-o-copie-de-siguranta-intr-un-dosar-pe-iphone-sau-ipad">Cum fac o copie de siguranță într-un dosar pe iPhone sau iPad?</a></li><li><a href="#fisierele-din-dropbox-lipsesc-in-layerling-pe-un-ipad-ce-fac">Fișierele din Dropbox lipsesc în layerling pe un iPad. Ce fac?</a></li><li><a href="#ce-zip-uri-de-copie-de-siguranta-trebuie-sa-pastrez">Ce ZIP-uri de copie de siguranță trebuie să păstrez?</a></li><li><a href="#cum-duc-un-proiect-pe-alt-calculator-sau-in-alt-browser">Cum duc un proiect pe alt calculator sau în alt browser?</a></li><li><a href="#ce-se-intampla-cand-sterg-datele-browserului">Ce se întâmplă când șterg datele browserului?</a></li><li><a href="#setarile-mele-nu-raman-pentru-proiectele-noi-ce-fac">Setările mele nu rămân pentru proiectele noi. Ce fac?</a></li><li><a href="#cum-refolosesc-piese-in-alte-proiecte">Cum refolosesc piese în alte proiecte?</a></li><li><a href="#cum-ma-intorc-la-o-stare-anterioara">Cum mă întorc la o stare anterioară?</a></li><li><a href="#pot-salva-stl-si-3mf-direct-in-dosarul-proiectului-meu-si-cum-primesc-din-nou-o-descarcare">Pot salva STL și 3MF direct în dosarul proiectului meu? Și cum primesc din nou o descărcare?</a></li><li><a href="#dialogul-de-salvare-s-a-inchis-si-nu-exista-niciun-fisier-de-ce">Dialogul de salvare s-a închis și nu există niciun fișier. De ce?</a></li></ul></li><li><a href="#instalare-si-actualizari">Instalare și actualizări</a><ul><li><a href="#exista-o-aplicatie-de-descarcat">Există o aplicație de descărcat?</a></li><li><a href="#functioneaza-layerling-fara-internet">Funcționează layerling fără internet?</a></li><li><a href="#cum-primesc-o-actualizare">Cum primesc o actualizare?</a></li><li><a href="#ce-browsere-si-tablete-functioneaza">Ce browsere și tablete funcționează?</a></li><li><a href="#de-ce-bara-mea-de-vizualizare-este-pe-doua-coloane">De ce bara mea de vizualizare este pe două coloane?</a></li><li><a href="#mouse-ul-meu-3d-nu-este-recunoscut-sau-se-misca-in-sens-gresit-ce-pot-face">Mouse-ul meu 3D nu este recunoscut sau se mișcă în sens greșit. Ce pot face?</a></li><li><a href="#un-clic-pe-sus-la-cubul-de-vizualizare-roteste-tot-proiectul-meu-de-ce">Un clic pe Sus la cubul de vizualizare rotește tot proiectul meu. De ce?</a></li></ul></li><li><a href="#ia">IA</a><ul><li><a href="#care-este-cea-mai-simpla-cale-de-a-configura-o-ia">Care este cea mai simplă cale de a configura o IA?</a></li><li><a href="#de-ce-nu-poate-ia-sa-ajunga-la-layerling-com">De ce nu poate IA să ajungă la layerling.com?</a></li><li><a href="#este-aplicatia-instalata-o-copie-locala">Este aplicația instalată o copie locală?</a></li><li><a href="#care-ia-functioneaza-si-cat-costa">Care IA funcționează și cât costă?</a></li><li><a href="#gemini-cli-nu-mai-functioneaza-ce-fac-acum">Gemini CLI nu mai funcționează – ce fac acum?</a></li><li><a href="#cum-primeste-propria-mea-copie-actualizari">Cum primește propria mea copie actualizări?</a></li><li><a href="#ce-date-ajung-la-furnizorul-ia">Ce date ajung la furnizorul IA?</a></li></ul></li><li><a href="#memorie-viteza-si-istoric">Memorie, viteză și istoric</a><ul><li><a href="#de-ce-devine-layerling-lent-cu-stl-ul-meu">De ce devine layerling lent cu STL-ul meu?</a></li><li><a href="#de-ce-lipsesc-pasi-din-istoricul-meu">De ce lipsesc pași din istoricul meu?</a></li><li><a href="#ce-fac-cand-spatiul-de-stocare-al-browserului-este-plin">Ce fac când spațiul de stocare al browserului este plin?</a></li><li><a href="#proiectul-nu-se-salveaza-desi-spatiul-de-stocare-este-aproape-gol-ce-fac">Proiectul nu se salvează, deși spațiul de stocare este aproape gol. Ce fac?</a></li><li><a href="#cat-de-mare-poate-fi-un-proiect">Cât de mare poate fi un proiect?</a></li><li><a href="#proiectul-meu-este-prea-mare-ca-sa-se-salveze-ce-fac">Proiectul meu este prea mare ca să se salveze. Ce fac?</a></li><li><a href="#browserul-a-ramas-fara-memorie-ce-ajuta">Browserul a rămas fără memorie. Ce ajută?</a></li><li><a href="#un-proiect-se-deschide-foarte-incet-sau-deloc-ce-pot-face">Un proiect se deschide foarte încet sau deloc. Ce pot face?</a></li><li><a href="#layerling-se-sacadeaza-ce-setari-ajuta">layerling se sacadează. Ce setări ajută?</a></li><li><a href="#editorul-sta-pe-loc-sau-calculeaza-mult-timp-astept-sau-reincarc">Editorul stă pe loc sau calculează mult timp. Aștept sau reîncarc?</a></li><li><a href="#vederea-3d-ramane-goala-sau-un-mesaj-spune-ca-nu-a-putut-porni-ce-fac">Vederea 3D rămâne goală sau un mesaj spune că nu a putut porni. Ce fac?</a></li></ul></li><li><a href="#modele-importate">Modele importate</a><ul><li><a href="#simplificare-plasa-sau-fa-exact-care-dintre-ele">„Simplificare plasă” sau „Fă exact”: care dintre ele?</a></li><li><a href="#de-ce-esueaza-o-taiere-sau-de-ce-plasa-mea-nu-este-etansa">De ce eșuează o tăiere sau de ce plasa mea „nu este etanșă”?</a></li><li><a href="#cum-import-corect-un-svg">Cum import corect un SVG?</a></li><li><a href="#cum-obtin-conturul-sau-silueta-unui-svg-in-mai-multe-culori">Cum obțin conturul sau silueta unui SVG în mai multe culori?</a></li><li><a href="#cum-fac-plin-un-model-importat-gol-pe-dinauntru">Cum fac plin un model importat gol pe dinăuntru?</a></li></ul></li><li><a href="#rotunjiri-si-tesituri">Rotunjiri și teșituri</a><ul><li><a href="#cum-rotunjesc-colturile-unei-cutii-sau-ale-unei-placi">Cum rotunjesc colțurile unei cutii sau ale unei plăci?</a></li><li><a href="#de-ce-nu-se-poate-aplica-o-rotunjire">De ce nu se poate aplica o rotunjire?</a></li><li><a href="#de-ce-au-disparut-rotunjirile-mele-dupa-ce-am-schimbat-schita">De ce au dispărut rotunjirile mele după ce am schimbat schița?</a></li><li><a href="#de-ce-nu-pot-alege-unele-muchii-ale-unui-model-importat">De ce nu pot alege unele muchii ale unui model importat?</a></li><li><a href="#de-ce-sunt-copiile-unui-model-circular-atat-de-departe-una-de-alta">De ce sunt copiile unui model circular atât de departe una de alta?</a></li><li><a href="#cum-tesesc-sau-rotunjesc-deschiderile-unui-corp-cu-textura-de-suprafata-sau-plasa-densa">Cum teșesc sau rotunjesc deschiderile unui corp cu textură de suprafață sau plasă densă?</a></li></ul></li><li><a href="#grupuri-gauri-si-dimensiuni">Grupuri, găuri și dimensiuni</a><ul><li><a href="#de-ce-devin-gaurile-ovale-cand-intind-un-grup">De ce devin găurile ovale când întind un grup?</a></li><li><a href="#de-ce-cilindrul-meu-ramane-rotund-cand-trag-de-o-latura">De ce cilindrul meu rămâne rotund când trag de o latură?</a></li><li><a href="#de-ce-esueaza-gruparea-sau-de-ce-rezultatul-are-goluri">De ce eșuează gruparea sau de ce rezultatul are goluri?</a></li><li><a href="#de-ce-a-disparut-o-piesa-cand-am-grupat-o">De ce a dispărut o piesă când am grupat-o?</a></li><li><a href="#de-ce-nu-pot-degrupa-un-grup">De ce nu pot degrupa un grup?</a></li><li><a href="#pot-lega-copiile-astfel-incat-schimbarea-uneia-sa-le-schimbe-pe-toate">Pot lega copiile astfel încât schimbarea uneia să le schimbe pe toate?</a></li><li><a href="#de-ce-nu-functioneaza-o-zona-protejata-cand-redimensionez-o-piesa-cu-manerele">De ce nu funcționează o zonă protejată când redimensionez o piesă cu mânerele?</a></li><li><a href="#cum-schimb-o-piesa-din-interiorul-unui-grup">Cum schimb o piesă din interiorul unui grup?</a></li><li><a href="#cum-readuc-o-piesa-dintr-o-stare-anterioara">Cum readuc o piesă dintr-o stare anterioară?</a></li><li><a href="#cum-fac-o-gaura-exact-in-mijlocul-unui-triunghi">Cum fac o gaură exact în mijlocul unui triunghi?</a></li><li><a href="#cat-de-inalt-este-un-corp-dintr-o-schita-si-cum-schimb-asta">Cât de înalt este un corp dintr-o schiță și cum schimb asta?</a></li><li><a href="#cum-obtin-un-chenar-in-jurul-unui-nume-ca-o-decalare-in-lightburn">Cum obțin un chenar în jurul unui nume, ca o decalare în LightBurn?</a></li><li><a href="#cum-obtin-acelasi-spatiu-intre-piesele-mele">Cum obțin același spațiu între piesele mele?</a></li><li><a href="#cum-fac-fundul-unui-corp-scobit-mai-gros-decat-peretii-lui">Cum fac fundul unui corp scobit mai gros decât pereții lui?</a></li><li><a href="#cum-aleg-ce-jumatate-a-unei-divizari-primeste-stifturile">Cum aleg ce jumătate a unei divizări primește știfturile?</a></li><li><a href="#cum-fac-o-palnie-sau-un-con-gol-pe-dinauntru">Cum fac o pâlnie sau un con gol pe dinăuntru?</a></li><li><a href="#cum-modific-un-text-dupa-ce-l-am-infasurat-in-jurul-unui-cilindru">Cum modific un text după ce l-am înfășurat în jurul unui cilindru?</a></li></ul></li><li><a href="#printare-si-export">Printare și export</a><ul><li><a href="#stl-3mf-obj-sau-step-pe-care-sa-l-aleg">STL, 3MF, OBJ sau STEP: pe care să-l aleg?</a></li><li><a href="#3mf-ul-meu-se-deschide-in-slicer-pe-o-singura-placa-cum-obtin-cate-o-placa-pentru-fiecare-piesa">3MF-ul meu se deschide în slicer pe o singură placă. Cum obțin câte o placă pentru fiecare piesă?</a></li><li><a href="#cum-ajung-culorile-mele-in-slicer">Cum ajung culorile mele în slicer?</a></li><li><a href="#piesele-mele-nu-se-potrivesc-una-in-alta-cat-joc-au-nevoie">Piesele mele nu se potrivesc una în alta. Cât joc au nevoie?</a></li><li><a href="#de-ce-spune-layerling-ca-o-piesa-nu-incape-in-imprimanta">De ce spune layerling că o piesă nu încape în imprimantă?</a></li><li><a href="#de-ce-se-lasa-in-sus-gaurile-din-lateralul-unei-piese-printate">De ce se lasă în sus găurile din lateralul unei piese printate?</a></li></ul></li><li><a href="#despre-layerling">Despre layerling</a><ul><li><a href="#cum-este-construit-layerling-si-cat-costa">Cum este construit layerling și cât costă?</a></li><li><a href="#este-layerling-gratuit-si-pot-vinde-ce-proiectez-cu-el">Este layerling gratuit și pot vinde ce proiectez cu el?</a></li><li><a href="#pot-folosi-layerling-cu-o-clasa-de-elevi">Pot folosi layerling cu o clasă de elevi?</a></li><li><a href="#cum-raportez-o-eroare-sau-cer-o-functie">Cum raportez o eroare sau cer o funcție?</a></li><li><a href="#de-unde-pot-descarca-logoul-layerling">De unde pot descărca logoul layerling?</a></li></ul></li></ul></div>
+<p>Fiecare răspuns este scurt și se încheie cu locul din acest ghid unde este explicat pe larg. Caseta de căutare din partea de sus găsește o întrebare după oricare cuvânt din ea.</p>
+<section class="guide-part"><h2 id="salvare-si-copii-de-siguranta"><span class="heading-alias" id="saving-and-backups"></span>Salvare și copii de siguranță</h2>
+<section class="guide-part"><h3 id="unde-sunt-stocate-proiectele-mele-si-exista-un-cloud"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Unde sunt stocate proiectele mele și există un cloud?</h3>
+<p>În browser, pe propriul tău calculator. Nu există cont și nici cloud, nu se încarcă nimic, iar fiecare modificare se salvează singură. Cine rulează layerling pe un server propriu poate păstra proiectele și într-un dosar partajat de acolo.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#where-your-designs-live">Unde se află proiectele tale</a></p>
+</section><section class="guide-part"><h3 id="proiectele-mele-au-disparut-ce-s-a-intamplat"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Proiectele mele au dispărut. Ce s-a întâmplat?</h3>
+<p>Proiectele se află într-un singur browser, pe un singur calculator. Ele dispar când datele browserului pentru pagină au fost șterse și nu apar în alt browser sau pe alt calculator. Chrome face asta de fiecare dată când se închid toate ferestrele, inclusiv în aplicația instalată, dacă este setat să șteargă datele site-urilor la închidere; dezactivează asta în <code>chrome://settings/content/siteData</code>. Atunci și tema și celelalte setări revin la valorile implicite. Safari pe Mac, iPhone și iPad șterge datele unei pagini după șapte zile fără vreo vizită, dacă layerling nu este instalat ca aplicație. Dacă ai o copie de siguranță, <strong class="ui">„Restaurează backup”</strong> din pagina de start readuce proiectele, cu dosarele și imaginile lor. Dacă fișa unui design este încă acolo, dar conținutul a dispărut, layerling nu îl deschide gol, ca să nu se salveze nimic peste el; adu-l înapoi cu <strong class="ui">„Restaurează backup”</strong> sau <strong class="ui">„Versiuni anterioare”</strong>. Dacă unele proiecte și-au pierdut conținutul, <strong class="ui">„Salvează tot ca backup”</strong> le numește înainte de copiere, iar dosarul de copii rămâne cum este, ca o copie mai veche care încă le conține să nu fie suprascrisă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#your-designs-your-backup">Proiectele tale, copia ta de siguranță</a></p>
+</section><section class="guide-part"><h3 id="cum-fac-o-copie-de-siguranta-a-tuturor-proiectelor-inclusiv-automat-intr-un-dosar"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Cum fac o copie de siguranță a tuturor proiectelor, inclusiv automat într-un dosar?</h3>
+<p><strong class="ui">„Salvează tot ca backup”</strong> din pagina de start împachetează toate proiectele într-un singur fișier ZIP. În plus, layerling păstrează singur versiunile anterioare ale fiecărui proiect, iar în Chrome și Edge poate scrie fiecare dintre ele într-un dosar ales de tine, ca fișier .lyl. Versiunile păstrate în browser dispar odată cu datele browserului, deci nu înlocuiesc ZIP-ul sau dosarul.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#earlier-versions">Versiuni anterioare</a></p>
+</section><section class="guide-part"><h3 id="cum-fac-o-copie-de-siguranta-intr-un-dosar-pe-iphone-sau-ipad"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Cum fac o copie de siguranță într-un dosar pe iPhone sau iPad?</h3>
+<p>Pe iPhone sau iPad, <strong class="ui">„Salvează tot ca backup”</strong> trimite fișierul ZIP către meniul de partajare. Alege acolo „Save to Files” și un dosar, de exemplu pe iPad sau în iCloud Drive. Dacă împachetarea durează mai mult, o atingere pe <strong class="ui">„Salvează copia”</strong> din mesaj deschide meniul, deoarece Safari cere pentru asta o atingere nouă. Dacă închizi meniul fără să salvezi, mesajul oferă <strong class="ui">„Descarcă în schimb”</strong>. Ca descărcare, Safari întreabă „Do you want to download … on layerling.com?”; asta înseamnă descărcare de la layerling.com.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section><section class="guide-part"><h3 id="fisierele-din-dropbox-lipsesc-in-layerling-pe-un-ipad-ce-fac"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>Fișierele din Dropbox lipsesc în layerling pe un iPad. Ce fac?</h3>
+<p>layerling vede doar ce arată aplicația Fișiere, pentru că fereastra de fișiere de pe un iPad este cea a sistemului. Dacă acolo lipsesc foldere sau fișiere, deși aplicația Dropbox le arată, deschide Dropbox pe iPad, mergi la Account → Settings → Files și alege „Convert all to classic integration”. Apoi deschide Fișiere și uită-te din nou la Dropbox.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section><section class="guide-part"><h3 id="ce-zip-uri-de-copie-de-siguranta-trebuie-sa-pastrez"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Ce ZIP-uri de copie de siguranță trebuie să păstrez?</h3>
+<p>Fiecare ZIP de la <strong class="ui">„Salvează tot ca backup”</strong> conține toate proiectele acestui browser din momentul respectiv, cu dosarele lor și cu formele tale personalizate, deci cel mai nou ZIP singur readuce totul. ZIP-urile mai vechi sunt necesare doar pentru un proiect șters între timp sau pentru o stare mai veche a unui proiect. Ajung ultimele câteva și unul pe lună.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section><section class="guide-part"><h3 id="cum-duc-un-proiect-pe-alt-calculator-sau-in-alt-browser"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Cum duc un proiect pe alt calculator sau în alt browser?</h3>
+<p>Salvează-l ca fișier .lyl din fereastra de export și deschide acel fișier pe celălalt calculator din pagina de start. Pentru toate proiectele odată, folosește <strong class="ui">„Salvează tot ca backup”</strong> aici și <strong class="ui">„Restaurează backup”</strong> acolo; proiectele care există deja nu sunt adăugate de două ori. Dacă copia de siguranță conține o versiune mai nouă a unui proiect care există deja, ești întrebat: <strong class="ui">„Înlocuiește”</strong> sau <strong class="ui">„Păstrează-le pe ambele”</strong>. Astfel două calculatoare rămân sincronizate: <strong class="ui">„Salvează tot ca backup”</strong> pe unul, <strong class="ui">„Restaurează backup”</strong> pe celălalt.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section><section class="guide-part"><h3 id="ce-se-intampla-cand-sterg-datele-browserului"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Ce se întâmplă când șterg datele browserului?</h3>
+<p>Proiectele stocate în acel browser sunt șterse, la fel și versiunile anterioare păstrate acolo de layerling. Un ZIP de la <strong class="ui">„Salvează tot ca backup”</strong>, fișierele tale .lyl și un dosar de copii de siguranță de pe disc nu sunt afectate. Fă mai întâi o copie de siguranță, apoi șterge.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#your-designs-your-backup">Proiectele tale, copia ta de siguranță</a></p>
+</section><section class="guide-part"><h3 id="setarile-mele-nu-raman-pentru-proiectele-noi-ce-fac"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Setările mele nu rămân pentru proiectele noi. Ce fac?</h3>
+<p>Modificările din fereastra de setări se aplică proiectului deschis. Ca fiecare proiect nou și fiecare fișier STL sau 3MF pe care îl deschizi să înceapă cu ele, apasă <strong class="ui">„Fă implicit pentru proiectele noi”</strong> jos în fereastra de setări; butonul arată apoi <strong class="ui">„Valoare implicită salvată”</strong>. <strong class="ui">„Salvează ca implicit”</strong> din proprietățile unei forme păstrează doar mărimea, setările și culoarea acelui tip de formă. Un fișier .lyl își aduce propriile setări; <strong class="ui">„Folosește valoarea mea implicită”</strong> îi dă unui astfel de proiect setările tale. Pe layerling.com implicitul stă în stocarea browserului, așa că ștergerea datelor browserului, și la închidere, îl elimină.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#fereastra-de-setari">Fereastra de setări</a></p>
+</section><section class="guide-part"><h3 id="cum-refolosesc-piese-in-alte-proiecte"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Cum refolosesc piese în alte proiecte?</h3>
+<p>O piesă pe care o vrei în multe proiecte se păstrează la <strong class="ui">„Forme proprii”</strong>: selecteaz-o, deschide biblioteca de forme și apasă <strong class="ui">„Salvează selecția”</strong>. Apoi o pui în orice proiect cu un clic sau prin tragere. Dacă piesele selectate trebuie mai degrabă să devină un proiect separat, de la care pornești ceva nou, folosește <strong class="ui">„Proiect nou din selecție”</strong>; proiectul deschis rămâne cum este.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/shapes.html#forme-proprii">Forme proprii</a>, <a href="/api/desktop/layerling/ui/ghid/shapes.html#proiect-nou-din-selectie">Proiect nou din selecție</a></p>
+</section><section class="guide-part"><h3 id="cum-ma-intorc-la-o-stare-anterioara"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Cum mă întorc la o stare anterioară?</h3>
+<p>Anularea merge înapoi pas cu pas. Vederea istoricului arată fiecare pas cu un cursor, fără să modifice proiectul, și poate crea un proiect nou din oricare dintre ei. Pentru o stare de mai devreme azi sau de săptămâna trecută, lista versiunilor anterioare deschide o versiune veche ca proiect nou și lasă proiectul curent neschimbat.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#looking-back-the-history-view">Privire înapoi: vederea istoricului</a> și <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#earlier-versions">Versiuni anterioare</a></p>
+</section><section class="guide-part"><h3 id="pot-salva-stl-si-3mf-direct-in-dosarul-proiectului-meu-si-cum-primesc-din-nou-o-descarcare"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Pot salva STL și 3MF direct în dosarul proiectului meu? Și cum primesc din nou o descărcare?</h3>
+<p>În Chrome și Edge, prima exportare a unui proiect întreabă unde să salveze, iar exporturile următoare scriu în același fișier fără să mai întrebe. Firefox și Safari descarcă întotdeauna. Dacă vrei o descărcare de fiecare dată, activează <strong class="ui">„Salvează STL și 3MF ca descărcare”</strong> în setări.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#exporting">Exportul</a></p>
+</section><section class="guide-part"><h3 id="dialogul-de-salvare-s-a-inchis-si-nu-exista-niciun-fisier-de-ce"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Dialogul de salvare s-a închis și nu există niciun fișier. De ce?</h3>
+<p>Browserul raportează un dialog pe care nu l-a putut folosi la fel ca unul anulat de tine, iar un fișier blocat de un program antivirus nu poate fi scris nici el. Mesajul de sus oferă atunci <strong class="ui">„Descarcă în schimb”</strong>, care pune fișierul în descărcările tale. Ca să sari definitiv peste dialog, activează <strong class="ui">„Salvează proiectele ca descărcare”</strong> și <strong class="ui">„Salvează STL și 3MF ca descărcare”</strong> în setări.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section></section><section class="guide-part"><h2 id="instalare-si-actualizari"><span class="heading-alias" id="installing-and-updates"></span>Instalare și actualizări</h2>
+<section class="guide-part"><h3 id="exista-o-aplicatie-de-descarcat"><span class="heading-alias" id="is-there-an-app-to-download"></span>Există o aplicație de descărcat?</h3>
+<p>layerling se instalează din browser: apoi are o pictogramă și o fereastră proprie și pornește fără rețea. Nu există niciun program de instalare de descărcat și nici nu va exista unul pentru Windows, macOS, iOS, iPadOS, Linux sau alt sistem: versiunea din browser rulează deja aproape pe orice platformă, pentru fiecare sistem ar trebui construită din nou câte o versiune la fiecare actualizare, asta costă bani, iar aplicațiile pentru dispozitivele Apple se pot construi doar pe echipamente Apple. Asemenea versiuni nu ar aduce niciun avantaj la performanță, la securitate sau în alt fel, mai degrabă contrariul: ar aduce o povară în plus, pentru că fiecare ar trebui să includă propriul server web. Originalul se află doar la layerling.com. <strong>Nu descărca și nu rula un program de instalare „layerling”, pentru niciun sistem, de pe alt site:</strong> nu provine de la layerling și poate conține malware. Ca să fii în siguranță, ia layerling întotdeauna numai de la layerling.com. Pentru a-ți rula propria copie există o pornire rapidă pentru Windows și o imagine Docker.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#installing-as-an-app">Instalarea ca aplicație</a> și <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#running-it-yourself">Rularea pe cont propriu</a></p>
+</section><section class="guide-part"><h3 id="functioneaza-layerling-fara-internet"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Funcționează layerling fără internet?</h3>
+<p>Da, după prima vizită pornește fără rețea, cel mai bine instalat ca aplicație. Un singur lucru se încarcă abia când este nevoie de el prima dată: nucleul CAD, pentru prima exportare STEP, cam 22 MB.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#installing-as-an-app">Instalarea ca aplicație</a></p>
+</section><section class="guide-part"><h3 id="cum-primesc-o-actualizare"><span class="heading-alias" id="how-do-i-get-an-update"></span>Cum primesc o actualizare?</h3>
+<p>Singură. O pagină deschisă observă o versiune nouă și afișează un card cu noutățile; <strong class="ui">„Salvează și reîncarcă”</strong> salvează mai întâi proiectul deschis și apoi încarcă versiunea nouă. Și pagina de start arată o versiune mai nouă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#updates">Actualizări</a></p>
+</section><section class="guide-part"><h3 id="ce-browsere-si-tablete-functioneaza"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Ce browsere și tablete funcționează?</h3>
+<p>Chrome, Edge, Firefox și Safari, pe calculator, tabletă sau telefon; vederea 3D are nevoie de WebGL. Câteva lucruri le pot face doar Chrome și Edge: scrierea în propriile fișiere și dosare, dosarul de copii de siguranță și deschiderea fișierelor .lyl cu dublu clic. Pe tabletă, degetul face ce face butonul stâng al mouse-ului. Brave poate scrie și el în propriile fișiere și în dosarul de copii de siguranță, după ce deschizi <code>brave://flags</code>, setezi <strong>File System Access API</strong> pe Enabled și repornești Brave; acolo este dezactivat de la început.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html#fingers-and-a-stylus">Degete și stylus</a></p>
+</section><section class="guide-part"><h3 id="de-ce-bara-mea-de-vizualizare-este-pe-doua-coloane"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>De ce bara mea de vizualizare este pe două coloane?</h3>
+<p>Pentru că vederea 3D nu este destul de înaltă pentru ea pe o singură coloană; pe două, niciunul dintre butoane nu ajunge sub marginea de jos. Comenzile mai mari (<strong class="ui">„Dimensiunea comenzilor”</strong>) cer mai multă înălțime: pe o singură coloană, bara are nevoie de o fereastră de browser înaltă de circa 1030 px cu comenzi medii și de circa 1430 px cu comenzi mari. Cu <strong class="ui">„Unelte de măsurare într-o bară proprie”</strong> activat, bara are cu trei butoane mai puțin și rămâne pe o coloană de la circa 920 px cu comenzi medii și de la circa 1270 px cu comenzi mari.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#the-view-bar">Bara de vizualizare</a></p>
+</section><section class="guide-part"><h3 id="mouse-ul-meu-3d-nu-este-recunoscut-sau-se-misca-in-sens-gresit-ce-pot-face"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>Mouse-ul meu 3D nu este recunoscut sau se mișcă în sens greșit. Ce pot face?</h3>
+<p>În Chrome sau Edge, deschide setările și, la <strong class="ui">„Comenzi”</strong>, fă clic pe <strong class="ui">„Conectează mouse-ul 3D”</strong>, apoi alege dispozitivul; asta este necesar o singură dată. Browserul găsește unele mouse-uri 3D și ca dispozitiv de joc: layerling preia atunci un astfel de mouse îndată ce miști capacul, fără acel clic. O direcție care se simte inversată o bifezi sub buton; cele două sensuri își păstrează separat direcțiile bifate. Butoanele suplimentare ale mouse-ului nu sunt folosite.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#moving-around">Deplasarea prin scenă</a></p>
+</section><section class="guide-part"><h3 id="un-clic-pe-sus-la-cubul-de-vizualizare-roteste-tot-proiectul-meu-de-ce"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Un clic pe Sus la cubul de vizualizare rotește tot proiectul meu. De ce?</h3>
+<p>Sus rotește întotdeauna vederea astfel încât partea din față a platformei să fie jos. Dacă te uitai din spate sau dintr-o parte, proiectul se rotește ca să ajungă acolo. Ca să păstrezi vederea rotită așa cum este, deschide setările și, la <strong class="ui">„Aspect”</strong>, activează <strong class="ui">„Sus și Jos păstrează rotirea vederii”</strong>: Sus și Jos, precum și tastele <kbd>5</kbd> și <kbd>6</kbd>, privesc atunci drept în jos sau în sus și păstrează rotația, rotunjită la cel mai apropiat sfert de tură.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#appearance-the-view">Aspect: vederea</a></p>
+</section></section><section class="guide-part"><h2 id="ia"><span class="heading-alias" id="ai"></span>IA</h2>
+<section class="guide-part"><h3 id="care-este-cea-mai-simpla-cale-de-a-configura-o-ia"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Care este cea mai simplă cale de a configura o IA?</h3>
+<p>Dă unei IA care poate lucra pe calculatorul tău adresa <code>https://github.com/henmedia/layerling</code> și cere-i să configureze layerling cu serverul lui MCP pentru tine. Are nevoie de un program precum fila Code din aplicația Claude, Claude Code, Codex, Antigravity sau Grok Build. Pentru Windows și Mac, ghidul are și pașii unul câte unul.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#step-by-step-for-beginners">Pas cu pas pentru începători</a></p>
+</section><section class="guide-part"><h3 id="de-ce-nu-poate-ia-sa-ajunga-la-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>De ce nu poate IA să ajungă la layerling.com?</h3>
+<p>Puntea dintre IA și editor există doar într-o copie de layerling care rulează pe propriul tău calculator. Pe layerling.com este mereu dezactivată, iar un chat din browser nu poate instala nimic. Deci IA are nevoie de layerling pornit local și de un program care vorbește MCP.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#setting-up">Configurarea</a></p>
+</section><section class="guide-part"><h3 id="este-aplicatia-instalata-o-copie-locala"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Este aplicația instalată o copie locală?</h3>
+<p>Nu, dacă ai instalat-o de la layerling.com: este în continuare layerling.com, într-o fereastră proprie, chiar dacă pornește și fără internet. O copie locală are un mic server care rulează pe calculatorul tău, iar IA vorbește cu editorul prin el folosind MCP; aplicația web nu are un astfel de server. După pornirea rapidă, propria ta copie rulează la <code>http://127.0.0.1:3000/</code>.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#setting-up">Configurarea</a></p>
+</section><section class="guide-part"><h3 id="care-ia-functioneaza-si-cat-costa"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Care IA funcționează și cât costă?</h3>
+<p>Orice program care vorbește MCP; ghidul descrie Claude, Codex, Antigravity și Grok Build. Un chat de pe un site web sau dintr-o aplicație de telefon nu poate ajunge la layerling, fiindcă nu poate porni nimic pe calculatorul tău. layerling în sine nu costă nimic. Cât costă IA depinde de furnizorul ei: fila Code din aplicația Claude, de exemplu, face parte din planurile Claude cu plată.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#setting-up">Configurarea</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-nu-mai-functioneaza-ce-fac-acum"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI nu mai funcționează – ce fac acum?</h3>
+<p>Din iunie 2026, Google nu mai permite conturilor personale să folosească Gemini CLI. Alege în schimb Google Antigravity, aplicația sau instrumentul ei din linia de comandă <code>agy</code>: găsește singur skill-ul layerling în dosarul proiectului, iar serverul MCP se pune în configurația lui globală.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="cum-primeste-propria-mea-copie-actualizari"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Cum primește propria mea copie actualizări?</h3>
+<p>Dacă o pornești cu scurtătura „Start layerling”, ea aduce de fiecare dată la pornire versiunea cea mai nouă, inclusiv serverul MCP. Dacă a fost pornită altfel, de exemplu de IA cu <code>npm run dev</code>, rămâne așa cum este: de acum înainte pornește-o cu scurtătura sau cere IA să actualizeze layerling (<code>git pull</code> și <code>npm install</code>) și pornește-o din nou. Repornește apoi clientul IA, ca să vadă instrumentele noi. Cât timp layerling încă rulează, scurtătura doar îl deschide din nou: închide mai întâi fereastra „layerling server”. Fereastra pe care o deschide scurtătura spune dacă s-a actualizat sau de ce a sărit peste actualizare, de exemplu pentru că fișierele din dosar au fost modificate. Ca să păstrezi versiunea așa cum este și să sari peste actualizare, creează un fișier gol numit no-update.txt în dosarul layerling; șterge-l ca să primești din nou actualizări. Nu ai nevoie de fișierul zip din notele de lansare.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#setting-up">Configurarea</a></p>
+</section><section class="guide-part"><h3 id="ce-date-ajung-la-furnizorul-ia"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Ce date ajung la furnizorul IA?</h3>
+<p>Ce citește IA: obiectele proiectului deschis și imaginile vederii pe care le face. Acestea ajung la furnizorul programului tău de IA, ca orice altceva scrii acolo. Puntea în sine rulează pe calculatorul tău, iar fără o IA nimic nu pleacă de pe el.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html#what-the-ai-can-do">Ce poate face IA</a></p>
+</section></section><section class="guide-part"><h2 id="memorie-viteza-si-istoric"><span class="heading-alias" id="memory-speed-and-history"></span>Memorie, viteză și istoric</h2>
+<section class="guide-part"><h3 id="de-ce-devine-layerling-lent-cu-stl-ul-meu"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>De ce devine layerling lent cu STL-ul meu?</h3>
+<p>Un STL este o plasă (mesh) de triunghiuri, iar una foarte mare încetinește editorul, consumă multă memorie și face salvarea lentă. layerling spune asta după import, de la 400.000 de triunghiuri într-o singură plasă sau un milion în tot proiectul. Simplifică mai întâi plasa, importă doar piesele de care ai nevoie sau construiește piesa din formele proprii ale layerling.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#large-meshes">Plase mari</a></p>
+</section><section class="guide-part"><h3 id="de-ce-lipsesc-pasi-din-istoricul-meu"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>De ce lipsesc pași din istoricul meu?</h3>
+<p>Două lucruri îl scurtează. Setarea <strong class="ui">„Istoric salvat”</strong> păstrează 100 de pași per proiect, dacă nu o schimbi, iar cei mai vechi sunt eliminați. Și când un proiect este prea mare ca să fie salvat cu tot istoricul, layerling îl salvează cu jumătate din pași, apoi din nou cu jumătate, și te anunță. Proiectul în sine este întotdeauna salvat întreg.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#saved-history">Istoric salvat</a></p>
+</section><section class="guide-part"><h3 id="ce-fac-cand-spatiul-de-stocare-al-browserului-este-plin"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Ce fac când spațiul de stocare al browserului este plin?</h3>
+<p>Nu închide și nu reîncărca fila: cele mai noi modificări ale tale se află doar acolo. Păstrează mai întâi o copie cu exportul ca .lyl. Apoi fă loc: șterge pași în vederea istoricului, elimină proiectele de care nu mai ai nevoie sau fă-le copii de siguranță și șterge-le.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#your-designs-your-backup">Proiectele tale, copia ta de siguranță</a></p>
+</section><section class="guide-part"><h3 id="proiectul-nu-se-salveaza-desi-spatiul-de-stocare-este-aproape-gol-ce-fac"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Proiectul nu se salvează, deși spațiul de stocare este aproape gol. Ce fac?</h3>
+<p>Atunci spațiul de stocare al browserului pentru layerling.com este deteriorat: refuză orice scriere, deși există loc, și nici ștergerea proiectelor, nici o actualizare nu ajută. Păstrează mai întâi proiectele: pe acesta cu exportul ca .lyl, pe celelalte cu <strong class="ui">„Salvează tot ca backup”</strong> din pagina de start. Apoi șterge datele site-ului layerling.com din setările browserului (în Chrome la <code>chrome://settings/content/all</code>; asta acoperă și aplicația instalată), deschide din nou layerling și readu totul cu <strong class="ui">„Restaurează backup”</strong>. Dacă mesajul revine, verifică cât spațiu liber a rămas pe disc. Mesajul roșu poate fi restrâns într-o bandă mică cu săgeata din dreapta sus și mutat de bara sa de titlu.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#your-designs-your-backup">Proiectele tale, copia ta de siguranță</a></p>
+</section><section class="guide-part"><h3 id="cat-de-mare-poate-fi-un-proiect"><span class="heading-alias" id="how-large-can-a-design-be"></span>Cât de mare poate fi un proiect?</h3>
+<p>Nu există un singur număr; depinde de locul unde este păstrat proiectul. În browser, limita o stabilește browserul, nu layerling: Chrome și Edge lasă un site să folosească până la 60 % din disc, de obicei mulți gigaocteți pentru toate proiectele tale la un loc. Un proiect, ca .lyl sau salvat dintr-o bucată, poate avea până la 512 MB împachetat și 1 GB despachetat, iar o singură plasă importată până la circa 3,3 milioane de triunghiuri. Cu stocare pe server, pe propriul tău server, 512 MB per proiect. Ceea ce face un proiect mare este mai ales istoricul lui, deoarece fiecare pas își păstrează plasele.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section><section class="guide-part"><h3 id="proiectul-meu-este-prea-mare-ca-sa-se-salveze-ce-fac"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Proiectul meu este prea mare ca să se salveze. Ce fac?</h3>
+<p>Istoricul și plasele lui ocupă împreună prea mult loc. layerling a încercat deja cu mai puțini pași de istoric înainte să spună asta. Șterge istoricul în vederea istoricului, simplifică cele mai grele plase importate sau salvează un .lyl doar cu starea curentă. Nota roșie despre asta din editor are butonul <strong class="ui">„Șterge istoricul”</strong>, deci nu e nevoie să deschizi vederea istoricului pentru asta. Dacă mesajul spune că un obiect este prea mare, o singură plasă sau un fișier importat depășește ce poate conține un fișier de proiect: atunci istoricul nu este de vină, iar singurul ajutor este simplificarea acelei plase sau scoaterea obiectului.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a> și <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#simplifying-an-imported-mesh">Simplificarea unei plase importate</a></p>
+</section><section class="guide-part"><h3 id="browserul-a-ramas-fara-memorie-ce-ajuta"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Browserul a rămas fără memorie. Ce ajută?</h3>
+<p>Se întâmplă cu plase de milioane de triunghiuri, unde un pas are nevoie de mai multă memorie decât primește o filă de browser. Redu triunghiurile plaselor importate cu <strong class="ui">„Simplifică plasa”</strong>, închide alte file și încearcă din nou. Un istoric mai scurt ajută și el, când se întâmplă la salvare. Nota roșie din editor oferă <strong class="ui">„Șterge istoricul”</strong> pentru asta.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#large-meshes">Plase mari</a></p>
+</section><section class="guide-part"><h3 id="un-proiect-se-deschide-foarte-incet-sau-deloc-ce-pot-face"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Un proiect se deschide foarte încet sau deloc. Ce pot face?</h3>
+<p>De obicei istoricul lui de pași de anulare a crescut foarte mult. <strong class="ui">„Deschide fără istoric”</strong> din meniul proiectului, în pagina de start, citește doar starea curentă; șterge definitiv pașii anteriori, așa că fă mai întâi o copie de siguranță a proiectului, dacă vrei să-i păstrezi. O versiune anterioară din copiile de siguranță se deschide ca proiect nou.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#backing-up-and-passing-on">Copii de siguranță și transmitere</a></p>
+</section><section class="guide-part"><h3 id="layerling-se-sacadeaza-ce-setari-ajuta"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling se sacadează. Ce setări ajută?</h3>
+<p><strong class="ui">„Mod rapid”</strong> din setări dezactivează umbrele, liniile de muchii de pe toate corpurile și inerția camerei și desenează vederea doar la rezoluția ecranului. Verifică dacă browserul folosește placa video: <code>chrome://gpu</code> sau <code>edge://gpu</code> ar trebui să spună „Hardware accelerated” lângă WebGL. Plasele mari importate sunt cealaltă cauză frecventă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#when-layerling-feels-slow">Când layerling pare lent</a></p>
+</section><section class="guide-part"><h3 id="editorul-sta-pe-loc-sau-calculeaza-mult-timp-astept-sau-reincarc"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Editorul stă pe loc sau calculează mult timp. Aștept sau reîncarc?</h3>
+<p>Așteaptă mai întâi. Tăierile, grupurile și lucrul cu muchiile se calculează în fundal, iar <strong class="ui">„Se calculează… poți continua să lucrezi”</strong> apare cât timp rulează; lucrările lungi, cum ar fi scobirea, se opresc singure cu un mesaj și nu modifică nimic. Dacă nucleul CAD a trebuit repornit, mesajul spune asta și nu este nevoie de reîncărcare. Reîncărcarea este sigură, deoarece fiecare modificare se salvează singură, cu o excepție: cât timp apare notificarea roșie <strong class="ui">„Acest proiect nu este salvat”</strong>, exportă mai întâi un .lyl.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#when-layerling-feels-slow">Când layerling pare lent</a></p>
+</section><section class="guide-part"><h3 id="vederea-3d-ramane-goala-sau-un-mesaj-spune-ca-nu-a-putut-porni-ce-fac"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>Vederea 3D rămâne goală sau un mesaj spune că nu a putut porni. Ce fac?</h3>
+<p>Browserul nu a putut porni WebGL, care desenează vederea 3D. Cauza se află în browser sau în driverul plăcii video, nu în proiectul tău, iar proiectele tale stocate nu sunt șterse. Închide alte file cu conținut 3D și repornește browserul, activează accelerarea hardware, permite WebGL dacă o setare de confidențialitate sau o extensie îl blochează și actualizează browserul și driverul plăcii video. Alt browser este un test rapid.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html#when-layerling-feels-slow">Când layerling pare lent</a></p>
+</section></section><section class="guide-part"><h2 id="modele-importate"><span class="heading-alias" id="imported-models"></span>Modele importate</h2>
+<section class="guide-part"><h3 id="simplificare-plasa-sau-fa-exact-care-dintre-ele"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>„Simplificare plasă” sau „Fă exact”: care dintre ele?</h3>
+<p><strong class="ui">„Simplifică plasa”</strong> păstrează o parte din triunghiuri, deci un model greu devine mai ușor; rămâne o plasă. <strong class="ui">„Fă exact”</strong> reconstruiește un model făcut din plane, cilindri, conuri și sfere ca un corp CAD real, astfel încât rotunjirile și teșiturile urmează muchii curate, iar o exportare STEP conține fețe reale. Acceptă până la 400.000 de triunghiuri; o figurină sau o scanare rămâne plasă. Pentru o piesă tehnică mare: simplifică mai întâi, cu <strong class="ui">„Păstrează muchiile și găurile”</strong> activat, apoi fă-o exactă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#simplifying-an-imported-mesh">Simplificarea unei plase importate</a> și <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#making-an-imported-mesh-exact">Transformarea unei plase importate în corp exact</a></p>
+</section><section class="guide-part"><h3 id="de-ce-esueaza-o-taiere-sau-de-ce-plasa-mea-nu-este-etansa"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>De ce eșuează o tăiere sau de ce plasa mea „nu este etanșă”?</h3>
+<p>Un corp poate fi tăiat doar dacă suprafața lui este închisă. Dacă o plasă importată are goluri, layerling numește piesa și numărul de muchii deschise și o lasă deoparte. Găurile mici le închide singur; cele mai mari trebuie reparate în programul din care provine modelul sau într-un instrument de reparare a plaselor. Verificarea la printare arată care corp este deschis.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/printing.html#checking-the-print">Verificarea printării</a></p>
+</section><section class="guide-part"><h3 id="cum-import-corect-un-svg"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Cum import corect un SVG?</h3>
+<p>Un SVG intră ca un corp de schiță, înalt de 4 mm, iar punctele lui pot fi modificate în modul schiță. Scrie lățimea în milimetri în fereastra de import înainte de a importa; fără un număr, își păstrează propria dimensiune. Conturile care se intersectează cu ele însele nu pot deveni un corp solid, sunt lăsate deoparte și numărate: unește piesele care se suprapun și închide conturile în programul de desen, apoi importă din nou. Conturile care nu se construiesc într-un corp exact aduc SVG-ul ca plasă, iar editorul spune asta: o plasă nu are setări de umplere și nici <strong class="ui">„Creează straturi”</strong>.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#importing">Importul</a></p>
+</section><section class="guide-part"><h3 id="cum-obtin-conturul-sau-silueta-unui-svg-in-mai-multe-culori"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Cum obțin conturul sau silueta unui SVG în mai multe culori?</h3>
+<p>Un SVG în mai multe culori intră ca un corp pentru fiecare culoare, deci umplerea lui nu poate fi setată pentru toate odată. Selectează toate piesele lui și fă clic pe <strong class="ui">„Schiță din contur”</strong> în bara de vizualizare: conturul lor unit, văzut de sus, devine o schiță nouă, iar <strong class="ui">„Termină schița”</strong> o face corp. În proprietățile ei, <strong class="ui">„Siluetă (fără găuri)”</strong> lasă găurile deoparte, iar <strong class="ui">„Umplere”</strong> <strong class="ui">„Contur în exterior”</strong> o transformă într-o linie exterioară. Piesele colorate rămân așa cum sunt.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/sketches.html#fill-and-silhouette">Umplere și siluetă</a></p>
+</section><section class="guide-part"><h3 id="cum-fac-plin-un-model-importat-gol-pe-dinauntru"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Cum fac plin un model importat gol pe dinăuntru?</h3>
+<p>Un model exportat cu perete și interior gol are două suprafețe: învelișul exterior și cel interior. Selectează-l și fă clic pe <strong class="ui">„Separă piesele”</strong> (se găsește și în meniul de la clic dreapta): învelișul interior devine un corp separat. Selectează-l și șterge-l, iar învelișul exterior rămâne ca un corp plin. Nu este nevoie de nicio tăietură.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#separarea-pieselor">Separarea pieselor</a></p>
+</section></section><section class="guide-part"><h2 id="rotunjiri-si-tesituri"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Rotunjiri și teșituri</h2>
+<section class="guide-part"><h3 id="cum-rotunjesc-colturile-unei-cutii-sau-ale-unei-placi">Cum rotunjesc colțurile unei cutii sau ale unei plăci?</h3>
+<p>Pentru o piesă nouă, ia <strong class="ui">„Cutie rotunjită”</strong> din <strong class="ui">„Forme de bază”</strong> în loc de <strong class="ui">„Cutie”</strong>. <strong class="ui">„Rotunjirea colțului”</strong> din proprietățile ei, sau punctul de pe model, stabilește raza celor patru colțuri verticale, iar ele rămân rotunde când schimbi dimensiunea. <strong class="ui">„Rotunjire sus/jos”</strong> rotunjește și muchiile de sus și de jos; las-o pe 0 pentru o placă plată. Pe un corp care există deja, selectează-l, fă clic pe <strong class="ui">„Rotunjire”</strong>, apoi pe <strong class="ui">„Muchiile verticale”</strong>, stabilește dimensiunea și fă clic pe <strong class="ui">„Aplică”</strong>.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html#chamfering-and-filleting-edges">Teșirea și rotunjirea muchiilor</a></p>
+</section><section class="guide-part"><h3 id="de-ce-nu-se-poate-aplica-o-rotunjire">De ce nu se poate aplica o rotunjire?</h3>
+<p>De obicei este prea mare pentru acel loc: ar intra în fețele vecine sau muchia se curbează mai strâns decât raza. Un milimetru sau doi mai puțin ajută adesea, iar la unghiuri ascuțite o rotunjire are nevoie de mai mult loc decât sugerează raza ei. Dacă muchiile nu pot fi rotunjite împreună, ia mai puține odată; muchia care încurcă este desenată în roșu. <strong class="ui">„Găsește cea mai mare dimensiune care încape”</strong> caută dimensiunea pentru tine.</p>
+<p>Pentru muchiile exterioare există și o cale ocolitoare: construiește o formă simplă cu același contur și aceeași dimensiune, cum ar fi o cutie sau o capsulă, teșește-o sau rotunjește-o, așază-o exact peste piesa ta, selectează-le pe amândouă și fă clic pe <strong class="ui">„Intersecție booleană”</strong>. Rămâne doar ce au ele în comun, deci piesa ta primește aceleași muchii. Aceasta poate doar să scoată material.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html#chamfering-and-filleting-edges">Teșirea și rotunjirea muchiilor</a></p>
+</section><section class="guide-part"><h3 id="de-ce-au-disparut-rotunjirile-mele-dupa-ce-am-schimbat-schita">De ce au dispărut rotunjirile mele după ce am schimbat schița?</h3>
+<p>După <strong class="ui">„Editează schița”</strong>, corpul este construit din nou și are muchii noi. layerling pune din nou rotunjirile și teșiturile pe muchiile care se află unde se aflau cele vechi, atâta timp cât corpul are tot atâtea muchii ca înainte. Cu un colț în plus sau în minus, ele sunt lăsate deoparte, iar mesajul spune câte. Anularea aduce totul înapoi.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/sketches.html#making-a-body-from-it">Transformarea ei în corp</a></p>
+</section><section class="guide-part"><h3 id="de-ce-nu-pot-alege-unele-muchii-ale-unui-model-importat">De ce nu pot alege unele muchii ale unui model importat?</h3>
+<p>STL, OBJ și 3MF aduc doar triunghiuri, iar instrumentele pentru muchii lucrează pe plase de până la 4.000 de triunghiuri. <strong class="ui">„Fă exact”</strong> transformă o piesă tehnică într-un corp CAD real, la care o alezare are o margine rotundă unică pe care o rotunjire o poate urma. Un fișier STEP aduce geometrie exactă de la început.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#making-an-imported-mesh-exact">Transformarea unei plase importate în corp exact</a></p>
+</section><section class="guide-part"><h3 id="de-ce-sunt-copiile-unui-model-circular-atat-de-departe-una-de-alta">De ce sunt copiile unui model circular atât de departe una de alta?</h3>
+<p>Un model circular rotește copiile în jurul unui centru, iar distanța piesei față de acest centru este raza. Dacă nu setezi un pivot de rotație, centrul este mijlocul plăcii. O piesă aflată departe de mijloc primește de aceea un cerc mare. Pentru un inel strâns setează <strong class="ui">„Centru X”</strong> și <strong class="ui">„Centru Y”</strong> ale modelului la poziția piesei însăși sau fă clic pe o față a piesei cu <strong class="ui">„Setează pivotul de rotire”</strong> înainte de a deschide modelul.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#modele-repetate-rand-si-cerc">Modele repetate: rând și cerc</a></p>
+</section><section class="guide-part"><h3 id="cum-tesesc-sau-rotunjesc-deschiderile-unui-corp-cu-textura-de-suprafata-sau-plasa-densa">Cum teșesc sau rotunjesc deschiderile unui corp cu textură de suprafață sau plasă densă?</h3>
+<p><strong class="ui">„Textura suprafeței”</strong> transformă forma într-o plasă densă de triunghiuri peste limita de 4.000 de triunghiuri a instrumentelor <strong class="ui">„Teșitură”</strong> și <strong class="ui">„Rotunjire”</strong>, iar reducerea cu <strong class="ui">„Simplifică plasa”</strong> sub 4.000 de triunghiuri ar strica striațiile sau modelele fine. Aplică textura la urmă: degrupează, apasă <strong class="ui">„Elimină textura”</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) pentru a recupera forma exactă netedă, grupeaz-o cu găurile, aplică <strong class="ui">„Teșitură”</strong> sau <strong class="ui">„Rotunjire”</strong> pe margini și pune <strong class="ui">„Textura suprafeței”</strong> înapoi la final (lasă <strong class="ui">„Pereți interiori”</strong> oprit sau folosește <strong class="ui">„Alege fețe”</strong> ca modelul să meargă doar pe pereții exteriori). Pe o plasă STL importată, așază un <strong class="ui">„Cilindru”</strong> ca gaură la nivel cu deschiderea și cu înălțimea teșiturii, activează <strong class="ui">„Păstrează proporțiile”</strong> sub <strong class="ui">„Îngustare”</strong>, fă <strong class="ui">„Lățimea de sus”</strong> mai lat decât <strong class="ui">„Lățimea de jos”</strong> cu dublul teșiturii și grupează pentru a tăia o teșitură la 45° direct în plasă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/shapes.html#o-textura-de-suprafata">O textură de suprafață</a> și <a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html#chamfering-and-filleting-edges">Teșirea și rotunjirea muchiilor</a></p>
+</section></section><section class="guide-part"><h2 id="grupuri-gauri-si-dimensiuni"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Grupuri, găuri și dimensiuni</h2>
+<section class="guide-part"><h3 id="de-ce-devin-gaurile-ovale-cand-intind-un-grup">De ce devin găurile ovale când întind un grup?</h3>
+<p>Un grup redimensionat întinde tot ce conține, ca și cum ar fi desenat pe cauciuc. Alege <strong class="ui">„Păstrează găurile și piesele mici”</strong> la <strong class="ui">„La redimensionare”</strong> în setările grupului: piesele care străbat grupul se întind, iar găurile și piesele mici își păstrează dimensiunea și distanța față de latura mai apropiată.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#resizing-a-group-keeping-holes-and-small-parts">Redimensionarea unui grup: păstrarea găurilor și a pieselor mici</a></p>
+</section><section class="guide-part"><h3 id="de-ce-cilindrul-meu-ramane-rotund-cand-trag-de-o-latura">De ce cilindrul meu rămâne rotund când trag de o latură?</h3>
+<p>Un cilindru are un singur diametru, deci orice mâner schimbă ambele laturi odată, indiferent dacă <strong class="ui">„Păstrează proporțiile”</strong> este activat sau nu. Pentru un oval, selectează cilindrul și fă clic pe <strong class="ui">„Fă-l elipsă”</strong> în proprietățile lui: devine o <strong class="ui">„Elipsă”</strong>, același corp, a cărui lungime și lățime le stabilești apoi separat. Un cilindru cu teșitură, rotunjire sau perete, ori unul rotit sau grupat, nu poate fi schimbat astfel; pentru acestea ia <strong class="ui">„Elipsă”</strong> de la început.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/shapes.html#the-shape-s-settings">Setările formei</a></p>
+</section><section class="guide-part"><h3 id="de-ce-esueaza-gruparea-sau-de-ce-rezultatul-are-goluri">De ce eșuează gruparea sau de ce rezultatul are goluri?</h3>
+<p>Fie o piesă nu este închisă, lucru pe care mesajul îl numește, fie două piese aproape se ating fără să se atingă cu adevărat. Desparte grupul, aliniază exact piesele sau schimbă puțin o dimensiune ori o poziție și grupează din nou. Plasele foarte dense, peste limita pentru tăierea plaselor importate, nu sunt unite deloc.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#grouping">Gruparea</a></p>
+</section><section class="guide-part"><h3 id="de-ce-a-disparut-o-piesa-cand-am-grupat-o">De ce a dispărut o piesă când am grupat-o?</h3>
+<p>Într-un grup, găurile taie fiecare corp solid din el pe care îl ating. O piesă care aparține în interiorul unei găuri, de exemplu o bucșă într-o alezare, este tăiată și ea dacă grupezi totul într-un singur pas. Desfă din nou grupul cu <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, grupează mai întâi corpul cu găurile lui, apoi selectează acel grup împreună cu piesa și grupează din nou. Găurile primului grup taie atunci doar ce se află în el.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#grouping">Gruparea</a></p>
+</section><section class="guide-part"><h3 id="de-ce-nu-pot-degrupa-un-grup">De ce nu pot degrupa un grup?</h3>
+<p>Grupul sau pachetul este blocat, ori forma sa este blocată (lacătul sau scutul din partea de sus a setărilor este aprins, iar lângă mânere apare un lacăt). Deblochează-l cu <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (sau <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> pentru blocarea formei), ori fă clic pe lacăt sau scut în setări sau în lista de obiecte; apoi <strong class="ui">„Degrupează”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) și <strong class="ui">„Separă piesele”</strong> funcționează din nou.</p>
+<p>Dacă împărțirea, scalarea sau editarea unui grup este refuzată cu un mesaj care indică numele unei piese din interior, acea piesă are forma blocată (scutul ei apare când extinzi grupul în lista de obiecte). Selectează grupul și apasă <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> ori fă clic pe scutul său pentru a debloca dintr-odată grupul și toate piesele cu forma blocată din interior.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#grouping">Gruparea</a></p>
+</section><section class="guide-part"><h3 id="pot-lega-copiile-astfel-incat-schimbarea-uneia-sa-le-schimbe-pe-toate">Pot lega copiile astfel încât schimbarea uneia să le schimbe pe toate?</h3>
+<p>Nu, și e intenționat. layerling funcționează ca Tinkercad: ce vezi e ce ai, iar schimbarea unei piese nu schimbă niciodată pe ascuns alta. layerling nu este un program CAD parametric și nu vrea să devină unul. Legăturile dintre piese ar ridica întrebări în aproape fiecare unealtă (găuri în grupuri, oglindire, rotunjirea unei singure copii, export), ar face layerling mai greu de folosit, mai ales pentru începători, și ar cere foarte multă muncă pentru a fi construite și întreținute. Ca să schimbi multe copii deodată, selectează-le pe toate: o dimensiune scrisă în setările lor se aplică fiecăreia, iar fiecare rămâne unde este.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#modificarea-mai-multor-piese-deodata">Modificarea mai multor piese deodată</a></p>
+</section><section class="guide-part"><h3 id="de-ce-nu-functioneaza-o-zona-protejata-cand-redimensionez-o-piesa-cu-manerele">De ce nu funcționează o zonă protejată când redimensionez o piesă cu mânerele?</h3>
+<p>O zonă protejată funcționează doar cu comenzile care scalează sau deformează o piesă în jurul ei: <strong class="ui">„Scalare procentuală”</strong> (clic dreapta pe piesă), întinderea și <strong class="ui">„Aplică în jurul zonelor protejate”</strong> pentru o îngustare, o răsucire sau o înclinare. Dacă tragi de un mâner sau tastezi o dimensiune, layerling scalează toată piesa ca de obicei, iar zona nu are niciun efect. Verifică și dacă zona se suprapune cu piesa și dacă <strong class="ui">„Zonă protejată”</strong> este bifat în proprietățile zonei.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#scalare-in-procente">Scalare în procente</a></p>
+</section><section class="guide-part"><h3 id="cum-schimb-o-piesa-din-interiorul-unui-grup">Cum schimb o piesă din interiorul unui grup?</h3>
+<p>Selectează grupul și apasă <kbd>E</kbd> sau fă dublu clic pe el. Piesele stau atunci separat și pot fi modificate; la terminare, grupul este construit din nou. Rotunjirile și teșiturile aplicate întregului grup se pierd când acesta este reconstruit.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#editing-a-group">Editarea unui grup</a></p>
+</section><section class="guide-part"><h3 id="cum-readuc-o-piesa-dintr-o-stare-anterioara">Cum readuc o piesă dintr-o stare anterioară?</h3>
+<p>Deschide vederea istoricului, mută cursorul la starea în care piesa mai exista, fă clic pe piesă și alege <strong class="ui">„Adu în proiect”</strong>. O copie ajunge în proiectul curent așa cum era și unde era, cu ora în nume.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#looking-back-the-history-view">Privire înapoi: vederea istoricului</a></p>
+</section><section class="guide-part"><h3 id="cum-fac-o-gaura-exact-in-mijlocul-unui-triunghi">Cum fac o gaură exact în mijlocul unui triunghi?</h3>
+<p><strong class="ui">„Aliniază”</strong> centrează pe caseta din jurul unei forme. La un triunghi, mijlocul acelei casete nu este punctul aflat la aceeași distanță de toate trei colțurile, adică locul unde îi este locul unui ax sau unui șurub. Pentru un <strong class="ui">„Poligon”</strong> cu trei laturi egale, centrează gaura cu <strong class="ui">„Aliniază”</strong> de la stânga la dreapta și din față în spate, apoi mut-o cu <strong class="ui">„Lungime”</strong> împărțit la 6 spre latura plată care merge de-a lungul <strong class="ui">„Lățime”</strong>. Fă asta înainte să rotești triunghiul. Toate cele trei laturi sunt egale când <strong class="ui">„Lungime”</strong> este <strong class="ui">„Lățime”</strong> înmulțit cu 0,866: la o lățime de 30 mm, lungimea este de 25,98 mm, iar gaura se mută cu 4,33 mm.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/shapes.html#adding-a-shape">Plasarea și ajustarea formelor</a></p>
+</section><section class="guide-part"><h3 id="cat-de-inalt-este-un-corp-dintr-o-schita-si-cum-schimb-asta">Cât de înalt este un corp dintr-o schiță și cum schimb asta?</h3>
+<p>Nu există un pas separat pentru ridicarea conturului. <strong class="ui">„Extrudează schița”</strong> spune doar în ce se transformă conturul, iar <strong class="ui">„Termină schița”</strong> construiește apoi corpul cu înălțimea de 10 mm. Selectează-l și schimbă <strong class="ui">„Înălțime”</strong> în proprietățile lui, ca la orice altă formă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/sketches.html#making-a-body-from-it">Transformarea ei în corp</a></p>
+</section><section class="guide-part"><h3 id="cum-obtin-un-chenar-in-jurul-unui-nume-ca-o-decalare-in-lightburn">Cum obțin un chenar în jurul unui nume, ca o decalare în LightBurn?</h3>
+<p>Selectează textul și fă clic pe <strong class="ui">„Creează straturi”</strong> în partea de sus a setărilor lui: literele rămân deasupra, iar sub ele se află straturi mai late, în culori proprii. Stabilește cât depășește fiecare strat literele, scoate straturi cu <strong>–</strong>, bifează <strong class="ui">„Fără găuri”</strong> pentru un suport fără deschideri și adaugă un <strong class="ui">„Gaură pentru breloc”</strong> dacă ai nevoie de unul. Pentru alte corpuri, <strong class="ui">„Decalare”</strong> cu <strong class="ui">„Doar laturile: părțile de sus și de jos plane rămân la înălțimea lor”</strong> bifat mărește doar conturul și păstrează înălțimea.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/text.html#layers-and-name-tags">Straturi și etichete cu nume</a></p>
+</section><section class="guide-part"><h3 id="cum-obtin-acelasi-spatiu-intre-piesele-mele">Cum obțin același spațiu între piesele mele?</h3>
+<p>Selectează trei sau mai multe piese, apasă <kbd>L</kbd> (<strong class="ui">„Aliniază”</strong>) și fă clic pe punctul mai lat cu o bară pe fiecare parte, lângă punctul din mijloc al unei linii. Spațiul dintre muchiile vecine este atunci același peste tot, chiar dacă piesele diferă ca dimensiune; prima și ultima rămân unde sunt. Dacă este selectată și caseta plată pe care stau și ea este mai lungă în acea direcție decât toate, și distanța până la marginile ei este aceeași. Pentru a repeta o piesă la o distanță pe care o scrii tu, folosește <strong class="ui">„Model repetat”</strong>.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#equal-gaps">Goluri egale</a></p>
+</section><section class="guide-part"><h3 id="cum-fac-fundul-unui-corp-scobit-mai-gros-decat-peretii-lui">Cum fac fundul unui corp scobit mai gros decât pereții lui?</h3>
+<p><strong class="ui">„Scobire”</strong> dă pereților și fundului aceeași grosime. Scobește mai întâi corpul, apoi selectează-l și deschide <strong class="ui">„Față”</strong> din grupul <strong class="ui">„Oglindire și model repetat”</strong>, fă clic pe interiorul fundului, alege <strong class="ui">„În afară: adaugă material”</strong>, lasă <strong class="ui">„Retragere față de muchia feței”</strong> la 0 și stabilește <strong class="ui">„Adâncime”</strong> la grosimea suplimentară, de exemplu 2 mm pentru un fund de 4 mm sub pereți de 2 mm. Apoi fă clic pe <strong class="ui">„Creează”</strong>. Dimensiunea exterioară rămâne neschimbată.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html#pushing-a-face-out-or-in">Împingerea unei fețe în afară sau înăuntru</a></p>
+</section><section class="guide-part"><h3 id="cum-aleg-ce-jumatate-a-unei-divizari-primeste-stifturile">Cum aleg ce jumătate a unei divizări primește știfturile?</h3>
+<p>La <strong class="ui">„Cepuri”</strong>, <strong class="ui">„Buză”</strong> și <strong class="ui">„Coadă de rândunică”</strong>, știfturile, bordura sau pana stau întotdeauna pe jumătatea din spatele săgeții planului de tăiere (jumătatea minus), iar găurile, locașul sau canalul intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă <strong class="ui">„Schimbă părțile”</strong> în fereastra <strong class="ui">„Împarte”</strong> pentru a întoarce planul cu 180° pe loc — cele două jumătăți își schimbă rolurile fără a muta tăietura.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html#divizare">Divizare</a></p>
+</section><section class="guide-part"><h3 id="cum-fac-o-palnie-sau-un-con-gol-pe-dinauntru">Cum fac o pâlnie sau un con gol pe dinăuntru?</h3>
+<p>Alege <strong class="ui">„Tranziție”</strong> din biblioteca de forme (în <strong class="ui">„Vase, tuburi și tranziții”</strong>). Setează ambele contururi pe <strong class="ui">„Cerc / elipsă”</strong>, dă bazei și părții de sus câte o lățime și o lungime proprii (cele două diametre ale tale), setează înălțimea și o <strong class="ui">„Grosimea peretelui (0 = plin)”</strong>, de exemplu 3 mm: corpul devine un tub deschis la ambele capete. <strong class="ui">„Grosimea peretelui sus”</strong> dă părții de sus un perete propriu, decalajul și înclinarea părții de sus o înclină într-o parte, ca la un cioc de turnare, iar <strong class="ui">„Segmente pe cerc”</strong> stabilește cât de rotundă este.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html#loft">Loft</a></p>
+</section><section class="guide-part"><h3 id="cum-modific-un-text-dupa-ce-l-am-infasurat-in-jurul-unui-cilindru">Cum modific un text după ce l-am înfășurat în jurul unui cilindru?</h3>
+<p>Înfășurarea transformă textul într-o plasă: setările lui de text dispar și nu mai poate fi editat. Anulează înfășurarea cu <strong class="ui">„Anulează”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), modifică textul plat și înfășoară-l din nou cu același diametru; vizualizarea istoricului permite să te uiți mai în urmă. Pentru siguranță, dublează textul plat înainte de înfășurare și ascunde copia: te poți întoarce oricând la el.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/shapes.html#infasurarea-in-jurul-unui-cilindru">Înfășurarea în jurul unui cilindru</a></p>
+</section></section><section class="guide-part"><h2 id="printare-si-export"><span class="heading-alias" id="printing-and-export"></span>Printare și export</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-sau-step-pe-care-sa-l-aleg"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ sau STEP: pe care să-l aleg?</h3>
+<p>Pentru imprimantă, 3MF sau STL. 3MF păstrează fiecare corp ca piesă separată, cu numele și culoarea ei; STL este o singură plasă (mesh) într-o singură culoare. OBJ poartă și el culorile. STEP este pentru alte programe CAD: conține geometria exactă, cu rotunjiri și teșituri.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#exporting">Exportul</a></p>
+</section><section class="guide-part"><h3 id="3mf-ul-meu-se-deschide-in-slicer-pe-o-singura-placa-cum-obtin-cate-o-placa-pentru-fiecare-piesa"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>3MF-ul meu se deschide în slicer pe o singură placă. Cum obțin câte o placă pentru fiecare piesă?</h3>
+<p>3MF-ul din layerling nu conține plăci proprii: Bambu Studio și OrcaSlicer citesc plăcile dintr-un 3MF doar împreună cu setările proiectului, iar acelea ți-ar înlocui propriile profiluri de imprimantă, filament și proces, de aceea exportul le omite. După ce deschizi fișierul, apasă <strong>Arrange</strong> (A) în slicer: piesele care ocupă aproape tot patul merg câte una pe placă. Sau alege la export, sub <strong class="ui">„Platforme”</strong>, <strong class="ui">„Un fișier pe platformă (ZIP)”</strong>: primești un ZIP cu un 3MF pe placă.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#exporting">Exportul</a></p>
+</section><section class="guide-part"><h3 id="cum-ajung-culorile-mele-in-slicer"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Cum ajung culorile mele în slicer?</h3>
+<p>Exportă 3MF. Fiecare corp își păstrează culoarea, iar un corp pictat în mai multe culori poartă vopseaua pe fețele sale. Bambu Studio și OrcaSlicer te întreabă la deschidere cum se asociază culorile cu filamentele tale. Fiecare corp intră pe filamentul culorii sale, pe care îl poți schimba în slicer; un corp cu mai multe culori are, în plus, fețele pictate cu filamentele lor, așa că OrcaSlicer și slicerele construite pe el preiau și aceste culori. Fereastra de export listează culorile sub <strong class="ui">„Culori și filamente”</strong>, numerotate în ordinea în care slicerul le face filamentele 1, 2, 3 …: dacă la printare culorile ies inversate, verifică ce filament a primit fiecare număr. Două culori care arată aproape la fel devin totuși două filamente; <strong class="ui">„Fă-le una”</strong> le face una singură. Orice alte două se pot uni sub <strong class="ui">„Două culori ca una:”</strong>: alege culoarea care dispare și pe cea în care se transformă. Asta elimină și o culoare pe care ai acoperit-o aproape peste tot, dar ale cărei ultime puncte rămase tot formau un filament separat. Imporți fișierul 3MF într-un proiect Bambu Studio deja deschis? Atunci Bambu Studio păstrează filamentele proiectului și pictează fețele pictate cu numerele din fișier: un roz care e filamentul 2 în fișier ajunge pe filamentul 2 al proiectului. De aceea, în fereastra de export alege pentru fiecare culoare numărul filamentului pe care se află în imprimanta ta. Designul păstrează aceste numere; un număr pe care nu îl ia nicio culoare devine în fișier un filament nefolosit, iar <strong class="ui">„Numerotează în ordine”</strong> readuce culorile în ordinea lor.</p>
+<p>Dacă slicerul tău, de exemplu Creality Print, nu preia culorile corpurilor separate, selectează toate piesele, fă clic pe <strong class="ui">„Grupează”</strong>, activează <strong class="ui">„Multicolor”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) și exportă din nou 3MF.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/shapes.html#painting-in-several-colours">Pictarea în mai multe culori</a></p>
+</section><section class="guide-part"><h3 id="piesele-mele-nu-se-potrivesc-una-in-alta-cat-joc-au-nevoie"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Piesele mele nu se potrivesc una în alta. Cât joc au nevoie?</h3>
+<p>De obicei 0,2 până la 0,4 mm, în funcție de imprimantă. Testul de potrivire îl măsoară: printează placa mică cu șapte găuri, găsește cea mai strâmtă gaură în care știftul încă se rotește și introdu această valoare ca joc al imprimantei tale. Capacele, cozile de rândunică și filetele noi pornesc apoi de la ea.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/printing.html#your-printer-s-play-the-fit-test">Jocul imprimantei tale: testul de potrivire</a></p>
+</section><section class="guide-part"><h3 id="de-ce-spune-layerling-ca-o-piesa-nu-incape-in-imprimanta"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>De ce spune layerling că o piesă nu încape în imprimantă?</h3>
+<p>Piesa iese peste marginea platformei sau este mai înaltă decât poate construi imprimanta aleasă. Este doar un avertisment și poate fi închis. Alege-ți imprimanta în setări sau taie o piesă prea mare cu <strong class="ui">„Împarte”</strong>.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/printing.html#when-something-does-not-fit">Când ceva nu încape</a></p>
+</section><section class="guide-part"><h3 id="de-ce-se-lasa-in-sus-gaurile-din-lateralul-unei-piese-printate"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>De ce se lasă în sus găurile din lateralul unei piese printate?</h3>
+<p>O gaură așezată orizontal trebuie acoperită printr-un pod la partea de sus, iar filamentul se lasă acolo. O gaură cu vârf în partea de sus evită asta, fiindcă fiecare strat se sprijină pe cel de dedesubt. Pentru o singură gaură, adaugă forma <strong class="ui">„Gaură în formă de picătură”</strong>, transform-o în gaură și grupeaz-o cu piesa. Pentru multe găuri, deschide <strong class="ui">„Model de găuri”</strong> și alege <strong class="ui">„Picătură”</strong> la <strong class="ui">„Forma găurii”</strong>.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html#teardrop-hole">Gaura în formă de picătură</a></p>
+</section></section><section class="guide-part"><h2 id="despre-layerling"><span class="heading-alias" id="about-layerling"></span>Despre layerling</h2>
+<section class="guide-part"><h3 id="cum-este-construit-layerling-si-cat-costa"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Cum este construit layerling și cât costă?</h3>
+<p>layerling este dezvoltat cu normă întreagă, în fiecare zi, împreună cu agenți AI. Un agent construiește o modificare, alți agenți o privesc independent, încearcă să găsească greșeli și o testează, apoi ea se întoarce la primul ca să fie corectată. Asta se repetă prin multe runde, iar fiecare rundă durează mult, pentru că fiecare pas este verificat temeinic înainte să iasă ceva. Modulele pe care alții le-au adus în layerling trec prin exact aceleași verificări, la fel și rapoartele și pull requests ale utilizatorilor: AI-ul lucrează la toate acestea.</p>
+<p>layerling este gratuit, nu cere cont și va rămâne gratuit. Dar a-l face nu este gratuit: agenții AI din spatele lui costă foarte mulți bani în fiecare lună, iar layerling este o muncă cu normă întreagă, care trebuie să aducă și un trai. O <a href="https://layerling.com/support.html?lang=ro" rel="noopener">mică donație</a> ajută să se plătească toate acestea: munca AI-ului, serverul și timpul dezvoltatorului.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#running-it-yourself">Rularea pe cont propriu</a></p>
+</section><section class="guide-part"><h3 id="este-layerling-gratuit-si-pot-vinde-ce-proiectez-cu-el"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Este layerling gratuit și pot vinde ce proiectez cu el?</h3>
+<p>layerling este software liber, sub licența AGPL-3.0, fără cont. Licența privește programul: cine modifică layerling și îl oferă altora printr-o rețea trebuie să ofere și codul sursă. Nu impune nicio condiție pentru modelele pe care le creezi. Fonturile și modelele pe care le imporți își păstrează propriile licențe.</p>
+<p>Dacă vrei să sprijini proiectul, o <a href="https://layerling.com/support.html?lang=ro" rel="noopener">mică donație</a> ajută la costurile serverului și ale dezvoltării. Este voluntară și nimic din layerling nu depinde de ea.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#running-it-yourself">Rularea pe cont propriu</a></p>
+</section><section class="guide-part"><h3 id="pot-folosi-layerling-cu-o-clasa-de-elevi"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Pot folosi layerling cu o clasă de elevi?</h3>
+<p>Da. Pe layerling.com sau instalat ca aplicație offline, o clasă pornește fără conturi și fără autentificare; <strong class="ui">„Mod simplu”</strong> (<code>?mode=simple</code>) restrânge bara de instrumente pentru elevii mai mici, <strong class="ui">„Aspect clasic”</strong> reproduce grila și iluminarea din Tinkercad, iar fișierele <code>.lyl</code> de pornire pot conține <a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html#notes">note</a> pas cu pas și <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#attachments"><strong class="ui">„Atașamente”</strong></a>. Dacă găzduiești layerling pe cont propriu într-o rețea școlară sau pe un server în cloud, <code>LAYERLING_SHARED_PROJECTS_DIR</code> împreună cu <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> păstrează toate proiectele pe server, elevii pot deschide șabloane prin <strong class="ui">„Deschide o copie”</strong>, iar <code>LAYERLING_USER_HEADER</code> în spatele Basic Auth sau al unui SSO școlar izolează fiecare elev în <code>.users/&lt;user&gt;/</code> pe server.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#using-layerling-in-schools-and-classes">Folosirea layerling în școli și la clasă</a></p>
+</section><section class="guide-part"><h3 id="cum-raportez-o-eroare-sau-cer-o-functie"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Cum raportez o eroare sau cer o funcție?</h3>
+<p><strong class="ui">„Raport de eroare”</strong> din subsol salvează un ZIP cu proiectul și un scurt text despre versiune și browser; nu conține nimic personal. Atașează-l pe forum sau în discuțiile de pe GitHub. Întrebările și dorințele sunt binevenite în ambele locuri.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/files-and-saving.html#reporting-a-bug">Raportarea unei erori</a> și <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#help-and-feedback">Ajutor și feedback</a></p>
+</section><section class="guide-part"><h3 id="de-unde-pot-descarca-logoul-layerling"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>De unde pot descărca logoul layerling?</h3>
+<p>Simbolul, logoul cu nume pentru fundaluri deschise și închise și pictograma aplicației sunt disponibile ca SVG, PNG transparent și într-o singură arhivă ZIP pe <a href="/api/desktop/layerling/ui/logos.html?lang=ro">pagina cu logouri</a>. Le poți folosi în videoclipuri, tutoriale, articole sau postări pe forumuri despre layerling.</p>
+<p>Mai mult: <a href="/api/desktop/layerling/ui/ghid/offline-and-install.html#help-and-feedback">Ajutor și feedback</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html"><small>Capitolul anterior</small>Tabletă și atingere</a><a class="next" href="/api/desktop/layerling/ui/ghid/features.html"><small>Capitolul următor</small>Totul dintr-o privire</a></div>
+      </main>
+    </div>
+    <footer class="note">Acest ghid crește odată cu programul. Dacă lipsește ceva sau ceva nu este corect, spune-ne în <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discuții</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ro" rel="noopener">Donează pentru layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Discuții</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mai multe pe GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad este o marcă înregistrată a Autodesk, Inc. layerling este un proiect independent și nu este afiliat, susținut sau sponsorizat de Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Înapoi la editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Deschide editorul";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

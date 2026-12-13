@@ -26,7 +26,7 @@ func TestGo2RTCViewerSoundBrowser(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/javascript")
-		data, _ := os.ReadFile(filepath.Join("testdata", "go2rtc-1.9.14", file))
+		data, _ := os.ReadFile(filepath.Join("testdata", "go2rtc-1.10.0", file))
 		w.Write(data)
 	})
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {

@@ -48,7 +48,7 @@
  	"errors"
  	"fmt"
  	"net/url"
-@@ -20,7 +23,7 @@
+@@ -21,7 +24,7 @@
  	conn      *webrtc.Conn
  	pc        *pion.PeerConnection
  	connected core.Waiter
@@ -57,7 +57,7 @@
  
  	// HEVC only:
  	dc         *pion.DataChannel
-@@ -47,7 +50,10 @@
+@@ -48,7 +51,10 @@
  	} `json:"audio"`
  }
  
@@ -69,7 +69,7 @@
  	escapedURL := strings.ReplaceAll(rawURL, "#", "%23")
  	u, err := url.Parse(escapedURL)
  	if err != nil {
-@@ -96,7 +102,9 @@
+@@ -97,7 +103,9 @@
  		}
  	}
  
@@ -80,7 +80,7 @@
  		return nil, fmt.Errorf("tuya: %w", err)
  	}
  
-@@ -314,7 +322,7 @@
+@@ -326,7 +334,7 @@
  	offer = re.ReplaceAllString(offer, "")
  
  	// Send offer
@@ -89,7 +89,7 @@
  		err = fmt.Errorf("tuya: %w", err)
  		client.Close(err)
  		return nil, err
-@@ -323,7 +331,10 @@
+@@ -335,7 +343,10 @@
  	sendOffer.Done(nil)
  
  	// Wait for connection
@@ -101,7 +101,7 @@
  		err = fmt.Errorf("tuya: %w", err)
  		client.Close(err)
  		return nil, err
-@@ -445,11 +456,11 @@
+@@ -485,11 +496,11 @@
  }
  
  func (c *Client) Stop() error {
@@ -115,7 +115,7 @@
  
  	c.clearHandlers()
  
-@@ -469,8 +480,11 @@
+@@ -509,8 +520,11 @@
  	return c.Stop()
  }
  
@@ -131,7 +131,7 @@
  func (c *Client) setHandler(ssrc uint32, handler func(*rtp.Packet)) {
 --- a/pkg/tuya/smart_api.go
 +++ b/pkg/tuya/smart_api.go
-@@ -310,12 +310,12 @@
+@@ -311,12 +311,12 @@
  		return fmt.Errorf("failed to load hub config: %w", err)
  	}
  
@@ -163,24 +163,6 @@
  	}
  
  	return nil
-@@ -208,7 +208,7 @@
- 	}
- 
- 	if !webRTCConfigResponse.Success {
--		return nil, fmt.Errorf(webRTCConfigResponse.Msg)
-+		return nil, errors.New(webRTCConfigResponse.Msg)
- 	}
- 
- 	err = json.Unmarshal([]byte(webRTCConfigResponse.Result.Skill), &c.skill)
-@@ -254,7 +254,7 @@
- 	}
- 
- 	if !openIoTHubConfigResponse.Success {
--		return nil, fmt.Errorf(openIoTHubConfigResponse.Msg)
-+		return nil, errors.New(openIoTHubConfigResponse.Msg)
- 	}
- 
- 	return &MQTTConfig{
 --- a/pkg/tuya/mqtt.go
 +++ b/pkg/tuya/mqtt.go
 @@ -3,6 +3,8 @@
@@ -321,16 +303,29 @@
  		return fmt.Errorf("mqtt client is closed, send mqtt message fail")
  	}
  
-@@ -428,9 +429,9 @@
+@@ -428,8 +429,11 @@
  	}
  
  	token := c.client.Publish(c.publishTopic, 1, false, payload)
--	if token.Wait() && token.Error() != nil {
--		return token.Error()
+-	if !token.WaitTimeout(10 * time.Second) {
+-		return fmt.Errorf("mqtt: timeout publishing %s", messageType)
 -	}
-+ // Shutdown is best effort; Disconnect(100) drains the MQTT send queue.
-+ if messageType == "disconnect" { return nil }
-+	if err:=waitTuyaToken(ctx,token);err!=nil{return err}
- 
- 	return nil
+-	return token.Error()
+-}
++	// Disconnect drains the queue. Do not block shutdown on an acknowledgement.
++	if messageType == "disconnect" {
++		return nil
++	}
++	waitCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
++	defer cancel()
++	return waitTuyaToken(waitCtx, token)
++}
+--- a/pkg/tuya/mqtt_test.go
++++ b/pkg/tuya/mqtt_test.go
+@@ -64,5 +64,5 @@
+ 	conn.client = client
+ 	require.NotPanics(t, conn.Stop)
+ 	require.True(t, client.disconnected)
+-	require.True(t, conn.closed)
++	require.True(t, conn.closed.Load())
  }

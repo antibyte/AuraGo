@@ -7,19 +7,33 @@
     <meta name="description" content="用手指或觸控筆操作：選取多個實體、轉動與縮放視圖、長按選單，以及在 iPad 上需要知道的事項。">
     <link rel="canonical" href="https://layerling.com/zh-tw/tablet-and-touch.html">
     <link rel="alternate" hreflang="en" href="https://layerling.com/guide/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/tablet-and-touch.html">
     <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/tablet-and-touch.html">
     <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/tablet-and-touch.html">
     <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/tablet-und-touch.html">
     <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/tablet-and-touch.html">
     <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/tablet-and-touch.html">
     <link rel="alternate" hreflang="it" href="https://layerling.com/it/tablet-and-touch.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/tablet-and-touch.html">
     <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tablet-en-touch.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/tablet-and-touch.html">
     <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/tablet-and-touch.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/tablet-and-touch.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/tablet-and-touch.html">
     <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/tablica-in-dotik.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/tablet-and-touch.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/tablet-and-touch.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/tablet-and-touch.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/tablet-and-touch.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/tablet-and-touch.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/tablet-and-touch.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/tablet-and-touch.html">
     <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/tablet-and-touch.html">
     <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/tablet-and-touch.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/tablet-and-touch.html">
     <meta property="og:title" content="平板與觸控 - layerling 使用者指南">
     <meta property="og:description" content="用手指或觸控筆操作：選取多個實體、轉動與縮放視圖、長按選單，以及在 iPad 上需要知道的事項。">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
@@ -137,11 +151,17 @@ table.keys td:first-child { width: 42%; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
 th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 /* Where a link from the program lands, the section is outlined from its heading to its end. */
-.guide-part:has(> :is(h2, h3):target) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
-:is(h2, h3):target { scroll-margin-top: 24px; }
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
 .toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
 .toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
 .pager a small { display: block; color: var(--muted); font-size: 12px; }
@@ -175,6 +195,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 .print-link.in-page { margin: 0 0 22px; max-width: 360px; }
 .print-actions { margin: 0 0 24px; }
 .print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
 .print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .print-chapter > h2 { margin-top: 20px; font-size: 28px; }
 .print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
@@ -197,6 +224,16 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
   figure img { max-height: 120mm; width: auto; max-width: 100%; }
   .print-all .site-footer, .print-all footer.note { display: none; }
   .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
 }
 </style>
   </head>
@@ -204,11 +241,11 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/zh-tw/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">使用者指南</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/zh-tw/search-index.json" data-nothing="找不到結果。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="搜尋指南" aria-label="搜尋指南" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/tablet-and-touch.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/prirucka/tablet-and-touch.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/tablet-and-touch.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/tablet-und-touch.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/tablet-and-touch.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/tablet-and-touch.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/tablet-and-touch.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/tablet-and-touch.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/tablet-and-touch.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/tablet-and-touch.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/tablet-and-touch.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/dalil/tablet-and-touch.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/tablet-and-touch.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/tablet-and-touch.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/tablet-and-touch.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/tablet-and-touch.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/tablet-and-touch.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/tablet-und-touch.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/tablet-and-touch.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/tablet-and-touch.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/tablet-and-touch.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/tablet-and-touch.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/tablet-and-touch.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/tablet-and-touch.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/tablet-and-touch.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/tablet-and-touch.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/tablet-and-touch.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/tablet-and-touch.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/tablet-and-touch.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">開啟編輯器</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>編輯器已在另一個分頁中開啟，請切換到那裡。</p></header>
     <div class="shell">
-      <nav class="chapters" aria-label="章節"><h2>章節</h2><p class="print-link"><a href="/api/desktop/layerling/ui/zh-tw/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>列印完整指南</span></a></p><ol><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html">快速上手</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">檢視與工作平面</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shapes.html">放置與調整形狀</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html">選取與排列</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html">實體與孔</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/edges-and-hollowing.html">邊的修整與實體抽殼</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html">草圖：從輪廓到實體</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html">文字與弧形文字</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/threads-and-mechanics.html">螺紋、齒輪與其他零件</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html">量測與備註</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html">為 3D 列印做準備</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案、儲存與分享</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html">用 AI 建模（MCP）</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html">安裝為應用程式、離線使用與自架</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html">關於 layerling 的影片</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html" aria-current="page">平板與觸控</a></li></ol></nav>
+      <nav class="chapters" aria-label="章節"><h2>章節</h2><p class="print-link"><a href="/api/desktop/layerling/ui/zh-tw/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>列印完整指南</span></a></p><ol><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html">快速上手</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">檢視與工作平面</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shapes.html">放置與調整形狀</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html">選取與排列</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html">實體與孔</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/edges-and-hollowing.html">邊的修整與實體抽殼</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html">草圖：從輪廓到實體</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html">文字與弧形文字</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/threads-and-mechanics.html">螺紋、齒輪與其他零件</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html">量測與備註</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html">為 3D 列印做準備</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案、儲存與分享</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html">用 AI 建模（MCP）</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html">安裝為應用程式、離線使用與自架</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html">關於 layerling 的影片</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html" aria-current="page">平板與觸控</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html">常見問題</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html">一覽所有功能</a></li></ol></nav>
       <main>
 <h1>平板與觸控</h1>
 <p class="lead">用手指或觸控筆操作：選取多個實體、轉動與縮放視圖、長按選單，以及在 iPad 上需要知道的事項。</p>
@@ -223,19 +260,20 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>在空白處用一根手指轉動視圖，兩根手指縮放並移動視圖。從實體上開始的手指操作的是實體，不是視圖。如果你希望它改為轉動視圖，請在檢視列開啟 <strong class="ui">「以單指旋轉視圖」</strong>：此後無論從哪裡開始，單指都會轉動視圖而不是選取。這個開關只在有觸控螢幕的裝置上顯示。</p>
 <p>左上角的視圖立方體在拖曳時會轉動視圖，輕觸它的某個側面、角或邊則會跳到該視圖。參見<a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">視圖與工作平面</a>。</p>
 </section><section class="guide-part"><h2 id="handles-small-points-and-a-stylus">控制柄、小點與觸控筆</h2>
-<p>指尖會遮住它所瞄準的東西。layerling 讓手指比滑鼠指標伸得更遠一點，也夠得到控制柄、點、線和邊，但觸控筆更精細。這適用於平板辨識為筆的筆，例如 Apple Pencil 或 S Pen。帶橡膠筆尖的普通觸控筆會被螢幕當成手指，並不比手指精細，所以只能像手指一樣使用。在 iPad 上，懸停在螢幕上方的 Apple Pencil 稍後也會用一個小氣泡顯示控制項的名稱，就像滑鼠指標的工具提示那樣。</p>
+<p>指尖會遮住它所瞄準的東西。layerling 讓手指比滑鼠指標伸得更遠一點，也夠得到控制柄、點、線和邊，但觸控筆更精細。這適用於平板辨識為筆的筆，例如 Apple Pencil 或 S Pen。帶橡膠筆尖的普通觸控筆會被螢幕當成手指，並不比手指精細，所以只能像手指一樣使用。在 iPad 上，懸停在螢幕上方的 Apple Pencil 稍後也會用一個小氣泡顯示控制項的名稱，就像滑鼠指標的工具提示那樣。這樣的筆只在選取控點所在的位置才會抓住它，和滑鼠一樣，而不是像手指那樣隔一段距離就抓住。用手指或筆時，只有按住滑桿的圓鈕並橫向拖曳，滑桿才會移動：從滑桿其他位置開始的滑動會捲動面板，數值保持不變。</p>
+<p>選取物件周圍的尺寸控制柄、旋轉箭頭和移動箭頭挨得很近，手指很容易碰錯。檢視列裡帶指向手形的按鈕選擇手指能做什麼：<strong class="ui">「手指：全部控制柄」</strong>、<strong class="ui">「手指：僅移動」</strong>、<strong class="ui">「手指：僅尺寸」</strong>、<strong class="ui">「手指：僅旋轉」</strong>或<strong class="ui">「手指：無控制柄」</strong>，每點一次換到下一個。其他控制柄會隱藏；選尺寸或旋轉時，手指按在物件上只會選取它，不再移動它。<strong class="ui">「手指：無控制柄」</strong>會隱藏全部控制柄，避免誤碰：手指按在物件上仍可移動它，尺寸在右側的欄位中輸入。瀏覽器會記住這個選擇。和<strong class="ui">「以單指旋轉視圖」</strong>一樣，這個按鈕只在有觸控螢幕的裝置上顯示。</p>
 <p>在草圖模式中，<strong class="ui">「手繪」</strong> 可用筆或手指像在紙上一樣繪製；抬起後線條會變成可編輯的草圖點，請參閱<a href="/api/desktop/layerling/ui/zh-tw/sketches.html">草圖</a>。</p>
 <p>如果實體在兒童或匆忙的手觸碰時會滑動，請在設定中開啟 <strong class="ui">「先選取再移動」</strong>：這樣必須先選取實體，只有下一次拖曳才會移動它。</p>
 </section><section class="guide-part"><h2 id="ipad-iphone"><span class="heading-alias" id="on-an-ipad-or-iphone"></span>在 iPad 或 iPhone 上</h2>
-<ul><li><strong>將它安裝為應用程式。</strong> 在 Safari 中輕觸分享圖示，選擇「加入主畫面」。應用程式會在自己的視窗中開啟，沒有網址列，而且沒有連線也能使用，參見<a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html">離線與安裝</a>。</li><li><strong>你的設計存在瀏覽器中。</strong> 沒有帳號，也不會上傳任何內容。Safari 有自己的防追蹤規則：如果七天內沒有在 Safari 造訪某個網站，它就會刪除該網站儲存的內容。加入主畫面的網頁應用程式不受這條規則限制，WebKit 的文件如此說明。這也是更應該從主畫面使用應用程式，並備份重要作品的理由：起始頁上的 <strong class="ui">「全部備份」</strong> 會把所有設計打包成一個檔案。</li><li><strong>檔案。</strong> Safari 只允許頁面透過下載寫入檔案，所以 <strong class="ui">「匯出」</strong> 會把檔案放進「檔案」應用程式的「下載項目」，鍵盤上的 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> 會再次下載它；參見<a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案與儲存</a>。</li><li><strong>不需要鍵盤。</strong> 每個工具在功能區都有按鈕，數字欄位會叫出螢幕鍵盤。iPad 上的鍵盤則會帶來<a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a>。 實體旁的數值框要點第二下才會開啟數字輸入框：第一下只是標記它，所以手指誤觸到它也不會彈出鍵盤。</li></ul>
+<ul><li><strong>將它安裝為應用程式。</strong> 在 Safari 中輕觸分享圖示，選擇「加入主畫面」。應用程式會在自己的視窗中開啟，沒有網址列，而且沒有連線也能使用，參見<a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html">離線與安裝</a>。</li><li><strong>你的設計存在瀏覽器中。</strong> 沒有帳號，也不會上傳任何內容。Safari 有自己的防追蹤規則：如果七天內沒有在 Safari 造訪某個網站，它就會刪除該網站儲存的內容。加入主畫面的網頁應用程式不受這條規則限制，WebKit 的文件如此說明。這也是更應該從主畫面使用應用程式，並備份重要作品的理由：起始頁上的 <strong class="ui">「全部備份」</strong> 會把所有設計打包成一個檔案。</li><li><strong>檔案。</strong> Safari 只允許頁面透過下載寫入檔案，所以 <strong class="ui">「匯出」</strong> 會把檔案放進「檔案」應用程式的「下載項目」，鍵盤上的 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> 會再次下載它；參見<a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案與儲存</a>。</li><li><strong>備份。</strong> <strong class="ui">「全部備份」</strong> 會把 ZIP 檔交給分享選單；「儲存到『檔案』」會把它放進你選擇的資料夾。</li><li><strong>不需要鍵盤。</strong> 每個工具在功能區都有按鈕，數字欄位會叫出螢幕鍵盤。iPad 上的鍵盤則會帶來<a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a>。 實體旁的數值框要點第二下才會開啟數字輸入框：第一下只是標記它，所以手指誤觸到它也不會彈出鍵盤。</li></ul>
 </section><section class="guide-part"><h2 id="workshops-with-children">帶兒童的工作坊</h2>
 <p>手指和橡膠筆尖的觸控筆在這裡用法相同。有兩項設定能讓課堂更輕鬆：<strong class="ui">「先選取再移動」</strong> 讓觸碰不會意外移動實體，<strong class="ui">「以單指旋轉視圖」</strong> 讓單指一律轉動視圖。功能區的「說明」群組中的問號按鈕會開啟 <strong class="ui">「互動式說明」</strong>：此時輕觸任何按鈕、欄位或控制柄都會得到說明，再按同一按鈕或按 <kbd>Esc</kbd> 即可離開。</p>
 <p>要讓整個班級使用，請在設定中開啟 <strong class="ui">「簡易模式」</strong>。功能區之後只保留工作坊會用到的工具（複製、貼上、建立副本、刪除、復原、群組、鏡像、倒角、圓角、抽殼、對齊、匯出），形狀庫只留一份簡短清單，按鈕更大，起始頁只顯示設計，別無其他：沒有最新消息、沒有歡迎文字、沒有說明按鈕，也沒有連到 layerling 之外的連結。開啟只需輕觸一下；關閉則要按住接著取代它的那個按鈕兩秒。以 <code>?mode=simple</code> 結尾的連結會為開啟它的裝置開啟此模式，<code>?mode=full</code> 會再次關閉。在伺服器上執行 layerling 的人可以用 <code>LAYERLING_SIMPLE_MODE=true</code> 讓所有人一開始就進入此模式，或用 <code>always</code> 為所有人固定下來，讓程式沒有離開此模式的開關；參見 README。</p></section>
-<div class="pager"><a href="/api/desktop/layerling/ui/zh-tw/videos.html"><small>上一章</small>關於 layerling 的影片</a></div>
+<div class="pager"><a href="/api/desktop/layerling/ui/zh-tw/videos.html"><small>上一章</small>關於 layerling 的影片</a><a class="next" href="/api/desktop/layerling/ui/zh-tw/faq.html"><small>下一章</small>常見問題</a></div>
       </main>
     </div>
     <footer class="note">本指南隨程式一同完善。如有缺漏或錯誤，請到 <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區告訴我們</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">支援專案</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">版本說明 v1.154.1</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">捐款給 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="返回編輯器";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="開啟編輯器";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
@@ -252,22 +290,51 @@ function guideForms(word        , umlauts         )           {
   if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
   return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
 }
 function guideFind(text        , forms          , from        )                    {
   var best                    = null;
-  for (var i = 0; i < forms.length; i++) { var k = text.indexOf(forms[i], from); if (k >= 0 && (!best || k < best.at)) best = { at: k, len: forms[i].length }; }
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
   return best;
 }
 function guidePrepare(entries                    )                  {
   return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
 }
 function guideTokens(query        )           {
-  return guideFold(query).split(" ").filter(function (w) { return w.length > 0; });
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
 }
 function guideSearch(prepared                 , query        , limit         , umlauts          )             {
   var tokens = guideTokens(query); if (!tokens.length) return [];
-  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" "), !!umlauts), found             = [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
   prepared.forEach(function (p) {
     var score = 0;
     for (var i = 0; i < tokens.length; i++) {

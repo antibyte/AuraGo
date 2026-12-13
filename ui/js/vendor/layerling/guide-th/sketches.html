@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="วาดเส้นโครงร่างแบบแบน ลบมุมโค้งหรือปาดมุมเฉียง แล้วดึงหรือหมุนขึ้นเป็นชิ้นงาน">
+    <link rel="canonical" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/sketches.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/sketches.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/sketches.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/sketches.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/skizzen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/sketches.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/sketches.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/sketches.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/sketches.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/schetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/sketches.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/sketches.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/sketches.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/sketches.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/skice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/sketches.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/sketches.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/sketches.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/sketches.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/sketches.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/sketches.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/sketches.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/sketches.html">
+    <meta property="og:title" content="สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="วาดเส้นโครงร่างแบบแบน ลบมุมโค้งหรือปาดมุมเฉียง แล้วดึงหรือหมุนขึ้นเป็นชิ้นงาน">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/sketches.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/sketches.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/skizzen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/sketches.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/sketches.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/sketches.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/sketches.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/sketches.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/sketches.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/sketches.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" aria-current="page">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</h1>
+<p class="lead">วาดเส้นโครงร่างแบบแบน ลบมุมโค้งหรือปาดมุมเฉียง แล้วดึงหรือหมุนขึ้นเป็นชิ้นงาน</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#starting-a-sketch">การเริ่มสร้างสเกตช์</a></li><li><a href="#drawing">การวาด</a></li><li><a href="#lines-by-numbers">การวาดเส้นด้วยตัวเลข</a></li><li><a href="#curving-a-straight-side">การดัดด้านตรงให้โค้ง</a></li><li><a href="#reading-and-typing-angles">การอ่านและการพิมพ์ค่ามุม</a></li><li><a href="#rounding-or-chamfering-corners">การลบมุมโค้งหรือปาดมุมเฉียง</a></li><li><a href="#mirroring">การสะท้อนภาพ</a></li><li><a href="#construction-lines">เส้นช่วยร่าง</a></li><li><a href="#making-a-body-from-it">การสร้างชิ้นงานจากสเก็ตช์</a></li><li><a href="#sweeping-along-a-path">การกวาดตามเส้นทาง</a></li><li><a href="#building-as-a-stroke">การสร้างเป็นเส้นสโตรก</a></li><li><a href="#fill-and-silhouette">การเติมพื้นที่และเงาร่าง</a></li><li><a href="#slanted-walls-for-stamps">ผนังเอียง สำหรับงานตรายางและแม่พิมพ์</a></li><li><a href="#a-picture-as-template">ใช้รูปภาพเป็นแม่แบบ</a></li><li><a href="#keys-in-sketch-mode">ปุ่มลัดในโหมดภาพร่าง</a></li></ul></div>
+<p>ไม่ใช่ทุกอย่างที่จะประกอบขึ้นจากรูปทรงพื้นฐานได้ สำหรับชิ้นส่วนที่มีรูปทรงเฉพาะตัว เช่น ขายึด ฟันเฟือง หรือแจกัน คุณต้องวาด <strong>เส้นโครงร่าง</strong> ก่อนแล้วจึงสร้างเป็นชิ้นงาน นั่นคือหน้าที่ของโหมดสเกตช์</p>
+<section class="guide-part"><h2 id="starting-a-sketch">การเริ่มสร้างสเกตช์</h2>
+<p>ที่ด้านบน ให้สลับจาก <strong class="ui">“ตัวแก้ไข 3D”</strong> เป็น <strong class="ui">“สเก็ตช์”</strong> ในกลุ่ม <strong class="ui">“สร้าง”</strong> ของแถบริบบอน จะมีปุ่มสามปุ่มเรียงกันสำหรับเลือกรูปแบบที่จะเปลี่ยนเส้นโครงร่างเป็นชิ้นงาน:</p>
+<ul><li><strong><strong class="ui">“ดันขึ้นรูปสเก็ตช์”</strong>:</strong> ดึงเส้นโครงร่างขึ้นตรงๆ เหมือนพิมพ์กดคุกกี้</li><li><strong><strong class="ui">“หมุนขึ้นรูปสเก็ตช์”</strong>:</strong> หมุนเส้นโครงร่างรอบแกน เหมือนการกลึงบนเครื่องกลึง เหมาะสำหรับสร้างแจกัน ถ้วย ทรงกรวย และรูปทรงกลมทุกชนิด</li><li><strong><strong class="ui">“สเก็ตช์สวีป”</strong>:</strong> ดึงเส้นโครงร่างไปตามเส้นทาง เช่น รางสายไฟที่หักเลี้ยวมุม ท่อร้อยสาย หรือวงแหวนรอบรูปทรง ดูหัวข้อ การกวาดตามเส้นทาง ด้านล่าง</li></ul>
+<p>จากนั้นตัวแก้ไขจะแสดงแผ่นตารางกริด ซึ่งเป็นพื้นที่วาดของคุณ</p>
+<p>สเกตช์จะวางอยู่บนระนาบทำงาน หากต้องการวาดบนพื้นผิวของชิ้นงาน เช่น เพื่อให้เส้นโครงร่างเริ่มจากระดับที่สูงขึ้น ให้วางระนาบทำงานลงบนพื้นผิวนั้นก่อนด้วยปุ่ม <kbd>W</kbd> (ดู <a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a>) แล้วจึงเริ่มสร้างสเกตช์</p>
+</section><section class="guide-part"><h2 id="drawing">การวาด</h2>
+<p>แถบริบบอนในโหมดสเกตช์จะแบ่งออกเป็นส่วนๆ ด้านล่างนี้ เครื่องมือแต่ละตัวจะมีบัตรคำอธิบายของตัวเอง โดยบอกสิ่งที่คุณต้องทำทีละบรรทัด และหลังลูกศรจะเป็นผลลัพธ์ที่เกิดขึ้น ส่วนปุ่มทางด้านขวาของบัตรใช้สำหรับเลือกเครื่องมือนั้น</p>
+<section class="guide-part"><h3 id="drawing-tools">เครื่องมือวาดภาพ</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-line.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">เส้นตรง</strong></span><span class="card-keys"><kbd>1</kbd></span></div><ul class="card-steps"><li class="step">คลิกกำหนดจุดต่อกันไปเรื่อยๆ</li><li class="step">กด <kbd>Shift</kbd> ค้างไว้เพื่อสแนปเส้นใหม่ทีละ 15° ซึ่งรวมถึงแนวนอนและแนวตั้งด้วย</li><li class="result">ความยาวและมุมของเส้นใหม่จะแสดงที่ตัวชี้เมาส์</li><li class="step">หากต้องการพิมพ์ระบุความยาวเอง ดูที่ <a href="#lines-by-numbers">การวาดเส้นด้วยตัวเลข</a></li><li class="tip">ทุกจุดที่คุณคลิกจะลงบนกริดสแนปที่ตั้งค่าไว้ใต้ <strong class="ui">“กริดยึดติด”</strong> เมื่อกด <kbd>Shift</kbd> ค้างไว้ ระบบจะยึดมุมทีละ 15° เป็นหลัก โดยความยาวยังคงเพิ่มทีละขั้นของกริด แต่ปลายเส้นอาจอยู่ระหว่างเส้นกริดได้</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-arc.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">ส่วนโค้ง</strong></span></div><ul class="card-steps"><li class="step">คลิกจุดปลายทั้งสองข้างของส่วนโค้ง</li><li class="step">คลิกจุดที่สามซึ่งเป็นจุดที่ส่วนโค้งพาดผ่าน</li><li class="result">ก่อนคลิกจุดที่สาม จะมีภาพตัวอย่างตามตัวชี้เมาส์ และข้อความจะบอกค่ารัศมีให้ทราบ</li><li class="result">หากคลิกจุดปลายลงบนจุดที่มีอยู่แล้ว ระบบจะเชื่อมเข้าด้วยกัน ทำให้ใช้ส่วนโค้งปิดเส้นโครงร่างได้</li><li class="step"><kbd>Esc</kbd> จะยกเลิกจุดที่คลิกไว้ทั้งหมดและกลับไปที่ <strong class="ui">“เลือก”</strong></li><li class="tip">เมื่อวาดเสร็จแล้ว ส่วนโค้งจะเป็นเรขาคณิตปกติที่ประกอบด้วยจุดและเส้นโค้ง สามารถย้าย ตัด หรือลบได้เหมือนเส้นอื่นๆ</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-bezier-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">เส้นโค้งเบเซียร์</strong></span><span class="card-keys"><kbd>2</kbd></span></div><ul class="card-steps"><li class="step">คลิกจุดหนึ่งแล้วลากไปในทิศทางที่ต้องการให้เส้นโค้งต่อออกไป เหมือนเครื่องมือปากกาใน Illustrator หรือ Inkscape</li><li class="result">ยิ่งลากไกล เส้นก็ยิ่งโค้งมาก</li><li class="result">ช่วงเส้นไปยังจุดใหม่จะโค้งตามขณะที่คุณลาก คุณจึงเห็นผลลัพธ์ได้ทันที</li><li class="result">หลังจากปล่อยเมาส์ เส้นประที่เชื่อมไปยังตัวชี้เมาส์จะโค้งตามด้วย โดยแสดงแนวเส้นช่วงถัดไปหากคุณคลิกวางจุด</li><li class="tip">ย้ายมาจาก Tinkercad และแค่อยากคลิกจุดต่อกันไปเรื่อยๆ ใช่ไหม? ให้ใช้ <strong class="ui">“เส้นโค้งเรียบ”</strong> แทน</li><li class="tip">ช่วงเส้นแรกจะโค้งที่จุดเริ่มต้นก็ต่อเมื่อคุณลากเมาส์ที่จุดแรกด้วย หากคลิกเฉยๆ เส้นจะออกจากจุดนั้นเป็นเส้นตรง หากต้องการดัดโค้งในภายหลัง ให้เลือกจุดนั้นด้วย <strong class="ui">“เลือก”</strong> แล้วลากมือจับของจุด</li><li class="tip">จุดที่คลิกเฉยๆ จะไม่ดึงเส้นให้โค้ง ระหว่างจุดที่คลิกสองจุด เส้นจะยังคงตรงเหมือนใน Tinkercad แต่จะยังแสดงมือจับอยู่เพื่อให้คุณดัดโค้งทีหลังได้</li><li class="tip">เมื่อเปิด <strong class="ui">“แยกก้านจับเบซิเยร์”</strong> ในกลุ่มวาด จุดเบซิเยร์ใหม่ที่ลากวางจะได้ก้านจับแบบแยกทันที: ขณะลากก้านจับทั้งสองฝั่งยังยืดออกสมมาตรเหมือนเดิม จากนั้นปรับแต่ละฝั่งแยกกันได้ และ layerling จะจำสถานะสวิตช์นี้ไว้</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-smooth-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">เส้นโค้งเรียบ</strong></span><span class="card-keys"><kbd>3</kbd></span></div><ul class="card-steps"><li class="step">คลิกกำหนดจุดต่อกันไปเรื่อยๆ</li><li class="result">ระบบจะสร้างเส้นโค้งที่ลื่นไหลผ่านทุกจุดที่คุณคลิก</li><li class="tip">ที่ปลายทั้งสองข้างของเส้นปลายเปิด เส้นโค้งจะพุ่งตรงไปยังจุดถัดไป ดังนั้นช่วงแรกและช่วงสุดท้ายจึงโค้งน้อยกว่าช่วงอื่น หากต้องการดัดให้โค้งมากขึ้น ให้เลือกจุดปลายด้วย <strong class="ui">“เลือก”</strong> แล้วลากมือจับของจุด ส่วนในเส้นโครงร่างที่ปิดแล้ว ทุกจุดจะโค้งรับกันอย่างสม่ำเสมอ</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">การปิดหรือจบเส้น</span></div><ul class="card-steps"><li class="step">หากต้องการปิดเส้นโครงร่าง ให้คลิกจุดแรกซ้ำอีกครั้งในตอนท้าย</li><li class="step">หากต้องการจบชุดเส้นต่อเนื่องโดยไม่ปิดเส้นโครงร่าง ให้คลิกขวาโดยไม่ขยับตัวชี้เมาส์ หรือดับเบิลคลิกที่จุดสุดท้าย</li><li class="step">หากคุณสลับไปใช้ <strong class="ui">“เส้นตรง”</strong>, <strong class="ui">“เส้นโค้งเบเซียร์”</strong> หรือ <strong class="ui">“เส้นโค้งเรียบ”</strong> กลางคัน เส้นจะวาดต่อจากจุดสุดท้ายทันที</li><li class="result">ชิ้นงานจะสร้างได้จากเส้นโครงร่างที่ <strong>ปิด</strong> แล้วเท่านั้น</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-freehand.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">วาดอิสระ</strong></span><span class="card-keys"><kbd>5</kbd></span></div><ul class="card-steps"><li class="step">วาดด้วยปากกา นิ้ว หรือเมาส์ เหมือนวาดบนกระดาษ</li><li class="result">เมื่อคุณยกปากกาหรือปล่อยเมาส์ เส้นจะแปลงเป็นจุดปกติ โดยจุดที่หักมุมคมจะเป็นจุดมุม และจุดระหว่างกลางจะเป็นจุดเรียบ มีจำนวนจุดเท่าที่จำเป็นต่อรูปทรงเท่านั้น เพื่อให้คุณลากปรับแต่ละจุดต่อได้ภายหลัง</li><li class="step">ซูมเข้าเพื่อวาดรายละเอียดเล็กๆ ยิ่งมองใกล้ เส้นยิ่งตามมือของคุณได้ละเอียดขึ้น</li><li class="result">เส้นที่ลากกลับมาจบที่จุดเริ่มต้นจะปิดเป็นเส้นโครงร่างที่สร้างเป็นชิ้นงานได้ ส่วนเส้นปลายเปิดจะยังคงเป็นเส้นสำหรับ <strong class="ui">“เส้นหนา”</strong> หรือใช้เป็นเส้นทางสำหรับกวาดรูปทรง</li><li class="step">เริ่มวาดบนเส้นที่มีอยู่หรือบนภาพต้นแบบเพื่อลอกลายภาพด้วยมือ</li><li class="step">เริ่มหรือจบเส้นที่ปลายเปิดเพื่อต่อเส้นนั้นออกไป ทำให้วาดรูปทรงหนึ่งๆ จากหลายลายเส้นได้</li><li class="tip">การวาดอิสระจะไม่ยึดตามกริดสแนปเพื่อให้เส้นลากตามมือคุณได้อย่างอิสระ แต่จุดที่คุณลากปรับในภายหลังจะสแนปเข้ากริด เว้นแต่จะปิด <strong class="ui">“กริดยึดติด”</strong> ไว้</li></ul></div>
+<aside class="tip"><p>ปุ่มตัวเลขจะใช้เลือกเครื่องมือตราบใดที่ยังไม่ได้กำลังวาดเส้นอยู่ แต่ในขณะที่กำลังวาดเส้น ตัวเลขเหล่านั้นจะเป็นการพิมพ์ความยาว (ดูด้านล่าง) เมื่อใช้ <strong class="ui">“เลือก”</strong> และมีการเลือกเส้นหรือจุดไว้ ปุ่มเดียวกันนี้จะเปลี่ยนรูปแบบของสิ่งที่เลือกแทน: <kbd>1</kbd> ทำให้เส้นตรงและเปลี่ยนจุดเป็นจุดมุม <kbd>2</kbd> เปลี่ยนเส้นให้เป็นเส้นโค้ง และ <kbd>3</kbd> ทำให้จุดเป็นจุดเรียบ แต่หากไม่ได้เลือกอะไรไว้ ก็จะเลือกเครื่องมือตามปกติ</p></aside>
+<aside class="tip"><p>ขณะที่กำลังวาดเส้น เส้นโค้ง หรือส่วนโค้ง ปุ่มลูกศรจะเลื่อนจุดถัดไปทีละหนึ่งขั้นกริด (<kbd>Shift</kbd> สำหรับขั้นที่ใหญ่ขึ้น, <kbd>Alt</kbd> สำหรับขั้นละเอียด) พร้อมแสดงเส้นตัวอย่าง ความยาว และมุมตามปกติ; <kbd>Enter</kbd> จะวางจุดตรงนั้น และการขยับเมาส์อีกครั้งจะคืนการควบคุมให้ตัวชี้</p></aside>
+</section><section class="guide-part"><h3 id="shapes">รูปทรงสำเร็จรูป</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">เพิ่มรูปทรงสเก็ตช์</strong></span></div><ul class="card-steps"><li class="step">เลือกเส้นโครงร่างสำเร็จรูป: <strong class="ui">“สี่เหลี่ยมผืนผ้า”</strong>, <strong class="ui">“วงกลม”</strong>, <strong class="ui">“วงรี”</strong>, <strong class="ui">“ครึ่งวงกลม”</strong>, <strong class="ui">“ชิ้นพาย”</strong>, <strong class="ui">“วงรูสลักเกลียว”</strong> (แผ่นจานที่มีรูเจาะ), <strong class="ui">“สามเหลี่ยม”</strong>, <strong class="ui">“หกเหลี่ยม”</strong>, <strong class="ui">“หลายเหลี่ยม”</strong> หรือ <strong class="ui">“ดาว”</strong></li><li class="step">คลิกเพื่อให้รูปทรงตามตัวชี้แล้วคลิกตำแหน่งที่ต้องการวาง (หากปิด <strong class="ui">“ครูซเมื่อเพิ่มรูปทรงใหม่”</strong> จะวางที่จุดกำเนิดของสเกตช์ และกด <kbd>Esc</kbd> เพื่อยกเลิก) หรือลากจากเมนูไปยังตำแหน่งที่ต้องการ รูปทรงใหม่จะยังคงถูกเลือกไว้ทันที</li><li class="step">ที่ด้านล่างของเมนู <strong class="ui">“จำนวนด้าน / แฉก”</strong> ใช้กำหนดจำนวนด้านของรูปหลายเหลี่ยมและจำนวนแฉกของรูปดาว ส่วน <strong class="ui">“ขนาดด้านในของดาว”</strong> ใช้กำหนดความลึกของร่องแฉกดาวที่เว้าเข้าหาจุดศูนย์กลาง (10 ถึง 90 เปอร์เซ็นต์ของรัศมีภายนอก)</li><li class="result">ค่าทั้งสองนี้จะมีผลกับรูปทรงถัดไปที่คุณเพิ่มเข้ามา</li><li class="result">เช่นเดียวกับรูปทรงสเกตช์อื่นๆ จุดทั้งหมดจะเป็นจุดมุมปกติในภายหลัง คุณจึงย้าย ลบมุมโค้ง หรือปาดมุมเฉียงทีละจุดได้</li><li class="tip">สี่เหลี่ยมผืนผ้าจะเริ่มต้นด้วยความกว้างและความลึกที่ตั้งไว้สำหรับกล่องใต้ <strong class="ui">“ค่าเริ่มต้นของรูปทรง”</strong> ในการตั้งค่า ส่วนวงกลมและวงรีจะใช้ความกว้างของทรงกระบอกที่ตั้งไว้ตรงนั้น หากไม่ได้ตั้งค่าเริ่มต้นไว้เอง และสำหรับรูปทรงอื่นๆ รูปทรงจะเริ่มต้นที่ขนาดกว้าง 20 มม.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">เส้นโครงร่างที่ซ้อนทับกัน</span></div><ul class="card-steps"><li class="step">เลื่อนเส้นโครงร่างที่ปิดแล้วสองอันมาซ้อนทับกัน</li><li class="result">ทั้งสองจะยังคงเป็นชิ้นงานสองชิ้นแยกกัน ซึ่งจะรวมเข้าด้วยกันในตัวแก้ไข 3 มิติ ส่วนที่ซ้อนทับกันจะไม่กลายเป็นรู</li><li class="result">การเลื่อนมาทับกันจะไม่เชื่อมเส้นตรงจุดที่ตัดกัน คุณจึงดึงรูปทรงแยกออกจากกันได้อีกครั้ง</li><li class="step">แต่ถ้าคุณวาดเส้นพาดตัดผ่านเส้นอื่น layerling จะสร้างจุดไว้ให้ที่จุดตัดทุกจุด</li><li class="tip">รูจะเกิดขึ้นได้ก็ต่อเมื่อมีเส้นโครงร่างหนึ่งอยู่ภายในอีกเส้นโครงร่างหนึ่งทั้งหมดเท่านั้น</li></ul></div>
+</section><section class="guide-part"><h3 id="select-and-change">การเลือกและปรับเปลี่ยน</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-select.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">เลือก</strong></span></div><ul class="card-steps"><li class="step">คลิกจุดหรือเส้นแล้วลากเพื่อย้ายตำแหน่ง</li><li class="step">คลิกด้านในเส้นโครงร่างที่ปิดแล้วเพื่อเลือกทั้งเส้นโครงร่าง หากคลิกด้านในรูจะเป็นการเลือกรูนั้น</li><li class="result">คุณสามารถลากย้ายหรือปรับขนาดได้ทันที</li><li class="step">กด <kbd>Shift</kbd> ค้างไว้แล้วคลิกเพื่อเพิ่มจุด เส้น หรือเส้นโครงร่างปิดเข้าไปในสิ่งที่เลือก หรือคลิกซ้ำเพื่อเอาออก ทำให้ย้ายหลายส่วนพร้อมกันได้</li><li class="step">ลากกรอบครอบพื้นที่ว่างเพื่อเลือกทุกอย่างที่อยู่ภายในกรอบ และกด <kbd>Shift</kbd> ค้างไว้ขณะลากเพื่อเพิ่มเข้าไปในสิ่งที่เลือก</li><li class="step">ลากเส้นเพื่อย้ายเส้นพร้อมจุดปลายทั้งสองข้าง หรือย้ายทั้งหมดที่เลือกไว้หากเส้นนั้นเป็นส่วนหนึ่งของกลุ่มที่เลือก</li><li class="step">ปุ่มลูกศรใช้เลื่อนสิ่งที่เลือกทีละ 1 ขั้นกริด และเมื่อกด <kbd>Shift</kbd> ร่วมด้วยจะเลื่อนทีละขั้นใหญ่ขึ้น</li><li class="step">กด <kbd>Shift</kbd> ค้างไว้ขณะลากเพื่อบังคับให้เคลื่อนที่ไปตามแกนเดียว</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">กรอบรอบสิ่งที่เลือก</span></div><ul class="card-steps"><li class="step">ลากจุดจับที่มุมเพื่อปรับความกว้างและความสูงพร้อมกัน กด <kbd>Shift</kbd> ค้างไว้เพื่อคงสัดส่วนเดิม และกด <kbd>Alt</kbd> เพื่อปรับขนาดรอบจุดกึ่งกลาง (ใช้ร่วมกับ <kbd>Shift</kbd> ได้)</li><li class="step">ลากจุดจับที่ด้านข้างเพื่อปรับขนาดเพียงทิศทางเดียว (กด <kbd>Alt</kbd> เพื่อปรับสมมาตรรอบจุดกึ่งกลาง)</li><li class="step">คลิกแถบตัวเลขความกว้างหรือความสูงเพื่อพิมพ์ขนาดใหม่ โดยพิมพ์เป็นผลบวก (&quot;60+12.5&quot;) หรือเป็นเปอร์เซ็นต์ (&quot;150%&quot;) ก็ได้</li><li class="step">ลากลูกศรโค้งที่อยู่นอกมุมกรอบเพื่อหมุนสิ่งที่เลือกทั้งหมดรอบจุดกึ่งกลาง</li><li class="result">ตัวเลขเหนือตัวชี้เมาส์จะแสดงมุมที่หมุน เมื่อกด <kbd>Shift</kbd> ค้างไว้จะหมุนทีละ 15°</li><li class="result">ขณะหมุนจะมีวงแหวนปรากฏขึ้น หากตัวชี้เมาส์อยู่ด้านในวงแหวน การหมุนจะสแนปทีละ 22.5° หากอยู่ด้านนอกจะหมุนทีละ 1 องศาเต็ม ไม่ว่ากริดจะตั้งไว้เท่าไรก็ตาม</li><li class="step"><kbd>R</kbd> ใช้หมุนเส้นโครงร่างที่ปิดแล้วทั้งอันทีละ 45° ในการกดแต่ละครั้ง</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">แถบด้านบนสเกตช์</span></div><ul class="card-steps"><li class="step"><strong class="ui">“คงสัดส่วน”</strong> ช่วยคงสัดส่วนไว้โดยไม่ต้องกด <kbd>Shift</kbd>: จุดจับที่มุมและด้านข้างจะยืดหดทั้งสองด้านเท่าๆ กัน และการพิมพ์เปลี่ยนความกว้างหรือความสูงจะปรับอีกด้านตามไปด้วย</li><li class="result">layerling จะจำสถานะของสวิตช์นี้ไว้</li><li class="step">ช่อง X และ Y แสดงตำแหน่งจุดกึ่งกลางของสิ่งที่เลือก หน่วยเป็น มม. จากจุดกำเนิดของสเกตช์ พิมพ์ค่าลงไปเพื่อย้ายไปยังตำแหน่งนั้น เช่น เพื่อให้รูอยู่ห่างจากจุดกึ่งกลาง 12 มม. พอดี โดยแกน Y จะนับขึ้นด้านบนเหมือนในตัวแก้ไข 3 มิติ</li><li class="step">เมื่อเลือกเส้นโครงร่างตั้งแต่สองอันขึ้นไป แถบนี้จะใช้จัดแนวได้: ชิดซ้าย กึ่งกลาง หรือชิดขวา และชิดบน กึ่งกลาง หรือชิดล่าง เทียบกับกรอบที่ครอบทั้งหมดไว้</li><li class="result">แต่ละเส้นโครงร่างจะเลื่อนไปทั้งชิ้นและคงรูปทรงเดิมไว้ หากจัดกึ่งกลางทั้งสองแนว วงกลมสองวงก็จะกลายเป็นวงแหวน</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">การล็อกเส้นโครงร่าง</span><span class="card-keys"><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></span></div><ul class="card-steps"><li class="step">คลิก <strong class="ui">“ล็อก”</strong> บนแถบเครื่องมือเพื่อล็อกเส้นโครงร่างที่เลือกไว้ เหมือนการล็อกชิ้นงานในตัวแก้ไข 3 มิติ</li><li class="result">จะไม่สามารถย้าย ปรับขนาด หมุน หรือแก้ไขได้อีก เส้นของมันจะจางลง จุดเปลี่ยนเป็นสีเทา และจุดจับของกรอบจะกลายเป็นสีเทาและไม่ตอบสนอง</li><li class="result">แต่ยังสามารถเริ่มวาดเส้นใหม่จากจุดมุมของมันได้</li><li class="result">เมื่อจัดแนวเส้นโครงร่าง เส้นที่ล็อกไว้จะอยู่กับที่และเส้นอื่นจะจัดแนวเข้ามาหามัน</li><li class="step">หากต้องการปลดล็อก ให้คลิกไอคอนแม่กุญแจที่มุมของเส้นโครงร่างขณะที่เลือกอยู่ หรือคลิก <strong class="ui">“ปลดล็อก”</strong></li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-or-remove-points.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">เพิ่มหรือลบจุด</strong></span><span class="card-keys"><kbd>4</kbd></span></div><ul class="card-steps"><li class="step">คลิกบนช่วงเส้นเพื่อเพิ่มจุด</li><li class="step">เมื่อใช้ <strong class="ui">“เลือก”</strong> การดับเบิลคลิกบนเส้นจะเป็นการเพิ่มจุดตรงตำแหน่งนั้นเช่นกัน</li><li class="step">คลิกที่จุดเพื่อลบจุดนั้นออก</li><li class="result">layerling จะเชื่อมจุดข้างเคียงทั้งสองเข้าด้วยกัน เพื่อให้เส้นโครงร่างยังคงปิดอยู่</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-erase.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">ลบ</strong></span></div><ul class="card-steps"><li class="step">คลิกจุดหรือเส้นเพื่อลบทิ้ง</li><li class="step">ลากกรอบครอบหลายจุดหรือหลายเส้นเพื่อลบทุกอย่างที่อยู่ภายในกรอบ</li><li class="step">หากมีสิ่งที่เลือกไว้อยู่แล้ว ปุ่มนี้จะลบสิ่งที่เลือกทั้งหมดออก</li><li class="step">หากต้องการลบเพียงส่วนหนึ่งของวงกลม เช่น เพื่อทำมุมโค้ง ให้คลิกตรงช่วงส่วนโค้งระหว่างจุดสองจุดนั้นพอดี</li><li class="result">ส่วนที่เหลือจะยังคงอยู่</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">การปิดช่องว่าง</span></div><ul class="card-steps"><li class="step">ลากปลายเปิดด้านหนึ่งไปวางทับอีกด้านหนึ่ง เช่น หลังจากลบด้านหนึ่งของรูปหกเหลี่ยมออก</li><li class="result">ปลายทั้งสองจะสแนปเข้าหากันและรวมเป็นจุดเดียว ทำให้เส้นโครงร่างกลับมาปิดอีกครั้ง</li><li class="result">ตรงจุดตัด เช่น จุดที่เส้นตรงตัดผ่านวงกลม ด้านที่วิ่งตรงต่อเนื่องกันจะถูกเชื่อมเข้าด้วยกัน: ส่วนโค้งเชื่อมกับส่วนโค้ง เส้นตรงเชื่อมกับเส้นตรง และวงกลมจะยังคงกลมเหมือนเดิม</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-image.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">เพิ่มรูปภาพ</strong></span></div><ul class="card-steps"><li class="step">วางภาพต้นแบบไว้ใต้สเกตช์เพื่อลอกลาย ดูหัวข้อ <a href="#a-picture-as-template">การใช้ภาพเป็นต้นแบบ</a></li></ul></div>
+</section><section class="guide-part"><h3 id="clipboard-and-history">คลิปบอร์ดและประวัติการทำงาน</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">คัดลอก วาง ทำซ้ำ ลบ</span></div><ul class="card-steps"><li class="step"><strong class="ui">“คัดลอก”</strong>, <strong class="ui">“วาง”</strong>, <strong class="ui">“ทำสำเนา”</strong> และ <strong class="ui">“ลบ”</strong> ใช้กับจุด เส้น และรูปภาพที่เลือกไว้ได้เหมือนในตัวแก้ไข 3 มิติ ส่วน <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span> ใช้ตัด</li><li class="result">เรขาคณิตที่วางหรือทำซ้ำจะไปอยู่ข้างๆ ต้นฉบับโดยเว้นระยะห่าง 10 มม. ในตำแหน่งที่ว่างและไม่แตะต้องเส้นที่มีอยู่เดิม เพื่อไม่ให้เชื่อมติดกับสิ่งที่มีอยู่โดยไม่ตั้งใจ</li><li class="result">และจะยังคงถูกเลือกไว้เพื่อให้คุณลากไปวางในตำแหน่งที่ต้องการได้ทันที</li><li class="step"><strong class="ui">“เลิกทำสเก็ตช์”</strong> และ <strong class="ui">“ทำซ้ำสเก็ตช์”</strong> ใช้ย้อนกลับและทำซ้ำขั้นตอนการทำงาน</li></ul></div>
+</section><section class="guide-part"><h3 id="notes">บันทึกย่อ</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">โน้ต</strong></span><span class="card-keys"><kbd>N</kbd></span></div><ul class="card-steps"><li class="step">คลิก <strong class="ui">“โน้ต”</strong> ใต้ <strong class="ui">“ตัวควบคุมมุมมองสเก็ตช์”</strong> แล้วคลิกตำแหน่งที่ต้องการปักบันทึกย่อ: วางได้ทุกที่ รวมถึงบนเส้นด้วย</li><li class="step">ลากหมุดเพื่อย้ายตำแหน่ง และคลิกที่หมุดเพื่อพับเก็บการ์ดบันทึก</li><li class="result">บันทึกย่อของสเกตช์จะเป็นของชิ้นงานนั้นด้วย: ในมุมมอง 3 มิติ บันทึกย่อจะวางอยู่ด้านบนของชิ้นงานที่ดึงขึ้นหรือกวาดตามเส้นทาง และอยู่บนหน้าตัดที่วาดไว้ของชิ้นงานที่หมุนขึ้นรูป รวมถึงเคลื่อนที่ตามชิ้นงานไปด้วย</li><li class="result">เมื่อเปิดสเกตช์อีกครั้ง ระบบจะแสดงบันทึกย่อทั้งหมดของชิ้นงาน รวมถึงบันทึกที่ปักไว้ในมุมมอง 3 มิติด้วย</li><li class="step"><strong class="ui">“เลิกทำสเก็ตช์”</strong> สามารถย้อนกลับการแก้บันทึกย่อได้เหมือนการแก้เส้น ส่วน <strong class="ui">“ยกเลิก”</strong> จะยกเลิกการเปลี่ยนแปลงทั้งหมดในบันทึกย่อ</li><li class="tip">อ่านเพิ่มเติมในบท <a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกย่อ</a></li></ul></div>
+</section><section class="guide-part"><h3 id="view-and-dimensions">มุมมองและขนาด</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">การเลื่อนมุมมอง</span></div><ul class="card-steps"><li class="step">เลื่อนมุมมองด้วยปุ่มกลางของเมาส์ หรือกด <kbd>Shift</kbd> หรือ <kbd>Ctrl</kbd> ร่วมกับปุ่มขวาของเมาส์ เหมือนในตัวแก้ไข 3 มิติ</li><li class="step">หากไม่มีปุ่มกลางเมาส์ เช่น บนทัชแพดของแล็ปท็อป ให้เปิด <strong class="ui">“แสดงแถบเลื่อน”</strong> ใน <strong class="ui">“แถบมุมมอง”</strong> เพื่อให้สเกตช์แสดงแถบเลื่อนสองแถบเหมือนในตัวแก้ไข 3 มิติ: หนึ่งแถบด้านล่าง และอีกหนึ่งแถบทางขอบขวา</li><li class="step">เมื่อไม่ได้เลือกอะไรไว้ <kbd>Ctrl</kbd> ร่วมกับปุ่มลูกศรก็ใช้เลื่อนมุมมองได้เช่นกัน: เลื่อนทีละหนึ่งในสิบของมุมมองต่อการกดหนึ่งครั้ง หรือครึ่งหนึ่งของมุมมองเมื่อกด <kbd>Shift</kbd> ร่วมด้วย โดยสเกตช์จะเลื่อนไปตามทิศทางของลูกศร</li><li class="step"><kbd>Home</kbd> ใช้ปรับมุมมองให้พอดีกับสเกตช์ทั้งหมด <kbd>F</kbd> ใช้ซูมไปยังสิ่งที่เลือก (หากไม่ได้เลือกอะไรไว้ จะซูมไปที่สเกตช์ทั้งหมด) ส่วน <kbd>+</kbd> และ <kbd>−</kbd> ใช้ซูมเข้าและซูมออกเหมือนในตัวแก้ไข 3 มิติ</li><li class="step">เมื่อไม่ได้เลือกอะไรไว้ ให้ดับเบิลคลิกบนพื้นที่ว่างเพื่อเลื่อนตำแหน่งนั้นมาอยู่ตรงกลางมุมมอง</li><li class="tip">การตั้งค่า <strong class="ui">“ดับเบิลคลิกบนระนาบทำงานเพื่อจัดมุมมองไว้ตรงนั้น”</strong> ใช้ปิดการทำงานของการดับเบิลคลิกนี้ได้</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">ขนาด</span></div><ul class="card-steps"><li class="step">คลิกที่เส้นหรือจุด</li><li class="result">สเกตช์จะแสดงความยาวของเส้น หรือหากคลิกที่จุด จะแสดงความยาวของเส้นทั้งหมดที่มาบรรจบกันที่จุดนั้น</li><li class="step">ปุ่ม <strong class="ui">“แสดงค่าวัด”</strong> บนแถบเครื่องมือสเกตช์ใช้ซ่อนและแสดงขนาดเหล่านี้เมื่อเกะกะสายตา เช่น ขณะดัดเส้นโค้ง เมื่อวางตัวชี้เมาส์ค้างไว้บนจุด ป้ายเล็กๆ ข้างจุดจะแสดงพิกัด X และ Y ของจุดนั้นในหน่วย มม. จากจุดกำเนิดของสเกตช์ และจะเลื่อนตามจุดขณะลากด้วย ปุ่มนี้จะซ่อนป้ายดังกล่าวเช่นเดียวกัน</li><li class="step">เครื่องมือ <strong class="ui">“ตลับเมตร”</strong> บนแถบเครื่องมือสเกตช์ใช้วัดระยะห่างระหว่างสองจุด และยังคงใช้งานได้แม้จะซ่อนการแสดงขนาดอยู่</li></ul></div>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-outline.webp" alt="เส้นโครงร่างรูปตัว L ที่จุดมุมบนซ้ายซึ่งเลือกไว้ มีตัวเลขแสดงความยาวของเส้นทั้งสองในหน่วยมิลลิเมตร และมุมระหว่างเส้นทั้งสองในหน่วยองศา" width="1280" height="800" loading="lazy"><figcaption>เส้นโครงร่างรูปตัว L ที่จุดมุมบนซ้ายซึ่งเลือกไว้ มีตัวเลขแสดงความยาวของเส้นทั้งสองในหน่วยมิลลิเมตร และมุมระหว่างเส้นทั้งสองในหน่วยองศา</figcaption></figure>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">การพิมพ์ความยาว</span></div><ul class="card-steps"><li class="step">คลิกแถบตัวเลขขนาดของเส้นตรง แล้วพิมพ์ความยาวในหน่วยมิลลิเมตร</li><li class="step"><kbd>Enter</kbd> เพื่อยืนยัน <kbd>Esc</kbd> เพื่อยกเลิก</li><li class="result">เส้นจะคงทิศทางเดิม จุดเริ่มต้นจะอยู่ที่เดิม และเส้นที่เชื่อมอยู่กับปลายอีกด้านจะเลื่อนตามไปด้วย หากเลือกจุดปลายด้านใดไว้ จุดนั้นจะเป็นฝ่ายเลื่อน</li><li class="step"><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> จะยืดหรือหดเส้นออกทั้งสองข้างรอบจุดกึ่งกลางของเส้นแทน</li><li class="result">สำหรับเส้นโค้ง แถบตัวเลขจะแสดงเฉพาะความยาวเท่านั้น</li></ul></div>
+</section></section><section class="guide-part"><h2 id="lines-by-numbers">การวาดเส้นด้วยตัวเลข</h2>
+<p>เมื่อคุณกำหนดจุดแรกด้วย <strong class="ui">“เส้นตรง”</strong> หรือ <strong class="ui">“เส้นโค้งเรียบ”</strong> แล้ว เพียงแค่พิมพ์ตัวเลขลงไปได้เลย: ช่องกรอกสองช่องจะเปิดขึ้นข้างเส้น ได้แก่ <strong class="ui">“ความยาว”</strong> ในหน่วยมิลลิเมตร และ <strong class="ui">“มุม”</strong> ในหน่วยองศา กด <kbd>&lt;</kbd> หรือ <kbd>Tab</kbd> เพื่อเลื่อนไปยังช่องมุม ดังนั้นการพิมพ์ &quot;50&lt;30&quot; จะได้เส้นยาว 50 มม. ทำมุม 30° เหมือนใน AutoCAD กด <kbd>Enter</kbd> เพื่อวางจุด แล้วคุณสามารถพิมพ์เส้นถัดไปต่อได้ทันที ส่วน <kbd>Esc</kbd> จะปิดช่องกรอกโดยไม่จบชุดเส้นต่อเนื่อง</p>
+<p>มุมจะนับทวนเข็มนาฬิกาโดยเริ่มจากทางขวา: 0° ไปทางขวา, 90° ขึ้นด้านบน, 180° ไปทางซ้าย และ 270° ลงด้านล่าง หากปล่อยช่องมุมว่างไว้ เส้นจะตามทิศทางของตัวชี้เมาส์ ทำให้คุณระบุแค่ความยาวแล้วชี้ทิศทางด้วยเมาส์ได้ สามารถพิมพ์สูตรบวกลบอย่าง &quot;40+12.5&quot; ได้ทั้งสองช่อง หากจุดที่จะวางอยู่นอกแผ่นงาน ช่องกรอกจะแจ้งเตือนและรอให้คุณป้อนค่าใหม่</p>
+</section><section class="guide-part"><h2 id="curving-a-straight-side">การดัดด้านตรงให้โค้ง</h2>
+<p>เลือกเส้นตรงแล้วคลิก <strong class="ui">“ทำให้เส้นโค้ง”</strong> บนแถบที่ปรากฏขึ้น: ด้านนั้นจะโค้งออกเหมือนใน Tinkercad พร้อมแสดงมือจับทั้งสองข้าง ลากมือจับเพื่อปรับรูปทรงความโค้ง ยิ่งดึงมือจับออกห่างมากเท่าไร เส้นก็ยิ่งโค้งมากเท่านั้น เมื่อเลื่อนตัวชี้เมาส์ไปวางบนมือจับ มือจับจะเปลี่ยนเป็นสีส้ม และยังรับการคลิกบริเวณใกล้เคียงได้ด้วย เพื่อไม่ให้เผลอไปขยับภาพต้นแบบที่อยู่ข้างใต้โดยไม่ได้ตั้งใจ ปุ่ม <strong class="ui">“เส้นตรง”</strong> ใช้ทำให้ด้านนั้นกลับมาตรงอีกครั้ง จุดที่คุณเลือกสามารถทำให้โค้งมนได้ด้วย <strong class="ui">“เส้นโค้งเรียบ”</strong>: จุดนั้นจะมีมือจับของตัวเอง และเส้นที่อยู่ติดกันจะกลายเป็นเส้นโค้ง เมื่อเลือกจุดตั้งแต่สามจุดขึ้นไป ปุ่ม <strong class="ui">“โค้งผ่านจุด”</strong> บนแถบเครื่องมือจะสร้างเส้นโค้งที่ลื่นไหลเพียงเส้นเดียวจากจุดแรกไปยังจุดสุดท้ายโดยผ่านทุกจุดที่อยู่ตรงกลาง เหมือนกับการวาดด้วยเครื่องมือ <strong class="ui">“เส้นโค้งเรียบ”</strong> ส่วนเส้นที่เลยปลายทั้งสองข้างออกไปจะยังคงเดิม ในโปรแกรมอื่นมักเรียกคำสั่งนี้ว่า &quot;Fit curve&quot; หรือ &quot;Fit point spline&quot; คำสั่งทั้งสองต่างกันตรงที่ <strong class="ui">“ทำให้เส้นโค้ง”</strong> จะดัดแต่ละด้านที่เลือกแยกจากกันและยังคงมุมหักระหว่างด้านไว้ เหมาะสำหรับทำซุ้มโค้งบนด้านเดียว ส่วน <strong class="ui">“โค้งผ่านจุด”</strong> จะลากเส้นโค้งเดียวผ่านทุกจุดโดยไม่เหลือมุมหัก เหมาะสำหรับปรับขอบหยักจากการลอกลายให้เรียบ คลิกที่มือจับเพื่อให้สว่างขึ้น จากนั้นปุ่มลูกศรจะเลื่อนมือจับทีละ 1 ขั้นกริด หรือกดร่วมกับ <kbd>Shift</kbd> เพื่อเลื่อนทีละขั้นใหญ่ขึ้น ช่วยให้คุณปรับความโค้งได้อย่างแม่นยำ <strong class="ui">“Flip curve”</strong> ย้ายส่วนโค้งของด้านที่โค้งไปอยู่อีกฝั่งหนึ่งของเส้นที่เชื่อมปลายทั้งสอง เมื่อมันโค้งผิดทาง <strong class="ui">“แยกจุดจับ”</strong> ในแถบจะแยกก้านจับของจุดโค้งที่เลือก หรือของหลายจุดและหลายเส้นที่เลือกพร้อมกันในขั้นตอนเลิกทำเดียวโดยไม่เปลี่ยนรูปทรง ส่วนมุมแหลมที่ไม่มีก้านจับและจุดที่ล็อกไว้จะไม่ถูกแตะต้อง</p>
+<p>จุดบอกชนิดของตัวเองด้วยรูปร่าง: <strong>วงกลม</strong> คือจุดแบบเรียบ <strong>สี่เหลี่ยมจัตุรัส</strong> คือจุดที่จุดจับเคลื่อนที่แยกกัน (จุดจับแยก) และ <strong>สี่เหลี่ยมขนมเปียกปูน</strong> คือมุมที่ไม่มีจุดจับ</p>
+<p>สามารถพิมพ์ค่าตัวเลขได้เช่นกัน จุดที่เลือกไว้จะแสดง <strong class="ui">“X”</strong> และ <strong class="ui">“Y”</strong> บนแถบเครื่องมือ ซึ่งบอกตำแหน่งในหน่วย มม. จากจุดกำเนิดของสเกตช์ โดยแกน Y นับขึ้นด้านบน เมื่อคลิกมือจับ แถบเครื่องมือจะแสดง <strong class="ui">“แฮนเดิล X”</strong> และ <strong class="ui">“แฮนเดิล Y”</strong> แทน เพื่อบอกตำแหน่งของมือจับเทียบกับจุดเจ้าของมือจับ สำหรับจุดเรียบ มือจับฝั่งตรงข้ามจะหมุนตามไปด้วย หากกำหนดค่า Y ให้มือจับที่คู่กันอีกฝั่งเท่ากัน และกำหนดค่า X เป็นเครื่องหมายตรงข้าม เส้นโค้งที่ได้จะสมมาตรกันพอดี หรือใช้ <strong class="ui">“สะท้อน”</strong> เพื่อสะท้อนครึ่งหนึ่งทั้งหมดในครั้งเดียว</p>
+<p>หากต้องการจัดแนวเส้นตรงสองเส้น ให้เลือกเส้นที่ต้องการหมุนแล้วคลิก <strong class="ui">“ขนาน”</strong> หรือ <strong class="ui">“มุมฉาก”</strong> บนแถบเครื่องมือ จากนั้นคลิกอีกเส้นหนึ่ง เส้นที่เลือกจะหมุนรอบปลายด้านหนึ่งของตัวเองจนกระทั่งขนานหรือตั้งฉากกับอีกเส้น ไม่ว่าจะทำมุมเท่าใดก็ตาม โดยยังคงความยาวเดิมไว้ ส่วนอีกเส้นจะอยู่กับที่ สำหรับด้านตรงของเส้นโครงร่างปิด รูปทรงทั้งหมดจะหมุนรอบปลายด้านนั้นเพื่อคงรูปทรงเดิมไว้ หากเส้นทั้งสองมาบรรจบกันที่มุม เส้นจะหมุนรอบมุมนั้น นี่เป็นการจัดแนวแบบครั้งเดียว ไม่ได้ผูกเชื่อมกันไว้ จึงสามารถย้ายเส้นใดเส้นหนึ่งได้ตามปกติในภายหลัง</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-curve.webp" alt="ด้านล่างของเส้นโครงร่างรูปตัว L ถูกดัดให้เป็นเส้นโค้ง พร้อมมือจับทั้งสองข้างที่ปลายเส้น" width="1280" height="800" loading="lazy"><figcaption>ด้านล่างของเส้นโครงร่างรูปตัว L ถูกดัดให้เป็นเส้นโค้ง พร้อมมือจับทั้งสองข้างที่ปลายเส้น</figcaption></figure>
+</section><section class="guide-part"><h2 id="reading-and-typing-angles">การอ่านและการพิมพ์ค่ามุม</h2>
+<p>คลิกที่จุดมุมซึ่งมี <strong>เส้นตรงสองเส้น</strong> มาบรรจบกัน: ข้างๆ ตัวเลขความยาว layerling จะแสดง <strong>มุม</strong> ระหว่างเส้นทั้งสองในหน่วยองศา พร้อมส่วนโค้งเล็กๆ บนเส้นโครงร่างที่ปิดแล้ว ค่านี้คือมุมภายในรูปทรง ดังนั้นส่วนที่เว้าเข้าไปจะมีค่ามากกว่า 180° คลิกที่ตัวเลขแล้วพิมพ์ค่ามุมใหม่ เส้นใดเส้นหนึ่งจากสองเส้นนั้นจะหมุนรอบจุดมุมโดยคงความยาวเดิมไว้ ส่วนอีกเส้นจะอยู่กับที่ เส้นที่กำลังจะหมุนจะแสดงเป็นเส้นประ กด <kbd>Tab</kbd> เพื่อสลับไปหมุนอีกเส้นหนึ่ง <kbd>Enter</kbd> เพื่อยืนยัน และ <kbd>Esc</kbd> เพื่อยกเลิก สิ่งที่ต่ออยู่กับปลายอีกด้านของเส้นที่หมุนจะเคลื่อนตามไปด้วย</p>
+<p>จุดที่ล็อกไว้จะอยู่กับที่ และค่าที่พิมพ์ลงไปจะปรับเปลี่ยนรอบจุดนั้น: การพิมพ์ความยาวจะเลื่อนปลายด้านที่เป็นอิสระของเส้น ส่วนการพิมพ์มุมจะหมุนเส้นที่ปลายอีกด้านเป็นอิสระ คุณสามารถล็อกจุดเพียงจุดเดียวได้เช่นกัน โดยเลือกจุดนั้นแล้วกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> วิธีนี้ช่วยให้คุณกำหนดขนาดเส้นโครงร่างให้แม่นยำทีละมุมได้: ล็อกจุดมุม พิมพ์ความยาวและมุมของเส้นถัดไป ล็อกจุดปลายของเส้นนั้น แล้วทำต่อไปเรื่อยๆ</p>
+<p>การย้ายจุดหนึ่งจุดจะเปลี่ยนมุมสามมุมด้วยกัน ได้แก่ มุมที่จุดนั้นเอง และมุมที่จุดมุมข้างเคียงทั้งสองตรงปลายอีกด้านของเส้น ดังนั้น layerling จึงแสดงมุมทั้งสองนั้นด้วย และทุกมุมสามารถคลิกเพื่อพิมพ์ค่าใหม่ได้ ด้วยวิธีนี้ คุณสามารถตั้งค่ามุมล่างซ้ายเป็น 75.5° ขณะที่เลือกจุดบนซ้ายซึ่งเป็นจุดที่จะเคลื่อนที่ให้ได้มุมนั้นอยู่ และคุณยังพิมพ์คำนวณตรงนี้ได้ด้วย เช่น &quot;90-14.5&quot;</p>
+<p>จุดมุมที่มีเส้นโค้งมาบรรจบ หรือมีเส้นมากกว่าสองเส้นมาบรรจบกัน จะไม่แสดงค่ามุม ปุ่ม <strong class="ui">“แสดงค่าวัด”</strong> บนแถบเครื่องมือสเกตช์จะซ่อนค่ามุมไปพร้อมกับค่าความยาว</p>
+</section><section class="guide-part"><h2 id="rounding-or-chamfering-corners">การลบมุมโค้งหรือปาดมุมเฉียง</h2>
+<p>คลิกที่จุดมุมแล้วเลือก <strong class="ui">“ลบมุมโค้งที่มุม”</strong> หรือ <strong class="ui">“ลบมุมเฉียงที่มุม”</strong> ช่องเล็กๆ จะปรากฏขึ้นสำหรับใส่ค่า <strong class="ui">“รัศมี”</strong> หรือ <strong class="ui">“ระยะ”</strong> ป้อนขนาดแล้วกดเครื่องหมายถูกเพื่อยืนยัน คำสั่งนี้ใช้ได้กับมุมระหว่างเส้นตรงสองเส้น ช่องจะเริ่มด้วยค่าที่ใช้ครั้งล่าสุด แยกกันระหว่างการโค้งมนและการลบมุม มุมถัดไปจึงได้ค่าเดียวกันด้วยการคลิกแล้วกด <kbd>Enter</kbd></p>
+<p>สามารถทำหลายมุมพร้อมกันได้เช่นกัน: เลือกหลายมุมโดยกด <kbd>Shift</kbd> แล้วคลิกทีละจุด หรือลากกรอบครอบจุดเหล่านั้น แล้วเลือก <strong class="ui">“ลบมุมโค้งที่มุม”</strong> หรือ <strong class="ui">“ลบมุมเฉียงที่มุม”</strong> จากแถบที่ปรากฏขึ้น ทุกมุมที่เลือกจะได้รัศมีหรือระยะปาดมุมเท่ากัน หากมุมที่เลือกสองมุมใช้ด้านเดียวกันร่วมกัน แต่ละมุมจะใช้ความยาวด้านได้ไม่เกิน 45 % ดังนั้นสี่เหลี่ยมผืนผ้าที่ลบมุมโค้งรอบด้านจะได้ความโค้งเท่ากันทุกมุม จุดที่ไม่ใช่มุมระหว่างเส้นตรงสองเส้นจะถูกข้ามไป และข้อความจะแจ้งให้ทราบว่ามีกี่จุด การลากกรอบครอบทั้งรูปทรงหรือคลิกด้านในรูปทรงจะเป็นการเลือกทั้งจุดมุมและเส้นทั้งหมดพร้อมกัน จากนั้นแถบเครื่องมือจะมีปุ่ม <strong class="ui">“ทำให้เส้นโค้ง”</strong> และ <strong class="ui">“เส้นตรง”</strong> สำหรับเส้นที่เลือกทั้งหมดแสดงอยู่ข้างๆ เครื่องมือปรับมุมด้วย</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-fillet.webp" alt="มุมด้านบนซ้ายถูกลบมุมโค้งด้วยรัศมี 12 มม." width="1280" height="800" loading="lazy"><figcaption>มุมด้านบนซ้ายถูกลบมุมโค้งด้วยรัศมี 12 มม.</figcaption></figure>
+</section><section class="guide-part"><h2 id="mirroring">การสะท้อนภาพ</h2>
+<p>เลือกจุดและเส้น (คลิก, กด <kbd>Shift</kbd> แล้วคลิก หรือลากกรอบครอบ) แล้วคลิก <strong class="ui">“สะท้อน”</strong> บนแถบเครื่องมือ จากนั้นเลือกแกนสะท้อน: <strong class="ui">“ซ้าย-ขวา”</strong> สะท้อนข้ามแกนแนวตั้งที่ผ่ากลางแผ่นงาน, <strong class="ui">“บน-ล่าง”</strong> สะท้อนข้ามแกนแนวนอน และ <strong class="ui">“ข้ามเส้น”</strong> สะท้อนข้ามเส้นตรงในสเกตช์ที่คุณคลิกเลือกถัดไป สำเนาจะถูกเพิ่มเข้าไปอีกฝั่งโดยที่ต้นฉบับยังคงอยู่ ทั้งสองฝั่งไม่ได้เชื่อมโยงกัน จึงปรับแก้แยกกันได้อย่างอิสระ จุดที่วางอยู่บนแกนจะใช้ร่วมกัน ทำให้เส้นโครงร่างครึ่งซีกที่ปลายทั้งสองข้างอยู่บนแกนกลายเป็นเส้นโครงร่างที่ปิดสนิทในอันเดียว: วาดขายึดเพียงครึ่งเดียว เลือกแล้วสะท้อน จากนั้นสร้างเป็นชิ้นงานได้เลย เส้นร่างช่วยนำทางเหมาะสำหรับใช้เป็นแกนสะท้อนอย่างยิ่ง กด <kbd>Esc</kbd> เพื่อยกเลิก</p>
+</section><section class="guide-part"><h2 id="construction-lines">เส้นช่วยร่าง</h2>
+<p>เส้นช่วยร่างช่วยให้คุณกำหนดตำแหน่งจุดต่างๆ ได้โดยไม่กลายเป็นส่วนหนึ่งของชิ้นงาน เส้นนี้จะแสดงเป็นเส้นประและไม่ถูกนับเป็นเส้นรอบรูป คุณสามารถลากเส้นออกไปนอกรูปทรงได้ไกลเท่าที่ต้องการโดยที่ขนาดของชิ้นงานจะไม่ใหญ่ขึ้น</p>
+<ul><li>เปิดใช้งาน <strong class="ui">“เส้นช่วยสร้าง”</strong> ในกลุ่ม <strong class="ui">“วาด”</strong> เส้นใหม่ที่วาด รวมถึงเส้นที่ป้อนขนาดด้วยตัวเลข จะกลายเป็นเส้นช่วยร่างทั้งหมด กดปุ่มเดิมอีกครั้งเพื่อสลับกลับไปวาดเส้นปกติ</li><li>เส้นที่วาดไปแล้วสามารถเปลี่ยนเป็นเส้นช่วยร่างได้โดยคลิกที่เส้นแล้วเลือก <strong class="ui">“เส้นช่วยสร้าง”</strong> และเลือก <strong class="ui">“ทำเป็นเส้นปกติ”</strong> เพื่อเปลี่ยนกลับเป็นเส้นปกติ</li><li>จุดใหม่จะดูดติด (Snap) เข้ากับจุดที่เส้นช่วยร่างตัดกับเส้นอื่น โดยมีวงแหวนสีน้ำเงินแสดงให้เห็น รวมถึงจุดปลายของเส้นช่วยร่างด้วย วิธีนี้ช่วยให้คุณวางมุมไว้ตรงกึ่งกลาง ที่ระยะห่างคงที่จากขอบ หรือตรงจุดตัดได้โดยไม่ต้องคำนวณ</li><li>จุดใหม่ยังดูดติดเข้ากับจุดกึ่งกลางของเส้นตรงทุกเส้นในสเก็ตช์ จุดศูนย์กลางของวงกลมและมุมโค้งทุกจุด รวมถึงจุดกึ่งกลางด้านข้างของชิ้นงานที่แสดงอยู่ด้านล่างด้วย จุดที่กำลังถูกลากอยู่จะไม่ดูดติดกับจุดกึ่งกลางของเส้นของตัวเอง</li><li>เมื่อลากสิ่งที่เลือกไว้ ทั้งส่วนตรงกลางและจุดของสิ่งที่เลือกเองจะดูดติดกับตำแหน่งอ้างอิง: บนจุดปลาย มุม และจุดกึ่งกลางของเส้นอื่น บนจุดศูนย์กลางวงกลมและเส้นโครงร่างปิดอื่น บนจุดตัดของเส้นช่วยร่าง และบนมุมของชิ้นงานด้านล่าง โดยมีวงแหวนสีน้ำเงินแสดงตำแหน่ง รูปทรงที่วางหรือลากเข้ามาจาก <strong class="ui">“เพิ่มรูปทรงสเก็ตช์”</strong> ก็จะวางจุดกึ่งกลางลงบนจุดเหล่านี้เช่นกัน กด <kbd>Alt</kbd> ค้างไว้เพื่อให้ยึดตามตารางกริดเท่านั้น</li><li><strong class="ui">“เส้นจากกึ่งกลาง”</strong> ในกลุ่ม <strong class="ui">“วาด”</strong> ใช้สำหรับวาดเส้นจากจุดกึ่งกลาง: คลิกจุดกึ่งกลางก่อน แล้วคลิกจุดปลาย เส้นจะยืดออกไปอีกฝั่งด้วยความยาวเท่ากัน โดยจุดกึ่งกลางจะกลายเป็นจุดแยกของตัวเอง คลิกปุ่มเดิมอีกครั้งเพื่อกลับมาวาดเส้นปกติ</li><li>เส้นช่วยร่างจะไม่ตัดแบ่งเส้นรอบรูปตรงจุดที่พาดผ่าน และเมื่อใช้การหมุนขึ้นรูป เส้นช่วยร่างสามารถอยู่ทางด้านขวาของแกนได้ด้วย</li></ul>
+</section><section class="guide-part"><h2 id="making-a-body-from-it">การสร้างชิ้นงานจากสเก็ตช์</h2>
+<p>คลิก <strong class="ui">“จบสเก็ตช์”</strong> เส้นรอบรูปจะถูกสร้างเป็นชิ้นงานตั้งอยู่บนระนาบทำงาน คุณสามารถเปลี่ยนความสูง สี และค่าอื่นๆ ในการตั้งค่าได้เหมือนรูปทรงทั่วไป เมื่อคุณปรับขนาดชิ้นงาน layerling จะสร้างชิ้นงานขึ้นใหม่จากสเก็ตช์ในชั่วครู่ และสเก็ตช์จะขยายตามไปด้วย ดังนั้นชิ้นงานจึงยังคงเป็นทรงแม่นยำที่สามารถลบมุมและมนมุมได้ และครั้งต่อไปที่คุณกลับมาแก้ไข สเก็ตช์ก็จะมีขนาดตรงกับชิ้นงาน สเก็ตช์ที่ว่างเปล่าจะถูกปิดลงเมื่อกด <strong class="ui">“จบสเก็ตช์”</strong> เช่นเดียวกับ <strong class="ui">“ยกเลิก”</strong> หากคุณเปิดสเก็ตช์ของชิ้นงานแล้วลบทุกอย่างออก <strong class="ui">“จบสเก็ตช์”</strong> จะลบชิ้นงานนั้นทิ้ง ซึ่งสามารถกด Undo เพื่อย้อนกลับได้ หากเส้นรอบรูปยังไม่ปิดสนิท ระบบจะแจ้งเตือนและแสดงวงแหวนสีแดงล้อมรอบปลายที่เปิดอยู่จนกว่าคุณจะแก้ไขสเก็ตช์</p>
+<p>เส้นรอบรูปปิดแต่ละวงต้องชัดเจนและไม่กำกวม หากมีจุดที่เส้นตั้งแต่สามเส้นขึ้นไปมาบรรจบกันจนทำให้เส้นทางแยกออกเป็นหลายทาง เช่น สองมุมของสี่เหลี่ยมที่มีเส้นเชื่อมอีกทางหนึ่ง <strong class="ui">“จบสเก็ตช์”</strong> จะไม่สร้างชิ้นงาน และจะแสดงวงแหวนสีแดงที่จุดเหล่านั้นจนกว่าคุณจะลบเส้นที่ไม่ต้องการออก เส้นรอบรูปสองวงที่ใช้จุดร่วมกันเพียงจุดเดียวสามารถสร้างได้ตามปกติ เส้นที่ไม่ได้อยู่ในเส้นรอบรูปปิดใดๆ เช่น ปลายเส้นที่ยื่นออกมา จะไม่ถูกนับเป็นส่วนหนึ่งของชิ้นงาน และระบบจะแจ้งจำนวนเส้นเหล่านั้นให้ทราบ ด้านที่ไม่มีความยาวซึ่งเกิดจากการลากจุดหนึ่งไปทับจุดข้างเคียงจะถูกยุบรวมหายไป</p>
+<p>หากระนาบทำงานวางอยู่บนด้านข้างของชิ้นงาน คุณจะวาดตามมุมมองที่หันเข้าหาด้านนั้น: ทิศด้านบนในสเก็ตช์คือทิศด้านบนของชิ้นงานจริงด้วย เส้นโครงจางๆ ของชิ้นงานในมุมมองสเก็ตช์จะแสดงตำแหน่งที่ชิ้นงานตั้งอยู่ หากระนาบทำงานตัดผ่านชิ้นงาน มุมมองสเก็ตช์จะแสดงเส้นขอบของรอยตัดนั้นแทน ชิ้นงานที่กลวงจึงเห็นเป็นวงแหวนเพื่อให้คุณจัดแนวสเก็ตช์ให้ตรงกับผนังของมันได้ จุดที่คุณวางหรือลากเข้าใกล้มุมของเส้นโครงเหล่านี้จะดูดติดเข้ามุมนั้นพอดี โดยมีวงแหวนสีน้ำเงินเล็กๆ แสดงให้เห็น วิธีนี้ช่วยให้คุณดึงขอบของชิ้นงานอื่นเข้ามาอ้างอิงในสเก็ตช์ได้ แม้ว่าระนาบทำงานจะไม่ได้วางทับอยู่บนขอบนั้นพอดี หากต้องการลอกลายรอบชิ้นงานที่มีอยู่ ให้เปิดใช้งาน <strong class="ui">“แสดงชิ้นส่วนที่มองทะลุเห็น: ขอบทั้งหมดบนระนาบสเก็ตช์”</strong> (ปุ่มรูปชั้นเลเยอร์ในกลุ่มปุ่มมุมมองทางด้านซ้าย): ขอบทั้งหมดของชิ้นงานจะถูกวาดลงบนระนาบสเก็ตช์เป็นเส้นบางๆ จางๆ ราวกับมองทะลุผ่าน ไม่ว่าจะอยู่ที่ความสูงระดับใดก็ตาม ตัวอย่างเช่น ระนาบที่ตั้งตรงบนด้านหน้าจะแสดงมุมมองด้านหน้าด้วยวิธีนี้ ตัวเลือกนี้จะถูกบันทึกไว้ในเบราว์เซอร์ ปุ่มรูปชั้นเลเยอร์ในแถบมุมมองมีสามสถานะ ได้แก่ แสดงชิ้นส่วนพร้อมขอบทั้งหมด แสดงเฉพาะเส้นโครงจางๆ หรือซ่อนไว้ทั้งหมดเมื่อชิ้นงานบังสายตา โดยชิ้นส่วนที่ถูกซ่อนไว้จะไม่ถูกดูดติด จุดที่คุณวาดหรือลากเข้าใกล้ระดับความสูงหรือแนวด้านข้างของจุดอื่นในสเก็ตช์จะจัดแนวให้ตรงกัน โดยมีเส้นประสีน้ำเงินแสดงให้เห็น กด <kbd>Alt</kbd> ค้างไว้เพื่อให้จุดยึดตามตารางกริดเท่านั้น การคลิกภายในกรอบของสิ่งที่เลือกไว้ตรงบริเวณที่ไม่มีเส้น จะเป็นการยกเลิกการเลือก คุณจึงไม่ต้องซูมออกเพื่อหาพื้นที่ว่าง</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-result.webp" alt="เส้นรอบรูปกลายเป็นชิ้นงานแล้ว โดยมุมถูกปรับให้โค้งมน" width="1280" height="800" loading="lazy"><figcaption>เส้นรอบรูปกลายเป็นชิ้นงานแล้ว โดยมุมถูกปรับให้โค้งมน</figcaption></figure>
+<p>เมื่อใช้ <strong class="ui">“แก้ไขสเก็ตช์”</strong> คุณสามารถกลับไปแก้ไขสเก็ตช์ได้ทุกเมื่อ การดับเบิลคลิกที่ชิ้นงานก็ทำได้เช่นเดียวกันเหมือนใน Tinkercad (ชิ้นงานที่ล็อกไว้จะไม่เปิดให้แก้ไข) โดยสามารถปิดการทำงานนี้ได้ที่ <strong class="ui">“ดับเบิลคลิกเพื่อเปิดสเก็ตช์”</strong> ในการตั้งค่า ชิ้นงานจะถูกสร้างขึ้นใหม่พร้อมขอบชุดใหม่ การมนมุมและลบมุมจะถูกนำไปวางซ้ำบนขอบที่อยู่ในตำแหน่งเดิม ตราบใดที่ชิ้นงานใหม่มีจำนวนขอบเท่ากับชิ้นงานเดิม เช่น เมื่อย้ายจุดหรือยืดด้านให้ยาวขึ้น หากจำนวนมุมเพิ่มขึ้นหรือลดลง การตกแต่งขอบเหล่านั้นจะถูกข้ามไปและระบบจะแจ้งจำนวนให้ทราบ ส่วนการเจาะกลวง การออฟเซ็ต หรือพื้นผิวที่ถูกลบไปจะหายไปเสมอ กด Undo เพื่อย้อนกลับได้ทั้งหมด ชิ้นงานที่คุณหมุนหรือเลื่อนในตัวแก้ไข 3D จะเปิดสเก็ตช์ตรงตำแหน่งที่ตั้งอยู่บนฐานงาน ตามมุมที่หมุนไว้และอิงตามตารางกริดของฐานงาน ยกเว้นชิ้นงานที่ถูกเอียงหรือกลับด้านแบบกระจกซึ่งจะเปิดในกรอบอ้างอิงของตัวเอง</p>
+<p>สเก็ตช์ที่มีเส้นรอบรูปหลายวงจะสร้างเป็นชิ้นงานเดียว และเส้นรอบรูปที่ซ้อนทับกันจะหลอมรวมเข้าด้วยกัน หากต้องการแยกแต่ละเส้นรอบรูปออกจากกัน ให้เลือกชิ้นงานแล้วคลิก <strong class="ui">“แยกชิ้นส่วน”</strong> เส้นรอบรูปด้านนอกแต่ละวงจะกลายเป็นชิ้นงานแยกของตัวเองพร้อมรูที่อยู่ภายใน โดยยังคงความสูง สี และตำแหน่งเดิมไว้ แต่ละชิ้นส่วนจะมีสเก็ตช์ให้แก้ไขแยกกันพร้อมเส้นช่วยร่าง คุณจึงปรับความสูงของแต่ละชิ้นทีละส่วนแล้วนำมาเชื่อมหรือตัดกันภายหลังได้ การตกแต่งขอบจะทำให้แยกแบบมีสเก็ตช์ไม่ได้ ในกรณีนั้นระบบจะแยกชิ้นส่วนออกมาเป็นเมชแทน</p>
+<p><strong>สร้างชิ้นงานรูปแบบอื่นจากสเก็ตช์เดิม:</strong> ป้ายกำกับด้านบนของสเก็ตช์จะบอกว่าสเก็ตช์นี้จะถูกสร้างเป็นแบบใด ได้แก่ <strong class="ui">“สเก็ตช์ดันขึ้นรูป”</strong>, <strong class="ui">“สเก็ตช์หมุนขึ้นรูป”</strong> หรือ <strong class="ui">“สเก็ตช์สวีป”</strong> คลิกที่ป้ายนั้นเพื่อเปลี่ยนเป็นโหมดอื่นได้ รวมถึงในขณะแก้ไขชิ้นงานที่มีอยู่ด้วย: ไฟล์ SVG ที่นำเข้ามาซึ่งเริ่มต้นเป็นแบบยืดขึ้นรูป สามารถเปลี่ยนเป็นแจกันหรือลูกบิดได้เมื่อคุณสลับเป็น <strong class="ui">“สเก็ตช์หมุนขึ้นรูป”</strong> เส้นรอบรูปที่พาดข้ามแกนหมุนจะเลื่อนไปทางซ้ายจนกว่าขอบขวาจะแตะแกน เพื่อให้ภาพตัดขวางครึ่งหนึ่งของ SVG หมุนรอบด้านตรงของมันได้ กด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> เพื่อยกเลิกการเลื่อนนี้ เมื่อเสร็จสิ้น ชิ้นงานใหม่จะรับตำแหน่ง ชื่อ สี และระดับฐานความสูงเดิมของชิ้นงานเก่ามาใช้ ส่วนการตกแต่งขอบจะหายไปเหมือนกับการแก้ไขสเก็ตช์ทุกครั้ง</p>
+<section class="guide-part"><h3 id="revolving">การหมุนขึ้นรูป</h3>
+<p>ในการหมุนขึ้นรูป คุณจะต้องวาดภาพตัดขวางครึ่งหนึ่งไว้ <strong>ทางด้านซ้ายของแกน</strong> ที่แสดงในสเก็ตช์ ถัดออกไปจะมีหน้าต่างแสดงตัวอย่าง 3D ของการหมุน ซึ่งช่วยให้เห็นทันทีว่าชิ้นงานจะออกมาเป็นอย่างไร คุณสามารถหมุน เลื่อน และซูมมุมมองตัวอย่างด้วยเมาส์ได้ ปุ่มเล็กๆ ที่มุมขวาบนหรือการดับเบิลคลิกที่ภาพตัวอย่างจะรีเซ็ตกลับไปมุมมองเริ่มต้น เส้นรอบรูปต้องปิดสนิท หรือคุณอาจสร้างเส้นเปิดเป็นแบบเส้นสโตรกแทน (ดูรายละเอียดด้านล่าง) เมื่อเสร็จแล้วให้คลิก <strong class="ui">“จบการหมุนขึ้นรูป”</strong> ชิ้นงานอื่นๆ ในแบบจะแสดงในมุมมองด้านหน้าแบบเดียวกับโปรไฟล์ โดยมีแกนตั้งอยู่ตรงกลาง คุณสามารถวาดโปรไฟล์ไว้ข้างๆ หรือเหนือชิ้นงานเหล่านั้นได้ ชิ้นงานจะตั้งอยู่ในตำแหน่งที่คุณวาด และเส้นแนวนอนที่พาดผ่านกลางสเก็ตช์คือพื้น: โปรไฟล์ที่วาดเหนือเส้นนี้จะทำให้ชิ้นงานตั้งสูงขึ้น โดยจุดต่ำสุดของโปรไฟล์จะเป็นฐานของชิ้นงาน หากต้องการรัศมีที่ใหญ่ขึ้น ให้เลื่อนโปรไฟล์ออกห่างจากแกนมากขึ้น แม้จะเลยขอบฐานงานออกไปก็ทำได้: ฐานงานจะขยายขนาดตามสเก็ตช์ ตารางกริดจะปรับตามเมื่อคุณปล่อยเมาส์ และปุ่มเครื่องหมายลบจะช่วยซูมออกจนมองเห็นทั้งหมด</p>
+<p>ชิ้นงานที่หมุนขึ้นรูปจะเป็นชิ้นงานทรงแม่นยำเช่นเดียวกับแบบยืดขึ้นรูป: สามารถลบมุม มนมุม และเจาะกลวงเพื่อทำถ้วยหรือแจกันได้ ชิ้นงานที่หมุนขึ้นรูปด้วย layerling เวอร์ชันเก่าจะเป็นเมช ให้เปิด <strong class="ui">“แก้ไขสเก็ตช์”</strong> แล้วกดเสร็จสิ้นใหม่อีกครั้งเพื่อแปลงให้เป็นทรงแม่นยำ โปรไฟล์ที่พาดข้ามแกนหมุนจะไม่สามารถสร้างแบบแม่นยำได้และจะกลายเป็นเมชเหมือนเดิม หากคุณปรับขนาดชิ้นงานที่หมุนขึ้นรูปในตัวแก้ไข 3D รอบตัวหรือตามความสูง สเก็ตช์ของมันจะรับขนาดใหม่ด้วย: โปรไฟล์จะถูกปรับขนาดในแนวขวางแกนและตามความสูงจากฐาน ชิ้นงานจึงยังคงมีขนาดตามที่คุณทำไว้เมื่อคุณแก้ไขสเก็ตช์อีกครั้ง การปรับขนาดที่โปรไฟล์ตามไม่ได้ เช่น แบบวงรี จะคงชิ้นงานไว้ตามเดิม และจะมีข้อความแจ้งให้ทราบ</p>
+<p><strong>ผิวโค้งมนที่เรียบเนียนขึ้น: <strong class="ui">“ความเรียบ”</strong></strong> ชิ้นงานหมุนขึ้นรูปแบบแม่นยำจะถูกแบ่งเป็นหน้าเรียบเล็กๆ สำหรับการแสดงผล การส่งออก และการพิมพ์ ซึ่งบนกระถางขนาดใหญ่อาจเห็นรอยเหลี่ยมได้บนงานพิมพ์ เลือกชิ้นงานแล้วตั้งค่า <strong class="ui">“ความเรียบ”</strong> ในแผงคุณสมบัติเป็น <strong class="ui">“ละเอียด”</strong> หรือ <strong class="ui">“ละเอียดมาก”</strong>: ผิวโค้งจะถูกแบ่งละเอียดขึ้น แต่จะมีจำนวนสามเหลี่ยมมากขึ้นและทำให้การประมวลผลช้าลง ส่วนรูปทรงเกลียวหรือการหมุนขึ้นรูปแบบเมชจะใช้ค่า <strong class="ui">“จำนวนด้าน”</strong> แทน</p>
+<p><strong>เส้นต่อเนื่องเส้นเดียว: <strong class="ui">“ระยะพิตช์”</strong></strong> โดยปกติการหมุนขึ้นรูปจะหมุนเส้นรอบรูปเป็นวงแหวนปิด ให้เลือกชิ้นงานที่หมุนขึ้นรูปแล้วกำหนดค่า <strong class="ui">“ระยะพิตช์”</strong> ในแผงคุณสมบัติให้มากกว่า 0 ซึ่งเป็นระยะที่ขยับสูงขึ้นต่อหนึ่งรอบ แล้วเส้นรอบรูปจะพันขึ้นเป็นรูปเกลียวแทน: เป็นเส้นต่อเนื่องเส้นเดียวเหมือนเส้นฟิลาเมนต์บนแกนม้วนหรือขดลวด จากนั้น <strong class="ui">“มุมกวาด”</strong> จะเปลี่ยนเป็น <strong class="ui">“จำนวนรอบ”</strong> สูงสุด 200 รอบ ค่าติดลบจะหมุนวนซ้าย รอบที่ชิดกันน้อยกว่าความสูงของเส้นรอบรูปจะหลอมรวมเป็นชิ้นเดียวกัน จึงสามารถทำแกนทึบที่มีระยะเกลียวถี่ได้ด้วย เกลียวจะถูกสร้างเป็นเมช ดังนั้นการมนมุม ลบมุม และเจาะกลวงจะใช้ไม่ได้กับเกลียว ควรตั้งค่า <strong class="ui">“จำนวนด้าน”</strong> ให้ต่ำไว้เมื่อมีจำนวนรอบมาก และหากตั้งระยะพิตช์เป็น 0 จะกลับมาเป็นวงแหวนเหมือนเดิม</p>
+</section></section><section class="guide-part"><h2 id="sweeping-along-a-path">การกวาดตามเส้นทาง</h2>
+<p><strong class="ui">“สเก็ตช์สวีป”</strong> จะดึงเส้นรอบรูปให้วิ่งไปตามเส้นทาง: เช่น รางสายไฟที่หักเลี้ยวเข้ามุม ท่อร้อยสาย ฝาครอบสายพาน หรือวงแหวนรอบรูปหกเหลี่ยม คำสั่งนี้อยู่ถัดจาก <strong class="ui">“ดันขึ้นรูปสเก็ตช์”</strong> และ <strong class="ui">“หมุนขึ้นรูปสเก็ตช์”</strong> ในกลุ่ม <strong class="ui">“สร้าง”</strong></p>
+<p>คุณต้องวาดสองสิ่งนี้ลงบนแผ่นสเก็ตช์เดียวกัน:</p>
+<ul><li><strong>หน้าตัด</strong> วาดเป็นเส้นรอบรูปปิดตามปกติ โดยวาดตามมุมมองที่มองไปตามเส้นทางจากจุดเริ่มต้น: ด้านขวางของเส้นทางคือซ้ายและขวาในสเก็ตช์ และด้านบนคือด้านบนของชิ้นงานที่เสร็จแล้ว หน้าตัดที่กลวง เช่น รางหรือท่อ ให้วาดเส้นรอบรูปที่มีอีกวงอยู่ข้างใน โดยค่าเริ่มต้นหน้าตัดจะจัดกึ่งกลางอยู่บนเส้นทาง เมนูข้างป้ายโหมดด้านบนช่วยให้คุณเลือกวางขอบซ้ายหรือขอบขวาให้ชิดเส้นทางแทนได้ (<strong class="ui">“บนเส้นทาง: ขอบซ้าย”</strong>, <strong class="ui">“บนเส้นทาง: ขอบขวา”</strong> เมื่อมองไปตามแนวเส้นทาง) เพื่อให้งานรางวางอยู่ด้านใดด้านหนึ่งของเส้นหรือเดินตามขอบของชิ้นส่วนได้ ชิ้นงานจะตั้งอยู่บนระนาบสเก็ตช์โดยใช้จุดต่ำสุดของหน้าตัดเป็นฐาน</li></ul>
+<ul><li><strong>เส้นทาง</strong> วาดด้วย <strong class="ui">“เส้นช่วยสร้าง”</strong>: เปิดใช้งานแล้ววาดเส้นตรงหรือเส้นโค้งต่อกันเป็นแนวเดียว จะเป็นเส้นเปิดหรือเส้นปิดก็ได้ (เส้นทางแบบปิดจะได้เป็นวงแหวน) โดยเส้นทางจะวางราบบนระนาบสเก็ตช์</li></ul>
+<p>วาดหน้าตัดไว้ใกล้กับปลายเส้นทางด้านที่ต้องการให้เริ่มต้น เส้นทางจะเริ่มจากปลายด้านที่อยู่ใกล้หน้าตัดมากที่สุด จากนั้นคลิก <strong class="ui">“จบสวีป”</strong> มุมของเส้นตรงจะต่อชนแบบเข้ามุมเฉียง (Mitre) ส่วนโค้งจะเรียบเนียน และหน้าตัดจะตั้งตรงตลอดแนว ชิ้นงานที่ได้จะเป็นทรงแม่นยำเช่นเดียวกับแบบยืดขึ้นรูป: สามารถมนมุม ลบมุม และส่งออกเป็นไฟล์ STEP ได้ หากขาดเส้นรอบรูปปิด ขาดเส้นทาง หรือมีเส้นทางแยกกันหลายเส้น layerling จะแจ้งเตือนให้ทราบ และคุณสามารถใช้ <strong class="ui">“แก้ไขสเก็ตช์”</strong> เพื่อกลับไปแก้ไขหน้าตัดหรือเส้นทางได้</p>
+<p><strong>หน้าตัดที่เปลี่ยนขนาดได้: <strong class="ui">“ขนาดปลายทาง”</strong></strong> ช่องด้านบนข้างเมนูเลือกขอบบนเส้นทาง ใช้กำหนดว่าหน้าตัดที่ปลายเส้นทางจะมีขนาดเป็นกี่เปอร์เซ็นต์เมื่อเทียบกับจุดเริ่มต้น เช่น 30 จะเรียวเล็กลง สำหรับทำเขาสัตว์ ตะขอ หรือกิ่งก้าน; 150 จะขยายกว้างขึ้น สำหรับทำกรวยหรือหัวฉีด; 100 คือคงขนาดเดิมไว้ หน้าตัดจะค่อยๆ เปลี่ยนขนาดอย่างสม่ำเสมอตลอดเส้นทางโดยอ้างอิงจากจุดกึ่งกลาง ท่อกลมจึงยังคงอยู่ตรงกลางเส้นทาง หรือหากตั้งให้ขอบซ้ายหรือขวาชิดเส้นทาง ขอบด้านนั้นก็จะยังคงเกาะแนวเดิมไว้ ผนังของหน้าตัดที่กลวงจะเปลี่ยนความหนาในสัดส่วนเดียวกัน เส้นทางต้องเป็นแบบเปิด และต้องประกอบด้วยเส้นตรงล้วนๆ ที่เข้ามุมแบบเฉียง หรือประกอบด้วยเส้นตรงและเส้นโค้งที่เชื่อมต่อกันอย่างต่อเนื่องโดยไม่มีมุมหักแหลม ตลอดส่วนโค้งวงกลม ขนาดจะเปลี่ยนตามความยาวอย่างแม่นยำ ส่วนบนเส้นโค้งรูปแบบอื่น ขนาดระหว่างทางอาจขยับนำหรือตามเล็กน้อย แต่จะกลับมาตรงตามค่าที่ปลายเส้นทาง</p>
+</section><section class="guide-part"><h2 id="building-as-a-stroke">การสร้างเป็นเส้นสโตรก</h2>
+<p>โดยปกติพื้นที่ภายในเส้นรอบรูปปิดจะถูกสร้างเป็นชิ้นงาน แต่เมื่อใช้ <strong class="ui">“เส้นหนา”</strong> ในส่วน <strong class="ui">“จบ”</strong> คุณจะสร้างตัวเส้นเองให้มีความหนาตามความกว้างที่กำหนดแทน ให้ติ๊กถูกที่ <strong class="ui">“สร้างเป็นเส้นหนา”</strong> ในหน้าต่างเส้นสโตรก แล้วสเก็ตช์จะแสดงผลลัพธ์ให้เห็นทันที ปุ่มนี้จะเปิดใช้งานเส้นสโตรกให้พร้อมกับเปิดหน้าต่าง ดังนั้นช่องติ๊กจึงถูกเลือกไว้แล้ว หากต้องการกลับไปสร้างจากพื้นที่ภายใน ให้นำเครื่องหมายถูกออก</p>
+<ul><li><strong>เส้นรอบรูปปิด</strong> จะกลายเป็นกรอบ <strong class="ui">“ตำแหน่ง”</strong> ใช้กำหนดตำแหน่งของผนัง: <strong class="ui">“กึ่งกลาง”</strong> กึ่งกลางบนเส้นที่วาด <strong class="ui">“ด้านใน”</strong> อยู่ด้านในเส้น หรือ <strong class="ui">“ด้านนอก”</strong> อยู่ด้านนอกเส้น การวางด้านนอกมีประโยชน์มากสำหรับการเผื่อระยะประกอบ (Tolerance): เช่น วาดเส้นรอบรูปของรูเดือยหางเหยี่ยว แล้วใส่เส้นสโตรกด้านนอกขนาด 0.2 mm เพื่อให้ได้ช่องว่างที่เหมาะสมสำหรับการพิมพ์</li><li><strong>เส้นเปิด</strong> จะกลายเป็นแถบเส้นโดยวางกึ่งกลางตามแนวเส้น <strong class="ui">“ปลายเส้น”</strong> ใช้กำหนดลักษณะปลายเส้น: <strong class="ui">“เรียบ”</strong>, <strong class="ui">“สี่เหลี่ยม”</strong> (ยื่นยาวออกไปครึ่งหนึ่งของความกว้างเส้น) หรือ <strong class="ui">“มน”</strong></li><li><strong class="ui">“มุม”</strong> ใช้ได้กับทั้งสองแบบ ได้แก่ <strong class="ui">“แหลม”</strong>, <strong class="ui">“มน”</strong> หรือ <strong class="ui">“ตัดเฉียง”</strong></li></ul>
+<p>สเก็ตช์จะยังคงเก็บเส้นที่วาดไว้ตามเดิม เมื่อเปิดกลับมาแก้ไข คุณสามารถปรับแก้เส้นและค่าเส้นสโตรกต่อได้ หรือเอาเครื่องหมายถูกออกเพื่อกลับมาสร้างจากพื้นที่ เส้นโค้งจะถูกแบ่งออกเป็นเส้นตรงสั้นๆ สำหรับโหมดนี้</p>
+<p>ในการหมุนขึ้นรูป เส้นสโตรกจะกลายเป็นผนังบางๆ: วาดผนังของแจกันหรือถ้วยเป็น <strong>เส้นเปิดหนึ่งเส้น</strong> ทางด้านซ้ายของแกนหมุน ติ๊กเลือก <strong class="ui">“เส้นหนา”</strong> แล้วกำหนดความกว้าง การหมุนขึ้นรูปก็จะหมุนแถบเส้นนั้นเป็นทรงรอบแกน ส่วนที่ยื่นเลยข้ามแกนไปจะถูกตัดออกที่แนวแกน</p>
+</section><section class="guide-part"><h2 id="fill-and-silhouette">การเติมพื้นที่และเงาร่าง</h2>
+<p>คุณสามารถตั้งค่าเส้นสโตรกได้โดยไม่ต้องเปิดหน้าต่างสเก็ตช์ด้วยเช่นกัน: ในแผงคุณสมบัติของชิ้นงานสเก็ตช์ ให้เลือก <strong class="ui">“พื้นที่”</strong>, <strong class="ui">“เส้นขอบด้านนอก”</strong>, <strong class="ui">“เส้นขอบด้านใน”</strong> หรือ <strong class="ui">“เส้นขอบกึ่งกลาง”</strong> ภายใต้ <strong class="ui">“เติม”</strong> พร้อมกำหนด <strong class="ui">“ความกว้างของเส้น”</strong> และ <strong class="ui">“มุม”</strong> ชิ้นงานจะถูกสร้างขึ้นใหม่ทันทีในตำแหน่งเดิม ตัวเลือกเหล่านี้ตรงกับโหมดการเติมสีเมื่อนำเข้า SVG ของ Tinkercad ได้แก่ ค่าเริ่มต้น เส้นขอบนอก และเส้นขอบใน ส่วน <strong class="ui">“กว้างขึ้น”</strong> จะยังคงเติมพื้นที่ไว้เต็มและขยายขอบออกไปทุกด้านตามความกว้างเส้น โดยมีมุมแหลม มุมมน หรือมุมปาด เหมาะสำหรับทำฐานรองใต้โลโก้ในการพิมพ์หลายสี ซึ่งหากใช้เส้นสโตรกด้านนอกเพียงอย่างเดียวจะได้เป็นแค่กรอบวงแหวนเท่านั้น <strong class="ui">“แคบลง”</strong> จะทำงานตรงกันข้าม: พื้นที่ยังคงเติมเต็มอยู่แต่ขอบจะหดเข้ามาทุกด้านตามความกว้างเส้น รวมถึงรูเจาะด้านในด้วย (รูจะใหญ่ขึ้น) ใช้ทั้งสองแบบร่วมกันกับสำเนาของสเก็ตช์เดียวกันเพื่อให้สวมประกอบกันได้พอดี: เช่น รูมีขนาดตามที่วาด ส่วนชิ้นส่วนที่จะสอดเข้าไปใช้ <strong class="ui">“แคบลง”</strong> เข้ามา 0.5 mm หรือทำผนังด้านในรูปทรงที่ตัดมาจากเส้นรอบรูปเดียวกัน หากกำหนดความกว้างมากเกินกว่าที่เส้นรอบรูปจะรับได้ ชิ้นงานจะหายไปทั้งหมด ในหน้าต่างเส้นสโตรกของสเก็ตช์ก็มีสองตัวเลือกเดียวกันนี้อยู่ภายใต้ <strong class="ui">“ตำแหน่ง”</strong> เมื่อใช้เส้นแบบด้านนอก ด้านใน หรือกึ่งกลาง ค่า <strong class="ui">“ขอบคม”</strong> จะทำให้ขอบด้านบนของผนังคมขึ้น: ด้านบนจะลู่เรียวเข้าหาความกว้างนั้นด้วยการลบมุม 45° ทั้งสองฝั่ง เหมือนกับพิมพ์ตัดคุกกี้ ค่า 0 จะปล่อยให้ด้านบนแบนราบ และคมตัดนี้จะยังคงอยู่เมื่อคุณเปลี่ยนความกว้างเส้น</p>
+<p><strong class="ui">“เงาทึบ (ไม่มีรู)”</strong> จะตัดเส้นรอบรูปทุกวงที่อยู่ซ้อนภายในวงอื่นออก ทั้งรูและสิ่งต่างๆ ที่อยู่ข้างใน เหลือไว้เพียงเส้นรอบรูปด้านนอกสุดเท่านั้น เมื่อใช้ร่วมกับ <strong class="ui">“เส้นขอบด้านนอก”</strong> จะใช้ทำพิมพ์ตัดคุกกี้ได้: นำเข้า SVG สองครั้ง ครั้งแรกเปิดใช้เงาร่างแบบเติมพื้นที่เพื่อทำฐาน และอีกครั้งเปิดใช้เงาร่างร่วมกับเส้นสโตรกด้านนอกหนา 1 ถึง 2 mm เพื่อทำผนัง สวิตช์นี้มีอยู่ในหน้าต่าง <strong class="ui">“เส้นหนา”</strong> ในโหมดสเก็ตช์เช่นเดียวกัน</p>
+<p>การมนมุมและลบมุมที่ขอบจะหายไปเมื่อชิ้นงานถูกสร้างขึ้นใหม่ เช่นเดียวกับตอนแก้ไขสเก็ตช์ ส่วน <strong class="ui">“เรียวลง”</strong> และ <strong class="ui">“บิดและเอน”</strong> จะยังคงอยู่ โดยความเรียวจะขยายหรือหดตามเส้นรอบรูป</p>
+</section><section class="guide-part"><h2 id="slanted-walls-for-stamps">ผนังเอียง สำหรับงานตรายางและแม่พิมพ์</h2>
+<p>สเก็ตช์ที่ยืดขึ้นรูปจะมีผนังตั้งตรงในแนวดิ่ง แต่ตรายาง แม่พิมพ์ปั๊มนูน หรือตัวเจาะต้องการผนังที่เอียงลาดทั้งด้านนอกและด้านในโดยมีความหนาผนังเท่ากันตลอดแนว layerling ยังไม่มีมุมเทลาด (Draft angle) สำหรับการยืดขึ้นรูป แต่สำหรับเส้นรอบรูปเรียบง่าย คุณสามารถใช้ <strong class="ui">“เรียวลง”</strong> แทนได้ วิธีหนึ่งที่ได้ผลดีคือ:</p>
+<ol><li>วาดเส้นรอบรูปพร้อมรูที่ต้องการแล้วสร้างเป็นชิ้นงาน จากนั้นทำสำเนาชิ้นงาน (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span>)</li><li>ที่ชิ้นงานแรก ให้เปิดใช้งาน <strong class="ui">“เงาทึบ (ไม่มีรู)”</strong> เพื่อให้รูถูกอุดเต็ม แล้วปรับให้ฐานกว้างกว่าด้านบนด้วย <strong class="ui">“เรียวลง”</strong></li><li>ที่ชิ้นงานสำเนา ให้เปิดสเก็ตช์ขึ้นมาใหม่แล้วลบเส้นรอบรูปด้านนอกออก เพื่อให้เหลือเฉพาะเส้นรอบรูปของรู จากนั้นกดเสร็จสิ้นสเก็ตช์ เปลี่ยนชิ้นงานเป็น <strong class="ui">“รู”</strong> แล้วปรับให้ฐานแคบกว่าด้านบนด้วย <strong class="ui">“เรียวลง”</strong></li><li>เลื่อนตัวเจาะรูเข้าไปวางในชิ้นงานแรกตรงตำแหน่งเดิมของรู แล้วจัดกลุ่มทั้งสองชิ้นเข้าด้วยกัน</li></ol>
+<p>ตอนนี้ผนังจะลาดเอียงทั้งด้านนอกและด้านในแล้ว เนื่องจากค่าความเรียวจะย่อขยายทั้งเส้นรอบรูป วิธีนี้จึงแม่นยำสำหรับรูปทรงเรียบง่ายที่คุณสามารถเลือกขนาดให้ผนังขนานกันได้ แต่สำหรับรายละเอียดเล็กๆ เช่น ตัวอักษร จะเป็นเพียงค่าใกล้เคียงเท่านั้น</p>
+</section><section class="guide-part"><h2 id="a-picture-as-template">ใช้รูปภาพเป็นแม่แบบ</h2>
+<p>ด้วย <strong class="ui">“เพิ่มรูปภาพ”</strong> คุณสามารถวางรูปถ่ายหรือภาพวาดไว้ใต้ภาพร่างเพื่อลอกลายได้ทุกเมื่อ รวมถึงก่อนเริ่มวาดเส้นแรกด้วย คุณสามารถกำหนดขนาด ความทึบแสง และตำแหน่งของภาพได้ เมื่อวางรูปภาพเข้าที่แล้ว ให้ล็อกด้วย <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> เพื่อไม่ให้เผลอขยับระหว่างวาด ภาพที่ล็อกไว้จะไม่เกะกะการทำงาน: การคลิกจะทะลุผ่านภาพไป ทำให้คุณเลือกเส้นและจุดที่อยู่ด้านบน รวมถึงลากกรอบครอบได้ตามปกติ รูปแม่กุญแจที่มุมภาพใช้ปลดล็อกได้ในคลิกเดียว ส่วน <kbd>Alt</kbd>+คลิก จะเป็นการเลือกภาพโดยไม่ต้องปลดล็อก หากแผงตั้งค่าที่ขอบขวาบังรูปภาพอยู่ ให้ลากย้ายที่แถบหัวเรื่องของแผงได้เลย และดับเบิลคลิกที่แถบหัวเรื่องเพื่อยึดกลับเข้าที่เดิม</p>
+<p>ภายใต้ <strong class="ui">“จัดแนว”</strong> คุณสามารถจัดแนวรูปถ่ายที่ถ่ายมาเอียงให้ตรงได้:</p>
+<ul><li><strong><strong class="ui">“การหมุน”</strong>:</strong> หมุนรูปภาพรอบจุดศูนย์กลาง โดยใช้ลูกศรโค้งที่อยู่นอกมุมภาพ หรือป้อนค่าเป็นตัวเลขในหน่วยองศา หากกด <kbd>Shift</kbd> ค้างไว้ ลูกศรจะสแนปทีละ 15° ภายในวงแหวนที่ปรากฏขณะหมุนจะสแนปทีละ 22.5° ส่วนด้านนอกวงแหวนจะสแนปเป็นจำนวนเต็มองศา</li><li><strong><strong class="ui">“ไปที่ X = 0”</strong></strong> และ <strong><strong class="ui">“ไปที่ Y = 0”</strong>:</strong> จัดจุดศูนย์กลางของรูปภาพให้อยู่ที่ X = 0 หรือ Y = 0 สำหรับการหมุนรอบแกน (Revolve) แกน X = 0 คือแกนหมุน ดังนั้นรูปภาพจะวางสมมาตรรอบแกนนั้นพอดี</li><li><strong><strong class="ui">“ปรับเทียบ”</strong>:</strong> ปุ่มนี้อยู่ด้านบน ใต้ภาพตัวอย่างโดยตรง คลิกสองจุดในรูปภาพที่คุณทราบระยะห่างที่แท้จริง เช่น ปลายไม้บรรทัดหรือเส้นผ่านศูนย์กลางที่ทราบค่า แล้วพิมพ์ระยะทางจริงลงไป รูปภาพจะถูกปรับสเกลเท่ากันทุกด้านเพื่อให้ระยะนั้นถูกต้อง โดยจุดแรกจะยังคงอยู่ที่ตำแหน่งเดิม</li><li><strong><strong class="ui">“ครอป”</strong>:</strong> จุดจับบนกรอบภาพจะเปลี่ยนเป็นตัวครอบตัดรูปภาพแทนการปรับสเกล ส่วนที่ถูกตัดออกไปจะยังคงถูกเก็บไว้ และนำกลับมาได้ด้วย <strong class="ui">“แสดงภาพทั้งหมด”</strong> หรือเมื่อดึงจุดจับกลับออกมาอีกครั้ง</li></ul>
+<p>ทั้งสี่คำสั่งนี้มีผลกับภาพอ้างอิงเท่านั้น ไม่มีผลกับเส้นภาพร่างแต่อย่างใด</p>
+<p><strong><strong class="ui">“ลอกลาย”</strong></strong> ในการตั้งค่าของรูปภาพจะช่วยวางจุดให้คุณโดยอัตโนมัติ: ระบบจะแกะเส้นรอบรูปของรูปทรงในภาพ – เช่น ภาพเงา โลโก้ หรือตัวอักษร – แล้วแสดงเป็นสีแดงทับบนรูปภาพ โดยจุดสี่เหลี่ยมแทนจุดมุม และจุดกลมแทนจุดโค้งเรียบ <strong class="ui">“รูปทรงสีเข้ม”</strong> หรือ <strong class="ui">“รูปทรงสีอ่อน”</strong> ใช้เลือกว่าส่วนใดของภาพคือรูปทรง, <strong class="ui">“ค่าเกณฑ์”</strong> กำหนดจุดตัดระหว่างส่วนมืดกับส่วนสว่าง, <strong class="ui">“จุด”</strong> กำหนดจำนวนจุดรวมของเส้นรอบรูป (จุดน้อยจะได้เส้นโค้งที่เรียบกว่า ส่วนจุดมากจะตามขอบภาพได้ละเอียดขึ้น), <strong class="ui">“มุมตั้งแต่”</strong> กำหนดมุมหักเลี้ยวตั้งแต่กี่องศาขึ้นไปที่จะถือเป็นจุดมุม, <strong class="ui">“ข้ามจุดเล็ก ๆ ที่ไม่เกิน”</strong> กำหนดขนาดจุดเล็กๆ ที่จะถูกตัดทิ้ง และ <strong class="ui">“เก็บรูไว้”</strong> ใช้เก็บรูตรงกลางอย่างตัว A หรือตัว O เอาไว้ <strong class="ui">“ใช้”</strong> จะนำเส้นรอบรูปเข้าสู่ภาพร่างในตำแหน่ง ขนาด การหมุน และการครอบตัดเดียวกับรูปภาพพอดี พร้อมเลือกเส้นเหล่านั้นไว้ให้: จุดเหล่านี้เป็นจุดภาพร่างทั่วไปที่ขยับ ดัดโค้ง หรือลบได้ และกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> เพื่อย้อนกลับได้ในขั้นตอนเดียว ฟังก์ชันนี้ทำงานได้ดีที่สุดกับภาพที่มีความเปรียบต่างชัดเจน หากรูปถ่ายมีพื้นหลังรกควรไดคัตออกก่อน ส่วนที่ถูกตัดทิ้ง – ทั้งรอบนอกเส้นรอบรูป ในช่องรู และส่วนที่ครอบตัดออก – ภาพตัวอย่างจะบังไว้ด้วยสีของฐานรองพิมพ์ เพื่อให้เห็นเฉพาะส่วนของรูปภาพที่เหลืออยู่ เส้นรอบรูปที่อยู่ใกล้กันมากจนส่วนโค้งแบบหลวมๆ อาจไขว้กันได้จะได้รับจุดเพิ่มโดยอัตโนมัติ โดยการ์ดแจ้งเตือนจะระบุไว้ หากต้องการทำขอบด้านนอกหรือด้านในของเส้นรอบรูป ให้กำหนดเส้นขอบ (stroke) ด้านนอกหรือด้านในให้กับชิ้นงานจากภาพร่าง หรือออฟเซตชิ้นงานที่สร้างเสร็จแล้ว</p>
+<p>สำหรับรูปถ่าย – เช่น ของเล่นบนโต๊ะสีขาว – ให้เลือก <strong><strong class="ui">“วัตถุ”</strong></strong> ภายใต้ <strong class="ui">“รูปทรง”</strong>: พื้นหลังจะเป็นสีบริเวณขอบของรูปภาพ และทุกสิ่งที่โดดเด่นแยกออกมาจากพื้นหลังจะกลายเป็นเส้นรอบรูปเดียว ไม่ว่าจะมีสีอะไรก็ตาม จากนั้น <strong class="ui">“ค่าเกณฑ์”</strong> จะกำหนดว่าต้องแยกชัดแค่ไหน ภาพที่มีสีสันหลากหลายบนพื้นหลังเรียบๆ เหมาะจะเริ่มด้วยวิธีนี้ <strong class="ui">“เลือกพื้นที่”</strong> ใช้สร้างเส้นรอบรูปเพิ่มเติม: คลิกพื้นที่ในรูปภาพ เช่น หน้าต่าง แล้วบริเวณที่มีสีใกล้เคียงกันรอบจุดนั้นจะถูกสร้างเป็นเส้นรอบรูป (<strong class="ui">“ค่าเผื่อสี”</strong> ใช้กำหนดความใกล้เคียงของสี) รูและพื้นที่ที่คลิกเลือกจะแสดงรายการอยู่ใต้ <strong class="ui">“รูและพื้นที่”</strong>; เมื่อชี้เมาส์ที่รายการใดจะไฮไลต์ให้เห็นในภาพตัวอย่าง ปุ่ม ✕ ใช้ลบรายการออก และเมื่อปิด <strong class="ui">“เจาะออก”</strong> รายการนั้นจะถูกวาดเป็นเส้นช่วยร่างแทนที่จะเจาะเป็นรู พื้นที่ที่ลามไปถึงขอบภาพจะถือเป็นพื้นหลังและไม่ถูกนำมาใช้ ส่วนสิ่งที่ไม่สามารถแยกด้วยค่าขีดแบ่งหรือสีได้ – เช่น เงาที่มืดพอๆ กับล้อรถด้านบน – ให้ใช้ <strong class="ui">“ตัดทิ้ง”</strong> ตัดออก: คลิกวางจุดมุมล้อมรอบบริเวณนั้น (คลิกที่มุมแรก ดับเบิลคลิก หรือกด <kbd>Enter</kbd> เพื่อปิดกรอบ) แล้วเส้นรอบรูปจะวิ่งตามรอยตัด โดยจะแสดงในรายการเป็น “Cut 1”</p>
+<p>ต้นไม้ข้างตัวบ้าน หรือคนหน้าฉากหลังที่รก – ในจุดที่สีไม่สามารถแยกรูปทรงออกจากส่วนอื่นได้ <strong><strong class="ui">“แลสโซแม่เหล็ก”</strong></strong> จะช่วยจับขอบให้: คลิกไปตามแนวขอบคร่าวๆ แล้วระหว่างจุดคลิกสองจุด เส้นจะวิ่งเกาะไปตามขอบภาพรวมถึงส่วนโค้งเว้าให้เองโดยอัตโนมัติ ขณะเลื่อนเมาส์ ภาพตัวอย่างจะแสดงแนวเส้นที่กำลังจะวิ่งไปให้เห็นล่วงหน้า คลิกที่จุดแรก ดับเบิลคลิก หรือกด <kbd>Enter</kbd> เพื่อปิดเส้น และกด <kbd>Esc</kbd> เพื่อยกเลิกทิ้ง รายการจะแสดงเป็น “Lasso 1” พร้อมตัวเลือก <strong class="ui">“เลือกเข้า”</strong> (รวมพื้นที่นี้เข้ากับรูปทรง) หรือ <strong class="ui">“ตัดทิ้ง”</strong> (ตัดพื้นที่นี้ออก) ซึ่งทุกรอยตัดก็มีตัวเลือกเดียวกันนี้เช่นกัน ภายใต้ <strong class="ui">“รูปทรง”</strong> คำสั่ง <strong><strong class="ui">“เฉพาะแลสโซ”</strong></strong> จะสร้างรูปทรงจากเฉพาะสิ่งที่คุณจับด้วยวิธีนี้เท่านั้น โดยไม่นำส่วนอื่นของรูปภาพมาใช้เลย</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house.webp" alt="ภาพวาดบ้านที่แกะเส้นรอบรูปเป็นวัตถุ โดยลดค่าขีดแบ่งลงสำหรับผนังสีอ่อน: บ่วงแม่เหล็กได้ตัดต้นไม้ออกไป และบานหน้าต่างทั้งแปดช่องถูกเลือกเป็นรูเจาะ" width="1280" height="800" loading="lazy"><figcaption>ภาพวาดบ้านที่แกะเส้นรอบรูปเป็นวัตถุ โดยลดค่าขีดแบ่งลงสำหรับผนังสีอ่อน: บ่วงแม่เหล็กได้ตัดต้นไม้ออกไป และบานหน้าต่างทั้งแปดช่องถูกเลือกเป็นรูเจาะ</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house-body.webp" alt="ตัวบ้านเมื่อสร้างเป็นชิ้นงาน: ไม่มีต้นไม้ติดมา และช่องหน้าต่างถูกเจาะทะลุ" width="1280" height="800" loading="lazy"><figcaption>ตัวบ้านเมื่อสร้างเป็นชิ้นงาน: ไม่มีต้นไม้ติดมา และช่องหน้าต่างถูกเจาะทะลุ</figcaption></figure>
+</section><section class="guide-part"><h2 id="keys-in-sketch-mode">ปุ่มลัดในโหมดภาพร่าง</h2>
+<div class="table-scroll"><table><thead><tr><th>ปุ่ม</th><th>ผลลัพธ์</th></tr></thead><tbody><tr><td><kbd>Esc</kbd></td><td>วางเครื่องมือบันทึกโน้ตลง; หากไม่ได้ใช้อยู่ จะวางเครื่องมือปัจจุบันลง (กลับไปที่ <strong class="ui">“เลือก”</strong>) จากนั้นจึงล้างการเลือก</td></tr><tr><td><kbd>Delete</kbd></td><td>ลบองค์ประกอบที่เลือกไว้</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>คัดลอกสิ่งที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>ตัดสิ่งที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>วาง</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>ทำสำเนาสิ่งที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>เลิกทำ</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>เลือกจุดและเส้นทั้งหมด</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td><strong class="ui">“เพิ่มรูปภาพ”</strong></td></tr><tr><td><kbd>Shift</kbd></td><td>ขณะวาด: สแนปเส้นทีละ 15°; ขณะลาก: ล็อกการเคลื่อนที่ให้อยู่บนแกนเดียว</td></tr><tr><td><kbd>Alt</kbd></td><td>ขณะวางหรือลากจุด: สแนปตามตารางกริดเท่านั้น โดยไม่สแนปเข้ากับมุมและจุดกึ่งกลาง</td></tr><tr><td>ตัวเลข, <kbd>&lt;</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>ขณะวาด: พิมพ์และกำหนดความยาวกับมุมของเส้นถัดไป</td></tr><tr><td><kbd>R</kbd></td><td>หมุนภาพร่างแบบปิดทีละ 45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>ล็อกหรือปลดล็อกเส้นรอบรูปที่เลือก หรือรูปภาพแม่แบบ</td></tr><tr><td><kbd>N</kbd></td><td>วางโน้ต: คลิกถัดไปจะวางโน้ตลงบนภาพร่าง</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>แสดงหรือซ่อนโน้ต</td></tr></tbody></table></div>
+<aside class="tip"><p><strong>เคล็ดลับ:</strong> วาดจุดให้น้อยที่สุดเท่าที่จำเป็น เส้นรอบรูปที่มีจุดไม่กี่จุดแต่วางตำแหน่งได้ดี จะให้ชิ้นงานที่เรียบเนียนกว่าเส้นที่มีจุดพันกันยุ่งเหยิงจำนวนมาก</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html"><small>บทก่อนหน้า</small>การลบขอบและการเจาะกลวงชิ้นงาน</a><a class="next" href="/api/desktop/layerling/ui/guide-th/text.html"><small>บทถัดไป</small>ข้อความและตัวอักษรโค้ง</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

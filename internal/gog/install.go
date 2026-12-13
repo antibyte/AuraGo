@@ -21,8 +21,8 @@ import (
 	"aurago/internal/security"
 )
 
-const Version = "0.44.0-aurago1"
-const SourceCommit = "cf42bb7c9f67d3369090de95a7b84ee258be9b02"
+const Version = "0.49.0-aurago1"
+const SourceCommit = "df570bf4b7546c7b55c05657d77cedf1df12aab0"
 const MaxArchive = 128 << 20
 
 //go:embed build/artifacts.json

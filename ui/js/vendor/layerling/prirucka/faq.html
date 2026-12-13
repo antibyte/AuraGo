@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Časté otázky - Uživatelská příručka Layerlingu</title>
+    <meta name="description" content="Krátké odpovědi na nejčastější otázky o ukládání, velkých modelech, zaobleních, AI a tisku, vždy s cestou k podrobnému vysvětlení.">
+    <link rel="canonical" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Časté otázky - Uživatelská příručka Layerlingu">
+    <meta property="og:description" content="Krátké odpovědi na nejčastější otázky o ukládání, velkých modelech, zaobleních, AI a tisku, vždy s cestou k podrobnému vysvětlení.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/prirucka/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Uživatelská příručka</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/prirucka/search-index.json" data-nothing="Nic nenalezeno." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Hledat v příručce" aria-label="Hledat v příručce" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Jazyk">Čeština</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs" aria-current="true">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Otevřít editor</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editor už je otevřený v jiné kartě. Přepněte se do ní.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitoly"><h2>Kapitoly</h2><p class="print-link"><a href="/api/desktop/layerling/ui/prirucka/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Vytisknout celou příručku</span></a></p><ol><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html">Začínáme</a></li><li><a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html">Pohled a pracovní rovina</a></li><li><a href="/api/desktop/layerling/ui/prirucka/shapes.html">Vkládání a úpravy tvarů</a></li><li><a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html">Výběr a uspořádání</a></li><li><a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html">Tělesa a výřezy</a></li><li><a href="/api/desktop/layerling/ui/prirucka/edges-and-hollowing.html">Úpravy hran a vytváření dutin</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html">Náčrty: od obrysu k tělesu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/text.html">Text a nápisy po oblouku</a></li><li><a href="/api/desktop/layerling/ui/prirucka/threads-and-mechanics.html">Závity, ozubení a další mechanické díly</a></li><li><a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html">Měření a poznámky</a></li><li><a href="/api/desktop/layerling/ui/prirucka/printing.html">Příprava pro 3D tisk</a></li><li><a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html">Soubory, ukládání a sdílení</a></li><li><a href="/api/desktop/layerling/ui/prirucka/shortcuts.html">Klávesové zkratky</a></li><li><a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html">Modelování s AI pomocí MCP</a></li><li><a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html">Instalace, práce bez internetu a vlastní hosting</a></li><li><a href="/api/desktop/layerling/ui/prirucka/videos.html">Videa o Layerlingu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/tablet-and-touch.html">Tablet a dotyk</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" aria-current="page">Časté otázky</a></li><li><a href="/api/desktop/layerling/ui/prirucka/features.html">Vše na první pohled</a></li></ol></nav>
+      <main>
+<h1>Časté otázky</h1>
+<p class="lead">Krátké odpovědi na nejčastější otázky o ukládání, velkých modelech, zaobleních, AI a tisku, vždy s cestou k podrobnému vysvětlení.</p>
+<div class="toc toc-deep"><b>Na této stránce</b><ul><li><a href="#ukladani-a-zalohy">Ukládání a zálohy</a><ul><li><a href="#kde-jsou-moje-navrhy-ulozene-a-existuje-cloud">Kde jsou moje návrhy uložené a existuje cloud?</a></li><li><a href="#moje-navrhy-zmizely-co-se-stalo">Moje návrhy zmizely. Co se stalo?</a></li><li><a href="#jak-zalohuji-vsechno-i-automaticky-do-slozky">Jak zálohuji všechno, i automaticky do složky?</a></li><li><a href="#jak-zalohovat-do-slozky-na-iphonu-nebo-ipadu">Jak zálohovat do složky na iPhonu nebo iPadu?</a></li><li><a href="#soubory-z-dropboxu-chybi-v-layerlingu-na-ipadu-co-delat">Soubory z Dropboxu chybí v layerlingu na iPadu. Co dělat?</a></li><li><a href="#ktere-zalozni-soubory-zip-si-musim-nechat">Které záložní soubory ZIP si musím nechat?</a></li><li><a href="#jak-prenesu-navrh-na-jiny-pocitac-nebo-do-jineho-prohlizece">Jak přenesu návrh na jiný počítač nebo do jiného prohlížeče?</a></li><li><a href="#co-se-stane-kdyz-smazu-data-prohlizece">Co se stane, když smažu data prohlížeče?</a></li><li><a href="#moje-nastaveni-se-nedrzi-u-novych-navrhu-co-delat">Moje nastavení se nedrží u nových návrhů. Co dělat?</a></li><li><a href="#jak-pouziji-dily-znovu-v-jinych-navrzich">Jak použiji díly znovu v jiných návrzích?</a></li><li><a href="#jak-se-vratim-k-drivejsimu-stavu">Jak se vrátím k dřívějšímu stavu?</a></li><li><a href="#mohou-stl-a-3mf-jit-primo-do-slozky-meho-projektu-a-jak-dostanu-zase-obycejne-stazeni">Mohou STL a 3MF jít přímo do složky mého projektu? A jak dostanu zase obyčejné stažení?</a></li><li><a href="#dialog-pro-ulozeni-se-zavrel-a-zadny-soubor-nevznikl-proc">Dialog pro uložení se zavřel a žádný soubor nevznikl. Proč?</a></li></ul></li><li><a href="#instalace-a-aktualizace">Instalace a aktualizace</a><ul><li><a href="#existuje-aplikace-ke-stazeni">Existuje aplikace ke stažení?</a></li><li><a href="#funguje-layerling-bez-internetu">Funguje layerling bez internetu?</a></li><li><a href="#jak-ziskam-aktualizaci">Jak získám aktualizaci?</a></li><li><a href="#ktere-prohlizece-a-tablety-funguji">Které prohlížeče a tablety fungují?</a></li><li><a href="#proc-je-moje-lista-pohledu-ve-dvou-sloupcich">Proč je moje lišta pohledu ve dvou sloupcích?</a></li><li><a href="#moje-3d-mys-se-nerozpozna-nebo-se-otaci-obracene-co-s-tim">Moje 3D myš se nerozpozná nebo se otáčí obráceně. Co s tím?</a></li><li><a href="#klik-na-shora-na-kostce-pohledu-otoci-cely-muj-navrh-proc">Klik na Shora na kostce pohledu otočí celý můj návrh. Proč?</a></li></ul></li><li><a href="#ai">AI</a><ul><li><a href="#jak-ai-nastavim-nejsnaze">Jak AI nastavím nejsnáze?</a></li><li><a href="#proc-se-ai-nedostane-na-layerling-com">Proč se AI nedostane na layerling.com?</a></li><li><a href="#je-nainstalovana-aplikace-lokalni-kopie">Je nainstalovaná aplikace lokální kopie?</a></li><li><a href="#ktera-ai-funguje-a-kolik-to-stoji">Která AI funguje a kolik to stojí?</a></li><li><a href="#gemini-cli-uz-nefunguje-co-ted">Gemini CLI už nefunguje – co teď?</a></li><li><a href="#jak-se-aktualizuje-moje-vlastni-kopie">Jak se aktualizuje moje vlastní kopie?</a></li><li><a href="#jaka-data-jdou-k-poskytovateli-ai">Jaká data jdou k poskytovateli AI?</a></li></ul></li><li><a href="#pamet-rychlost-a-historie">Paměť, rychlost a historie</a><ul><li><a href="#proc-se-layerling-s-mym-stl-zpomaluje">Proč se layerling s mým STL zpomaluje?</a></li><li><a href="#proc-v-me-historii-chybi-kroky">Proč v mé historii chybí kroky?</a></li><li><a href="#co-delat-kdyz-je-uloziste-prohlizece-plne">Co dělat, když je úložiště prohlížeče plné?</a></li><li><a href="#navrh-se-neuklada-i-kdyz-je-uloziste-skoro-prazdne-co-ted">Návrh se neukládá, i když je úložiště skoro prázdné. Co teď?</a></li><li><a href="#jak-velky-muze-byt-navrh">Jak velký může být návrh?</a></li><li><a href="#muj-navrh-je-prilis-velky-na-ulozeni-co-ted">Můj návrh je příliš velký na uložení. Co teď?</a></li><li><a href="#prohlizeci-dosla-pamet-co-pomuze">Prohlížeči došla paměť. Co pomůže?</a></li><li><a href="#navrh-se-otevira-velmi-pomalu-nebo-vubec-co-mohu-delat">Návrh se otevírá velmi pomalu nebo vůbec. Co mohu dělat?</a></li><li><a href="#layerling-se-seka-ktera-nastaveni-pomohou">layerling se seká. Která nastavení pomohou?</a></li><li><a href="#editor-stoji-nebo-dlouho-pocita-cekat-nebo-nacist-znovu">Editor stojí nebo dlouho počítá. Čekat, nebo načíst znovu?</a></li><li><a href="#3d-zobrazeni-zustava-prazdne-nebo-hlaseni-rika-ze-se-nepodarilo-spustit-co-ted">3D zobrazení zůstává prázdné, nebo hlášení říká, že se nepodařilo spustit. Co teď?</a></li></ul></li><li><a href="#importovane-modely">Importované modely</a><ul><li><a href="#zjednodusit-polygonovou-sit-nebo-udelat-presnym-co-zvolit">„Zjednodušit polygonovou síť“, nebo „Udělat přesným“: co zvolit?</a></li><li><a href="#proc-se-rez-nezdari-nebo-proc-moje-sit-neni-uzavrena">Proč se řez nezdaří, nebo proč moje síť „není uzavřená“?</a></li><li><a href="#jak-spravne-importuji-svg">Jak správně importuji SVG?</a></li><li><a href="#jak-ziskam-obrys-nebo-siluetu-vicebarevneho-svg">Jak získám obrys nebo siluetu vícebarevného SVG?</a></li><li><a href="#jak-udelam-duty-importovany-model-plny">Jak udělám dutý importovaný model plný?</a></li></ul></li><li><a href="#zaobleni-a-zkoseni">Zaoblení a zkosení</a><ul><li><a href="#jak-zaoblim-rohy-kvadru-nebo-desky">Jak zaoblím rohy kvádru nebo desky?</a></li><li><a href="#proc-nelze-pouzit-zaobleni">Proč nelze použít zaoblení?</a></li><li><a href="#proc-po-zmene-nacrtu-zmizela-moje-zaobleni">Proč po změně náčrtu zmizela moje zaoblení?</a></li><li><a href="#proc-nemohu-vybrat-nektere-hrany-importovaneho-modelu">Proč nemohu vybrat některé hrany importovaného modelu?</a></li><li><a href="#proc-jsou-kopie-kruhoveho-vzoru-tak-daleko-od-sebe">Proč jsou kopie kruhového vzoru tak daleko od sebe?</a></li><li><a href="#jak-zkosim-nebo-zaoblim-otvory-na-telese-s-povrchovou-texturou-nebo-hustou-siti">Jak zkosím nebo zaoblím otvory na tělese s povrchovou texturou nebo hustou sítí?</a></li></ul></li><li><a href="#slouceni-otvory-a-rozmery">Sloučení, otvory a rozměry</a><ul><li><a href="#proc-se-z-otvoru-stanou-ovaly-kdyz-natahnu-slouceni">Proč se z otvorů stanou ovály, když natáhnu sloučení?</a></li><li><a href="#proc-zustava-muj-valec-kulaty-kdyz-tahnu-za-jednu-stranu">Proč zůstává můj válec kulatý, když táhnu za jednu stranu?</a></li><li><a href="#proc-se-slouceni-nezdari-nebo-proc-ma-vysledek-mezery">Proč se sloučení nezdaří, nebo proč má výsledek mezery?</a></li><li><a href="#proc-pri-seskupeni-zmizel-nektery-dil">Proč při seskupení zmizel některý díl?</a></li><li><a href="#proc-nemohu-rozlozit-slouceni">Proč nemohu rozložit sloučení?</a></li><li><a href="#mohu-propojit-kopie-aby-zmena-jedne-zmenila-vsechny">Mohu propojit kopie, aby změna jedné změnila všechny?</a></li><li><a href="#proc-ochranna-zona-nefunguje-kdyz-menim-velikost-dilu-uchyty">Proč ochranná zóna nefunguje, když měním velikost dílu úchyty?</a></li><li><a href="#jak-zmenim-jeden-dil-uvnitr-slouceni">Jak změním jeden díl uvnitř sloučení?</a></li><li><a href="#jak-ziskam-zpet-jeden-dil-z-drivejsiho-stavu">Jak získám zpět jeden díl z dřívějšího stavu?</a></li><li><a href="#jak-umistim-diru-do-stredu-trojuhelniku">Jak umístím díru do středu trojúhelníku?</a></li><li><a href="#jak-vysoke-je-teleso-z-nacrtu-a-jak-to-zmenim">Jak vysoké je těleso z náčrtu a jak to změním?</a></li><li><a href="#jak-udelam-okraj-kolem-jmena-jako-odsazeni-v-lightburnu">Jak udělám okraj kolem jména, jako odsazení v LightBurnu?</a></li><li><a href="#jak-udelam-mezi-dily-stejne-mezery">Jak udělám mezi díly stejné mezery?</a></li><li><a href="#jak-udelam-dno-vydute-soucasti-silnejsi-nez-jeji-steny">Jak udělám dno vyduté součásti silnější než její stěny?</a></li><li><a href="#jak-zvolim-ktera-polovina-po-rozdeleni-dostane-koliky">Jak zvolím, která polovina po rozdělení dostane kolíky?</a></li><li><a href="#jak-vyrobim-trychtyr-nebo-duty-kuzel">Jak vyrobím trychtýř nebo dutý kužel?</a></li><li><a href="#jak-zmenim-text-ktery-jsem-uz-obtocil-kolem-valce">Jak změním text, který jsem už obtočil kolem válce?</a></li></ul></li><li><a href="#tisk-a-export">Tisk a export</a><ul><li><a href="#stl-3mf-obj-nebo-step-co-zvolit">STL, 3MF, OBJ, nebo STEP: co zvolit?</a></li><li><a href="#moje-3mf-se-v-slicru-otevre-na-jedne-desce-jak-dostanu-kazdy-kus-na-vlastni-desku">Moje 3MF se v slicru otevře na jedné desce. Jak dostanu každý kus na vlastní desku?</a></li><li><a href="#jak-dostanu-sve-barvy-do-sliceru">Jak dostanu své barvy do sliceru?</a></li><li><a href="#moje-dily-do-sebe-nepasuji-jak-velkou-vuli-potrebuji">Moje díly do sebe nepasují. Jak velkou vůli potřebují?</a></li><li><a href="#proc-layerling-hlasi-ze-se-dil-nevejde-do-tiskarny">Proč layerling hlásí, že se díl nevejde do tiskárny?</a></li><li><a href="#proc-se-otvory-v-boku-vytisku-nahore-provesuji">Proč se otvory v boku výtisku nahoře prověšují?</a></li></ul></li><li><a href="#o-programu-layerling">O programu layerling</a><ul><li><a href="#jak-se-layerling-vyviji-a-kolik-stoji">Jak se layerling vyvíjí a kolik stojí?</a></li><li><a href="#je-layerling-zdarma-a-smim-prodavat-to-co-v-nem-navrhnu">Je layerling zdarma a smím prodávat to, co v něm navrhnu?</a></li><li><a href="#mohu-layerling-pouzivat-se-skolni-tridou">Mohu layerling používat se školní třídou?</a></li><li><a href="#jak-nahlasim-chybu-nebo-o-neco-pozadam">Jak nahlásím chybu nebo o něco požádám?</a></li><li><a href="#kde-si-muzu-stahnout-logo-layerling">Kde si můžu stáhnout logo layerling?</a></li></ul></li></ul></div>
+<p>Každá odpověď je krátká a na konci uvádí místo v této příručce, kde je vše vysvětleno podrobně. Vyhledávací pole nahoře najde otázku podle kteréhokoli slova v ní.</p>
+<section class="guide-part"><h2 id="ukladani-a-zalohy"><span class="heading-alias" id="saving-and-backups"></span>Ukládání a zálohy</h2>
+<section class="guide-part"><h3 id="kde-jsou-moje-navrhy-ulozene-a-existuje-cloud"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Kde jsou moje návrhy uložené a existuje cloud?</h3>
+<p>V prohlížeči na vašem vlastním počítači. Neexistuje účet ani cloud, nic se nikam nenahrává a každá změna se ukládá sama. Kdo provozuje layerling na vlastním serveru, může návrhy ukládat také tam do sdílené složky.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#kde-jsou-projekty-ulozene">Kde jsou projekty uložené</a></p>
+</section><section class="guide-part"><h3 id="moje-navrhy-zmizely-co-se-stalo"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Moje návrhy zmizely. Co se stalo?</h3>
+<p>Návrhy jsou uložené v jednom prohlížeči na jednom počítači. Zmizí, když se smažou data prohlížeče pro tuto stránku, a v jiném prohlížeči ani na jiném počítači se neobjeví. Chrome to dělá při každém zavření všech oken, i v nainstalované aplikaci, pokud má nastaveno mazat data webů při zavření; vypnete to v <code>chrome://settings/content/siteData</code>. Pak se na výchozí hodnoty vrátí i motiv a ostatní nastavení. Safari na Macu, iPhonu a iPadu maže data stránky po sedmi dnech bez návštěvy, pokud layerling není nainstalovaný jako aplikace. Máte-li zálohu, <strong class="ui">„Obnovit ze zálohy“</strong> na úvodní stránce vrátí návrhy zpět i se složkami a obrázky. Pokud karta návrhu zůstala, ale jeho obsah zmizel, layerling ho neotevře prázdný, aby se přes něj nic neuložilo; vraťte ho pomocí <strong class="ui">„Obnovit ze zálohy“</strong> nebo <strong class="ui">„Dřívější verze“</strong>. Pokud návrhy přišly o obsah, <strong class="ui">„Zálohovat vše“</strong> je před zálohováním vyjmenuje a složka záloh zůstane, jak je, aby se starší záloha, která je ještě obsahuje, nepřepsala.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#vase-navrhy-vase-zaloha">Vaše návrhy, vaše záloha</a></p>
+</section><section class="guide-part"><h3 id="jak-zalohuji-vsechno-i-automaticky-do-slozky"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Jak zálohuji všechno, i automaticky do složky?</h3>
+<p><strong class="ui">„Zálohovat vše“</strong> na úvodní stránce zabalí všechny návrhy do jednoho souboru ZIP. Kromě toho layerling sám uchovává dřívější verze každého návrhu a v Chrome a Edge dokáže každou z nich zapsat jako soubor .lyl do složky, kterou si zvolíte. Verze uložené v prohlížeči zmizí spolu s daty prohlížeče, takže nenahrazují ZIP ani složku.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#drivejsi-verze">Dřívější verze</a></p>
+</section><section class="guide-part"><h3 id="jak-zalohovat-do-slozky-na-iphonu-nebo-ipadu"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Jak zálohovat do složky na iPhonu nebo iPadu?</h3>
+<p>Na iPhonu a iPadu předá <strong class="ui">„Zálohovat vše“</strong> soubor ZIP nabídce sdílení. Zvolte v ní „Uložit do Souborů“ a složku, například na iPadu nebo na iCloud Drive. Pokud balení trvá déle, otevře nabídku až klepnutí na <strong class="ui">„Uložit zálohu“</strong> ve zprávě, protože Safari k tomu vyžaduje čerstvé klepnutí. Zavřete-li nabídku bez uložení, zpráva nabídne <strong class="ui">„Místo toho stáhnout“</strong>. Při stahování se Safari ptá, zda soubor stáhnout „na layerling.com“; myslí se tím: z layerling.com.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#backing-up-and-passing-on">Zálohování a předávání</a></p>
+</section><section class="guide-part"><h3 id="soubory-z-dropboxu-chybi-v-layerlingu-na-ipadu-co-delat"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>Soubory z Dropboxu chybí v layerlingu na iPadu. Co dělat?</h3>
+<p>layerling vidí jen to, co ukazuje aplikace Soubory, protože okno souborů na iPadu je okno systému. Chybí-li tam složky nebo soubory, ačkoli je aplikace Dropbox ukazuje, otevřete na iPadu Dropbox, přejděte do Account → Settings → Files a zvolte „Convert all to classic integration“. Potom otevřete Soubory a podívejte se na Dropbox znovu.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#backing-up-and-passing-on">Zálohování a předávání</a></p>
+</section><section class="guide-part"><h3 id="ktere-zalozni-soubory-zip-si-musim-nechat"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Které záložní soubory ZIP si musím nechat?</h3>
+<p>Každý ZIP z <strong class="ui">„Zálohovat vše“</strong> obsahuje všechny návrhy tohoto prohlížeče v daném okamžiku, s jejich složkami a vašimi vlastními tvary, takže nejnovější sám vrátí všechno. Starší ZIPy potřebujete jen pro návrh, který jste mezitím smazali, nebo pro starší stav návrhu. Nechat si posledních pár a jeden za měsíc bohatě stačí.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#backing-up-and-passing-on">Zálohování a předávání</a></p>
+</section><section class="guide-part"><h3 id="jak-prenesu-navrh-na-jiny-pocitac-nebo-do-jineho-prohlizece"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Jak přenesu návrh na jiný počítač nebo do jiného prohlížeče?</h3>
+<p>V exportním okně ho uložte jako soubor .lyl a tento soubor otevřete na druhém počítači z úvodní stránky. Pro všechny návrhy najednou použijte zde <strong class="ui">„Zálohovat vše“</strong> a tam <strong class="ui">„Obnovit ze zálohy“</strong>; návrhy, které už tam jsou, se nepřidají podruhé. Má-li záloha novější verzi návrhu, který tu už je, budete dotázáni: <strong class="ui">„Nahradit“</strong>, nebo <strong class="ui">„Ponechat obě“</strong>. Tak zůstanou dva počítače sladěné: na jednom <strong class="ui">„Zálohovat vše“</strong>, na druhém <strong class="ui">„Obnovit ze zálohy“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zalohovani-a-predavani">Zálohování a předávání</a></p>
+</section><section class="guide-part"><h3 id="co-se-stane-kdyz-smazu-data-prohlizece"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Co se stane, když smažu data prohlížeče?</h3>
+<p>Smažou se návrhy uložené v tomto prohlížeči a také dřívější verze, které tam layerling uchovával. Souboru ZIP z <strong class="ui">„Zálohovat vše“</strong>, vašich souborů .lyl ani složky se zálohami na disku se to nedotkne. Nejdřív zálohujte, potom mažte.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#vase-navrhy-vase-zaloha">Vaše návrhy, vaše záloha</a></p>
+</section><section class="guide-part"><h3 id="moje-nastaveni-se-nedrzi-u-novych-navrhu-co-delat"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Moje nastavení se nedrží u nových návrhů. Co dělat?</h3>
+<p>Změny v okně nastavení platí pro otevřený návrh. Aby s nimi začínal každý nový návrh i každý otevřený soubor STL nebo 3MF, stiskněte dole v okně nastavení <strong class="ui">„Nastavit jako výchozí pro nové projekty“</strong>; tlačítko pak ukáže <strong class="ui">„Výchozí nastavení bylo uloženo“</strong>. <strong class="ui">„Uložit jako výchozí“</strong> ve vlastnostech tvaru si pamatuje jen velikost, nastavení a barvu tohoto druhu tvaru. Soubor .lyl si nese vlastní nastavení; <strong class="ui">„Použít moji výchozí“</strong> dá takovému návrhu to vaše. Na layerling.com je výchozí nastavení uložené v úložišti prohlížeče, takže smazání dat prohlížeče, i při jeho zavření, ho odstraní.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#okno-nastaveni">Okno nastavení</a></p>
+</section><section class="guide-part"><h3 id="jak-pouziji-dily-znovu-v-jinych-navrzich"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Jak použiji díly znovu v jiných návrzích?</h3>
+<p>Díl, který chcete dávat do mnoha návrhů, uložte mezi <strong class="ui">„Vlastní tvary“</strong>: označte ho, otevřete knihovnu tvarů a klikněte na <strong class="ui">„Uložit výběr“</strong>. V každém návrhu ho pak vložíte kliknutím nebo přetažením. Pokud se mají vybrané díly raději stát samostatným návrhem, ze kterého začnete něco nového, použijte <strong class="ui">„Nový návrh z výběru“</strong>; otevřený návrh zůstane beze změny.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/shapes.html#vlastni-tvary">Vlastní tvary</a>, <a href="/api/desktop/layerling/ui/prirucka/shapes.html#novy-navrh-z-vyberu">Nový návrh z výběru</a></p>
+</section><section class="guide-part"><h3 id="jak-se-vratim-k-drivejsimu-stavu"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Jak se vrátím k dřívějšímu stavu?</h3>
+<p>Funkce Zpět se vrací krok za krokem. Prohlížení historie ukazuje pomocí posuvníku každý krok, aniž by návrh měnilo, a z kteréhokoli z nich umí vytvořit nový návrh. Pro stav z dnešního rána nebo z minulého týdne slouží seznam dřívějších verzí: otevře starou verzi jako nový návrh a ten současný nechá tak, jak je.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#prohlizeni-historie">Prohlížení historie</a> a <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#drivejsi-verze">Dřívější verze</a></p>
+</section><section class="guide-part"><h3 id="mohou-stl-a-3mf-jit-primo-do-slozky-meho-projektu-a-jak-dostanu-zase-obycejne-stazeni"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Mohou STL a 3MF jít přímo do složky mého projektu? A jak dostanu zase obyčejné stažení?</h3>
+<p>V Chrome a Edge se první export návrhu zeptá, kam uložit, a další exporty zapisují bez ptaní do stejného souboru. Firefox a Safari vždy stahují. Chcete-li pokaždé stažení, zapněte v nastavení <strong class="ui">„Uložit STL/3MF jako stažení“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#export">Export</a></p>
+</section><section class="guide-part"><h3 id="dialog-pro-ulozeni-se-zavrel-a-zadny-soubor-nevznikl-proc"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Dialog pro uložení se zavřel a žádný soubor nevznikl. Proč?</h3>
+<p>Dialog, který prohlížeč nemohl použít, hlásí stejně jako dialog, který jste zrušili. Zapsat nelze ani soubor, který zablokuje antivirus. Hlášení nahoře pak nabídne <strong class="ui">„Místo toho stáhnout“</strong>, čímž se soubor uloží mezi stažené soubory. Chcete-li dialog vynechat úplně, zapněte v nastavení <strong class="ui">„Ukládat návrhy jako stažení“</strong> a <strong class="ui">„Uložit STL/3MF jako stažení“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zalohovani-a-predavani">Zálohování a předávání</a></p>
+</section></section><section class="guide-part"><h2 id="instalace-a-aktualizace"><span class="heading-alias" id="installing-and-updates"></span>Instalace a aktualizace</h2>
+<section class="guide-part"><h3 id="existuje-aplikace-ke-stazeni"><span class="heading-alias" id="is-there-an-app-to-download"></span>Existuje aplikace ke stažení?</h3>
+<p>layerling se instaluje z prohlížeče: potom má vlastní ikonu a vlastní okno a spustí se i bez sítě. Žádný instalační program ke stažení neexistuje a nebude ani pro Windows, macOS, iOS, iPadOS, Linux ani žádný jiný systém: verze v prohlížeči už běží téměř na každé platformě, verzi pro každý systém by bylo nutné při každé aktualizaci sestavovat znovu, stálo by to peníze a aplikace pro zařízení Apple lze sestavit jen na zařízeních Apple. Takové verze by nepřinesly žádnou výhodu ve výkonu, bezpečnosti ani v čemkoli jiném, spíše naopak: přinesly by zbytečnou zátěž navíc, protože každá by musela dodávat vlastní webový server. Originál najdete jen na layerling.com. <strong>Nestahujte ani nespouštějte instalační program „layerling“ pro žádný systém z žádného jiného webu:</strong> nepochází od layerlingu a může obsahovat škodlivý software. Abyste byli na bezpečné straně, získávejte layerling vždy jen z layerling.com. Pro provoz vlastní kopie je k dispozici rychlé spuštění pro Windows a obraz Docker.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#instalace-jako-aplikace">Instalace jako aplikace</a> a <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#vlastni-provoz">Vlastní provoz</a></p>
+</section><section class="guide-part"><h3 id="funguje-layerling-bez-internetu"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Funguje layerling bez internetu?</h3>
+<p>Ano, po první návštěvě se spustí i bez sítě, nejlépe nainstalovaný jako aplikace. Jedna věc se načte, až když je poprvé potřeba: jádro CAD pro první export STEP, asi 22 MB.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#instalace-jako-aplikace">Instalace jako aplikace</a></p>
+</section><section class="guide-part"><h3 id="jak-ziskam-aktualizaci"><span class="heading-alias" id="how-do-i-get-an-update"></span>Jak získám aktualizaci?</h3>
+<p>Sama. Otevřená stránka si všimne nové verze a ukáže kartu s novinkami; <strong class="ui">„Uložit a znovu načíst“</strong> nejprve uloží otevřený návrh a potom načte novou verzi. Novější verzi ukáže i úvodní stránka.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#aktualizace">Aktualizace</a></p>
+</section><section class="guide-part"><h3 id="ktere-prohlizece-a-tablety-funguji"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Které prohlížeče a tablety fungují?</h3>
+<p>Chrome, Edge, Firefox a Safari, na počítači, tabletu nebo telefonu; 3D zobrazení potřebuje WebGL. Několik věcí umějí jen Chrome a Edge: zapisovat do vašich souborů a složek, složku pro zálohy a otevírání souborů .lyl dvojklikem. Na tabletu dělá prst to, co levé tlačítko myši. Brave umí také zapisovat do vašich souborů a do složky záloh, když otevřete <code>brave://flags</code>, nastavíte <strong>File System Access API</strong> na Enabled a Brave restartujete; ve výchozím stavu je to tam vypnuté.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/tablet-and-touch.html#prsty-a-stylus">Prsty a stylus</a></p>
+</section><section class="guide-part"><h3 id="proc-je-moje-lista-pohledu-ve-dvou-sloupcich"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Proč je moje lišta pohledu ve dvou sloupcích?</h3>
+<p>Protože 3D pohled není na jeden sloupec dost vysoký; ve dvou sloupcích žádné tlačítko nezmizí pod spodním okrajem. Větší ovládací prvky (<strong class="ui">„Velikost ovládacích prvků“</strong>) potřebují víc výšky: v jednom sloupci chce lišta okno prohlížeče vysoké asi 1030 px u středních prvků a asi 1430 px u velkých. Když je zapnuto <strong class="ui">„Měřicí nástroje ve vlastní liště“</strong>, je lišta o tři tlačítka kratší a zůstane v jednom sloupci už od asi 920 px (střední) nebo 1270 px (velké).</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#the-view-bar">Lišta pohledu</a></p>
+</section><section class="guide-part"><h3 id="moje-3d-mys-se-nerozpozna-nebo-se-otaci-obracene-co-s-tim"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>Moje 3D myš se nerozpozná nebo se otáčí obráceně. Co s tím?</h3>
+<p>V Chrome nebo Edge otevřete nastavení, v <strong class="ui">„Ovládání“</strong> klikněte na <strong class="ui">„Připojit 3D myš“</strong> a vyberte zařízení; stačí to udělat jednou. Některé 3D myši prohlížeč najde i jako herní ovladač: layerling si pak takovou myš převezme, jakmile pohnete hlavicí, i bez tohoto kliknutí. Obrácený směr zaškrtnete pod tlačítkem; oba způsoby si zaškrtnuté směry pamatují zvlášť. Přídavná tlačítka myši se nepoužívají.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#moving-around">Pohyb ve scéně</a></p>
+</section><section class="guide-part"><h3 id="klik-na-shora-na-kostce-pohledu-otoci-cely-muj-navrh-proc"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Klik na Shora na kostce pohledu otočí celý můj návrh. Proč?</h3>
+<p>Shora vždy otočí pohled tak, aby přední strana desky byla dole. Pokud ses předtím díval zezadu nebo z boku, návrh se kvůli tomu otočí. Chceš-li, aby pohled zůstal otočený, jak je, otevři nastavení a v části <strong class="ui">„Vzhled“</strong> zapni <strong class="ui">„Shora a Zdola zachovají natočení pohledu“</strong>: Shora a Zdola i klávesy <kbd>5</kbd> a <kbd>6</kbd> se pak podívají přímo dolů nebo nahoru a ponechají otočení, zaokrouhlené na nejbližší čtvrtotáčku.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#appearance-the-view">Vzhled: pohled</a></p>
+</section></section><section class="guide-part"><h2 id="ai">AI</h2>
+<section class="guide-part"><h3 id="jak-ai-nastavim-nejsnaze"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Jak AI nastavím nejsnáze?</h3>
+<p>Dejte AI, která umí pracovat na vašem počítači, adresu <code>https://github.com/henmedia/layerling</code> a požádejte ji, aby vám nastavila layerling s jeho MCP serverem. Potřebuje k tomu program, například záložku Code v aplikaci Claude, Claude Code, Codex, Antigravity nebo Grok Build. Pro Windows a Mac najdete v příručce také jednotlivé kroky.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#krok-za-krokem-pro-zacatecniky">Krok za krokem pro začátečníky</a></p>
+</section><section class="guide-part"><h3 id="proc-se-ai-nedostane-na-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Proč se AI nedostane na layerling.com?</h3>
+<p>Most mezi AI a editorem existuje jen v kopii layerlingu, která běží na vašem vlastním počítači. Na layerling.com je vždy vypnutý a chat v prohlížeči nic nainstalovat nemůže. AI tedy potřebuje lokálně spuštěný layerling a program, který umí MCP.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#nastaveni">Nastavení</a></p>
+</section><section class="guide-part"><h3 id="je-nainstalovana-aplikace-lokalni-kopie"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Je nainstalovaná aplikace lokální kopie?</h3>
+<p>Ne, pokud jste ji nainstalovali z layerling.com: pořád je to layerling.com ve vlastním okně, i když se spustí i bez internetu. U lokální kopie běží na vašem počítači malý server a přes něj AI komunikuje s editorem pomocí MCP; webová aplikace takový server nemá. Po rychlém startu běží vaše vlastní kopie na <code>http://127.0.0.1:3000/</code>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#nastaveni">Nastavení</a></p>
+</section><section class="guide-part"><h3 id="ktera-ai-funguje-a-kolik-to-stoji"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Která AI funguje a kolik to stojí?</h3>
+<p>Jakýkoli program, který umí MCP; příručka popisuje Claude, Codex, Antigravity a Grok Build. Chat na webu nebo v mobilní aplikaci se k layerlingu nedostane, protože na vašem počítači nemůže nic spustit. Samotný layerling nic nestojí. Cenu AI určuje její poskytovatel: například záložka Code v aplikaci Claude je součástí placených tarifů Claude.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#nastaveni">Nastavení</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-uz-nefunguje-co-ted"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI už nefunguje – co teď?</h3>
+<p>Od června 2026 Google nedovoluje používat Gemini CLI s osobními účty. Použijte místo něj Google Antigravity, aplikaci nebo její nástroj příkazového řádku <code>agy</code>: skill layerlingu najde ve složce projektu sám a MCP server se zapisuje do jeho globální konfigurace.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="jak-se-aktualizuje-moje-vlastni-kopie"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Jak se aktualizuje moje vlastní kopie?</h3>
+<p>Když ji spouštíte zástupcem „Start layerling“, při každém spuštění si stáhne nejnovější verzi, včetně MCP serveru. Pokud byla spuštěna jinak, například AI příkazem <code>npm run dev</code>, zůstane, jak je: spouštějte ji od té doby zástupcem, nebo požádejte AI, aby layerling aktualizovala (<code>git pull</code> a <code>npm install</code>) a znovu spustila. Potom restartujte i AI klienta, aby viděl nové nástroje. Dokud layerling běží, zástupce ho jen znovu otevře: nejdřív zavřete okno „layerling server“. Okno, které zástupce otevře, řekne, zda aktualizoval, nebo proč aktualizaci přeskočil, třeba protože se ve složce změnily soubory. Chcete-li verzi ponechat a neaktualizovat, vytvořte ve složce layerling prázdný soubor s názvem no-update.txt; smažte ho a aktualizace se vrátí. Soubor zip z poznámek k vydání nepotřebujete.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#nastaveni">Nastavení</a></p>
+</section><section class="guide-part"><h3 id="jaka-data-jdou-k-poskytovateli-ai"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Jaká data jdou k poskytovateli AI?</h3>
+<p>To, co AI čte: objekty otevřeného návrhu a snímky zobrazení, které pořídí. Jdou k poskytovateli vašeho AI programu stejně jako cokoli jiného, co tam napíšete. Samotný most běží na vašem počítači a bez AI z něj nic neodchází.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html#co-ai-dokaze">Co AI dokáže</a></p>
+</section></section><section class="guide-part"><h2 id="pamet-rychlost-a-historie"><span class="heading-alias" id="memory-speed-and-history"></span>Paměť, rychlost a historie</h2>
+<section class="guide-part"><h3 id="proc-se-layerling-s-mym-stl-zpomaluje"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Proč se layerling s mým STL zpomaluje?</h3>
+<p>STL je síť z trojúhelníků a velmi velká síť editor zpomaluje, zabírá hodně paměti a zpomaluje ukládání. layerling to po importu oznámí od 400 000 trojúhelníků v jedné síti nebo od milionu v celém návrhu. Nejprve síť zjednodušte, importujte jen díly, které potřebujete, nebo díl postavte z vlastních tvarů layerlingu.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#velke-site">Velké sítě</a></p>
+</section><section class="guide-part"><h3 id="proc-v-me-historii-chybi-kroky"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Proč v mé historii chybí kroky?</h3>
+<p>Zkracují ji dvě věci. Nastavení <strong class="ui">„Uložená historie“</strong> uchovává 100 kroků na návrh, pokud ho nezměníte, a starší se zahazují. A když je návrh příliš velký na to, aby se uložil s celou historií, layerling ho uloží s polovinou kroků, potom znovu s polovinou, a řekne vám to. Samotný návrh se vždy uloží celý.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#ulozena-historie">Uložená historie</a></p>
+</section><section class="guide-part"><h3 id="co-delat-kdyz-je-uloziste-prohlizece-plne"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Co dělat, když je úložiště prohlížeče plné?</h3>
+<p>Nezavírejte kartu ani ji nenačítejte znovu: vaše nejnovější změny jsou jen v ní. Nejprve si uschovejte kopii exportem do .lyl. Potom uvolněte místo: smažte kroky v prohlížení historie, odstraňte návrhy, které už nepotřebujete, nebo je zálohujte a smažte.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#vase-navrhy-vase-zaloha">Vaše návrhy, vaše záloha</a></p>
+</section><section class="guide-part"><h3 id="navrh-se-neuklada-i-kdyz-je-uloziste-skoro-prazdne-co-ted"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Návrh se neukládá, i když je úložiště skoro prázdné. Co teď?</h3>
+<p>Pak je úložiště prohlížeče pro layerling.com poškozené: odmítá každý zápis, přestože je místo, a nepomůže ani mazání návrhů, ani aktualizace. Nejprve si uschovejte návrhy: tento exportem do .lyl, ostatní pomocí <strong class="ui">„Zálohovat vše“</strong> na úvodní stránce. Potom v nastavení prohlížeče smažte data webu layerling.com (v Chrome pod <code>chrome://settings/content/all</code>; platí to i pro nainstalovanou aplikaci), znovu otevřete layerling a vše vraťte pomocí <strong class="ui">„Obnovit ze zálohy“</strong>. Pokud se hlášení vrátí, zkontrolujte, kolik místa zbývá na disku. Červené hlášení lze šipkou vpravo nahoře sbalit do malého pruhu a přesunout za jeho záhlaví.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#vase-navrhy-vase-zaloha">Vaše návrhy, vaše záloha</a></p>
+</section><section class="guide-part"><h3 id="jak-velky-muze-byt-navrh"><span class="heading-alias" id="how-large-can-a-design-be"></span>Jak velký může být návrh?</h3>
+<p>Jedno číslo neexistuje; záleží na tom, kde návrh leží. V prohlížeči určuje hranici prohlížeč, ne layerling: Chrome a Edge dovolí stránce až 60 % disku, obvykle mnoho gigabajtů pro všechny návrhy dohromady. Jeden návrh, jako .lyl nebo uložený vcelku, může mít zabalený až 512 MB a rozbalený až 1 GB, jedna importovaná síť až zhruba 3,3 milionu trojúhelníků. Se serverovým úložištěm na vlastním serveru je to také 512 MB na návrh. Velký bývá návrh hlavně kvůli historii, protože každý krok si drží své sítě.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zalohovani-a-predavani">Zálohování a předávání</a></p>
+</section><section class="guide-part"><h3 id="muj-navrh-je-prilis-velky-na-ulozeni-co-ted"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Můj návrh je příliš velký na uložení. Co teď?</h3>
+<p>Jeho historie a sítě dohromady zabírají příliš mnoho místa. Než to layerling oznámí, už to zkusil s menším počtem kroků historie. Smažte historii v prohlížení historie, zjednodušte největší importované sítě nebo uložte .lyl jen s aktuálním stavem. Červené upozornění v editoru má tlačítko <strong class="ui">„Smazat historii“</strong>, takže kvůli tomu nemusíte otevírat zobrazení historie. Pokud zpráva říká, že je příliš velký jeden objekt, je jediná síť nebo importovaný soubor víc, než soubor projektu pojme: pak nepřekáží historie a pomůže jen tuto síť zjednodušit nebo objekt odebrat.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zalohovani-a-predavani">Zálohování a předávání</a> a <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zjednoduseni-importovane-site">Zjednodušení importované sítě</a></p>
+</section><section class="guide-part"><h3 id="prohlizeci-dosla-pamet-co-pomuze"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Prohlížeči došla paměť. Co pomůže?</h3>
+<p>To se stává u sítí s miliony trojúhelníků, kdy jeden krok potřebuje víc paměti, než karta prohlížeče dostane. Snižte počet trojúhelníků importovaných sítí pomocí <strong class="ui">„Zjednodušit polygonovou síť“</strong>, zavřete ostatní karty a zkuste to znovu. Stane-li se to při ukládání, pomůže také kratší historie. Červené upozornění v editoru k tomu nabízí <strong class="ui">„Smazat historii“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#velke-site">Velké sítě</a></p>
+</section><section class="guide-part"><h3 id="navrh-se-otevira-velmi-pomalu-nebo-vubec-co-mohu-delat"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Návrh se otevírá velmi pomalu nebo vůbec. Co mohu dělat?</h3>
+<p>Většinou velmi narostla jeho historie kroků zpět. <strong class="ui">„Otevřít bez historie“</strong> v nabídce návrhu na úvodní stránce načte jen aktuální stav; dřívější kroky přitom natrvalo smaže, takže pokud si je chcete ponechat, návrh nejdřív zálohujte. Dřívější verze ze záloh se otevře jako nový návrh.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zalohovani-a-predavani">Zálohování a předávání</a></p>
+</section><section class="guide-part"><h3 id="layerling-se-seka-ktera-nastaveni-pomohou"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling se seká. Která nastavení pomohou?</h3>
+<p><strong class="ui">„Rychlý režim“</strong> v nastavení vypne stíny, linie hran na všech tělesech a setrvačnost kamery a kreslí zobrazení jen v rozlišení obrazovky. Zkontrolujte, zda prohlížeč používá grafickou kartu: na stránce <code>chrome://gpu</code> nebo <code>edge://gpu</code> má být u WebGL „Hardware accelerated“. Druhou častou příčinou jsou velké importované sítě.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#kdyz-je-layerling-pomaly">Když je Layerling pomalý</a></p>
+</section><section class="guide-part"><h3 id="editor-stoji-nebo-dlouho-pocita-cekat-nebo-nacist-znovu"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Editor stojí nebo dlouho počítá. Čekat, nebo načíst znovu?</h3>
+<p>Nejdřív počkejte. Řezy, sloučení a práce s hranami se počítají na pozadí a po tu dobu se zobrazuje <strong class="ui">„Probíhá výpočet… můžete pracovat dál“</strong>; dlouhé úlohy, například vydlabání, se samy ukončí s hlášením a nic nezmění. Pokud se muselo restartovat jádro CAD, hlášení to uvede a stránku není třeba načítat znovu. Opětovné načtení je bezpečné, protože každá změna se ukládá sama, s jednou výjimkou: dokud je zobrazené červené upozornění <strong class="ui">„Tento návrh není uložen“</strong>, nejdřív exportujte .lyl.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#kdyz-je-layerling-pomaly">Když je Layerling pomalý</a></p>
+</section><section class="guide-part"><h3 id="3d-zobrazeni-zustava-prazdne-nebo-hlaseni-rika-ze-se-nepodarilo-spustit-co-ted"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>3D zobrazení zůstává prázdné, nebo hlášení říká, že se nepodařilo spustit. Co teď?</h3>
+<p>Prohlížeč nedokázal spustit WebGL, které vykresluje 3D zobrazení. Příčina je v prohlížeči nebo ovladači grafické karty, ne ve vašem návrhu, a vaše uložené návrhy se nesmažou. Zavřete ostatní karty s 3D obsahem a restartujte prohlížeč, zapněte hardwarovou akceleraci, povolte WebGL, pokud ho blokuje nastavení soukromí nebo rozšíření, a aktualizujte prohlížeč i ovladač grafické karty. Rychlou zkouškou je jiný prohlížeč.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html#kdyz-je-layerling-pomaly">Když je Layerling pomalý</a></p>
+</section></section><section class="guide-part"><h2 id="importovane-modely"><span class="heading-alias" id="imported-models"></span>Importované modely</h2>
+<section class="guide-part"><h3 id="zjednodusit-polygonovou-sit-nebo-udelat-presnym-co-zvolit"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>„Zjednodušit polygonovou síť“, nebo „Udělat přesným“: co zvolit?</h3>
+<p><strong class="ui">„Zjednodušit polygonovou síť“</strong> ponechá jen část trojúhelníků, takže se těžký model odlehčí; zůstane sítí. <strong class="ui">„Udělat přesným“</strong> znovu postaví model složený z rovin, válců, kuželů a koulí jako skutečné těleso CAD, takže zaoblení a zkosení sledují čisté hrany a export STEP obsahuje skutečné plochy. Přijme až 400 000 trojúhelníků; figurka nebo sken zůstane sítí. U velkého technického dílu: nejprve zjednodušte se zapnutým <strong class="ui">„Zachovat hrany a otvory“</strong>, potom ho udělejte přesným.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#zjednoduseni-importovane-site">Zjednodušení importované sítě</a> a <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#prevod-importovane-site-na-presne-teleso">Převod importované sítě na přesné těleso</a></p>
+</section><section class="guide-part"><h3 id="proc-se-rez-nezdari-nebo-proc-moje-sit-neni-uzavrena"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Proč se řez nezdaří, nebo proč moje síť „není uzavřená“?</h3>
+<p>Těleso lze řezat jen tehdy, když je jeho povrch uzavřený. Má-li importovaná síť mezery, layerling uvede název dílu a počet otevřených hran a díl vynechá. Malé díry uzavře sám; větší je třeba opravit v programu, ze kterého model pochází, nebo v nástroji na opravu sítí. Kontrola tisku ukáže, které těleso je otevřené.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/printing.html#kontrola-tisku">Kontrola tisku</a></p>
+</section><section class="guide-part"><h3 id="jak-spravne-importuji-svg"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Jak správně importuji SVG?</h3>
+<p>SVG se vloží jako těleso z náčrtu o výšce 4 mm a jeho body lze upravovat v režimu náčrtu. Před importem zadejte v importním okně šířku v milimetrech; bez čísla si ponechá vlastní velikost. Obrysy, které kříží samy sebe, se nemohou stát tělesem, proto se vynechají a spočítají: v kreslicím programu spojte překrývající se části, uzavřete obrysy a importujte znovu. Když se obrysy nedají sestavit do přesného tělesa, načte se SVG jako síť a editor to oznámí: síť nemá nastavení výplně ani <strong class="ui">„Vytvořit vrstvy“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#import">Import</a></p>
+</section><section class="guide-part"><h3 id="jak-ziskam-obrys-nebo-siluetu-vicebarevneho-svg"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Jak získám obrys nebo siluetu vícebarevného SVG?</h3>
+<p>Vícebarevné SVG se načte jako jedno těleso pro každou barvu, takže jeho výplň nejde nastavit všem najednou. Vyberte všechny jeho části a klikněte na <strong class="ui">„Skica z obrysu“</strong> v liště zobrazení: jejich společný obrys při pohledu shora se stane novým náčrtem a <strong class="ui">„Dokončit náčrt“</strong> z něj udělá těleso. V jeho vlastnostech <strong class="ui">„Silueta (bez otvorů)“</strong> vynechá otvory a <strong class="ui">„Výplň“</strong> <strong class="ui">„Obrys ven“</strong> z něj udělá vnější čáru. Barevné části zůstanou, jak jsou.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#import">Import</a></p>
+</section><section class="guide-part"><h3 id="jak-udelam-duty-importovany-model-plny"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Jak udělám dutý importovaný model plný?</h3>
+<p>Model exportovaný se stěnou a prázdným vnitřkem se skládá ze dvou povrchů: vnější a vnitřní skořepiny. Vyber ho a klikni na <strong class="ui">„Oddělit části“</strong> (je také v nabídce po kliknutí pravým tlačítkem): vnitřní skořepina se stane samostatným tělesem. Vyber ji a smaž, vnější skořepina zůstane jako plné těleso. Řez není potřeba.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#oddeleni-casti">Oddělení částí</a></p>
+</section></section><section class="guide-part"><h2 id="zaobleni-a-zkoseni"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Zaoblení a zkosení</h2>
+<section class="guide-part"><h3 id="jak-zaoblim-rohy-kvadru-nebo-desky">Jak zaoblím rohy kvádru nebo desky?</h3>
+<p>Pro nový díl vezmi <strong class="ui">„Zaoblený kvádr“</strong> z <strong class="ui">„Základní tvary“</strong> místo <strong class="ui">„Kvádr“</strong>. <strong class="ui">„Zaoblení rohů“</strong> ve vlastnostech, nebo bod na modelu, nastaví poloměr čtyř svislých rohů, a ty zůstanou kulaté, i když změníš velikost. <strong class="ui">„Zaoblení horní a spodní hrany“</strong> zaoblí i horní a dolní hrany; pro plochou desku ho nech na 0. U tělesa, které už existuje, ho vyber, klikni na <strong class="ui">„Zaoblení“</strong>, pak na <strong class="ui">„Svislé hrany“</strong>, nastav velikost a klikni na <strong class="ui">„Použít“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/edges-and-hollowing.html#zkoseni-a-zaobleni-hran">Zkosení a zaoblení hran</a></p>
+</section><section class="guide-part"><h3 id="proc-nelze-pouzit-zaobleni">Proč nelze použít zaoblení?</h3>
+<p>Většinou je pro dané místo příliš velké: zasáhlo by do sousedních ploch, nebo se hrana ohýbá těsněji, než je poloměr. Často stačí o jeden nebo dva milimetry méně a v ostrých úhlech potřebuje zaoblení víc místa, než by poloměr napovídal. Pokud hrany nelze zaoblit společně, vezměte jich najednou méně; hrana, která překáží, se vykreslí červeně. <strong class="ui">„Najít největší velikost, která se vejde“</strong> najde velikost za vás.</p>
+<p>Na vnější hrany existuje i oklika: vytvořte jednoduchý tvar se stejným obrysem a stejnými rozměry, například kvádr nebo kapsli, zkoste nebo zaoblete ho, položte ho přesně přes svůj díl, vyberte oba a klikněte na <strong class="ui">„Průnik těles“</strong>. Zůstane jen to, co mají oba společné, takže váš díl dostane stejné hrany. Tímto způsobem lze materiál jen ubírat.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/edges-and-hollowing.html#zkoseni-a-zaobleni-hran">Zkosení a zaoblení hran</a></p>
+</section><section class="guide-part"><h3 id="proc-po-zmene-nacrtu-zmizela-moje-zaobleni">Proč po změně náčrtu zmizela moje zaoblení?</h3>
+<p>Po <strong class="ui">„Upravit náčrt“</strong> se těleso postaví znovu a má nové hrany. layerling znovu použije zaoblení a zkosení na hrany, které leží tam, kde ležely ty staré, pokud má těleso stejný počet hran jako předtím. Je-li v něm o roh víc nebo méně, vynechají se a hlášení uvede, kolik jich je. Funkce Zpět všechno vrátí.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/sketches.html#vytvoreni-telesa">Vytvoření tělesa</a></p>
+</section><section class="guide-part"><h3 id="proc-nemohu-vybrat-nektere-hrany-importovaneho-modelu">Proč nemohu vybrat některé hrany importovaného modelu?</h3>
+<p>STL, OBJ a 3MF přinášejí jen trojúhelníky a nástroje pro hrany pracují se sítěmi do 4 000 trojúhelníků. <strong class="ui">„Udělat přesným“</strong> udělá z technického dílu skutečné těleso CAD, na kterém má otvor jeden kulatý okraj, který může zaoblení sledovat. Soubor STEP přináší přesnou geometrii od začátku.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#prevod-importovane-site-na-presne-teleso">Převod importované sítě na přesné těleso</a></p>
+</section><section class="guide-part"><h3 id="proc-jsou-kopie-kruhoveho-vzoru-tak-daleko-od-sebe">Proč jsou kopie kruhového vzoru tak daleko od sebe?</h3>
+<p>Kruhový vzor otáčí kopie kolem středu a vzdálenost dílu od tohoto středu je poloměr. Pokud nenastavíte střed otáčení, je střed uprostřed desky. Díl ležící stranou od středu proto dostane velký kruh. Pro těsný prstenec nastavte <strong class="ui">„Střed X“</strong> a <strong class="ui">„Střed Y“</strong> ve vzoru na vlastní polohu dílu, nebo před otevřením vzoru klikněte nástrojem <strong class="ui">„Nastavit střed otáčení“</strong> na plochu dílu.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#opakovani-v-rade-a-po-kruznici">Opakování v řadě a po kružnici</a></p>
+</section><section class="guide-part"><h3 id="jak-zkosim-nebo-zaoblim-otvory-na-telese-s-povrchovou-texturou-nebo-hustou-siti">Jak zkosím nebo zaoblím otvory na tělese s povrchovou texturou nebo hustou sítí?</h3>
+<p><strong class="ui">„Povrchová textura“</strong> promění tvar v hustou trojúhelníkovou síť nad hranicí 4 000 trojúhelníků nástrojů <strong class="ui">„Zkosení“</strong> a <strong class="ui">„Zaoblení“</strong> a <strong class="ui">„Zjednodušit polygonovou síť“</strong> pod 4 000 trojúhelníků by zničilo jemné drážky či vzory. Naneste proto texturu až nakonec: zrušte sloučení, kliknutím na <strong class="ui">„Odebrat texturu“</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>) vraťte hladký přesný tvar, slučte jej s otvory, upravte okraje pomocí <strong class="ui">„Zkosení“</strong> nebo <strong class="ui">„Zaoblení“</strong> a teprve na závěr znovu použijte <strong class="ui">„Povrchová textura“</strong> (nechte <strong class="ui">„Vnitřní stěny“</strong> vypnuté nebo přes <strong class="ui">„Vybrat plochy“</strong> vyberte jen vnější stěny). U importované sítě STL vložte <strong class="ui">„Válec“</strong> jako díru zarovnanou s ústím otvoru, nastavte výšku na velikost zkosení, pod <strong class="ui">„Zúžení“</strong> zapněte <strong class="ui">„Zachovat poměry“</strong>, zvětšete <strong class="ui">„Horní šířka“</strong> oproti <strong class="ui">„Spodní šířka“</strong> o dvojnásobek zkosení a slučte – tím vyříznete čisté 45° zkosení přímo do sítě.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/shapes.html#povrchova-textura">Povrchová textura</a> a <a href="/api/desktop/layerling/ui/prirucka/edges-and-hollowing.html#zkoseni-a-zaobleni-hran">Zkosení a zaoblení hran</a></p>
+</section></section><section class="guide-part"><h2 id="slouceni-otvory-a-rozmery"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Sloučení, otvory a rozměry</h2>
+<section class="guide-part"><h3 id="proc-se-z-otvoru-stanou-ovaly-kdyz-natahnu-slouceni">Proč se z otvorů stanou ovály, když natáhnu sloučení?</h3>
+<p>Sloučení, jehož velikost měníte, natáhne všechno uvnitř, jako by bylo nakreslené na gumě. V nastavení sloučení zvolte u položky <strong class="ui">„Při změně velikosti“</strong> možnost <strong class="ui">„Zachovat výřezy a malé díly“</strong>: díly, které sahají přes celé sloučení, se natáhnou, a otvory a malé díly si ponechají velikost i vzdálenost od bližší strany.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#zmena-velikosti-slouceni-vyrezy-a-male-dily-zustanou">Změna velikosti sloučení: výřezy a malé díly zůstanou</a></p>
+</section><section class="guide-part"><h3 id="proc-zustava-muj-valec-kulaty-kdyz-tahnu-za-jednu-stranu">Proč zůstává můj válec kulatý, když táhnu za jednu stranu?</h3>
+<p>Válec má jen jeden průměr, takže každé táhlo mění obě strany zároveň, ať je <strong class="ui">„Zachovat poměry“</strong> zapnuté, nebo ne. Pro ovál vyberte válec a ve vlastnostech klikněte na <strong class="ui">„Změnit na elipsu“</strong>: stane se z něj <strong class="ui">„Elipsa“</strong>, stejné těleso, jehož délku a šířku pak nastavíte zvlášť. Válec se zkosením, zaoblením nebo stěnou, nebo otočený či seskupený, takto změnit nelze; pro ně rovnou použijte <strong class="ui">„Elipsa“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/shapes.html#nastaveni-tvaru">Nastavení tvaru</a></p>
+</section><section class="guide-part"><h3 id="proc-se-slouceni-nezdari-nebo-proc-ma-vysledek-mezery">Proč se sloučení nezdaří, nebo proč má výsledek mezery?</h3>
+<p>Buď některý díl není uzavřený, a hlášení ho jmenuje, nebo se dva díly téměř setkávají, ale ve skutečnosti se nedotýkají. Sloučení zrušte, díly přesně zarovnejte nebo trochu změňte některý rozměr či polohu a slučte znovu. Velmi husté sítě nad limitem pro řezání importovaných sítí se nespojí vůbec.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#slouceni">Sloučení</a></p>
+</section><section class="guide-part"><h3 id="proc-pri-seskupeni-zmizel-nektery-dil">Proč při seskupení zmizel některý díl?</h3>
+<p>Ve skupině otvory vyřezávají každé plné těleso v ní, kterého se dotýkají. Díl, který patří dovnitř otvoru, třeba pouzdro do díry, se vyřízne také, když seskupíte všechno najednou. Skupinu znovu rozeberte pomocí <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, nejprve seskupte těleso s jeho otvory, pak vyberte tuto skupinu spolu s dílem a seskupte znovu. Otvory první skupiny pak řežou jen to, co je v ní.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#slouceni">Sloučení</a></p>
+</section><section class="guide-part"><h3 id="proc-nemohu-rozlozit-slouceni">Proč nemohu rozložit sloučení?</h3>
+<p>Sloučení nebo svazek je zamčený, nebo je zamčený jeho tvar (zámek nebo štít nahoře v nastavení svítí a u úchytů je zámek). Odemkni ho pomocí <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (nebo <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> pro zámek tvaru), případně klikni na zámek nebo štít v nastavení či v seznamu objektů; pak <strong class="ui">„Rozdělit sloučení“</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) i <strong class="ui">„Oddělit části“</strong> znovu fungují.</p>
+<p>Pokud je rozdělení, změna měřítka nebo úprava skupiny odmítnuta zprávou se jménem dílu uvnitř, má tento díl zamčený tvar (jeho štít je vidět po rozbalení skupiny v seznamu objektů). Vyber skupinu a stiskni <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> nebo klikni na její štít — odemkne se skupina i všechny tvarově zamčené díly v ní najednou.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#slouceni">Sloučení</a></p>
+</section><section class="guide-part"><h3 id="mohu-propojit-kopie-aby-zmena-jedne-zmenila-vsechny">Mohu propojit kopie, aby změna jedné změnila všechny?</h3>
+<p>Ne, a je to záměr. layerling funguje jako Tinkercad: co vidíš, to máš, a změna jednoho dílu nikdy potají nezmění jiný. layerling není parametrický CAD program a nechce se jím stát. Propojení mezi díly by vyvolalo otázky téměř v každém nástroji (díry ve skupinách, zrcadlení, zaoblení jen jedné kopie, export), layerling by se hůř používal, hlavně pro začátečníky, a jeho vytvoření a udržování by bylo velmi pracné. Chceš-li změnit mnoho kopií najednou, vyber je všechny: rozměr zadaný v jejich nastavení platí pro každou z nich a každá zůstane na svém místě.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#soucasna-zmena-vice-dilu">Současná změna více dílů</a></p>
+</section><section class="guide-part"><h3 id="proc-ochranna-zona-nefunguje-kdyz-menim-velikost-dilu-uchyty">Proč ochranná zóna nefunguje, když měním velikost dílu úchyty?</h3>
+<p>Ochranná zóna funguje jen s příkazy, které díl kolem ní zvětšují nebo deformují: <strong class="ui">„Změnit rozměry procentem“</strong> (klikněte na díl pravým tlačítkem), natažení a <strong class="ui">„Použít kolem ochranných zón“</strong> pro zúžení, zkroucení nebo naklonění. Když přetáhnete úchyt nebo zadáte velikost, layerling jako vždy změní velikost celého dílu a zóna nemá žádný účinek. Zkontrolujte také, že zóna zasahuje do dílu a že je ve vlastnostech zóny zaškrtnuto <strong class="ui">„Ochranná zóna“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#zpet-a-znovu">Zpět a znovu</a></p>
+</section><section class="guide-part"><h3 id="jak-zmenim-jeden-dil-uvnitr-slouceni">Jak změním jeden díl uvnitř sloučení?</h3>
+<p>Vyberte sloučení a stiskněte <kbd>E</kbd>, nebo na něj dvakrát klikněte. Díly pak leží samostatně a lze je upravovat; po dokončení se sloučení postaví znovu. Zaoblení a zkosení použitá na celé sloučení se při novém sestavení ztratí.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#uprava-slouceni">Úprava sloučení</a></p>
+</section><section class="guide-part"><h3 id="jak-ziskam-zpet-jeden-dil-z-drivejsiho-stavu">Jak získám zpět jeden díl z dřívějšího stavu?</h3>
+<p>Otevřete prohlížení historie, posuňte posuvník na stav, který díl ještě obsahoval, klikněte na díl a zvolte <strong class="ui">„Vrátit do návrhu“</strong>. Do aktuálního návrhu se vloží kopie taková, jaká byla, a tam, kde byla, s časem v názvu.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#prohlizeni-historie">Prohlížení historie</a></p>
+</section><section class="guide-part"><h3 id="jak-umistim-diru-do-stredu-trojuhelniku">Jak umístím díru do středu trojúhelníku?</h3>
+<p><strong class="ui">„Zarovnat“</strong> centruje podle rámečku kolem tvaru. U trojúhelníku není střed tohoto rámečku bodem stejně vzdáleným od všech tří rohů, a právě tam patří hřídel nebo šroub. Pro <strong class="ui">„Mnohoúhelník“</strong> se třemi stejnými stranami: vycentrujte díru pomocí <strong class="ui">„Zarovnat“</strong> zleva doprava a zepředu dozadu a potom ji posuňte o <strong class="ui">„Délka“</strong> děleno 6 směrem k rovné straně, která vede podél rozměru <strong class="ui">„Šířka“</strong>. Udělejte to dřív, než trojúhelník otočíte. Všechny tři strany jsou stejné, když <strong class="ui">„Délka“</strong> je <strong class="ui">„Šířka“</strong> krát 0,866: při šířce 30 mm je délka 25,98 mm a díra se posune o 4,33 mm.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/shapes.html#pridani-tvaru">Vkládání a úpravy tvarů</a></p>
+</section><section class="guide-part"><h3 id="jak-vysoke-je-teleso-z-nacrtu-a-jak-to-zmenim">Jak vysoké je těleso z náčrtu a jak to změním?</h3>
+<p>Samostatný krok pro vytažení obrysu nahoru neexistuje. <strong class="ui">„Vysunout náčrt“</strong> jen určuje, co z obrysu bude, a <strong class="ui">„Dokončit náčrt“</strong> pak vytvoří těleso vysoké 10 mm. Vyberte ho a ve vlastnostech změňte <strong class="ui">„Výška“</strong>, jako u každého jiného tvaru.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/sketches.html#vytvoreni-telesa">Vytvoření tělesa</a></p>
+</section><section class="guide-part"><h3 id="jak-udelam-okraj-kolem-jmena-jako-odsazeni-v-lightburnu">Jak udělám okraj kolem jména, jako odsazení v LightBurnu?</h3>
+<p>Vyberte text a nahoře v jeho nastavení klikněte na <strong class="ui">„Vytvořit vrstvy“</strong>: písmena zůstanou nahoře a pod nimi budou širší vrstvy ve vlastních barvách. Nastavte, jak daleko má každá vrstva přesahovat písmena, vrstvy odeberte tlačítkem <strong>–</strong>, pro podklad bez otvorů zaškrtněte <strong class="ui">„Bez otvorů“</strong> a podle potřeby přidejte <strong class="ui">„Otvor na kroužek“</strong>. U jiných těles <strong class="ui">„Odsazení“</strong> se zaškrtnutou volbou <strong class="ui">„Jen do stran: rovné horní a spodní plochy zůstanou ve své výšce“</strong> zvětší jen obrys a výška zůstane.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/text.html#vrstvy-a-jmenovky">Vrstvy a jmenovky</a></p>
+</section><section class="guide-part"><h3 id="jak-udelam-mezi-dily-stejne-mezery">Jak udělám mezi díly stejné mezery?</h3>
+<p>Vyberte tři nebo více dílů, stiskněte <kbd>L</kbd> (<strong class="ui">„Zarovnat“</strong>) a vedle prostřední tečky na některé čáře klikněte na širší tečku s čárkou po obou stranách. Mezera mezi sousedními hranami je pak všude stejná, i když jsou díly různě velké; první a poslední zůstanou na místě. Je-li vybraný i plochý kvádr, na kterém stojí, a ten je v tomto směru delší než všechny, je stejná i mezera k jeho okrajům. K opakování jednoho dílu se zadanou roztečí slouží <strong class="ui">„Opakování“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#stejne-mezery">Stejné mezery</a></p>
+</section><section class="guide-part"><h3 id="jak-udelam-dno-vydute-soucasti-silnejsi-nez-jeji-steny">Jak udělám dno vyduté součásti silnější než její stěny?</h3>
+<p><strong class="ui">„Vytvořit dutinu“</strong> dá stěnám i dnu stejnou tloušťku. Těleso nejprve vydlabejte, pak ho vyberte a otevřete <strong class="ui">„Plocha“</strong> ve skupině <strong class="ui">„Zrcadlení a opakování“</strong>, klikněte na vnitřní stranu dna, zvolte <strong class="ui">„Ven: přidat materiál“</strong>, <strong class="ui">„Odsazení od okraje plochy“</strong> nechte na 0 a <strong class="ui">„Hloubka“</strong> nastavte na tloušťku navíc, například 2 mm pro 4 mm silné dno pod 2 mm silnými stěnami. Pak klikněte na <strong class="ui">„Vytvořit“</strong>. Vnější rozměry zůstanou, jaké jsou.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html#vysunuti-plochy-ven-nebo-dovnitr">Vysunutí plochy ven nebo dovnitř</a></p>
+</section><section class="guide-part"><h3 id="jak-zvolim-ktera-polovina-po-rozdeleni-dostane-koliky">Jak zvolím, která polovina po rozdělení dostane kolíky?</h3>
+<p>U <strong class="ui">„Čepy“</strong>, <strong class="ui">„Osazení“</strong> a <strong class="ui">„Rybina“</strong> stojí kolíky, límec nebo pero vždy na polovině za šipkou roviny řezu (mínusové polovině) a otvory, vybrání nebo drážka v polovině, kam šipka ukazuje (plusové polovině). Klikněte na <strong class="ui">„Prohodit strany“</strong> v okně <strong class="ui">„Rozdělení“</strong> a rovina se na místě otočí o 180° — poloviny si role vymění, aniž by se řez posunul.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html#rozdeleni">Rozdělení</a></p>
+</section><section class="guide-part"><h3 id="jak-vyrobim-trychtyr-nebo-duty-kuzel">Jak vyrobím trychtýř nebo dutý kužel?</h3>
+<p>Vezmi <strong class="ui">„Propojení profilů“</strong> z knihovny tvarů (v <strong class="ui">„Nádoby, trubky a přechody“</strong>). Nastav oba obrysy na <strong class="ui">„Kružnice / elipsa“</strong>, dej spodku i horní straně vlastní šířku a délku (tvé dva průměry), nastav výšku a <strong class="ui">„Tloušťka stěny (0 = plné těleso)“</strong>, například 3 mm: těleso se stane trubicí otevřenou na obou koncích. <strong class="ui">„Tloušťka stěny nahoře“</strong> dá horní straně vlastní stěnu, posun a náklon horní strany ji vychýlí na stranu, například pro nalévací hubici, a <strong class="ui">„Segmenty na kruh“</strong> určuje, jak kulatý tvar bude.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/threads-and-mechanics.html#propojeni-profilu">Propojení profilů</a></p>
+</section><section class="guide-part"><h3 id="jak-zmenim-text-ktery-jsem-uz-obtocil-kolem-valce">Jak změním text, který jsem už obtočil kolem válce?</h3>
+<p>Obtočení z textu udělá síť, takže jeho nastavení textu zmizí a už se nedá upravovat. Obtočení vraťte krokem <strong class="ui">„Zpět“</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), změňte plochý text a obtočte ho znovu se stejným průměrem; dál do minulosti vás dovede zobrazení historie. Pro jistotu si před obtočením plochý text zduplikujte a kopii skryjte: vždy se k němu můžete vrátit.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/shapes.html#obtoceni-kolem-valce">Obtočení kolem válce</a></p>
+</section></section><section class="guide-part"><h2 id="tisk-a-export"><span class="heading-alias" id="printing-and-export"></span>Tisk a export</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-nebo-step-co-zvolit"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ, nebo STEP: co zvolit?</h3>
+<p>Pro tiskárnu 3MF nebo STL. 3MF zachová každé těleso jako díl s názvem a barvou; STL je jedna síť v jedné barvě. Barvy přenáší také OBJ. STEP je pro jiné programy CAD: obsahuje přesnou geometrii se zaobleními a zkoseními.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#export">Export</a></p>
+</section><section class="guide-part"><h3 id="moje-3mf-se-v-slicru-otevre-na-jedne-desce-jak-dostanu-kazdy-kus-na-vlastni-desku"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>Moje 3MF se v slicru otevře na jedné desce. Jak dostanu každý kus na vlastní desku?</h3>
+<p>3MF z layerlingu nenese vlastní desky: Bambu Studio a OrcaSlicer čtou desky z 3MF jen spolu s nastavením projektu a to by nahradilo tvé vlastní profily tiskárny, filamentu a procesu, proto je export vynechává. Po otevření souboru stiskni ve slicru <strong>Arrange</strong> (A): kusy, které zabírají většinu podložky, půjdou po jednom na desku. Nebo zvol při exportu v <strong class="ui">„Podložky“</strong> možnost <strong class="ui">„Jeden soubor na podložku (ZIP)“</strong>: dostaneš ZIP s jedním 3MF na desku.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#export">Export</a></p>
+</section><section class="guide-part"><h3 id="jak-dostanu-sve-barvy-do-sliceru"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Jak dostanu své barvy do sliceru?</h3>
+<p>Exportujte 3MF. Každé těleso si ponechá barvu a těleso pomalované více barvami nese malbu na svých plochách. Bambu Studio a OrcaSlicer se při otevření zeptají, jak barvy přiřadit k vašim filamentům. Každé těleso přijde s filamentem své barvy, který ve sliceru můžete změnit; těleso s více barvami má navíc plochy pomalované jejich filamenty, takže tyto barvy převezmou i OrcaSlicer a slicery na něm postavené. Okno exportu ukazuje barvy pod <strong class="ui">„Barvy a filamenty“</strong>, očíslované v pořadí, v jakém z nich slicer udělá filamenty 1, 2, 3 …: pokud výtisk vyjde s prohozenými barvami, zkontrolujte, jaký filament dostalo které číslo. Dvě skoro stejné barvy jsou přesto dva filamenty; <strong class="ui">„Sloučit do jedné“</strong> z nich udělá jednu. Jakékoli jiné dvě barvy spojíš pod <strong class="ui">„Dvě barvy jako jedna:“</strong>: vyber barvu, která zmizí, a tu, kterou se stane. Tak zmizí i barva, kterou jsi skoro všude přemaloval a jejíž poslední drobky přesto tvořily vlastní filament. Importuješ 3MF do projektu v Bambu Studiu, který už je otevřený? Pak Bambu Studio ponechá filamenty projektu a namalované plochy maluje čísly ze souboru: růžová, která je v souboru filament 2, přijde na filament 2 projektu. V okně exportu proto u každé barvy vyber číslo filamentu, na kterém je ve tvé tiskárně. Návrh si tato čísla pamatuje; číslo, které nemá žádná barva, je v souboru nepoužitý filament, a <strong class="ui">„Číslovat popořadě“</strong> vrátí barvy do jejich pořadí.</p>
+<p>Pokud váš slicer, například Creality Print, nepřevezme barvy samostatných těles, vyberte všechny díly, klikněte na <strong class="ui">„Sloučit“</strong>, zapněte <strong class="ui">„Více barev“</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) a znovu exportujte 3MF.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/shapes.html#malovani-vice-barvami">Malování více barvami</a></p>
+</section><section class="guide-part"><h3 id="moje-dily-do-sebe-nepasuji-jak-velkou-vuli-potrebuji"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Moje díly do sebe nepasují. Jak velkou vůli potřebují?</h3>
+<p>Obvykle 0,2 až 0,4 mm, podle tiskárny. Změří ji test vůle: vytiskněte malou destičku se sedmi otvory, najděte nejtěsnější otvor, ve kterém se kolík ještě otáčí, a tuto hodnotu zadejte jako vůli své tiskárny. Nová víčka, rybinové spoje a závity z ní pak vycházejí.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/printing.html#vule-vasi-tiskarny-test-vule">Vůle vaší tiskárny: test vůle</a></p>
+</section><section class="guide-part"><h3 id="proc-layerling-hlasi-ze-se-dil-nevejde-do-tiskarny"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Proč layerling hlásí, že se díl nevejde do tiskárny?</h3>
+<p>Díl přesahuje okraj podložky nebo je vyšší, než dokáže zvolená tiskárna vytisknout. Je to jen upozornění a lze ho zavřít. Vyberte v nastavení svou tiskárnu, nebo příliš velký díl rozřízněte pomocí <strong class="ui">„Rozdělit“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/printing.html#kdyz-se-dil-nevejde">Když se díl nevejde</a></p>
+</section><section class="guide-part"><h3 id="proc-se-otvory-v-boku-vytisku-nahore-provesuji"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Proč se otvory v boku výtisku nahoře prověšují?</h3>
+<p>Vodorovný otvor se nahoře musí přemostit a filament se tam prověsí. Otvor se špičkou nahoře tomu předejde, protože každá vrstva leží na té pod ní. Pro jeden otvor přidej tvar <strong class="ui">„Kapkovitý otvor“</strong>, udělej z něj otvor a seskup ho s dílem. Pro mnoho otvorů otevři <strong class="ui">„Rastr otvorů“</strong> a v poli <strong class="ui">„Tvar otvoru“</strong> zvol <strong class="ui">„Kapka“</strong>.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/threads-and-mechanics.html#kapkovity-otvor">Kapkovitý otvor</a></p>
+</section></section><section class="guide-part"><h2 id="o-programu-layerling"><span class="heading-alias" id="about-layerling"></span>O programu layerling</h2>
+<section class="guide-part"><h3 id="jak-se-layerling-vyviji-a-kolik-stoji"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Jak se layerling vyvíjí a kolik stojí?</h3>
+<p>layerling se vyvíjí na plný úvazek, každý den, společně s AI agenty. Jeden agent vytvoří změnu, další agenti ji nezávisle prohlédnou, snaží se najít chyby a otestují ji, a pak se vrací k prvnímu agentovi k opravě. To se opakuje v mnoha kolech a každé kolo trvá dlouho, protože každý krok se pořádně zkontroluje, než cokoli vyjde ven. Moduly, které do layerlingu přispěli jiní, procházejí úplně stejnými kontrolami, a stejně tak hlášení a pull requests od uživatelů: AI pracuje na všem.</p>
+<p>layerling je zdarma, nevyžaduje účet a zůstane zdarma. Vytvářet ho ale zdarma není: AI agenti, kteří za ním stojí, stojí každý měsíc hodně peněz a layerling je práce na plný úvazek, která se musí také uživit. <a href="https://layerling.com/support.html?lang=cs" rel="noopener">Malý příspěvek</a> pomáhá zaplatit to všechno: práci AI, server i čas vývojáře.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#vlastni-provoz">Vlastní provoz</a></p>
+</section><section class="guide-part"><h3 id="je-layerling-zdarma-a-smim-prodavat-to-co-v-nem-navrhnu"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Je layerling zdarma a smím prodávat to, co v něm navrhnu?</h3>
+<p>layerling je svobodný software pod licencí AGPL-3.0, bez účtu. Licence se týká programu: kdo layerling upraví a nabízí ho ostatním přes síť, musí nabídnout i zdrojový kód. Pro modely, které vytvoříte, nestanoví žádné podmínky. Písma a modely, které importujete, si ponechávají vlastní licence.</p>
+<p>Chcete-li projekt podpořit, <a href="https://layerling.com/support.html?lang=cs" rel="noopener">malý příspěvek</a> pomůže s náklady na server a vývoj. Je dobrovolný a nic v layerlingu na něm nezávisí.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#vlastni-provoz">Vlastní provoz</a></p>
+</section><section class="guide-part"><h3 id="mohu-layerling-pouzivat-se-skolni-tridou"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Mohu layerling používat se školní třídou?</h3>
+<p>Ano. Na layerling.com nebo v nainstalované offline aplikaci začne třída bez účtů a přihlašování; <strong class="ui">„Jednoduchý režim“</strong> (<code>?mode=simple</code>) zúží lištu nástrojů pro mladší žáky, <strong class="ui">„Klasický vzhled“</strong> odpovídá mřížce a osvětlení Tinkercadu a výchozí soubory <code>.lyl</code> mohou obsahovat postupové <a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html#notes">poznámky</a> i <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#attachments"><strong class="ui">„Přílohy“</strong></a>. Pokud provozujete layerling na vlastním serveru ve školní síti nebo v cloudu, <code>LAYERLING_SHARED_PROJECTS_DIR</code> spolu s <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> uchovává všechny návrhy na serveru, žáci mohou šablony otevírat přes <strong class="ui">„Otevřít kopii“</strong> a <code>LAYERLING_USER_HEADER</code> za Basic Auth nebo školním SSO oddělí každého žáka do složky <code>.users/&lt;user&gt;/</code> na serveru.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#using-layerling-in-schools-and-classes">Použití layerlingu ve školách a ve výuce</a></p>
+</section><section class="guide-part"><h3 id="jak-nahlasim-chybu-nebo-o-neco-pozadam"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Jak nahlásím chybu nebo o něco požádám?</h3>
+<p><strong class="ui">„Nahlásit chybu“</strong> v zápatí uloží ZIP s návrhem a krátkým textem o verzi a prohlížeči; nic osobního v něm není. Přiložte ho na fóru nebo v diskusích na GitHubu. Dotazy i přání jsou vítány na obou místech.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html#hlaseni-chyby">Hlášení chyby</a> a <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#pomoc-a-zpetna-vazba">Pomoc a zpětná vazba</a></p>
+</section><section class="guide-part"><h3 id="kde-si-muzu-stahnout-logo-layerling"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Kde si můžu stáhnout logo layerling?</h3>
+<p>Obrazovou značku, nápis pro světlé i tmavé pozadí a ikonu aplikace najdeš na <a href="/api/desktop/layerling/ui/logos.html?lang=cs">stránce s logy</a> jako SVG, průhledné PNG i v jednom archivu ZIP. Klidně je použij ve videích, návodech, článcích nebo příspěvcích na fórech o layerling.</p>
+<p>Více: <a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html#pomoc-a-zpetna-vazba">Pomoc a zpětná vazba</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/prirucka/tablet-and-touch.html"><small>Předchozí kapitola</small>Tablet a dotyk</a><a class="next" href="/api/desktop/layerling/ui/prirucka/features.html"><small>Další kapitola</small>Vše na první pohled</a></div>
+      </main>
+    </div>
+    <footer class="note">Příručka se rozšiřuje spolu s aplikací. Pokud něco chybí nebo je nesprávně, napište do <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskuze</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=cs" rel="noopener">Přispět na layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskuze</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Více na GitHubu</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad je ochranná známka společnosti Autodesk, Inc. Layerling je nezávislý projekt a není se společností Autodesk propojen, podporován ani sponzorován.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Zpět do editoru";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Otevřít editor";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

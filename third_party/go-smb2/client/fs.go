@@ -136,8 +136,8 @@ func (s *boundClient) ReadDir(name string) ([]fs.DirEntry, error) {
 	switch {
 	case full == ".":
 		s.client.mu.Lock()
-		for server := range s.client.sessions {
-			entries = append(entries, fs.FileInfoToDirEntry(virtualInfo(server)))
+		for _, session := range s.client.sessions {
+			entries = append(entries, fs.FileInfoToDirEntry(virtualInfo(session.displayName)))
 		}
 		s.client.mu.Unlock()
 	case !pathpkg.HasPOSIXSeparator(full):
@@ -148,6 +148,9 @@ func (s *boundClient) ReadDir(name string) ([]fs.DirEntry, error) {
 		defer session.release()
 		shares, err := session.ListShareNames(s.ctx)
 		if err != nil {
+			if isUnavailable(err) {
+				s.client.invalidateSession(full, session)
+			}
 			return nil, fsError("readdir", name, err)
 		}
 		for _, share := range shares {
@@ -157,16 +160,18 @@ func (s *boundClient) ReadDir(name string) ([]fs.DirEntry, error) {
 			entries = append(entries, fs.FileInfoToDirEntry(virtualInfo(share)))
 		}
 	default:
-		infos, err := s.client.ReadDir(s.ctx, uncPath(full))
-		if err != nil {
+		var infos []os.FileInfo
+		infos, err = s.client.ReadDir(s.ctx, uncPath(full))
+		if err != nil && len(infos) == 0 {
 			return nil, fsError("readdir", name, err)
 		}
-		for _, info := range infos {
-			entries = append(entries, fs.FileInfoToDirEntry(info))
+		entries = make([]fs.DirEntry, len(infos))
+		for i, info := range infos {
+			entries[i] = fs.FileInfoToDirEntry(info)
 		}
 	}
 	slices.SortFunc(entries, func(a, b fs.DirEntry) int { return cmp.Compare(a.Name(), b.Name()) })
-	return entries, nil
+	return entries, fsError("readdir", name, err)
 }
 
 func (s *boundClient) ReadFile(name string) ([]byte, error) {
@@ -242,6 +247,15 @@ type namedInfo struct {
 
 func (i namedInfo) Name() string { return i.name }
 
+func namedUNCInfo(info fs.FileInfo, name string) fs.FileInfo {
+	_, _, relative, _ := pathpkg.SplitUNC(pathpkg.Normalize(pathpkg.ToSMBPath(name)))
+	base := pathpkg.Base(relative)
+	if relative == "" || info.Name() == base {
+		return info
+	}
+	return namedInfo{FileInfo: info, name: base}
+}
+
 type virtualInfo string
 
 func (i virtualInfo) Name() string     { return string(i) }
@@ -270,6 +284,7 @@ func (d *virtualDirectory) Close() error {
 		return fsError("close", d.name, os.ErrClosed)
 	}
 	d.closed = true
+	d.entries = nil
 	return nil
 }
 
@@ -356,7 +371,7 @@ func (f *boundClientFile) Read(p []byte) (int, error) {
 		return 0, fsError("read", "", err)
 	}
 	n, err := f.file.Read(p)
-	if errors.Is(err, io.EOF) {
+	if err == io.EOF {
 		return n, io.EOF
 	}
 	return n, fsError("read", f.name, err)
@@ -367,7 +382,7 @@ func (f *boundClientFile) ReadDir(n int) ([]fs.DirEntry, error) {
 		return nil, fsError("readdir", "", err)
 	}
 	entries, err := f.file.ReadDir(n)
-	if errors.Is(err, io.EOF) {
+	if err == io.EOF {
 		return entries, io.EOF
 	}
 	return entries, fsError("readdir", f.name, err)

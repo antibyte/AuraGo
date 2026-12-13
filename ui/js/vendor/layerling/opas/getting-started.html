@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Aloitus - layerlingin käyttöopas</title>
+    <meta name="description" content="Tyhjältä sivulta ensimmäiseen 3D-tulostettavaan osaan viidessä minuutissa, ilman tiliä ja asennusta.">
+    <link rel="canonical" href="https://layerling.com/opas/getting-started.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/getting-started.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/getting-started.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/getting-started.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/getting-started.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/erste-schritte.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/getting-started.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/getting-started.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/getting-started.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/getting-started.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/aan-de-slag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/getting-started.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/getting-started.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/getting-started.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/getting-started.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/getting-started.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/prvi-koraki.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/getting-started.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/getting-started.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/getting-started.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/getting-started.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/getting-started.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/getting-started.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/getting-started.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/getting-started.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/getting-started.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/getting-started.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/getting-started.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/getting-started.html">
+    <meta property="og:title" content="Aloitus - layerlingin käyttöopas">
+    <meta property="og:description" content="Tyhjältä sivulta ensimmäiseen 3D-tulostettavaan osaan viidessä minuutissa, ilman tiliä ja asennusta.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/opas/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Käyttöopas</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/opas/search-index.json" data-nothing="Mitään ei löytynyt." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Hae oppaasta" aria-label="Hae oppaasta" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Kieli">Suomi</summary><ul><li><a href="/api/desktop/layerling/ui/guide/getting-started.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/getting-started.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/erste-schritte.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/getting-started.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/getting-started.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/getting-started.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/getting-started.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/getting-started.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/getting-started.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/getting-started.html" hreflang="fi" lang="fi" aria-current="true">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/getting-started.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/getting-started.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Avaa editori</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editori on jo auki toisessa välilehdessä - siirry vain sinne.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Luvut"><h2>Luvut</h2><p class="print-link"><a href="/api/desktop/layerling/ui/opas/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Koko opas tulostettavaksi</span></a></p><ol><li><a href="/api/desktop/layerling/ui/opas/getting-started.html" aria-current="page">Aloitus</a></li><li><a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a></li><li><a href="/api/desktop/layerling/ui/opas/shapes.html">Muotojen asettaminen ja säätäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valitseminen ja järjestäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html">Kiinteät ja reiät</a></li><li><a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien pyöristäminen ja viistäminen sekä kovertaminen ontoksi</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html">Luonnokset: ääriviivasta kappaleeksi</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html">Teksti ja kaareva teksti</a></li><li><a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html">Kierteet, hammaspyörät ja muut osat</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html">Mittaus ja muistiinpanot</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html">Valmistautuminen 3D-tulostukseen</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html">Pikanäppäimet</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html">Rakentaminen tekoälyn kanssa (MCP)</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html">Asentaminen sovellukseksi, työskentely ilman verkkoyhteyttä ja oma isännöinti</a></li><li><a href="/api/desktop/layerling/ui/opas/videos.html">Videoita layerlingistä</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html">Tabletti ja kosketus</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html">Usein kysytyt kysymykset</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html">Kaikki yhdellä silmäyksellä</a></li></ol></nav>
+      <main>
+<h1>Aloitus</h1>
+<p class="lead">Tyhjältä sivulta ensimmäiseen 3D-tulostettavaan osaan viidessä minuutissa, ilman tiliä ja asennusta.</p>
+<div class="toc"><b>Tällä sivulla</b><ul><li><a href="#suunnitelman-luominen">Suunnitelman luominen</a></li><li><a href="#editori-yhdellae-silmaeyksellae">Editori yhdellä silmäyksellä</a></li><li><a href="#tyoealueen-ympaerillae-olevat-painikkeet">Työalueen ympärillä olevat painikkeet</a></li><li><a href="#ensimmaeinen-osasi">Ensimmäinen osasi</a></li><li><a href="#uutta-edellisen-kaeyntisi-jaelkeen">Uutta edellisen käyntisi jälkeen</a></li><li><a href="#suunnitelmasta-tulosteeksi">Suunnitelmasta tulosteeksi</a></li></ul></div>
+<p>layerling on suoraan selaimessa toimiva suunnitteluohjelma 3D-tulostukseen. Rakennat osan yksinkertaisista muodoista, leikkaat siihen reikiä, pyöristät särmät ja lähetät sen viipalointiohjelmaasi. Mitään ei tarvitse asentaa eikä mihinkään tarvitse rekisteröityä. Kaikki tekemäsi pysyy omalla tietokoneellasi.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/start-page.webp" alt="layerling-ohjelman aloitussivu: ylhäällä ”Luo uusi 3D-suunnitelma”, sen alla omat suunnitelmasi ja pikaopas." width="1280" height="800" loading="lazy"><figcaption>layerling-ohjelman aloitussivu: ylhäällä ”Luo uusi 3D-suunnitelma”, sen alla omat suunnitelmasi ja pikaopas.</figcaption></figure>
+<section class="guide-part"><h2 id="suunnitelman-luominen"><span class="heading-alias" id="creating-a-design"></span>Suunnitelman luominen</h2>
+<p>Avaa <a href="https://layerling.com/" rel="noopener">layerling.com</a>. Napsauta aloitussivulla painiketta <strong class="ui">”Luo uusi 3D-suunnitelma”</strong>. Editori avautuu tyhjän työtason kanssa – se on ruudukko, jolla kaikki muotoutuu.</p>
+<p>Jos sinulla on jo tiedosto, jolla haluat jatkaa, valitse toiminto <strong class="ui">”Avaa suunnitelma tai tuo geometriaa”</strong>. Se toimii sekä layerling-suunnitelmien (<code>.lyl</code>) että STL-, OBJ-, 3MF-, STEP- ja SVG-tiedostojen kanssa.</p>
+<p>Kaikki suunnitelmasi näkyvät myöhemmin aloitussivulla esikatselukuvan kera. Ne pysyvät selaimesi tallennustilassa ja tallentuvat automaattisesti jokaisen muutoksen jälkeen, joten tallennuspainiketta ei ole. <strong>layerling ei vastaa selaimessa säilytettävistä suunnitelmista.</strong> Selain voi kaatua tai selaimen päivitys voi aiheuttaa ongelmia, joten varmuuskopioi suunnitelmasi ajoittain aloitussivun toiminnolla <strong class="ui">”Varmuuskopioi kaikki”</strong> tai tallenna ne tiedostoina. Varmuuskopion palautat toiminnolla <strong class="ui">”Palauta varmuuskopio”</strong>. Suunnitelmien pakkaaminen tiedostoon ja jakaminen eteenpäin käsitellään luvussa <a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot ja tallentaminen</a>. Jos kaipaat muistutusta, ota asetuksissa (valintanauhan hammasratas) käyttöön valinta <strong class="ui">”Kysy ennen välilehden sulkemista”</strong>: selain kysyy tällöin vahvistuksen, ennen kuin avoinna olevan suunnitelman sisältävä välilehti suljetaan tai ladataan uudelleen. Asetus koskee jokaista tämän selaimen suunnitelmaa.</p>
+</section><section class="guide-part"><h2 id="editori-yhdellae-silmaeyksellae"><span class="heading-alias" id="the-editor-at-a-glance"></span>Editori yhdellä silmäyksellä</h2>
+<figure><img src="/api/desktop/layerling/ui/guide/img/editor-areas.webp" alt="Editori ja sen nimetyt alueet: ylhäällä valintanauha, vasemmalla näkymäkuutio ja sen alla näkymäpalkki, niiden vieressä tilailmoitus ja kohdeluettelo sekä oikealla valitun muodon ominaisuudet." width="1280" height="800" loading="lazy"><figcaption>Editori ja sen nimetyt alueet: ylhäällä valintanauha, vasemmalla näkymäkuutio ja sen alla näkymäpalkki, niiden vieressä tilailmoitus ja kohdeluettelo sekä oikealla valitun muodon ominaisuudet.</figcaption></figure>
+<ul><li><strong>Ylhäällä</strong> on <strong>valintanauha</strong>. Se on ryhmitelty tehtävittäin: <strong class="ui">”Leikepöytä”</strong>, <strong class="ui">”Historia”</strong>, <strong class="ui">”Muodot”</strong>, <strong class="ui">”Näkyvyys”</strong>, <strong class="ui">”Yhdistä”</strong>, <strong class="ui">”Peilaus ja kuvio”</strong>, <strong class="ui">”Jaa ja muotoile”</strong>, <strong class="ui">”Särmät ja seinämät”</strong>, <strong class="ui">”Pinta”</strong>, <strong class="ui">”Järjestä”</strong> ja <strong class="ui">”Tiedosto”</strong>; ryhmä <strong class="ui">”Ohje”</strong> on sen yläpuolella otsikkorivillä, ja välilehtien vieressä oleva talokuvake vie takaisin aloitussivulle. Kun ikkuna on liian kapea kaikille ryhmille, vähiten käytetyt kutistuvat yhdeksi painikkeeksi nimensä alle, ja sen alla roikkuu pieni ryhmän värinen nuoli: vie osoitin sen päälle tai napauta sitä, niin ryhmän työkalut avautuvat alle. Kutistettu ryhmä <strong class="ui">”Historia”</strong> on poikkeus: sen painike on itse toiminto <strong class="ui">”Kumoa”</strong>, ja vasta sen alla oleva nuoli avaa toiminnon <strong class="ui">”Tee uudelleen”</strong> ja muut työkalut. Ryhmän <strong class="ui">”Muodot”</strong> painikkeessa on sama nuoli: pidä hiirtä sen päällä, niin muotokirjasto avautuu, ja se sulkeutuu pian hiiren siirryttyä pois, ellet napsauta painiketta, työskentele kirjastossa tai kiinnitä sitä nastalla. Oikeassa yläkulmassa suurennuslasin vasemmalla puolella oleva nasta pitää sen sijaan kaikki ryhmät avoinna. Vie osoitin kuvakkeen päälle nähdäksesi sen nimen – myös harmaana olevan; <strong class="ui">”Interaktiivinen ohje”</strong> (kysymysmerkki kohdassa <strong class="ui">”Ohje”</strong> tai Shift+F1) selittää minkä tahansa niistä yhdellä napsautuksella ja vie tämän oppaan vastaavaan kohtaan. Missä tahansa näet pienen kysymysmerkin – esimerkiksi muodon ominaisuuksissa, muotokirjastossa tai työkaluikkunoissa – se vie suoraan tämän oppaan oikeaan lukuun. Harmaana oleva kuvake kertoo myös, mitä se odottaa, esimerkiksi <strong class="ui">”Valitse yksi kappale”</strong> tai <strong class="ui">”Valinta on lukittu: avaa lukitus ensin”</strong>. Etkö löydä työkalua? Paina <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> ja kirjoita sen nimi; tyhjä suunnitelma muistuttaa tästä näkymän alareunassa.</li><li><strong>Keskellä</strong> on työtaso. Tähän asetat muodot, muokkaat niitä vetämällä ja näet tuloksen.</li><li><strong>Oikealla</strong> on valitun muodon <strong>ominaisuuspaneeli</strong>: väri, mitat, sijainti ja kaikki muu, mikä muotoon kuuluu. Numeroiden kirjoittaminen on tarkempaa kuin vetäminen.</li><li><strong>Vasemmalla</strong> on <strong>näkymäpalkki</strong> ja sen yläpuolella <strong>näkymäkuutio</strong>. Niiden avulla liikut näkymässä; lue lisää luvusta <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a>.</li><li><strong>Näkymäpalkin vierestä</strong> avautuu <strong>kohdeluettelo</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>), jossa näkyvät suunnitelman kaikki muodot. Lisätietoja on luvussa <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valinta ja järjestäminen</a>.</li><li><strong>Näkymäkuution oikealle puolelle</strong> ilmestyy <strong>tilailmoitus</strong>, kun layerling-ohjelmalla on sinulle kerrottavaa, kuten mitä työkalu odottaa sinulta seuraavaksi. Kun ilmoitettavaa ei ole, sitä ei näy. Esimerkiksi yhdistämisen jälkeen se kertoo lyhyesti, mitä tehtiin, ja tarjoaa painikkeen <strong class="ui">”Kumoa”</strong>; asetusten valinta <strong class="ui">”Näytä ilmoitus jokaisen vaiheen jälkeen”</strong> poistaa nämä ilmoitukset käytöstä.</li><li><strong>Työkaluikkunat</strong> avautuvat työtason päälle, kun käynnistät jonkin työkalun, kuten Pyöristys-, Kuvio- tai Ontoksi-työkalun. Siirrä ikkuna sivuun vetämällä sen otsikkopalkista, jos se peittää jotakin.</li><li><strong>Aivan ylhäällä</strong> vaihdat tilojen <strong class="ui">”3D-muokkain”</strong> ja <strong class="ui">”Luonnos”</strong> välillä, nimeät suunnitelman uudelleen sekä valitset kielen ja väriteeman.</li></ul>
+</section><section class="guide-part"><h2 id="tyoealueen-ympaerillae-olevat-painikkeet"><span class="heading-alias" id="the-buttons-around-the-work-area"></span>Työalueen ympärillä olevat painikkeet</h2>
+<p>Vie osoitin painikkeen päälle nähdäksesi sen nimen. Jos et ole varma, mitä jokin painike tekee, napsauta kohdassa <strong class="ui">”Ohje”</strong> painiketta <strong class="ui">”Interaktiivinen ohje”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>) ja sitten kyseistä painiketta. Tässä ovat useimmin kysytyt painikkeet.</p>
+<section class="guide-part"><h3 id="liitae"><span class="heading-alias" id="paste"></span>Liitä</h3>
+<p><strong class="ui">”Liitä”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>) lisää suunnitelmaan sen, minkä kopioit toiminnolla <strong class="ui">”Kopioi”</strong>. <strong class="ui">”Monista”</strong> kopioi ja liittää yhdessä vaiheessa. Liittäminen asettaa jokaisen osan hieman sivuun sen aiemmasta paikasta. Toisesta ohjelmasta tuodut osat voivat päätyä kauas tulostusalustasta, ja niitä varten asetuksissa kohdassa <strong class="ui">”Ohjaus”</strong> on valinta <strong class="ui">”Liitä keskelle ja pudota”</strong>: tällöin liittäminen tuo osat yhdessä työtason keskelle ja pudottaa ne sille. Jos haluat liittää tiettyyn kohtaan, napsauta sitä hiiren oikealla painikkeella ja valitse <strong class="ui">”Liitä tähän”</strong>, tai osoita kohtaa ja paina <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span>. Osat asettuvat silloin yhdessä keskipisteellään kyseiseen kohtaan ja seisovat työtasolla.</p>
+</section><section class="guide-part"><h3 id="poista"><span class="heading-alias" id="delete"></span>Poista</h3>
+<p><strong class="ui">”Poista”</strong> (<kbd>Delete</kbd>) poistaa valitut muodot. <strong class="ui">”Kumoa”</strong> tuo ne takaisin.</p>
+</section><section class="guide-part"><h3 id="pura-ryhmae"><span class="heading-alias" id="ungroup"></span>Pura ryhmä</h3>
+<p><strong class="ui">”Pura ryhmä”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) purkaa valitun ryhmän takaisin niihin muotoihin, joista se on tehty.</p>
+</section><section class="guide-part"><h3 id="tyoetilan-asetukset"><span class="heading-alias" id="workspace-settings"></span>Työtilan asetukset</h3>
+<p><strong class="ui">”Työtilan asetukset”</strong> avaa työalueen asetukset: yksikön, tulostusalustan koon, tulostimen, ruudukon, värit, valaistuksen ja muuta. Lue lisää luvusta <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a>.</p>
+</section><section class="guide-part"><h3 id="teema"><span class="heading-alias" id="theme"></span>Teema</h3>
+<p>Aivan ylhäällä oleva <strong class="ui">”Teema”</strong> määrittää, miltä layerling näyttää: järjestelmän mukainen, vaalea, tumma vai grafiitti.</p>
+</section><section class="guide-part"><h3 id="nimeae-suunnitelma-uudelleen"><span class="heading-alias" id="rename-design"></span>Nimeä suunnitelma uudelleen</h3>
+<p><strong class="ui">”Nimeä suunnitelma uudelleen”</strong>: kynäkuvake nimen vieressä aivan ylhäällä. Kirjoita uusi nimi ja paina <kbd>Enter</kbd>.</p>
+</section><section class="guide-part"><h3 id="suunnitelman-nimi"><span class="heading-alias" id="design-name"></span>Suunnitelman nimi</h3>
+<p>Suunnitelman nimi (<strong class="ui">”Suunnitelman nimi”</strong>) on aivan ylhäällä. Napsauta sitä, kirjoita nimi, ja <kbd>Enter</kbd> säilyttää sen.</p>
+</section><section class="guide-part"><h3 id="naekyvyysasetukset"><span class="heading-alias" id="visibility-options"></span>Näkyvyysasetukset</h3>
+<p><strong class="ui">”Näkyvyysasetukset”</strong>, eli silmäkuvakkeen vieressä oleva nuoli, sisältää kaiken näytettävän ja piilotettavan: kohdeluettelon, kaikki piilottamasi kohteet, muistiinpanot ja tulosteen ylitykset. Lue lisää luvusta <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valinta ja järjestäminen</a>.</p>
+</section><section class="guide-part"><h3 id="piilota-valitut"><span class="heading-alias" id="hide-selected"></span>Piilota valitut</h3>
+<p><strong class="ui">”Piilota valitut”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span>) piilottaa valitut muodot. Ne säilyvät suunnitelmassa ja kohdeluettelossa; valikko <strong class="ui">”Näkyvyysasetukset”</strong> tuo ne takaisin näkyviin.</p>
+</section><section class="guide-part"><h3 id="hae-komentoja"><span class="heading-alias" id="search-commands"></span>Hae komentoja</h3>
+<p><strong class="ui">”Hae komentoja (Ctrl+K)”</strong>: kirjoita etsimäsi – työkalu, muoto tai asetus – ja napsauta tulosta.</p>
+</section><section class="guide-part"><h3 id="piilota-naekymaepalkki"><span class="heading-alias" id="hide-the-view-bar"></span>Piilota näkymäpalkki</h3>
+<p><strong class="ui">”Piilota näkymäpalkki”</strong> taittaa vasemmalla olevan näkymäpalkin pois ja antaa työalueelle lisää tilaa; <strong class="ui">”Näytä näkymäpalkki”</strong> tuo sen takaisin.</p>
+</section><section class="guide-part"><h3 id="kohdistusruudukko"><span class="heading-alias" id="snap-grid"></span>Kohdistusruudukko</h3>
+<p>Ominaisuuksien alareunassa oleva <strong class="ui">”Kohdistusruudukko”</strong> määrittää askeleen, johon siirtäminen ja koon muuttaminen kohdistuvat. Sen vieressä oleva pieni <strong>mm | in</strong> -kytkin vaihtaa yksikön. Lue lisää luvusta <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a>.</p>
+</section><section class="guide-part"><h3 id="yksikkoe-millimetrit-tai-tuumat"><span class="heading-alias" id="unit-millimetres-or-inches"></span>Yksikkö: millimetrit tai tuumat</h3>
+<p>Kohdan <strong class="ui">”Kohdistusruudukko”</strong> vieressä oleva <strong>mm | in</strong> -kytkin vaihtaa tämän suunnitelman yksikön, tulostusalustan ruudukon ja kohdistusaskeleen.</p>
+</section><section class="guide-part"><h3 id="alatunniste"><span class="heading-alias" id="the-footer"></span>Alatunniste</h3>
+<p>Ikkunan alareunassa: <strong class="ui">”Tue layerling-projektia”</strong> vie sivulle, jolla voit tukea projektia; <strong class="ui">”Käyttöopas”</strong> avaa tämän oppaan; <strong class="ui">”Keskustelut”</strong> vie kysymysten, ideoiden ja virheilmoitusten keskustelupaikkaan (GitHub-keskusteluihin, saksaksi drucktipps3d-foorumille); <strong class="ui">”Virheraportti”</strong> luo ZIP-paketin virheilmoitusta varten; <strong class="ui">”Lisää GitHubissa”</strong> vie GitHub-projektiin, ja versionumero avaa julkaisutiedot. Oikeudellisiin tietoihin ja tietosuojaselosteeseen johtavat linkit kuuluvat sille, joka ylläpitää käyttämääsi layerling-asennusta. Aloitussivulla <strong class="ui">”Pikanäppäimet”</strong> avaa pikanäppäinten luettelon, ja julkaisijatiedot ja tietosuojaseloste ovat pienellä rivillä alla, tavaramerkkihuomautuksen vieressä.</p>
+</section><section class="guide-part"><h3 id="keskittymistila"><span class="heading-alias" id="focus-mode"></span>Keskittymistila</h3>
+<p>Pienellä näytöllä <strong class="ui">”Keskittymistila”</strong> vapauttaa otsikkorivin ja alatunnisteen työtilan käyttöön: saat sen päälle oikean yläkulman kahdella ulospäin osoittavalla nuolella varustetusta painikkeesta, yhdistelmällä <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span> tai komentohaulla. Valintanauha siirtyy ylemmäs ja näkymä ulottuu ikkunan alareunaan saakka. Valintanauhan alla olevassa pienessä palkissa säilyvät aloitussivulle vievä talokuvake, välilehdet <strong class="ui">”3D-muokkain”</strong> ja <strong class="ui">”Luonnos”</strong>, suurennuslasi, asetukset sekä kahdella sisäänpäin osoittavalla nuolella varustettu painike, joka lopettaa keskittymistilan; voit vetää palkin kahvasta toiseen kohtaan, ja kaksoisnapsautus kahvasta palauttaa sen paikalleen. layerling muistaa valinnan tässä selaimessa, ja kun selain on koko näytön tilassa (F11), ohjelma siirtyy keskittymistilaan itsestään. Palkissa näkyy myös suunnitelman nimi; napsauta sitä nimetäksesi suunnitelman uudelleen poistumatta keskittymistilasta.</p>
+</section></section><section class="guide-part"><h2 id="ensimmaeinen-osasi"><span class="heading-alias" id="your-first-part"></span>Ensimmäinen osasi</h2>
+<p>Esimerkkinä rakennamme kuution, jossa on reikä.</p>
+<ol><li>Napsauta valintanauhassa painiketta <strong class="ui">”Lisää muoto”</strong> ja valitse muoto <strong class="ui">”Laatikko”</strong>. Muoto kulkee nyt hiiren osoittimen mukana. Napsautus työtasolla laskee sen paikalleen.</li><li>Aseta oikealla mitat, esimerkiksi pituudeksi 40 mm, leveydeksi 40 mm ja korkeudeksi 20 mm.</li><li>Aseta muoto <strong class="ui">”Sylinteri”</strong> keskelle samalla tavalla, halkaisijaltaan 14 mm ja korkeudeltaan 30 mm. Sen tulee olla kuutiota korkeampi, jotta se ulottuu kokonaan läpi.</li><li>Valitse sylinteri ja napsauta oikealla painiketta <strong class="ui">”Reikä”</strong>. Se muuttuu läpikuultavaksi: kiinteästä kappaleesta on tullut materiaalia poistava työkalu.</li><li>Valitse molemmat muodot ja napsauta painiketta <strong class="ui">”Ryhmitä”</strong>. Kuutiossa on nyt reikä.</li></ol>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="Sylinteri on reikä ja ulottuu kuution yläpinnan yläpuolelle." width="1280" height="800" loading="lazy"><figcaption>Sylinteri on reikä ja ulottuu kuution yläpinnan yläpuolelle.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="Ryhmittämisen jälkeen kuutiossa on läpireikä." width="1280" height="800" loading="lazy"><figcaption>Ryhmittämisen jälkeen kuutiossa on läpireikä.</figcaption></figure>
+<p>Näin tehdään reiät, urat ja taskut. Luvussa <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html">Kiinteät muodot ja reiät</a> tämä selitetään tarkemmin.</p>
+</section><section class="guide-part"><h2 id="uutta-edellisen-kaeyntisi-jaelkeen"><span class="heading-alias" id="new-since-your-last-visit"></span>Uutta edellisen käyntisi jälkeen</h2>
+<p>Kun avaat layerling-ohjelman uudelleen päivityksen jälkeen, aloitussivun kortti listaa, mitä on lisätty edellisen käyntisi jälkeen: jokaisen sen jälkeisen version, uusin ensin. Pidemmän tauon jälkeen voit vierittää kortin sisältöä alaspäin. Niiden alla painike <strong class="ui">”Näytä aiemmat versiot”</strong> lisää listaan myös edellistä käyntiäsi edeltäneet versiot. Sulje kortti painikkeella <strong class="ui">”Selvä”</strong>, niin se pysyy poissa seuraavaan päivitykseen saakka. Aloitussivun alatunnisteen linkki <strong class="ui">”Mitä uutta?”</strong> näyttää viimeisimmät lisäykset uudelleen milloin tahansa. Editorissa saman listan avaa oikean yläkulman painikkeen <strong class="ui">”Pikaopas”</strong> vieressä oleva painike <strong class="ui">”Mitä uutta?”</strong> tai komentohaku; lista pysyy avoinna suunnitelmasi rinnalla samalla, kun kokeilet uusia ominaisuuksia. Selain muistaa viimeksi näkemäsi version, eikä mikään sinua koskeva tieto poistu selaimesta.</p>
+<p>Silloin tällöin sen yläpuolella näkyy toinen kortti: tiedote layerling-ohjelman tekijältä, esimerkiksi tauosta, jonka aikana vastaukset viipyvät tavallista pidempään. Se näkyy vain sille tarkoitettuina päivinä, ja painike <strong class="ui">”Selvä”</strong> sulkee sen.</p>
+<p>Omalla tietokoneellasi tai palvelimellasi toimivassa layerling-versiossa ilmoituksessa ”Päivitys saatavilla” on painike <strong class="ui">”Esikatselu: mitä päivitys tuo?”</strong>, joka listaa päivityksen tuomat muutokset ennen asennusta. Luettelo haetaan GitHubista vasta, kun painat painiketta.</p>
+</section><section class="guide-part"><h2 id="suunnitelmasta-tulosteeksi"><span class="heading-alias" id="from-design-to-print"></span>Suunnitelmasta tulosteeksi</h2>
+<p>Kun osasi on valmis, napsauta painiketta <strong class="ui">”Vie”</strong>, valitse STL tai 3MF ja lataa tiedosto. Avaa se viipalointiohjelmassasi, esimerkiksi Bambu Studiossa, PrusaSlicerissa, OrcaSlicerissa tai Curassa. Jos valitset tulostimesi asetuksista, näet jo rakentamisen aikana, mahtuuko osa tulostusalustalle. Lue lisää luvusta <a href="/api/desktop/layerling/ui/opas/printing.html">Tulostaminen</a>.</p>
+<aside class="tip"><p><strong>Vinkki:</strong> Jos siirryt Tinkercadista, pääset nopeasti jyvälle: tulostusalusta, muodot, kiinteä ja reikä, ryhmittely, tasaus ja peilaus toimivat lähes samalla tavalla. Uutta ovat lähinnä viiste ja pyöristys, ontoksi tekeminen, kierteet ja luonnokset. Voit tuoda myös omat Tinkercad-suunnitelmasi mukanasi, katso luku <a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a>.</p></aside></section>
+<div class="pager"><a class="next" href="/api/desktop/layerling/ui/opas/view-and-workplane.html"><small>Seuraava luku</small>Näkymä ja työtaso</a></div>
+      </main>
+    </div>
+    <footer class="note">Tämä opas kasvaa ohjelman mukana. Jos jotain puuttuu tai on väärin, kerro siitä <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">keskusteluissa</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=fi" rel="noopener">Tue layerling-projektia</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Keskustelut</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Lisää GitHubissa</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad on Autodesk, Inc:n tavaramerkki. layerling on itsenäinen projekti, eikä se ole sidoksissa Autodeskiin eikä Autodeskin tukema tai sponsoroima.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Takaisin editoriin";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Avaa editori";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

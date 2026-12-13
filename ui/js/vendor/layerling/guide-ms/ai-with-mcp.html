@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Membina dengan AI (MCP) - Panduan pengguna layerling</title>
+    <meta name="description" content="Bagaimana pembantu AI seperti Antigravity, Claude atau Codex mencipta dan mengubah suai bentuk, mengumpulkannya serta mengambil gambar paparan dalam editor anda yang terbuka.">
+    <link rel="canonical" href="https://layerling.com/guide-ms/ai-with-mcp.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/ai-with-mcp.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/ai-with-mcp.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/ki-mit-mcp.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/ai-with-mcp.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/ai-with-mcp.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/ai-with-mcp.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/ai-with-mcp.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/ai-met-mcp.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/ai-z-mcp.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/ai-with-mcp.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/ai-with-mcp.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/ai-with-mcp.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/ai-with-mcp.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/ai-with-mcp.html">
+    <meta property="og:title" content="Membina dengan AI (MCP) - Panduan pengguna layerling">
+    <meta property="og:description" content="Bagaimana pembantu AI seperti Antigravity, Claude atau Codex mencipta dan mengubah suai bentuk, mengumpulkannya serta mengambil gambar paparan dalam editor anda yang terbuka.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ms/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Panduan pengguna</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ms/search-index.json" data-nothing="Tiada padanan ditemui." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Cari dalam panduan" aria-label="Cari dalam panduan" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Bahasa">Bahasa Melayu</summary><ul><li><a href="/api/desktop/layerling/ui/guide/ai-with-mcp.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html" hreflang="ms" lang="ms" aria-current="true">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/ai-with-mcp.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/ki-mit-mcp.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/ai-with-mcp.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/ai-with-mcp.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/ai-with-mcp.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/ai-with-mcp.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/ai-with-mcp.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/ai-with-mcp.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/ai-with-mcp.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Buka editor</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editor sudah dibuka dalam tab lain - sila beralih ke tab tersebut.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Bab"><h2>Bab</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ms/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Seluruh panduan, untuk dicetak</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html">Bermula</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/view-and-workplane.html">Paparan dan satah kerja</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shapes.html">Meletak dan melaraskan bentuk</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/select-and-arrange.html">Memilih dan menyusun</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html">Pepejal dan lubang</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/edges-and-hollowing.html">Memecahkan tepi dan meronggakkan badan</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html">Lakaran: daripada garis luar kepada jasad</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html">Teks dan huruf melengkung</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/threads-and-mechanics.html">Benang, gear dan bahagian lain</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html">Mengukur dan nota</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html">Persediaan untuk cetakan 3D</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html">Fail, menyimpan dan berkongsi</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html">Pintasan papan kekunci</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html" aria-current="page">Membina dengan AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html">Memasang sebagai aplikasi, bekerja di luar talian dan pengehosan kendiri</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/videos.html">Video tentang layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/tablet-and-touch.html">Tablet dan sentuhan</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html">Soalan lazim</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html">Semua sekali imbas</a></li></ol></nav>
+      <main>
+<h1>Membina dengan AI (MCP)</h1>
+<p class="lead">Bagaimana pembantu AI seperti Antigravity, Claude atau Codex mencipta dan mengubah suai bentuk, mengumpulkannya serta mengambil gambar paparan dalam editor anda yang terbuka.</p>
+<div class="toc"><b>Pada halaman ini</b><ul><li><a href="#langkah-demi-langkah-untuk-pemula">Langkah demi langkah untuk pemula</a></li><li><a href="#persediaan">Persediaan</a></li><li><a href="#salinan-pada-nas-atau-pelayan">Salinan pada NAS atau pelayan</a></li><li><a href="#apa-yang-boleh-dilakukan-oleh-ai">Apa yang boleh dilakukan oleh AI</a></li><li><a href="#satu-contoh">Satu contoh</a></li></ul></div>
+<p>layerling dilengkapi dengan pelayan MCP. MCP ialah satu piawaian yang membolehkan pembantu AI menggunakan alatan dalam program lain. Melaluinya, klien AI seperti Antigravity, Claude atau Codex dapat melihat tab editor yang terbuka dan bekerja di dalamnya: ia mencipta bentuk, mengubah dimensi, mengumpul, memotong, membulatkan bucu, membaca maklumat adegan dan mengambil gambar paparan. Anda terangkan bahagian yang diingini, AI membinanya, dan anda boleh memerhati serta mencelah pada bila-bila masa.</p>
+<p>Jambatan antara klien AI dan editor berjalan <strong>secara setempat pada komputer anda</strong>. Namun, perlu diingat: apa yang dibaca oleh AI, iaitu adegan dan gambar paparan, akan dihantar kepada penyedia klien AI anda, sama seperti input lain di situ.</p>
+<aside class="tip"><p><strong>Penting:</strong> Jambatan MCP wujud dalam pelayan pembangunan yang anda mulakan sendiri pada komputer anda. Di layerling.com dan dalam pemasangan dengan pengehosan statik, ciri ini dimatikan. Salinan yang anda hoskan sendiri, seperti imej Docker pada NAS, boleh menghidupkannya menggunakan token akses; lihat &quot;Salinan pada NAS atau pelayan&quot; di bawah.</p></aside>
+<aside class="tip"><p><strong>Cara paling mudah: minta AI anda lakukan.</strong> Berikan alamat projek ini kepada pembantu AI anda, <code>https://github.com/henmedia/layerling</code>, dan tulis: &quot;Saya mahu membina model 3D bersama anda dalam layerling melalui pelayan MCP-nya. Sila sediakan semuanya pada komputer saya.&quot; Ia akan memuat turun dan memasang layerling, menyambungkan dirinya kepada pelayan MCP dan memaklumkan anda apabila sedia. Ini memerlukan AI yang boleh bekerja pada komputer anda, seperti tab Code dalam aplikasi Claude, Claude Code, Codex, Antigravity atau Grok Build; sembang dalam pelayar tidak boleh memasang apa-apa. Jika tidak berjaya, ikuti langkah di bawah.</p></aside>
+<section class="guide-part"><h2 id="langkah-demi-langkah-untuk-pemula"><span class="heading-alias" id="step-by-step-for-beginners"></span>Langkah demi langkah untuk pemula</h2>
+<p>Anda tidak perlu tahu apa-apa tentang pengaturcaraan untuk melakukan ini.</p>
+<p><strong>Atau lakukannya sendiri, pada Windows dengan aplikasi Claude, dalam lima langkah:</strong></p>
+<p><strong>1. Pasang layerling.</strong> Buka menu Start, taip <code>PowerShell</code> dan buka Windows PowerShell. Salin baris ini, tampalkannya ke dalam tetingkap dengan klik kanan dan tekan Enter:</p>
+<pre><code>irm https://raw.githubusercontent.com/henmedia/layerling/main/scripts/windows-quickstart.ps1 | iex</code></pre>
+<p>Ia memasang keperluan layerling, memuat turun layerling ke dalam folder <code>layerling</code> dalam folder pengguna anda (<code>C:\Users\&lt;your name&gt;\layerling</code>) dan membukanya dalam pelayar anda. Kali pertama ini mengambil masa beberapa minit.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/ai-quickstart-powershell.webp" alt="Windows PowerShell dengan baris tersebut sudah ditampal. Tekan Enter, dan ia akan bermula." width="1280" height="385" loading="lazy"><figcaption>Windows PowerShell dengan baris tersebut sudah ditampal. Tekan Enter, dan ia akan bermula.</figcaption></figure>
+<p><strong>2. Pastikan layerling terus berjalan.</strong> layerling berjalan selagi tetingkap PowerShell kekal terbuka, dan AI hanya boleh membina semasa ia berjalan. Lain kali, klik dua kali &quot;Start layerling&quot; pada desktop anda.</p>
+<p><strong>3. Pasang aplikasi Claude.</strong> Pasang aplikasi Claude untuk Windows dan log masuk. Tab Code yang digunakan dalam langkah seterusnya adalah sebahagian daripada pelan Claude berbayar.</p>
+<p><strong>4. Buka folder layerling dalam tab Code.</strong> Dalam aplikasi Claude, tukar ke Code di bahagian atas dan pilih folder <code>layerling</code> dalam folder pengguna anda sebagai folder untuk bekerja. layerling sudah menyediakan segala yang diperlukan Claude untuk mencari alatannya. Jika Claude bertanya sama ada ia dibenarkan menggunakan pelayan MCP &quot;layerling&quot; bagi folder ini, benarkan.</p>
+<p><strong>5. Beritahu Claude apa yang hendak dibina.</strong> Contohnya: &quot;Gunakan alatan layerling dan binakan saya satu kotak bulat, berdiameter 60 mm dan tinggi 40 mm, dengan ketebalan dinding 2.5 mm.&quot; Jika tiada editor dibuka, Claude akan membuka satu dalam pelayar anda, membina kotak itu di situ langkah demi langkah dan mengambil gambar untuk menyemak kerjanya. Anda boleh memerhati dan mengubah apa sahaja sendiri pada bila-bila masa.</p>
+<p><strong>Pada Mac</strong> caranya adalah sama, dengan perubahan berikut. Dalam langkah 1, buka aplikasi Terminal (tekan Cmd+Space, taip <code>Terminal</code> dan tekan Enter), tampal baris ini dan tekan Enter:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/henmedia/layerling/main/scripts/mac-quickstart.sh | sh</code></pre>
+<p>Jika Git atau Node.js tiada, ia akan memberitahu anda apa yang perlu dipasang (macOS menawarkan Git dalam satu tetingkap, manakala Node.js tersedia sebagai pemasang daripada nodejs.org); selepas itu jalankan semula baris yang sama. Dalam langkah 2, pintasan pada desktop anda juga dipanggil &quot;Start layerling&quot;. Dalam langkah 3, pasang aplikasi Claude untuk Mac.</p>
+<aside class="tip"><p><strong>Petua:</strong> Jika ada sesuatu yang tidak berfungsi, beritahu Claude apa yang anda lihat. Ia boleh membaca ralat tersebut dan biasanya membaikinya sendiri. Jika tiada apa-apa berlaku dalam editor, semak dahulu sama ada layerling masih berjalan (langkah 2).</p></aside>
+</section><section class="guide-part"><h2 id="persediaan"><span class="heading-alias" id="setting-up"></span>Persediaan</h2>
+<p>Cuba cara paling mudah di bahagian atas bab ini dahulu: berikan alamat projek kepada AI anda dan biarkan ia menyediakan semuanya. Langkah-langkah di bawah adalah untuk melakukannya secara manual, atau apabila cara tersebut tidak berjaya.</p>
+<ol><li>Dapatkan layerling daripada <a href="https://github.com/henmedia/layerling" rel="noopener">GitHub</a> dan mulakannya dalam folder projek dengan <code>npm run dev</code>. Node.js mesti dipasang. Pada Windows, baris mula pantas dalam README akan menguruskan perkara itu.</li><li>Buka tab editor, contohnya <code>http://127.0.0.1:3000/?editor=1</code>. Anda boleh menyerahkannya kepada AI: apabila tiada editor dibuka, alatan pertama yang memerlukannya akan memulakan pelayar anda dengan editor dan menunggu sehingga ia bersambung. Itu berfungsi untuk layerling pada komputer anda sendiri; salinan pada NAS atau pelayan memerlukan anda membuka editor tersebut. Tetapkan <code>LAYERLING_MCP_OPEN_EDITOR=0</code> untuk pelayan MCP bagi mematikannya.</li><li>Sambungkan klien AI anda ke pelayan MCP. Klien akan memulakannya sendiri dengan <code>node scripts/layerling-mcp-server.mjs</code>.</li></ol>
+<section class="guide-part"><h3 id="claude-code">Claude Code</h3>
+<p>Tiada apa yang perlu dipasang: projek ini menyertakan <code>.mcp.json</code> yang mendaftarkan pelayan tersebut, serta skill di bawah <code>.claude/skills/layerling-mcp-skill</code>. Buka folder layerling dalam Claude Code dan minta, contohnya: &quot;Gunakan alatan MCP layerling untuk menyenaraikan editor saya yang terbuka dan memeriksa adegan.&quot;</p>
+</section><section class="guide-part"><h3 id="claude-desktop">Claude Desktop</h3>
+<p>Claude Desktop tidak membaca fail projek. Masukkan pelayan ke dalam konfigurasinya sendiri. Sebagai templat, gunakan <code>docs/mcp/claude-desktop-config.example.json</code> dalam projek, dan gantikan laluan skrip dengan laluan mutlak pada komputer anda. Kemudian mulakan semula Claude Desktop.</p>
+</section><section class="guide-part"><h3 id="codex">Codex</h3>
+<p>Salin skill daripada <code>docs/skills/layerling-mcp-skill</code> ke dalam folder skill Codex anda, masukkan pelayan ke dalam konfigurasi Codex anda menggunakan <code>docs/mcp/codex-config.example.toml</code>, dan mulakan semula Codex.</p>
+</section><section class="guide-part"><h3 id="antigravity"><span class="heading-alias" id="gemini-antigravity"></span><span class="heading-alias" id="gemini-y-antigravity"></span><span class="heading-alias" id="gemini-e-antigravity"></span><span class="heading-alias" id="gemini-i-antigravity"></span>Antigravity</h3>
+<p>Google Antigravity (aplikasi, dan <code>agy</code> pada baris perintah) mencari sendiri skill dalam folder projek di bawah <code>.agents/skills/layerling-mcp-skill</code>. Masukkan pelayan ke dalam konfigurasi global Antigravity <code>~/.gemini/config/mcp_config.json</code> (dalam aplikasi di bawah Customizations › Installed › MCP Servers), menggunakan <code>docs/mcp/antigravity-config.example.json</code> sebagai templat dengan laluan mutlak ke skrip pada komputer anda; Antigravity tidak membaca fail pelayan daripada folder projek. Kemudian mulakan perbualan baharu, dan mulakan semula Antigravity jika alatan tidak muncul. Gemini CLI tidak lagi berfungsi untuk akaun Google peribadi sejak Jun 2026; Antigravity menggantikannya.</p>
+</section><section class="guide-part"><h3 id="grok-build">Grok Build</h3>
+<p>Grok Build, alat baris perintah xAI (<code>grok</code>), juga membaca <code>.mcp.json</code> projek: mulakannya dalam folder layerling dan pelayan sudah tersedia di situ. Di tempat lain, tambahkannya dengan <code>grok mcp add layerling -- node /path/to/layerling/scripts/layerling-mcp-server.mjs</code>, menggunakan laluan mutlak pada komputer anda. Sembang Grok di laman web, dalam aplikasinya atau di X tidak boleh melakukan ini, kerana ia tidak boleh memulakan apa-apa pada komputer anda. Kami belum mencuba Grok Build sendiri lagi.</p>
+<p>Arahan terperinci bagi setiap klien terdapat dalam <a href="https://github.com/henmedia/layerling/blob/main/README.md#layerling-mcp-skill" rel="noopener">README di GitHub</a>.</p>
+</section></section><section class="guide-part"><h2 id="salinan-pada-nas-atau-pelayan"><span class="heading-alias" id="a-copy-on-a-nas-or-server"></span>Salinan pada NAS atau pelayan</h2>
+<p>Salinan yang anda hoskan sendiri boleh membenarkan klien AI mengawal editornya yang terbuka melalui rangkaian. Ciri ini dimatikan secara lalai, kerana sesiapa yang dapat mengawal jambatan tersebut boleh membaca dan mengubah reka bentuk yang terbuka. Pada pelayan, tetapkan <code>LAYERLING_MCP_REMOTE</code> kepada <code>true</code> dan <code>LAYERLING_MCP_TOKEN</code> kepada rahsia sekurang-kurangnya 16 aksara (untuk imej Docker dalam <code>environment:</code> pada fail compose; tiada binaan semula diperlukan). Buka tab editor bagi salinan tersebut dan biarkannya terbuka, serta berikan klien MCP alamat dan token yang sama: <code>LAYERLING_URL=http://nas:3000</code> dan <code>LAYERLING_MCP_TOKEN=&lt;the token&gt;</code>.</p>
+<p>Hanya klien yang mempunyai token boleh menyenaraikan atau mengawal editor. Halaman editor tidak memerlukannya, tetapi ia hanya diterima di bawah alamat atau nama yang hanya boleh digunakan oleh rangkaian anda sendiri (alamat IP, nama tanpa titik, atau nama yang berakhir dengan <code>.local</code> atau <code>.lan</code>); domain sebenar di belakang proksi terbalik perlu dimasukkan ke dalam <code>LAYERLING_MCP_ALLOWED_HOSTS</code>. Gunakannya pada rangkaian yang anda percayai, dan gunakan HTTPS di luar rangkaian tersebut. README mengandungi butiran lanjut.</p>
+</section><section class="guide-part"><h2 id="apa-yang-boleh-dilakukan-oleh-ai"><span class="heading-alias" id="what-the-ai-can-do"></span>Apa yang boleh dilakukan oleh AI</h2>
+<p>AI berfungsi menggunakan fungsi yang sama seperti anda, melalui laluan yang sama seperti pengendalian anda dalam editor. Fungsi baharu layerling mendapat tindakan MCP masing-masing serta-merta. Alat yang tersedia:</p>
+<div class="table-scroll"><table><thead><tr><th>Alat</th><th>Fungsinya</th></tr></thead><tbody><tr><td><code>layerling_list_editors</code></td><td>menyenaraikan tab editor yang terbuka</td></tr><tr><td><code>layerling_rename_project</code></td><td>menamakan projek, sama seperti ikon pensel di sebelah nama projek</td></tr><tr><td><code>layerling_open_editor</code></td><td>membuka tab editor baharu dalam pelayar lalai anda dan menunggu sehingga ia bersambung (pada komputer anda sendiri sahaja)</td></tr><tr><td><code>layerling_read_scene</code></td><td>membaca latar, pilihan, unit dan dimensi tepat bagi semua objek</td></tr><tr><td><code>layerling_list_objects</code></td><td>menyenaraikan semua objek bersama dimensi, kedudukan, putaran dan id</td></tr><tr><td><code>layerling_select_objects</code></td><td>memilih objek</td></tr><tr><td><code>layerling_hide_others</code></td><td>menyembunyikan segala-galanya kecuali pilihan atau objek yang diberikan, dalam satu langkah buat asal</td></tr><tr><td><code>layerling_delete_objects</code></td><td>memadamkan objek</td></tr><tr><td><code>layerling_move_object</code></td><td>mengalihkan objek ke tempat lain dalam senarai objek</td></tr><tr><td><code>layerling_shape_settings</code></td><td>memberikan tetapan bagi satu atau lebih jenis bentuk, bersama unit dan hadnya; AI menyemaknya sebelum menetapkannya</td></tr><tr><td><code>layerling_create_shape</code></td><td>mencipta bentuk: kotak, silinder, teks (termasuk melengkung), bebenang, gear, jasad lakaran dan semua yang lain</td></tr><tr><td><code>layerling_import_file</code></td><td>mengimport fail sebagaimana tetingkap import melakukannya, OBJ atau 3MF berwarna sebagai satu jasad bagi setiap warna, 3MF dengan beberapa objek sebagai satu jasad bagi setiap objek</td></tr><tr><td><code>layerling_add_font</code></td><td>menambah fon tersendiri untuk teks daripada fail TrueType, OpenType atau WOFF; ia kekal dalam pelayar, reka bentuk hanya menyimpan A hingga Z, a hingga z dan aksara lain yang digunakannya</td></tr><tr><td><code>layerling_list_fonts</code></td><td>menyenaraikan fon terbina dalam dan fon tersendiri, bersama id dan nama</td></tr><tr><td><code>layerling_import_mesh</code></td><td>membawa jejaring segi tiga ke dalam reka bentuk</td></tr><tr><td><code>layerling_update_object</code></td><td>menukar dimensi, kedudukan, warna, nama, pepejal atau lubang dan segala perkara lain yang membentuk bentuk itu, termasuk tepi huruf bagi teks; folder dalam senarai objek</td></tr><tr><td><code>layerling_align_objects</code></td><td>menjajarkan objek antara satu sama lain</td></tr><tr><td><code>layerling_scale_objects</code></td><td>menskalakan objek mengikut peratusan, secara bersama atau setiap satu di tempatnya, atau kepada skala model seperti 1:87</td></tr><tr><td><code>layerling_lay_flat</code></td><td>meletakkan objek dengan satu permukaan rata di atas plat</td></tr><tr><td><code>layerling_place_on_face</code></td><td>meletakkan objek di atas satu permukaan objek lain, termasuk permukaan condong, seperti kekunci C</td></tr><tr><td><code>layerling_perforate_face</code></td><td>memotong corak lubang ke dalam permukaan rata atau mengelilingi dinding silinder, tiub atau gerek; lubang tersebut kekal sebagai lubang yang dikumpulkan bersama jasad</td></tr><tr><td><code>layerling_thread_insert</code></td><td>membuat lubang untuk sisipan bebenang tekan panas (M2 hingga M8, 1/4-20 atau saiz anda sendiri) pada permukaan rata atau dinding luar silinder atau tiub, selepas menyemak bahawa dinding di sebelah lubang dan kedalaman di belakangnya mencukupi; lubang itu kekal sebagai lubang yang dikumpulkan bersama jasad</td></tr><tr><td><code>layerling_magnet_pocket</code></td><td>memotong poket untuk magnet bulat (2 × 1 hingga 12 × 3 mm atau saiz anda sendiri) dengan takungan gam yang lebih sempit di bawahnya pada permukaan rata atau dinding luar silinder atau tiub, selepas semakan yang sama, dan poket yang sama menghadapnya pada bahagian yang bertemu dengan permukaan tersebut; setiap satunya kekal sebagai lubang yang dikumpulkan bersama bahagiannya</td></tr><tr><td><code>layerling_sweep_sketch</code></td><td>menarik keratan rentas segi empat tepat atau bulat sepanjang laluan titik sebagai satu jasad tepat; laluan tertutup membentuk gelang</td></tr><tr><td><code>layerling_push_face</code></td><td>menolak permukaan rata keluar atau memotong poket ke dalamnya, atau beberapa permukaan bagi satu jasad serentak (<code>targetFaces</code>), dengan inset dari tepi dan jejari sudut; bahagian baharu itu ialah jasad lakaran yang dikumpulkan bersama jasad tersebut, atau jasad bebas tersendiri dengan <code>separate</code></td></tr><tr><td><code>layerling_paint</code></td><td>mengecat bahagian jasad dengan warna tersendiri untuk cetakan berbilang warna (Cat): mengisi permukaan sehingga ke tepi tajamnya, tampalan bulat, atau laso yang dilukis dalam paparan rata; memadam, mengosongkan; disimpan bersama jasad dan ditulis ke dalam 3MF sebagai permukaan bercat</td></tr><tr><td><code>layerling_support_rib</code></td><td>menegakkan rusuk sokongan nipis di bawah permukaan bawah bahagian yang dicetak condong pada satu tepi, dengan jambatan setinggi satu lapisan (Rusuk sokongan)</td></tr><tr><td><code>layerling_stencil_bridges</code></td><td>memegang bahagian plat dengan teks tebuk yang akan terjatuh, dengan jambatan yang dikumpulkan bersama plat, selebar dan setinggi yang ditetapkan (Jambatan stensil)</td></tr><tr><td><code>layerling_mate_faces</code></td><td>membawa satu permukaan objek bertemu dengan satu permukaan objek lain, bersemuka atau sejajar rata, atau meletakkan dua permukaan bulat pada satu paksi</td></tr><tr><td><code>layerling_open_group</code></td><td>membuka kumpulan supaya bahagiannya boleh diubah satu demi satu, termasuk kumpulan di dalam kumpulan yang terbuka</td></tr><tr><td><code>layerling_close_group</code></td><td>menutupnya semula (&quot;Selesai&quot;) atau membatalkan</td></tr><tr><td><code>layerling_add_to_group</code></td><td>memasukkan objek bebas ke dalam kumpulan tanpa membukanya</td></tr><tr><td><code>layerling_take_out_of_group</code></td><td>mengeluarkan satu bahagian daripada kumpulan tanpa membukanya</td></tr><tr><td><code>layerling_group_objects</code></td><td>mengumpulkan objek</td></tr><tr><td><code>layerling_ungroup_objects</code></td><td>meleraikan kumpulan</td></tr><tr><td><code>layerling_boolean_cut</code></td><td>memotong pepejal menggunakan lubang</td></tr><tr><td><code>layerling_intersect_objects</code></td><td>mengekalkan hanya bahagian yang dikongsi oleh objek (Persilangan)</td></tr><tr><td><code>layerling_hull_objects</code></td><td>membalut objek menjadi satu jasad cembung, seolah-olah dibalut kecut (Selubung)</td></tr><tr><td><code>layerling_cookie_cutter</code></td><td>membuat pemotong biskut daripada objek: dinding dengan tepi pemotong dan bingkai di sekeliling garis luar terpantul (Pemotong biskut)</td></tr><tr><td><code>layerling_flexi_joints</code></td><td>memotong jasad rata kepada pautan dengan sendi bercetak terus di tempat yang berayun ke sisi (Sendi fleksibel)</td></tr><tr><td><code>layerling_make_lid</code></td><td>membuat penutup untuk jasad yang terbuka di atas: ditolak masuk, menutup bahagian atas atau rata, dengan padanan pilihan anda dan magnet jika mahu (Penutup)</td></tr><tr><td><code>layerling_make_mold</code></td><td>membuat acuan atau dadu daripada model induk: acuan dua bahagian untuk tuangan (juga empat bahagian, dituang melalui kelim, dengan lubang sumbu), kotak tuangan silikon, acuan kulit silikon bersama cangkerangnya, acuan teras untuk bekas, dua bekas untuk menuang separuh bahagian acuan, acuan terbuka, atau cop dan dadu untuk kepingan; ia menjawab dengan bahan yang perlu dibancuh (Acuan &amp; dadu)</td></tr><tr><td><code>layerling_make_cable_channel</code></td><td>menjalankan saluran bulat untuk kabel melalui jasad dari pintu masuk ke pintu keluar, mencari laluannya sendiri dengan selekoh lembut (Saluran kabel)</td></tr><tr><td><code>layerling_loft_sketches</code></td><td>menyambungkan dua jasad lakaran menjadi bentuk loteng dari satu garis luar ke garis luar yang lain (Loteng lakaran)</td></tr><tr><td><code>layerling_separate_parts</code></td><td>mengasingkan bentuk kepada bahagian longgarnya, jasad lakaran kepada satu jasad bagi setiap garis luar</td></tr><tr><td><code>layerling_split_objects</code></td><td>memotong pepejal atau lubang kepada dua bahagian dengan satu satah</td></tr><tr><td><code>layerling_list_edges</code></td><td>menyenaraikan tepi CAD sebenar bagi sesuatu objek</td></tr><tr><td><code>layerling_apply_edge_treatment</code></td><td>menyerong (chamfer) atau membulatkan (fillet) tepi yang dipilih</td></tr><tr><td><code>layerling_change_edge_treatment</code></td><td>menukar saiz serongan atau fillet yang sudah ada pada jasad; yang lebih baharu dipasang semula</td></tr><tr><td><code>layerling_hollow_object</code></td><td>mengeronggakan jasad dengan dinding yang sekata</td></tr><tr><td><code>layerling_cut_out</code></td><td>memotong satu pepejal keluar daripada pepejal lain supaya ia sepadan: bahagian itu kekal, salinan yang dibesarkan mengikut kelegaan ditolak daripada jasad lain; dengan <code>keepBoth</code> bahagian itu menjadi bentuk pemotong dan jasad dipotong kepada dua kepingan di tempatnya</td></tr><tr><td><code>layerling_punch</code></td><td>menebuk garis luar satu pepejal, dilihat sepanjang paksi x, y atau z, menembusi terus pepejal lain; penebuk kekal dan tidak perlu menyentuhnya</td></tr><tr><td><code>layerling_offset_object</code></td><td>membina kelegaan bagi padanan tekan: membesarkan atau mengecilkan pepejal, atau menambah salinan yang dibesarkan sebagai lubang, atau mengalihkan bahagian sisi sahaja</td></tr><tr><td><code>layerling_list_faces</code></td><td>menyenaraikan permukaan bagi jasad tepat</td></tr><tr><td><code>layerling_delete_faces</code></td><td>memadamkan permukaan dan menutup ruang kosong</td></tr><tr><td><code>layerling_array_objects</code></td><td>menggandakan dalam satu baris, dalam grid atau pada bulatan</td></tr><tr><td><code>layerling_bundle_objects</code></td><td>memberkas objek seperti Ctrl+B: ia bergerak bersama, mengekalkan warna dan jenisnya serta dieksport secara berasingan</td></tr><tr><td><code>layerling_layer_text</code></td><td>menukar teks kepada susunan lapisan untuk cetakan berbilang warna (huruf, bingkai lebih lebar, plat tanpa lubang) atau membina semula susunan itu, dengan lubang cincin kunci, bucu bagi setiap lapisan dan tepi huruf bulat atau serong; dengan senarai nama, satu tag bagi setiap nama; <code>flush</code> menenggelamkan lapisan ke dalam lapisan bawah supaya semua warna berakhir pada satu permukaan rata (benar, palsu atau kedalaman 0.2 hingga 5 mm)</td></tr><tr><td><code>layerling_text_block</code></td><td>membuat blok teks: satu teks menjadi baris pertama daripada beberapa baris, setiap satunya teks tersendiri di bawah baris di atasnya, dijajarkan kiri, tengah atau kanan, setiap baris sama saiz atau lebih kecil</td></tr><tr><td><code>layerling_layer_icon</code></td><td>menukar ikon SVG (teks fail, atau jasad lakaran yang tersemperit) menjadi tag ikon berlapis untuk cetakan berbilang warna - ikon, bingkai lebih lebar, plat tanpa lubang - atau membinanya semula dengan lebar atau lapisan baharu; dengan kiraan ia memenuhi plat dengan salinan; <code>flush</code> menenggelamkan lapisan ke dalam lapisan bawah supaya semua warna berakhir pada satu permukaan rata (benar, palsu atau kedalaman 0.2 hingga 5 mm)</td></tr><tr><td><code>layerling_create_qr_code</code></td><td>membuat kod QR daripada teks atau alamat web, seperti <strong class="ui">“Kod QR”</strong> dalam pustaka bentuk - kod sahaja, timbul di atas plat atau terukir, dengan pembetulan ralat, lebar, tinggi, zon senyap dan sebagai lubang jika diminta; ia memberi amaran apabila modul menjadi di bawah 0.8 mm</td></tr><tr><td><code>layerling_create_tool_insert</code></td><td>membuat dulang dengan lekuk yang dipadankan dengan alat, seperti <strong class="ui">“Sisipan perkakas”</strong> dalam pustaka bentuk - daripada foto alat di atas sehelai kertas (A4, Letter dan saiz lain, atau sudut kertas yang diberikan) atau daripada lukisan SVG, dengan ruang di sekeliling alat, kedalaman lekuk, lantai, lekuk jari, dan sebagai blok untuk kotak atau laci atau sebagai bekas Gridfinity</td></tr><tr><td><code>layerling_create_sbc_board</code></td><td>meletakkan papan SBC mengikut saiz sebenar, seperti <strong class="ui">“Papan SBC”</strong> dalam pustaka bentuk - Raspberry Pi 5, 4, 3 B+, Zero 2 W atau BIGTREETECH Pi, bersama lubang dan penyambungnya, kelegaan di sekeliling penyambung tepi, kedudukannya serta sebagai lubang untuk memotong bekas</td></tr><tr><td><code>layerling_create_fan</code></td><td>meletakkan kipas mengikut saiz sebenar, seperti <strong class="ui">“Kipas”</strong> dalam pustaka bentuk - penghembus 5015 atau kipas paksi 30 x 10; salur masuk, salur keluar dan lubang skrunya boleh memanjang keluar untuk menembusi dinding</td></tr><tr><td><code>layerling_create_folding_handle</code></td><td>meletakkan pemegang bawa lipat, seperti <strong class="ui">“Pemegang lipat”</strong> dalam pustaka bentuk: dicetak terus di tempat bersama cuping dan pinnya, di atas permukaan atau terbenam dalam dulangnya sendiri</td></tr><tr><td><code>layerling_reference_image</code></td><td>menambah imej rujukan daripada gambar, seperti yang dilakukan oleh <strong class="ui">“Gambar rujukan”</strong>, atau mengalih, memutar, menentukur (dua titik pada gambar dan jarak sebenarnya), memudarkan atau menguncinya - panduan yang tidak pernah dieksport atau dicetak; <code>trace</code> menukar bahagian gelap atau cerahnya menjadi jasad lakaran yang berdiri di atasnya</td></tr><tr><td><code>layerling_measure_section</code></td><td>mengukur pada satah pemotongan antara dua titik yang melekap pada garis luar - ketebalan dinding, jurang, padanan</td></tr><tr><td><code>layerling_show_overhangs</code></td><td>menghidupkan atau mematikan lorekan juluran, menetapkan sudut dan melaporkan bagi setiap jasad luas kawasan yang memerlukan sokongan</td></tr><tr><td><code>layerling_estimate_print</code></td><td>menganggarkan isi padu, berat dan filamen bagi pilihan atau keseluruhan reka bentuk: untuk jasad pepejal, dan sebagai anggaran kasar dengan dinding dan pengisian seperti tetingkap eksport</td></tr><tr><td><code>layerling_check_clearance</code></td><td>menyemak sebelum mencetak bahagian mana yang bertindih, bersentuhan atau menghampiri kurang daripada jurang minimum (Semak kelegaan), termasuk bahagian berasingan bagi satu objek</td></tr><tr><td><code>layerling_printer_play</code></td><td>membaca, menetapkan atau mengosongkan kelonggaran pencetak (<strong class="ui">“Kelonggaran mesin pencetak”</strong> dalam tetapan) dan meletakkan ujian padanan yang mengukurnya</td></tr><tr><td><code>layerling_check_print</code></td><td>menyemak sebelum mencetak perkara yang mungkin bermasalah: dinding terlalu nipis untuk muncung, bahagian terapung, sentuhan kecil dengan plat, juluran dan jejaring terbuka (Semakan cetakan)</td></tr><tr><td><code>layerling_check_layers</code></td><td>memotong cetakan kepada lapisan dan menyenaraikan perkara yang mungkin bermasalah lapisan demi lapisan: juluran, tempat tanpa sokongan, jambatan, dinding nipis, pulau kecil, bahagian di dalam plat (Analisis cetakan)</td></tr><tr><td><code>layerling_split_bolt</code></td><td>membelah skru atau rod berbebenang secara memanjang melalui paksinya dan membaringkan kedua-dua belah di atas permukaan potongannya untuk cetakan, secara pilihan dengan pin pemusat</td></tr><tr><td><code>layerling_add_reference_points</code></td><td>menandakan titik rujukan - di tengah, bucu atau pertengahan tepi objek, atau pada kedudukan tepat - tempat bentuk boleh melekap</td></tr><tr><td><code>layerling_list_reference_points</code></td><td>menyenaraikan titik rujukan bersama id dan kedudukannya</td></tr><tr><td><code>layerling_remove_reference_points</code></td><td>memadamkan titik rujukan mengikut id, atau kesemuanya</td></tr><tr><td><code>layerling_list_notes</code></td><td>membaca nota pengguna bersama teksnya, jasad yang dipinkan kepadanya dan sama ada ia merupakan permintaan untuk AI</td></tr><tr><td><code>layerling_wait_for_notes</code></td><td>menunggu sehingga anda menanda <strong class="ui">“Untuk AI”</strong> pada nota, dan menyerahkan permintaan itu serta-merta</td></tr><tr><td><code>layerling_add_note</code></td><td>meletakkan nota pada model, dipinkan pada objek atau bebas di atas plat</td></tr><tr><td><code>layerling_update_note</code></td><td>mengubah nota atau menjawabnya; jawapan menutup permintaan itu</td></tr><tr><td><code>layerling_remove_notes</code></td><td>memadamkan nota mengikut id</td></tr><tr><td><code>layerling_inspect_errors</code></td><td>menunjukkan mesej terakhir dan ralat terakhir, serta mesej dan ralat bagi sesi tersebut</td></tr><tr><td><code>layerling_wrap_around_cylinder</code></td><td>membalut jasad yang terbaring rata, contohnya SVG atau teks, mengelilingi silinder, ke luar atau ke dalam sebagai ukiran</td></tr><tr><td><code>layerling_take_rotation_as_zero</code></td><td>mengambil kedudukan semasa bagi jejaring yang diputar sebagai sifar: jasad kekal di tempatnya, sudutnya ialah 0; kumpulan biasa dikumpulkan semula di tempat ia berada, bahagiannya mengekalkan ukurannya; dengan <code>point</code> dan <code>normal</code> bagi muka rata, menjajarkan bingkai ke muka itu tanpa menggerakkan badan (juga pada 0°)</td></tr><tr><td><code>layerling_texture_surface</code></td><td>mengenakan tekstur permukaan pada jasad: alur, gerutu (knurling), sarang lebah atau bonggol, untuk cengkaman atau rupa, dan menukar atau membuangnya kemudian</td></tr><tr><td><code>layerling_simplify_mesh</code></td><td>mengurangkan bilangan segi tiga bagi jejaring yang diimport, kepada bahagian dalam peratus atau kepada bilangan segi tiga</td></tr><tr><td><code>layerling_make_exact</code></td><td>menukar jejaring yang diimport menjadi jasad CAD tepat: satah, silinder, kon, sfera dan torus menjadi permukaan sebenar, supaya tepi membulat dengan bersih dan STEP membawanya</td></tr><tr><td><code>layerling_save_custom_shape</code></td><td>menyimpan jasad sebagai bentuk tersuai, pada pelayan atau dalam pelayar, untuk memasukkannya ke dalam reka bentuk lain</td></tr><tr><td><code>layerling_new_design_from_selection</code></td><td>mencipta reka bentuk baharu yang hanya mengandungi jasad terpilih (atau <code>ids</code>), tanpa mengubah reka bentuk yang terbuka</td></tr><tr><td><code>layerling_list_custom_shapes</code></td><td>menyenaraikan bentuk tersuai pada pelayan dan dalam pelayar</td></tr><tr><td><code>layerling_insert_custom_shape</code></td><td>memasukkan bentuk tersuai ke dalam reka bentuk yang terbuka, pada titik x/z jika anda mahu</td></tr><tr><td><code>layerling_delete_custom_shape</code></td><td>membuang bentuk tersuai; jasad yang telah dimasukkan kekal</td></tr><tr><td><code>layerling_show_workplane</code></td><td>menyembunyikan dan memaparkan plat bersama gridnya, contohnya untuk gambar bahagian bawah (paparan sahaja)</td></tr><tr><td><code>layerling_focus_mode</code></td><td>menghidupkan dan mematikan mod fokus: menyembunyikan baris tajuk dan pengaki untuk ruang yang lebih luas (bingkai editor sahaja)</td></tr><tr><td><code>layerling_detail_level</code></td><td>membaca atau menetapkan tahap perincian editor atau lakaran: berapa banyak panduan dilukis di sekeliling model (paparan sahaja)</td></tr><tr><td><code>layerling_set_section_view</code></td><td>memotong paparan secara terbuka sepanjang satah untuk melihat bahagian dalam (paparan sahaja, tiada apa yang dipotong sebenar)</td></tr><tr><td><code>layerling_measurements</code></td><td>memaparkan atau menyembunyikan ukuran pita ukur dan menyenaraikannya bersama panjangnya, menyembunyikan atau memaparkan saiz di sekeliling pilihan seperti <kbd>Q</kbd>, dan menaip panjang untuk salah satunya, yang mengalihkan jasad di hujungnya seperti klik pada nombornya</td></tr><tr><td><code>layerling_measure_angle</code></td><td>mengukur sudut seperti jangka sudut: pada bucu tiga titik, antara dua permukaan rata atau garisan berbanding paksi, dan memaparkannya dalam paparan</td></tr><tr><td><code>layerling_saved_view</code></td><td>menyimpan paparan semasa di bawah kekunci 7, 8, 9 atau 0 dan kembali kepadanya, seperti Shift+kekunci dan kekunci tersebut (paparan sahaja); juga menetapkan paparan permulaan bagi reka bentuk baharu; dengan frame, mengezum supaya objek yang diberi, atau semua yang kelihatan, memenuhi paparan, seperti F</td></tr><tr><td><code>layerling_build_plates</code></td><td>menyenaraikan, menambah, menamakan, menyusun dan membuang plat binaan, mengalihkan objek ke atas plat dan menyusunnya di atas plat, seperti bar plat</td></tr><tr><td><code>layerling_clear_history</code></td><td>memadamkan setiap langkah buat asal buat selama-lamanya, seperti butang &quot;Padam sejarah&quot; dalam paparan Sejarah; memerlukan <code>confirm: true</code></td></tr><tr><td><code>layerling_delete_history_steps</code></td><td>memadamkan keadaan tunggal dalam sejarah buat selama-lamanya, tidak sesekali keadaan semasa, seperti tong sampah di sebelah langkah dalam senarai paparan Sejarah; memerlukan <code>steps</code> dan <code>confirm: true</code></td></tr><tr><td><code>layerling_list_backups</code></td><td>menyenaraikan sandaran automatik (Versi terdahulu) bagi reka bentuk yang terbuka, atau dengan <code>all: true</code> bagi setiap reka bentuk dalam pelayar ini</td></tr><tr><td><code>layerling_open_backup</code></td><td>membuka sandaran mengikut <code>id</code> tersebut sebagai reka bentuk baharu, tidak pernah terikat dengan fail asal</td></tr><tr><td><code>layerling_set_history_view</code></td><td>meninjau kembali keadaan projek yang terdahulu, seperti paparan Sejarah (reka bentuk sebenar kekal tidak disentuh; alat pengubahsuaian menunggu sehingga ia ditutup)</td></tr><tr><td><code>layerling_restore_from_history</code></td><td>membawa objek (juga bahagian dalam kumpulan) kembali daripada keadaan terdahulu ke dalam reka bentuk sebagai salinan, seperti Bawa ke dalam reka bentuk dalam paparan Sejarah - satu langkah yang boleh dibatalkan oleh buat asal</td></tr><tr><td><code>layerling_export_section_svg</code></td><td>mengembalikan garis luar pada satah pemotongan sebagai SVG pada skala 1:1, daripada jasad yang sama seperti eksport</td></tr><tr><td><code>layerling_sketch_from_section</code></td><td>membuat lakaran daripada garis luar pada satah pemotongan, terbaring di atas potongan itu: dibuka dalam editor untuk diubah, atau dibina serta-merta menjadi jasad dengan ketinggian yang diberikan</td></tr><tr><td><code>layerling_sketch_from_face</code></td><td>membuat lakaran daripada garis luar satu sisi rata objek, termasuk lubang, terbaring di atas sisi itu: dibuka dalam editor untuk diubah, atau dibina serta-merta menjadi jasad dengan ketinggian yang diberikan</td></tr><tr><td><code>layerling_sketch_from_outline</code></td><td>membuat lakaran daripada garis luar keseluruhan objek yang dilihat terus ke atas satah kerja semasa, terbaring di atasnya: dibuka dalam editor untuk diubah, atau dibina serta-merta menjadi jasad dengan ketinggian yang diberikan</td></tr><tr><td><code>layerling_export_drawing</code></td><td>membuat lukisan bengkel bagi eksport &quot;2D&quot;: tiga paparan pada skala 1:1 di atas helaian ISO dengan saiz keseluruhan dan jadual gerek bulat, sebagai teks SVG atau PDF</td></tr><tr><td><code>layerling_export_mesh</code></td><td>menulis fail tetingkap eksport sebagai STL, 3MF, OBJ, STEP, SVG (pandangan atas, tapak, tepi kelihatan atau paparan semasa sebagai garisan) atau DXF untuk pemotongan laser, daripada jasad yang sama; ke laluan pada komputer ini, atau sebagai base64</td></tr><tr><td><code>layerling_save_project</code></td><td>menyimpan keseluruhan reka bentuk boleh sunting sebagai fail .lyl pada laluan di komputer tempat pelayan MCP berjalan, tanpa dialog; fail sedia ada hanya diganti dengan <code>overwrite</code>, ia ditulis melalui fail sementara, dan sasaran Ctrl+S dalam editor kekal seperti sedia ada</td></tr><tr><td><code>layerling_open_project</code></td><td>membuka fail .lyl yang disimpan daripada laluan di komputer tempat pelayan MCP berjalan sebagai reka bentuk baharu, seperti apabila anda membuka fail itu sendiri; reka bentuk baharu tidak terikat pada fail tersebut, jadi perubahan ditulis semula dengan <code>layerling_save_project</code> ke laluan yang sama dengan <code>overwrite</code></td></tr><tr><td><code>layerling_list_attachments</code></td><td>menyenaraikan fail yang dilampirkan pada reka bentuk (nama, jenis, saiz), seperti yang ditunjukkan oleh panel Lampiran</td></tr><tr><td><code>layerling_get_attachment</code></td><td>membaca satu fail lampiran, baitnya sebagai base64, seperti Muat turun dalam panel</td></tr><tr><td><code>layerling_add_attachment</code></td><td>melampirkan fail yang diberikan sebagai base64, dengan semakan panel; nama yang sudah dilampirkan hanya ditulis ganti dengan <code>replace</code></td></tr><tr><td><code>layerling_rename_attachment</code></td><td>menukar nama fail yang dilampirkan; kandungannya kekal</td></tr><tr><td><code>layerling_remove_attachment</code></td><td>membuang fail yang dilampirkan buat selama-lamanya; memerlukan <code>confirm: true</code></td></tr><tr><td><code>layerling_set_workplane</code></td><td>meletakkan satah kerja pada satu sisi jasad atau kembali ke plat tapak, dan menyembunyikan atau memaparkannya</td></tr><tr><td><code>layerling_capture_image</code></td><td>mengambil gambar paparan: hadapan, atas, sisi, menyerong dari bucu dan sebagainya</td></tr></tbody></table></div>
+<p>Ini membolehkan AI menyemak hasilnya sendiri: ia mencipta sesuatu, mengambil gambar, melihat dan menambah baik.</p>
+</section><section class="guide-part"><h2 id="satu-contoh"><span class="heading-alias" id="an-example"></span>Satu contoh</h2>
+<p>Anda berkata: &quot;Bina untuk saya sebuah kotak bulat berdiameter 60 mm, tinggi 40 mm dengan dinding 2.5 mm, terbuka di atas, bersama penutup rata bertulis 'Tea' dalam bentuk lengkok.&quot; AI mencipta silinder, mengeronggakan satu daripadanya, meletakkan teks melengkung di atas penutup dan mengambil gambar pada akhirnya untuk melihat sama ada ia muat.</p>
+<aside class="tip"><p><strong>Petua:</strong> Berikan AI dimensi yang konkrit dan beritahu kegunaan bahagian tersebut (&quot;pemegang untuk rod 12 mm, muat pada Bambu Lab A1&quot;). Dengan itu, ia membuat keputusan yang lebih wajar. Dan perhatikan ia membina: anda boleh campur tangan sendiri pada bila-bila masa, kerana ia adalah editor yang sama.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html"><small>Bab sebelumnya</small>Pintasan papan kekunci</a><a class="next" href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html"><small>Bab seterusnya</small>Memasang sebagai aplikasi, bekerja di luar talian dan pengehosan kendiri</a></div>
+      </main>
+    </div>
+    <footer class="note">Panduan ini dikemas kini bersama program. Jika ada yang hilang atau salah, maklumkan kepada kami dalam <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">perbincangan</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ms" rel="noopener">Sumbang kepada layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Perbincangan</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Maklumat lanjut di GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad ialah tanda dagangan Autodesk, Inc. layerling ialah projek bebas dan tidak bersekutu dengan, disokong atau ditaja oleh Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Kembali ke editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Buka editor";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

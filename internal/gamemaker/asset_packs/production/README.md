@@ -143,5 +143,5 @@ Unchanged packs retain defaults of idle 6 FPS, movement 10 FPS and actions/effec
 animations reuse existing poses. The first complete production check was the
 ranger side-view walk, with JSON and a rendered animation preview.
 
-Use embedded Phaser 4.2.1 for browser checks; the curated gameplay skill includes
+Use embedded Phaser 4.3.0 for browser checks; the curated gameplay skill includes
 the shared loading example. Keep PNG and JSON together in project exports.

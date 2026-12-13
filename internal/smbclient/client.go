@@ -69,7 +69,7 @@ func Dial(ctx context.Context, cfg Config) (*Client, error) {
 	dialCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	dialer := &smb2.Dialer{
-		Credentials:           auth.NTLMCredential{User: cfg.Username, Password: cfg.Password, Domain: cfg.Domain},
+		Credentials:           auth.NTLMCredential{User: cfg.Username, Password: cfg.Password, Domain: authDomain(cfg.Domain)},
 		TransportDialer:       smb2.TCPDialer{Port: cfg.Port, Dialer: &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}},
 		RequireMessageSigning: true,
 		SpecifiedDialects:     []smb2.Dialect{smb2.SMB311, smb2.SMB302, smb2.SMB300, smb2.SMB210, smb2.SMB202},
@@ -84,6 +84,15 @@ func Dial(ctx context.Context, cfg Config) (*Client, error) {
 		return nil, fmt.Errorf("mount configured SMB share: %w", err)
 	}
 	return &Client{ctx: ctx, session: session, share: share, maxList: cfg.MaxListEntries}, nil
+}
+
+// An omitted domain uses the server challenge. An explicit empty string would
+// instead select an empty NTLM domain in go-smb2.
+func authDomain(domain string) *string {
+	if domain == "" {
+		return nil
+	}
+	return &domain
 }
 
 func validateCoordinates(cfg Config) error {

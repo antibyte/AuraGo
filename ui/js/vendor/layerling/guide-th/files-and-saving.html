@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ไฟล์ การบันทึก และการแชร์ - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="ที่เก็บงานออกแบบของคุณ วิธีสำรองข้อมูล รูปแบบไฟล์ที่ layerling นำเข้าและส่งออกได้ และสิ่งที่ทำได้บนเซิร์ฟเวอร์ที่ใช้ร่วมกัน">
+    <link rel="canonical" href="https://layerling.com/guide-th/files-and-saving.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/files-and-saving.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/files-and-saving.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/files-and-saving.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/files-and-saving.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/dateien-und-speichern.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/files-and-saving.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/files-and-saving.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/files-and-saving.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/files-and-saving.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/bestanden-en-opslaan.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/files-and-saving.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/files-and-saving.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/files-and-saving.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/datoteke-in-shranjevanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/files-and-saving.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/files-and-saving.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/files-and-saving.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/files-and-saving.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/files-and-saving.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/files-and-saving.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/files-and-saving.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/files-and-saving.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/files-and-saving.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/files-and-saving.html">
+    <meta property="og:title" content="ไฟล์ การบันทึก และการแชร์ - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="ที่เก็บงานออกแบบของคุณ วิธีสำรองข้อมูล รูปแบบไฟล์ที่ layerling นำเข้าและส่งออกได้ และสิ่งที่ทำได้บนเซิร์ฟเวอร์ที่ใช้ร่วมกัน">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/files-and-saving.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/files-and-saving.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/dateien-und-speichern.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/files-and-saving.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/files-and-saving.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/files-and-saving.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/files-and-saving.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/files-and-saving.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/files-and-saving.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/files-and-saving.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html" aria-current="page">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>ไฟล์ การบันทึก และการแชร์</h1>
+<p class="lead">ที่เก็บงานออกแบบของคุณ วิธีสำรองข้อมูล รูปแบบไฟล์ที่ layerling นำเข้าและส่งออกได้ และสิ่งที่ทำได้บนเซิร์ฟเวอร์ที่ใช้ร่วมกัน</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#where-your-designs-live">ที่เก็บงานออกแบบของคุณ</a></li><li><a href="#your-designs-your-backup">งานออกแบบของคุณ การสำรองข้อมูลของคุณ</a></li><li><a href="#earlier-versions">เวอร์ชันก่อนหน้า</a></li><li><a href="#folders-for-your-designs">โฟลเดอร์สำหรับงานออกแบบของคุณ</a></li><li><a href="#backing-up-and-passing-on">การสำรองข้อมูลและการส่งต่อ</a></li><li><a href="#attachments">ไฟล์แนบ</a></li><li><a href="#exporting">การส่งออก</a></li><li><a href="#importing">การนำเข้า</a></li><li><a href="#large-meshes">เมชขนาดใหญ่</a></li><li><a href="#simplifying-an-imported-mesh">การลดความซับซ้อนของเมชที่นำเข้า</a></li><li><a href="#cad">การแปลงเมชที่นำเข้าให้เป็นรูปทรง CAD ที่แม่นยำ</a></li><li><a href="#reporting-a-bug">การรายงานข้อผิดพลาด</a></li><li><a href="#shared-designs-on-a-server">ดีไซน์ที่แชร์บนเซิร์ฟเวอร์</a></li></ul></div>
+<section class="guide-part"><h2 id="where-your-designs-live">ที่เก็บงานออกแบบของคุณ</h2>
+<p>layerling จะบันทึกทุกอย่างไว้ในเบราว์เซอร์บนคอมพิวเตอร์ของคุณ ไม่มีบัญชีผู้ใช้และไม่มีการอัปโหลดข้อมูลใดๆ (หากคุณโฮสต์ใช้งานเอง งานออกแบบสามารถเก็บไว้ในโฟลเดอร์ที่แชร์บนเซิร์ฟเวอร์แทนได้ ดูรายละเอียดในหัวข้อเกี่ยวกับโฟลเดอร์ที่แชร์ด้านล่าง) ทุกการเปลี่ยนแปลงจะบันทึกโดยอัตโนมัติ ภาพตัวอย่างบนหน้าเริ่มต้นจะแสดงมุมมองล่าสุดที่คุณเปิดค้างไว้ก่อนกดกลับด้วย <strong class="ui">“หน้าหลัก”</strong> หากคุณเปิด layerling ในเบราว์เซอร์เดิมอีกในหลายวันต่อมา ทุกอย่างจะยังคงอยู่ครบ</p>
+<p>หากคุณกลับไปยังหน้าเริ่มต้นจากงานออกแบบที่ยังไม่มีอะไรอยู่เลย layerling จะถามว่าต้องการเก็บไว้หรือไม่ กด <strong class="ui">“เก็บไว้”</strong> หรือ <kbd>Enter</kbd> เพื่อเก็บไว้ หรือกด <strong class="ui">“ลบ”</strong> เพื่อลบออก เพื่อไม่ให้งานออกแบบเปล่าสะสมจนรก สำหรับงานออกแบบในโฟลเดอร์ที่แชร์บนเซิร์ฟเวอร์ การกด <strong class="ui">“ลบ”</strong> จะลบไฟล์ออกจากเซิร์ฟเวอร์สำหรับทุกคนที่ใช้งานร่วมกัน</p>
+<p>ข้อเสียของวิธีนี้คือ หากใครล้างข้อมูลพื้นที่จัดเก็บของเบราว์เซอร์หรือเปลี่ยนไปใช้คอมพิวเตอร์เครื่องอื่น งานออกแบบก็จะหายไปด้วย <strong>ดังนั้นควรสำรองงานสำคัญเก็บเป็นไฟล์ไว้เสมอ</strong></p>
+</section><section class="guide-part"><h2 id="your-designs-your-backup">งานออกแบบของคุณ การสำรองข้อมูลของคุณ</h2>
+<p>งานออกแบบของคุณถูกเก็บไว้ในเบราว์เซอร์นี้บนคอมพิวเตอร์ของคุณ เช่นเดียวกับข้อมูลอื่นๆ มีเพียงสิ่งที่มีสำเนาชุดที่สองอยู่อีกที่หนึ่งเท่านั้นที่จะปลอดภัย หากไดรฟ์เสีย เปลี่ยนคอมพิวเตอร์เครื่องใหม่ ข้อมูลเบราว์เซอร์ถูกล้าง หรือเกิดข้อผิดพลาดของระบบ แล้วไม่มีไฟล์สำรอง งานทั้งหมดก็จะหายไป การเก็บรักษาไฟล์สำรองเป็นหน้าที่ของคุณ ไม่มีซอฟต์แวร์ใดทำให้แทนได้ layerling ช่วยให้ทำเรื่องนี้ได้ง่ายขึ้น: ปุ่ม <strong class="ui">“สำรองทั้งหมด”</strong> บนหน้าเริ่มต้นจะรวมงานออกแบบทุกชิ้นไว้ในไฟล์เดียวได้ในคลิกเดียว (ดูรายละเอียดด้านล่าง) ให้เก็บไฟล์นั้นไว้ในแฟลชไดรฟ์ โฟลเดอร์คลาวด์ หรือ NAS ทุกครั้งหลังทำงานเสร็จเป็นรอบใหญ่ๆ</p>
+<p>layerling จะคอยเตือนคุณ แถวข้อความด้านบนรายการงานออกแบบของเบราว์เซอร์นี้จะแสดงเตือนเด่นชัดขึ้นเรื่อยๆ ยิ่งเวลาผ่านไปนานนับตั้งแต่ใช้ <strong class="ui">“สำรองทั้งหมด”</strong> ครั้งล่าสุด: โดยจะแสดงปุ่ม <strong class="ui">“สำรองตอนนี้”</strong> เมื่อเกินจำนวนวันที่ตั้งไว้ใน <strong class="ui">“เตือนให้สำรองข้อมูล”</strong> (ค่าเริ่มต้นคือ 7 วัน) และมีการแก้ไขงานออกแบบหลังจากนั้น และจะเปลี่ยนเป็นสีแดงเมื่อมีงานออกแบบมากกว่าสามชิ้นโดยไม่เคยสำรองข้อมูลเลย หรือไม่ได้สำรองมาเกิน 30 วัน หน้าตัวแก้ไขก็จะเตือนวันละหนึ่งครั้งที่แถบสถานะพร้อมปุ่มเดียวกัน หากตั้งค่าโฟลเดอร์สำรองไว้ (Chrome และ Edge ดูด้านล่าง) layerling จะสำรองงานออกแบบทั้งหมดให้อัตโนมัติ และแถบเตือนจะไม่เร่งเร้า แต่เพื่อให้เป็นการสำรองข้อมูลอย่างแท้จริง ควรตั้งโฟลเดอร์นั้นไว้บนไดรฟ์อื่นหรือในโฟลเดอร์คลาวด์ หากไม่มีโฟลเดอร์นี้ การสำรองข้อมูลอัตโนมัติด้านล่างจะไม่นับรวมในที่นี้ เพราะไฟล์ยังคงอยู่บนคอมพิวเตอร์เครื่องเดียวกัน</p>
+</section><section class="guide-part"><h2 id="earlier-versions">เวอร์ชันก่อนหน้า</h2>
+<p>นอกจากนี้ layerling ยังเก็บไฟล์สำรองเหล่านี้ให้อัตโนมัติและไม่สามารถปิดได้:</p>
+<ul><li><strong>ก่อนบันทึกทับไฟล์เดิม</strong> เมื่อกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> หรือใช้ <strong class="ui">“บันทึกดีไซน์ layerling”</strong> เพื่อเขียนลงในไฟล์ <code>.lyl</code> ที่มีอยู่แล้ว (Chrome และ Edge ดูด้านล่าง) ระบบจะเก็บสภาพไฟล์เดิมไว้ก่อน ไฟล์ที่ไม่ได้เปลี่ยนแปลงนับจากการสำรองครั้งล่าสุดจะไม่ถูกเก็บซ้ำ เวอร์ชันก่อนหน้าของแต่ละไฟล์จะยังคงอยู่ และการบันทึกครั้งถัดไปจะมาแทนที่เวอร์ชันนั้น</li><li><strong>การสำรองอัตโนมัติระหว่างทำงาน</strong> ขณะที่คุณทำงานออกแบบ ระบบจะเก็บสำเนาไว้ทุกๆ สองสามนาที (ค่าเริ่มต้นคือ 10 นาที) แต่จะเก็บเฉพาะเมื่อมีการเปลี่ยนแปลงเท่านั้น แต่ละงานออกแบบจะมีสำเนาแบบนี้เพียงชุดเดียว โดยสำเนาใหม่จะแทนที่ของเดิมเสมอ</li><li><strong>งานออกแบบทั้งหมดรวมกัน</strong> เมื่อมีโฟลเดอร์สำรอง (ด้านล่าง) งานออกแบบทั้งหมดจะถูกส่งไปเก็บที่นั่นชั่วโมงละหนึ่งครั้งในรูปแบบไฟล์ ZIP เดียว หากมีงานใดเปลี่ยนแปลงนับจากครั้งก่อนหน้า โดยจะเก็บไฟล์ ZIP ล่าสุดไว้สามไฟล์ และสามารถนำกลับมาได้ด้วย <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> ตราบใดที่มีงานออกแบบที่แสดงรูปทรงบนการ์ด แต่เบราว์เซอร์นี้ไม่มีเนื้อหาของงานเหล่านั้นแล้ว จะไม่มี ZIP ใดถูกเขียนลงโฟลเดอร์ เพื่อให้ไฟล์ที่เก่ากว่าซึ่งอาจยังมีงานเหล่านั้นอยู่ยังคงอยู่ หน้าเริ่มต้นจะแจ้งเรื่องนี้หนึ่งครั้งต่อการเข้าใช้</li></ul>
+<p><strong class="ui">“รุ่นก่อนหน้า”</strong> จะแสดงรายการเวอร์ชันเหล่านี้ทั้งหมด: เข้าดูได้ในหน้าตัวแก้ไขที่หน้าต่างส่งออกใต้หัวข้อ <strong>LYL</strong> และในการค้นหาคำสั่ง บนหน้าเริ่มต้นข้างปุ่ม <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> สำหรับทุกงานออกแบบ และในเมนูของงานออกแบบแต่ละชิ้นสำหรับงานนั้นๆ แต่ละรายการจะแสดงภาพตัวอย่าง เวลา ประเภท ชื่อ และขนาด ปุ่ม <strong class="ui">“เปิด”</strong> จะเปิดเวอร์ชันนั้นขึ้นมาเป็นงานออกแบบใหม่ งานออกแบบที่คุณเปิดอยู่จะยังคงเดิม และงานใหม่นี้จะไม่ผูกกับไฟล์ต้นฉบับ ดังนั้นการบันทึกจึงไม่มีวันเขียนทับไฟล์เดิม ปุ่มดาวน์โหลดใช้บันทึกเวอร์ชันนั้นเป็นไฟล์ <code>.lyl</code> ส่วนรูปถังขยะใช้ลบออก</p>
+<p>ในการตั้งค่า (ไอคอนฟันเฟืองบนริบบอน) หน้า <strong class="ui">“ข้อมูลสำรอง”</strong> ใช้กำหนดความถี่ในการสำรองข้อมูลอัตโนมัติ (ทุก 2, 5, 10, 15 หรือ 30 นาที ค่าเริ่มต้นคือ 10 นาที) และกำหนดเวลาที่จะเริ่มแจ้งเตือนเมื่อยังไม่มีโฟลเดอร์สำรอง การตั้งค่าเหล่านี้ผูกกับเบราว์เซอร์นี้ ไม่ได้ผูกกับงานออกแบบ ข้อมูลสำรองทั้งหมดรวมกันใช้พื้นที่ได้สูงสุด 500 MB หากเกินกว่านั้นระบบจะลบสถานะที่เก่าที่สุดออกก่อน</p>
+<p><strong>โฟลเดอร์สำรอง (Chrome และ Edge)</strong> หน้าเริ่มต้นจะขอให้คุณเลือกโฟลเดอร์บนคอมพิวเตอร์ และคุณสามารถเปลี่ยนได้ใน <strong class="ui">“โฟลเดอร์สำรองในคอมพิวเตอร์เครื่องนี้”</strong> โฟลเดอร์ที่อยู่บนไดรฟ์อื่นหรือซิงค์กับคลาวด์ดีที่สุด เพราะโฟลเดอร์บนไดรฟ์เดียวกันจะสูญหายไปพร้อมกันเมื่อไดรฟ์เสีย จึงป้องกันได้เฉพาะความผิดพลาดจากการใช้งานเท่านั้น ไม่ได้ป้องกันไดรฟ์เสีย จากนั้นไฟล์สำรองแต่ละครั้งจะถูกเก็บไว้ที่นั่นด้วยในรูปแบบไฟล์ <code>.lyl</code> โดยตั้งชื่อตามชื่องานออกแบบและเวลา เช่น <code>Bracket 2026-11-11 20-31-05.lyl</code> ส่วนการสำรองอัตโนมัติจะมี <code> auto</code> ต่อท้ายก่อนนามสกุล ไฟล์เก่าจะถูกลบออกตามรอบเช่นเดียวกับในเบราว์เซอร์ โดยไฟล์อื่นในโฟลเดอร์จะไม่ถูกแตะต้อง หลังรีโหลดหน้าเว็บ เบราว์เซอร์จะขอสิทธิ์เข้าถึงอีกครั้งในการบันทึกครั้งแรก สถานะที่เก็บไว้ก่อนหน้านั้นจะยังคงอยู่ในเบราว์เซอร์ และข้อความจะแสดงปุ่ม <strong class="ui">“อนุญาตโฟลเดอร์”</strong> หากไม่มีการตอบคำขอนั้นภายใน 20 วินาที ระบบจะบันทึกงานออกแบบโดยไม่สร้างไฟล์สำรองในโฟลเดอร์ พร้อมแจ้งให้ทราบในข้อความ ไฟล์ ZIP ของงานออกแบบทั้งหมดจะตั้งชื่อในรูปแบบ <code>layerling backup 2026-11-11 20-31-05.zip</code> ปุ่ม <strong class="ui">“อนุญาตโฟลเดอร์”</strong> แบบเดียวกันจะแสดงบนหน้าเริ่มต้นด้วยเมื่อสิทธิ์หมดอายุ เพื่อให้การสำรองงานออกแบบทั้งหมดทุกชั่วโมงทำงานต่อไปได้ <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> จะเปิดหน้าต่างเลือกไฟล์ในโฟลเดอร์นี้ จึงเห็นข้อมูลสำรองในโฟลเดอร์ได้ทันที ถ้าไม่มีโฟลเดอร์ และใน Firefox กับ Safari จะเปิดเหมือนเดิม ขณะที่โฟลเดอร์ยังรับข้อมูลสำรองได้ หน้าเริ่มต้นจะแสดงเพียงโล่สีเขียวข้างการตั้งค่า (<strong class="ui">“การสำรองข้อมูลทำงานอยู่”</strong>) คลิกที่โล่เพื่อดูเวลาของการสำรองข้อมูลครั้งล่าสุด เมื่อการสำรองข้อมูลต้องได้รับความสนใจ โล่จะเป็นสีแดง (<strong class="ui">“ปัญหาการสำรองข้อมูล”</strong>) และคำเตือนจะแสดงเหนืองานออกแบบ รวมถึงเมื่อเขียนอะไรลงในโฟลเดอร์ไม่ได้เลยเป็นเวลาหนึ่งวันขณะที่งานออกแบบมีการเปลี่ยนแปลง</p>
+<p>ไฟล์สำรองในเบราว์เซอร์จะหายไปเมื่อข้อมูลของเบราว์เซอร์ถูกล้าง ด้วยเหตุนี้ไฟล์สำรองเหล่านั้นจึงไม่สามารถใช้แทน <strong class="ui">“สำรองทั้งหมด”</strong> ได้</p>
+</section><section class="guide-part"><h2 id="folders-for-your-designs">โฟลเดอร์สำหรับงานออกแบบของคุณ</h2>
+<p>เมื่อมีงานออกแบบหลายสิบชิ้น รายการเดียวคงไม่เพียงพอ บนหน้าเริ่มต้น ปุ่ม <strong class="ui">“โฟลเดอร์ใหม่”</strong> ใช้สร้างโฟลเดอร์สำหรับงานออกแบบของเบราว์เซอร์นี้ และคลิกที่โฟลเดอร์เพื่อเปิดดูได้ โฟลเดอร์สามารถซ้อนโฟลเดอร์ข้างในได้</p>
+<ul><li><strong>ย้ายเข้าโฟลเดอร์:</strong> ลากงานออกแบบไปวางบนโฟลเดอร์ หรือเลือก <strong class="ui">“ย้ายไปที่ …”</strong> ในเมนูของงานออกแบบ ซึ่งจะแสดงรายชื่อโฟลเดอร์ทั้งหมด งานออกแบบใหม่ รวมถึงไฟล์ที่เปิดหรือนำเข้าขณะที่เปิดโฟลเดอร์อยู่ จะถูกจัดเก็บลงในโฟลเดอร์นั้น <strong class="ui">“โฟลเดอร์ใหม่”</strong> ที่ด้านล่างของหน้าต่างนั้นจะสร้างโฟลเดอร์และย้ายงานออกแบบเข้าไปทันที</li><li><strong>หลายรายการพร้อมกัน:</strong> หลังจาก <strong class="ui">“เลือก”</strong> ให้ติ๊กงานออกแบบแล้วเลือก <strong class="ui">“ย้ายไปที่ …”</strong> ในแถบเหนือรายการ หน้าต่างเดิมจะเปิดและย้ายทั้งหมดเข้าโฟลเดอร์เดียว</li><li><strong>ย้ายออก:</strong> ช่องแรกภายในโฟลเดอร์ที่มีสัญลักษณ์ <code>..</code> และแถวเส้นทางใต้แท็บใช้ย้อนกลับได้ คุณสามารถลากงานออกแบบไปวางบนจุดเหล่านั้นได้เช่นกัน หากลากโฟลเดอร์หนึ่งไปวางบนอีกโฟลเดอร์หนึ่ง โฟลเดอร์นั้นจะเข้าไปอยู่ข้างใน</li><li><strong>การเปลี่ยนชื่อและลบ</strong> อยู่ในเมนูของโฟลเดอร์ การลบโฟลเดอร์ไม่ได้ลบงานออกแบบข้างใน สิ่งที่อยู่ข้างในจะถูกย้ายขึ้นไปหนึ่งระดับ</li><li><strong>ภาพไอคอนสำหรับโฟลเดอร์:</strong> ให้ขึ้นต้นชื่อโฟลเดอร์ด้วยอีโมจิ เช่น <code>💡 Ideas</code> โฟลเดอร์จะแสดงอีโมจินั้นขนาดใหญ่แทนไอคอนโฟลเดอร์ และแสดงข้อความส่วนที่เหลือเป็นชื่อ เนื่องจากอีโมจิเป็นส่วนหนึ่งของชื่อ จึงติดตามไปกับโฟลเดอร์ทุกที่ หากต้องการเปลี่ยนหรือนำออกให้เปลี่ยนชื่อโฟลเดอร์ วิธีนี้ใช้ได้กับโฟลเดอร์บนเซิร์ฟเวอร์ด้วย</li><li><strong>การค้นหา</strong> จะค้นทั่วทุกโฟลเดอร์ ทั้งจากชื่อและคำอธิบาย: คำอย่าง <code>coaster, drinks</code> ในคำอธิบายจะทำหน้าที่เป็นแท็ก ดังนั้นการค้นหาคำว่า &quot;coaster&quot; ก็จะพบงานออกแบบนั้น งานออกแบบที่ค้นพบจะแสดงโฟลเดอร์ที่เก็บอยู่ และคลิกที่ชื่อโฟลเดอร์เพื่อเปิดได้ กดปุ่ม X ท้ายช่องค้นหา หรือกด <kbd>Esc</kbd> ในช่องเพื่อล้างคำค้นหา</li><li><strong>ลำดับ</strong> ของการ์ดเลือกได้จากตัวเลือกข้างช่องค้นหา: <strong class="ui">“ล่าสุด”</strong> จะเรียงงานออกแบบที่ใช้งานล่าสุดไว้บนสุด ดังนั้นเมื่อเปิดงานออกแบบใด งานนั้นจะเลื่อนขึ้นมาด้านบน; <strong class="ui">“วันที่สร้าง”</strong> จะเรียงตามลำดับการสร้างโดยให้งานใหม่อยู่ก่อนเสมอ ไม่ว่าคุณจะเปิดดูบ่อยแค่ไหน; <strong class="ui">“ชื่อ”</strong> จะเรียงตามตัวอักษร เบราว์เซอร์จะจดจำตัวเลือกนี้ไว้ งานออกแบบบนเซิร์ฟเวอร์ไม่มีการเก็บวันที่สร้าง ดังนั้น <strong class="ui">“วันที่สร้าง”</strong> ในส่วนนั้นจึงเรียงตามเวลาที่แก้ไขล่าสุดแทน</li></ul>
+<p><strong class="ui">“สำรองทั้งหมด”</strong> จะเก็บโครงสร้างโฟลเดอร์ไว้ด้วย: งานออกแบบจะอยู่ในโฟลเดอร์ของตัวเองภายในไฟล์สำรอง และการกู้คืนไฟล์สำรองจะนำงานเหล่านั้นกลับเข้าโฟลเดอร์เดิม โฟลเดอร์ของเบราว์เซอร์นี้จะแยกจากโฟลเดอร์บนเซิร์ฟเวอร์ ภาพตัวอย่างของการ์ดก็จะถูกบันทึกลงในไฟล์ด้วย จึงกลับมาแสดงทันทีที่คุณกู้คืนข้อมูล</p>
+</section><section class="guide-part"><h2 id="backing-up-and-passing-on">การสำรองข้อมูลและการส่งต่อ</h2>
+<p>บนหน้าเริ่มต้น งานออกแบบทุกชิ้นจะมีเมนูพร้อมตัวเลือกสำหรับเปลี่ยนชื่อ ทำสำเนา และลบ แถวปุ่มข้างแท็บจะมีปุ่มเดียวกันนี้ในทุกแท็บ หากต้องการลบงานออกแบบหลายชิ้นพร้อมกัน ให้คลิก <strong class="ui">“เลือก”</strong> แล้วคลิกที่การ์ดเพื่อเลือก (จะมีเครื่องหมายถูกแสดงรายการที่เลือก) กด <strong class="ui">“เลือกทั้งหมด”</strong> เพื่อเลือกงานออกแบบทั้งหมดในรายการ และกด <strong class="ui">“ลบ”</strong> เพื่อยืนยันการลบทั้งหมดในครั้งเดียว กด <strong class="ui">“เสร็จ”</strong> หรือ <kbd>Esc</kbd> เพื่อออกจากโหมดเลือก เมื่อกด <strong class="ui">“สำรองทั้งหมด”</strong> ระบบจะรวมงานออกแบบทั้งหมดของแท็บที่เปิดอยู่ลงในไฟล์ ZIP เดียว ปุ่ม <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> ที่อยู่ข้างๆ (ซึ่งจะแสดงบนคอมพิวเตอร์เครื่องใหม่ที่ยังไม่มีงานออกแบบด้วย) จะนำงานเหล่านั้นกลับมาได้ แม้ในเบราว์เซอร์อื่นหรือคอมพิวเตอร์เครื่องอื่น และ <strong class="ui">“เปิดดีไซน์หรือนำเข้ารูปทรง”</strong> ก็รองรับไฟล์เดียวกันนี้เช่นกัน หากการกู้คืนถูกขัดจังหวะ เช่น เบราว์เซอร์ปิดหน้าเว็บไป งานออกแบบที่กู้คืนเสร็จไปแล้วจะยังคงอยู่ เมื่อกู้คืนไฟล์สำรองเดิมอีกครั้ง ระบบจะข้ามงานที่มีอยู่แล้วและนำส่วนที่เหลือเข้ามาต่อ <strong class="ui">“รูปทรงของฉัน”</strong> จะถูกรวมอยู่ในไฟล์เดียวกันนี้ ภายในโฟลเดอร์ <code>Custom shapes</code> ดูรายละเอียดที่ <a href="/api/desktop/layerling/ui/guide-th/shapes.html">รูปทรง</a> หากคุณกู้คืนไฟล์สำรองลงในเบราว์เซอร์ที่มีงานออกแบบเหล่านั้นบางส่วนอยู่แล้ว ระบบจะไม่เพิ่มซ้ำอีก และข้อความแจ้งเตือนจะบอกจำนวนงานที่มีอยู่แล้ว งานออกแบบที่ไม่สามารถอ่านได้จะถูกข้ามไป และข้อความแจ้งเตือนจะระบุชื่อของงานนั้น หากหน้าเว็บรีโหลดกลางคันระหว่างการสำรองข้อมูล ซึ่งมักเกิดจากงานออกแบบขนาดใหญ่มากใช้หน่วยความจำเต็มขีดจำกัดของเบราว์เซอร์ หน้าเริ่มต้นจะแจ้งภายหลังว่าหยุดอยู่ที่งานออกแบบใด ให้บันทึกงานนั้นแยกเป็นไฟล์เดี่ยว (ดูด้านล่าง) หรือลดความซับซ้อนของเมชที่มีขนาดใหญ่ที่สุด แล้วค่อยสำรองข้อมูลใหม่อีกครั้ง เหนือรายการงานออกแบบของเบราว์เซอร์นี้ จะมีข้อความสั้นๆ บอกสถานะการสำรองข้อมูล: เป็นสีส้มเมื่อยังไม่ได้สำรองไว้ในไฟล์สำรองใดเลย หรือเมื่อมีงานถูกเพิ่มหรือแก้ไขหลังจาก <strong class="ui">“สำรองทั้งหมด”</strong> ครั้งล่าสุด (โดยจะบอกว่าครั้งล่าสุดทำเมื่อใดและมีกี่ชิ้น) และจะเปลี่ยนเป็นสีเทาเมื่อทุกชิ้นถูกสำรองครบแล้ว ระบบจะนับเฉพาะการสำรองงานออกแบบทั้งหมดเท่านั้น ไม่นับการสำรองเฉพาะโฟลเดอร์หรือเฉพาะรายการที่เลือก กรณีที่มีงานออกแบบนั้นอยู่แล้วที่นี่แต่ในไฟล์สำรองมีเวอร์ชันที่ใหม่กว่า ในตอนท้ายจะมีหน้าต่างถามครั้งเดียวสำหรับงานทั้งหมด: <strong class="ui">“แทนที่”</strong> จะนำเวอร์ชันจากไฟล์สำรองมาใส่แทนในการ์ดเดิมและเก็บเวอร์ชันก่อนหน้าไว้ใน <strong class="ui">“รุ่นก่อนหน้า”</strong> ร่วมกับสถานะล่าสุดของงานออกแบบนั้น ซึ่งอันเก่าสุดจะถูกลบออกเมื่อมีอันใหม่เข้ามา; <strong class="ui">“เก็บทั้งสอง”</strong> จะเพิ่มเวอร์ชันจากไฟล์สำรองเป็นสำเนาไว้ข้างๆ; ส่วน <strong class="ui">“คงไว้ตามเดิม”</strong> จะไม่เปลี่ยนแปลงอะไร การตรวจสอบว่าสองเวอร์ชันต่างกันหรือไม่จะดูจากเนื้อหาข้างใน ทั้งรูปทรงและบันทึกต่างๆ ไม่ได้ดูจากเวลา งานออกแบบที่แตกต่างกันและถูกแก้ไขในเครื่องนี้หลังจากเวลาของเวอร์ชันในไฟล์สำรองจะไม่มีวันถูกเขียนทับ ข้อความแจ้งเตือนจะบอกจำนวนงานที่ถูกเก็บไว้คงเดิม สำหรับงานออกแบบบนเซิร์ฟเวอร์ ระบบจะไม่ถามคำถามนี้ หากมีงานออกแบบที่แสดงรูปทรงบนการ์ด แต่เบราว์เซอร์นี้ไม่มีเนื้อหาของงานเหล่านั้นแล้ว หน้าต่าง <strong class="ui">“งานออกแบบที่ไม่มีเนื้อหา”</strong> จะระบุรายการเหล่านั้นก่อน ข้อมูลสำรองจะเก็บไว้แบบว่าง ดังนั้นอย่าบันทึกทับข้อมูลสำรองที่เก่ากว่าซึ่งอาจยังมีงานเหล่านั้นอยู่ งานออกแบบที่ว่างในข้อมูลสำรองจะกลับมาโดยไม่มีรูป และข้อความแจ้งจะระบุชื่อไว้ การสำรองงานออกแบบทั้งหมดยังเก็บการตั้งค่าของเบราว์เซอร์นี้ไว้ด้วย: ค่าเริ่มต้นสำหรับงานออกแบบใหม่ ธีม ริบบอน คีย์ลัดของคุณเอง และเครื่องพิมพ์ต่างๆ เมื่อคุณกู้คืน จะมีช่องทำเครื่องหมายถามว่าต้องการนำการตั้งค่าเหล่านี้มาใช้ด้วยหรือไม่ โดยช่องนี้จะถูกเลือกไว้ให้เมื่อเบราว์เซอร์นี้ยังไม่มีค่าเริ่มต้นของตัวเอง</p>
+<p><strong class="ui">“คำอธิบาย”</strong> ในเมนูเดียวกัน (หรือคลิกขวาที่การ์ดเพื่อเปิดก็ได้) ใช้บันทึกข้อความสั้นๆ เกี่ยวกับงานออกแบบ เช่น ขนาด วัสดุ เวอร์ชัน หรือพิมพ์แล้วหรือยัง การ์ดที่มีคำอธิบายจะมีเครื่องหมายเล็กๆ อยู่หน้าวันที่ และเมื่อวางเมาส์เหนือการ์ด ข้อความจะแสดงขึ้นมาโดยไม่ต้องเปิดงานออกแบบ หากใช้แท็บเล็ตสามารถเปิดอ่านได้จากเมนูเดียวกัน คำอธิบายจะถูกบันทึกติดไปในไฟล์ <code>.lyl</code> ของงานออกแบบ ในไฟล์สำรอง บนเซิร์ฟเวอร์ และในสำเนา ข้อความจะแสดงในกล่องข้างการ์ดพร้อมการจัดรูปแบบ: รองรับ Markdown เช่น <code>**bold**</code> รายการ ลิงก์ และหัวข้อ และทุกบรรทัดที่พิมพ์จะขึ้นบรรทัดใหม่ตามจริง เลื่อนเมาส์ไปบนกล่องเพื่อเลื่อนอ่านข้อความยาวๆ หรือคลิกลิงก์ งานออกแบบบนเซิร์ฟเวอร์ก็มีคำอธิบายนี้เช่นกัน โดยจะถูกเขียนลงในไฟล์บนเซิร์ฟเวอร์ สำหรับงานที่บันทึกไว้ที่นั่นด้วยเวอร์ชัน 1.187.0 ข้อความจะแสดงบนการ์ดหลังการบันทึกครั้งถัดไป</p>
+<p>สำรองเฉพาะบางงานออกแบบ: หลังจากกด <strong class="ui">“เลือก”</strong> ปุ่ม <strong class="ui">“สำรองข้อมูล”</strong> จะรวมเฉพาะงานออกแบบที่เลือกพร้อมโฟลเดอร์ที่เก็บไว้เป็นไฟล์ ZIP เดียว ส่วน <strong class="ui">“สำรองข้อมูล”</strong> ในเมนูของโฟลเดอร์จะรวมโฟลเดอร์นั้นพร้อมงานออกแบบและโฟลเดอร์ย่อยทั้งหมดที่อยู่ข้างใน ทั้งสองแบบจะไม่รวมรูปทรงที่กำหนดเองไปด้วย และสามารถใช้ <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> เพื่อกู้คืนทั้งสองแบบกลับมาได้เช่นเดียวกับการสำรองข้อมูลเต็มรูปแบบ วิธีนี้ใช้สำหรับงานออกแบบของเบราว์เซอร์นี้</p>
+<p>ตำแหน่งที่จัดเก็บไฟล์สำรอง: ใน Chrome และ Edge หน้าต่างบันทึกไฟล์จะถามโฟลเดอร์และชื่อไฟล์ และจะจำโฟลเดอร์นั้นไว้สำหรับการสำรองข้อมูลครั้งถัดไป ทำให้ไฟล์สำรองของคุณถูกเก็บตรงไปยังโฟลเดอร์ของคุณเอง เช่น บนคลาวด์ไดรฟ์ได้ทันที เช่นเดียวกับ <strong class="ui">“สำรองรูปทรงของฉัน”</strong> ส่วนเบราว์เซอร์อื่นจะบันทึกไฟล์ลงในโฟลเดอร์ดาวน์โหลดของเบราว์เซอร์ ซึ่งตั้งค่าได้ในการตั้งค่าของเบราว์เซอร์นั้น หากหน้าต่างบันทึกไฟล์ไม่ส่งคืนไฟล์กลับมา ข้อความจะแสดงตัวเลือก <strong class="ui">“ดาวน์โหลดแทน”</strong> เพื่อให้ไฟล์สำรองถูกดาวน์โหลดลงในโฟลเดอร์ Downloads ตามปกติ บน iPhone หรือ iPad ระบบจะเปิดเมนูแชร์ขึ้นมาแทน และเลือก &quot;บันทึกไปยังแอปไฟล์&quot; เพื่อเก็บไฟล์สำรองลงในโฟลเดอร์ที่คุณต้องการ</p>
+<p>หากต้องการทดลองปรับแต่งโดยไม่กระทบงานต้นฉบับ ให้เลือก <strong class="ui">“เปิดสำเนา”</strong> ในเมนูของงานออกแบบนั้นบนหน้าเริ่มต้น layerling จะสร้างสำเนาเหมือนกับการใช้ <strong class="ui">“ทำสำเนา”</strong> และเปิดสำเนานั้นขึ้นมาทันที ต้นฉบับจะยังคงเหมือนเดิมไม่ว่าคุณจะทำอะไรกับสำเนานั้นก็ตาม สำหรับงานบนเซิร์ฟเวอร์ สำเนาจะถูกเก็บไว้ข้างๆ ต้นฉบับ</p>
+<p>หากงานออกแบบเปิดช้ามากหรือเปิดไม่ได้เลย ซึ่งมักเกิดจากประวัติขั้นตอนการเลิกทำมีขนาดใหญ่มาก ให้เลือก <strong class="ui">“เปิดโดยไม่มีประวัติ”</strong> ในเมนูของงานออกแบบนั้นบนหน้าเริ่มต้น layerling จะอ่านเฉพาะสถานะปัจจุบัน ลบขั้นตอนก่อนหน้าทั้งหมดออกอย่างถาวร แล้วจึงเปิดงานออกแบบ โดยจะมีหน้าต่างถามยืนยันก่อนเพราะไม่สามารถย้อนกลับได้ หากต้องการเก็บขั้นตอนเหล่านั้นไว้ ให้สำรองงานออกแบบด้วย <strong class="ui">“สำรองข้อมูล”</strong> ก่อน</p>
+<p>การสำรองงานออกแบบชิ้นเดียวในหน้าตัวแก้ไขทำได้โดยไปที่ <strong class="ui">“ส่งออก”</strong> เลือกรูปแบบ <strong>LYL</strong> แล้วคลิก <strong class="ui">“บันทึกดีไซน์ layerling”</strong> ไฟล์ LYL เป็นรูปแบบไฟล์งานออกแบบเฉพาะของ layerling ซึ่งเก็บข้อมูลทุกอย่างไว้ครบ: รูปทรง กลุ่ม ภาพสเก็ตช์ ข้อมูล CAD แหล่งไฟล์ที่นำเข้า และประวัติขั้นตอนการเลิกทำ ภายใต้ <strong class="ui">“ประวัติการกระทำที่บันทึก”</strong> คุณสามารถเลือกจำนวนขั้นตอนล่าสุดที่ต้องการบันทึกติดไปด้วย ค่าเริ่มต้นจะอิงตามที่ตั้งค่าไว้ในการตั้งค่า (ไอคอนฟันเฟืองบนริบบอน) ใต้หัวข้อ <strong class="ui">“ประวัติ”</strong> ตัวเลือกสุดท้าย <strong class="ui">“ไม่มี”</strong> จะบันทึกเฉพาะสถานะปัจจุบันของงานออกแบบเท่านั้น ซึ่งเป็นวิธีแชร์ไฟล์โดยไม่ติดประวัติการเลิกทำไปด้วย ไฟล์ที่ส่งออกจะเป็นสำเนาภายใต้ <strong class="ui">“ชื่อไฟล์”</strong> ที่คุณกำหนด ส่วนงานออกแบบในเบราว์เซอร์จะยังคงเก็บประวัติไว้ตามเดิม ไฟล์ <code>.skf</code> เก่าจากเวอร์ชันก่อนหน้ายังสามารถเปิดได้ตามปกติ และเมื่อบันทึกจะถูกเก็บเป็น <code>.lyl</code> หากงานออกแบบมีขนาดใหญ่เกินกว่าจะบรรจุขั้นตอนทั้งหมดลงในไฟล์ได้ ระบบจะใส่เฉพาะขั้นตอนใหม่ล่าสุดที่พอดีกับพื้นที่ เช่นเดียวกับสำเนาในเบราว์เซอร์และในไฟล์สำรอง พร้อมแจ้งจำนวนขั้นตอนในข้อความ ส่วนตัวงานออกแบบเองจะถูกบันทึกครบถ้วนเสมอ</p>
+<p>ภายใต้ <strong class="ui">“สิ่งที่จะอยู่ในไฟล์”</strong> ไฟล์จะบันทึกทั้งงานออกแบบ (เช่นเดิม) หรือเฉพาะวัตถุที่เลือกไว้ด้วยตัวเลือก <strong class="ui">“เฉพาะที่เลือก”</strong> ซึ่งจะได้เป็นงานออกแบบใหม่แยกต่างหาก โดยไม่มีวัตถุอื่น ประวัติการเลิกทำ บันทึกข้อความ และไฟล์แนบ และจะมีภาพตัวอย่างของเฉพาะวัตถุเหล่านั้นเท่านั้น งานนี้ยังไม่มีหมายเลขโปรเจกต์ของตัวเอง ดังนั้นการเปิดไฟล์นี้จึงไม่ไปแทนที่งานออกแบบเดิม งานออกแบบเดิมยังคงผูกกับไฟล์ของตัวเองอยู่: ไฟล์ใหม่นี้จะไม่ถูกจำว่าเป็นไฟล์ของงานเดิม ไม่มีการเสนอให้เปลี่ยนชื่อ และ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> จะยังคงบันทึกทั้งงานออกแบบลงในตำแหน่งเดิม หากไม่ได้เลือกวัตถุใดไว้ จะเลือกได้เฉพาะการบันทึกทั้งงานออกแบบ เหมาะสำหรับชิ้นส่วนที่คุณเก็บไว้ในคลังเพื่อนำไปใช้ในงานออกแบบอื่นด้วย <strong class="ui">“แทรกในดีไซน์นี้”</strong></p>
+<p><strong>การบันทึกลงในโฟลเดอร์ของคุณเอง (Chrome และ Edge)</strong> ปุ่มนี้จะเปิดหน้าต่างบันทึกไฟล์ของระบบเพื่อให้คุณเลือกโฟลเดอร์และตั้งชื่อไฟล์เอง และสามารถเขียนทับไฟล์ที่มีอยู่ได้ หลังจากนั้นการกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> จะบันทึกงานออกแบบลงในไฟล์เดิมนั้นทันทีโดยไม่แสดงหน้าต่างถามอีก งานออกแบบที่เปิดจากไฟล์ <code>.lyl</code> ผ่าน <strong class="ui">“เปิดดีไซน์หรือนำเข้ารูปทรง”</strong> หรือปุ่มเปิดในหน้าต่างส่งออกก็จะบันทึกกลับไปยังไฟล์นั้นได้เช่นกัน เบราว์เซอร์อาจขอสิทธิ์แก้ไขไฟล์หนึ่งครั้ง หลังจากรีโหลดหน้าเว็บ งานออกแบบจะลืมไฟล์ที่ผูกไว้ และการกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> ครั้งถัดไปจะถามหาไฟล์อีกครั้ง โดยหน้าต่างจะเปิดเริ่มต้นที่โฟลเดอร์ที่คุณใช้ล่าสุด ส่วน Firefox และ Safari ไม่อนุญาตให้หน้าเว็บเขียนลงในไฟล์โดยตรงในลักษณะนี้ จึงจะดาวน์โหลดไฟล์ไปยังโฟลเดอร์ Downloads ตามเดิม และ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> จะดาวน์โหลดใหม่อีกครั้ง โดยใน Firefox สามารถตั้งค่าให้ถามหาโฟลเดอร์ทุกครั้งได้ในการตั้งค่า ทั่วไป ดาวน์โหลด หากคุณตั้งชื่อไฟล์ต่างออกไป งานออกแบบจะยังคงชื่อเดิมของมันไว้ เพราะมักตั้งใจใส่เลขเวอร์ชันหรือวันที่ไว้ในชื่อไฟล์ จากนั้นข้อความหลังการบันทึกจะแสดงตัวเลือก <strong class="ui">“ตั้งชื่อดีไซน์ให้เหมือนกัน”</strong> ให้เลือก</p>
+<p><strong>เมื่อไฟล์ถูกแก้ไขจากที่อื่น (Chrome และ Edge)</strong> ไฟล์งานออกแบบในโฟลเดอร์ที่ซิงค์กับคลาวด์อาจถูกนำไปแก้ไขต่อบนคอมพิวเตอร์อีกเครื่องได้ หากไฟล์มีการเปลี่ยนแปลงนับตั้งแต่คุณเปิดหรือบันทึกที่นี่ การกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> จะไม่เขียนทับไฟล์นั้น: ระบบจะแสดงข้อความแจ้งและค้างไว้จนกว่าคุณจะตอบรับ การเลือก <strong class="ui">“เขียนทับอยู่ดี”</strong> จะเขียนทับไฟล์นั้น โดยไฟล์สภาพเดิมจะถูกเก็บไว้ภายใต้ <strong class="ui">“รุ่นก่อนหน้า”</strong> เช่นเดียวกับการบันทึกทุกครั้ง หากต้องการเก็บทั้งสองเวอร์ชัน ให้บันทึกภายใต้ชื่ออื่นด้วย <strong class="ui">“บันทึกดีไซน์ layerling”</strong> ในหน้าต่างส่งออก หลังจากรีโหลดหน้าเว็บ งานออกแบบจะไม่รู้จักไฟล์เดิมของมันอีก จึงไม่มีการเปรียบเทียบในกรณีนั้น</p>
+<p><strong>เมื่อหน้าต่างบันทึกไฟล์ไม่ได้บันทึกอะไรเลย</strong> หากหน้าต่างปิดลงโดยไม่มีไฟล์ ข้อความด้านบนจะแจ้งให้ทราบและแสดงปุ่ม <strong class="ui">“ดาวน์โหลดแทน”</strong>: งานออกแบบจะถูกส่งไปยังโฟลเดอร์ Downloads เหมือนใน Firefox เบราว์เซอร์รายงานการกดยกเลิกหน้าต่างแบบเดียวกับกรณีที่ใช้งานหน้าต่างไม่ได้ ดังนั้นบนคอมพิวเตอร์ที่หน้าต่างบันทึกไฟล์ใช้งานไม่ได้กับทุกโฟลเดอร์ วิธีนี้จึงช่วยให้ยังบันทึกงานต่อไปได้ ปุ่มเดียวกันนี้จะปรากฏขึ้นเมื่อเลือกไฟล์แล้วแต่ไม่สามารถเขียนข้อมูลลงไปได้ เช่น ถูกโปรแกรมสแกนไวรัสบล็อกไว้ และไฟล์ว่างที่ค้างอยู่จะถูกลบออกให้</p>
+<p>การส่งออก STL ที่หน้าต่างบันทึกไฟล์ไม่ส่งคืนไฟล์กลับมาจะได้ข้อความและปุ่มเดียวกัน หากต้องการข้ามหน้าต่างบันทึกไฟล์ไปเลย ให้เปิดใช้งาน <strong class="ui">“บันทึกดีไซน์เป็นไฟล์ดาวน์โหลด”</strong> ในการตั้งค่าใต้หัวข้อ <strong class="ui">“การบันทึกและส่งออก”</strong>: จากนั้น <strong class="ui">“บันทึกดีไซน์ layerling”</strong> และ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> จะบันทึกงานออกแบบเป็นการดาวน์โหลดเสมอ และ <strong class="ui">“บันทึก STL และ 3MF เป็นไฟล์ดาวน์โหลด”</strong> ก็ทำงานแบบเดียวกันสำหรับไฟล์ STL และ 3MF</p>
+</section><section class="guide-part"><h2 id="attachments">ไฟล์แนบ</h2>
+<p>คู่มือการใช้งาน รายการชิ้นส่วน บันทึกข้อความ ภาพถ่าย หรือเอกสารข้อมูล สามารถแนบเก็บไว้กับงานออกแบบเป็นไฟล์ได้ ปุ่ม <strong class="ui">“ไฟล์แนบ”</strong> (รูปคลิปหนีบกระดาษ) ในกลุ่ม <strong class="ui">“ไฟล์”</strong> บนริบบอนจะเปิดรายการไฟล์แนบ จุดเล็กๆ บนไอคอนคลิปหนีบกระดาษแสดงว่างานออกแบบนี้มีไฟล์แนบอยู่</p>
+<ul><li><strong><strong class="ui">“อัปโหลดไฟล์แนบ”</strong>:</strong> เลือกไฟล์หนึ่งไฟล์หรือหลายไฟล์: ไฟล์ <code>.md</code> (Markdown) หรือ <code>.txt</code> แบบข้อความล้วน (UTF-8), รูปภาพ <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code> หรือ <code>.webp</code> หรือเอกสาร <code>.pdf</code> ระบบจะตรวจสอบจากเนื้อหาภายในไฟล์ ดังนั้นไฟล์ที่ไม่ตรงกับนามสกุลที่ระบุจะถูกปฏิเสธ และไฟล์ประเภทอื่นรวมถึง <code>.svg</code> จะไม่สามารถแนบได้ ไฟล์ข้อความมีขนาดได้สูงสุด 2 MB รูปภาพสูงสุด 16 MB และ PDF สูงสุด 32 MB งานออกแบบหนึ่งชิ้นเก็บไฟล์แนบได้สูงสุด 32 ไฟล์ และขนาดรวมกันไม่เกิน 64 MB</li><li><strong>รายการไฟล์:</strong> ไอคอนลูกศรใช้ดาวน์โหลดไฟล์ตามสภาพที่อัปโหลดไว้ ไอคอนถังขยะใช้ลบไฟล์ออก โดยแถวนั้นจะถามยืนยันอีกครั้งก่อน และไฟล์ที่ลบไปแล้วไม่สามารถกู้คืนด้วยการเลิกทำได้ เนื่องจากไฟล์แนบไม่ได้รวมอยู่ในประวัติการเลิกทำ</li><li><strong>การอ่านไฟล์:</strong> ไอคอนรูปตาในแถวของไฟล์ <code>.md</code> หรือ <code>.txt</code> จะเปิดไฟล์ขึ้นมาในหน้าต่างเพื่อให้อ่านได้โดยไม่ต้องดาวน์โหลด ไฟล์ Markdown จะแสดงผลแบบจัดรูปแบบครบทั้งหัวข้อ รายการ กล่องทำเครื่องหมาย ตาราง และโค้ด ส่วนไฟล์ข้อความจะแสดงตรงตามที่เขียนไว้ทุกประการ เฉพาะลิงก์ไปยังหน้าเว็บและที่อยู่อีเมลเท่านั้นที่คลิกได้ โดยจะเปิดในแท็บใหม่ รูปภาพที่อ้างถึงในไฟล์จะไม่ถูกโหลดขึ้นมา แต่จะแสดงคำอธิบายรูปแทน กดปุ่ม Escape กากบาท หรือคลิกนอกหน้าต่างเพื่อปิด การอ่านไฟล์นี้ใช้งานได้ในมุมมองประวัติเช่นกัน</li><li><strong>การดูรูปภาพ:</strong> ไอคอนรูปตาในแถวของไฟล์รูปภาพจะเปิดรูปในหน้าต่างเดียวกัน โดยย่อขนาดให้พอดีหากรูปมีขนาดใหญ่ ไฟล์ PDF จะไม่มีไอคอนรูปตา ให้ดาวน์โหลดแล้วเปิดดูในโปรแกรมอ่าน PDF ของคุณ</li><li><strong>กรณีชื่อไฟล์ซ้ำกับที่มีอยู่แล้ว:</strong> layerling จะถามว่าต้องการทำอย่างไร <strong class="ui">“แทนที่”</strong> จะนำเนื้อหาใหม่ใส่แทนลงในไฟล์ชื่อนั้น โดยยังคงลำดับเดิมในรายการ <strong class="ui">“เปลี่ยนชื่อ”</strong> จะเพิ่มไฟล์ใหม่ภายใต้ชื่ออื่นและแนะนำชื่อแรกที่ว่างอยู่ให้ เช่น <code>notes 2.md</code> ปุ่มกากบาทจะไม่เพิ่มไฟล์ใหม่เข้าไป ตัวพิมพ์ใหญ่และตัวพิมพ์เล็กถือว่าเหมือนกัน และการอัปโหลดไฟล์เดิมซ้ำอีกครั้งจะไม่เปลี่ยนแปลงอะไร</li></ul>
+<p>ไฟล์แนบจะถูกบันทึกไปพร้อมกับงานออกแบบเช่นเดียวกับข้อมูลอื่นทั้งหมด: ทั้งในเบราว์เซอร์ ในไฟล์ LYL ในไฟล์สำรอง และในงานออกแบบบนเซิร์ฟเวอร์ ซึ่งจะอัปเดตไปยังเซิร์ฟเวอร์ทันทีที่มีการเพิ่มหรือลบไฟล์ ไฟล์แนบจะไม่ติดไปกับ <strong class="ui">“แทรกในดีไซน์นี้”</strong> หรือรูปทรงที่กำหนดเอง และจะไม่ถูกรวมไว้ในรายงานข้อผิดพลาด งานออกแบบที่มีไฟล์แนบจะถูกบันทึกเป็นไฟล์ LYL รูปแบบใหม่กว่า: layerling เวอร์ชันเก่าจะแจ้งว่าไม่สามารถเปิดได้ แทนที่จะเปิดแล้วทำให้ไฟล์แนบหายไป ส่วนงานออกแบบที่ไม่มีไฟล์แนบจะยังคงบันทึกเหมือนเดิมทุกประการ</p>
+</section><section class="guide-part"><h2 id="exporting">การส่งออก</h2>
+<p>คลิก <strong class="ui">“ส่งออก”</strong> หรือกด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span></p>
+<p>หากหน้าต่างบังส่วนอื่นอยู่ ให้ลากแถบชื่อหน้าต่างเพื่อย้ายไปยังตำแหน่งอื่น หน้าต่างนำเข้า (Import) และไฟล์แนบ (Attachments) ก็ย้ายได้ด้วยวิธีเดียวกัน หากดับเบิลคลิกที่แถบชื่อ หน้าต่างจะกลับไปยังตำแหน่งเดิม</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/export-panel.webp" alt="หน้าต่างการส่งออกพร้อมรูปแบบไฟล์ STL, 3MF, OBJ, STEP, SVG, PNG, LYL และ 2D" width="1280" height="800" loading="lazy"><figcaption>หน้าต่างการส่งออกพร้อมรูปแบบไฟล์ STL, 3MF, OBJ, STEP, SVG, PNG, LYL และ 2D</figcaption></figure>
+<p>ด้านบนสุดคือช่องชื่อไฟล์ และด้านล่างลงมาคือส่วนให้เลือกรูปแบบไฟล์ ชื่อที่แนะนำจะเป็นชื่อของงานออกแบบ แต่หากส่งออกเพียงชิ้นงานเดียวจากหลายชิ้นงานและชิ้นงานนั้นมีชื่อของตัวเอง ระบบจะใช้ชื่อของชิ้นงานนั้นแทน เมื่อมีการเลือกวัตถุไว้ ระบบจะส่งออกเฉพาะส่วนที่เลือก แต่หากไม่ได้เลือกไว้ จะส่งออกทั้งงานออกแบบ หากการเลือกนั้นเว้นส่วนที่มองเห็นได้บางส่วนออกไป จะมีข้อความแจ้งอย่างชัดเจนในหน้าต่าง และปุ่ม <strong class="ui">“เลือกทั้งหมด”</strong> จะช่วยเลือกทุกส่วนที่มองเห็นได้ในคลิกเดียว เมื่อเขียนไฟล์เสร็จแล้ว หน้าต่างจะปิดลงเองโดยอัตโนมัติ แต่หากการส่งออกล้มเหลว หน้าต่างจะเปิดค้างไว้พร้อมแสดงข้อความแจ้งเตือน</p>
+<div class="table-scroll"><table><thead><tr><th>รูปแบบไฟล์</th><th>เหมาะสำหรับ</th><th>สิ่งที่ควรทราบ</th></tr></thead><tbody><tr><td><strong>STL</strong></td><td>โปรแกรม Slicer และการพิมพ์ 3 มิติ</td><td>เป็นเมชรูปสามเหลี่ยม ซึ่งเป็นรูปแบบที่เรียบง่ายและแพร่หลายที่สุด ไฟล์ STL ไม่มีการแยกชิ้นส่วน ชิ้นงานที่ซ้อนทับกันจะถูกรวมเป็นเมชเดียวกัน หากต้องการคงแยกเป็นชิ้นส่วนต่าง ๆ ให้ส่งออกเป็น 3MF ใน Chrome และ Edge การส่งออก STL ครั้งแรกจะถามตำแหน่งที่ต้องการบันทึก และในการส่งออก STL ครั้งต่อ ๆ ไปของงานออกแบบนี้ ระบบจะเขียนทับลงในไฟล์เดิม จนกว่าคุณจะพิมพ์ชื่อใหม่ในช่องชื่อไฟล์หรือกด <strong class="ui">“บันทึกเป็น…”</strong></td></tr><tr><td><strong>3MF</strong></td><td>โปรแกรม Slicer ที่รองรับหลายสี</td><td>ชิ้นงานทุกชิ้นจะยังคงแยกเป็นชิ้นส่วนของตัวเองพร้อมชื่อและสี ชิ้นงานที่ซ้อนทับกันจะถูกรวมกันเฉพาะเมื่อมีสีเดียวกันเท่านั้น และในจุดที่รูปทรงหนึ่งซ้อนอยู่ภายในอีกรูปทรงหนึ่งที่มีสีต่างกัน เช่น โลโก้ในแผ่นป้าย ชิ้นที่สร้างก่อนจะเว้นพื้นที่ไว้ให้ชิ้นที่สร้างทีหลัง เหมาะสำหรับ PrusaSlicer, Bambu Studio, OrcaSlicer และ Cura โดย Bambu Studio และ OrcaSlicer จะถามเมื่อเปิดไฟล์ว่าต้องการจับคู่สีกับเส้นฟิลาเมนต์ใด และอาจแจ้งว่าไฟล์นี้ &quot;not from Bambu&quot; (ไม่ได้มาจาก Bambu) ซึ่งเป็นข้อความปกติที่ไม่มีผลเสียใด ๆ ชิ้นงานแต่ละชิ้นจะเข้าสู่โปรแกรมด้วยเส้นฟิลาเมนต์ตามสีของตัวเอง ซึ่งคุณสามารถเปลี่ยนใน Slicer ได้เหมือนวัตถุทั่วไป และ OrcaSlicer รวมถึง Slicer ที่พัฒนาต่อยอดจากโปรแกรมนี้ก็จัดการต่อจากจุดนี้ได้เช่นกัน อย่างไรก็ตาม โปรแกรมเหล่านี้ไม่ได้อ่านค่าสีแยกตามหน้าพื้นผิวโดยตรง ดังนั้นชิ้นงานที่มีหลายสี กลุ่มมัลติคัลเลอร์ หรือชิ้นงานที่ระบายสีใน layerling จะถูกระบายสีบนหน้าพื้นผิวด้วยฟิลาเมนต์ตามสีนั้น ๆ เช่นเดียวกับการระบายสีใน Slicer: OrcaSlicer และ PrusaSlicer 2.9 จะพิมพ์แต่ละสีด้วยฟิลาเมนต์ของสีนั้น (PrusaSlicer รองรับได้สูงสุด 15 สี) ส่วน Bambu Studio 2.9 จะใช้ฟิลาเมนต์จากการระบายสีนั้นโดยไม่ถามซ้ำ สำหรับชิ้นงานที่มีสีเดียวจะไม่ถูกระบายสีพื้นผิว ดังนั้นภายในงานพิมพ์ สีจะเปลี่ยนตรงรอยต่อระหว่างชิ้นงานหนึ่งกับอีกชิ้นงานหนึ่งอย่างแม่นยำ ภายใต้หัวข้อ <strong class="ui">“สีและเส้นพลาสติก”</strong> หน้าต่างส่งออกจะแสดงรายการสีตามลำดับหมายเลขฟิลาเมนต์ของ Slicer และชี้ให้เห็นสีสองสีที่ดูใกล้เคียงกันมาก โดยปุ่ม <strong class="ui">“รวมเป็นสีเดียว”</strong> จะรวมทั้งสองสีให้ใช้สีที่ถูกใช้งานมากกว่า</td></tr><tr><td><strong>OBJ</strong></td><td>การขึ้นโมเดลและการแลกเปลี่ยนไฟล์</td><td>รูปแบบเมชที่รองรับอย่างแพร่หลาย สีจะถูกบันทึกเป็นสีของจุดยอด (vertex colours) ไว้ในไฟล์เดียวกัน โดยไม่ต้องมีไฟล์ <code>.mtl</code> แยกต่างหาก Bambu Studio และ OrcaSlicer สามารถอ่านค่าสีเหล่านี้และจะถามให้จับคู่กับเส้นฟิลาเมนต์เช่นเดียวกับ 3MF ส่วนโปรแกรมอื่นจะมองเห็นเฉพาะรูปทรงเท่านั้น และเช่นเดียวกับ 3MF ชิ้นงานที่ซ้อนทับกันจะถูกรวมเฉพาะเมื่อมีสีเดียวกัน สำหรับชิ้นงานที่ทาสี ให้ใช้ 3MF: OBJ เก็บสีไว้ที่จุดเท่านั้น สไลเซอร์จึงผสมสีตามขอบ</td></tr><tr><td><strong>STEP</strong></td><td>โปรแกรม CAD เต็มรูปแบบ</td><td>เก็บรักษาทรงกล่อง ทรงกระบอก ทรงกลม และทรงกรวยเป็นเรขาคณิตที่แม่นยำ รวมถึงรูปทรงที่สร้างจากเส้นโครงร่าง (เช่น ดาว หัวใจ วงรี ท่อ ครึ่งทรงกลม หลังคาโค้ง กล่องมน เดือยหางเหยี่ยว รูเจาะต่าง ๆ และอีกมากมาย) ท่อโค้ง ลิ่ม พีระมิด พาราโบลอยด์ กรวยโค้ง แจกันทรงกลมเรียบ เกลียว สปริง และเฟือง รวมถึงการลบมุมโค้ง (fillet) และการปาดมุม (chamfer) การส่งออก STEP ครั้งแรกในหนึ่งเซสชันจะโหลดเคอร์เนล CAD (ประมาณ 22 MB) เพียงครั้งเดียว</td></tr><tr><td><strong>SVG</strong></td><td>เครื่องตัดเลเซอร์และเครื่องพล็อตเตอร์</td><td>ภาพมุมมองด้านบนที่คมชัดในหน่วยมิลลิเมตร รวมถึงรูเจาะและเส้นโครงร่างโค้ง ภายใต้ <strong class="ui">“มุมมอง”</strong> ตัวเลือก <strong class="ui">“รอยฐานบนระนาบทำงาน”</strong> จะเขียนเฉพาะเส้นโครงร่างในส่วนที่วัตถุวางสัมผัสอยู่บนระนาบทำงาน ส่วน <strong class="ui">“ขอบที่มองเห็นจากด้านบน”</strong> จะเขียนเส้นขอบที่มองเห็นจากด้านบนเป็นลายเส้น โดยแต่ละชิ้นงานจะมีสีตามสีของตัวเอง (ดูรายละเอียดด้านล่าง)</td></tr><tr><td><strong>DXF</strong></td><td>ร้านตัดเลเซอร์</td><td>ภาพมุมมองด้านบนแบบเดียวกัน (<strong class="ui">“เงามองจากด้านบน”</strong> หรือ <strong class="ui">“รอยฐานบนระนาบทำงาน”</strong>) ในรูปแบบเส้นโครงร่างเดียวที่ประกอบด้วยเส้นตรง ส่วนโค้งแท้ และวงกลม — ไม่มีโพลีไลน์ สไปลน์ หรือเส้นโค้งที่ต่อจากเส้นตรงสั้น ๆ — บนเลเยอร์ 0 สีขาว รูปแบบ DXF 2000 หน่วยมิลลิเมตร และไม่กลับด้าน ชิ้นงานที่สัมผัสกันจะถูกรวมเป็นเส้นโครงร่างเดียวกัน เพื่อไม่ให้เลเซอร์ตัดซ้ำรอยเดิม ร้านตัดเลเซอร์มักต้องการหนึ่งชิ้นส่วนต่อหนึ่งไฟล์ ให้เลือกชิ้นส่วนที่ต้องการก่อนส่งออก หมายเหตุ: ยังไม่ได้ทดสอบจริงกับเครื่องตัดเลเซอร์ เรายินดีรับฟังข้อเสนอแนะของคุณ</td></tr><tr><td><strong>PNG</strong></td><td>โพสต์ในฟอรัม เว็บไซต์แจกแบบพิมพ์ และคำถามต่าง ๆ</td><td>ภาพหน้าจอของมุมมองปัจจุบันตามที่เห็น โดยมีความละเอียดเป็นสองเท่า และไม่มีจุดจับ กรอบการเลือก หรือเส้นบอกขนาด สามารถเลือก <strong class="ui">“แสดงแท่นพิมพ์”</strong> และ <strong class="ui">“พื้นหลังโปร่งใส”</strong> ได้ในหน้าต่างส่งออก ให้หมุนและซูมมุมมองให้ได้ภาพที่ต้องการก่อน การเลือกวัตถุไม่มีผลกับรูปแบบนี้</td></tr><tr><td><strong>LYL</strong></td><td>ใช้งานใน layerling เอง</td><td>ไฟล์งานออกแบบที่แก้ไขได้ พร้อมองค์ประกอบทั้งหมดของงานนั้น</td></tr><tr><td><strong>2D</strong></td><td>โรงงาน ช่างกลึง ช่างกัด และเอกสารแบบงาน</td><td>แบบแปลนมาตราส่วน 1:1 ในรูปแบบ PDF หรือ SVG แสดงภาพด้านหน้า ด้านบน และด้านขวา บนกระดาษมาตรฐาน ISO (ดูรายละเอียดด้านล่าง)</td></tr></tbody></table></div>
+<p><strong>จุดเชื่อมต่อ (Bridges) สำหรับส่วนที่จะหลุดร่วง (DXF และ SVG)</strong> เมื่อตัดแผ่นป้ายที่มีข้อความด้วยเครื่องเลเซอร์หรือเครื่องพล็อตเตอร์ ส่วนกลางของตัวอักษรอย่าง o, a และ b จะหลุดร่วงออกมา ให้ทำเครื่องหมายถูกที่ <strong class="ui">“สะพานสำหรับชิ้นส่วนที่จะหลุดออก”</strong> ในหน้าต่างส่งออกของ DXF หรือของ SVG ที่ใช้มุมมองด้านบน แล้วระบบจะสร้างจุดเชื่อมต่อเล็ก ๆ เพื่อยึดส่วนเหล่านั้นไว้กับเนื้อวัสดุรอบข้างเหมือนแผ่นฉลุ (stencil) โดยสามารถตั้งค่า <strong class="ui">“ความกว้างสะพาน”</strong> (0.5 ถึง 3 มม.) และ <strong class="ui">“สะพานต่อชิ้นส่วน”</strong> (1 ถึง 4 จุด) ได้ที่ด้านข้าง จุดเชื่อมต่อจะไม่สัมผัสกับเส้นโครงร่างอื่นหรือจุดเชื่อมต่ออื่น และจะไม่เหลือช่องว่างที่แคบเกินกว่าจะตัดได้ ส่วนที่ยึดติดกันเองลอย ๆ ก็จะถูกเชื่อมเข้ากับแผ่นหลักด้วยเช่นกัน หากมีส่วนใดที่ไม่ได้รับจุดเชื่อมต่อตามความกว้างที่เลือก ข้อความหลังการส่งออกจะแจ้งจำนวนให้ทราบ หากไม่ได้ทำเครื่องหมายถูกที่ช่องนี้ ระบบจะไม่มีการเปลี่ยนแปลงใด ๆ</p>
+<p><strong>การบันทึก STL ลงในโฟลเดอร์ของคุณเอง (Chrome และ Edge)</strong> ในเบราว์เซอร์เหล่านี้ การส่งออก STL ครั้งแรกของงานออกแบบจะเปิดหน้าต่างบันทึกของระบบขึ้นมา เพื่อให้คุณเลือกโฟลเดอร์และตั้งชื่อไฟล์เอง รวมถึงสามารถบันทึกทับไฟล์เดิมได้ หลังจากนั้น ทุกครั้งที่ส่งออก STL ของงานออกแบบเดียวกัน ระบบจะเขียนทับลงในไฟล์เดิมทันทีโดยไม่เปิดหน้าต่างถามอีก หน้าต่างส่งออกจะแสดงชื่อไฟล์ที่ใช้อยู่ และปุ่ม <strong>บันทึกเป็น…</strong> (Save as…) ข้างปุ่มส่งออกจะใช้สำหรับเลือกไฟล์ใหม่ หน้าต่างบันทึกนี้จะจำโฟลเดอร์แยกต่างหากจากโฟลเดอร์ของไฟล์งานออกแบบ คุณจึงเก็บไฟล์สำหรับ Slicer แยกไว้ที่ฝั่ง Slicer ได้ เมื่อรีโหลดหน้าเว็บ งานออกแบบจะลืมไฟล์ STL เดิมและถามอีกครั้งในการส่งออกถัดไป ส่วน Firefox และ Safari จะดาวน์โหลดไฟล์ตามปกติเช่นเดิม หากคุณต้องการให้การส่งออก STL ทุกครั้งเป็นการดาวน์โหลดแบบธรรมดา เพื่อให้เบราว์เซอร์รันหมายเลขต่อท้ายชื่อที่เคยใช้ไปแล้ว (<code>name (1).stl</code>, <code>name (2).stl</code>) แบบเดียวกับ Tinkercad ให้เปิดใช้งาน <strong class="ui">“บันทึก STL และ 3MF เป็นไฟล์ดาวน์โหลด”</strong> ในการตั้งค่าภายใต้ <strong class="ui">“การบันทึกและส่งออก”</strong></p>
+<p><strong>3MF</strong> ทำงานในลักษณะเดียวกัน คือการส่งออกครั้งแรกจะถามตำแหน่งบันทึก ส่วนการส่งออก 3MF ครั้งต่อ ๆ ไปของงานออกแบบนั้นจะเขียนลงในไฟล์เดิม และตัวเลือก <strong class="ui">“บันทึก STL และ 3MF เป็นไฟล์ดาวน์โหลด”</strong> ก็ทำให้ดาวน์โหลดแบบธรรมดาได้เช่นกัน โดย STL และ 3MF จะจำไฟล์ของตัวเองแยกกัน แต่ใช้หน่วยความจำโฟลเดอร์เดียวกัน</p>
+<p>ไฟล์ 3MF ยังมีภาพตัวอย่างสี่เหลี่ยมจัตุรัสขนาดเล็กของงานออกแบบฝังอยู่ด้วย ซึ่งสร้างจากรูปทรงที่ถูกส่งออกลงในไฟล์นั้น (หากแยกส่งออกเป็นหนึ่งไฟล์ต่อหนึ่งแผ่น ก็จะใช้ภาพของแผ่นนั้น) หากไม่สามารถสร้างภาพตัวอย่างได้ ไฟล์จะยังคงถูกส่งออกตามปกติโดยไม่มีภาพตัวอย่าง</p>
+<p>รูเจาะ (hole) ที่คุณยังไม่ได้จัดกลุ่มจะถูกเจาะหักออกจากทุกชิ้นงานที่มันพาดผ่านเมื่อส่งออก ตามที่ปรากฏในหน้าจอ จึงไม่จำเป็นต้องจัดกลุ่มก่อนส่งออกทุกครั้ง หากมีการเลือกวัตถุไว้ ระบบจะนับเฉพาะรูเจาะที่ถูกเลือกเท่านั้น ทั้งนี้ไม่สามารถส่งออกเฉพาะรูเจาะเพียงอย่างเดียวได้ และ layerling จะแจ้งเตือนให้ทราบ</p>
+<p>STEP รองรับเฉพาะชิ้นงาน CAD ที่แม่นยำเท่านั้น เมชที่นำเข้าจะถูกแปลงให้แม่นยำสำหรับไฟล์นี้เหมือนกับการใช้คำสั่ง <strong class="ui">“ทำให้แม่นยำ”</strong> (ดูหัวข้อ &quot;การแปลงเมชที่นำเข้าให้แม่นยำ&quot; ด้านล่าง) ซึ่งอาจทำให้การส่งออกใช้เวลานานถึงหนึ่งนาที เมชที่มีลักษณะเป็นรูปทรงอิสระเป็นส่วนใหญ่ เช่น หุ่นหรือฟิกเกอร์ จะถูกข้ามไป เช่นเดียวกับวัตถุอื่นที่ไม่สามารถเขียนแบบแม่นยำได้ ข้อความหลังการส่งออกจะระบุชื่อชิ้นงานเหล่านั้นพร้อมเหตุผล สำหรับการพิมพ์ 3 มิติ ให้ใช้ STL หรือ 3MF ซึ่งรองรับทุกอย่าง ส่วนกลุ่มชิ้นงานจะถูกส่งออกเป็นชิ้นงานเดียวกันในจุดที่ส่วนประกอบมาบรรจบกันตามที่เห็น แต่หากเปิด <strong class="ui">“หลายสี”</strong> ไว้ ชิ้นส่วนแต่ละชิ้นจะยังคงแยกเป็นชิ้นงานของตัวเองตามสี</p>
+<section class="guide-part"><h3 id="svg"><span class="heading-alias" id="svg-for-a-laser-or-plotter"></span>SVG สำหรับเครื่องตัดเลเซอร์หรือพล็อตเตอร์</h3>
+<p>เมื่อเลือก <strong class="ui">“ขอบที่มองเห็นจากด้านบน”</strong> ภายใต้ <strong class="ui">“มุมมอง”</strong> ไฟล์ SVG จะแสดงงานออกแบบตามที่มองจากด้านบน เหมือนภาพด้านบนของแบบเขียนแบบ: ขอบทุกเส้นที่มองเห็นจะเป็นลายเส้น ส่วนขอบที่ถูกชิ้นอื่นบังอยู่จะถูกตัดออก เส้นแต่ละเส้นจะมีสีตามชิ้นงานของตัวเอง โปรแกรมควบคุมเครื่องตัดเลเซอร์หรือพล็อตเตอร์ที่คัดแยกตามสีจึงสามารถนำแต่ละสีไปไว้คนละเลเยอร์ได้ จากนั้นคุณสามารถกำหนดในโปรแกรมนั้นได้ว่าแต่ละเลเยอร์จะใช้ตัด กรีด หรือแกะสลัก</p>
+<p>ทุกพื้นที่ที่สีหนึ่งปรากฏจะมีเส้นโครงร่างแบบปิด และตรงจุดที่ชิ้นงานสองชิ้นมาบรรจบกัน ทั้งสองชิ้นจะได้เส้นขอบของตัวเอง พื้นที่จะถูกเติมสีด้วยกฎคู่-คี่ (even-odd) ดังนั้นการลงสีทึบเพื่อแกะสลักจะเว้นช่องรูเจาะและตำแหน่งของชิ้นงานอื่นไว้อย่างถูกต้อง ชิ้นส่วนที่ทะลุผ่านอีกชิ้นหนึ่งจะมีเส้นเกิดขึ้นตรงตำแหน่งที่โผล่ออกมา ไฟล์ SVG มีมาตราส่วน 1:1 ในหน่วยมิลลิเมตร โดยด้านหน้าของงานออกแบบจะอยู่ด้านล่างของหน้ากระดาษในตำแหน่งเดียวกับภาพเงา (silhouette) งานออกแบบที่มีเส้นขอบมากเกินไปสำหรับมุมมองนี้ เช่น แผ่นป้ายที่มีรูเจาะหลายร้อยรู จะได้เป็นภาพเงาแบบลงสีทึบแทน และข้อความหลังการส่งออกจะแจ้งให้ทราบ</p>
+<p>ภายใต้ <strong class="ui">“มุมมอง”</strong> ยังมีมุมมองภาพอีกสี่แบบตามมุมกล้องที่คุณกำลังมองอยู่ในขณะนั้น สำหรับใช้ทำภาพประกอบ คู่มือ หรือเครื่องพล็อตเตอร์ปากกา: <strong class="ui">“มุมมองปัจจุบัน: ขอบที่มองเห็น”</strong> จะวาดเฉพาะขอบที่มองเห็น ส่วน <strong class="ui">“มุมมองปัจจุบัน: รวมขอบที่ซ่อน”</strong> จะเพิ่มขอบที่ซ่อนอยู่ด้านหลังเป็นเส้นประบาง ๆ และ <strong class="ui">“มุมมองปัจจุบัน: เส้นขอบ”</strong> จะวาดเฉพาะเส้นโครงร่างรอบนอก สำหรับ <strong class="ui">“มุมมองปัจจุบัน: เมชสามเหลี่ยม”</strong> จะวาดขอบสามเหลี่ยมทุกเส้นที่มองเห็นซึ่งเป็นเมชที่ใช้พิมพ์ชิ้นงานเป็นเส้นบาง ๆ ซึ่งบนชิ้นส่วนทรงโค้งอาจดูหนาแน่น ให้หมุนมุมมองตามต้องการก่อนส่งออก ภาพที่ได้จะเป็นการมองตรงจากทิศทางนั้นโดยไม่มีมุมมองทัศนียภาพ (perspective) จึงคงมาตราส่วน 1:1 ในหน่วยมิลลิเมตรและเส้นขนานยังคงขนานกัน เส้นแต่ละเส้นมีสีตามชิ้นงานของตน และไม่มีการแรเงาพื้นผิว งานออกแบบที่มีจำนวนเส้นขอบมากเกินไปจะถูกปฏิเสธพร้อมข้อความแจ้ง ให้เลือกวัตถุให้น้อยลงแล้วลองใหม่</p>
+</section><section class="guide-part"><h3 id="a-drawing-for-the-workshop">แบบแปลนสำหรับโรงงานช่าง</h3>
+<p>เลือกรูปแบบ <strong>2D</strong> (เมื่อวางเมาส์เหนือปุ่มจะขึ้นคำว่า Drawing) แล้วเลือกว่าจะส่งออกเป็น PDF หรือ SVG ใต้ช่องชื่อไฟล์ หากมีการเลือกวัตถุไว้ จะวาดแบบเฉพาะส่วนที่เลือก มิฉะนั้นจะวาดทั้งงานออกแบบที่มองเห็นได้ และรูเจาะที่ยังไม่ได้จัดกลุ่มก็ยังคงตัดผ่านชิ้นงานที่พาดผ่านอยู่</p>
+<p>layerling จะวาดภาพด้านหน้า ด้านบน และด้านขวาด้วยการจัดวางแบบมุมที่หนึ่ง (first-angle projection โดยด้านขวาจะอยู่ทางซ้ายของภาพด้านหน้า และภาพด้านบนจะอยู่ด้านล่าง) ลงบนกระดาษขนาด ISO ที่เล็กที่สุดที่วางได้พอดี ตั้งแต่ A4 ถึง A0 หรือขนาดใหญ่กว่านั้นหากชิ้นงานต้องการ มาตราส่วนจะเป็น 1:1 เสมอ แต่ละมุมมองจะระบุความกว้างและความสูงโดยรวม และขอบที่มองไม่เห็นจะแสดงเป็นเส้นประ รูเจาะทรงกลมที่วางขนานกับทิศทางมุมมองจะมีกากบาทศูนย์กลางและป้ายกำกับ (F1, T1, R1) พร้อมตารางแสดงขนาดเส้นผ่านศูนย์กลางและตำแหน่ง โดยวัดจากมุมซ้ายล่างของมุมมองนั้น ช่องตารางรายการแบบ (title block) ที่มุมขวาล่างจะระบุชื่อ มาตราส่วน หน่วย วันที่ และเลขที่แผ่น ข้อความบนแผ่นแบบจะใช้ภาษาตามหน้าจออินเทอร์เฟซ</p>
+<p>ไฟล์ PDF จะถูกวาดลงบนขนาดกระดาษที่คุณเลือกภายใต้ <strong class="ui">“กระดาษ”</strong> ได้แก่ A4, A3, US Letter หรือ US Tabloid หากแบบมีขนาดใหญ่กว่ากระดาษ ระบบจะแบ่งออกเป็นหลายหน้าโดยยังคงมาตราส่วน 1:1 และจะมีเพียงกรณีที่มุมมองเดี่ยว ๆ ใหญ่เกินกว่าหน้ากระดาษใด ๆ เท่านั้นที่จะคงเป็นแผ่นใหญ่แผ่นเดียว ส่วนไฟล์ SVG จะเป็นแผ่นเดียวเสมอ เมื่อพิมพ์ลงบนกระดาษ แบบแปลนนี้ช่วยตรวจสอบขนาดจริงได้อย่างรวดเร็วก่อนสั่งพิมพ์ 3 มิติ ดูเพิ่มเติมใน <a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></p>
+<p>ใต้ตัวเลือก PDF หรือ SVG คุณสามารถกรอก <strong class="ui">“เลขที่แบบ”</strong>, <strong class="ui">“ฉบับแก้ไข”</strong> และ <strong class="ui">“ผู้เขียนแบบ”</strong> ข้อมูลเหล่านี้จะถูกใส่ลงในช่องรายการแบบ และช่องที่ปล่อยว่างไว้จะแสดงเครื่องหมายขีด (-) เลขที่แบบและการแก้ไขจะถูกบันทึกไว้กับงานออกแบบ รวมถึงในไฟล์ <code>.lyl</code> ด้วย ส่วนชื่อผู้เขียนแบบจะถูกจำไว้ในเบราว์เซอร์นี้สำหรับทุกงานออกแบบ และวันที่จะใช้วันที่ทำการส่งออกเสมอ</p>
+<p><strong class="ui">“เพิ่มขนาด…”</strong> จะเปิดหน้าต่างสำหรับกำหนดเส้นบอกขนาดของคุณเองทีละมุมมอง คลิกที่มุมสองมุมหรือจุดศูนย์กลางรูเจาะสองจุด หรือคลิกขอบตรงหนึ่งเส้น จากนั้นคลิกตำแหน่งที่ต้องการวางเส้นบอกขนาด: หากวางด้านข้างของจุดทั้งสอง จะวัดระยะในแนวตั้ง หากวางด้านบนหรือด้านล่าง จะวัดระยะในแนวนอน และหากวางระหว่างจุดทั้งสอง จะวัดระยะตรงจากจุดหนึ่งไปยังอีกจุดหนึ่ง โดย <strong class="ui">“ทิศทาง”</strong> ใช้ล็อกทิศทางการวัดได้ การคลิกที่ขอบของรูเจาะจะได้ขนาดเส้นผ่านศูนย์กลางของรูนั้น เส้นบอกขนาดเหล่านี้จะถูกบันทึกไว้กับงานออกแบบ รวมถึงในไฟล์ <code>.lyl</code> และจะปรากฏในทั้ง PDF และ SVG หากคุณแก้ไขชิ้นงานจนมุมที่ใช้กำหนดขนาดหายไป เส้นบอกขนาดนั้นจะไม่ถูกวาดลงในแบบและหน้าต่างจะทำเครื่องหมายแจ้งไว้</p>
+<p>ให้สั่งพิมพ์ที่ขนาด 100 % หรือ &quot;ขนาดจริง&quot; (actual size) มิฉะนั้นความยาวจะไม่ตรงตามจริง สิ่งที่แบบแปลนนี้ยังไม่รองรับ: เกลียว ความลึก ค่าความเผื่อ (tolerances) และรูเจาะที่เอียงทำมุมจะไม่มีการบอกขนาด และขนาดทั้งหมดได้มาจากโมเดลในรูปแบบเมชจึงเป็นค่าขนาดตามพิกัด (nominal) ชิ้นงานที่มีรายละเอียดสูงมาก (เกิน 100,000 สามเหลี่ยม) หรือมีรูเจาะมากกว่า 200 รู จะถูกปฏิเสธพร้อมข้อความแจ้ง ให้เลือกวัตถุให้น้อยลงในกรณีนั้น</p>
+<p>การฉายภาพแบบแปลนอ้างอิงจากผลงานการสร้างแบบของ Cadverix-3D โดย WC3D</p>
+</section><section class="guide-part"><h3 id="how-much-filament-does-it-take">ต้องใช้ฟิลาเมนต์มากแค่ไหน?</h3>
+<p><strong><strong class="ui">“คงวัตถุที่ซ้อนทับกันไว้ตามเดิม”</strong>:</strong> <strong class="ui">“วัตถุที่อยู่ซ้อนกันจะไม่ถูกรวมและไม่ถูกตัดออกเพื่อกันและกัน แต่ละชิ้นจะเข้าไฟล์ทั้งชิ้น สำหรับไฟล์ที่คุณจะทำงานต่อในโปรแกรมอื่น ปิดไว้เมื่อจะพิมพ์: สไลเซอร์จะแจ้งวัตถุเช่นนี้เป็นข้อผิดพลาดหรือพิมพ์ส่วนที่ซ้อนทับสองครั้ง”</strong></p>
+<p>สำหรับ STL, 3MF, OBJ และ STEP กล่อง <strong class="ui">“วัสดุ”</strong> จะแสดงปริมาตร น้ำหนัก และความยาวของเส้นฟิลาเมนต์ขนาด 1.75 มม. สำหรับสิ่งที่กำลังจะส่งออก โดยคำนวณเหมือนกับไฟล์ที่ส่งออกจริง คือคิดเฉพาะชิ้นงานที่มองเห็นได้ หักรูเจาะออก และนับส่วนที่ซ้อนทับกันเพียงครั้งเดียว ทางด้านขวาคุณสามารถเลือกชนิดฟิลาเมนต์ — PLA, PETG, ABS, ASA, TPU หรือ PA (ไนลอน) — และน้ำหนักจะคำนวณตามความหนาแน่นของวัสดุนั้น ปริมาตรที่แสดงเป็นปริมาตรของตัวชิ้นงานเอง ส่วนน้ำหนักและความยาวฟิลาเมนต์เป็นการประมาณคร่าว ๆ สำหรับงานพิมพ์ที่มีผนังและโครงสร้างภายใน (infill): คุณตั้งค่า <strong class="ui">“อินฟิล”</strong> (เริ่มต้นที่ 15 %) และ <strong class="ui">“ผนัง”</strong> (2) ใต้หัวข้อได้ และกล่องจะบอกค่าที่คำนวณได้ รวมถึงน้ำหนักของชิ้นงานเดียวกันหากพิมพ์แบบตันเต็ม 100% การตั้งค่าในโปรแกรม Slicer ของคุณเองจะเป็นตัวกำหนดตัวเลขจริง ดังนั้นให้ใช้ค่านี้เป็นแนวทาง ซึ่งเหมาะสำหรับเปรียบเทียบงานออกแบบและกะปริมาณว่าม้วนฟิลาเมนต์จะพอใช้หรือไม่ ที่ค่า infill 100 % กล่องจะคำนวณชิ้นงานเป็นแบบตัน ซึ่งเป็นค่าสูงสุดที่เป็นไปได้ กล่องนี้จะคำนวณตัวเลขเมื่อคุณกด <strong class="ui">“คำนวณ”</strong> เท่านั้น หน้าต่างส่งออกจึงเปิดขึ้นได้ทันทีแม้กับโมเดลที่มีความละเอียดสูงมาก</p>
+</section><section class="guide-part"><h3 id="slicer"><span class="heading-alias" id="sending-to-a-slicer"></span>การส่งไปยังโปรแกรม Slicer</h3>
+<p>layerling สามารถทำงานภายในโปรแกรม Slicer ได้ ผ่านแท็บที่ปลั๊กอินของ Slicer เพิ่มเข้ามา เมื่อปลั๊กอินลงทะเบียนกับตัวแก้ไขแล้ว หน้าต่างส่งออกจะมีปุ่มที่สองปรากฏขึ้นข้างปุ่มดาวน์โหลด โดยตั้งชื่อตามโปรแกรม Slicer นั้น เช่น <strong>ส่งไปยัง OrcaSlicer</strong> ปุ่มนี้จะปรากฏสำหรับรูปแบบไฟล์ที่ Slicer รองรับ ซึ่งมักจะเป็น STL และ 3MF เมื่อคลิก ระบบจะส่งไฟล์เดียวกับที่หน้าต่างส่งออกกำลังจะเขียน (ชื่อ รูปแบบ และส่วนที่เลือกเดียวกัน) ให้กับปลั๊กอิน ซึ่งจะนำเข้าสู่ Slicer ทันทีโดยไม่ต้องผ่านโฟลเดอร์ดาวน์โหลด จะไม่มีข้อมูลใดออกจากตัวแก้ไขจนกว่าคุณจะคลิก และในแท็บเบราว์เซอร์ทั่วไปจะไม่มีปุ่มนี้แสดง</p>
+<p>โปรแกรม Slicer ที่ทำเช่นนี้ได้ในปัจจุบัน: <strong>OrcaSlicer</strong> ตั้งแต่เวอร์ชัน 2.5 เป็นต้นไป ซึ่งปลั๊กอินสามารถแสดงหน้าเว็บในแท็บของตัวเองได้ <strong>Bambu Studio</strong> ไม่มีปลั๊กอินลักษณะนี้ และปลั๊กอินของ <strong>PrusaSlicer</strong> (ในรุ่นพรีวิว 3.0) ทำได้เพียงถามการตั้งค่าในกล่องโต้ตอบและไม่สามารถแสดงหน้าเว็บได้ สำหรับสองโปรแกรมนี้ ให้ส่งออกเป็น STL หรือ 3MF แล้วนำไปเปิดใน Slicer ตามปกติ ปลั๊กอินสำหรับ OrcaSlicer คือ <a href="https://github.com/joaobordignon/orca-layerling" rel="noopener">orca-layerling</a> โดย joaobordignon ซึ่งเป็นโปรเจกต์แยกต่างหาก ไม่ใช่ส่วนหนึ่งของ layerling เรายังไม่ได้ทดสอบด้วยตนเอง และเวอร์ชันแรกทำงานบน Linux เท่านั้น สำหรับผู้พัฒนาปลั๊กอิน รูปแบบข้อความขนาดเล็กที่ใช้สื่อสารมีอธิบายไว้ใน <a href="https://github.com/henmedia/layerling/blob/main/docs/EMBEDDING.md" rel="noopener">EMBEDDING.md</a></p>
+</section></section><section class="guide-part"><h2 id="importing">การนำเข้า</h2>
+<p>คุณสามารถนำไฟล์จากภายนอกเข้ามาในดีไซน์ได้ด้วย <strong class="ui">“นำเข้า”</strong> หรือ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/import-panel.webp" alt="หน้าต่างการนำเข้า: เปิดหรือแทรกดีไซน์ และวางไฟล์รูปทรงเรขาคณิต" width="1280" height="800" loading="lazy"><figcaption>หน้าต่างการนำเข้า: เปิดหรือแทรกดีไซน์ และวางไฟล์รูปทรงเรขาคณิต</figcaption></figure>
+<ul><li><strong><strong class="ui">“เปิดดีไซน์ layerling”</strong>:</strong> เปิดดีไซน์ของ layerling (<code>.lyl</code> หรือไฟล์รุ่นเก่า <code>.skf</code>) กลับมาเป็นดีไซน์ใหม่</li><li><strong><strong class="ui">“แทรกในดีไซน์นี้”</strong>:</strong> เพิ่มบอดี้ทั้งหมดของดีไซน์ layerling เข้าไปในดีไซน์ที่เปิดอยู่ สะดวกสำหรับรูปทรงพื้นฐานที่ต้องใช้ซ้ำบ่อยๆ: สร้างไว้ครั้งเดียว บันทึกเก็บไว้ แล้วนำเข้ามาใช้ใหม่ได้ทุกครั้ง คุณสามารถลากไฟล์ <code>.lyl</code> หนึ่งไฟล์หรือหลายไฟล์มาวางในพื้นที่วางไฟล์ด้านล่างเพื่อแทรกด้วยวิธีเดียวกันได้ <a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">บันทึกย่อ</a> ของดีไซน์นั้นจะถูกนำเข้ามาด้วยในสถานะปิดพับและรันหมายเลขต่อจากที่มีอยู่เดิมในดีไซน์ รวมถึงจุดอ้างอิงทั้งหมดด้วย</li><li><strong><strong class="ui">“แทรกจากเซิร์ฟเวอร์”</strong>:</strong> ทำงานแบบเดียวกันสำหรับดีไซน์ที่เก็บบนเซิร์ฟเวอร์ (จะแสดงเมื่อมีการตั้งค่าที่เก็บข้อมูลบนเซิร์ฟเวอร์) เลือกโฟลเดอร์แล้วคลิกที่ตัวดีไซน์ บอดี้ของดีไซน์นั้นจะถูกเพิ่มเข้าไปในดีไซน์ที่เปิดอยู่</li><li><strong>DXF:</strong> ไฟล์ DXF เช่น ไฟล์เส้นโครงร่างชิ้นงานจากร้านตัดเลเซอร์หรือซัพพลายเออร์ จะถูกนำเข้ามาเป็นชิ้นส่วนที่แก้ไขต่อได้: เส้นโครงร่างปิดแต่ละเส้นจะกลายเป็นบอดี้สูง 4 มม. และรูเจาะทุกช่องที่อยู่ข้างในจะกลายเป็นรูเจาะแยกต่างหากอยู่เคียงข้างกัน (รูวงกลมจะเป็นทรงกระบอก) ทำให้คุณย้ายและปรับขนาดรูเจาะในตัวแก้ไข 3 มิติได้เหมือนบอดี้ทั่วไป หากต้องการย้ายทั้งชิ้นงานให้เลือกทั้งหมดพร้อมกัน หน่วยจะอ่านเป็นมิลลิเมตร (ไฟล์ที่ใช้หน่วยนิ้วจะถูกแปลงให้ และไฟล์ที่ไม่ได้ระบุหน่วยจะอ่านเป็นมิลลิเมตร) ส่วนโค้งและวงกลมจะคงไว้เป็นส่วนโค้งจริง ระบบจะอ่านเส้นตรง ส่วนโค้ง วงกลม วงรี โพลีไลน์ สไปลน์ และบล็อก ส่วนข้อความ เส้นบอกขนาด และแฮตช์ รวมถึงเส้นโครงร่างที่ไม่ปิดจะถูกข้ามไป โดยข้อความแจ้งเตือนจะบอกจำนวนที่ข้ามไว้ คุณสามารถปรับความหนาได้ในคุณสมบัติ</li><li><strong>เพิ่มรูปทรงเรขาคณิต:</strong> วางไฟล์ STL, OBJ, 3MF, STEP, SVG, PNG หรือ JPG ลงในหน้าต่าง หรือคลิกเพื่อเลือกไฟล์ หรือจะวางลงบนมุมมอง 3D โดยตรงก็ได้โดยไม่ต้องเปิดหน้าต่าง ส่วนดีไซน์ <code>.lyl</code> ที่วางลงตรงนั้นจะถูกเพิ่มเข้าในดีไซน์ที่เปิดอยู่ เมชที่นำเข้าสามารถหมุน ย้าย ตัดเจาะรู และสร้างต่อเติมบนตัวมันได้ ไฟล์ STEP ที่มีโซลิดหลายชิ้น เช่น แอสเซมบลีจากโปรแกรม CAD อื่น จะถูกนำเข้ามาเป็นบอดี้แยกทีละชิ้นตามชื่อที่ระบุในไฟล์ อยู่ในตำแหน่งสัมพัทธ์กับชิ้นอื่น และใช้สีตามไฟล์ ส่วนบอดี้หลายชิ้นที่อยู่ใต้รายการเดียวกันในไฟล์ เช่น สกรูของชิ้นส่วน จะกลายเป็นชิ้นส่วนแยกทีละชิ้น แอสเซมบลีในไฟล์จะกลายเป็นบันเดิลตามชื่อเดิม โดยแอสเซมบลีที่ซ้อนอยู่ข้างในก็จะกลายเป็นบันเดิลซ้อนอยู่ในบันเดิลอีกชั้น ทำให้ซ่อนหรือย้ายทั้งแอสเซมบลีได้ในคราวเดียว และดับเบิลคลิกเพื่อเปิดเข้าไปแก้ไขชิ้นส่วนเดี่ยวๆ ได้ ไฟล์ SVG จะถูกนำเข้ามาเป็นบอดี้สเก็ตช์ รวมถึงไฟล์จากเครื่องมือแปลงภาพเป็นเวกเตอร์อย่าง picsvg.com หรือ &quot;Trace Bitmap&quot; ของ Inkscape ด้วย: เส้นโครงร่างจะกลายเป็นเส้นตรงและเส้นโค้งของสเก็ตช์ สูง 4 มม. และมองจากด้านบนตรงตามแบบวาด ในคุณสมบัติคุณสามารถตั้งค่า <strong class="ui">“เติม”</strong> ให้เป็นพื้นที่ทึบหรือเส้นขอบด้านนอก ด้านใน หรือกึ่งกลาง และ <strong class="ui">“เงาทึบ (ไม่มีรู)”</strong> จะตัดรูเจาะออก ดูเพิ่มเติมใน <a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเก็ตช์</a> หัวข้อ &quot;การเติมสีและซิลูเอต&quot; ตัวจุดต่างๆ สามารถแก้ไขได้ในโหมดสเก็ตช์ หากต้องการนำเข้าตามขนาดที่กำหนดเอง ให้กรอกความกว้างในหน้าต่างการนำเข้าตรงช่อง <strong>SVG และรูปภาพ: ความกว้างเป็น มม.</strong> ก่อน คล้ายกับใน Tinkercad: แบบวาดจะถูกย่อขยายตามค่านั้นทั้งความสูงและความลึกไปด้วย และช่องนี้จะถูกล้างว่างอีกครั้งหลังการนำเข้าครั้งนั้น หากเว้นว่างไว้ SVG จะเข้ามาตามขนาดจริงของไฟล์ ส่วนรูปภาพจะกว้าง 50 มม. เฉพาะ SVG ที่ซับซ้อนมากซึ่งมีเส้นตรงและเส้นโค้งเกิน 10000 เส้นเท่านั้นที่จะถูกนำเข้ามาเป็นเมชแบบคงที่ รูปภาพ PNG หรือ JPG จะถูกแปลงเส้นโครงร่างและนำเข้ามาในลักษณะเดียวกัน เป็นบอดี้สเก็ตช์กว้าง 50 มม. ที่ปรับขนาดทีหลังได้ โดยระบบจะดึงส่วนที่ไม่ใช่พื้นหลัง ซึ่งพื้นหลังคือส่วนที่กินพื้นที่บริเวณขอบภาพมากกว่า ไฟล์ SVG ที่มีเพียงรูปภาพเดียวอยู่ข้างในจะถูกแปลงเส้นโครงร่างด้วยวิธีเดียวกัน รูปทรงที่ไม่สามารถสร้างเป็นโซลิดได้ เช่น เส้นโครงร่างที่ตัดไขว้กันเองหรือสัมผัสกันเองที่จุดเดียว จะถูกข้ามไป และหลังนำเข้าเสร็จ layerling จะแจ้งจำนวนที่ถูกข้ามไปให้ทราบ ในกรณีนั้น ให้รวมชิ้นส่วนที่ซ้อนทับกันในโปรแกรมวาดภาพ ปิดเส้นโครงร่างให้สนิท แล้วบันทึกไฟล์ใหม่อีกครั้ง แบบวาดที่สร้างอยู่บนหน้ากระดาษเดียวกัน เช่น เลเยอร์ของเอกสารเดียวกันที่ส่งออกแยกเป็นคนละไฟล์ จะจัดตำแหน่งตรงกันอีกครั้งเมื่อคุณเปิดใช้ <strong class="ui">“SVG: คงตำแหน่งบนหน้าวาดเดิม”</strong> ในหน้าต่างการนำเข้าก่อนนำเข้า: แต่ละไฟล์จะคงตำแหน่งเดิมบนหน้ากระดาษไว้ แทนที่จะถูกจัดกึ่งกลางตามตัวมันเอง ไฟล์ SVG ที่วาดด้วยหลายสีจะถูกนำเข้ามาแยกเป็นหนึ่งบอดี้ต่อหนึ่งสีเช่นกัน โดยแต่ละชิ้นจะใช้สีและอยู่ในตำแหน่งของตัวเอง แต่ถ้ามีมากกว่า 12 สี เช่น ภาพที่ผ่านการแปลงเส้นโครงร่าง จะยังคงรวมเป็นบอดี้เดียว ไฟล์ OBJ หรือ 3MF ที่มีสีจะถูกนำเข้ามาแยกเป็นหนึ่งบอดี้ต่อหนึ่งสี โดยแต่ละชิ้นอยู่ในตำแหน่งเดิม ในไฟล์ OBJ สีจะถูกเก็บไว้ในตัวไฟล์เอง เช่น OBJ จาก layerling หรืออยู่ในไฟล์ <code>.mtl</code> ที่อยู่คู่กัน ให้เลือกไฟล์นั้นมาด้วย หรือนำเข้าทั้งไฟล์ ZIP แบบเดียวกับที่ Tinkercad ส่งออก OBJ ไฟล์ 3MF จะเก็บข้อมูลสีไว้ในตัวไฟล์เอง และในโปรเจกต์จาก Bambu Studio, OrcaSlicer หรือ PrusaSlicer แต่ละชิ้นส่วนจะใช้สีของฟิลาเมนต์ของมัน ไฟล์ 3MF ที่มีหลายวัตถุ เช่น โปรเจกต์ที่มีวัตถุแยกแต่ละเพลต จะถูกนำเข้ามาเป็นหนึ่งบอดี้ต่อหนึ่งวัตถุ ส่วน modifier, negative volume และ support blocker จากสไลเซอร์จะถูกข้ามไป สีที่ระบายลงบนพื้นผิวในสไลเซอร์จะไม่ถูกอ่านเข้ามา โปรเจกต์ที่มีการเปลี่ยนฟิลาเมนต์ตามความสูงที่กำหนด ทำให้สีเรียงซ้อนกันเป็นชั้นๆ จะถามตอนนำเข้าว่าต้องการตัดแบ่งตรงตำแหน่งนั้นให้เป็นหนึ่งบอดี้ต่อหนึ่งสีหรือไม่ หากไม่เลือกก็จะนำเข้ามาเป็นสีเดียว ชิ้นส่วนของโมเดลเดียวกันที่ส่งออกแยกเป็นไฟล์ เช่น ลำตัว แขน และขาของโมเดลฟิกเกอร์ จะประกอบเข้าตำแหน่งเดิมได้เมื่อเปิดใช้ <strong class="ui">“STL, OBJ, 3MF: คงตำแหน่งจากไฟล์”</strong> ในหน้าต่างการนำเข้า: ไฟล์ STL, OBJ หรือ 3MF ทุกชิ้นจะวางอยู่ในตำแหน่งตามที่ไฟล์กำหนด โดยจุดกำเนิดของไฟล์จะอยู่ตรงกลางเพลตและความสูงเหนือเพลตจะเป็นไปตามไฟล์ ดังนั้นชิ้นส่วนที่ไฟล์วางไว้ต่ำกว่าจุดกำเนิดก็จะอยู่ใต้เพลต มิฉะนั้นแต่ละไฟล์จะถูกนำเข้ามาแยกกันบริเวณใกล้กลางเพลต <strong class="ui">“สีของชิ้นงานที่นำเข้า”</strong> ในหน้าต่างการนำเข้าใช้กำหนดสีให้บอดี้ที่ไฟล์ไม่ได้ระบุสีไว้ ซึ่งเบราว์เซอร์ของคุณจะจดจำค่านี้ไว้</li></ul>
+<p>ช่องติ๊กสองตัวใต้ช่องกรอกนั้น (Discussion #2121): เมื่อเลือก <strong class="ui">“ตัวเลขคือความสูง”</strong> ตัวเลขที่กรอกจะเป็นความสูงของแบบวาดบนหน้ากระดาษแทนความกว้าง และ <strong class="ui">“คงไว้สำหรับการนำเข้าครั้งต่อไป”</strong> จะคงตัวเลขนั้นไว้ในช่อง เพื่อให้แบบวาดทุกชิ้นที่นำเข้าตามมามีขนาดเดียวกัน รวมถึงในครั้งถัดไปที่คุณเปิด layerling ด้วย ไฟล์ PNG หรือ JPG ที่มีความละเอียดการสแกน (เครื่องสแกนเนอร์เขียน เช่น 300 dpi) จะเข้ามามีความกว้างเท่ากับบนกระดาษเมื่อช่องว่าง ส่วนภาพที่ไม่มีความละเอียดหรือมี 72 หรือ 96 dpi จะเข้ามากว้าง 50 มม. เหมือนเดิม</p>
+<ul><li><strong>จาก Tinkercad:</strong> ไฟล์ STL หรือ OBJ ที่ส่งออกจาก Tinkercad จะถูกนำเข้ามาเป็นรูปทรงเรขาคณิตเหมือนเมชทั่วไป และไฟล์ OBJ จะยังคงสีเดิมไว้ ส่วนการนำเข้ารูปทรงจริงสามารถทำได้ผ่านเครื่องมือฟรีจากชุมชนผู้ใช้: <a href="https://taylormadearmy.github.io/tinkercad-layerling-importer/" rel="noopener">Export to layerling</a> โดย taylormadearmy ซึ่งเป็นบุ๊กมาร์กที่ช่วยแปลงดีไซน์ใน Tinkercad บนเบราว์เซอร์ของคุณให้เป็นไฟล์ <code>.lyl</code> แล้วนำมาเปิดที่นี่ด้วย <strong class="ui">“เปิดดีไซน์ layerling”</strong> คุณยังสามารถเปิดลิงก์นี้ได้โดยตรงจากหน้าต่างนำเข้าผ่าน <strong class="ui">“จาก Tinkercad”</strong> เครื่องมือนี้ไม่ได้เป็นส่วนหนึ่งของ layerling เราไม่ได้ทดสอบและไม่รับผิดชอบใดๆ ต่อเครื่องมือนี้ โดยผู้พัฒนาได้ทดสอบไว้บน Windows ด้วย Chrome</li></ul>
+<p>ดีไซน์ที่บันทึกด้วย <strong>layerling รุ่นที่ใหม่กว่า</strong> อาจมีสิ่งที่เวอร์ชันของคุณยังไม่รู้จัก เช่น รูปทรงใหม่ การตั้งค่าใหม่ หรือฟอนต์เฉพาะของดีไซน์นั้น หาก layerling เปิดไม่ได้ด้วยเหตุนี้ ข้อความแจ้งเตือนจะระบุเลขเวอร์ชันทั้งสองให้ทราบ แต่หากเปิดได้ ก็จะมีข้อความแจ้งว่าองค์ประกอบใหม่ๆ อาจแสดงผลต่างไปจากเดิม ไม่ว่าจะกรณีใด การโหลดหน้าเว็บซ้ำช่วยได้: layerling.com ให้บริการเวอร์ชันล่าสุดเสมอ ส่วนแอปที่ติดตั้งไว้จะอัปเดตเมื่อเปิดใช้งานครั้งถัดไป และหากใช้เซิร์ฟเวอร์ของตัวเอง คุณสามารถติดตั้งอัปเดตได้เอง</p>
+<p>ภาพแม่แบบสามารถเพิ่มได้ในโหมดสเก็ตช์ ดูเพิ่มเติมใน <a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเก็ตช์</a></p>
+</section><section class="guide-part"><h2 id="large-meshes">เมชขนาดใหญ่</h2>
+<p>layerling ถูกออกแบบมาเพื่อการสร้างบอดี้ CAD ที่แม่นยำเป็นหลัก: ทรงกระบอกจะถูกจัดเก็บเป็นวงกลมกับความสูง ส่วนความมนโค้งจะเก็บเป็นพื้นผิวโค้งเพียงหนึ่งหน้า ในขณะที่เมชที่นำเข้าจะเป็นการประมาณรูปทรงด้วยรูปสามเหลี่ยม ยิ่งละเอียดมากก็ยิ่งมีจำนวนมาก และทุกรูปสามเหลี่ยมจะต้องถูกเก็บไว้ในหน่วยความจำ วาดแสดงผล และบันทึก ชิ้นส่วนเมชขนาดเล็กจึงไม่มีปัญหาอะไร แต่เมชขนาดใหญ่มาก เช่น ไฟล์สแกน งานปั้น หรืองานโมเดลจาก Blender ที่มีรูปสามเหลี่ยมหลายแสนหรือหลายล้านชิ้น จะทำให้ตัวแก้ไขทำงานช้าลง ใช้หน่วยความจำมาก บันทึกได้ช้า และอาจตัดเจาะไม่ได้เลย หลังการนำเข้าที่พบเมชลักษณะนี้ layerling จะแจ้งเตือนให้ทราบหนึ่งครั้ง ให้ลดความซับซ้อนของเมชก่อน (ดูด้านล่าง) นำเข้าเฉพาะชิ้นส่วนที่ต้องใช้ หรือสร้างชิ้นส่วนเรียบง่ายขึ้นใหม่จากรูปทรงของ layerling เอง ข้อความมีปุ่ม <strong class="ui">“ลดความซับซ้อนตอนนี้”</strong> ซึ่งเปิด <strong class="ui">“ลดความซับซ้อนของเมช”</strong> สำหรับเมชที่หนักที่สุด</p>
+</section><section class="guide-part"><h2 id="simplifying-an-imported-mesh">การลดความซับซ้อนของเมชที่นำเข้า</h2>
+<p>เมชจากงานสแกนหรือการปั้นมักมีจำนวนรูปสามเหลี่ยมมากเกินความจำเป็นสำหรับรูปทรงนั้น และสามเหลี่ยมทุกชิ้นจะติดตัวไปด้วยตลอดเวลาที่คุณย้าย ตัด หรือบันทึก <strong class="ui">“ลดความซับซ้อนของเมช”</strong> ในกลุ่มแก้ไข (หรือในเมนูคลิกขวาของบอดี้) จะแสดงเมชเดิมเทียบคู่กับผลลัพธ์ที่จะเหลืออยู่ตามสัดส่วนสามเหลี่ยมที่คุณเลือก โดยทั้งสองมุมมองจะหมุนและซูมไปพร้อมกันด้วยปุ่มเมาส์ของระนาบทำงาน ตั้งค่าปริมาณที่ต้องการเก็บไว้เป็นเปอร์เซ็นต์หรือจำนวนรูปสามเหลี่ยม แล้วกด <strong class="ui">“ลดความซับซ้อน”</strong> เพื่อใช้เมชที่เบาลง ผลลัพธ์ที่ได้จะเป็นเมชธรรมดา: หากทำกับผลลัพธ์ของการตัดหรือรวม <strong class="ui">“แก้ไขกลุ่ม”</strong> และชิ้นส่วนตั้งต้นจะถูกยกเลิกไป เมื่อเปิด <strong class="ui">“คงขอบและรู”</strong> ซึ่งเป็นค่าเริ่มต้น ขอบคมและขอบของรูเจาะจะคงตำแหน่งเดิมไว้อย่างแม่นยำ ในขณะที่พื้นผิวเรียบยังลดจำนวนสามเหลี่ยมออกไปได้เกือบทั้งหมด แต่หากปิดไว้ ตัวลดความซับซ้อนอาจทำให้ขอบเหล่านั้นมนลงเพื่อลดจำนวนให้ต่ำลงไปอีก หากตัวลดความซับซ้อนหยุดทำงานที่จำนวนสูงกว่าที่คุณตั้งไว้ หน้าต่างจะแจ้งให้ทราบพร้อมเหตุผล: เมื่อเปิด <strong class="ui">“คงขอบและรู”</strong> บอดี้ที่ประกอบด้วยพื้นผิวเรียบและขอบคม เช่น กล่องและลิ่ม มักจะลดจำนวนลงไปมากกว่านั้นไม่ได้แล้ว</p>
+<p>การตัด การรวม และการหาส่วนตัดกันของเมชที่นำเข้าจะคำนวณในเบราว์เซอร์ของคุณ ดังนั้นการตั้งค่าพื้นที่ทำงานจึงจำกัดจำนวนรูปสามเหลี่ยมสูงสุดของเมชไว้ (<strong class="ui">“ตัดเมชที่นำเข้าได้ถึง”</strong>) เมชที่เกินขีดจำกัดจะไม่ถูกประมวลผล และข้อความแจ้งเตือนจะบอกจำนวนรูปสามเหลี่ยมของมัน ให้ลดความซับซ้อนของเมชก่อน หรือเพิ่มขีดจำกัดหากคอมพิวเตอร์ของคุณรับไหว</p>
+</section><section class="guide-part"><h2 id="cad"><span class="heading-alias" id="making-an-imported-mesh-exact"></span>การแปลงเมชที่นำเข้าให้เป็นรูปทรง CAD ที่แม่นยำ</h2>
+<p>ไฟล์ STL, OBJ หรือ 3MF เก็บข้อมูลไว้เพียงรูปสามเหลี่ยมเท่านั้น แม้ว่าชิ้นงานนั้นจะวาดขึ้นในโปรแกรม CAD ด้วยพื้นผิวเรียบและรูเจาะกลมก็ตาม <strong class="ui">“ทำให้แม่นยำ”</strong> ในกลุ่ม <strong class="ui">“พื้นผิว”</strong> (หรือในเมนูคลิกขวาของบอดี้) จะตรวจหารูปทรงระนาบ ทรงกระบอก กรวย ทรงกลม และทอรัสที่ซ่อนอยู่ในกลุ่มสามเหลี่ยมเหล่านั้น แล้วสร้างบอดี้ขึ้นมาใหม่ให้เป็นบอดี้ CAD ที่แม่นยำ: รูเจาะจะกลายเป็นทรงกระบอกจริงที่มีขอบกลมเรียบแทนที่จะเป็นแถบแคบๆ นับร้อยแถบ หลังจากนั้น <strong class="ui">“ลบมุมโค้ง”</strong> และ <strong class="ui">“ลบมุมเฉียง”</strong> จะวิ่งตามขอบเรียบเส้นเดียวได้อย่างสวยงาม <strong class="ui">“ลบผิวหน้า”</strong> สามารถลบความมนโค้งหรือผนังรูเจาะออกได้ทั้งชุด และการส่งออกเป็น STEP ก็จะได้พื้นผิวจริงติดไปด้วย แถบสถานะจะแสดงสิ่งที่ตรวจพบ เช่น &quot;ระนาบ: 9, ทรงกระบอก: 4&quot;</p>
+<p>ส่วนที่ไม่เข้ากับพื้นผิวใดเลยจะยังคงอยู่เป็นหน้าตัดเรียบเล็กๆ และข้อความจะบอกว่าคิดเป็นสัดส่วนเท่าใดของพื้นผิวทั้งหมด บอดี้ที่ส่วนใหญ่เป็นรูปทรงอิสระ เช่น หุ่นจำลองหรืองานปั้น จะยังคงเป็นเมชต่อไป รวมถึงเมชที่มีช่องโหว่หรือผนังไขว้กันซึ่งไม่สามารถปิดเป็นโซลิดได้ เครื่องมือนี้รองรับเมชสูงสุด 400,000 สามเหลี่ยม และเมชขนาดใหญ่อาจใช้เวลาประมวลผลหลายนาที เมชที่ใหญ่กว่านั้นสามารถลดขนาดให้ต่ำกว่าเกณฑ์ได้ด้วย <strong class="ui">“ลดความซับซ้อนของเมช”</strong> โดยเปิด <strong class="ui">“คงขอบและรู”</strong> ไว้ แต่หากไม่จำเป็นให้ใช้เมชเดิมที่นำเข้ามาก็จะได้ผลลัพธ์สะอาดที่สุด การเลิกทำหนึ่งขั้นจะย้อนกลับเป็นเมชเดิม</p>
+<p>หลังจากนำเข้าเมชเดี่ยวที่มีตั้งแต่ 10,000 สามเหลี่ยมไปจนถึงขนาดของเมชขนาดใหญ่ layerling จะตรวจสอบเบื้องหลังอยู่ไม่กี่วินาที หากพบว่าประกอบด้วยพื้นผิวเรียบง่ายอย่างระนาบและทรงกระบอก จะมีข้อความพร้อมปุ่มเสนอให้ใช้ <strong class="ui">“ทำให้แม่นยำ”</strong>: ชิ้นส่วนลักษณะนี้มักใช้จำนวนสามเหลี่ยมน้อยลงมากเมื่อแปลงเป็นบอดี้ที่แม่นยำ สำหรับข้อเสนอนี้หากบอดี้ที่แม่นยำไม่ได้เบาลง เมชเดิมจะยังคงอยู่และข้อความจะแจ้งให้ทราบ ส่วนหุ่นจำลองหรืองานสแกนจะไม่ได้รับข้อเสนอนี้</p>
+<p>สำหรับเมชขนาดเล็กที่มีผิวโค้งมนไม่เกิน 4,000 สามเหลี่ยม เครื่องมือจัดการขอบจะทำขั้นตอนนี้ให้เองโดยอัตโนมัติ: การลบมุมโค้งที่ขอบของ STL ลักษณะนี้จะสร้างบอดี้ขึ้นใหม่ด้วยวิธีเดียวกันก่อน</p>
+</section><section class="guide-part"><h2 id="reporting-a-bug">การรายงานข้อผิดพลาด</h2>
+<p>หาก layerling ทำงานผิดปกติไปจากที่คาดไว้ ให้บันทึก <strong class="ui">“รายงานข้อผิดพลาด”</strong>: ลิงก์จะอยู่ที่ส่วนท้ายด้านล่างสุด ข้างๆ ฟอรัม ไฟล์ที่ได้จะเป็นไฟล์ ZIP เนื่องจาก GitHub และฟอรัมจำนวนมากไม่อนุญาตให้อัปโหลดไฟล์ .lyl เปล่าๆ: ข้างในจะมีดีไซน์ของคุณเป็นไฟล์ .lyl พร้อมไฟล์ข้อความสั้นๆ ที่ระบุเวอร์ชัน เบราว์เซอร์ ขนาดหน้าจอ ข้อความล่าสุด และข้อผิดพลาดต่างๆ หน้าเริ่มต้นสามารถเปิดไฟล์ ZIP นี้ได้เหมือนไฟล์สำรองข้อมูล หรือคุณจะแตกไฟล์แล้วเปิด .lyl เองก็ได้ ไม่มีข้อมูลส่วนตัวใดๆ อยู่ในนั้น แนบไฟล์นี้ไปกับโพสต์ของคุณในฟอรัมหรือบน GitHub เพื่อให้สามารถตรวจสอบปัญหาจากดีไซน์จริงของคุณได้</p>
+<p>หาก layerling หยุดทำงานพร้อมข้อผิดพลาด หน้าต่างแสดงข้อความข้อผิดพลาดจะปรากฏขึ้นแทนหน้าจอว่างเปล่า จากหน้าต่างนั้นคุณสามารถบันทึกสถานะล่าสุดของดีไซน์ที่เก็บไว้ในเบราว์เซอร์ออกมาเป็นไฟล์ .lyl กลับไปยังหน้าภาพรวม หรือเริ่มดีไซน์ใหม่ได้ ข้อความข้อผิดพลาดจากหน้าต่างนั้นและไฟล์ที่บันทึกไว้จะเป็นประโยชน์อย่างมากเมื่อคุณแจ้งปัญหา</p>
+</section><section class="guide-part"><h2 id="shared-designs-on-a-server">ดีไซน์ที่แชร์บนเซิร์ฟเวอร์</h2>
+<p>เมื่อ layerling ทำงานบนคอมพิวเตอร์หรือเว็บเซิร์ฟเวอร์ของคุณเอง ระบบสามารถเปิดใช้โฟลเดอร์แชร์ที่ผู้ใช้ทุกคนเก็บดีไซน์ร่วมกันได้ หน้าเริ่มต้นจะแบ่งดีไซน์ออกเป็นสองแท็บ คือ <strong class="ui">“เซิร์ฟเวอร์”</strong> สำหรับโฟลเดอร์แชร์และอีกแท็บสำหรับเบราว์เซอร์นี้ โดยแต่ละแท็บจะแสดงจำนวนดีไซน์ที่อยู่ข้างใน แท็บที่มีดีไซน์มากกว่าจะอยู่อันดับแรกและเปิดอยู่ คุณสามารถสร้างโฟลเดอร์ ลากย้ายดีไซน์ และค้นหาข้ามทั้งโฟลเดอร์ได้ ดีไซน์ที่เก็บอยู่ที่นั่นจะบันทึกกลับไปยังโฟลเดอร์นั้นโดยอัตโนมัติ การย้ายดีไซน์จากเบราว์เซอร์นี้ขึ้นไปยังเซิร์ฟเวอร์ทำได้โดยลากการ์ดของดีไซน์ไปวางบนแท็บ <strong class="ui">“เซิร์ฟเวอร์”</strong> หรือเลือก <strong class="ui">“ย้ายไปไว้บนเซิร์ฟเวอร์”</strong> ในเมนูของการ์ด โฟลเดอร์ในเบราว์เซอร์นี้ก็ย้ายขึ้นเซิร์ฟเวอร์ด้วยวิธีเดียวกันพร้อมทุกอย่างที่อยู่ข้างใน และดีไซน์ที่ส่งขึ้นเซิร์ฟเวอร์จะยังคงโครงสร้างโฟลเดอร์เดิมไว้ รวมถึงเมื่อใช้ <strong class="ui">“ย้ายทั้งหมดไปไว้บนเซิร์ฟเวอร์”</strong> ด้วย หากต้องการนำกลับมาให้เลือก <strong class="ui">“ย้ายมาไว้ในเบราว์เซอร์นี้”</strong> ในเมนูของดีไซน์บนเซิร์ฟเวอร์ หรือลากการ์ดมาวางบนแท็บของเบราว์เซอร์นี้: ดีไซน์นั้นจะมาอยู่ในเบราว์เซอร์นี้เท่านั้นและถูกลบออกจากโฟลเดอร์บนเซิร์ฟเวอร์สำหรับผู้ใช้คนอื่นด้วย ขณะที่แท็บ <strong class="ui">“เซิร์ฟเวอร์”</strong> เปิดอยู่ <strong class="ui">“สร้างดีไซน์ 3 มิติใหม่”</strong> และ <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> จะนำดีไซน์ไปเก็บในโฟลเดอร์บนเซิร์ฟเวอร์ที่คุณเปิดอยู่ และ <strong class="ui">“สำรองทั้งหมด”</strong> จะบีบอัดทุกดีไซน์บนเซิร์ฟเวอร์ตามโฟลเดอร์ต่างๆ พร้อมรูปทรงที่กำหนดเองรวมเป็นไฟล์ ZIP เดียว หน้าเริ่มต้นจะแสดงดีไซน์ตามชื่อไฟล์ ดังนั้นการเปลี่ยนชื่อดีไซน์บนการ์ดหรือที่ด้านบนของตัวแก้ไขจะเปลี่ยนชื่อไฟล์บนเซิร์ฟเวอร์ตามไปด้วย การลบดีไซน์หรือโฟลเดอร์จะลบออกอย่างถาวรพร้อมกับสำเนาทำงานในเบราว์เซอร์นี้ รูปทรงที่กำหนดเองที่เก็บบนเซิร์ฟเวอร์จะอยู่ในโฟลเดอร์ <code>Custom shapes</code> ดูเพิ่มเติมใน <a href="/api/desktop/layerling/ui/guide-th/shapes.html">รูปทรง</a></p>
+<p>มีสองตัวเลือกที่ช่วยให้ทำงานได้เร็วขึ้น: <strong class="ui">“ย้ายทั้งหมดไปไว้บนเซิร์ฟเวอร์”</strong> บนหน้าเริ่มต้นจะส่งดีไซน์ทั้งหมดของเบราว์เซอร์นี้ขึ้นเซิร์ฟเวอร์ในครั้งเดียว และการติ๊กเลือก <strong class="ui">“ดีไซน์ใหม่บนเซิร์ฟเวอร์”</strong> จะทำให้ดีไซน์ใหม่ทุกชิ้นเริ่มต้นในโฟลเดอร์บนเซิร์ฟเวอร์ จึงถูกบันทึกไว้ที่นั่นตั้งแต่การแก้ไขครั้งแรก เมื่อติ๊กตัวเลือกนี้ สิ่งอื่นทั้งหมดที่สร้างดีไซน์ก็จะเริ่มบนเซิร์ฟเวอร์เช่นกัน ได้แก่ การเปิดหรือนำเข้าไฟล์ <strong class="ui">“กู้คืนข้อมูลสำรอง”</strong> (พร้อมโฟลเดอร์จากไฟล์สำรอง) การทำสำเนา และการดึงสถานะจากประวัติ โดยทั้งหมดจะเข้าไปอยู่ในโฟลเดอร์บนเซิร์ฟเวอร์ที่คุณเปิดค้างไว้ ส่วน <strong class="ui">“โฟลเดอร์ใหม่”</strong> บนหน้าเริ่มต้นก็จะสร้างโฟลเดอร์บนเซิร์ฟเวอร์เช่นกัน ดีไซน์ที่สร้างขึ้นในช่วงแรกจะรอจนกว่าเซิร์ฟเวอร์จะตอบรับ เมื่อกำหนดให้ดีไซน์ใหม่ต้องเริ่มบนเซิร์ฟเวอร์เสมอและเบราว์เซอร์นี้ไม่มีดีไซน์ของตัวเองเลย หน้าเริ่มต้นจะแสดงเฉพาะดีไซน์บนเซิร์ฟเวอร์เท่านั้น ค่าที่ติ๊กไว้จะถูกบันทึกอยู่ในเบราว์เซอร์นี้ ดีไซน์ที่ไม่สามารถย้ายไปได้ เช่น ชื่อซ้ำกับที่มีอยู่บนเซิร์ฟเวอร์ จะยังคงอยู่ในเบราว์เซอร์ และข้อความจะแจ้งจำนวนให้ทราบ</p>
+<p>รูปแบบการส่งออกอื่นๆ (STL, 3MF, OBJ, STEP, SVG, PNG และแบบวาด) ก็สามารถบันทึกไปยังโฟลเดอร์เดียวกันได้: ในหน้าต่างการส่งออก <strong class="ui">“บันทึกไปยังเซิร์ฟเวอร์”</strong> จะเขียนไฟล์ไว้ข้างๆ ดีไซน์ของคุณ หรือในโฟลเดอร์ที่คุณเปิดอยู่บนหน้าเริ่มต้นสำหรับดีไซน์ที่ไม่ได้อยู่บนเซิร์ฟเวอร์ โปรแกรมที่แชร์โฟลเดอร์นั้นอยู่ เช่น สไลเซอร์ใน Docker สามารถเปิดไฟล์จากที่นั่นได้เลย ไฟล์เหล่านี้จะไม่ปรากฏในรายชื่อดีไซน์ หากมีไฟล์ชื่อเดียวกันอยู่แล้ว ข้อความจะแจ้งให้ทราบ และเมื่อกดปุ่มซ้ำอีกครั้งจะเป็นการเขียนทับไฟล์เดิม</p>
+<p>ระบบนี้ไม่ใช่การแก้ไขพร้อมกันหลายคน: ใครก็ตามที่เปิดไฟล์จะทำงานบนสำเนาของตัวเอง หากมีคนอื่นแก้ไขไฟล์นั้นไปก่อนหน้า layerling จะไม่อนุญาตให้บันทึกทับ</p>
+<p>บน layerling.com ฟังก์ชันนี้ไม่ได้เปิดใช้งาน วิธีตั้งค่าบนเซิร์ฟเวอร์ของคุณเองมีอธิบายไว้ใน <a href="https://github.com/henmedia/layerling/blob/main/README.md" rel="noopener">README บน GitHub</a></p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/printing.html"><small>บทก่อนหน้า</small>การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a><a class="next" href="/api/desktop/layerling/ui/guide-th/shortcuts.html"><small>บทถัดไป</small>แป้นพิมพ์ลัด</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Mäta och anteckningar - layerling användarhandbok</title>
+    <meta name="description" content="Måttband, linjal och vinkelhake, avstånd till origo, anteckningar som följer med en del och referenspunkter att fästa mot.">
+    <link rel="canonical" href="https://layerling.com/handbok/measuring-and-notes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/measuring-and-notes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/measuring-and-notes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/messen-und-notizen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/measuring-and-notes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/measuring-and-notes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/measuring-and-notes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/measuring-and-notes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/meten-en-notities.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/merjenje-in-opombe.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/measuring-and-notes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/measuring-and-notes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/measuring-and-notes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/measuring-and-notes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/measuring-and-notes.html">
+    <meta property="og:title" content="Mäta och anteckningar - layerling användarhandbok">
+    <meta property="og:description" content="Måttband, linjal och vinkelhake, avstånd till origo, anteckningar som följer med en del och referenspunkter att fästa mot.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/measuring-and-notes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/measuring-and-notes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/messen-und-notizen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/measuring-and-notes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/measuring-and-notes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/measuring-and-notes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/measuring-and-notes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/measuring-and-notes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/measuring-and-notes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/measuring-and-notes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html" aria-current="page">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Mäta och anteckningar</h1>
+<p class="lead">Måttband, linjal och vinkelhake, avstånd till origo, anteckningar som följer med en del och referenspunkter att fästa mot.</p>
+<div class="toc"><b>På den här sidan</b><ul><li><a href="#mattbandet">Måttbandet</a></li><li><a href="#linjalen">Linjalen</a></li><li><a href="#vinkelhaken">Vinkelhaken</a></li><li><a href="#gradskivan">Gradskivan</a></li><li><a href="#avstand-till-origo-och-vid-flytt">Avstånd till origo och vid flytt</a></li><li><a href="#kontrollera-spelrum">Kontrollera spelrum</a></li><li><a href="#anteckningar">Anteckningar</a></li><li><a href="#referenspunkter">Referenspunkter</a></li><li><a href="#referensbilder">Referensbilder</a></li></ul></div>
+<p>För att bygga en del exakt behöver du kunna mäta. layerling har flera verktyg för det. Inget av dem hamnar i någon export. Väggtjocklek och springor inuti en del mäter du bäst i <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">snittvyn</a> med <strong class="ui">”Mät”</strong>.</p>
+<section class="guide-part"><h2 id="mattbandet"><span class="heading-alias" id="the-tape-measure"></span>Måttbandet</h2>
+<p>Måttbandet sitter längst ned i vyfältet längs vänsterkanten (<strong class="ui">”Måttband”</strong>). Det mäter avstånd mellan hörn, kanter och ytor. Ett klick öppnar fem knappar. <strong class="ui">”Lägg till mätning”</strong> är påslaget direkt, så de två följande klicken i vyn mäter; ett klick till på den knappen lägger undan verktyget och knapparna förblir öppna. Är måtten dolda förblir den avstängd tills du klickar på den. Om de täcker det du ska mäta kan du dra dem i greppet till vänster var som helst på arbetsytan; ett dubbelklick på greppet sätter tillbaka dem:</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/tape-menu.webp" alt="Måttbandet med sina knappar: lägg till mätning, flytta mätpunkter, ta bort mätning, hela kanter, radera alla mätningar." width="1280" height="800" loading="lazy"><figcaption>Måttbandet med sina knappar: lägg till mätning, flytta mätpunkter, ta bort mätning, hela kanter, radera alla mätningar.</figcaption></figure>
+<ol><li><strong><strong class="ui">”Lägg till mätning”</strong>:</strong> Klicka på en punkt, dra till nästa och klicka på den. Avståndet märks ut, med de axlar det löper längs framför: X, Y eller Z för en rät linje, XY, XZ eller YZ i ett plan, eller 3D för alla tre. Peka på måttetiketten för att se hur långt sträckan går längs varje axel, eller på en punkt för att se dess koordinater. Medan du sätter ut den andra punkten visas axlar, avstånd och räckvidd längs varje axel bredvid pekaren. En mätning som till stor del ligger bakom en annan kropp tonas ned; håller du musen över dess linje eller etikett lyser den fram igen. På en motstående kant eller yta fäster den andra punkten i rät vinkel mot den första när pekaren kommer nära – eller var som helst på kanten eller ytan medan du håller ned <kbd>Shift</kbd>. Längs samma yta eller på arbetsytan håller <kbd>Shift</kbd> mätningen rak längs huvudaxeln. Förutom hörn och kanter fäster en punkt även mot mitten av den plana ytan under pekaren samt mot centrum av en rund kant, som kanten på ett hål eller en cylinder: ett litet kryss i en cirkel markerar det erbjudna centrumet, och när pekaren närmar sig knäpper punkten fast och en text anger vad den är centrum för (<strong class="ui">”Ytans mittpunkt”</strong>, <strong class="ui">”Hålets mittpunkt”</strong> eller <strong class="ui">”Cirkelns mittpunkt”</strong>). Mitten av ett sexkantigt, fyrkantigt eller annat regelbundet polygonhål erbjuds också. Hörn och kanter som en kropp döljer räknas inte: på en del full av hål tar hålen i en vägg bakom inte längre klicket, och ett hörn djupt nere tar det inte längre från kanten på ett brett hål framför. Mätningar ritas tunna, som fästa mått, så att de kan ligga kvar på skärmen medan du konstruerar; deras punkter blir större medan måttbandet är öppet.</li><li><strong><strong class="ui">”Flytta mätpunkter”</strong>:</strong> Ta tag i punkterna och flytta dem; siffran följer med.</li><li><strong><strong class="ui">”Ta bort mätdel”</strong>:</strong> Klicka därefter på en mätning för att ta bort den. Medan <strong><strong class="ui">”Lägg till mätning”</strong></strong> är aktivt raderar ett klick på en mätpunkt eller mätlinje medan du håller <kbd>Shift</kbd> eller <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> på Mac) den direkt utan att byta läge.</li><li><strong><strong class="ui">”Mät hela kanter”</strong>:</strong> Ett klick på en kant mäter hela kanten. En rund kant anger sin diameter (Ø), till exempel kanten på ett hål eller en cylinder, och en cirkelbåge sin radie (R); peka på siffran för att se längden längs kanten. Med läget avslaget sätter ett klick i stället en punkt på kanten och den andra punkten kan placeras var som helst, så att du mäter diametern eller ett annat avstånd. <kbd>Alt</kbd> vänder läget för ett enda klick. På en cirkel knäpper punkten mittemot den första fast när pekaren närmar sig, och punkterna hamnar på den äkta cirkeln så att diametern blir exakt. En diameter mätt på hela kanten finns kvar när hålet eller cylindern får en annan diameter kring samma mitt, till exempel med gruppens håldiameter: den flyttar till den nya kanten och visar det nya värdet.</li><li><strong><strong class="ui">”Ta bort alla mätningar”</strong>:</strong> Tar bort alla mätningar på en gång. Eftersom detta inte kan ångras frågar layerling först; finns inga mätningar gör knappen inget.</li><li><strong><strong class="ui">”Markera mitten som referenspunkt”</strong>:</strong> Mitt på varje mätning sitter ett litet runt märke med undre halvan ifylld. Det sätter en <a href="#referenspunkter">referenspunkt</a> mitt på mätningen: efter ett klick på en rund kant – som öppningen av ett hål – hamnar punkten i cirkelns centrum (även på ett importerat nät där inget annat märker ut hålets mitt), och vid en diameter eller annan rak mätning mitt på sträckan. En form som du drar fäster sedan med sitt centrum mot punkten. En punkt som redan finns där skapas inte dubbelt. Måttbandet fäster mot en referenspunkt på samma sätt som mot ett hörn, så att du kan mäta från centrum av en cirkel eller mitt på en linje: märk ut punkten och klicka sedan på den.</li><li><strong><strong class="ui">”Ange en längd: kroppen vid den andra punkten flyttas längs linjen; en negativ längd flyttar den förbi den första punkten”</strong>:</strong> När minst ena änden av en rak mätning sitter på en kropp går det att klicka på siffran. Skriv in en ny längd och tryck <kbd>Enter</kbd>: kroppen vid den andra punkten flyttas längs mätlinjen tills avståndet blir exakt det angivna, precis som med linjalen i Tinkercad. Om bara kroppen vid den första punkten är markerad flyttas den i stället. Mätpunkterna sitter kvar på kroppen så att mätningen följer med. Mät från ett hörn, en kant eller mitten av en yta eller ett hål för att placera delar med exakt avstånd: från mitten av ett hål till toppen på en cylinder flyttas cylindern centrum till centrum. En negativ längd flyttar den lika långt förbi den första punkten, till exempel 5 mm innanför kanten på en låda. En <a href="#referenspunkter">referenspunkt</a> hör inte till någon kropp, så mellan två sådana flyttas ingenting. När mätningen löper längs två eller tre axlar har rutan också ett fält under längden för varje axel (ΔX, ΔY, ΔZ – räckvidden som syns när du pekar på siffran): skriv där i stället så flyttas kroppen enbart längs den axeln. <kbd>Tab</kbd> flyttar mellan rutorna och <kbd>Esc</kbd> stänger fältet utan att flytta något. Pekar du på siffran står det vilken kropp som kommer att flyttas, eller varför ingen kan flyttas: att den är låst, att båda punkterna ligger på samma kropp eller att ingen ligger på en kropp. Meddelandet efteråt anger vad som flyttades och hur långt; ett ångra-steg tar tillbaka det.</li><li><strong>Tjocklek under pekaren:</strong> Så länge <strong><strong class="ui">”Lägg till mätning”</strong></strong> är aktivt och ingen punkt har satts ännu visar en pekning på en yta hur tjock kroppen är där: mätt rakt in, vinkelrätt mot ytan, dit där materialet tar slut, med en streckad linje genom kroppen. På en urholkad låda är det väggen, på ett massivt block hela blocket, på sidan av en cylinder dess diameter. För pekaren över delen för att kontrollera dess väggar utan att sätta ett mått.</li></ol>
+<p><kbd>Esc</kbd> avslutar mätläget.</p>
+</section><section class="guide-part"><h2 id="linjalen"><span class="heading-alias" id="the-ruler"></span>Linjalen</h2>
+<p><strong class="ui">”Linjal”</strong> hämtar du från formbiblioteket. Den är ett rent mätverktyg: den kommer aldrig med i någon export och kan varken grupperas eller skäras. För varje kropp som nuddar eller överlappar linjalen visar den måtten som flytande siffror direkt i vyn. Du kan ändra siffran på plats så följer kroppen efter. Ställ upp linjalen eller luta den så mäter den längs sin egen riktning: stående bredvid en kropp visar den kroppens höjd. Det flytande plustecknet skapar en kopia av den uppmätta formen; det visas när linjalen ligger plant. Den tryckta skalan visar millimeter längs ena långsidan med tiotal numrerade, och tum längs den andra med streck för varje sextondels tum och hela tum numrerade. Skalan för den enhet du arbetar i (omkopplaren längst ned till höger) löper längs överkanten; en linjal smalare än 15 mm visar bara den skalan.</p>
+</section><section class="guide-part"><h2 id="vinkelhaken"><span class="heading-alias" id="the-framing-square"></span>Vinkelhaken</h2>
+<p>Ibland mäter man bäst i rät vinkel. Klicka på <strong class="ui">”Placera vinkelhake”</strong> i vyfältet och sedan på arbetsytan. En vinkelhake med två skänklar i rät vinkel och gradering som en snickarvinkel placeras där. Inte heller den har någon egen kropp. Klickar du nära ett hörn på en kropp knäpper dess hörn fast exakt där. Designen kommer ihåg var du ställde haken, även i en sparad <code>.lyl</code>-fil: när du öppnar designen igen ligger den på samma ställe, vriden åt samma håll och mäter från samma punkter tills du tar bort den. Om du använder den i nästan varje design kan du slå på <strong class="ui">”Starta nya designer med en vinkelhake”</strong> under <strong class="ui">”Mått”</strong> i inställningarna: då startar varje ny design med en vinkelhake i origo.</p>
+<p>Vinkelhaken ligger på arbetsytan. Sitter arbetsytan på sidan av en kropp ligger vinkelhaken på den sidan också, se <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a>. Så måttsätter du på en lodrät vägg: lägg arbetsytan på väggen, sätt vinkelhaken i övre vänstra hörnet och klicka på handtaget tills skänklarna pekar åt höger och nedåt.</p>
+<ul><li><strong>Dra i handtaget</strong> flyttar den.</li><li><strong>Ett kort klick på handtaget</strong> vrider den 90°.</li><li><strong>×</strong> bredvid tar bort den.</li><li><strong>Dra i den lilla cirkeln i änden av en skänkel</strong> gör den skänkeln längre eller kortare i hela millimeter. Den nedersta knappen under handtaget, <strong class="ui">”Armar lika långa som byggplattan (dra i änden av en arm för att ändra dess längd)”</strong>, gör båda skänklarna lika långa som byggplattan är bred och djup för skrivaren i inställningarna. Vinkelhaken sparar skänklarnas längd med designen, och en ny vinkelhake tar över samma längder.</li><li><strong><strong class="ui">”Visa eller dölj armarna”</strong></strong> (knappen med tre axlar strax ovanför) öppnar en omkopplare för varje skänkel, uppkallad efter den axel den löper längs. Utöver de två skänklarna i planet finns en tredje som står upp från hörnet, vinkelrätt mot arbetsytan: på plattan pekar den uppåt längs Z med egen gradering, för en cylinder eller annat du bygger på höjden. Den är avstängd från start: klicka på dess bokstav för att visa den och dra i den lilla cirkeln i toppen för att göra den längre eller kortare. Skänklarna i planet kan stängas av på samma sätt om de är i vägen; minst en skänkel förblir alltid synlig. De gröna siffrorna på en markerad kropp syns oavsett vilka skänklar som visas, och designen kommer ihåg vilka som är tända.</li><li><strong>Den lilla knappen till vänster om handtaget</strong> väljer vad som mäts från: kroppens utsida (ändpunkt, ikon med linjer) eller dess mitt (mittpunkt, hårkors). En likadan liten knapp sitter bredvid varje grön siffra och ställer in bara det måttet: för en stående cylinder mitten längs de två skänklarna och botten i höjdled, för en liggande mitten på tvären och ena änden på längden. När alla tre stämmer överens igen visar knappen vid handtaget det gemensamma läget.</li></ul>
+<p>Om kroppar står intill någon av skänklarna visar vinkelhaken deras mått automatiskt, markerade eller ej: kroppar inne i vinkelhaken, bredvid en skänkel eller tvärs över den. En kropp utanför, bakom hörnet eller på utsidan av en skänkel får inga mått. Detta gäller bara på grundplattan, inte på sidan av en kropp. Knappen med pilen under hakens handtag stänger av detta så att bara markerade kroppar visar mått; valet sparas med designen.</p>
+<p>När du markerar en kropp visar vinkelhaken i grönt hur långt den står från hörnet längs båda skänklarna och på höjden. Klicka på en grön siffra för att skriva in ett avstånd, så flyttas kroppen exakt dit. När flera kroppar är markerade räknas de som en helhet: vinkelhaken mäter deras gemensamma ytterram, och ett inskrivet värde flyttar alla tillsammans utan att ändra deras inbördes läge.</p>
+<p>Stödlinjerna för de gröna siffrorna löper längs golvet – planet där vinkelhaken ligger – fram till punkten under eller bredvid kroppen; höjden har en egen pil. Omkopplaren för varje siffra sitter i siffrans ram. Skänklarna och graderingen är linjer i rummet: en kropp framför dem döljer dem, precis som en riktig vinkelhake skulle skymmas. Det lilla ögat under handtaget styr detta: med ögat överstruket döljer kroppar vinkelhaken (förvalt); med ögat öppet syns haken alltid ovanpå allt. Siffrorna på skänklarna tonas ned där en kropp står framför dem.</p>
+<p>Med mittpunktsläget räknas de gröna siffrorna till kroppens centrum, även i höjdled. På så sätt placerar du en sfär med centrum exakt 15 mm från en kant utan att räkna bort radien. På en vägg placerar du ett hål 40 mm från vänster och 190 mm från överkanten så här: markera hålet, byt till mittpunkt och skriv 40 och 190. Höjden räknas där utåt från väggen.</p>
+<p>Både måttbandet och vinkelhaken ligger kvar på sina platser medan du skissar och återvänder till 3D-vyn. Ingen av dem sparas i historiken. Vinkelhaken sparas med designen, liksom måttbandets mätningar, både i webbläsaren och i <code>.lyl</code>-filen: de finns kvar när du öppnar designen på nytt. Ögonknappen bland måttbandets knappar döljer alla mätningar och visar dem igen; även det läget sparas, och lägger du till, flyttar eller raderar en mätning tänds de först igen.</p>
+</section><section class="guide-part"><h2 id="gradskivan"><span class="heading-alias" id="the-protractor"></span>Gradskivan</h2>
+<p>Klicka på <strong class="ui">”Gradskiva”</strong> i vyfältet för att mäta en vinkel. En rad knappar öppnas bredvid, och tills du klickar på knappen igen eller trycker <kbd>Esc</kbd> mäter varje klick i vyn med gradskivan. Precis som måttbandet fäster den mot hörn och kanter på kroppar; utanför kropparna sätter den en punkt på plattan.</p>
+<ul><li><strong class="ui">”Vinkel från tre punkter”</strong>: klicka först på vinkelns hörn, sedan en punkt på vardera skänkeln. Redan medan du sätter ut den sista punkten visas vinkeln; efter tredje klicket stannar den kvar med en cirkelbåge mellan benen. Den visar vinkeln i hörnet från 0° till 180°. Sedd rakt ovanifrån, rakt framifrån eller rakt från sidan mäter den vinkeln så som den ser ut i den vyn: ett övre hörn och det nedre hörnet rakt under ligger på samma punkt. I en lutad vy mäts vinkeln i 3D-rymden.</li><li><strong class="ui">”Vinkel mellan två ytor”</strong>: klicka på två plana ytor. En kort blå linje på vardera visar åt vilket håll ytan vetter, och etiketten ger båda vinklarna mellan ytorna med den minsta först: en 45° fas mot ovansidan ger 45° · 135°, två sidor av en kub bara 90°. En krökt yta saknar entydig riktning, så gradskivan ber om en plan yta.</li><li><strong class="ui">”Linje mot axlarna”</strong>: klicka på början och slutet av en linje, till exempel längs en kant. Etiketten ger dess vinklar mot X, Y och Z, från den första punkten mot den andra: en linje som stiger 30° åt höger ger X 30° · Y 90° · Z 60°. Över 90° pekar linjen mot minus, så en linje som går rakt nedåt ger Z 180°.</li></ul>
+<p>Nästa klick efter en färdig vinkel startar en ny, och <strong class="ui">”Ta bort vinkeln”</strong> tar bort den. Vinkeln följer med kropparna när de flyttas eller vrids. Inget av detta sparas eller hamnar i historiken: mätningen försvinner när du lägger undan gradskivan.</p>
+</section><section class="guide-part"><h2 id="avstand-till-origo-och-vid-flytt"><span class="heading-alias" id="distances-to-the-origin-and-while-moving"></span>Avstånd till origo och vid flytt</h2>
+<p>Under <strong class="ui">”Utseende”</strong> i inställningarna finns två reglage för direkta mått:</p>
+<ul><li><strong class="ui">”Visa förflyttningsmått”</strong> visar hur långt du flyttar medan du drar. Det gäller även lyft med den blå pilen ovanför en kropp; vägen upp eller ned visas vid främre hörnet. Piltangenterna visar sin flyttsträcka också: tryckningarna läggs ihop tills du markerar något annat eller drar, och <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd></span> och <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↓</kbd></span> visar höjdförflyttningen. När du har släppt kan du klicka på en sådan siffra och skriva in det exakta avståndet; minustecken går nedåt.</li><li><strong class="ui">”Visa avstånd till origo”</strong> visar markeringens avstånd till plattans origo, även när flera kroppar är markerade. En markering som inte står på plattan eller arbetsplanet visar också sin höjd ovanför det, där de två avstånden möts. Under det är talet negativt: hur djupt dess ovansida ligger, eller dess undersida när den når igenom.</li></ul>
+<p>Med <strong class="ui">”Mått alltid synliga”</strong> förblir måtten synliga hela tiden. En kropp som inte står på arbetsytan visar också sin höjd ovanför den; klicka på siffran för att skriva in ett nytt mått. Bredvid varje mått på en markerad kropp sitter en liten nål. Klicka på den, så blir måttet kvar, även när kroppen inte är markerad, följer kroppen när du ändrar den och sparas med utkastet. Ett klick på siffran i ett fäst mått markerar kroppen, ett klick på den orangea nålen lossar måttet. <kbd>Q</kbd> döljer även fästa mått. Ett runt rör eller en ring visar också sin innerdiameter tvärs över öppningen, med en egen nål. Med flera kroppar markerade fäster nålarna vid måtten på lådan runt dem dess totala storlek: den stannar på skärmen så länge två eller fler av dem står i designen. Ett mått fäst på en del inuti en grupp, till exempel diametern på ett hål, stannar på skärmen när du stänger gruppen; klicka på talet för att öppna gruppen med den delen markerad. Med <strong class="ui">”Måttrutor i axlarnas färger”</strong> tar varje måttruta sin axels färg precis som handtagen: rött för X, grönt för Y och blått för Z. På en liten del ser du då direkt vilket mått som är vilket.</p>
+<p>För en stund utan dem trycker du <kbd>Q</kbd>: måtten och avstånden kring markeringen försvinner så att delen du flyttar syns tydligt. Tryck <kbd>Q</kbd> igen för att få tillbaka dem. Handtag du pekar på visar fortfarande sina mått.</p>
+<p>På en mycket liten del kan handtagen själva vara i vägen. <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> döljer dem alla - rutorna för storleken och pilarna för att lyfta, skjuta och vrida - och <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> igen tar tillbaka dem. Utan dem kan du fortfarande dra delen och skriva dess mått till höger, och objektlistan visar vilken del som är markerad.</p>
+</section><section class="guide-part"><h2 id="kontrollera-spelrum"><span class="heading-alias" id="checking-clearance"></span>Kontrollera spelrum</h2>
+<p>Delar som ska kunna röra sig efter utskrift – en ledad flexi-drake, ett färdigmonterat gångjärn, en låda med lock eller en axel i ett hål – behöver ett mellanrum mellan sig. För lite, så smälter de ihop; överlappar de, skrivs allt ut i ett stycke. <strong class="ui">”Kontrollera spelrum”</strong>, bredvid <strong class="ui">”Lofta skisser”</strong>, kontrollerar det innan du skriver ut. Verktyget granskar de markerade objekten, eller alla synliga objekt om inget är markerat (samma som vid export), och testar varje par:</p>
+<ul><li><strong><strong class="ui">”Överlapp”</strong></strong> (röd): delarna delar volym. Det lyser rött inne i kropparna som blir genomskinliga, och listan visar hur stor överlappningen är.</li><li><strong><strong class="ui">”Vidrör”</strong></strong> (röd): de nuddar varandra och smälter samman vid utskrift.</li><li><strong><strong class="ui">”För trångt”</strong></strong> (orange): det smalaste spelrummet är mindre än <strong class="ui">”Minsta spelrum”</strong>.</li><li><strong><strong class="ui">”Bra”</strong></strong> (grön): det smalaste spelrummet är minst så brett.</li></ul>
+<p>Varje rad anger de två delarna och för ett mellanrum dess bredd samt var det sitter: <strong class="ui">”i sidled”</strong> (inom samma utskriftslager) eller <strong class="ui">”mellan lager”</strong> (över eller under: där kan slicern bara lämna hela lager tomma, så ett mellanrum tunnare än ett lager växer igen). Klicka på en rad: kameran åker dit, båda delarna ramas in och en linje med måttet pekar ut det trängsta stället. Par som ligger mer än 5 mm isär listas inte. Inget i designen ändras: kontrollen sparar ingenting och lämnar inget att ångra.</p>
+<p><strong class="ui">”Minsta spelrum”</strong> börjar på 0,3 mm; 0,3 är snävt, 0,4 är vanligt för utskrift på plats. Ändrar du värdet sorteras listan om genast utan ny beräkning, och webbläsaren minns värdet. <strong class="ui">”Kontrollera de separata delarna i ett objekt (print-in-place)”</strong> (påslagen från början) kontrollerar också lösa delar inuti ett och samma objekt mot varandra: en flexi-drake eller ett gångjärn som importerats som en enda STL är ett objekt, men länkarna är separata delar. De listas som ”Namn · Del 2”. En del inuti ett hålrum hos en annan, som en kula i en bur, räknas som egen del.</p>
+<p>Om du ändrar designen medan panelen är öppen visas <strong class="ui">”Ändrat – kontrollera igen”</strong>; klicka på den eller på <strong class="ui">”Kontrollera igen”</strong>. <kbd>Esc</kbd> eller <strong class="ui">”Stäng”</strong> stänger panelen. Skalning ändrar även mellanrummen: en flexi-modell som skalas ned till 70 % behåller bara 70 % av sitt spelrum, så kontrollera igen efter skalning.</p>
+<p>Kontrollen mäter det triangelnät som slicern får. En rund axel och dess hål är månghörningar med hörnen på cirkeln, så ett spelrum kan bli några hundradelar mindre än de runda siffrorna. Ett par med för många trianglar listas som <strong class="ui">”Ej kontrollerad”</strong>. En AI kör samma kontroll med <code>layerling_check_clearance</code>.</p>
+</section><section class="guide-part"><h2 id="anteckningar"><span class="heading-alias" id="notes"></span>Anteckningar</h2>
+<p>En anteckning dokumenterar det som geometrin inte säger själv: ”Den här skruven är 0,3 mm för trång”, ”skriv ut locket senare”, ”mått från Peter”. Placera en med <strong class="ui">”Anteckning”</strong> eller tangenten <kbd>N</kbd>.</p>
+<ul><li>Placerar du anteckningen <strong>på en kropp</strong> följer den med kroppen.</li><li>Placerar du den <strong>bredvid</strong> stannar den på arbetsytan (<strong class="ui">”På arbetsytan”</strong>).</li><li><strong class="ui">”Frigör från objekt”</strong> kopplar loss en fäst anteckning från kroppen.</li><li><strong class="ui">”Till AI:n”</strong> gör anteckningen till en uppgift för en AI-agent över MCP-bryggan (se ”AI med MCP”): agenten läser den med <code>layerling_list_notes</code>, utför arbetet och svarar direkt i samma anteckning under din text. Den kan också lägga egna anteckningar på modellen för att fråga eller rapportera något vid en viss punkt. Be agenten bevaka dina anteckningar så väntar den på dem med <code>layerling_wait_for_notes</code>: då arbetar du bara i modellen, och varje ny förfrågan hämtas upp så fort du bockar i rutan utan att byta tillbaka till agentens fönster.</li><li><strong class="ui">”Gruppera”</strong> tar med en fäst anteckning in i gruppen; <strong class="ui">”Dela upp grupp”</strong> lämnar över den till den synliga del som ligger under den, även grupper inuti. Medan en grupp är öppen med <strong class="ui">”Redigera grupp”</strong> flyttas dess anteckningar med delen under dem och återvänder till gruppen med <strong class="ui">”Klar”</strong>; att avbryta ställer tillbaka allt som det var.</li><li>Om kroppen raderas, eller om ingen synlig kropp längre finns under, blir anteckningen kvar där den stod på arbetsytan.</li><li>Dra i nålen för att flytta anteckningen. Ett klick på nålen fäller ihop kortet så att bara den lilla siffran syns; ett nytt klick öppnar det igen. Klicka i texten för att redigera den.</li><li>Medan du skriver behåller <kbd>Enter</kbd> texten och <kbd>Esc</kbd> återställer den som den var innan du började; <span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span> gör ny rad.</li><li><strong>I en skiss</strong> sätter <strong class="ui">”Anteckning”</strong> eller <kbd>N</kbd> också en anteckning var som helst på skissen. Alla anteckningar i en skiss hör till dess kropp: i 3D-vyn sitter de på den – på ovansidan av en extruderad eller svept kropp och på den ritade profilen av en roterad – och följer med när kroppen flyttas. När du öppnar skissen igen visar den kroppens anteckningar, även de som satts i 3D. I skissen tar Ångra tillbaka en anteckning precis som en linje, och <strong class="ui">”Avbryt”</strong> kastar ändringar i anteckningarna. <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> visar och döljer anteckningarna där med.</li></ul>
+<p>Anteckningar sparas i designen, kommer inte med i någon export och visas eller döljs med <strong class="ui">”Visa anteckningar och punkter”</strong> (i <strong class="ui">”Visningsalternativ”</strong>, pilen bredvid ögat) eller med <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>. Medan de är dolda visar ögonknappen under anteckningsknappen i fältet till vänster hur många de är, så att du inte missar dem.</p>
+</section><section class="guide-part"><h2 id="referenspunkter"><span class="heading-alias" id="reference-points"></span>Referenspunkter</h2>
+<p>En referenspunkt är en fri markering i rummet, som ett blyertsmärke eller en rits i verkstaden: den tillhör ingen kropp, skrivs aldrig ut och andra saker fäster mot den. Högerklicka på en kropp och välj <strong class="ui">”Markera centrum”</strong>, <strong class="ui">”Markera hörnen”</strong> eller <strong class="ui">”Markera kanternas mittpunkter”</strong>: punkterna dyker upp på kroppens översida (eller hela markeringens om du markerat flera). <strong class="ui">”Markera denna ytas centrum”</strong> sätter i stället en punkt mitt på den plana yta du högerklickade på, exempelvis på en sida eller en gavel. Har du ställt in en rotationspunkt lägger <strong class="ui">”Markera rotationspunkten”</strong> en punkt precis på den så att centrum på en annan del kan fästa vid vridcentrumet.</p>
+<ul><li>Dra en punkt för att flytta den: den fäster mot kroppars hörn, kantmitter och ytmitter, mot deras verkliga hörn och mot andra punkter; håll ned <kbd>Alt</kbd> för att släppa den fritt. Eller klicka på den för att se koordinaterna och skriva in nya i din valda enhet. Varje kort går att dra åt sidan i rubriken om det skymmer något, var för sig: de andra ligger kvar där de är, och ett dubbelklick på rubriken sätter tillbaka kortet. Kortet du rörde sist ligger överst. <strong>Ta bort alla</strong> i ett kort, eller <strong>Ta bort alla referenspunkter</strong> i högerklicksmenyn (på en kropp eller på tom arbetsyta), raderar alla punkter samtidigt. <strong class="ui">”Ta bort”</strong> tar bort den valda punkten.</li><li>Måttbandet kan också sätta en punkt: <strong class="ui">”Markera mitten som referenspunkt”</strong>, det halvfyllda märket mitt på en mätning, lägger en punkt i mitten, till exempel i centrum av ett runt hål. Och det mäter från en punkt: måttbandet fäster mot referenspunkter precis som mot hörn.</li><li>När du drar en form fäster dess kanter och centrum mot en punkt på samma sätt som mot andra former (<strong class="ui">”Fäst mot andra former vid flytt och storleksändring”</strong>). Vinkelhaken fäster mot punkter den med.</li><li>Punkterna sparas i designen, kommer aldrig med i någon export och visas eller döljs tillsammans med anteckningarna via <strong class="ui">”Visa anteckningar och punkter”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>).</li><li>En AI kan markera, lista och ta bort dem med <code>layerling_add_reference_points</code>, <code>layerling_list_reference_points</code> och <code>layerling_remove_reference_points</code>.</li></ul>
+</section><section class="guide-part"><h2 id="referensbilder"><span class="heading-alias" id="reference-images"></span>Referensbilder</h2>
+<p>En referensbild är en bild att rikta in delar efter: lägg ett foto av ett kretskort på botten av dess låda och placera distanser, skruvhål och kontaktöppningar rakt ovanpå. Den är ett hjälpmedel, inte en kropp: den skrivs aldrig ut, exporteras aldrig (STL, 3MF, OBJ, STEP, SVG), ingår aldrig i en grupp, bunt eller snitt, och materialberäkningen räknar inte med den.</p>
+<ul><li>Öppna <strong class="ui">”Importera”</strong> och välj <strong class="ui">”Referensbild”</strong>, därefter en PNG-, JPG-, WebP-, GIF- eller BMP-bild. Den landar på arbetsytan – på plattan eller på den yta du lagt arbetsytan på – med sin längsta sida på 100 mm och halvgenomskinlig.</li><li>Flytta, vrid och ändra storlek på den med handtagen som med vilken form som helst. En kropp framför bilden väljs i första hand så att du inte råkar ta tag i bilden när du bygger ovanpå den.</li><li><strong class="ui">”Genomskinlighet (%)”</strong> i inställningarna tonar den från helt täckande till knappt skönjbar.</li><li><strong class="ui">”Kalibrera”</strong> ger bilden dess verkliga storlek, precis som i skissläget: klicka på två punkter i bilden vars verkliga avstånd du känner till – till exempel två monteringshål på kortet – och skriv in det avståndet i <strong class="ui">”Verkligt avstånd (mm)”</strong>. Bilden behåller sina proportioner och sin mittpunkt.</li><li>I en skiss på plattan syns bilden under din teckning: på sin plats, med sin storlek och vridning, speglad om du har speglat den, och med sin inställning <strong class="ui">”Genomskinlighet (%)”</strong>, så att du kan rita ovanpå. En bild som lutar eller är speglad uppifrån och ner, och varje bild i en skiss på en yta, visar bara sin kontur.</li><li>Lås den med hänglåset i rubriken till dess inställningar så ligger den still: klick går då rakt igenom den ned till plattan. Välj den i objektlistan för att låsa upp den igen.</li><li>Bilden sparas en enda gång i designfilen oavsett hur många gånger den kopieras eller ångras. En stor bild ökar filstorleken med motsvarande; meddelandet när du lägger till den anger hur stor den är.</li><li>En AI lägger till, flyttar, kalibrerar, tonar och låser en bild med <code>layerling_reference_image</code>. Med <code>trace</code> spårar den bilden till en skisskropp som står på den, precis som skissens <strong class="ui">”Spåra”</strong>.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html"><small>Föregående kapitel</small>Gängor, kugghjul och andra delar</a><a class="next" href="/api/desktop/layerling/ui/handbok/printing.html"><small>Nästa kapitel</small>Förbereda för 3D-utskrift</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

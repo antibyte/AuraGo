@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Teksti ja kaareva teksti - layerlingin käyttöopas</title>
+    <meta name="description" content="Kohotettua tai kaiverrettua tekstiä kahdeksalla fontilla tai omallasi – ja halutessasi ympyrän kaarta pitkin, esimerkiksi kolikossa, kannessa tai sormuksessa.">
+    <link rel="canonical" href="https://layerling.com/opas/text.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/text.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/text.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/text.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/text.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/text.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/text.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/text.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/text.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/text.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tekst.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/text.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/text.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/text.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/text.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/text.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/besedilo.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/text.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/text.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/text.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/text.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/text.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/text.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/text.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/text.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/text.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/text.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/text.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/text.html">
+    <meta property="og:title" content="Teksti ja kaareva teksti - layerlingin käyttöopas">
+    <meta property="og:description" content="Kohotettua tai kaiverrettua tekstiä kahdeksalla fontilla tai omallasi – ja halutessasi ympyrän kaarta pitkin, esimerkiksi kolikossa, kannessa tai sormuksessa.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/opas/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Käyttöopas</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/opas/search-index.json" data-nothing="Mitään ei löytynyt." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Hae oppaasta" aria-label="Hae oppaasta" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Kieli">Suomi</summary><ul><li><a href="/api/desktop/layerling/ui/guide/text.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/text.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/text.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/text.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/text.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/text.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/text.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/text.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/text.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/text.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/text.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html" hreflang="fi" lang="fi" aria-current="true">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/text.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/text.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Avaa editori</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editori on jo auki toisessa välilehdessä - siirry vain sinne.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Luvut"><h2>Luvut</h2><p class="print-link"><a href="/api/desktop/layerling/ui/opas/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Koko opas tulostettavaksi</span></a></p><ol><li><a href="/api/desktop/layerling/ui/opas/getting-started.html">Aloitus</a></li><li><a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a></li><li><a href="/api/desktop/layerling/ui/opas/shapes.html">Muotojen asettaminen ja säätäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valitseminen ja järjestäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html">Kiinteät ja reiät</a></li><li><a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien pyöristäminen ja viistäminen sekä kovertaminen ontoksi</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html">Luonnokset: ääriviivasta kappaleeksi</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html" aria-current="page">Teksti ja kaareva teksti</a></li><li><a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html">Kierteet, hammaspyörät ja muut osat</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html">Mittaus ja muistiinpanot</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html">Valmistautuminen 3D-tulostukseen</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html">Pikanäppäimet</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html">Rakentaminen tekoälyn kanssa (MCP)</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html">Asentaminen sovellukseksi, työskentely ilman verkkoyhteyttä ja oma isännöinti</a></li><li><a href="/api/desktop/layerling/ui/opas/videos.html">Videoita layerlingistä</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html">Tabletti ja kosketus</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html">Usein kysytyt kysymykset</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html">Kaikki yhdellä silmäyksellä</a></li></ol></nav>
+      <main>
+<h1>Teksti ja kaareva teksti</h1>
+<p class="lead">Kohotettua tai kaiverrettua tekstiä kahdeksalla fontilla tai omallasi – ja halutessasi ympyrän kaarta pitkin, esimerkiksi kolikossa, kannessa tai sormuksessa.</p>
+<div class="toc"><b>Tällä sivulla</b><ul><li><a href="#tekstin-lisaeaeminen">Tekstin lisääminen</a></li><li><a href="#omat-fontit">Omat fontit</a></li><li><a href="#kohotettu-tai-kaiverrettu">Kohotettu tai kaiverrettu</a></li><li><a href="#sapluunat-sillat-kirjainten-keskiosille">Sapluunat: sillat kirjainten keskiosille</a></li><li><a href="#aeaeriviiva-siluetti-ja-leveaempi">Ääriviiva, siluetti ja leveämpi</a></li><li><a href="#kerrokset-ja-nimikyltit">Kerrokset ja nimikyltit</a></li><li><a href="#kuvakekyltit">Kuvakekyltit</a></li><li><a href="#qr-koodit">QR-koodit</a></li><li><a href="#teksti-ympyraen-kaarella">Teksti ympyrän kaarella</a></li></ul></div>
+<section class="guide-part"><h2 id="tekstin-lisaeaeminen"><span class="heading-alias" id="adding-text"></span>Tekstin lisääminen</h2>
+<p>Valitse muotokirjastosta <strong class="ui">”Teksti”</strong> ja aseta se paikalleen. Kirjoita oikealla olevaan kenttään <strong class="ui">”Teksti”</strong> haluamasi teksti. Sen alla olevat asetukset:</p>
+<ul><li><strong><strong class="ui">”Fontti”</strong>:</strong> Käytettävissä on kahdeksan fonttia: Multilanguage, Sans, Serif, Script, Monospace, Rounded, Stencil (suorista viivoista muodostuvat kirjaimet) ja Japanese (Zen Maru Gothic). Uusi teksti alkaa fontilla Sans. Kirjaimet, kuten ä, ö, ü ja é, sekä €-merkki löytyvät jokaisesta fontista, samoin kana-merkit, yleiset kanjit ja monet harvinaiset nimissä esiintyvät kanjit, kuten 澤, 槇 ja 檜: japanilainen nimi toimii jokaisessa fontissa ja nimikyltissä. Japanilaiset merkit haetaan ensimmäisellä kerralla, kun teksti tarvitsee niitä (harvinaiset kanjit toisesta tiedostosta vain silloin, kun tekstissä on sellainen), joten tällainen teksti näyttää hetken aikaa kysymysmerkkejä. Sen jälkeen merkit säilyvät tietokoneella, joten japani toimii jatkossa myös ilman verkkoyhteyttä. Myös kiina toimii: yksinkertaistetut ja perinteiset merkit, kuten 说明书 ja 說明書, tulevat Resource Han Rounded -fontista lisätiedostoina, jotka haetaan samalla tavalla – vain ne, joita teksti tarvitsee. Näiden lisäksi voit käyttää omia fonttejasi, katso alta <a href="#your-own-fonts">Omat fontit</a>.</li><li><strong><strong class="ui">”Kirjainkoko”</strong>:</strong> Kuinka suuria kirjaimet ovat ylhäältä katsottuna; asetus <strong class="ui">”Korkeus”</strong> määrää, kuinka paksuja ne ovat.</li><li><strong><strong class="ui">”Korkeus”</strong>:</strong> Kuinka paljon teksti kohoaa pinnasta.</li><li><strong><strong class="ui">”Viiste”</strong>:</strong> Pyöristää kirjainten reunat, jotta ne näyttävät pehmeämmiltä. Asetuksella <strong class="ui">”Segmentit”</strong> päätät, kuinka monessa portaassa.</li><li><strong><strong class="ui">”Kirjaimen reuna”</strong>:</strong> pyöristää tai viistää kirjainten yläreunan nimikyltin tapaan: <strong class="ui">”Ei mitään”</strong>, <strong class="ui">”Pyöreä”</strong> tai <strong class="ui">”Viiste”</strong>, ja säätönä on <strong class="ui">”Reunan koko”</strong> (aluksi 0,4 mm, enintään tekstin korkuinen). Se ulottuu pidemmälle kuin <strong class="ui">”Viiste”</strong>, mutta vain niin pitkälle kuin kirjainten viivat ovat leveitä: kohdassa, jossa viiva on kapeampi kuin kaksinkertainen reunan koko, reuna päättyy kapeampaan yläpintaan. Alapuoli pysyy tasaisena, joten yksittäiset kirjaimet voi liimata paikalleen jälkikäteen. Kun jokin reuna on valittuna, se korvaa asetuksen <strong class="ui">”Viiste”</strong>.</li><li><strong><strong class="ui">”Reunan puoli”</strong>:</strong> tulee näkyviin, kun jokin reuna on valittuna: <strong class="ui">”Yläpuoli”</strong> (oletus, alapuoli tasainen kuten edellä), <strong class="ui">”Alapuoli”</strong> tai <strong class="ui">”Molemmat”</strong>. Alapuoli on tarkoitettu tekstille, jota käytät reikänä upotettujen kirjainten leikkaamiseen toisesta kappaleesta: leikkauksen syvyyden kokoinen <strong class="ui">”Viiste”</strong> antaa jokaiselle kirjaimelle V-muotoisen uran, joka tulostuu ilman siltoja jopa pystysuoralla sivupinnalla. Kohdassa, jossa viiva on kapeampi kuin kaksinkertainen reunan koko, leikkaus jää vain matalammaksi – aivan kuten V-muotoisella jyrsinterällä; tulostusalustalla seisovassa kiinteässä tekstissä tällainen viiva alkaisi ilmassa, ja kenttä huomauttaa siitä. Valinnalla <strong class="ui">”Molemmat”</strong> kumpikin reuna on enintään puolet tekstin korkeudesta. Alapuolen pyöristys tekee tulostusalustaa vasten ylityksen, joten <strong class="ui">”Viiste”</strong> tulostuu siinä siistimmin. Nimikyltin kerrokset säilyttävät reunansa yläpuolella.</li><li><strong>Pituus:</strong> Tekstiin mahtuu enintään 250 merkkiä. Kirjaimet säilyttävät kokonsa ja rivi pitenee tarpeen mukaan; jos haluat rivistä lyhyemmän, pienennä kirjaimia. Asetus <strong class="ui">”Kirjaimen reuna”</strong> toimii enintään 40 merkin pituisessa tekstissä, koska pidemmän tekstin rakentaminen kestäisi minuutteja.</li><li><strong>Koko:</strong> Asetat rivin pituuden ja leveyden kuten missä tahansa muodossa. Vedä kahvoista tai kirjoita mitat.</li><li><strong><strong class="ui">”Kirjainväli (%)”</strong>:</strong> Kirjainten välinen lisätila fontin oman välistyksen lisäksi prosentteina kirjainkoosta: arvo 0 jättää välin fontin mukaiseksi, sitä suuremmat arvot vievät kirjaimia kauemmas toisistaan ja pienemmät (aina lukuun -50 asti) tiivistävät niitä, mitä oma fontti usein kaipaa. Kirjaimet säilyttävät kokonsa ja kehys seuraa riviä sekä suorassa että kaarevassa tekstissä. Välistystä ei käytetä arabiassa ja hepreassa, joiden kirjaimet liittyvät toisiinsa.</li><li><strong><strong class="ui">”Venytä kirjaimet kehykseen”</strong>:</strong> Aluksi pois päältä: kirjaimet säilyttävät mittasuhteensa ja pysyvät kehyksen keskellä, joten sanaa leveämmäksi tai syvemmäksi vedetty kehys jää kirjaimia suuremmaksi. Kun kytket asetuksen päälle, kirjaimet venyvät täyttämään koko kehyksen molempiin suuntiin: ison kirjaimen voi tehdä matalammaksi tai kapeammaksi, kuten Tinkercadissa. Tämä koskee suoraa tekstiä; kaarevalla tekstillä on oma kirjainkokonsa.</li><li><strong><strong class="ui">”Automaattinen välistys”</strong>:</strong> Siirtää lähemmäs toisiaan kirjainpareja, joiden väliin jää liikaa tyhjää tilaa – kuten AY, AV, LT tai To – kirjainten muodoista mitattuna jokaisessa fontissa, myös omissasi. Uusissa teksteissä se on oletuksena päällä; ennen tätä ominaisuutta tehdyissä teksteissä se on pois päältä, jotta mikään ei siirry tallennetussa suunnitelmassa. Kirjaimet säilyttävät kokonsa ja kehys mukautuu. Se toimii suorassa ja kaarevassa tekstissä, ei pystysuorassa tekstissä eikä arabiassa, hepreassa tai japanissa.</li><li><strong><strong class="ui">”Kirjaimet ylhäältä alas”</strong>:</strong> Pinoaa kirjaimet ylhäältä alas, kunkin keskelle pystysuoraa riviä – esimerkiksi ovenpieleen tulevaa kylttiä tai kynän kylkeen kirjoitettua nimeä varten. Kehys kääntyy pystyyn ja kirjaimet säilyttävät kokonsa; asetus <strong class="ui">”Kirjainväli (%)”</strong> määrää niiden välisen etäisyyden. Kaarevassa tekstissä kirjaimet muodostavat pystysarakkeen ympyrän vasemmalle puolelle kukin pystyasennossa; valinta <strong class="ui">”Oikealla puolella”</strong> siirtää sarakkeen oikealle puolelle.</li></ul>
+<p>Teksti on aluksi yksi kappale. Jos haluat käsitellä kirjaimia erikseen, napsauta <strong class="ui">”Erota osat”</strong>. Silloin jokainen kirjain on oma muotonsa.</p>
+<p><strong>Monta riviä:</strong> Yhdessä tekstissä on yksi rivi. Jos haluat tehdä monirivisen kyltin tai laatan, avaa asetusten alla oleva kortti <strong class="ui">”Tekstilohko”</strong>: kirjoita rivit kohtaan <strong class="ui">”Rivit”</strong> ja valitse <strong class="ui">”Tasaus”</strong> (<strong class="ui">”Vasen”</strong>, <strong class="ui">”Keskitetty”</strong> tai <strong class="ui">”Oikea”</strong>), <strong class="ui">”Riviväli”</strong> sekä <strong class="ui">”Seuraava rivi (%)”</strong> – arvolla 80 % jokainen rivi on viidenneksen pienempi kuin yläpuolellaan oleva. Painike luo jokaisesta rivistä oman tekstinsä edellisen alle samalla fontilla, korkeudella ja täytöllä kuin tämä teksti; ensimmäinen rivi ottaa tämän tekstin paikan. Sen jälkeen jokaiselle riville voi antaa oman koon, fontin tai värin.</p>
+<p>Myös suoran tai kaarevan tekstin särmiä voi viistää ja pyöristää, katso <a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien viimeistely ja kappaleiden kovertaminen ontoksi</a>. Käytä pieniä mittoja, kuten 0,2–0,5 mm, koska kirjainten viivat ovat kapeita.</p>
+</section><section class="guide-part"><h2 id="omat-fontit"><span class="heading-alias" id="your-own-fonts"></span>Omat fontit</h2>
+<p>Kohdan <strong class="ui">”Fontti”</strong> alla oleva luettelo piirtää jokaisen fontin sen omilla kirjaimilla ja oman tekstisi sanoilla, joten näet etukäteen, miltä teksti tulee näyttämään. Sama koskee alla olevan ikkunan fontteja; tietokoneeltasi listatut fontit näyttävät nimensä omilla kirjaimillaan. Luettelossa toimivat nuolinäppäimet ja <kbd>Enter</kbd>, ja kirjainta painamalla siirryt seuraavaan sillä alkavaan fonttiin.</p>
+<p>Kahdeksan sisäänrakennetun fontin lisäksi voit käyttää mitä tahansa omaa fonttia: tietokoneellasi olevaa fonttitiedostoa tai Chromessa ja Edgessä koneelle asennettua fonttia. Valitse valikon <strong class="ui">”Fontti”</strong> alareunasta <strong class="ui">”Omat fontit …”</strong>. Ikkuna <strong class="ui">”Omat fontit”</strong> avautuu.</p>
+<ul><li><strong><strong class="ui">”Valitse fonttitiedosto …”</strong></strong> hyväksyy TrueType-tiedoston (<code>.ttf</code>), OpenType-tiedoston (<code>.otf</code>) tai WOFF-tiedoston (<code>.woff</code>). Voit myös yksinkertaisesti vetää tiedoston ikkunaan.</li><li><strong>Windowsissa</strong> asennetut fontit sijaitsevat Fonts-kansiossa (<code>C:\Windows\Fonts</code>). Selaimen tiedostoikkuna piilottaa sen. Avaa kansio sen sijaan Resurssienhallinnassa ja vedä fontti ikkunaan <strong class="ui">”Omat fontit”</strong>. Vain sinulle asennetut fontit sijaitsevat kansiossa <code>%LOCALAPPDATA%\Microsoft\Windows\Fonts</code>, jonka myös tiedostoikkuna näyttää. Macilla fontit ovat kansioissa <code>/Library/Fonts</code> ja <code>~/Library/Fonts</code>.</li><li><strong><strong class="ui">”Tietokoneen fontti …”</strong></strong> listaa tietokoneellesi asennetut fontit. Ensimmäisellä kerralla selain kysyy, saako layerling lukea niitä. Hakukentällä löydät fontin nopeasti, ja napsautus ottaa sen käyttöön.</li></ul>
+<p>Jos jokin teksti on valittuna, se saa uuden fontin heti. Muussa tapauksessa fontti ilmestyy valikon <strong class="ui">”Fontti”</strong> alle ryhmään <strong class="ui">”Omat fontit”</strong>, ja ikkunassa oleva painike <strong class="ui">”Käytä”</strong> asettaa sen valituille teksteille. Omat fontit toimivat kuten sisäänrakennetutkin: teksti ympyrän kaarella, särmien viisteet ja pyöristykset sekä STEP-vienti toimivat kaikki samalla tavalla. Kirjaimet, jotka fontista puuttuvat, otetaan Sans-fontista.</p>
+<section class="guide-part"><h3 id="arabia-ja-heprea"><span class="heading-alias" id="arabic-and-hebrew"></span>Arabia ja heprea</h3>
+<p>Arabiaa, persiaa, urdua ja hepreaa kirjoitetaan oikealta vasemmalle: ensimmäinen kirjain on oikealla, ja sekatekstissä kuten ”Name عربي” vain arabiankielinen sana kulkee takaperin, numerot pysyvät tavalliseen tapaan. Arabian kirjaimet liittyvät viereisiinsä kirjoitusjärjestelmän vaatimalla tavalla, ja lam-alifista tulee ligatuuri. Tämä vaatii fontin, jossa nämä merkit ovat; sisäänrakennetuissa fonteissa niitä ei ole. Lisää oma fontti, kuten Windowsin Arial, Tahoma tai Segoe UI, tai ilmainen fontti kuten Noto Naskh Arabic, Noto Sans Arabic tai Amiri. Vokaalimerkit asettuvat sen kirjaimen päälle, johon ne kuuluvat. Teksti ympyrän kaarella, ääriviiva, siluetti, kerrokset ja nimikyltit toimivat niiden kanssa samoin kuin muunkin tekstin.</p>
+</section><section class="guide-part"><h3 id="mikae-toimii-missaekin-selaimessa"><span class="heading-alias" id="what-works-in-which-browser"></span>Mikä toimii missäkin selaimessa</h3>
+<div class="table-scroll"><table><thead><tr><th>Selain</th><th>Valitse fonttitiedosto</th><th>Fontti tietokoneelta</th></tr></thead><tbody><tr><td>Chrome ja Edge tietokoneella, myös asennettu layerling-sovellus</td><td>kyllä</td><td>kyllä, selaimen kysymyksen jälkeen</td></tr><tr><td>Firefox</td><td>kyllä</td><td>ei</td></tr><tr><td>Safari Macilla</td><td>kyllä</td><td>ei</td></tr><tr><td>Tabletti ja puhelin</td><td>kyllä, laitteen tiedostoista</td><td>ei</td></tr></tbody></table></div>
+<p>Verkkosivut eivät saa lukea asennettuja fontteja tuosta vain. Vain Chromessa ja Edgessä on siihen erillinen lupa, ja silloinkin vain suojatuilla sivuilla, eli <code>https</code>-yhteydellä kuten osoitteessa layerling.com. Kun layerling toimii <code>http</code>-yhteydellä – esimerkiksi omalla palvelimellasi tai Docker-asennuksena kotiverkossa – valinta <strong class="ui">”Tietokoneen fontti …”</strong> puuttuu; vedä fontti silloin Resurssienhallinnasta. Muissa selaimissa valitset fonttitiedoston fonttikansiosta, ja lopputulos on sama. Jos kielsit luvan Chromessa tai Edgessä, salli se uudelleen sivuston asetuksista, osoiterivin vasemmalla puolella olevan lukon takaa.</p>
+<p>layerling ei osaa lukea WOFF2-tiedostoja (useimmiten saatavilla on myös TTF- tai OTF-versio), fonttikokoelmia (<code>.ttc</code>, useita fontteja yhdessä tiedostossa) eikä värillisiä emojifontteja. Hyvin suurista fonteista layerling ottaa 8000 merkkiä, fontin kielen yleisimmät merkit ensin: yksinkertaistetun kiinan fontista GB2312-merkit, perinteisen kiinan fontista Big5-merkit ja japanilaisesta fontista kanjit. Molemmille kiinan muodoille tehty fontti määräytyy selaimen kielen mukaan. Muuttuvista fonteista (variable font) luetaan oletusasetus, yleensä normaali leikkaus.</p>
+<p>Jotkin fontit, erityisesti kaunokirjoitus- ja muuttuvat fontit, piirtävät kirjaimen päällekkäisistä viivoista. layerling yhdistää ne yhtenäiseksi, siistiksi ääriviivaksi fonttia lukiessaan, jotta kappale pysyy tulostettavana. Tällaiset kirjaimet koostuvat silloin kaarien sijaan hyvin lyhyistä suorista paloista; sitä ei huomaa ulospäin.</p>
+</section><section class="guide-part"><h3 id="missae-fontit-saeilyvaet"><span class="heading-alias" id="where-the-fonts-are-kept"></span>Missä fontit säilyvät</h3>
+<p>Oma fontti säilyy <strong>tässä selaimessa tällä tietokoneella</strong>. Toinen selain tai toinen tietokone ei tunne sitä ennen kuin lisäät sen sinnekin. Selaimen sivustotietojen tyhjentäminen poistaa myös fontit. Ikkunassa <strong class="ui">”Omat fontit”</strong> roskakori poistaa fontin selaimesta. Suunnitelmasi eivät menetä siinä mitään, kuten seuraavasta kohdasta käy ilmi.</p>
+</section><section class="guide-part"><h3 id="suunnitelmien-jakaminen-oman-fontin-kanssa"><span class="heading-alias" id="passing-on-designs-with-a-font-of-your-own"></span>Suunnitelmien jakaminen oman fontin kanssa</h3>
+<p>Suunnitelma <strong>ei tallenna fonttitiedostoa</strong>, vaan ainoastaan niiden kirjainten ääriviivat, joita sen tekstit käyttävät – myös historian aiemmissa vaiheissa olleet. Jos tekstissä lukee ”Hello”, mukana kulkevat vain H, e, l ja o. Tämä pätee kaikkiin tallennustapoihin: selaimeen, omalle palvelimelle, <code>.lyl</code>-tiedostoon sekä kohtaan <strong class="ui">”Omat muodot”</strong>.</p>
+<p>Tästä seuraa:</p>
+<ul><li><strong>Suunnitelma avautuu oikein kaikkialla</strong>, myös tietokoneella, jolla kyseistä fonttia ei ole. Tekstit näyttävät samalta, ja niitä voi siirtää, kiertää, skaalata ja pyöristää.</li><li><strong>Uudet kirjaimet vaativat fontin.</strong> Jos joku ilman fonttia kirjoittaa kirjaimen, jota suunnitelma ei tuonut mukanaan, layerling piirtää sen Sans-fontilla. Luettelossa <strong class="ui">”Fontti”</strong> fontti saa silloin merkinnän <strong class="ui">”vain suunnitelman kirjaimet”</strong>. Fonttitiedoston lisääminen tuo kaikki kirjaimet takaisin.</li><li><strong>Vientitiedostot sisältävät vain geometriaa.</strong> STL, 3MF, OBJ, STEP ja SVG sisältävät kappaleita ja ääriviivoja, eivät fonttia.</li><li><strong>Vanhemmat layerling-versiot</strong> eivät vielä tunne omia fontteja ja piirtävät tällaiset tekstit Multilanguage-fontilla.</li></ul>
+<p><strong>Lisenssit:</strong> Fontit ovat tekijänoikeudella suojattuja, ja niiden lisenssi kertoo, mitä niillä saa tehdä. Upotetut kirjainten ääriviivat ovat sama asia kuin mitä PDF-tiedostot ottavat mukaansa fontista, ja useimmat lisenssit sallivat sen. Suunnitelma kantaa aina mukanaan A–Z ja a–z, kun taas PDF säilyttää yleensä vain käytetyt kirjaimet. Jotkin kaupalliset fontit kuitenkin kieltävät jopa yksittäisten kirjainten välittämisen eteenpäin. Ennen kuin jaat tai julkaiset omaa fonttia käyttävän suunnitelman, tarkista fontin lisenssi. Ilmaisia fontteja, kuten Google Fontsin fontteja (yleensä SIL Open Font License -lisenssillä), voi jakaa huoletta. Tulostetun osan tai viedyn STL-tiedoston kohdalla sillä ei ole väliä: niissä ei enää ole fonttia, ainoastaan geometriaa.</p>
+</section></section><section class="guide-part"><h2 id="kohotettu-tai-kaiverrettu"><span class="heading-alias" id="raised-or-engraved"></span>Kohotettu tai kaiverrettu</h2>
+<ul><li><strong>Kohotettu:</strong> Aseta teksti pinnalle ja ryhmitä se kappaleen kanssa. Se kohoaa pinnasta reliefinä.</li><li><strong>Kaiverrettu:</strong> Vaihda tekstin tilaksi <strong class="ui">”Reikä”</strong>, upota sitä hieman pinnan sisään ja ryhmitä se kappaleen kanssa. Silloin kirjaimet kaivertuvat pintaan.</li></ul>
+<p>Jos haluat tekstiä sivupinnalle, aseta ensin työtaso kyseiselle pinnalle, katso <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a>.</p>
+</section><section class="guide-part"><h2 id="sapluunat-sillat-kirjainten-keskiosille"><span class="heading-alias" id="stencils-bridges-for-the-middle-of-letters"></span>Sapluunat: sillat kirjainten keskiosille</h2>
+<p>Kun teksti leikataan levyn läpi, O:n, A:n ja B:n kaltaisten kirjainten keskiosa irtoaa: se jää irralleen kirjaimen sisään ja putoaa pois. Työkalu <strong class="ui">”Sapluunan sillat”</strong> pitää sen kiinni levyssä pienillä silloilla sapluunan tapaan.</p>
+<ol><li>Vaihda tekstin tilaksi <strong class="ui">”Reikä”</strong>, anna sen ulottua levyn läpi ja valitse molemmat – olivatpa ne ryhmitettyjä tai eivät.</li><li>Napsauta valintanauhan ryhmässä <strong class="ui">”Jaa ja muotoile”</strong> työkalua <strong class="ui">”Sapluunan sillat”</strong>, napsauta valintaa hiiren oikealla painikkeella tai etsi se pikanäppäimellä <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>. Sillat näkyvät oranssina tulevilla paikoillaan.</li><li>Aseta <strong class="ui">”Sillan leveys”</strong> ja <strong class="ui">”Siltoja osaa kohden”</strong>. <strong class="ui">”Sillan korkeus”</strong> alkaa levyn paksuudesta; matalammat sillat asettuvat tasan levyn alareunan kanssa, keskelle tai tasan yläreunan kanssa sen mukaan, mitä <strong class="ui">”Sijainti”</strong> sanoo. Maalaussapluunassa ylhäällä olevat sillat jättävät alapuolelleen tilaa maalille.</li><li>Painike <strong class="ui">”Luo”</strong> ryhmittää sillat levyn kanssa.</li></ol>
+<p>Jokainen silta on tavallinen laatikko: avaa ryhmä, jos haluat siirtää siltaa, poistaa sellaisen tai lisätä oman. Jos muutat tekstiä myöhemmin, valitse ryhmä ja napsauta uudelleen <strong class="ui">”Sapluunan sillat”</strong>; uudet sillat korvaavat vanhat. Pelkästään kaiverrettuun tekstiin, joka ei mene läpi, ei tule siltoja, koska siitä ei putoa mitään pois. Laseria tai leikkuria varten DXF- ja SVG-vienti lisäävät samat sillat, katso <a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a>.</p>
+</section><section class="guide-part"><h2 id="aeaeriviiva-siluetti-ja-leveaempi"><span class="heading-alias" id="outline-silhouette-and-wider"></span>Ääriviiva, siluetti ja leveämpi</h2>
+<p>Tekstiä ei tarvitse rakentaa täytettyinä kirjaimina. Ominaisuuksien asetus <strong class="ui">”Täyttö”</strong> tarjoaa samat vaihtoehdot kuin Tinkercad:</p>
+<ul><li><strong><strong class="ui">”Täytetty”</strong>:</strong> kirjaimet sellaisinaan.</li><li><strong><strong class="ui">”Ääriviiva”</strong>:</strong> viiva kirjainten ääriviivaa pitkin, puoliksi sisä- ja puoliksi ulkopuolella.</li><li><strong><strong class="ui">”Ulkoviiva”</strong>:</strong> viiva kirjainten ulkopuolella.</li><li><strong><strong class="ui">”Sisäviiva”</strong>:</strong> viiva kirjainten sisäpuolella.</li></ul>
+<p>Kun jokin viivavaihtoehto on valittuna, luettelon alle ilmestyy kaksi asetusta: <strong class="ui">”Viivan leveys”</strong> määrää viivan paksuuden ja <strong class="ui">”Kulmat”</strong> sen, miten viiva kiertää kulmat (<strong class="ui">”Pyöreä”</strong>, <strong class="ui">”Viistetty”</strong> tai <strong class="ui">”Terävä”</strong>). Harvemmin tarvittavat asetukset ovat kohdassa <strong class="ui">”Lisää”</strong>: <strong class="ui">”Siluetti (ei reikiä)”</strong> jättää pois O-, A- tai e-kirjainten reiät, ja <strong class="ui">”Leveämpi (pohja moniväritulostukseen)”</strong> pitää kirjaimet täytettyinä ja paksuntaa niitä kauttaaltaan viivan leveyden verran; toisiaan koskettavat kirjaimet kasvavat yhdeksi kappaleeksi.</p>
+<p>Ulkoviiva, keskitetty ääriviiva ja ”Leveämpi” kasvattavat tekstin kehystä, mutta kirjaimet säilyttävät kokonsa. Asetukset <strong class="ui">”Viiste”</strong> ja <strong class="ui">”Segmentit”</strong> ovat saatavilla vain täytetyille kirjaimille.</p>
+</section><section class="guide-part"><h2 id="kerrokset-ja-nimikyltit"><span class="heading-alias" id="layers-and-name-tags"></span>Kerrokset ja nimikyltit</h2>
+<p>Moniväritulostukseen tarkoitettu nimikyltti on kerrostettu teksti: päällä ovat kirjaimet, niiden alla sama teksti hieman leveämpänä toisella värillä ja alimpana reiätön levy kolmannella värillä. layerling tekee sen yhdellä napsautuksella:</p>
+<ul><li><strong>Uusi nimikyltti:</strong> valitse muotokirjastosta <strong class="ui">”Nimikyltti”</strong> ja aseta se paikalleen. Siinä lukee ”Nimi” valkoisin kirjaimin punaisella reunuksella ja tummalla pohjalevyllä.</li><li><strong>Tekstistä:</strong> valitse teksti ja napsauta sen asetusten yläreunassa <strong class="ui">”Luo kerrokset”</strong>.</li></ul>
+<p>Kaikki kyltin asetukset ovat asetusten yläreunassa olevassa kortissa <strong class="ui">”Nimikyltti”</strong>:</p>
+<ul><li><strong><strong class="ui">”Teksti”</strong></strong> ja <strong><strong class="ui">”Fontti”</strong></strong>, myös omat fontit. Kyltti kasvaa sanojen mukana.</li><li><strong><strong class="ui">”Kirjainkoko”</strong>:</strong> kuinka korkeita isot kirjaimet ovat millimetreinä. Kaikki kerrokset mukautuvat ja pysyvät kohdakkain.</li><li><strong><strong class="ui">”Valmis leveys”</strong>:</strong> kuinka leveä valmis kyltti on leveimmästä kohdastaan ilman avaimenperän korvaketta, millimetreinä. Kirjaimet suurenevat tai pienenevät sen mukaan; kerroksen lisäleveys jättää kirjaimet ennalleen. Kaarevalla, venytetyllä tai pystysuoralla tekstillä tätä kenttää ei ole. Alempi rivi kortissa näyttää kohdan <strong class="ui">”Valmis koko (L × P × K)”</strong> korvakkeen kanssa.</li><li><strong><strong class="ui">”Logo”</strong>:</strong> yrityksen tai seuran logo kirjainten vieressä, esimerkiksi nimikylttiin. Napsauta <strong class="ui">”Lisää logo…”</strong> ja valitse SVG-, PNG- tai JPG-tiedosto; kuva jäljennetään kuten kuvakekyltissä. <strong class="ui">”Paikka”</strong> asettaa sen kirjainten <strong class="ui">”Vasen”</strong>, <strong class="ui">”Oikea”</strong> tai <strong class="ui">”Ylhäällä”</strong>, <strong class="ui">”Logon koko”</strong> asettaa sen pidemmän sivun millimetreinä. Logo tulostetaan yhdellä värillä, sillä on oma rivinsä kirjainten alla kohdassa <strong class="ui">”Kerrokset”</strong> ja se on yhtä korkea kuin kirjaimet; alemmat kerrokset kiertävät kirjaimet ja logon yhdessä, ja valmis leveys sisältää logon. Vain suora teksti, ei pystyyn käännetty eikä kaareva.</li><li><strong><strong class="ui">”Kirjaimet ylhäältä alas”</strong>:</strong> nostaa kyltin pystysuuntaiseksi niin, että kirjaimet ovat allekkain ja kaikki kerrokset seuraavat mukana.</li><li><strong><strong class="ui">”Kerrokset”</strong>:</strong> yksi rivi kerrosta kohden, ylhäältä alas. Jokaisella rivillä on väri (napsauta värillistä neliötä), kuinka paljon kerros on kirjaimia leveämpi, sen korkeus sekä <strong class="ui">”Ei reikiä”</strong>, joka täyttää O:n ja A:n kaltaisten kirjainten reiät. Asetus <strong class="ui">”Kulmat”</strong> määrää, miten leveämpi kerros kiertää kirjainten kulmat: <strong class="ui">”Pyöreät”</strong>, <strong class="ui">”Viistetyt”</strong> tai <strong class="ui">”Terävät”</strong>. Ylin rivi on itse kirjaimet. <strong>+</strong> lisää kerroksen pohjalle, <strong>–</strong> poistaa alimman kerroksen. Kyltissä on kahdesta kuuteen kerrosta. Värillinen neliö avaa perusvärit rivinsä alle; valinta <strong class="ui">”Mukautettu”</strong> on selaimen oma värivalitsin.</li><li><strong><strong class="ui">”Avaimenperän reikä”</strong>:</strong> lisää alimpaan kerrokseen suoran, pyöreäpäisen korvakkeen, jossa on reikä avaimenperälle; korvake kasvaa reiän mukana. Oletuksena oleva 3 mm reikä tekee 6,5 mm leveän korvakkeen, joka ulottuu 6,75 mm ulospäin niin, että reiän reuna on 2 mm päässä alimman kerroksen reunasta. Valitse <strong class="ui">”Reiän halkaisija”</strong> ja <strong class="ui">”Puoli”</strong>: <strong class="ui">”Vasen”</strong>, <strong class="ui">”Oikea”</strong> tai <strong class="ui">”Yläreuna”</strong>. Valinta <strong class="ui">”Vapaa”</strong> irrottaa reiän kyltistä ja laittaa sen viereen oman muodon <strong class="ui">”Avaimenperän korvake”</strong> alimman kerroksen värisenä ja korkuisena: tavallisen muodon, jota voit siirtää ja kiertää kahvoistaan juuri sinne, missä kyltti sitä tarvitsee. Kun korvake on paikallaan, sen ominaisuuksissa oleva <strong class="ui">”Kiinnitä kylttiin”</strong> tekee siitä osan lähintä kylttiä juuri siihen kohtaan: reikä lävistää jokaisen kerroksen, johon se ulottuu, korvake liittyy alimpaan kerrokseen ja molemmat pysyvät kirjainten kyseisessä kulmassa, kun sanat tai koko muuttuvat. Valinta <strong class="ui">”Vapaa”</strong> tuo korvakkeen takaisin esiin siihen kohtaan missä se oli, jotta voit siirtää sitä uudelleen. Reikä lävistää jokaisen kerroksen, jota se koskettaa, ja korvake liikkuu mukana, kun muutat sanoja, kirjainkokoa tai fonttia. Asetus <strong class="ui">”Sijainti sivulla”</strong> siirtää korvaketta ylös tai alas sivuansa pitkin (yläreunassa vasemmalle tai oikealle) aina siihen asti, mistä se alkaisi ylittää sivun; 0 on keskellä. Käytä sitä, kun sivun keskikohta osuu tyhjään kohtaan – kuten J-kirjaimen vieressä – ja siirrä korvake ulospäin työntyvän kirjaimen osan kohdalle.</li><li><strong><strong class="ui">”Kirjaimen reuna”</strong>:</strong> pyöristää tai viistää ylimmän kerroksen kirjainten yläreunan niin kuin tulostettu kyltti viimeistellään: <strong class="ui">”Ei mitään”</strong>, <strong class="ui">”Pyöreä”</strong> tai <strong class="ui">”Viiste”</strong>, ja säätönä on <strong class="ui">”Reunan koko”</strong> (aluksi 0,4 mm, enintään kerroksen korkuinen). Se toimii jokaisella fontilla ja sanalla. Reuna on osa kirjainten kolmioverkkoa, joten särmätyökalu käsittelee tällaista tekstiä verkkona, mikä on näin hienolle tekstille raskasta; valitse reuna sen sijaan täältä.</li><li><strong><strong class="ui">”Tasainen upotus”</strong>:</strong> upottaa kirjaimet ja reunuksen alimpaan kerrokseen niin, että kaikki värit päättyvät samalle tasaiselle pinnalle; tulosta kyltti etupuoli alaspäin tulostusalustaa vasten. Alin kerros on pohjarunko: sen korkeus on koko kyltin paksuus. <strong class="ui">”Upotussyvyys”</strong> määrää, kuinka syvälle sen yläpuoliset kerrokset menevät yhteensä – aluksi 0,8 mm, mikä riittää useimmille PLA-muoveille; läpikuultavampi filamentti (PETG, jotkin valkoiset) vaatii enemmän, joten tulosta koekappale. Kun tämä asetus on päällä, ylempien kerrosten korkeudet ovat harmaina. STEP-viennissä nämä kerrokset ovat verkkoja.</li><li><strong><strong class="ui">”Etupuoli”</strong> | <strong class="ui">”Taustapuoli”</strong>:</strong> kytkin kortin yläosassa. <strong class="ui">”Taustapuoli”</strong> laittaa alapuolelle tekstin, kuten puhelinnumeron tai sähköpostiosoitteen kadonneen avainnipun varalta: Enter aloittaa uuden rivin, rivit keskitetään, ja <strong class="ui">”Kirjainten korkeus”</strong>, <strong class="ui">”Syvyys”</strong> sekä <strong class="ui">”Täytä värillä”</strong> määräävät ulkonäön. Kirjaimet upotetaan alimpaan kerrokseen peilikuvana, jotta ne ovat oikein päin luettavissa, kun käännät kyltin sivusuunnassa ympäri; valitsemalla <strong class="ui">”Taustapuoli”</strong> näet kyltin käännettynä paikallaan samalla kun tulostusalusta ja näkymä pysyvät ennallaan. Valinnalla <strong class="ui">”Täytä värillä”</strong> oma kyseisen värinen osansa täyttää kirjaimet tasaisesti; 3MF-tiedostossa se on oma osansa ja värinsä. Yksittäinen rivi pysyy täsmälleen keskellä; kaksi tai useampi rivi, jotka eivät mahdu siihen, siirtyvät ylös tai alas. Jos teksti ei silti mahdu, kirjaimia pienennetään aina 2,5 mm:iin saakka, ja kortti kertoo korkeuden; <strong class="ui">”Kirjainten korkeus”</strong> on tällöin suurin sallittu koko. Vain se, mikä ei mahdu edes 2,5 mm:n koossa, leikkautuu pois 1 mm reunan sisäpuolelta, ja kortti ilmoittaa siitä. Kohdassa <strong class="ui">”Taustapuolen fontti”</strong> taustapuolelle voi valita oman fontin; nimikyltin taustapuoli käyttää kyltin fonttia, ellet valitse muuta (<strong class="ui">”Sama kuin etupuolella”</strong> on ensimmäinen vaihtoehto). Yksinkertainen fontti taustapuolella auttaa, jos kaunokirjoitusfontti tekee sähköpostiosoitteesta liian leveän. Kaarevalla tekstillä ei ole taustapuolta.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-back.webp" alt="Nimikyltti käännettynä ympäri: kortin Taustapuoli-näkymä puhelinnumeron ja sähköpostiosoitteen kanssa, ja teksti upotettuna alapuolelle." width="1280" height="800" loading="lazy"><figcaption>Nimikyltti käännettynä ympäri: kortin Taustapuoli-näkymä puhelinnumeron ja sähköpostiosoitteen kanssa, ja teksti upotettuna alapuolelle.</figcaption></figure>
+<p>Jokainen muutos näkyy heti. Kyltti on nippu: se liikkuu yhtenä kokonaisuutena, ja jokainen kerros pysyy omana kappaleenaan omassa värissään juuri niin kuin viipalointiohjelma vaatii ne moniväritulostusta varten. Jos haluat pyöristää tai viistää yhden kerroksen särmät, napsauta <strong class="ui">”Muokkaa nippua”</strong> ja valitse kerros, katso <a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien viimeistely ja kappaleiden kovertaminen ontoksi</a>.</p>
+<section class="guide-part"><h3 id="monta-nimikylttiae-kerralla"><span class="heading-alias" id="many-name-tags-at-once"></span>Monta nimikylttiä kerralla</h3>
+<p>Kirjoita nimet kenttään <strong class="ui">”Nimiluettelo”</strong>, yksi riviä kohden, enintään sata nimeä. Alla oleva painike kertoo, kuinka monta kylttiä se tekee, esimerkiksi ”Luo 12 nimikylttiä”. Jokainen kyltti saa samat kerrokset, kirjainkoon ja avaimenperän reiän ja on oma kohteensa; ne asetellaan riveihin ensimmäisen alle 5 mm välein. Myös tavallisella tekstillä on nimiluettelo alempana asetuksissaan.</p>
+</section></section><section class="guide-part"><h2 id="kuvakekyltit"><span class="heading-alias" id="icon-tags"></span>Kuvakekyltit</h2>
+<p>Kuvakekyltti on sama kyltti, mutta kirjainten sijaan siinä on SVG-kuvake: sydän, pilvi tai seuran logo. Päällä on kuvake, sen alla sama ääriviiva hieman leveämpänä toisella värillä ja alimpana reiätön levy.</p>
+<ul><li><strong>Uusi kuvakekyltti:</strong> valitse muotokirjastosta <strong class="ui">”Kuvakekyltti”</strong>. Pieni ikkuna avautuu: napsauta <strong class="ui">”Selaa…”</strong>, valitse SVG-, PNG- tai JPG-tiedosto, tarkista kuva, kirjoita kyltin <strong class="ui">”Valmis leveys (mm)”</strong> (leveimmästä kohdasta ilman avaimenperän korvaketta: kuvakkeen koko lasketaan siitä) ja napsauta <strong class="ui">”OK”</strong>. Kyltti asetetaan tulostusalustan keskelle samoilla kerroksilla kuin uusi nimikyltti.</li><li><strong>Luonnoskappaleesta:</strong> tuodun SVG-tiedoston tai itse piirtämäsi luonnoksen asetusten yläosassa on painike <strong class="ui">”Luo kerrokset”</strong>.</li></ul>
+<p>Asetusten yläosassa oleva kortti <strong class="ui">”Kuvakekyltti”</strong> sisältää:</p>
+<ul><li><strong><strong class="ui">”Toinen tiedosto…”</strong>:</strong> asettaa kylttiin toisen tiedoston (SVG, PNG tai JPG) kuvakkeen; kerrokset ja leveys pysyvät ennallaan.</li><li><strong><strong class="ui">”Valmis leveys”</strong>:</strong> kuinka leveä valmis kyltti on leveimmästä kohdastaan ilman avaimenperän korvaketta, millimetreinä. Kuvake ja alimman yläpuolella olevat kerrokset seuraavat mukana ja pysyvät kohdakkain; leveämpi kerros pienentää kuvaketta, ei levennä kylttiä.</li><li><strong><strong class="ui">”Kerrokset”</strong>:</strong> samat rivit kuin nimikyltissä – väri, kuinka paljon leveämpi, <strong class="ui">”Kulmat”</strong>, korkeus ja <strong class="ui">”Ei reikiä”</strong>, <strong>+</strong> ja <strong>–</strong>, kahdesta kuuteen kerrosta. Ylin rivi on itse kuvake.</li><li><strong><strong class="ui">”Tasainen upotus”</strong></strong> ja <strong><strong class="ui">”Upotussyvyys”</strong>:</strong> kuten nimikyltissä: kuvake ja reunus uppoavat alimpaan kerrokseen ja kaikki värit päättyvät yhdelle tasaiselle pinnalle.</li><li><strong><strong class="ui">”Etupuoli”</strong> | <strong class="ui">”Taustapuoli”</strong>:</strong> kuten nimikyltissä: tekstiä alapuolelle, esimerkiksi puhelinnumero.</li><li><strong><strong class="ui">”Avaimenperän reikä”</strong>:</strong> kuten nimikyltissä: avaimenperän reikä jokaisen kerroksen läpi, sekä alimmassa kerroksessa pyöreäpäinen korvake kuvakkeen ulkopuolella. <strong class="ui">”Reiän halkaisija”</strong> ja <strong class="ui">”Puoli”</strong> määräävät sen koon ja sijainnin; <strong class="ui">”Vapaa”</strong> luo oman erillisen korvakkeen kuten nimikyltissä. Korvake tehdään kuvakkeen ääriviivan mukaan, joten hyvin rosoisessa kuvakkeessa kannattaa tarkistaa, missä se kohtaa pohjalevyn. <strong class="ui">”Sijainti sivulla”</strong> siirtää korvaketta sivuansa pitkin kuten nimikyltissä.</li><li><strong><strong class="ui">”Määrä”</strong>:</strong> kuinka monta kylttiä haluat, 1–100. Painike <strong class="ui">”Niin monta kuin mahtuu”</strong> laskee määrän asetuksissa valitun tulostimen tulostusalustan perusteella, pienille logoille täyden alustallisen. Alla oleva painike luo kyltit 5 mm välein aseteltuina tulostusalustan keskelle; ensimmäinen on itse alkuperäinen kyltti.</li></ul>
+<p>SVG-tiedostossa on oltava suljettuja ääriviivoja; pelkistä avoimista viivoista koostuvasta piirroksesta ei voi tehdä kylttiä. Luonnoskappale, jonka täyttönä on viiva, säilyttää sen: tuon viivan alue toimii kuvakkeena.</p>
+<p><strong>Kuva (PNG tai JPG)</strong> jäljitetään ääriviivaksi, ja esikatselu näyttää ääriviivan. Kohdassa <strong class="ui">”Jäljitettävä osa”</strong> valitset, tuleeko kuvakkeeksi <strong class="ui">”Tumma osa”</strong> vai <strong class="ui">”Vaalea osa”</strong>; oletuksena valitaan osa, joka ei ole taustaa. Läpinäkyvät pikselit eivät koskaan kuulu kuvakkeeseen. SVG, joka sisältää vain yhden kuvan – kuten Inkscape tallentaa tuodun bittikarttakuvan – jäljitetään samalla tavalla. Ääriviiva seuraa pikseleitä, joten pienestä kuvasta tulee rosoinen reuna: vähintään muutaman sadan pikselin kokoiset kuvat toimivat parhaiten. Painike <strong class="ui">”Toinen tiedosto…”</strong> ottaa kuvasta sen osan, joka ei ole taustaa.</p>
+</section><section class="guide-part"><h2 id="qr-koodit"><span class="heading-alias" id="qr-codes"></span>QR-koodit</h2>
+<p>QR-koodi muuttaa tekstin tai verkko-osoitteen kuvioksi, jonka puhelimen kamera pystyy lukemaan: linkki verkkokauppaasi kyltissä, Wi-Fi-verkon nimi lasinalusessa tai puhelinnumero avaimenperässä.</p>
+<p>Valitse muotokirjastosta <strong class="ui">”QR-koodi”</strong>. Ikkuna avautuu, ja kohdistin on jo valmiiksi tekstikentässä:</p>
+<ul><li><strong><strong class="ui">”Teksti tai osoite”</strong>:</strong> koodin sisältö. Enter luo koodin, Shift+Enter aloittaa uuden rivin. Kentän alla näet, kuinka paljon tilasta on käytetty; ääkköset ja muut erikoismerkit vievät kaksi tavua. Jos teksti on liian pitkä, kenttä ilmoittaa siitä.</li><li><strong><strong class="ui">”Virheenkorjaus”</strong>:</strong> L, M, Q tai H. Korkeampi taso on yhä luettavissa, vaikka osa koodista likaantuisi tai naarmuuntuisi (L noin 7 %, M 15 %, Q 25 %, H 30 %), mutta vaatii samalle tekstille enemmän moduuleja, jolloin jokaisesta moduulista tulee pienempi. Oletuksena on valittuna M.</li><li><strong><strong class="ui">”Rakenne”</strong>:</strong> <strong class="ui">”Vain koodi”</strong> luo pelkän koodin, 4 mm korkeana. <strong class="ui">”Koholla laatalla”</strong> nostaa sen 1 mm korkeuteen 3 mm paksulle valkoiselle laatalle kaksivärisenä nippuna, jolloin moniväritulostus tulostaa koodin tummana ja laatan vaaleana. <strong class="ui">”Kaiverrettu”</strong> kaivertaa koodin 1 mm syvyyteen laattaan.</li><li><strong><strong class="ui">”Koon peruste”</strong>:</strong> kirjoita koko koodin <strong class="ui">”Leveys”</strong> (aluksi 40 mm) tai yhden moduulin koko; toinen lukema näkyy alla. Alle 0,8 mm moduuleista tulee varoitus. Se on nyrkkisääntö 0,4 mm:n suuttimelle, ei tae: tulostin, materiaali, värit ja puhelin vaikuttavat kaikki lopputulokseen.</li><li><strong><strong class="ui">”Suoja-alue (4 moduulia)”</strong>:</strong> skannerit tarvitsevat koodin ympärille neljän moduulin levyisen tyhjän reunuksen. Laatalla reunus on osa laattaa; kytke se pois päältä vain, jos laatta tulee suuremman vaalean pinnan päälle. Pelkässä koodissa ei ole omaa reunusta: jätä tilaa vapaaksi sen ympärille.</li><li><strong>Korkeudet:</strong> koodin korkeus, tai laatalla koodin korkeus tai kaiverrussyvyys sekä laatan paksuus.</li></ul>
+<p>Wi-Fi-koodiin, jolla vieraat pääsevät verkkoon skannaamalla, kirjoita verkko kenttään <strong class="ui">”Teksti tai osoite”</strong> näin: <code>WIFI:T:WPA;S:name;P:password;;</code>, S: jälkeen verkon nimi ja P: jälkeen sen salasana. WPA tarkoittaa myös WPA2:ta ja WPA3:a; avoimelle verkolle kirjoita <code>T:nopass</code> ja jätä P:-osa pois. Jos nimessä tai salasanassa on <code>\</code>, <code>;</code>, <code>,</code>, <code>:</code> tai <code>&quot;</code>, kirjoita merkin eteen kenoviiva.</p>
+<p>Esikatselu näyttää koodin sellaisena kuin se rakennetaan. Painike <strong class="ui">”OK”</strong> asettaa sen tulostusalustan keskelle.</p>
+<p>Koodi on kappale siinä missä muutkin: siirrä sitä, kierrä sitä, skaalaa sitä (pidä leveys ja syvyys samassa suhteessa, muuten koodi venyy), ryhmitä se tai tee siitä reikä ja ryhmitä se omaan osaasi kaivertaaksesi sen siihen. Skaalaaminen skaalaa koko koodin; jokainen moduuli pysyy neliönä.</p>
+<p>Koodin asetusten yläreunassa olevassa kortissa <strong class="ui">”QR-koodi”</strong> on sen teksti. Muuta tekstiä ja napsauta <strong class="ui">”Luo uudelleen”</strong>: koodi rakennetaan uudelleen paikoilleen ja nykyisen levyisenä. Virheenkorjaus, suoja-alue ja rakenne pysyvät aiempien valintojen mukaisina; muita muutoksia varten luo uusi koodi kirjastosta.</p>
+<p>Skannaa koodi puhelimellasi ennen tulostusta ja vielä uudelleen tulostuksen jälkeen. Tumma kuvio vaalealla pohjalla luetaan parhaiten; kaikki puhelimet eivät osaa lukea vaaleaa koodia tummalla laatalla.</p>
+</section><section class="guide-part"><h2 id="teksti-ympyraen-kaarella"><span class="heading-alias" id="text-on-a-circular-arc"></span>Teksti ympyrän kaarella</h2>
+<p>Haluatko, ettei teksti kulje suorana vaan seuraa kolikon, kannen tai sormuksen reunaa? Sitä varten on asetus <strong class="ui">”Kaarella”</strong>.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/curved-text.webp" alt="Teksti seuraa ympyrää. Kaikki kirjaimet ovat samalla yhteisellä viivalla." width="1280" height="800" loading="lazy"><figcaption>Teksti seuraa ympyrää. Kaikki kirjaimet ovat samalla yhteisellä viivalla.</figcaption></figure>
+<p>Kun kytket asetuksen päälle, teksti kulkee ympyrää pitkin. Kaikki kirjaimet seisovat samalla perusviivalla, yhtä tasaisesti kuin tavallisessa tekstissä. Käytössä on viisi asetusta:</p>
+<ul><li><strong><strong class="ui">”Kaaren säde”</strong></strong> (5–500 mm): Sen ympyrän säde, jolla kirjainten perusviiva kulkee. Kirjaimet pysyvät paikoillaan; vain niiden kaarevuus muuttuu.</li><li><strong><strong class="ui">”Kirjaimen leveys (%)”</strong></strong> (25–400 %): Kuinka leveänä kukin kirjain piirretään prosentteina sen omasta leveydestä. Alle 100 kaventaa kirjaimia ja yli leventää; niiden korkeus pysyy samana, ja niiden viemä kaari kasvaa tai kutistuu mukana. Kätevä esimerkiksi korkealle, kapealle tekstille kolikossa. Suorassa tekstissä saman tekee kehyksellä asetus <strong class="ui">”Venytä kirjaimet kehykseen”</strong>.</li><li><strong><strong class="ui">”Koko ympyrä”</strong>:</strong> Sulkee ympyrän: kirjaimet jakautuvat tasaisesti koko kierrokselle niin, että viimeisen ja ensimmäisen kirjaimen väli on sama kuin muidenkin välissä. Esimerkiksi päivämäärärenkaaseen (”1 2 3 … 31”), kellotauluun tai asteikkoon. Jos tekstissä on välilyöntejä, myös saumakohtaan tulee välilyönti. Saumakohta on vastapäätä tekstin keskikohtaa; kierrä tekstiä siirtääksesi sitä. Kirjaimet säilyttävät kokonsa, ja vain ympyrälle liian pitkä teksti pienenee. Ilman tätä asetusta teksti vie enintään 84 % ympyrästä. Ei toimi asetuksen <strong class="ui">”Kirjaimet ylhäältä alas”</strong> kanssa.</li><li><strong><strong class="ui">”Kirjainkoko”</strong>:</strong> Kuinka korkeita kirjaimet ovat. Koko ei enää riipu muodon leveydestä.</li><li><strong><strong class="ui">”Alareunaa pitkin”</strong>:</strong> Siirtää tekstin ympyrän yläosasta sen alaosaan. Kirjaimet osoittavat silloin yläpäillään kohti keskustaa.</li><li><strong><strong class="ui">”Ylösalaisin”</strong>:</strong> Kääntää pelkät kirjaimet ympäri niin, että voit lukea ne toiselta puolelta. Teksti pysyy paikallaan ympyrällä.</li></ul>
+<p>Kun teksti on valittuna, ohut sininen ympyrä näyttää ympyrän, jolla peruslinja kulkee, keskellä pieni risti. Se auttaa keskittämään tekstin pyöreälle esineelle ja löytämään sopivan säteen. Se seuraa sädettä ja on vain silmän apu, ei koskaan osa mallia.</p>
+<p><strong>Kehys mukautuu kirjaimiin.</strong> Sen koko ja keskipiste ovat tekstin koko ja keskipiste, joten mitat, kahvat, tasaus ja tulostimen tulostustilaa vasten tehtävä tarkistus koskevat kaikki sitä, mitä tulostetaan. Ympyrän sulkeva teksti (<strong class="ui">”Koko ympyrä”</strong>) pitää ympyrän keskipisteen omana keskipisteenään: kun tasaat sen lieriön tai renkaan kanssa keskelle, se asettuu samankeskisesti sen päälle. Kun vedät kahvasta, säde ja kirjainkoko kasvavat yhdessä, jotta teksti ei vääristy. Aiemmin tallennettujen suunnitelmien kaareva teksti avautuu tällä kehyksellä; sen kirjaimet pysyvät paikoillaan. Mikä tahansa muu kaareva teksti asettuu kiekon tai renkaan ympärille asetuksissa olevalla painikkeella <strong class="ui">”Keskitä pyöreään kappaleeseen”</strong>: aseta teksti kappaleen päälle ja napsauta painiketta, niin teksti siirtyy siten, että sen ympyrän keskipiste on kyseisen kappaleen keskellä.</p>
+<aside class="tip"><p><strong>Vinkki:</strong> Ympyrän yläosassa kirjaimet seisovat perusviivan ulkopuolella; asetuksella <strong class="ui">”Alareunaa pitkin”</strong> ne ovat sisäpuolella yläpäät kohti keskustaa. Jotta teksti mahtuu kiekolle, säteen ja kirjainkoon summan tulee olla pienempi kuin kiekon säde.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/opas/sketches.html"><small>Edellinen luku</small>Luonnokset: ääriviivasta kappaleeksi</a><a class="next" href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html"><small>Seuraava luku</small>Kierteet, hammaspyörät ja muut osat</a></div>
+      </main>
+    </div>
+    <footer class="note">Tämä opas kasvaa ohjelman mukana. Jos jotain puuttuu tai on väärin, kerro siitä <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">keskusteluissa</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=fi" rel="noopener">Tue layerling-projektia</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Keskustelut</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Lisää GitHubissa</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad on Autodesk, Inc:n tavaramerkki. layerling on itsenäinen projekti, eikä se ole sidoksissa Autodeskiin eikä Autodeskin tukema tai sponsoroima.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Takaisin editoriin";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Avaa editori";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

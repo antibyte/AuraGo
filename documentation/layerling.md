@@ -74,8 +74,8 @@ collaborative simultaneous editing or direct printer control.
 
 ## Packaging and licensing
 
-Upstream is Layerling **1.154.1**, commit
-`bdf50b068f7b0475dece5307e1b2019aa10d5305` (tag `v1.154.1`), licensed **AGPL-3.0-only**.
+Upstream is Layerling **1.200.0**, commit
+`d37e1f7d79f743dd79f1a7727d40b974fd41b9fa` (tag `v1.200.0`), licensed **AGPL-3.0-only**.
 The editor toolbar offers **Source code** and **AGPL-3.0** controls. They provide
 the corresponding source archive including the integration changes, dependency
 lockfile, license and build guide. Both stay reachable when Layerling is

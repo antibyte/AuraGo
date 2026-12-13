@@ -115,19 +115,8 @@ func (s *Service) WriteExport(ctx context.Context, projectID string, output io.W
 	if !included["src/main.ts"] {
 		assets = referencedBundledRuntimeAssets(sourceText.String())
 	}
-	if included[legacyThreeRuntimeAssets[0].projectPath] && included["vendor/three-"+ThreeVersion+".module.min.js"] {
-		assets = append(assets, legacyThreeRuntimeAssets...)
-	}
+	assets = matchPublishedRuntime(assets, included, sourceText.String())
 	for _, asset := range assets {
-		// Match the published module: an older revision must not receive a newer core.
-		if included[legacyThreeRuntimeAssets[0].projectPath] && !included["vendor/three-"+ThreeVersion+".module.min.js"] {
-			switch asset.projectPath {
-			case "vendor/three-" + ThreeVersion + ".module.min.js":
-				asset = legacyThreeRuntimeAssets[0]
-			case "vendor/three-" + ThreeVersion + ".core.min.js":
-				asset = legacyThreeRuntimeAssets[1]
-			}
-		}
 		if included[asset.projectPath] {
 			continue
 		}
@@ -156,6 +145,42 @@ func (s *Service) WriteExport(ctx context.Context, projectID string, output io.W
 	return project.Slug + ".zip", nil
 }
 
+// A revision may include multiple modules, each with a separate core import.
+func matchPublishedRuntime(assets []runtimeAsset, included map[string]bool, source string) []runtimeAsset {
+	const currentModule = "vendor/three-" + ThreeVersion + ".module.min.js"
+	const currentCore = "vendor/three-" + ThreeVersion + ".core.min.js"
+	// Only add missing cores. Free-form exports can already list them explicitly.
+	requested := make(map[string]bool, len(assets))
+	for _, a := range assets {
+		requested[a.projectPath] = true
+	}
+	hasLegacyModule := false
+	for i := 0; i < len(legacyThreeRuntimeAssets); i += 2 {
+		module, core := legacyThreeRuntimeAssets[i], legacyThreeRuntimeAssets[i+1]
+		if included[module.projectPath] || requested[module.projectPath] {
+			hasLegacyModule = true
+			if !requested[core.projectPath] && !included[core.projectPath] {
+				assets = append(assets, core)
+			}
+		}
+	}
+	out := make([]runtimeAsset, 0, len(assets))
+	for _, a := range assets {
+		switch a.projectPath {
+		case currentModule, currentCore:
+			if hasLegacyModule && !included[currentModule] && !strings.Contains(source, currentModule) && !strings.Contains(source, currentCore) {
+				continue
+			}
+		case "vendor/phaser-" + PhaserVersion + ".min.js":
+			if included[legacyPhaserRuntimeAsset.projectPath] && !included[a.projectPath] && !strings.Contains(source, a.projectPath) {
+				continue
+			}
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
 func referencedBundledRuntimeAssets(source string) []runtimeAsset {
 	if source == "" {
 		return nil
@@ -163,7 +188,7 @@ func referencedBundledRuntimeAssets(source string) []runtimeAsset {
 	seen := map[string]bool{}
 	var out []runtimeAsset
 	var notices *runtimeAsset
-	for _, list := range [][]runtimeAsset{bundledRuntimeAssets("2d"), bundledRuntimeAssets("3d", "voxel")} {
+	for _, list := range [][]runtimeAsset{bundledRuntimeAssets("2d"), bundledRuntimeAssets("3d", "voxel"), {legacyPhaserRuntimeAsset}, legacyThreeRuntimeAssets} {
 		for _, a := range list {
 			if a.projectPath == "THIRD_PARTY_NOTICES.md" {
 				copyA := a

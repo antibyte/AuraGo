@@ -19,7 +19,7 @@ const check = process.argv.includes('--check');
 const verifySources = process.argv.includes('--verify-sources');
 
 const UPSTREAM = 'https://github.com/pingw33n/OpenRB-338';
-const REV = '0bebfcdfd544b3cdea14536f19fb28a8de314df5';
+const REV = '40b0006df69fa5781adbf5bfe12fb424223a01d4';
 const TOOLCHAIN = '1.99.1';
 const TARGET = 'wasm32-unknown-unknown';
 const KIT_SHA256 = '6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fdca4205d3cdab5fbe';

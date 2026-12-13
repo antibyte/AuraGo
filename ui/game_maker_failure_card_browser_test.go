@@ -46,7 +46,7 @@ GameMakerStudioApp.render(document.getElementById('app'),'fixture',{
    minimum_context_window:16384,below_minimum:true,small_model:true,
    small_context_window:65536,small_output_tokens:16384};
   if(path.endsWith('/capabilities')) return {enabled:true,allow_create:true,allow_edit:true,allow_delete:true,
-   skills_ready:true,phaser_version:'4.2.1',three_version:'0.186.1',
+   skills_ready:true,phaser_version:'4.3.0',three_version:'0.187.0',
    providers:[{id:'main',name:'Main',model:'small-model',usage:'llm'},{id:'big',name:'Big',model:'big-model',usage:'llm'}],
    default_provider_id:'main',default_model:'small-model'};
   if(path.endsWith('/projects')) return {projects:[project]};

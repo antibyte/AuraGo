@@ -1,7 +1,7 @@
 # AuraGo patches to go-smb2
 
 Upstream: `github.com/hirochachacha/go-smb2/v2` at
-`v2.0.0-20260929042113-82213d0ccb22` (BSD-2-Clause, see `LICENSE`).
+`v2.0.0-20261011164520-7f69f6587832` (BSD-2-Clause, see `LICENSE`).
 This directory is a copy of the module without `*_test.go` files and testdata,
 used through `replace github.com/hirochachacha/go-smb2/v2 => ./third_party/go-smb2`
 in the root `go.mod`.

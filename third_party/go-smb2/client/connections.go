@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 	"sync"
 
 	v2 "github.com/hirochachacha/go-smb2/v2"
@@ -102,7 +103,6 @@ func acquire[T any](d *Client, ctx context.Context, key string, cached func() (T
 					defer func() {
 						if r := recover(); r != nil {
 							d.finishCreation(key, call, nil, fmt.Errorf("client: creation panicked: %v", r))
-							panic(r)
 						}
 					}()
 					value, err = create()
@@ -151,7 +151,7 @@ func (d *Client) acquireSession(ctx context.Context, server string) (*sessionEnt
 			if session == nil {
 				return nil, errors.New("client: session creation returned no session")
 			}
-			entry := &sessionEntry{Session: session, client: d, key: key}
+			entry := &sessionEntry{Session: session, client: d, key: key, displayName: strings.ToLower(server)}
 			d.mu.Lock()
 			closed := d.closing
 			if !closed {
@@ -169,7 +169,7 @@ func (d *Client) acquireSession(ctx context.Context, server string) (*sessionEnt
 			if d.sessions[key] != entry {
 				return false
 			}
-			entry.retain()
+			entry.retainLocked()
 			return true
 		},
 	)
@@ -228,7 +228,7 @@ func (d *Client) acquireShare(ctx context.Context, server, share string) (*share
 			if d.shares[key] != entry {
 				return false
 			}
-			entry.session.retain()
+			entry.session.retainLocked()
 			return true
 		},
 	)

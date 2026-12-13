@@ -24,7 +24,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - Storymaker's vendor input scan accepts dependency paths outside the checkout when a worktree links `node_modules`; these inputs must retain the same dependency notices as a local install. Verify `node scripts/build-ui-bundles.js --check` without changing vendor bytes.
 - `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime and 16 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries below 200 MB. Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
 - Sibling helpers are relative to this folder; `deploy/`, `bin/`, `.env` and source inputs remain relative to the repository root.
-- The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
+- Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses and the original guide and font inputs. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
 - Source paths may change; release asset names and installed config/notice paths stay stable. The English third-party notices come from `../licences/`.
 - `build-modern-web-guidance.py --archive <zip>` imports only the SHA-256-pinned upstream distribution into the tools-owned XZ-compressed skill ZIP; `--check` validates its manifest, adapter and index offline. No upstream executable is run. Corpus and startup contracts: `../internal/tools/bundled_agent_skills/AGENTS.md`.
 - `build-forma.py --npm-archive <tgz>` imports the reviewed Forma WASM after validating the npm and binary SHA-256 pins. `--check` verifies the embed offline. Source pin and upgrade instructions are in `../licences/THIRD_PARTY_NOTICES.md`.
@@ -130,7 +130,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   cover-aware crop maths, zoom/ratio masks, look availability, panel lifecycle
   and disposal with a DOM-free controller stub. `go test ./ui -run DesktopCameraCreative`
   pins the module contract and all sixteen `desktop.camera_*` locale sets.
-- Sheets: `build-sheets-vendor.js [--check]` bundles the pinned Univer packages and applies the reviewed formula-progress timer disposal patch without modifying `node_modules`; regenerate engine, worker and manifest together.
+- Sheets: `build-sheets-vendor.js [--check]` bundles the pinned Univer packages with upstream formula-progress timer disposal. Regenerate engine, worker and manifest together.
 - Storymaker: `build-storymaker-vendor.mjs [--check]` bundles the exact PixiJS/GSAP lock versions and included notices; `build-storymaker-catalog.mjs [--check]` packages retained ImageGen masters offline. `test-storymaker-raster-browser.mjs` owns native renderer, rig-matrix, environment and seek-parity acceptance; see `../assets/storymaker/ASSET-CONTRACT.md`.
 - Storymaker agent references: `storymaker-tests/24-agent-reference.mjs` executes the embedded effects and SVG-asset examples with GSAP and checks reverse/random/restarted seeks in every aspect. `test-storymaker-raster-browser.mjs --agent-reference --canvas` or `--svg-reference --canvas` substitutes the selected example in the real opaque-origin player, retaining strict CSP and software fallback checks.
 - Storymaker articulation: `storymaker-tests/25-model-characters.mjs` checks real model topology, attached lip boundaries, recessed mouth openings, stable skulls, smoothed speech, poses and reverse seeks. `build-storymaker-models.mjs` writes derived models atomically and skips unchanged bytes.
@@ -150,7 +150,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - `build-sid-demos.mjs [--check]` builds the five demo songs from `sid-demos/<id>.mjs` with `sid-demos/lib.mjs` (`.sng`, goatexport `.sid`, length, loudness gate, `sha256Render`).
 - Tests live in `test-synth-studio-sid.mjs`, one `p<plan>` section per plan, and run with `npm run test:synth-studio`.
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
-  Three.js 0.186.1 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
+  Three.js 0.187.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;
   `node scripts/test-system-world-companion.mjs` checks its patrol, provenance,
   licence texts and the 40 MiB model budget. `node scripts/test-system-world-harbour-kit.mjs`

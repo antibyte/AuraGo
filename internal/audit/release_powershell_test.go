@@ -42,8 +42,8 @@ func main() {
 	if start < 0 {
 		t.Fatal("PowerShell build helper missing")
 	}
-	end := strings.Index(source[start:], "\n# ── Linux amd64")
-	if start < 0 || end < 0 {
+	end := strings.Index(source[start:], "\n}\n")
+	if end < 0 {
 		t.Fatal("PowerShell build helper missing")
 	}
 	var webAssetsDeclaration, releaseArguments string
@@ -76,11 +76,16 @@ $diskServiceAssets = @(
     'deploy\aurago-disk-service_linux_amd64', 'deploy\aurago-disk-service_linux_arm64',
     'deploy\aurago-disk-service_windows_amd64.exe', 'deploy\aurago-disk-service_windows_arm64.exe'
 )
-foreach ($asset in (@('deploy\resources.dat','deploy\install.sh','deploy\update.sh','deploy\fixture.tar.gz') + $diskServiceAssets)) {
+$wasbasAssets = @(
+    'deploy\wasbas-server_windows_amd64.exe', 'deploy\wasbas-server_windows_arm64.exe',
+    'deploy\wasbas-server_darwin_amd64', 'deploy\wasbas-server_darwin_arm64',
+    'deploy\wasbas-server_linux_amd64', 'deploy\wasbas-server_linux_arm64'
+)
+foreach ($asset in (@('deploy\resources.dat','deploy\install.sh','deploy\update.sh','deploy\fixture.tar.gz') + $diskServiceAssets + $wasbasAssets)) {
     [IO.File]::WriteAllBytes((Join-Path $scriptDir $asset), [byte[]]::new(2048))
 }
 [IO.File]::WriteAllText((Join-Path $scriptDir 'deploy/web-assets.json'), ('{"asset_set_id":"' + ('a' * 64) + '"}'))
-` + source[validationStart:validationEnd] + source[start:start+end] + `
+` + source[validationStart:validationEnd] + source[start:start+end+2] + `
 Build-Binary -Output 'main.bin' -Target './cmd/aurago/'
 Build-Binary -Output 'remote.bin' -Target './cmd/remote/'
 Build-Binary -Output 'merger.bin' -Target './cmd/config-merger/'

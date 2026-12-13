@@ -6,11 +6,13 @@ import (
 	"crypto/rand"
 	"crypto/sha512"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"net"
 	"sync"
 	"sync/atomic"
 	"time"
+	"uuid"
 
 	"github.com/hirochachacha/go-smb2/v2/internal/erref"
 	"github.com/hirochachacha/go-smb2/v2/x/wire"
@@ -51,6 +53,7 @@ const (
 )
 
 type outstandingRequest struct {
+	owner          *conn
 	payloadRequest payloadRequest
 	msgId          uint64
 	asyncId        atomic.Uint64
@@ -75,8 +78,8 @@ type outstandingRequest struct {
 	expectedWrite    uint32
 	hasExpectedWrite bool
 	lockWait         bool
-	// waitFinal preserves CREATE and related responses after cancellation so
-	// the tree connection can reclaim an open that the server did not cancel.
+	// waitFinal preserves final responses after cancellation so the owning
+	// layer can reclaim handles or trees that the server did not cancel.
 	waitFinal bool
 
 	// readBuf is the caller-provided buffer that the payload of a direct
@@ -176,6 +179,8 @@ type conn struct {
 	t Transport
 
 	session                    *session
+	serverGuid                 uuid.UUID
+	securityMode               uint16
 	outstandingRequests        *outstandingRequests
 	dialect                    uint16
 	maxTransactSize            uint32
@@ -189,6 +194,7 @@ type conn struct {
 	preauthIntegrityHashId     uint16
 	preauthIntegrityHashValue  [64]byte
 	cipherId                   uint16
+	signingAlgorithm           wire.SigningAlgorithm
 	acceptTransportSecurity    bool
 
 	account *account
@@ -251,26 +257,27 @@ func (conn *conn) enableSession() {
 }
 
 func (conn *conn) maxCreditSize(companions int) int {
-	maxSize := maxSingleCreditPayloadSize
-	if conn.account != nil {
-		credits := max(int(conn.account.maxCreditCap())-companions, 1)
-		if creditCap := int64(credits) * maxSingleCreditPayloadSize; creditCap > 0 {
-			maxSize = int(min(creditCap, int64(winMaxPayloadSize)))
-		}
+	if conn.account == nil {
+		return maxSingleCreditPayloadSize
 	}
-	return maxSize
+	// Budget whole credit-sized payloads within the 24-bit transport length
+	// ([MS-SMB2] 2.1), leaving 65535 bytes for headers and transforms. Exact
+	// compound and transformed packet sizes are still checked before sending.
+	credits := min(int(conn.account.maxCreditCap()), maxDirectTCPSize/maxSingleCreditPayloadSize)
+	credits = max(credits-max(companions, 0), 1)
+	return credits * maxSingleCreditPayloadSize
 }
 
 func (conn *conn) effectivePayloadSize(limit uint32, companions int) int {
-	size := int(limit)
-	if size <= 0 {
-		size = maxSingleCreditPayloadSize
+	if limit == 0 {
+		limit = maxSingleCreditPayloadSize
 	}
 	creditSize := conn.maxCreditSize(companions)
 	if conn.capabilities&wire.SMB2_GLOBAL_CAP_LARGE_MTU == 0 {
-		return min(size, maxSingleCreditPayloadSize, creditSize)
+		creditSize = min(creditSize, maxSingleCreditPayloadSize)
 	}
-	return min(size, winMaxPayloadSize, creditSize)
+	// Clamp before converting to int, including on 32-bit platforms.
+	return int(min(limit, uint32(creditSize)))
 }
 
 func (conn *conn) closeLocked(err error) {
@@ -329,8 +336,8 @@ MS-SMB2 3.2.4.1.1 describes when a message needs to be signed.
 https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/973630a8-8aa1-4398-89a8-13cf830f194d
 */
 func (conn *conn) mustSign(s *session, req wire.Packet) bool {
-	if _, isSessionSetup := req.(*wire.SessionSetupRequest); isSessionSetup {
-		return false
+	if setup, isSessionSetup := req.(*wire.SessionSetupRequest); isSessionSetup {
+		return setup.Flags&wire.SMB2_SESSION_FLAG_BINDING != 0
 	}
 
 	// a 'guest' or anonymous user or a session without a key can't sign requests
@@ -351,7 +358,14 @@ func (conn *conn) mustSign(s *session, req wire.Packet) bool {
 }
 
 func (conn *conn) send(ctx context.Context, encrypt bool, reqs ...wire.Packet) (rrs []*outstandingRequest, err error) {
-	msgIds, totalCreditCharge, err := conn.account.loan(ctx, reqs...)
+	// CANCEL reuses an outstanding MID and has its own nonce domain. Only
+	// sendCancel may send it, once per request, without reserving ordinary IDs.
+	for _, req := range reqs {
+		if req.Command() == wire.SMB2_CANCEL {
+			return nil, errors.New("protocol: CANCEL requires request context cancellation")
+		}
+	}
+	charges, totalCreditCharge, err := conn.account.reserve(ctx, reqs...)
 	if err != nil {
 		return nil, err
 	}
@@ -374,8 +388,25 @@ func (conn *conn) send(ctx context.Context, encrypt bool, reqs ...wire.Packet) (
 		// do nothing
 	}
 
+	msgIds, err := conn.account.assignIDs(charges, reqs...)
+	if err != nil {
+		conn.account.unloan(totalCreditCharge)
+		conn.closeLocked(err)
+		conn.m.Unlock()
+		_ = conn.closeTransport()
+		return nil, err
+	}
 	rrs, parts, err := conn.makeOutstandingRequest(ctx, encrypt, msgIds, reqs...)
 	if err != nil {
+		if _, ok := errors.AsType[*signedPreparationError](err); ok {
+			// The account cannot represent a burnt, unpublished sequence hole.
+			// Keep every assigned MID consumed and tear down through its owner.
+			conn.closeLocked(err)
+			conn.m.Unlock()
+			_ = conn.closeTransport()
+			return nil, err
+		}
+		conn.account.rollbackIDs(totalCreditCharge)
 		conn.account.unloan(totalCreditCharge)
 		conn.m.Unlock()
 		return nil, err
@@ -418,19 +449,32 @@ func (conn *conn) sendRaw(parts ...[]byte) error {
 	if timeout <= 0 {
 		timeout = clientWriteTimeout
 	}
-	deadline := time.Now().Add(timeout)
-	if err := conn.t.setWriteDeadline(deadline); err != nil {
-		return err
-	}
-	defer conn.t.setWriteDeadline(time.Time{})
+	conn.t.setWriteTimeout(timeout)
 
 	_, err := conn.t.writev(parts...)
 	return err
 }
 
+// signedPreparationError records that a GMAC nonce may have been used before
+// preparation failed. Preserve the original error for errors.Is/errors.As.
+type signedPreparationError struct{ err error }
+
+func (e *signedPreparationError) Error() string { return e.err.Error() }
+func (e *signedPreparationError) Unwrap() error { return e.err }
+
 func (conn *conn) makeOutstandingRequest(ctx context.Context, encrypt bool, msgIds []uint64, reqs ...wire.Packet) (rrs []*outstandingRequest, parts [][]byte, err error) {
+	signedWithNonce := false
+	defer func() {
+		if err != nil && signedWithNonce {
+			err = &signedPreparationError{err: err}
+		}
+	}()
 	encrypt = encrypt && !conn.acceptTransportSecurity
 	s := conn.session
+	var channelSequence uint16
+	if s != nil && s.channels != nil && conn.dialect >= wire.SMB300 {
+		channelSequence = uint16(s.channels.sequence.Load())
+	}
 	rrs = make([]*outstandingRequest, len(reqs))
 	compress := conn.useSession() && conn.compressionEnabled()
 	for _, req := range reqs {
@@ -505,11 +549,11 @@ func (conn *conn) makeOutstandingRequest(ctx context.Context, encrypt bool, msgI
 	for i, req := range reqs {
 		switch r := req.(type) {
 		case *DirectReadRequest:
-			if compress {
+			if compress && r != nil && r.ReadRequest != nil {
 				r.Flags |= wire.SMB2_READFLAG_REQUEST_COMPRESSED
 			}
 		case *wire.ReadRequest:
-			if compress {
+			if compress && r != nil {
 				r.Flags |= wire.SMB2_READFLAG_REQUEST_COMPRESSED
 			}
 		}
@@ -523,13 +567,14 @@ func (conn *conn) makeOutstandingRequest(ctx context.Context, encrypt bool, msgI
 		}
 
 		rr := &outstandingRequest{
+			owner:             conn,
 			cmd:               req.Command(),
 			payloadRequest:    describePayloadRequest(req),
 			msgId:             msgId,
 			ctx:               ctx,
 			recv:              make(chan *recvPacket, 1),
 			requireEncryption: s != nil && encrypt,
-			creditCharge:      req.CreditCharge(),
+			creditCharge:      max(req.CreditCharge(), 1),
 			lockWait:          req.Command() == wire.SMB2_LOCK,
 		}
 		switch r := req.(type) {
@@ -578,12 +623,31 @@ func (conn *conn) makeOutstandingRequest(ctx context.Context, encrypt bool, msgI
 		} else {
 			req.Encode(pkt[off : off+fixedSpans[i]])
 		}
+		// The connection owns sequence IDs and command dispatch. A custom
+		// Encoder must not make GMAC authenticate a stale MID or CANCEL nonce.
+		header := wire.PacketCodec(pkt[off : off+64])
+		header.SetMessageId(msgIds[i])
+		header.SetCommand(rrs[i].cmd)
+		if conn.dialect >= wire.SMB300 {
+			header.SetChannelSequence(channelSequence)
+		}
 		if req.Command() == wire.SMB2_QUERY_INFO || req.Command() == wire.SMB2_QUERY_DIRECTORY {
 			description, err := describeQueryRequest(req.Command(), pkt[off+64:off+fixedSpans[i]])
 			if err != nil {
 				return nil, nil, err
 			}
 			rrs[i].payloadRequest = description
+		}
+		if req.Command() == wire.SMB2_IOCTL {
+			r := wire.IoctlRequestDecoder(pkt[off+64 : off+fixedSpans[i]])
+			if r.IsInvalid() {
+				return nil, nil, errors.New("protocol: invalid encoded IOCTL request")
+			}
+			description := &rrs[i].payloadRequest
+			description.command = wire.SMB2_IOCTL
+			description.ctlCode = r.CtlCode()
+			description.maxInput = r.MaxInputResponse()
+			description.maxOutput = r.MaxOutputResponse()
 		}
 		// [MS-SMB2] 2.2.1.2 and 3.2.4.1.5 require a reserved zero wire
 		// CreditCharge for SMB 2.0.2, without changing internal accounting.
@@ -611,12 +675,19 @@ func (conn *conn) makeOutstandingRequest(ctx context.Context, encrypt bool, msgI
 		for i := range reqs {
 			subPkt := pkt[off : off+fixedSpans[i]]
 			if requireSigning {
+				// Burn the whole assigned range before the first nonce-based
+				// signing attempt (GMAC), even if that attempt or any later
+				// preparation step returns an error.
+				signedWithNonce = signedWithNonce || s.signer != nil && s.signer.usesNonce()
 				if i == directIdx {
 					// The signed region covers the payload in between,
 					// matching the contiguous encoding.
-					s.sign(subPkt[:wrHeaderLen], data, subPkt[wrHeaderLen:])
+					_, err = s.sign(subPkt[:wrHeaderLen], data, subPkt[wrHeaderLen:])
 				} else {
-					s.sign(subPkt)
+					_, err = s.sign(subPkt)
+				}
+				if err != nil {
+					return nil, nil, err
 				}
 			}
 			off += fixedSpans[i]
@@ -687,7 +758,9 @@ func (conn *conn) recv(rr *outstandingRequest) (*recvPacket, error) {
 			return nil, rr.err
 		}
 		res, err := acceptRequest(rr, rp, conn.dialect)
-		if rr.lockWait && rr.ctx.Err() != nil {
+		// Preserve local cancellation even when the server's cancellation
+		// response arrives before the context's Done branch is selected.
+		if rr.ctx.Err() != nil {
 			if responseErr, ok := err.(*ResponseError); ok && responseErr.Code == uint32(erref.STATUS_CANCELLED) {
 				return nil, rr.ctx.Err()
 			}
@@ -713,7 +786,7 @@ func (conn *conn) recv(rr *outstandingRequest) (*recvPacket, error) {
 			return nil, rr.ctx.Err()
 		}
 
-		// CREATE groups also need their final responses to reclaim handles
+		// CREATE groups and TREE_CONNECT need final responses to reclaim resources
 		// when the server cannot cancel ([MS-SMB2] 3.3.5.16).
 		// [MS-SMB2] 3.2.5.13 returns the result of a LOCK even after
 		// CANCEL. Keep the request registered so a final success is not
@@ -743,6 +816,9 @@ func (conn *conn) sendCancel(rr *outstandingRequest) {
 	}
 	if s != nil {
 		req.SetSessionId(s.sessionId)
+		if s.channels != nil && conn.dialect >= wire.SMB300 {
+			req.ChannelSequence = uint16(s.channels.sequence.Load())
+		}
 	}
 
 	pkt := conn.allocEncodeBuf(req.Size())
@@ -760,7 +836,12 @@ func (conn *conn) sendCancel(rr *outstandingRequest) {
 		}
 	} else if s != nil {
 		if !s.signingDisabled() {
-			s.sign(pkt)
+			if _, err := s.sign(pkt); err != nil {
+				conn.closeLocked(err)
+				conn.m.Unlock()
+				_ = conn.closeTransport()
+				return
+			}
 		}
 	}
 
@@ -807,22 +888,17 @@ func (conn *conn) runReceiver() {
 				err = errDecrypt
 				goto exit
 			}
-
-			p := rp.codec()
-			if s := conn.session; s != nil {
-				if s.sessionId != p.SessionId() {
-					rp.close()
-					err = &InvalidResponseError{Message: "unknown session id"}
-					goto exit
-				}
-			}
 		}
 
 		p := rp.codec()
 
-		// validate the packet if it doesn't have a session yet. tryDecrypt
-		// already checks the packet validity when there is a session.
-		if !hasSession && p.IsInvalid() {
+		if hasSession {
+			if s := conn.session; s != nil && s.sessionId != p.SessionId() {
+				rp.close()
+				err = &InvalidResponseError{Message: "unknown session id"}
+				goto exit
+			}
+		} else if p.IsInvalidResponse() {
 			rp.close()
 			err = &InvalidResponseError{Message: "invalid packet header"}
 			goto exit
@@ -846,8 +922,10 @@ func (conn *conn) runReceiver() {
 				}
 			}
 
-			responseErr := validateResponseDirection(p)
-			if responseErr == nil && hasSession {
+			var responseErr error
+			if p.IsInvalidResponse() {
+				responseErr = &InvalidResponseError{Message: "broken response packet format"}
+			} else if hasSession {
 				responseErr = conn.tryVerify(rp, isEncrypted)
 			}
 
@@ -932,7 +1010,7 @@ func (conn *conn) directReadSink(head []byte, restSize int) ([]byte, int) {
 
 func (conn *conn) responseReadSink(head []byte, restSize int) ([]byte, int) {
 	p := wire.PacketCodec(head)
-	if p.IsInvalid() || validateResponseDirection(p) != nil {
+	if p.IsInvalidResponse() {
 		return nil, 0
 	}
 
@@ -1051,14 +1129,6 @@ func hasInvalidReadFlags(r wire.ReadResponseDecoder, dialect uint16) bool {
 	return dialect == wire.SMB311 && r.Flags() != 0
 }
 
-func validateResponseDirection(p wire.PacketCodec) error {
-	// [MS-SMB2] 2.2.1.2 and 3.3.4.3 require SERVER_TO_REDIR on responses.
-	if p.Flags()&wire.SMB2_FLAGS_SERVER_TO_REDIR == 0 {
-		return &InvalidResponseError{Message: "response missing server-to-redir flag"}
-	}
-	return nil
-}
-
 func acceptError(status uint32, res []byte, dialect uint16) error {
 	r := wire.ErrorResponseDecoder(res)
 	if r.IsInvalid() {
@@ -1156,20 +1226,14 @@ func (conn *conn) tryDecrypt(rp *recvPacket) (*recvPacket, bool, error) {
 			rp.ext = ext
 		}
 
-		if wire.PacketCodec(pkt).IsInvalid() {
-			return rp, false, &InvalidResponseError{Message: "broken decrypted packet format"}
-		}
-
-		rp.pkt = pkt
 		// [MS-SMB2] 3.2.5.1.1.1 requires disconnecting on a SessionId
 		// mismatch after decompression and recommends it for uncompressed
 		// compounds. Validate every element before delivering any Response.
-		if err := validateEncryptedResponseSessionIDs(pkt, t.SessionId()); err != nil {
+		if err := validateEncryptedResponse(pkt, t.SessionId()); err != nil {
 			return rp, true, err
 		}
-		if err := validateResponseDirections(pkt); err != nil {
-			return rp, true, err
-		}
+
+		rp.pkt = pkt
 		conn.copyDecryptedReadPayload(rp)
 		return rp, true, nil
 	}
@@ -1177,35 +1241,21 @@ func (conn *conn) tryDecrypt(rp *recvPacket) (*recvPacket, bool, error) {
 	return rp, false, nil
 }
 
-func validateResponseDirections(pkt []byte) error {
-	for {
-		p := wire.PacketCodec(pkt)
-		if p.IsInvalid() {
-			return &InvalidResponseError{Message: "broken response packet format"}
-		}
-		if err := validateResponseDirection(p); err != nil {
-			return err
-		}
-		if p.NextCommand() == 0 {
-			return nil
-		}
-		pkt = pkt[p.NextCommand():]
-	}
-}
-
-func validateEncryptedResponseSessionIDs(pkt []byte, sessionID uint64) error {
-	for {
-		p := wire.PacketCodec(pkt)
-		if p.IsInvalid() {
+// validateEncryptedResponse checks the complete compound before any response
+// is delivered or decrypted payload is copied into a caller's buffer.
+func validateEncryptedResponse(pkt []byte, sessionID uint64) error {
+	for cur := pkt; ; {
+		codec := wire.PacketCodec(cur)
+		if codec.IsInvalidResponse() {
 			return &InvalidResponseError{Message: "broken decrypted packet format"}
 		}
-		if p.SessionId() != sessionID {
+		if codec.SessionId() != sessionID {
 			return &InvalidResponseError{Message: "unknown session id in encrypted Response"}
 		}
-		if p.NextCommand() == 0 {
+		if codec.NextCommand() == 0 {
 			return nil
 		}
-		pkt = pkt[p.NextCommand():]
+		cur = cur[codec.NextCommand():]
 	}
 }
 
@@ -1247,9 +1297,6 @@ func (conn *conn) copyDecryptedReadPayload(rp *recvPacket) {
 
 func (conn *conn) tryVerify(rp *recvPacket, isEncrypted bool) error {
 	p := rp.codec()
-	if err := validateResponseDirection(p); err != nil {
-		return err
-	}
 
 	msgID := p.MessageId()
 
@@ -1301,9 +1348,6 @@ func (conn *conn) tryVerify(rp *recvPacket, isEncrypted bool) error {
 
 func (conn *conn) tryHandle(rp *recvPacket, e error) error {
 	p := rp.codec()
-	if e == nil {
-		e = validateResponseDirection(p)
-	}
 
 	msgId := p.MessageId()
 
@@ -1335,7 +1379,11 @@ func (conn *conn) tryHandle(rp *recvPacket, e error) error {
 		}
 		return e
 	case erref.NtStatus(p.Status()) == erref.STATUS_PENDING:
-		conn.account.charge(p.CreditResponse(), 0)
+		// MS-SMB2 3.3.4.1.2 grants asynchronous credits in the interim
+		// response. This request no longer promises future credits, even
+		// though it stays outstanding until its final response arrives.
+		conn.account.charge(p.CreditResponse(), rr.creditCharge)
+		rr.creditCharge = 0
 		// Read the validated identifier before releasing the receive buffer.
 		rr.asyncId.Store(p.AsyncId())
 		rp.close()

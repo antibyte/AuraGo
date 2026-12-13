@@ -1,14 +1,14 @@
 {
   "name": "3d-force-graph",
-  "version": "1.80.1",
+  "version": "1.80.3",
   "license": "MIT",
-  "source": "https://www.npmjs.com/package/3d-force-graph/v/1.80.1",
-  "npm_integrity": "sha512-8+JcH/K1MkVncxthCVg1vdNY49PSUY7gPMlFzBHJD91AmofqqxZNnVo5RfY61BShwZk6koqyYK7f5hp+NT6utQ==",
-  "shared_three": "0.186.1",
+  "source": "https://www.npmjs.com/package/3d-force-graph/v/1.80.3",
+  "npm_integrity": "sha512-FGCzWpd519k2yLHraEVbSej3MG0JBXMNYrk4SpeYwCdDwJAL67o19ySkQAHqp6GXGc1CRGYxDAqwDB7uYSSbFQ==",
+  "shared_three": "0.187.0",
   "files": {
     "../3d-force-graph.min.js": {
-      "bytes": 1032617,
-      "sha256": "d00be1c8159276a45489d6fb55d19a197e1a20c5ac052941d99e82746d4dd3a8"
+      "bytes": 1169352,
+      "sha256": "6516805ed00c88552265854576d90e299f7db050b68f27c3af07d44cc30ca6a4"
     }
   }
 }

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Surfplatta och pekskärm - layerling användarhandbok</title>
+    <meta name="description" content="Arbeta med fingrar eller pekpenna: markera flera kroppar, vrida och zooma vyn, långtrycksmenyn och vad som gäller på iPad.">
+    <link rel="canonical" href="https://layerling.com/handbok/tablet-and-touch.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/tablet-and-touch.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/tablet-and-touch.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/tablet-and-touch.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/tablet-und-touch.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/tablet-and-touch.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/tablet-and-touch.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/tablet-and-touch.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/tablet-and-touch.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tablet-en-touch.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/tablet-and-touch.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/tablet-and-touch.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/tablet-and-touch.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/tablet-and-touch.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/tablica-in-dotik.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/tablet-and-touch.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/tablet-and-touch.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/tablet-and-touch.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/tablet-and-touch.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/tablet-and-touch.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/tablet-and-touch.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/tablet-and-touch.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/tablet-and-touch.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/tablet-and-touch.html">
+    <meta property="og:title" content="Surfplatta och pekskärm - layerling användarhandbok">
+    <meta property="og:description" content="Arbeta med fingrar eller pekpenna: markera flera kroppar, vrida och zooma vyn, långtrycksmenyn och vad som gäller på iPad.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/tablet-and-touch.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/tablet-and-touch.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/tablet-and-touch.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/tablet-and-touch.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/tablet-und-touch.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/tablet-and-touch.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/tablet-and-touch.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/tablet-and-touch.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/tablet-and-touch.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/tablet-and-touch.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/tablet-and-touch.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/tablet-and-touch.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/tablet-and-touch.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/tablet-and-touch.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/tablet-and-touch.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/tablet-and-touch.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html" aria-current="page">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Surfplatta och pekskärm</h1>
+<p class="lead">Arbeta med fingrar eller pekpenna: markera flera kroppar, vrida och zooma vyn, långtrycksmenyn och vad som gäller på iPad.</p>
+<div class="toc"><b>På den här sidan</b><ul><li><a href="#fingrar-och-pekpenna">Fingrar och pekpenna</a></li><li><a href="#markera-flera-kroppar">Markera flera kroppar</a></li><li><a href="#vrida-och-zooma-vyn">Vrida och zooma vyn</a></li><li><a href="#handtag-sma-punkter-och-pekpenna">Handtag, små punkter och pekpenna</a></li><li><a href="#pa-ipad-eller-iphone">På iPad eller iPhone</a></li><li><a href="#workshoppar-med-barn">Workshoppar med barn</a></li></ul></div>
+<section class="guide-part"><h2 id="fingrar-och-pekpenna"><span class="heading-alias" id="fingers-and-a-stylus"></span>Fingrar och pekpenna</h2>
+<p>layerling fungerar i webbläsaren på en surfplatta och som app från hemskärmen. Ett finger gör samma sak som vänster musknapp. Tre saker som saknas på en surfplatta – höger musknapp, Skift-tangent och mushjul – har fått egna lösningar:</p>
+<div class="table-scroll"><table><thead><tr><th>Du vill</th><th>På surfplatta</th></tr></thead><tbody><tr><td>Markera en kropp</td><td>Tryck på den.</td></tr><tr><td>Markera flera kroppar</td><td>Tryck på en kropp: en rund knapp dyker upp nere till vänster. Tryck på den så läggs varje kropp du trycker på därefter till i markeringen; ett nytt tryck på en markerad kropp tar bort den igen. Ett tryck på tom yta ändrar inget; ett andra tryck på knappen avslutar läget och rensar markeringen. Eller håll ett finger stilla i en halv sekund, välj <strong class="ui">”Markera flera”</strong> och tryck på kropparna en efter en.</td></tr><tr><td>Markera alla kroppar</td><td>Håll ett finger stilla på tom yta i en halv sekund och välj <strong class="ui">”Markera allt”</strong>.</td></tr><tr><td>Öppna högerklicksmenyn</td><td>Håll ett finger stilla på en kropp eller på tom yta i en halv sekund.</td></tr><tr><td>Flytta en kropp</td><td>Dra i den.</td></tr><tr><td>Ändra storlek, vrida eller lyfta en kropp</td><td>Dra i handtagen, de små kvadraterna och pilarna runt kroppen. Ett finger fångar dem även lite vid sidan av.</td></tr><tr><td>Vrida vyn</td><td>Ett finger på tom yta, eller dra i vykuben.</td></tr><tr><td>Zooma vyn</td><td>Två fingrar: för isär för att komma närmare, nyp ihop för att gå längre ifrån.</td></tr><tr><td>Flytta vyn</td><td>Dra två fingrar tillsammans över skärmen.</td></tr><tr><td>Rensa markeringen</td><td>Tryck på tom yta. Dock inte medan <strong class="ui">”Rotera vyn med ett finger”</strong> är påslaget, då ett finger vrider vyn; och i <strong class="ui">”Markera flera”</strong> avslutar det första trycket på tom yta bara läget utan att släppa markeringen, först nästa rensar den.</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="markera-flera-kroppar"><span class="heading-alias" id="selecting-several-bodies"></span>Markera flera kroppar</h2>
+<p>Utan en Skift-tangent gör <strong class="ui">”Markera flera”</strong> i långtrycksmenyn samma sak som Skift+klick på en dator. Medan läget är aktivt visas ett meddelande, och varje tryck på en kropp lägger till den eller tar bort den ur markeringen. Ett tryck på tom yta, eller <kbd>Esc</kbd> på ett tangentbord, avslutar läget och behåller markeringen. Ett finger på tom yta vrider fortfarande vyn under tiden. Därefter kan <strong class="ui">”Gruppera”</strong>, <strong class="ui">”Rikta in”</strong> eller en flytt användas på alla kroppar du valt.</p>
+<p>Samma meny har <strong class="ui">”Sätt ner på en yta”</strong>, motsvarigheten till <kbd>C</kbd> för pekskärm. Markeringen följer då fingret över ytorna på andra kroppar; ett tryck sätter ned den på ytan du pekar på, även en lutande yta, och det första trycket räcker. Menyposten hittas också genom att söka på ”sätt ned” eller ”cruise” (kommandosökningen, <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> på ett tangentbord).</p>
+</section><section class="guide-part"><h2 id="vrida-och-zooma-vyn"><span class="heading-alias" id="turning-and-zooming-the-view"></span>Vrida och zooma vyn</h2>
+<p>Ett finger på tom yta vrider vyn, två fingrar zoomar och flyttar den. Ett finger som börjar på en kropp arbetar på kroppen, inte på vyn. Vill du hellre att det ska vrida vyn slår du på <strong class="ui">”Rotera vyn med ett finger”</strong> i vyfältet: då vrider ett finger alltid vyn i stället för att markera, var det än startar. Den knappen visas bara på enheter med pekskärm.</p>
+<p>Vykuben uppe till vänster vrider vyn när du drar i den, och ett tryck på någon av dess sidor, hörn eller kanter hoppar dit. Se <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a>.</p>
+</section><section class="guide-part"><h2 id="handtag-sma-punkter-och-pekpenna"><span class="heading-alias" id="handles-small-points-and-a-stylus"></span>Handtag, små punkter och pekpenna</h2>
+<p>En fingertopp skymmer det man siktar på. layerling låter ett finger fånga handtag, punkter, linjer och kanter på något längre håll än en muspekare, men en pekpenna är ändå mer exakt. Det gäller en aktiv penna som surfplattan känner igen som penna, till exempel Apple Pencil eller S Pen. En vanlig penna med gummispets räknas av skärmen som ett finger och blir inte mer finmaskig än ett sådant, så arbeta med den som med ett finger. En Apple Pencil som svävar strax ovanför skärmen på en iPad visar också namnet på en knapp efter ett ögonblick i en liten bubbla, precis som en muspekare med verktygstips. En sådan penna tar handtagen vid en markering bara där de är, som en mus, inte på ett fingers avstånd. Med finger eller penna flyttas ett reglage bara när du tar tag i dess knopp och drar åt sidan: ett svep som börjar någon annanstans på listen rullar panelen och lämnar värdet som det är.</p>
+<p>Runt en markering ligger storlekshandtagen, vridpilarna och pilarna för att flytta tätt, och ett finger tar lätt fel. Knappen med den pekande handen i vyfältet väljer vad ett finger gör: <strong class="ui">”Finger: alla handtag”</strong>, <strong class="ui">”Finger: bara flytta”</strong>, <strong class="ui">”Finger: bara storlek”</strong>, <strong class="ui">”Finger: bara vrida”</strong> eller <strong class="ui">”Finger: inga handtag”</strong>, ett tryck till nästa. De andra handtagen döljs; på storlek eller vridning markerar ett finger på kroppen den bara och flyttar den inte längre. <strong class="ui">”Finger: inga handtag”</strong> döljer alla, så att inget träffas av misstag: ett finger på kroppen flyttar den fortfarande, och måtten skriver du i fälten till höger. Webbläsaren minns valet. Precis som <strong class="ui">”Rotera vyn med ett finger”</strong> syns knappen bara på en enhet med pekskärm.</p>
+<p>I skissläget ritar <strong class="ui">”Frihand”</strong> med pennan eller ett finger som på papper; när du lyfter spetsen omvandlas strecket till redigerbara skiss-punkter, se <a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser</a>.</p>
+<p>Om kroppar glider iväg när barn eller hastiga händer råkar nudda dem slår du på <strong class="ui">”Markera före flytt”</strong> i inställningarna: då måste en kropp markeras först innan nästa dragning flyttar den.</p>
+</section><section class="guide-part"><h2 id="pa-ipad-eller-iphone"><span class="heading-alias" id="on-an-ipad-or-iphone"></span>På iPad eller iPhone</h2>
+<ul><li><strong>Installera som app.</strong> Tryck på Dela-ikonen i Safari och välj ”Lägg till på hemskärmen”. Appen öppnas i ett eget fönster utan adressfält och fungerar utan uppkoppling, se <a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Offline och installera</a>.</li><li><strong>Dina designer bor i webbläsaren</strong> (om du inte driver layerling själv med en servermapp). Det finns inget konto och inget laddas upp. Safari har en egen regel mot spårning: allt som en webbplats sparat raderas efter sju dagar utan att du besökt den i Safari. En webbapp som lagts till på hemskärmen är undantagen från den regeln, enligt WebKits dokumentation. Det är ännu ett skäl att använda appen från hemskärmen och att säkerhetskopiera viktiga arbeten: <strong class="ui">”Säkerhetskopiera alla”</strong> på startsidan packar alla designer i en enda fil.</li><li><strong>Filer.</strong> Safari låter bara en webbsida skriva filer via nedladdning, så <strong class="ui">”Exportera”</strong> sparar filen i Hämtade filer i appen Filer, och <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> på ett tangentbord laddar ned den på nytt; se <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer och lagring</a>.</li><li><strong>Säkerhetskopior.</strong> <strong class="ui">”Säkerhetskopiera alla”</strong> lämnar ZIP-filen till delningsmenyn; ”Spara i Filer” lägger den i en mapp du väljer.</li><li><strong>Inget tangentbord behövs.</strong> Varje verktyg har en knapp i verktygsfältet, och ett sifferfält öppnar skärmtangentbordet. Med ett tangentbord på iPad fungerar även <a href="/api/desktop/layerling/ui/handbok/shortcuts.html">kortkommandona</a>. En måttruta bredvid en kropp öppnar sitt sifferfält vid andra trycket: första trycket markerar bara rutan så att ett råkat tryck inte fäller upp tangentbordet i onödan.</li></ul>
+</section><section class="guide-part"><h2 id="workshoppar-med-barn"><span class="heading-alias" id="workshops-with-children"></span>Workshoppar med barn</h2>
+<p>Fingrar och pennor med gummispets fungerar likadant här. Två inställningar underlättar ett lektionspass: <strong class="ui">”Markera före flytt”</strong> så att en beröring inte flyttar en kropp av misstag, och <strong class="ui">”Rotera vyn med ett finger”</strong> så att ett finger alltid vrider vyn. Frågetecknet i gruppen Hjälp i verktygsfältet slår på <strong class="ui">”Interaktiv hjälp”</strong>: ett tryck på vilken knapp, fält eller handtag som helst förklarar den, och samma knapp eller <kbd>Esc</kbd> stänger hjälpen igen.</p>
+<p>För en hel klass kan du slå på <strong class="ui">”Enkelt läge”</strong> i inställningarna. Verktygsfältet behåller då bara de verktyg som en workshop använder (kopiera, klistra in, duplicera, ta bort, ångra, gruppera, spegla, fasa, avrunda, gröp ur, justera, exportera), formbiblioteket blir en kort lista, knapparna blir större och startsidan visar bara designerna och inget annat: inga nyheter, ingen välkomsttext, inga hjälprutor och inga länkar ut från layerling. Du slår på läget med ett tryck och stänger av det genom att hålla ned ersättningsknappen i två sekunder. En länk som slutar på <code>?mode=simple</code> slår på det för enheten som öppnar länken, och <code>?mode=full</code> stänger av det igen. Den som driver layerling på en server kan starta alla i läget med <code>LAYERLING_SIMPLE_MODE=true</code>, eller låsa det för alla med <code>always</code>, så att programmet saknar knapp för att lämna det; se README.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/videos.html"><small>Föregående kapitel</small>Videor om layerling</a><a class="next" href="/api/desktop/layerling/ui/handbok/faq.html"><small>Nästa kapitel</small>Vanliga frågor</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

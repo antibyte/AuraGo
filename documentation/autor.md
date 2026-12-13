@@ -1,7 +1,7 @@
 # Autor desktop word processor
 
 Autor edits complete DOCX documents using the Apache-2.0
-@docx-editor.dev/core 2.29.0 engine. AuraGo's UI and extensions remain MIT.
+@docx-editor.dev/core 2.44.0 engine. AuraGo's UI and extensions remain MIT.
 The editor, fonts and shaping WASM ship locally with the versioned web resources.
 
 ## Writing
@@ -113,8 +113,8 @@ A selected picture has a width and a height; **Keep aspect ratio** changes
 both together. **Crop** hides a share of the picture on each side, in percent,
 and **Reset crop** shows all of it again. **Replace image…** puts another file
 in the picture's place, keeps the width and adjusts the height. Text wrapping
-can be changed only for a picture that an imported document has anchored; a
-picture inserted in Writer stays in the line of text.
+is available for inserted and imported pictures when the document permits
+it. Choose an anchored wrapping style, or switch back to inline text.
 
 The style list in the toolbar shows every paragraph style in its own font,
 size and colour in Chrome and Edge; other browsers show the names.

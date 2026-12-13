@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>סקיצות: מקו מתאר לגוף - מדריך המשתמש של layerling</title>
+    <meta name="description" content="משרטטים קו מתאר שטוח, מעגלים או משפעים את הפינות שלו, ושולפים או מסובבים אותו לגוף.">
+    <link rel="canonical" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/sketches.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/sketches.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/sketches.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/sketches.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/skizzen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/sketches.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/sketches.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/sketches.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/sketches.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/schetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/sketches.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/sketches.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/sketches.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/sketches.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/skice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/sketches.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/sketches.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/sketches.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/sketches.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/sketches.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/sketches.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/sketches.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/sketches.html">
+    <meta property="og:title" content="סקיצות: מקו מתאר לגוף - מדריך המשתמש של layerling">
+    <meta property="og:description" content="משרטטים קו מתאר שטוח, מעגלים או משפעים את הפינות שלו, ושולפים או מסובבים אותו לגוף.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/madrich/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">מדריך למשתמש</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/madrich/search-index.json" data-nothing="לא נמצא דבר." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="חיפוש במדריך" aria-label="חיפוש במדריך" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="שפה">עברית</summary><ul><li><a href="/api/desktop/layerling/ui/guide/sketches.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/sketches.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/skizzen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/sketches.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/sketches.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/sketches.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/sketches.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/sketches.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/sketches.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" hreflang="he" lang="he" aria-current="true">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/sketches.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">פתיחת העורך</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>העורך כבר פתוח בכרטיסייה אחרת - פשוט לעבור אליה.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="פרקים"><h2>פרקים</h2><p class="print-link"><a href="/api/desktop/layerling/ui/madrich/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>המדריך המלא להדפסה</span></a></p><ol><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html">תחילת העבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגה ומישור עבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/shapes.html">הוספה והתאמה של צורות</a></li><li><a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html">בחירה וסידור</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html">גופים וחורים</a></li><li><a href="/api/desktop/layerling/ui/madrich/edges-and-hollowing.html">שיפוע קצוות וחילול גופים</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" aria-current="page">סקיצות: מקו מתאר לגוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html">טקסט ואותיות מעוגלות</a></li><li><a href="/api/desktop/layerling/ui/madrich/threads-and-mechanics.html">הברגות, גלגלי שיניים וחלקים נוספים</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html">הכנה להדפסה בתלת-ממד</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html">קבצים, שמירה ושיתוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html">קיצורי מקלדת</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בנייה עם בינה מלאכותית (MCP)</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html">התקנה כאפליקציה, עבודה ללא רשת והרצה עצמית</a></li><li><a href="/api/desktop/layerling/ui/madrich/videos.html">סרטונים על layerling</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html">טאבלט ומגע</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html">שאלות נפוצות</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html">הכול במבט אחד</a></li></ol></nav>
+      <main>
+<h1>סקיצות: מקו מתאר לגוף</h1>
+<p class="lead">משרטטים קו מתאר שטוח, מעגלים או משפעים את הפינות שלו, ושולפים או מסובבים אותו לגוף.</p>
+<div class="toc"><b>בעמוד זה</b><ul><li><a href="#starting-a-sketch">התחלת סקיצה</a></li><li><a href="#drawing">שרטוט</a></li><li><a href="#lines-by-numbers">קווים לפי מספרים</a></li><li><a href="#curving-a-straight-side">עיקום צלע ישרה</a></li><li><a href="#reading-and-typing-angles">קריאה והקלדה של זוויות</a></li><li><a href="#rounding-or-chamfering-corners">עיגול או שיפוע של פינות</a></li><li><a href="#mirroring">שיקוף</a></li><li><a href="#construction-lines">קווי עזר</a></li><li><a href="#making-a-body-from-it">יצירת גוף מהסקיצה</a></li><li><a href="#sweeping-along-a-path">שליפה לאורך מסלול</a></li><li><a href="#building-as-a-stroke">בנייה כמשיכת קו</a></li><li><a href="#fill-and-silhouette">מילוי וצללית</a></li><li><a href="#slanted-walls-for-stamps">דפנות משופעות, לחותמות</a></li><li><a href="#a-picture-as-template">תמונה כתבנית</a></li><li><a href="#keys-in-sketch-mode">מקשים במצב סקיצה</a></li></ul></div>
+<p>לא כל דבר אפשר להרכיב מצורות בסיס. בחלקים עם קו מתאר משלהם, כמו תושבת, פרופיל שן או אגרטל, משרטטים קודם את <strong>קו המתאר</strong> ואז יוצרים ממנו גוף. לשם כך קיים מצב הסקיצה.</p>
+<section class="guide-part"><h2 id="starting-a-sketch">התחלת סקיצה</h2>
+<p>בחלק העליון עוברים מ-<strong class="ui">«עורך תלת-ממד»</strong> אל <strong class="ui">«סקיצה»</strong>. בקבוצה <strong class="ui">«יצירה»</strong> של הסרט עומדים זה לצד זה שלושה כפתורים, לפי מה שקו המתאר אמור להפוך אליו:</p>
+<ul><li><strong><strong class="ui">«שליפת סקיצה»</strong>:</strong> קו המתאר נמשך כלפי מעלה, כמו חותך עוגיות.</li><li><strong><strong class="ui">«סיבוב סקיצה»</strong>:</strong> קו המתאר מסתובב סביב ציר, כמו על מכונת חריטה. כך מתקבלים אגרטלים, כוסות, קונוסים וכל מה שעגול.</li><li><strong><strong class="ui">«סקיצת הובלה»</strong>:</strong> קו המתאר נמשך לאורך מסלול: תעלת כבלים שפונה בפינה, צינור, טבעת סביב צורה. ראו משיכה לאורך מסלול בהמשך.</li></ul>
+<p>לאחר מכן העורך מציג דף עם רשת. זה משטח השרטוט שלכם.</p>
+<p>הסקיצה שוכנת על מישור העבודה. כדי לשרטט על פאה של גוף, למשל עבור קו מתאר שאמור להתחיל גבוה יותר, מניחים קודם את מישור העבודה על הפאה הזאת באמצעות <kbd>W</kbd> (ראו <a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגה ומישור עבודה</a>), ורק אז מתחילים את הסקיצה.</p>
+</section><section class="guide-part"><h2 id="drawing">שרטוט</h2>
+<p>הסרט במצב סקיצה מחולק לאזורים. להלן לכל כלי כרטיס משלו: מה עושים, צעד אחד בכל שורה, ואחרי החץ מה קורה אז. המקש בצד ימין של הכרטיס בוחר את הכלי.</p>
+<section class="guide-part"><h3 id="drawing-tools">כלי שרטוט</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-line.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">קו</strong></span><span class="card-keys"><kbd>1</kbd></span></div><ul class="card-steps"><li class="step">לחצו על נקודות זו אחר זו.</li><li class="step">החזיקו את <kbd>Shift</kbd> כדי להצמיד את הקו החדש בצעדים של 15°, כולל אופקי ואנכי.</li><li class="result">האורך והזווית של הקו החדש מוצגים ליד המצביע.</li><li class="step">להקלדת האורך ראו <a href="#lines-by-numbers">קווים לפי מספרים</a>.</li><li class="tip">כל נקודה שלוחצים עליה נוחתת על רשת ההצמדה שנקבעה תחת <strong class="ui">«רשת הצמדה»</strong>. כאשר <kbd>Shift</kbd> לחוץ, צעד ה-15° קודם: האורך עדיין מתקדם בצעדי רשת, אבל הקצה יכול להיות בין קווי הרשת.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-arc.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">קשת</strong></span></div><ul class="card-steps"><li class="step">לחצו על שני קצות הקשת.</li><li class="step">לחצו על נקודה שלישית שהקשת עוברת דרכה.</li><li class="result">עד הלחיצה השלישית תצוגה מקדימה עוקבת אחר המצביע, וההודעה מציינת את הרדיוס.</li><li class="result">קצה שנלחץ על נקודה קיימת מתחבר אליה, כך שקשת יכולה לסגור קו מתאר.</li><li class="step"><kbd>Esc</kbd> זורק את הנקודות שנלחצו עד כה וחוזר אל <strong class="ui">«בחירה»</strong>.</li><li class="tip">לאחר שהקשת צוירה היא גאומטריה רגילה העשויה מנקודות ומעקומים: אפשר להזיז, לחתוך או למחוק אותה כמו כל קו אחר.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-bezier-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">עקומת בזייה</strong></span><span class="card-keys"><kbd>2</kbd></span></div><ul class="card-steps"><li class="step">לחצו על נקודה וגררו לכיוון שבו הקו אמור להמשיך, כמו בכלי העט ב-Illustrator או ב-Inkscape.</li><li class="result">ככל שגוררים רחוק יותר, כך הקו מתעקם יותר.</li><li class="result">הקטע עד הנקודה החדשה מתעקם תוך כדי הגרירה, כך שרואים מה מקבלים.</li><li class="result">אחרי שמשחררים, גם הקו המקווקו עד המצביע מתעקם: הוא מראה את הקטע הבא כפי שלחיצה הייתה משרטטת אותו.</li><li class="tip">מגיעים מ-Tinkercad ורוצים רק ללחוץ על נקודות? קחו את <strong class="ui">«עקומה חלקה»</strong>.</li><li class="tip">הקטע הראשון מתעקם בתחילתו רק אם גם בנקודה הראשונה גוררים. כשרק לוחצים, הקו יוצא מהנקודה ישר; כדי לעקם אותו אחר כך, בחרו את הנקודה באמצעות <strong class="ui">«בחירה»</strong> וגררו את הידית שלה.</li><li class="tip">נקודה שרק לוחצים עליה אינה מושכת דבר: בין שתי נקודות שנלחצו הקו נשאר ישר, כמו ב-Tinkercad. הידיות שלה עדיין מוצגות, כך שאפשר לעקם אותו מאוחר יותר.</li><li class="tip">כאשר <strong class="ui">«פיצול ידיות בזייה»</strong> מופעל בקבוצת הציור, נקודות בזייה חדשות שנגררות נוצרות מיד עם ידיות מפוצלות: בזמן הגרירה שתי הידיות נמשכות בסימטריה כרגיל, ולאחר מכן כל צד מתכוונן בנפרד; layerling זוכר את המתג.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-smooth-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">עקומה חלקה</strong></span><span class="card-keys"><kbd>3</kbd></span></div><ul class="card-steps"><li class="step">לחצו על נקודות זו אחר זו.</li><li class="result">הכלי מניח נתיב זורם דרך הנקודות שלחצתם עליהן.</li><li class="tip">בשני קצותיו של קו פתוח העקום פונה ישר אל הנקודה הבאה, ולכן הקטע הראשון והאחרון מתעקמים פחות מהאחרים. כדי לעקם אותו עוד, בחרו את נקודת הקצה שלו באמצעות <strong class="ui">«בחירה»</strong> וגררו את הידית שלה. בקו מתאר סגור כל הנקודות מתעקמות באופן זהה.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">סגירה או סיום של קו</span></div><ul class="card-steps"><li class="step">כדי לסגור את קו המתאר, לוחצים בסוף שוב על הנקודה הראשונה.</li><li class="step">כדי לסיים את שרשרת הקווים בלי לסגור את קו המתאר, לוחצים לחיצה ימנית בלי להזיז את המצביע, או לוחצים לחיצה כפולה על הנקודה האחרונה.</li><li class="step">אם עוברים אל <strong class="ui">«קו»</strong>, <strong class="ui">«עקומת בזייה»</strong> או <strong class="ui">«עקומה חלקה»</strong> באמצע שרשרת, הקו ממשיך מהנקודה האחרונה שלו.</li><li class="result">גוף מתקבל רק מקו מתאר <strong>סגור</strong>.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-freehand.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">ציור חופשי</strong></span><span class="card-keys"><kbd>5</kbd></span></div><ul class="card-steps"><li class="step">משרטטים בעט, באצבע או בעכבר, כמו על נייר.</li><li class="result">כשמרימים, הקו הופך לנקודות רגילות: פינה במקום שבו הקו פנה בחדות, נקודות חלקות ביניהן, רק כמות שהצורה צריכה, כך שאפשר לגרור כל אחת מהן אחר כך.</li><li class="step">התקרבו לפרטים עדינים: ככל שמתקרבים, הקו עוקב אחר היד בצורה מדויקת יותר.</li><li class="result">קו שמסתיים במקום שבו התחיל נסגר לקו מתאר שיכול להפוך לגוף; קו פתוח נשאר קו, בשביל <strong class="ui">«קו»</strong> או כמסלול למשיכה לאורכו.</li><li class="step">התחילו על קווים או על תמונת תבנית כדי לעקוב אחר תמונה ביד.</li><li class="step">התחילו או סיימו משיכה בקצה פתוח כדי להמשיך את אותו קו, כך שאפשר לשרטט צורה בכמה משיכות.</li><li class="tip">המשיכה אינה נצמדת לרשת ההצמדה, כדי שתעקוב אחר היד שלכם. נקודה שגוררים אחר כך כן נצמדת אליה, אלא אם <strong class="ui">«רשת הצמדה»</strong> כבויה.</li></ul></div>
+<aside class="tip"><p>הספרות בוחרות כלי כל עוד לא משורטט קו; כשקו משורטט, הן האורך שלו (ראו בהמשך). כשמשתמשים ב-<strong class="ui">«בחירה»</strong> ויש קווים או נקודות נבחרים, אותם מקשים משנים אותם במקום זאת: <kbd>1</kbd> הופך קווים לישרים ונקודות לפינות, <kbd>2</kbd> הופך קווים לעקומים ו-<kbd>3</kbd> הופך נקודות לחלקות. כשדבר אינו נבחר, הם בוחרים את הכלי כמו קודם.</p></aside>
+<aside class="tip"><p>בזמן שרטוט קו, עקומה או קשת, מקשי החצים מזיזים את הנקודה הבאה בצעד רשת אחד (<kbd>Shift</kbd> לצעד גדול יותר, <kbd>Alt</kbd> לצעד עדין), עם קו התצוגה המקדימה, האורך והזווית כרגיל; <kbd>Enter</kbd> מציב את הנקודה שם, והזזת העכבר מחזירה את השליטה למצביע.</p></aside>
+</section><section class="guide-part"><h3 id="shapes">צורות</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">הוספת צורת סקיצה</strong></span></div><ul class="card-steps"><li class="step">בחרו קו מתאר מוכן: <strong class="ui">«מלבן»</strong>, <strong class="ui">«עיגול»</strong>, <strong class="ui">«אליפסה»</strong>, <strong class="ui">«חצי עיגול»</strong>, <strong class="ui">«פלח»</strong>, <strong class="ui">«מעגל ברגים»</strong> (דיסק עם חורים), <strong class="ui">«משולש»</strong>, <strong class="ui">«משושה»</strong>, <strong class="ui">«מצולע»</strong> או <strong class="ui">«כוכב»</strong>.</li><li class="step">לחצו עליו כדי לשאת אותו עם הסמן ולחצו במקום שבו תרצו להניח אותו (כש-<strong class="ui">«שיוט בהוספת צורות חדשות»</strong> כבוי הוא נוחת בראשית הסקיצה; <kbd>Esc</kbd> מבטל), או גררו אותו מהתפריט למקום שאתם רוצים. הצורה החדשה נשארת נבחרת מיד.</li><li class="step">בתחתית התפריט, <strong class="ui">«צלעות / קודקודים»</strong> קובע את מספר הצלעות של המצולע ואת מספר הקודקודים של הכוכב, ו-<strong class="ui">«גודל פנימי של הכוכב»</strong> קובע עד כמה עמוק עמקי הכוכב נכנסים לכיוון האמצע (10 עד 90 אחוז מהרדיוס החיצוני).</li><li class="result">שניהם חלים על הצורה הבאה שתוסיפו.</li><li class="result">כמו כל צורות הסקיצה, אחר כך הן נקודות פינה רגילות, כך שאפשר להזיז, לעגל או לשפע אותן אחת אחת.</li><li class="tip">המלבן מתחיל ברוחב ובעומק שנקבעו לקופסה תחת <strong class="ui">«ברירות מחדל לצורות»</strong> בהגדרות, והעיגול והאליפסה ברוחב של הצילינדר שם; בלי ברירת מחדל משלכם, ועבור שאר הצורות, הם מתחילים ברוחב 20 מ&quot;מ.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">קווי מתאר חופפים</span></div><ul class="card-steps"><li class="step">דוחפים שני קווי מתאר סגורים זה מעל זה.</li><li class="result">הם נשארים שני גופים, שמתמזגים בעורך התלת-ממדי; החפיפה אינה חור.</li><li class="result">ההזזה אינה מחברת את הקווים במקום שבו הם נחתכים, כך שאפשר להפריד את הצורות שוב.</li><li class="step">במקום זאת, משרטטים קו על פני אחרים, ו-layerling מציב נקודה בכל חיתוך.</li><li class="tip">חור מתקבל רק מקו מתאר שנמצא כולו בתוך אחר.</li></ul></div>
+</section><section class="guide-part"><h3 id="select-and-change">בחירה ושינוי</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-select.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">בחירה</strong></span></div><ul class="card-steps"><li class="step">לחצו על נקודה או על קו וגררו כדי להזיז אותם.</li><li class="step">לחצו בתוך קו מתאר סגור כדי לבחור את קו המתאר כולו; בתוך חור זה בוחר את החור.</li><li class="result">אפשר לגרור אותו או לשנות את גודלו מיד.</li><li class="step">החזיקו את <kbd>Shift</kbd> ולחצו כדי להוסיף נקודה, קו או קו מתאר סגור לבחירה או להסיר אותם ממנה, כך שאפשר להזיז כמה יחד.</li><li class="step">גררו מסגרת מעל מקום ריק כדי לבחור את כל מה שבתוכה; החזיקו את <kbd>Shift</kbd> כדי להוסיף לבחירה.</li><li class="step">גררו קו כדי להזיז אותו בשני קצותיו, או את כל הבחירה אם הוא חלק ממנה.</li><li class="step">מקשי החצים מזיזים את הבחירה בצעד רשת אחד, ו-<kbd>Shift</kbd> איתם בצעד גדול יותר.</li><li class="step">החזיקו את <kbd>Shift</kbd> בזמן הגרירה כדי להגביל את התנועה לציר אחד.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">המסגרת סביב הבחירה</span></div><ul class="card-steps"><li class="step">גררו ידית פינה כדי לשנות רוחב וגובה יחד; החזיקו את <kbd>Shift</kbd> כדי לשמור על היחסים ואת <kbd>Alt</kbd> כדי לשנות גודל סביב המרכז (אפשר לשלב עם <kbd>Shift</kbd>).</li><li class="step">גררו ידית צד כדי לשנות כיוון אחד בלבד (ועם <kbd>Alt</kbd> באופן סימטרי סביב המרכז).</li><li class="step">לחצו על תווית הרוחב או הגובה כדי להקליד גודל חדש, גם כסכום (&quot;60+12.5&quot;) או באחוזים (&quot;150%&quot;).</li><li class="step">גררו את החצים המעוקלים מעבר לפינות כדי לסובב את כל הבחירה סביב מרכזה.</li><li class="result">המספר מעל המצביע מציג את הזווית; כש-<kbd>Shift</kbd> לחוץ היא מתקדמת בצעדים של 15°.</li><li class="result">בזמן הסיבוב מופיעה טבעת: כשהמצביע בתוכה הסיבוב נצמד ל-22.5°, מחוצה לה הוא מתקדם במעלות שלמות, בלי קשר לרשת.</li><li class="step"><kbd>R</kbd> מסובב קו מתאר סגור שלם ב-45° בכל לחיצה.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">הסרגל שמעל הסקיצה</span></div><ul class="card-steps"><li class="step"><strong class="ui">«שמירת פרופורציות»</strong> שומר על היחסים בלי <kbd>Shift</kbd>: הפינות והצדדים נמתחים אז לשני הכיוונים באופן זהה, ורוחב או גובה שהוקלדו משנים גם את השני.</li><li class="result">layerling זוכר את המתג.</li><li class="step">השדות X ו-Y מציגים היכן נמצא מרכז הבחירה, במ&quot;מ מראשית הסקיצה. הקלידו ערך כדי להזיז אותו לשם, למשל עבור חור במרחק 12 מ&quot;מ בדיוק מהאמצע. Y גדל כלפי מעלה, כמו בעורך התלת-ממדי.</li><li class="step">כשנבחרים שני קווי מתאר או יותר, הסרגל מיישר אותם: שמאלה, למרכז או ימינה, ולמעלה, למרכז או למטה, לפי המסגרת סביב כולם.</li><li class="result">כל קו מתאר זז כשלם ושומר על צורתו; כשמרכזים בשני הכיוונים, שני עיגולים הופכים לטבעת.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">נעילת קו מתאר</span><span class="card-keys"><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></span></div><ul class="card-steps"><li class="step">לחצו על <strong class="ui">«נעילה»</strong> בסרגל כדי לנעול את קו המתאר הנבחר, כמו גוף נעול בעורך התלת-ממדי.</li><li class="result">אי אפשר עוד להזיז אותו, לשנות את גודלו, לסובב אותו או לשנות אותו. הקווים שלו הופכים חיוורים יותר, הנקודות שלו אפורות, וידיות המסגרת הופכות אפורות ואינן מגיבות.</li><li class="result">קווים עדיין יכולים להתחיל בפינות שלו.</li><li class="result">כשמיישרים קווי מתאר, הנעול נשאר במקומו והאחרים מתיישרים לפיו.</li><li class="step">כדי לשחרר אותו, לחצו על המנעול בפינתו כשהוא נבחר, או לחצו על <strong class="ui">«ביטול נעילה»</strong>.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-or-remove-points.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">הוספה או הסרה של נקודות</strong></span><span class="card-keys"><kbd>4</kbd></span></div><ul class="card-steps"><li class="step">לחצו על קטע כדי להוסיף נקודה.</li><li class="step">עם <strong class="ui">«בחירה»</strong>, גם לחיצה כפולה על קו מוסיפה שם נקודה.</li><li class="step">לחצו על נקודה כדי להסיר אותה.</li><li class="result">layerling מחבר את שני שכניה, כך שקו המתאר נשאר סגור.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-erase.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">מחיקה</strong></span></div><ul class="card-steps"><li class="step">לחצו על נקודה או על קו כדי להסיר אותם.</li><li class="step">גררו חלון מעל כמה מהם כדי להסיר את כל מה שבתוכו.</li><li class="step">כשמשהו נבחר, הכפתור מוחק את הבחירה.</li><li class="step">כדי להיפטר רק מחלק של עיגול, למשל לפינה מעוגלת, לחצו בדיוק על קטע הקשת שבין שתי נקודות.</li><li class="result">השאר נשאר.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">סגירת פער</span></div><ul class="card-steps"><li class="step">גררו קצה פתוח אחד אל השני, למשל אחרי שמחקתם צלע אחת של משושה.</li><li class="result">הוא נצמד לשם והשניים הופכים לנקודה אחת, כך שקו המתאר סגור שוב.</li><li class="result">בחיתוך, כמו במקום שבו קו חותך עיגול, הצדדים שממשיכים ישר מחוברים: קשת עם קשת, קו עם קו, והעיגול נשאר עגול.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-image.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">הוספת תמונה</strong></span></div><ul class="card-steps"><li class="step">מניחים תמונת תבנית מתחת לסקיצה כדי לעקוב אחריה, ראו <a href="#a-picture-as-template">תמונה כתבנית</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="clipboard-and-history">לוח גזירה והיסטוריה</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">העתקה, הדבקה, שכפול, מחיקה</span></div><ul class="card-steps"><li class="step"><strong class="ui">«העתקה»</strong>, <strong class="ui">«הדבקה»</strong>, <strong class="ui">«שכפול»</strong> ו-<strong class="ui">«מחיקה»</strong> פועלים על הנקודות, הקווים והתמונות שנבחרו, כמו בעורך התלת-ממדי; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span> גוזר.</li><li class="result">גאומטריה שהודבקה או שוכפלה נוחתת ליד המקור במרווח של 10 מ&quot;מ, במקום פנוי שבו היא אינה נוגעת באף קו קיים, כך שהיא אף פעם אינה מתחברת למה שכבר נמצא שם.</li><li class="result">היא נשארת נבחרת, כך שאפשר לגרור אותה ישר למקומה.</li><li class="step"><strong class="ui">«ביטול פעולה בסקיצה»</strong> ו-<strong class="ui">«ביצוע חוזר בסקיצה»</strong> חוזרים צעד אחורה וקדימה שוב.</li></ul></div>
+</section><section class="guide-part"><h3 id="notes">הערות</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">הערה</strong></span><span class="card-keys"><kbd>N</kbd></span></div><ul class="card-steps"><li class="step">לחצו על <strong class="ui">«הערה»</strong> תחת <strong class="ui">«פקדי תצוגת הסקיצה»</strong>, ואז לחצו במקום שבו ההערה אמורה להיות: בכל מקום, גם על קו.</li><li class="step">גררו את הסיכה כדי להזיז אותה; לחיצה על הסיכה מקפלת את הכרטיס.</li><li class="result">ההערות של סקיצה שייכות לגוף שלה: בתצוגה התלת-ממדית הן יושבות על גוף שנשלף או נמשך לאורך מסלול, ועל הפרופיל המשורטט של גוף מסובב, והן זזות איתו.</li><li class="result">פתיחה חוזרת של הסקיצה מראה את כל ההערות של הגוף, גם אלה שהונחו בתלת-ממד.</li><li class="step"><strong class="ui">«ביטול פעולה בסקיצה»</strong> מבטל הערה כמו קו, ו-<strong class="ui">«ביטול»</strong> זורק את מה ששונה בהערות.</li><li class="tip">עוד בפרק <a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="view-and-dimensions">תצוגה ומידות</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">הזזת התצוגה</span></div><ul class="card-steps"><li class="step">מזיזים את התצוגה עם לחצן העכבר האמצעי, או עם <kbd>Shift</kbd> או <kbd>Ctrl</kbd> יחד עם לחצן העכבר הימני, כמו בעורך התלת-ממדי.</li><li class="step">בלי לחצן אמצעי בעכבר, למשל במשטח המגע של מחשב נייד, <strong class="ui">«הצגת פסי גלילה»</strong> ב-<strong class="ui">«סרגל תצוגה»</strong> נותן לסקיצה את אותם שני פסי גלילה כמו בעורך התלת-ממדי: אחד לאורך התחתית, אחד לאורך הקצה הימני.</li><li class="step">כשדבר אינו נבחר, גם <kbd>Ctrl</kbd> ומקשי החצים מחליקים אותה: עשירית מהתצוגה בכל לחיצה, חצי עם <kbd>Shift</kbd> בנוסף; הסקיצה זזה לכיוון שהחצים מצביעים עליו.</li><li class="step"><kbd>Home</kbd> מתאים את כל הסקיצה לתצוגה, <kbd>F</kbd> מתקרב אל הבחירה (כשדבר אינו נבחר, אל כל הסקיצה), ו-<kbd>+</kbd> ו-<kbd>−</kbd> מתקרבים ומתרחקים, כמו בעורך התלת-ממדי.</li><li class="step">כשדבר אינו נבחר, לחצו לחיצה כפולה על מקום ריק כדי להחליק אותו אל מרכז התצוגה.</li><li class="tip"><strong class="ui">«לחיצה כפולה על מישור העבודה ממרכזת שם את התצוגה»</strong> בהגדרות מכבה את הלחיצה הכפולה.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">מידות</span></div><ul class="card-steps"><li class="step">לחצו על קו או על נקודה.</li><li class="result">הסקיצה מציגה את אורך הקו, ועבור נקודה את אורכי הקווים שנפגשים בה.</li><li class="step"><strong class="ui">«הצגת מידות»</strong> בסרגל הסקיצה מסתיר ומציג את המידות האלה כשהן מפריעות, למשל בזמן עיצוב עקומים. כשהמצביע נח על נקודה, תווית קטנה לצדה מציגה את X ו-Y של הנקודה, במ&quot;מ מראשית הסקיצה, והיא עוקבת אחר הנקודה בזמן הגרירה; הכפתור מסתיר גם את התווית הזאת.</li><li class="step"><strong class="ui">«סרט מדידה»</strong> בסרגל הסקיצה מודד את המרחק בין שתי נקודות; הוא ממשיך לעבוד גם כשהמידות מוסתרות.</li></ul></div>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-outline.webp" alt="קו מתאר בצורת L. בנקודת הפינה הנבחרת, למעלה משמאל, מוצגים אורכי שני הקווים במילימטרים והזווית ביניהם במעלות." width="1280" height="800" loading="lazy"><figcaption>קו מתאר בצורת L. בנקודת הפינה הנבחרת, למעלה משמאל, מוצגים אורכי שני הקווים במילימטרים והזווית ביניהם במעלות.</figcaption></figure>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">הקלדת אורך</span></div><ul class="card-steps"><li class="step">לחצו על תווית המידה של קו ישר והקלידו את האורך במילימטרים.</li><li class="step"><kbd>Enter</kbd> מחיל אותו, <kbd>Esc</kbd> מבטל.</li><li class="result">הקו שומר על כיוונו, נקודת ההתחלה שלו נשארת במקומה, והקווים בקצה השני עוקבים. כשנקודת קצה נבחרת, היא זו שזזה.</li><li class="step"><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> מאריך את הקו לשני הצדדים סביב אמצעו במקום זאת.</li><li class="result">בעקומים התווית מציגה את האורך בלבד.</li></ul></div>
+</section></section><section class="guide-part"><h2 id="lines-by-numbers">קווים לפי מספרים</h2>
+<p>אחרי שקבעתם את הנקודה הראשונה עם <strong class="ui">«קו»</strong> או <strong class="ui">«עקומה חלקה»</strong>, פשוט הקלידו מספר: נפתחים שני שדות ליד הקו, <strong class="ui">«אורך»</strong> במילימטרים ו-<strong class="ui">«זווית»</strong> במעלות. <kbd>&lt;</kbd> או <kbd>Tab</kbd> עוברים אל הזווית, כך ש-&quot;50&lt;30&quot; נותן קו באורך 50 מ&quot;מ בזווית 30°, כמו ב-AutoCAD. <kbd>Enter</kbd> קובע את הנקודה, ואפשר להקליד מיד את הקו הבא; <kbd>Esc</kbd> סוגר את השדות בלי לסיים את שרשרת הקווים.</p>
+<p>הזווית נספרת נגד כיוון השעון מהצד הימני: 0° ימינה, 90° למעלה, 180° שמאלה, 270° למטה. השאירו אותה ריקה והקו עוקב אחר המצביע, כך שנותנים רק את האורך ומראים את הכיוון בעכבר. סכומים כמו &quot;40+12.5&quot; עובדים בשני השדות. אם הנקודה הייתה נוחתת מחוץ למשטח, השדה אומר זאת וממתין לערך אחר.</p>
+</section><section class="guide-part"><h2 id="curving-a-straight-side">עיקום צלע ישרה</h2>
+<p>בחרו קו ישר ולחצו על <strong class="ui">«עיקום קו»</strong> בסרגל שמופיע: הצלע מתעקמת החוצה לעקום, כמו ב-Tinkercad, ומציגה את שתי הידיות שלה. גררו אותן כדי לעצב את העקום; ככל שהידית רחוקה יותר, העיקום חזק יותר. מתחת למצביע ידית הופכת לכתומה, והיא גם תופסת לחיצה ממש לידה, כך שתמונת תבנית שמתחת לא תזוז בטעות. <strong class="ui">«קו ישר»</strong> מחזיר את הצלע לישרה. נקודה שבחרתם אפשר לעגל עם <strong class="ui">«עקומה חלקה»</strong>: היא מקבלת ידיות משלה והקווים שלידה הופכים לעקומים. כשנבחרות שלוש נקודות או יותר, <strong class="ui">«עקומה דרך נקודות»</strong> בסרגל מניח עקום זורם אחד מהראשונה שבהן ועד האחרונה, דרך כל נקודה שביניהן, כפי שהכלי <strong class="ui">«עקומה חלקה»</strong> משרטט; הקווים שמעבר לשני הקצוות נשארים כמו שהם. תוכנות אחרות קוראות לזה &quot;Fit curve&quot; או &quot;Fit point spline&quot;. השניים שונים: <strong class="ui">«עיקום קו»</strong> מעקם כל צלע נבחרת בנפרד ושומר על הפינות ביניהן, עבור קשת בצד אחד; <strong class="ui">«עקומה דרך נקודות»</strong> מעביר עקום אחד דרך הנקודות בלי פינות שנשארות, להחלקת קצה מעקוב משוחזר ומחוספס. לחצו על ידית והיא נדלקת: מקשי החצים מזיזים אותה אז בצעד רשת אחד, עם <kbd>Shift</kbd> בצעד גדול יותר, כך שאפשר לקבוע עקום במדויק. <strong class="ui">«הפוך עקומה»</strong> מעביר את הקשת של צלע מעוקלת לצד השני של הקו בין קצותיה, כשהיא בולטת לכיוון הלא נכון. <strong class="ui">«פיצול ידיות»</strong> בסרגל מפצל את הידיות של נקודת עקומה נבחרת או של כמה נקודות וקווים נבחרים יחד בצעד ביטול אחד בלי לשנות את הצורה; פינות חדות ללא ידיות ונקודות נעולות נשארות ללא שינוי.</p>
+<p>נקודה מראה את סוגה בצורתה: <strong>עיגול</strong> הוא נקודה חלקה, <strong>ריבוע</strong> הוא נקודה שהידיות שלה זזות בנפרד (ידיות מפוצלות), <strong>מעוין</strong> הוא פינה בלי ידיות.</p>
+<p>אפשר להקליד גם ערכים. נקודה נבחרת מציגה <strong class="ui">«X»</strong> ו-<strong class="ui">«Y»</strong> בסרגל: היכן היא נמצאת, במ&quot;מ מראשית הסקיצה, כאשר Y גדל כלפי מעלה. לחצו על ידית והסרגל מציג במקום זאת <strong class="ui">«ידית X»</strong> ו-<strong class="ui">«ידית Y»</strong>: היכן הידית נמצאת ביחס לנקודה שלה. בנקודה חלקה הידית הנגדית מסתובבת איתה. תנו לידית המתאימה בצד השני אותו Y ואת ה-X עם הסימן ההפוך, והעקום יוצא משוקף בדיוק; <strong class="ui">«שיקוף»</strong> משקף חצי שלם בבת אחת.</p>
+<p>כדי ליישר שני קווים ישרים, בחרו את זה שאמור להסתובב ולחצו על <strong class="ui">«מקביל»</strong> או <strong class="ui">«זווית ישרה»</strong> בסרגל, ואז לחצו על הקו השני. הקו הנבחר מסתובב סביב אחד מקצותיו עד שהוא רץ במקביל לקו האחר או בזווית ישרה אליו, בכל זווית שהיא, ושומר על אורכו; הקו האחר נשאר במקומו. בצלע ישרה של קו מתאר סגור, הצורה הסגורה כולה מסתובבת סביב אותו קצה כך שצורתה נשמרת. במקום שבו שני הקווים נפגשים בפינה, הוא מסתובב סביב הפינה הזאת. זה צעד חד-פעמי: דבר אינו נשאר מקושר, כך שאפשר להזיז כל אחד מהקווים אחר כך.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-curve.webp" alt="הצלע התחתונה של קו המתאר בצורת L מעוקמת לעקום, עם שתי הידיות שלה בקצוות." width="1280" height="800" loading="lazy"><figcaption>הצלע התחתונה של קו המתאר בצורת L מעוקמת לעקום, עם שתי הידיות שלה בקצוות.</figcaption></figure>
+</section><section class="guide-part"><h2 id="reading-and-typing-angles">קריאה והקלדה של זוויות</h2>
+<p>לחצו על נקודת פינה שבה נפגשים <strong>שני קווים ישרים</strong>: לצד האורכים, layerling מציג את <strong>הזווית</strong> ביניהם במעלות, עם קשת קטנה. בקו מתאר סגור זו הזווית שבתוך הצורה, כך שחריץ נקרא מעל 180°. לחצו על הערך והקלידו זווית חדשה. אחד משני הקווים מסתובב אז סביב הפינה ושומר על אורכו, והשני נשאר במקומו. הקו שמסתובב משורטט מקווקו; <kbd>Tab</kbd> עובר אל השני, <kbd>Enter</kbd> מחיל ו-<kbd>Esc</kbd> מבטל. מה שתלוי בקצה הרחוק של הקו שהסתובב הולך איתו.</p>
+<p>נקודה נעולה נשארת במקומה, וערך שהוקלד פועל סביבה: אורך מזיז את הקצה החופשי של הקו, וזווית מסובבת את הקו שקצהו הרחוק חופשי. אפשר לנעול גם נקודה בודדת: בחרו אותה ולחצו <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>. כך אפשר להפוך קו מתאר למדויק פינה אחר פינה: נועלים פינה, מקלידים את האורך והזווית של הקו הבא, נועלים את סופו, וממשיכים.</p>
+<p>הזזת נקודה משנה שלוש זוויות: בנקודה עצמה ובשתי הפינות השכנות בקצותיהם הרחוקים של הקווים שלה. לכן layerling מציג גם את שתי אלה, ואפשר ללחוץ על כל אחת ולהקליד. כך אפשר לקבוע, למשל, את הפינה השמאלית התחתונה ל-75.5° בזמן שהנקודה השמאלית העליונה, שזזה בשבילה, נבחרה. אפשר גם לחשב כאן, למשל &quot;90-14.5&quot;.</p>
+<p>פינה אינה מציגה זווית במקום שבו עקום פוגש אותה, או כשנפגשים בה יותר משני קווים. הכפתור <strong class="ui">«הצגת מידות»</strong> בסרגל הסקיצה מסתיר את הזווית יחד עם האורכים.</p>
+</section><section class="guide-part"><h2 id="rounding-or-chamfering-corners">עיגול או שיפוע של פינות</h2>
+<p>לחצו על נקודת פינה ובחרו <strong class="ui">«עיגול פינה»</strong> או <strong class="ui">«שיפוע פינה»</strong>. מופיע שדה קטן עבור <strong class="ui">«רדיוס»</strong> או <strong class="ui">«מרחק»</strong>. הזינו את הגודל ואשרו באמצעות סימן הוי. זה עובד עבור פינות שבין שני קווים ישרים. השדה מתחיל במידה שבה השתמשתם לאחרונה, בנפרד לעיגול ולשיפוע, כך שהפינה הבאה מקבלת אותה בלחיצה ו-<kbd>Enter</kbd>.</p>
+<p>אפשר גם כמה פינות בבת אחת: בחרו אותן עם <kbd>Shift</kbd> ולחיצה על כל אחת, או משכו מסגרת סביבן, ובחרו <strong class="ui">«עיגול פינה»</strong> או <strong class="ui">«שיפוע פינה»</strong> מהסרגל שמופיע. כולן מקבלות אותו רדיוס או אותו מרחק. כששתי פינות נבחרות חולקות צלע, כל אחת לוקחת ממנה לכל היותר 45 %, כך שמלבן מעוגל מכל עבר יוצא זהה בכל פינה. נקודות שאינן פינה בין שני קווים ישרים נשארות בחוץ, וההודעה אומרת כמה. מסגרת סביב צורה שלמה, או לחיצה בתוכה, בוחרת את הפינות שלה ואת הקווים שלה יחד, והסרגל מציע אז <strong class="ui">«עיקום קו»</strong> ו-<strong class="ui">«קו ישר»</strong> לכל הקווים הנבחרים לצד כלי הפינות.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-fillet.webp" alt="הפינה שמשמאל למעלה מעוגלת ברדיוס 12 מ&quot;מ." width="1280" height="800" loading="lazy"><figcaption>הפינה שמשמאל למעלה מעוגלת ברדיוס 12 מ&quot;מ.</figcaption></figure>
+</section><section class="guide-part"><h2 id="mirroring">שיקוף</h2>
+<p>בחרו נקודות וקווים (לחיצה, <kbd>Shift</kbd> ולחיצה, או משיכת מסגרת סביבם) ולחצו על <strong class="ui">«שיקוף»</strong> בסרגל. אז בחרו את הציר: <strong class="ui">«שמאל-ימין»</strong> משקף על פני הציר האנכי שעובר באמצע המשטח, <strong class="ui">«למעלה-למטה»</strong> על פני האופקי, ו-<strong class="ui">«סביב קו»</strong> על פני קו ישר של הסקיצה שאתם לוחצים עליו אחר כך. ההעתק נוסף בצד השני והמקור נשאר; דבר אינו מקושר, כך שאפשר לשנות כל אחד בנפרד. נקודות שנמצאות על הציר משותפות, כך שקו מתאר של חצי, שקצותיו יושבים על הציר, הופך לקו מתאר סגור אחד: משרטטים חצי תושבת, בוחרים אותו, משקפים ויוצרים את הגוף. קו עזר הוא ציר טוב. <kbd>Esc</kbd> מבטל.</p>
+</section><section class="guide-part"><h2 id="construction-lines">קווי עזר</h2>
+<p>קו עזר עוזר למקם נקודות בלי להפוך לחלק מהגוף. הוא משורטט מקווקו ואינו נחשב לעולם לקו מתאר: אפשר למשוך אותו רחוק ככל שרוצים מעבר לצורה והגוף אינו גדל.</p>
+<ul><li>הפעילו את <strong class="ui">«קו בנייה»</strong> בקבוצה <strong class="ui">«ציור»</strong>. קווים חדשים, גם אלה שהוקלדו לפי מידה, הם אז קווי עזר. הכפתור מחזיר לקווים רגילים.</li><li>קו ששורטט כבר הופך לקו עזר כשלוחצים עליו ובוחרים <strong class="ui">«בנייה»</strong>. <strong class="ui">«הפיכה לקו»</strong> הופך אותו שוב לקו רגיל.</li><li>נקודות חדשות נצמדות למקום שבו קו עזר חוצה קו אחר, טבעת כחולה מראה זאת, ולקצות של קו העזר. כך מניחים פינה על אמצע, במרחק קבוע מקצה או על חיתוך, בלי לחשב.</li><li>נקודות חדשות נצמדות גם לאמצע של כל קו ישר בסקיצה, למרכז של כל עיגול ופינה מעוגלת, ולאמצעי הצדדים של גוף שמוצג מתחת. נקודה שגוררים מתעלמת מאמצע הקווים של עצמה.</li><li>בחירה שגוררים נצמדת באמצעה וגם בנקודות שלה עצמה: הן נוחתות על הקצוות, הפינות והאמצעים של הקווים האחרים, על מרכזי עיגולים וקווי מתאר סגורים אחרים, על חיתוכים של קווי עזר ועל פינות של גוף שמתחת; טבעת כחולה מראה היכן. צורה שמונחת או נגררת פנימה מ-<strong class="ui">«הוספת צורת סקיצה»</strong> נוחתת גם היא עם האמצע שלה על הנקודות האלה. החזיקו את <kbd>Alt</kbd> כדי להישאר עם הרשת בלבד.</li><li><strong class="ui">«קו מהאמצע»</strong> בקבוצה <strong class="ui">«ציור»</strong> משרטט קו מהאמצע שלו: לוחצים קודם על האמצע, ואז על הקצה, והקו רץ באותו אורך לצד השני. האמצע הופך לנקודה משלו. לחצו שוב על הכפתור כדי לשרטט קווים רגילים.</li><li>קו עזר אינו חותך את קו המתאר לשניים במקום שבו הוא חוצה אותו. בסיבוב הוא יכול לשכב גם מימין לציר.</li></ul>
+</section><section class="guide-part"><h2 id="making-a-body-from-it">יצירת גוף מהסקיצה</h2>
+<p>לחצו על <strong class="ui">«סיום סקיצה»</strong>. הקו המיתארי עומד כגוף על מישור העבודה. בהגדרות שלו משנים את הגובה, את הצבע ואת כל השאר, כמו בכל צורה אחרת. כששינוי הגודל מופעל, layerling בונה אותו מחדש מהסקיצה כעבור רגע, והסקיצה גדלה יחד איתו. כך הוא נשאר גוף מדויק שמקבל שיפועים ועיגולי פינה, ובפעם הבאה שתערכו אותו לסקיצה יהיה הגודל של הגוף. סקיצה ריקה פשוט נסגרת על ידי <strong class="ui">«סיום סקיצה»</strong>, כמו על ידי <strong class="ui">«ביטול»</strong>. אם פתחתם את הסקיצה של גוף ומחקתם את כל מה שבה, <strong class="ui">«סיום סקיצה»</strong> מסיר את הגוף; ביטול פעולה מחזיר אותו. אם הקו המיתארי אינו סגור, ההודעה אומרת זאת, והקצוות הפתוחים מוקפים באדום עד שתשנו את הסקיצה.</p>
+<p>כל קו מיתארי סגור חייב להיות ברור לעין. במקום ששלושה קווים או יותר נפגשים כך שהוא נשאר פתוח, למשל שתי פינות של מלבן המחוברות גם בדרך שנייה, <strong class="ui">«סיום סקיצה»</strong> אינו בונה דבר: הנקודות האלה מוקפות באדום עד שתמחקו את הקווים המיותרים שם. שני קווים מיתאריים שחולקים נקודה אחת בלבד הם תקינים. קווים שאינם על אף קו מיתארי סגור, כמו קצה בולט, אינם חלק מהגוף, וההודעה אומרת כמה כאלה היו. צלע חסרת אורך, שנוצרה מגרירת נקודה אל שכנתה, נמחקת.</p>
+<p>אם מישור העבודה נמצא על צדו של גוף, מציירים כפי שמסתכלים על אותו צד: למעלה בסקיצה הוא למעלה גם בגוף המוגמר. המתאר הקלוש של הגוף בתצוגת הסקיצה מראה היכן הוא עומד. אם מישור העבודה חותך גוף, תצוגת הסקיצה מראה במקום זאת את המתאר של החתך, כך שגוף חלול מופיע כטבעת ואפשר ליישר את הסקיצה לדופנות שלו. נקודה שמציבים או גוררים קרוב לפינה של המתארים האלה מוצמדת אליה במדויק; טבעת כחולה קטנה מראה זאת. כך אפשר להכניס לסקיצה קצוות של גופים אחרים, גם כשמישור העבודה אינו נמצא בדיוק עליהם. כדי לעקוב אחר עבודה קיימת, הפעילו את <strong class="ui">«הצגת החלקים שנראים דרכה: כל הקצוות שלהם על מישור הסקיצה»</strong> (כפתור השכבות בכפתורי התצוגה בצד שמאל): כל הקצוות של הגופים מצוירים אז על מישור הסקיצה, דקים וקלושים, כאילו מסתכלים דרכם, בכל גובה שהם נמצאים בו. מישור שעומד זקוף, למשל על פאה קדמית, מראה כך את התצוגה הקדמית. הבחירה נשמרת בדפדפן. לכפתור השכבות בסרגל התצוגה יש שלושה מצבים: החלקים עם כל הקצוות שלהם, המתארים החיוורים שלהם בלבד, או השמטה מוחלטת כשהם רק מפריעים; חלקים שהושמטו אינם נקלטים בהצמדה. נקודה שמציירים או גוררים קרוב לגובה או לצד של נקודה אחרת בסקיצה מתיישרת איתה, וקו כחול מקווקו מראה זאת; <kbd>Alt</kbd> משאיר את הנקודה על הרשת בלבד. לחיצה בתוך מסגרת הבחירה, על אף אחד מהקווים שלה, משחררת את הבחירה, כך שאין צורך להתרחק כדי למצוא מקום ריק.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-result.webp" alt="הקו המיתארי הפך לגוף. הפינה מעוגלת." width="1280" height="800" loading="lazy"><figcaption>הקו המיתארי הפך לגוף. הפינה מעוגלת.</figcaption></figure>
+<p>באמצעות <strong class="ui">«עריכת סקיצה»</strong> אפשר לחזור לסקיצה בכל עת כדי לשנות אותה. לחיצה כפולה על הגוף עושה את אותו הדבר, כמו ב-Tinkercad (גוף נעול נשאר סגור); <strong class="ui">«לחיצה כפולה פותחת את הסקיצה»</strong> בהגדרות מכבה זאת. הגוף נבנה מחדש, עם קצוות חדשים. העיגולים והשיפועים שלו מוחלים שוב על הקצוות שנמצאים במקום שבו היו שלהם, כל עוד לגוף החדש יש אותו מספר קצוות כמו לישן: נקודה שהוזזה, צלע שהוארכה. עם פינה אחת יותר או פחות הם מושמטים, וההודעה אומרת כמה; חילול, היסט או פאות שנמחקו תמיד נעלמים. ביטול פעולה מחזיר הכול. גוף שסובב או הוזז בעורך התלת-ממדי נפתח היכן שהוא עומד על המשטח, מסובב כפי שרואים אותו שם ועל רשת המשטח; רק גוף נטוי או משוקף נפתח במסגרת הצירים שלו.</p>
+<p>סקיצה עם כמה קווים מיתאריים יוצרת גוף אחד, וקווים מיתאריים שחופפים מתמזגים בו. כדי שכל קו מיתארי יהיה בנפרד, בחרו את הגוף ולחצו על <strong class="ui">«הפרדת חלקים»</strong>: כל קו מיתארי חיצוני הופך לגוף משלו, עם החורים שנמצאים בו, ושומר על הגובה, הצבע והמקום של הגוף. לכל חלק יש סקיצה משלו לעריכה, עם קווי העזר, כך שאפשר להגביה או להנמיך את החלקים אחד אחד ולחבר או לחתוך אותם אחר כך. טיפולי קצוות מונעים זאת: אז הגוף מפורק כרשת משולשים.</p>
+<p><strong>סוג אחר של גוף מאותה סקיצה:</strong> התג בראש הסקיצה אומר מה היא תהפוך להיות, <strong class="ui">«סקיצת שליפה»</strong>, <strong class="ui">«סקיצת סיבוב»</strong> או <strong class="ui">«סקיצת הובלה»</strong>. לחצו עליו ובחרו אחר, גם כשעורכים גוף קיים: SVG מיובא, שנכנס בשליפה, הופך לאגרטל או לידית כשמעבירים אותו ל-<strong class="ui">«סקיצת סיבוב»</strong>. קו מיתארי שחוצה את הציר זז שמאלה עד שהקצה הימני שלו נמצא על הציר, כך שחתך חצי של SVG מסתובב סביב הצד הישר שלו; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> מבטל את ההזזה. בסיום הגוף החדש תופס את מקומו, שמו וצבעו של הישן, כשהבסיס שלו באותו גובה. טיפולי קצוות נעלמים, כמו בכל עריכה של סקיצה.</p>
+<section class="guide-part"><h3 id="revolving">סיבוב</h3>
+<p>בסיבוב מציירים חצי מהחתך <strong>משמאל לציר</strong> שמוצג בסקיצה. לידו רואים תצוגה מקדימה תלת-ממדית של הסיבוב. היא מראה מיד איך ייראה הגוף. אפשר לסובב, להזיז ולהגדיל אותה בעכבר; הכפתור הקטן בפינה הימנית העליונה שלה, או לחיצה כפולה עליה, מחזיר את התצוגה הראשונה. הקו המיתארי חייב להיות סגור, או שבונים קו פתוח כמשיכת קו, ראו להלן. בסוף לחצו על <strong class="ui">«סיום סיבוב»</strong>. שאר הגופים בעיצוב מוצגים מלפנים, באותה תצוגה כמו הפרופיל, כשהציר עומד באמצע: ציירו את הפרופיל לידם או מעליהם. הגוף עומד במקום שבו ציירתם אותו, והקו האופקי שעובר באמצע הסקיצה הוא הקרקע: פרופיל שמצויר מעליו נותן גוף שעומד גבוה יותר, והנקודה הנמוכה ביותר שלו היא הבסיס של הגוף. לרדיוס גדול יותר, הזיזו את הפרופיל רחוק יותר מהציר, אם צריך מעבר לקצה המשטח: המשטח גדל עם הסקיצה, הרשת שלו מתעדכנת כשעוזבים, וכפתור המינוס מרחיק עד שהכול נכנס.</p>
+<p>גוף מסובב הוא גוף מדויק, כמו גוף שנשלף: הוא מקבל שיפועים ועיגולי פינה, אפשר לחלל אותו, לכוס או לאגרטל. גוף שסובב בגרסה ישנה של layerling הוא רשת משולשים; פתחו את <strong class="ui">«עריכת סקיצה»</strong> וסיימו אותו שוב כדי להפוך אותו למדויק. פרופיל שחוצה את הציר אי אפשר לבנות במדויק, והוא הופך לרשת משולשים, כמו קודם. אם משנים את קנה המידה של גוף מסובב בעורך התלת־ממדי, מסביב או בגובה, הסקיצה שלו מקבלת את הגודל החדש: הפרופיל משתנה לרוחב הציר ובגובה החל מבסיסו, כך שהגוף נשאר בגודל שנתתם לו כשעורכים את הסקיצה שוב. שינוי קנה מידה שהפרופיל לא יכול לעקוב אחריו, למשל שינוי אליפטי, משאיר את הגוף כפי שהוא, והודעה מציינת זאת.</p>
+<p><strong>פאות עגולות חלקות יותר: <strong class="ui">«חלקות»</strong>.</strong> גוף מסובב מדויק נחתך למשטחים שטוחים קטנים לצורך התצוגה, הייצוא וההדפסה, ובסיר גדול הם עלולים להיראות בהדפסה. בחרו את הגוף והגדירו את <strong class="ui">«חלקות»</strong> בלוח המאפיינים ל-<strong class="ui">«עדינה»</strong> או ל-<strong class="ui">«עדינה מאוד»</strong>: הפאות העגולות נחתכות דק יותר, במחיר של יותר משולשים ועיצוב איטי יותר. להליקס או לסיבוב כרשת משולשים יש במקום זאת <strong class="ui">«צלעות»</strong>.</p>
+<p><strong>גדיל רציף אחד: <strong class="ui">«פסיעה»</strong>.</strong> סיבוב הופך את הקו המיתארי לטבעות סגורות. בחרו את הגוף המסובב וקבעו לו <strong class="ui">«פסיעה»</strong> מעל 0 בלוח המאפיינים, המרחק שהוא מטפס בכל סיבוב, והקו המיתארי מתפתל במקום זאת להליקס: גדיל רציף אחד, כמו פילמנט על סליל או כמו קפיץ. <strong class="ui">«היקף»</strong> הופך אז ל-<strong class="ui">«סיבובים»</strong>, עד 200; מספר שלילי מפתל שמאלה. סיבובים שקרובים זה לזה יותר מגובה הקו המיתארי נמסים לגוף אחד, כך שגם ליבה מלאה עם סיבוב צפוף עובדת. הליקס נבנה כרשת משולשים, ולכן עיגול פינה, שיפוע וחילול אינם פועלים עליו; השאירו את <strong class="ui">«צלעות»</strong> נמוך בהרבה סיבובים. פסיעה של 0 יוצרת שוב טבעות.</p>
+</section></section><section class="guide-part"><h2 id="sweeping-along-a-path">שליפה לאורך מסלול</h2>
+<p><strong class="ui">«סקיצת הובלה»</strong> מושך קו מיתארי לאורך מסלול: תעלת כבלים שפונה בפינה, צינור, מגן סביב רצועה, טבעת סביב משושה. הוא נמצא ליד <strong class="ui">«שליפת סקיצה»</strong> ו-<strong class="ui">«סיבוב סקיצה»</strong> בקבוצה <strong class="ui">«יצירה»</strong>.</p>
+<p>מציירים שני דברים על אותו גיליון:</p>
+<ul><li><strong>את החתך</strong> כקו מיתארי סגור, כרגיל. ציירו אותו כפי שהייתם רואים אותו כשמסתכלים לאורך המסלול מתחילתו: לרוחב המסלול הוא שמאל וימין בסקיצה, למעלה הוא למעלה בגוף המוגמר. חתך חלול, תעלה או צינור, הוא קו מיתארי עם קו נוסף בתוכו. כברירת מחדל החתך ממורכז על המסלול. התפריט שליד תג המצב בראש מאפשר להניח במקום זאת את הקצה השמאלי או הימני שלו על המסלול (<strong class="ui">«על המסלול: קצה שמאלי»</strong>, <strong class="ui">«על המסלול: קצה ימני»</strong>, כשמסתכלים לאורך המסלול), כך שפס יכול לשבת בצד אחד של הקו או לעקוב אחר קצה של חלק. הגוף עומד על מישור הסקיצה עם הנקודה הנמוכה ביותר של החתך.</li></ul>
+<ul><li><strong>את המסלול</strong> כ-<strong class="ui">«קו בנייה»</strong>: הפעילו אותו וציירו קווים או עקומות, שרשרת אחת, פתוחה או סגורה (שרשרת סגורה נותנת טבעת). המסלול שטוח במישור הסקיצה.</li></ul>
+<p>ציירו את החתך ליד הקצה של המסלול שממנו הוא אמור להתחיל; המסלול מתחיל בקצה הקרוב אליו. אחר כך לחצו על <strong class="ui">«סיום הובלה»</strong>. פינה של קטעים ישרים הופכת לחיבור באלכסון, עקומה נשארת חלקה, והחתך נשאר זקוף לכל אורכו. הגוף מדויק, כמו גוף שנשלף: עיגול פינה, שיפוע וייצוא STEP פועלים עליו. אם חסר קו מיתארי סגור או מסלול, או שיש כמה מסלולים נפרדים, layerling אומר זאת. באמצעות <strong class="ui">«עריכת סקיצה»</strong> אפשר לחזור לסקיצה ולשנות את החתך או את המסלול.</p>
+<p><strong>חתך ששינה גודל: <strong class="ui">«גודל הקצה»</strong>.</strong> השדה בראש, ליד התפריט של הקצה על המסלול, אומר עד כמה גדול החתך בסוף המסלול, באחוזים מההתחלה שלו. 30 מצטמצם לדק יותר, לקרן, לוו או לענף; 150 מתרחב, למשפך או לזרבובית; 100 שומר על גודלו. החתך משתנה באופן אחיד לאורך המסלול ויחסית לאמצעו, כך שצינור עגול נשאר ממורכז על המסלול שלו; כשהקצה השמאלי או הימני שלו על המסלול, אותו קצה נשאר שם. דופן החתך החלול משתנה באותו יחס. המסלול חייב להיות פתוח ומורכב או מקווים ישרים בלבד, שהפינות שלהם הופכות לחיבורים באלכסון, או מקווים ועקומות שמתחברים בלי פינה חדה. לאורך קשת הגודל משתנה בדיוק לפי האורך; לאורך כל עקומה אחרת הוא יכול לרוץ מעט לפני או אחרי בדרך, והוא נכון שוב בסוף.</p>
+</section><section class="guide-part"><h2 id="building-as-a-stroke">בנייה כמשיכת קו</h2>
+<p>בדרך כלל השטח שבתוך קו מיתארי סגור הופך לגוף. באמצעות <strong class="ui">«קו»</strong> בחלק <strong class="ui">«סיום»</strong> בונים במקום זאת את הקו עצמו, ברוחב שאתם קובעים. סמנו את <strong class="ui">«בנייה כקו»</strong> בחלון משיכת הקו; הסקיצה מראה מיד מה יוצא. הכפתור מפעיל את משיכת הקו כשהוא פותח את החלון, ולכן הסימון כבר מוגדר; בטלו אותו כדי לבנות שוב את השטח.</p>
+<ul><li><strong>קו מיתארי סגור</strong> הופך למסגרת. <strong class="ui">«מיקום»</strong> אומר היכן הדופן נמצאת: <strong class="ui">«ממורכז»</strong> על הקו המצויר, <strong class="ui">«בפנים»</strong> בתוכו או <strong class="ui">«בחוץ»</strong> מחוצה לו. בחוץ הוא שימושי לסובלנות: ציירו את הקו המיתארי של חור, זנב סנונית למשל, וקבעו לו משיכת קו של 0.2 mm בחוץ כדי לקבל את הרווח שההדפסה צריכה.</li><li><strong>קו פתוח</strong> הופך לפס, ממורכז על הקו. <strong class="ui">«קצוות»</strong> קובע איך הקצוות שלו נראים: <strong class="ui">«שטוחים»</strong>, <strong class="ui">«מרובעים»</strong> (ארוך יותר בחצי מהרוחב) או <strong class="ui">«מעוגלים»</strong>.</li><li><strong class="ui">«פינות»</strong> חל על שניהם: <strong class="ui">«חדות»</strong>, <strong class="ui">«מעוגלות»</strong> או <strong class="ui">«משופעות»</strong>.</li></ul>
+<p>הסקיצה שומרת את הקו המצויר. פתחו אותה שוב וכך תמשיכו לשנות קו ומשיכת קו; בטלו את הסימון והשטח ייבנה שוב. עקומות נשברות לשם כך לקטעים ישרים קצרים.</p>
+<p>בסיבוב משיכת הקו היא דופן דקה: ציירו את הדופן של אגרטל או כוס כ<strong>קו פתוח אחד</strong> משמאל לציר, סמנו את <strong class="ui">«קו»</strong> וקבעו את הרוחב, והסיבוב יסובב את הפס הזה. מה שחוצה את הציר נחתך בו.</p>
+</section><section class="guide-part"><h2 id="fill-and-silhouette">מילוי וצללית</h2>
+<p>אפשר לקבוע את משיכת הקו גם בלי לפתוח את הסקיצה: במאפיינים של גוף סקיצה בחרו <strong class="ui">«שטח»</strong>, <strong class="ui">«קו מבחוץ»</strong>, <strong class="ui">«קו מבפנים»</strong> או <strong class="ui">«קו ממורכז»</strong> תחת <strong class="ui">«מילוי»</strong>, עם <strong class="ui">«רוחב קו»</strong> ו-<strong class="ui">«פינות»</strong>. הגוף נבנה מחדש מיד, היכן שהוא עומד. אלה מקבילים למצבי המילוי של ייבוא SVG ב-Tinkercad: ברירת מחדל, קו חיצוני וקו פנימי. <strong class="ui">«רחב יותר»</strong> משאיר את השטח מלא ומגדיל אותו ברוחב הקו מכל הצדדים, עם פינות חדות, עגולות או משופעות: שכבת בסיס מתחת ללוגו להדפסה רב-צבעית, שמשיכת קו בחוץ לבדה הייתה נותנת רק כטבעת. <strong class="ui">«צר יותר»</strong> עושה את ההפך: השטח נשאר מלא והקצה שלו זז פנימה ברוחב הקו מכל הצדדים, כולל החורים (שגדלים). השתמשו בשניהם על עותקים של אותה סקיצה להתאמה: החור בגודל שצויר, החלק שעובר דרכו עם <strong class="ui">«צר יותר»</strong> של 0.5 mm, או דופן בתוך צורה שנחתכת מאותו קו מיתארי. רוחב גדול ממה שהקו המיתארי מאפשר לא משאיר דבר. בחלון משיכת הקו של הסקיצה אותן שתי אפשרויות נמצאות תחת <strong class="ui">«מיקום»</strong>. עם קו בחוץ, בפנים או במרכז, <strong class="ui">«להב חיתוך»</strong> הופך את הדופן לחדה בחלקה העליון: החלק העליון שלה מצטמצם לרוחב הזה עם שיפוע של 45° משני הצדדים, כמו בחותכן עוגיות. 0 משאיר את החלק העליון שטוח; הקצה נשאר כשמשנים את רוחב הקו.</p>
+<p><strong class="ui">«צללית (בלי חורים)»</strong> משמיט כל קו מיתארי שנמצא בתוך אחר: חורים ומה שנמצא בהם. רק הקו המיתארי החיצוני נשאר. יחד עם <strong class="ui">«קו מבחוץ»</strong> הוא יוצר חותכן עוגיות: ייבאו SVG פעמיים, פעם אחת עם הצללית כשטח לבסיס ופעם עם הצללית ו-1 עד 2 mm של משיכת קו בחוץ כדופן. המתג נמצא גם בחלון <strong class="ui">«קו»</strong> במצב סקיצה.</p>
+<p>עיגולים ושיפועים על הקצוות נעלמים כשהגוף נבנה מחדש, כמו כשהסקיצה נערכת. <strong class="ui">«התחדדות»</strong> ו-<strong class="ui">«פיתול והטיה»</strong> נשארים; הצרה גדלה או קטנה עם הקו המיתארי.</p>
+</section><section class="guide-part"><h2 id="slanted-walls-for-stamps">דפנות משופעות, לחותמות</h2>
+<p>לסקיצה שנשלפה יש דפנות אנכיות. חותמת, תבנית הטבעה או חיתוך בחותמת רוצים דפנות משופעות, בחוץ ובפנים, עם אותו עובי דופן לכל אורכן. ב-layerling אין זווית טיוטה לשליפה, אבל לקווים מיתאריים פשוטים <strong class="ui">«התחדדות»</strong> מביא לשם. דרך אחת שעובדת:</p>
+<ol><li>ציירו את הקו המיתארי עם החור שהוא צריך ועשו ממנו גוף. שכפלו את הגוף (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span>).</li><li>בגוף הראשון הפעילו את <strong class="ui">«צללית (בלי חורים)»</strong>, כך שהחור יתמלא, וקבעו לו תחתית רחבה מהחלק העליון באמצעות <strong class="ui">«התחדדות»</strong>.</li><li>בעותק פתחו שוב את הסקיצה שלו ומחקו את הקו המיתארי החיצוני, כך שיישאר רק הקו המיתארי של החור. סיימו את הסקיצה, העבירו את הגוף ל-<strong class="ui">«חור»</strong> וקבעו לו תחתית צרה מהחלק העליון באמצעות <strong class="ui">«התחדדות»</strong>.</li><li>הזיזו את החור לתוך הגוף הראשון, למקום שבו היה החור, וקבצו את השניים.</li></ol>
+<p>הדפנות משופעות עכשיו בחוץ ובפנים. הצרה משנה את הגודל של כל הקו המיתארי, ולכן זה מדויק לצורות פשוטות, שבהן אפשר לבחור את הגדלים כך שהדפנות ירוצו במקביל, ורק קירוב לפרטים עדינים כמו כתב.</p>
+</section><section class="guide-part"><h2 id="a-picture-as-template">תמונה כתבנית</h2>
+<p>באמצעות <strong class="ui">«הוספת תמונה»</strong> מניחים תצלום או שרטוט מתחת לסקיצה ועוקבים אחריו, בכל עת, גם לפני הקו הראשון. אפשר לקבוע את הגודל, השקיפות והמיקום שלו. כשהתמונה במקום הנכון, נעלו אותה באמצעות <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> כדי שלא תזיזו אותה בטעות בזמן הציור. תמונה נעולה לא מפריעה: לחיצות עוברות דרכה, כך שאפשר לבחור קווים ונקודות מעליה ולגרור מסגרת סביבם. המנעול בפינה שלה משחרר אותה בלחיצה אחת; <kbd>Alt</kbd>+לחיצה בוחרת אותה בלי לשחרר אותה. אם ההגדרות שלה בקצה הימני מכסות את התמונה, גררו אותן הצידה בשורת הכותרת שלהן; לחיצה כפולה עליה מצמידה אותן שוב.</p>
+<p>תחת <strong class="ui">«יישור»</strong> מיישרים תצלום שלא צולם ישר:</p>
+<ul><li><strong><strong class="ui">«סיבוב»</strong>:</strong> סובבו את התמונה סביב מרכזה, באמצעות החצים המעוגלים מעבר לפינות שלה או כמספר במעלות. עם <kbd>Shift</kbd> החצים נצמדים בצעדים של 15°. בתוך הטבעת שמופיעה בזמן הסיבוב הם נצמדים ל-22.5°, מחוצה לה למעלות שלמות.</li><li><strong><strong class="ui">«אל X = 0»</strong></strong> ו-<strong><strong class="ui">«אל Y = 0»</strong>:</strong> מניחים את מרכז התמונה על X = 0 או על Y = 0. בסיבוב X = 0 הוא הציר, כך שהתמונה שוכנת אז סימטרית סביבו.</li><li><strong><strong class="ui">«כיול»</strong>:</strong> הכפתור שלו נמצא למעלה, מתחת לתצוגה המקדימה. לחצו על שתי נקודות בתמונה שהמרחק ביניהן ידוע, קצות סרגל או קוטר ידוע, והקלידו את המרחק האמיתי. התמונה משתנה בגודלה באופן אחיד כך שהמרחק הזה נכון; הנקודה הראשונה נשארת במקומה.</li><li><strong><strong class="ui">«חיתוך»</strong>:</strong> הידיות על המסגרת חותכות עכשיו את התמונה במקום לשנות את גודלה; מה שנחתך נשאר שמור וחוזר עם <strong class="ui">«הצגת התמונה כולה»</strong> או כשמושכים שוב ידית החוצה.</li></ul>
+<p>כל ארבעתן נוגעות רק בייחוס, לעולם לא בסקיצה.</p>
+<p><strong><strong class="ui">«המרה לקווים»</strong></strong>, בהגדרות התמונה, מציב את הנקודות בשבילכם: הוא מתחקה אחר המתאר של הצורה שבתמונה – צללית, לוגו, מילה – ומציג אותו באדום מעל התמונה, נקודות מרובעות לפינות, עגולות לנקודות חלקות. <strong class="ui">«צורה כהה»</strong> או <strong class="ui">«צורה בהירה»</strong> בוחרים איזה חלק בתמונה הוא הצורה, <strong class="ui">«סף»</strong> היכן כהה הופך לבהיר, <strong class="ui">«נקודות»</strong> כמה נקודות מקבלים הקווים המיתאריים יחד (פחות נותן עקומות חלקות יותר, יותר עוקב אחר התמונה מקרוב יותר), <strong class="ui">«פינה מ-»</strong> מאיזו פנייה נקודה היא פינה, <strong class="ui">«השמטת כתמים עד»</strong> כמה קטן כתם שמושמט, ו-<strong class="ui">«שמירת חורים»</strong> שומר את האמצע של A או O. <strong class="ui">«החלה»</strong> מכניס את הקווים המיתאריים לסקיצה בדיוק במקום שבו התמונה שוכנת, בגודלה, בסיבוב ובחיתוך שלה, ובוחר אותם: אלה נקודות רגילות להזיז, לעקם או להסיר, ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> מבטל אותן בצעד אחד. זה עובד הכי טוב עם ניגודיות ברורה; חתכו תצלום עם רקע עמוס קודם. מה שנופל – סביב הקווים המיתאריים, בחורים, מה שנחתך – התצוגה המקדימה מכסה בצבע המשטח, כך שרק מה שנשאר מהתמונה נראה. קווים מיתאריים שקרובים כל כך שעקומות רופפות היו חוצות זו את זו מקבלים יותר נקודות מעצמם; הכרטיס אומר זאת. לגבול בחוץ או בפנים של הקו המיתארי, תנו לגוף הסקיצה משיכת קו בחוץ או בפנים של הקווים שלו, או הזיזו את הגוף המוגמר בהיסט.</p>
+<p>לתצלום – צעצוע על שולחן לבן, למשל – בחרו <strong><strong class="ui">«אובייקט»</strong></strong> תחת <strong class="ui">«צורה»</strong>: הרקע הוא הצבע בקצה התמונה, וכל מה שבולט ממנו הופך לקו מיתארי אחד, יהיו צבעיו אשר יהיו; <strong class="ui">«סף»</strong> קובע אז כמה בבירור הוא חייב לבלוט. תמונה צבעונית על רקע אחיד מתחילה כך. <strong class="ui">«בחירת אזורים»</strong> מתחקה אחר עוד: לחצו על אזור בתמונה, חלון למשל, והכתם בצבע דומה סביב המקום מקבל מתאר (<strong class="ui">«סבילות צבע»</strong> קובע כמה דומה). חורים ואזורים שנלחצו רשומים תחת <strong class="ui">«חורים ואזורים»</strong>; הצבעה על אחד מהם מראה אותו בתצוגה המקדימה, ✕ מסיר אותו, וכש-<strong class="ui">«חיתוך החוצה»</strong> כבוי הוא מצויר במקום חור כקו עזר. אזור שמגיע לקצה התמונה הוא הרקע ואינו נלקח. את מה שאף סף ואף צבע לא יכולים להבחין בו – צל כהה כמו הגלגלים שמעליו – <strong class="ui">«חיתוך והסרה»</strong> מסיר: לחצו על פינות סביבו (לחיצה על הפינה הראשונה, לחיצה כפולה או <kbd>Enter</kbd> סוגרים אותו), והקו המיתארי עובר לאורך החיתוך; הוא רשום בשם «Cut 1».</p>
+<p>העץ ליד בית, דמות מול רקע עמוס – היכן שאף צבע לא מבדיל את הצורה משאר התמונה, <strong><strong class="ui">«לאסו מגנטי»</strong></strong> תופס אותה: לחצו בערך לאורך הקצה שלה, ובין שתי לחיצות הקו עוקב אחר הקצה מעצמו, גם סביב הסיבובים שלו; בזמן שמזיזים, התצוגה המקדימה כבר מראה לאן הוא יעבור. לחיצה על הנקודה הראשונה, לחיצה כפולה או <kbd>Enter</kbd> סוגרים אותו, <kbd>Esc</kbd> משליך אותו. הוא רשום בשם «Lasso 1», עם הבחירה <strong class="ui">«הכללה»</strong> (השטח מצטרף לצורה) או <strong class="ui">«חיתוך והסרה»</strong> (הוא מוסר); לכל חיתוך יש אותה בחירה. תחת <strong class="ui">«צורה»</strong>, <strong><strong class="ui">«לאסו בלבד»</strong></strong> יוצר את הצורה רק ממה שתפסתם בדרך הזאת – שום דבר אחר מהתמונה.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house.webp" alt="בית מצויר שהתחקו אחריו כאובייקט, הסף הורד בשביל הקיר הבהיר שלו: הלסו המגנטי חתך את העץ, ושמונת שמשות החלונות נבחרו כחורים." width="1280" height="800" loading="lazy"><figcaption>בית מצויר שהתחקו אחריו כאובייקט, הסף הורד בשביל הקיר הבהיר שלו: הלסו המגנטי חתך את העץ, ושמונת שמשות החלונות נבחרו כחורים.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house-body.webp" alt="הבית כגוף: בלי העץ, החלונות חתוכים עד הסוף." width="1280" height="800" loading="lazy"><figcaption>הבית כגוף: בלי העץ, החלונות חתוכים עד הסוף.</figcaption></figure>
+</section><section class="guide-part"><h2 id="keys-in-sketch-mode">מקשים במצב סקיצה</h2>
+<div class="table-scroll"><table><thead><tr><th>מקש</th><th>השפעה</th></tr></thead><tbody><tr><td><kbd>Esc</kbd></td><td>הנחת כלי ההערה; אחרת הנחת הכלי (חזרה ל-<strong class="ui">«בחירה»</strong>), ואז ניקוי הבחירה</td></tr><tr><td><kbd>Delete</kbd></td><td>מחיקת האלמנט הנבחר</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>העתקת הבחירה</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>גזירת הבחירה</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>הדבקה</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>שכפול הבחירה</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>ביטול פעולה</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>בחירת כל הנקודות והקווים</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td><strong class="ui">«הוספת תמונה»</strong></td></tr><tr><td><kbd>Shift</kbd></td><td>בזמן ציור: הצמדת הקו בצעדים של 15°; בזמן גרירה: שמירת התנועה על ציר אחד</td></tr><tr><td><kbd>Alt</kbd></td><td>בזמן הצבה או גרירה של נקודה: על הרשת בלבד, בלי הצמדה לפינות ולאמצעים</td></tr><tr><td>ספרה, <kbd>&lt;</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>בזמן ציור: הקלדה וקביעה של האורך והזווית של הקו הבא</td></tr><tr><td><kbd>R</kbd></td><td>סיבוב הסקיצה הסגורה ב-45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>נעילה או שחרור של הקו המיתארי הנבחר, או של תמונת התבנית</td></tr><tr><td><kbd>N</kbd></td><td>הצבת הערה: הלחיצה הבאה מניחה אותה על הסקיצה</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>הצגה או הסתרה של ההערות</td></tr></tbody></table></div>
+<aside class="tip"><p><strong>טיפ:</strong> ציירו כמה שפחות נקודות שצריך. קו מיתארי עם כמה נקודות במקומות הנכונים נותן גוף חלק יותר מסבך של נקודות רבות.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/madrich/edges-and-hollowing.html"><small>הפרק הקודם</small>שיפוע קצוות וחילול גופים</a><a class="next" href="/api/desktop/layerling/ui/madrich/text.html"><small>הפרק הבא</small>טקסט ואותיות מעוגלות</a></div>
+      </main>
+    </div>
+    <footer class="note">המדריך גדל יחד עם התוכנה. אם משהו חסר או שגוי, ספרו לנו ב <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=he" rel="noopener">תרומה ל-layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">עוד ב-GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad הוא סימן מסחרי של Autodesk, Inc. layerling הוא פרויקט עצמאי ואינו קשור ל-Autodesk, נתמך או ממומן על ידה.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="חזרה לעורך";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="פתיחת העורך";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

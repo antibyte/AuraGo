@@ -163,9 +163,10 @@
     });
 
     try {
-        const repl = await strudel.initStrudel({ onEvalError: error => send('error', { request, message: String(error.message).slice(0, 500) }) });
+        // Pass a fresh context. Strudel 1.4 closes the previous context when installing one.
+        const ctx = new AudioContext();
+        const repl = await strudel.initStrudel({ audioContext: ctx, onEvalError: error => send('error', { request, message: String(error.message).slice(0, 500) }) });
         registerDrums();
-        const ctx = strudel.getAudioContext();
         const original = ctx.audioWorklet?.addModule?.bind(ctx.audioWorklet);
         if (original) {
             // Strudel loads its worklets from base64 data URLs, which the frame policy forbids; hand them over as temporary blob URLs.

@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>키보드 단축키 - layerling 사용자 가이드</title>
+    <meta name="description" content="프로그램에서 직접 가져온 모든 단축키를 한눈에 확인할 수 있어 목록이 항상 정확합니다.">
+    <link rel="canonical" href="https://layerling.com/guide-ko/shortcuts.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/shortcuts.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/shortcuts.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/shortcuts.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/shortcuts.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/tastenkuerzel.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/shortcuts.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/shortcuts.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/shortcuts.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/shortcuts.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/sneltoetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/shortcuts.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/shortcuts.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/shortcuts.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/shortcuts.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/shortcuts.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/bliznjice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/shortcuts.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/shortcuts.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/shortcuts.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/shortcuts.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/shortcuts.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/shortcuts.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/shortcuts.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/shortcuts.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/shortcuts.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/shortcuts.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/shortcuts.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/shortcuts.html">
+    <meta property="og:title" content="키보드 단축키 - layerling 사용자 가이드">
+    <meta property="og:description" content="프로그램에서 직접 가져온 모든 단축키를 한눈에 확인할 수 있어 목록이 항상 정확합니다.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ko/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">사용자 가이드</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ko/search-index.json" data-nothing="검색 결과가 없습니다." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="가이드 검색" aria-label="가이드 검색" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="언어">한국어</summary><ul><li><a href="/api/desktop/layerling/ui/guide/shortcuts.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/shortcuts.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/shortcuts.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/tastenkuerzel.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/shortcuts.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/shortcuts.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/shortcuts.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/shortcuts.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/sneltoetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/shortcuts.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/shortcuts.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/shortcuts.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/bliznjice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shortcuts.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/shortcuts.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shortcuts.html" hreflang="ko" lang="ko" aria-current="true">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/shortcuts.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">편집기 열기</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>편집기가 이미 다른 탭에서 열려 있습니다. 해당 탭으로 전환하세요.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="장"><h2>장</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ko/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>전체 가이드 인쇄용</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html">시작하기</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/view-and-workplane.html">보기와 작업 평면</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shapes.html">도형 배치 및 조정</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/select-and-arrange.html">선택 및 배치</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html">솔리드와 구멍</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/edges-and-hollowing.html">모서리 다듬기와 바디 속 비우기</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html">스케치: 윤곽선에서 바디로</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html">텍스트 및 곡선 글자</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/threads-and-mechanics.html">나사산, 기어 및 기타 부품</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html">측정과 메모</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/printing.html">3D 출력 준비하기</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html">파일, 저장 및 공유</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shortcuts.html" aria-current="page">키보드 단축키</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html">AI와 함께 만들기 (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/offline-and-install.html">앱으로 설치, 오프라인 작업 및 직접 호스팅</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/videos.html">layerling 관련 영상</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/tablet-and-touch.html">태블릿과 터치</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html">자주 묻는 질문</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html">한눈에 보기</a></li></ol></nav>
+      <main>
+<h1>키보드 단축키</h1>
+<p class="lead">프로그램에서 직접 가져온 모든 단축키를 한눈에 확인할 수 있어 목록이 항상 정확합니다.</p>
+<div class="toc"><b>이 페이지의 내용</b><ul><li><a href="#command-search">명령 검색</a></li><li><a href="#your-own-keys">사용자 지정 단축키</a></li><li><a href="#interactive-help">대화형 도움말</a></li></ul></div>
+<p>단축키는 작업 평면에 포커스가 있을 때 작동합니다. 입력 필드에 텍스트를 입력하는 동안에는 작동하지 않습니다. Mac에서는 여기에 표시된 <kbd>Ctrl</kbd> 대신 <kbd>Cmd</kbd>를 사용하세요. 키 이름은 사용 중인 언어의 키보드 배열에 표시된 명칭을 따릅니다. 문자 키는 키보드에 각인된 문자를 의미하며, 다른 문자 체계(키릴 문자, 그리스 문자, 아랍 문자, 히브리 문자 등)의 키보드를 사용하는 경우에는 라틴 문자와 동일한 위치에 있는 키가 적용됩니다.</p>
+<p>에디터의 <strong class="ui">“도움말”</strong> 영역에 있는 <strong class="ui">“단축키”</strong> 버튼을 클릭하면 동일한 단축키 목록이 창으로 열립니다. 창 안에 있는 인쇄 버튼(<strong class="ui">“인쇄 또는 PDF로 저장”</strong>)을 클릭하면 흰색 바탕에 검은색 글씨로 전체 목록이 A4 또는 Letter 용지 한 면에 3단 구성으로 인쇄되어 빠른 참조용으로 곁에 두고 사용할 수 있습니다. 브라우저의 인쇄 대화상자에서 PDF로 저장할 수도 있습니다.</p>
+<p>창 상단의 검색 상자를 사용하면 목록을 필터링할 수 있습니다. 입력한 모든 단어가 설명 문장, 그룹 또는 키 조합에 포함된 단축키만 남기므로, “fillet” 또는 “ctrl+z”를 입력하면 해당 행만 표시됩니다. 대소문자와 악센트 기호는 구분하지 않으며, 한 글자나 숫자 하나만 입력해도 해당 키와 그 문자로 시작하는 단어를 찾습니다. 검색 상자 끝의 X 버튼을 클릭하면 입력 내용이 지워지고, 검색 상자가 비어 있으면 전체 목록이 다시 표시됩니다. 인쇄 버튼은 현재 창에 표시된 내용만 인쇄하므로 검색 후 인쇄하면 검색된 단축키만 출력됩니다.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/shortcuts.webp" alt="에디터의 키보드 단축키 창." width="1280" height="800" loading="lazy"><figcaption>에디터의 키보드 단축키 창.</figcaption></figure>
+<section class="guide-part"><h2 id="command-search">명령 검색</h2>
+<p>도구를 찾기 어려우신가요? <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>를 누르거나 <strong class="ui">“도움말”</strong> 영역의 돋보기 아이콘을 클릭한 다음, 찾으려는 도구(“fillet”, “mirror”), 도형(“cylinder”) 또는 명령(“export”, “undo”)을 입력하세요. 화살표 키로 이동한 뒤 <kbd>Enter</kbd>를 누르거나 항목을 직접 클릭하세요.</p>
+<ul><li>검색 기능은 영어와 독일어 단어를 모두 이해하며 대소문자와 움라우트를 구분하지 않습니다. 예를 들어 “aushoehlen”을 입력하면 <strong class="ui">“속 비우기”</strong> 도구를 찾습니다. 검색은 모든 문자 체계를 지원하므로 인터페이스 언어에 표시된 이름 그대로 검색됩니다(예: 일본어에서 “円柱”). 전각과 반각 문자, 가타카나와 히라가나, 그리고 악센트 기호는 모두 동일하게 취급됩니다.</li><li>각 항목에는 동일한 기능을 수행하는 단축키와 해당 기능이 속한 리본 그룹이 함께 표시되므로 도구의 위치를 쉽게 익힐 수 있습니다.</li><li>회색으로 비활성화된 항목은 대부분 선택된 개체가 없기 때문에 현재 실행할 수 없는 상태입니다. 그럼에도 목록에 그대로 표시되므로 도구가 어디에 있는지 확인할 수 있습니다.</li><li>도형 이름을 선택하면 도형 메뉴에서 클릭했을 때와 마찬가지로 해당 도형이 작업 평면에 추가됩니다.</li><li>검색 필드가 비어 있을 때는 최근에 사용한 명령이 상단에 표시됩니다.</li><li>검색어를 입력하면 디자인에 포함된 바디의 이름도 검색되어 해당 바디를 바로 선택할 수 있으므로 부품이 많은 디자인에서 유용합니다. 바디는 검색어를 입력해야 목록에 나타납니다.</li><li>검색어를 입력하면 사용자가 저장한 사용자 지정 도형도 이름으로 찾을 수 있으며, 클릭하면 도형 패널에서처럼 디자인에 배치됩니다.</li><li>스케치 모드에서도 스케치 도구와 함께 동일하게 작동합니다.</li></ul>
+<p>현재 읽고 계신 사용자 가이드에도 모든 페이지 상단에 검색 상자가 있습니다. 한두 단어를 입력하면 해당 단어가 모두 포함된 섹션 목록이 일치하는 단어와 함께 강조 표시되어 나타납니다. 항목을 클릭하거나 <kbd>Enter</kbd>를 눌러 첫 번째 항목으로 바로 이동하세요. 열린 페이지에서는 검색어가 나타난 모든 위치가 강조 표시되며 해당 섹션의 첫 번째 위치로 스크롤됩니다. <kbd>Esc</kbd>를 누르거나 강조 표시를 클릭하면 표시가 해제됩니다. 큰따옴표로 단어를 감싸면 정확히 일치하는 구문으로 검색됩니다. 예를 들어 “circular arc”를 검색하면 두 단어가 이 순서대로 나란히 등장하는 섹션만 표시되며, 한 단어를 큰따옴표로 감싸면 더 긴 단어의 일부가 아닌 온전한 단어와 일치하는 경우만 찾습니다. 이 가이드의 원문은 영국식 영어로 작성되어 있지만 검색은 미국식 철자도 인식하므로 “color”로 “colour”를 찾고 “center”로 “centre”를 찾을 수 있습니다.</p>
+</section><section class="guide-part"><h2 id="your-own-keys">사용자 지정 단축키</h2>
+<p>명령 검색에 나타나는 모든 명령을 원하는 키에 지정할 수 있습니다. 자주 쓰는 도구나 도형, <strong class="ui">“작업 평면 중앙에 놓기”</strong> 기능 또는 <strong class="ui">“도형 패널 열기”</strong> 메뉴도 등록할 수 있습니다.</p>
+<ol><li><strong class="ui">“단축키”</strong> 창을 열고 상단의 <strong class="ui">“사용자 지정 단축키”</strong> 섹션 아래에 있는 <strong class="ui">“키 추가”</strong> 버튼을 클릭하세요.</li><li>명령 이름의 처음 몇 글자를 입력한 뒤 해당 항목을 클릭하거나 <kbd>Enter</kbd>를 눌러 첫 번째 항목을 선택하세요.</li><li>원하는 키를 단독으로 누르거나 <kbd>Ctrl</kbd>, <kbd>Alt</kbd> 또는 <kbd>Shift</kbd>와 조합하여 누르세요. 문자, 숫자 및 F1~F12 키에 명령을 지정할 수 있습니다.</li></ol>
+<p>에디터에서 이미 사용 중인 키, 브라우저가 자체적으로 예약한 키(예: <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>W</kbd></span>), 또는 이미 등록한 사용자 지정 단축키는 사용할 수 없으며 창에 그 이유가 표시됩니다. 목록에서 키를 클릭하여 변경하거나 옆의 X 버튼을 눌러 삭제하고, <strong class="ui">“내 단축키 모두 제거”</strong> 버튼을 클릭하여 처음부터 다시 설정할 수 있습니다.</p>
+<ul><li>지정한 키는 명령 검색과 동일하게 명령을 실행합니다. 선택된 개체가 없는 등 현재 실행할 수 없는 상태라면 상태 표시줄에 그 이유가 표시됩니다.</li><li>지정한 키는 명령 검색 결과와 인쇄된 단축키 목록에서 해당 명령 옆에 표시됩니다.</li><li>사용자 지정 단축키는 테마 설정과 마찬가지로 현재 사용 중인 브라우저에 저장됩니다. 스케치 도구에 지정한 키는 스케치 모드에서 작동하고, 3D 에디터 도구에 지정한 키는 스케치 모드 밖에서 작동합니다.</li><li>입력 필드에 텍스트를 입력하는 동안에는 다른 단축키와 마찬가지로 작동하지 않습니다.</li></ul>
+</section><section class="guide-part"><h2 id="interactive-help">대화형 도움말</h2>
+<p>특정 버튼이나 입력 필드에 대한 설명이 어디에 있는지 찾기 어려우신가요? 프로그램이 해당 위치로 바로 안내해 드립니다. <strong class="ui">“도움말”</strong> 영역의 물음표 아이콘을 클릭하거나 <span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>을 누르세요. 포인터가 물음표 모양으로 바뀌며 커서 아래에 있는 요소에 윤곽선이 표시됩니다.</p>
+<ul><li>버튼, 입력 필드, 스위치, 핸들, 리본 그룹 또는 창의 제목 표시줄을 클릭하세요. 이때 해당 요소의 기본 동작은 실행되지 <strong>않습니다</strong>. 대신 요소의 이름, 이 가이드에서 해당 요소를 다루는 부분의 짧은 요약, 해당 요소가 언급된 최대 두 개의 추가 위치, 그리고 <strong class="ui">“가이드에서 열기”</strong> 버튼이 담긴 작은 창이 열립니다.</li><li>도움말은 전체 창이 아니라 가리킨 특정 요소에 대한 내용을 보여 줍니다. 자체 이름이 없는 요소는 주변에서 가장 가까운 요소의 이름을 사용하며, 창 내부에서는 해당 창의 물음표 도움말로 대체됩니다.</li><li><strong class="ui">“가이드에서 열기”</strong> 버튼을 클릭하면 새 탭에서 가이드의 해당 섹션이 열립니다. 열린 페이지에서는 제목부터 끝까지 해당 섹션이 색상 테두리로 표시되어 어디서 시작하고 끝나는지 한눈에 확인할 수 있습니다.</li><li>가이드에 해당 요소에 대한 설명이 없는 경우, 창에 안내 메시지가 표시되며 <strong class="ui">“가이드 검색”</strong> 버튼이 제공됩니다.</li><li><kbd>Esc</kbd>를 누르거나 물음표 아이콘을 다시 클릭하면 모드가 종료됩니다. 터치스크린에서는 마우스 오버가 없으므로 요소를 탭하면 즉시 도움말 창이 열립니다.</li></ul>
+<p>이 도움말 창은 다른 창과 마찬가지로 제목 표시줄을 끌어 이동할 수 있습니다. 이 가이드는 모든 버튼을 프로그램에 표시된 이름 그대로 표기하므로, 프로그램은 버튼 레이블이나 필드 이름 같은 요소의 명칭으로 해당 섹션을 찾아냅니다. 검색은 각 가이드 페이지 상단에 있는 검색 상자와 동일한 방식으로 사용자가 사용 중인 언어로 수행되며, 전적으로 브라우저 내부에서만 실행됩니다.</p>
+</section><section class="guide-part"><h2 id="shortcuts-group-selection">선택</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>Esc</kbd></td><td>선택 해제</td></tr><tr><td><kbd>Delete</kbd> 또는 <kbd>Backspace</kbd></td><td>선택 항목 삭제</td></tr><tr><td><kbd>Delete</kbd> 또는 <kbd>Backspace</kbd></td><td>면 삭제가 열린 상태에서: 바디가 아닌 선택한 면만 제거</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>표시된 모든 도형 선택</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>클릭</kbd></span></td><td>선택에 추가하거나 선택에서 제외</td></tr><tr><td><kbd>Alt</kbd></td><td>선택 틀을 끄는 동안 누르고 있기: 닿는 모든 개체 대신 완전히 안에 들어온 개체만 선택하거나 그 반대로 선택</td></tr><tr><td><kbd>오른쪽 클릭</kbd></td><td>선택 항목에 자주 쓰는 명령 메뉴 열기</td></tr><tr><td><kbd>오른쪽 클릭</kbd></td><td>리본 버튼이나 라이브러리의 도형 위에서: 즐겨찾기에 추가</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-clipboard">클립보드</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>복사</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>잘라내기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>붙여넣기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span></td><td>포인터 위치에 붙여넣기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>복제</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>C</kbd></span></td><td>선택한 바디의 텍스처 복사</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>V</kbd></span></td><td>복사한 텍스처를 선택한 바디에 붙여넣기</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span></td><td>선택한 바디에서 텍스처 제거</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-history">작업 내역</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>실행 취소</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> 또는 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span></td><td>다시 실행</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> 또는 <kbd>마우스 휠</kbd></td><td>작업 내역 보기에서: 이전 또는 이후 상태로 이동</td></tr><tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>작업 내역 보기에서: 10단계 이전 또는 이후로 이동</td></tr><tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>작업 내역 보기에서: 가장 오래된 상태 또는 현재 상태로 이동</td></tr><tr><td><kbd>E</kbd></td><td>작업 내역 보기에서: 선택한 그룹 열기</td></tr><tr><td><kbd>Esc</kbd></td><td>작업 내역 보기에서: 현재 상태로 돌아가기</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-file">파일</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td>가져오기 대화 상자 열기 또는 닫기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span></td><td>내보내기 대화 상자 열기 또는 닫기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span></td><td>파일로 설계 저장</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-organise">그룹화 및 표시</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span></td><td>그룹화</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></td><td>묶기 (병합하지 않고 함께 유지)</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span></td><td>그룹 해제 또는 묶음 해제</td></tr><tr><td><kbd>E</kbd></td><td>선택한 그룹 편집</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>선택 항목 잠금 또는 잠금 해제</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span></td><td>도형 모양만 잠금/해제: 부품 이동, 회전 및 그룹화는 계속 가능</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span></td><td>선택 항목 숨기기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></span></td><td>숨겨진 항목 모두 표시</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>메모와 기준점 표시 또는 숨기기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span></td><td>개체 목록 표시 또는 숨기기</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-shape">선택 항목 다듬기</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>H</kbd></td><td>선택 항목을 구멍으로 변경</td></tr><tr><td><kbd>S</kbd></td><td>선택 항목을 다시 솔리드로 변경</td></tr><tr><td><kbd>T</kbd></td><td>선택 항목을 반투명하게 하거나 다시 불투명하게 변경</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span></td><td>선택한 그룹의 다색 설정: 부품별 색상 또는 단일 색상</td></tr><tr><td><kbd>M</kbd></td><td>대칭 모드</td></tr><tr><td><kbd>B</kbd></td><td>선택한 바디에 모깎기 도구 열기 (다시 누르면 닫기)</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>B</kbd></span></td><td>선택한 바디에 모따기 도구 열기 (다시 누르면 닫기)</td></tr><tr><td><kbd>L</kbd></td><td>정렬 모드</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>클릭</kbd></span></td><td>정렬 점 위에서: 이동 대신 크기 맞추기</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>클릭</kbd></span></td><td>균등 간격 점 위에서: 사용할 간격 직접 입력</td></tr><tr><td><kbd>D</kbd></td><td>선택 항목을 작업 평면으로 내리기</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>D</kbd></span></td><td>선택 항목을 한 덩어리로 내리기 (부품 간 높이 차이 유지)</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>D</kbd></span></td><td>선택 항목을 작업 평면 아래로 내리기: 윗면이 작업 평면에 닿고 바디는 아래에 위치</td></tr><tr><td><kbd>C</kbd></td><td>선택 항목을 집어 올려 면 위에 내려놓기 (Tinkercad의 Cruise 기능과 동일)</td></tr><tr><td><kbd>Shift</kbd> 또는 <kbd>Alt</kbd></td><td>도형을 면 위로 옮길 때: Shift는 면 안으로 가라앉히고, Alt는 새 도형이 면의 가운데에 스냅되지 않게 함</td></tr><tr><td><kbd>N</kbd></td><td>메모 배치</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-transform">이동 및 회전</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td><td>현재 시점 기준으로 그리드 한 칸씩 이동</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>그리드 5칸씩 이동</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>그리드 1/5칸씩 미세 이동</td></tr><tr><td><span dir="ltr"><kbd>J</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <span dir="ltr"><kbd>J</kbd>+<kbd>Ctrl</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <span dir="ltr"><kbd>J</kbd>+<kbd>드래그</kbd></span></td><td>J 키를 누른 채로: 도형 자체 축을 따라 이동 (또는 “도형 자체 축을 따라 이동”이 켜진 경우 그리드를 따라 이동). Ctrl보다 먼저 J를 누르세요.</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>선택 항목 올리거나 내리기</td></tr><tr><td><kbd>R</kbd></td><td>45° 회전</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>R</kbd></span></td><td>22.5° 회전</td></tr><tr><td><kbd>Shift</kbd></td><td>회전 원 위에서 끌 때: 22.5° 대신 11.25° 단위, 원 밖에서 끌 때: 1° 대신 45° 단위</td></tr><tr><td><kbd>Shift</kbd></td><td>드래그 중 누르고 있기: X 또는 Y축으로만 이동</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>드래그</kbd></span></td><td>원본은 그대로 두고 복사본을 드래그</td></tr><tr><td><kbd>Alt</kbd></td><td>드래그 시작 후 한 번 누르기: 다른 도형에 스냅 일시 중지</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span></td><td>도형 옆이나 속성에서 크기 입력 시: 반대쪽 모서리가 아닌 중심을 기준으로 세 방향 모두 크기 조정</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span></td><td>도형 옆에서 크기 입력 시: 나머지 두 치수도 같은 비율로 변경</td></tr><tr><td><kbd>Shift</kbd> 또는 <kbd>Alt</kbd></td><td>크기 핸들을 끌 때: Shift는 비율 유지, Alt는 가운데를 기준으로 크기 조절</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-view">보기 및 작업 평면</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>1 – 6</kbd></td><td>6가지 기본 시점</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>1 – 6</kbd></span></td><td>선택 항목에 맞춰 확대된 기본 시점</td></tr><tr><td><kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd></td><td>해당 키에 저장된 시점으로 이동</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd></span></td><td>현재 설계의 시점(회전, 이동 및 확대) 저장</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td><td>아무것도 선택하지 않은 상태에서 시점을 15° 회전</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>아무것도 선택하지 않은 상태에서 시점을 90° 회전</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>아무것도 선택하지 않은 상태에서 화면 이동</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>아무것도 선택하지 않은 상태에서 화면을 더 크게 이동</td></tr><tr><td><kbd>Home</kbd></td><td>전체 장면을 화면에 맞추기</td></tr><tr><td><kbd>F</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>선택 항목에 맞춰 확대 (선택 항목이 없을 때 F 키: 전체 설계 보기)</td></tr><tr><td><kbd>O</kbd></td><td>직교 투영 또는 원근 투영 전환</td></tr><tr><td><kbd>Q</kbd></td><td>선택 항목 주변의 치수와 거리 숨기기 또는 표시</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span></td><td>선택 항목 주변의 핸들 숨기기 또는 표시</td></tr><tr><td><kbd>V</kbd></td><td>누르고 있는 동안 세부 수준에서 숨겨진 모든 요소 표시</td></tr><tr><td><kbd>+</kbd> 또는 <kbd>−</kbd></td><td>확대 또는 축소</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>1 – 0</kbd></span></td><td>스냅 그리드 간격 선택: 메뉴에서 해당 번호의 항목 선택</td></tr><tr><td><kbd>,</kbd> 또는 <kbd>.</kbd></td><td>스냅 그리드를 한 단계 더 세밀하게 또는 성기게 변경</td></tr><tr><td><kbd>가운데 클릭</kbd></td><td>포인터 위치에 스냅 그리드 메뉴 열기</td></tr><tr><td><kbd>W</kbd></td><td>작업 평면 배치</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>W</kbd></span></td><td>선택한 면에 작업 평면 배치</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>W</kbd></span></td><td>작업 평면을 바닥 플레이트로 되돌리기</td></tr><tr><td><kbd>P</kbd></td><td>작업 평면을 정면에서 수직으로 바라보기</td></tr><tr><td><kbd>Shift</kbd></td><td>배치하는 동안 누르고 있으면 방향 반전</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>클릭</kbd></span> 또는 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>클릭</kbd></span></td><td>줄자: 클릭한 측정값 삭제</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>클릭</kbd></span></td><td>줄자: 이번 클릭에서 점 대신 모서리 전체 선택(또는 그 반대)</td></tr><tr><td><kbd>Esc</kbd></td><td>작업 평면 또는 줄자 모드 종료, 다른 측정 도구 및 단면 보기 닫기</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-help">도움말</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></td><td>명령 검색 열기</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span></td><td>대화형 도움말 켜기 또는 끄기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>집중 모드 켜기 또는 끄기 (제목 줄과 바닥글 숨기기)</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-sketch">스케치 모드</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></td><td>명령 검색 열기</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span></td><td>대화형 도움말 켜기 또는 끄기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>집중 모드 켜기 또는 끄기 (제목 줄과 바닥글 숨기기)</td></tr><tr><td><kbd>Esc</kbd></td><td>도구 내려놓기(선택 모드로 복귀) 후 선택 해제</td></tr><tr><td><kbd>Delete</kbd> 또는 <kbd>Backspace</kbd></td><td>선택한 요소 삭제</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>복사</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>잘라내기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>붙여넣기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>복제</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>실행 취소</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> 또는 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span></td><td>다시 실행</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>모든 점과 선 선택</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td>이미지 추가</td></tr><tr><td><kbd>R</kbd></td><td>닫힌 스케치를 45° 회전</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>선택한 윤곽선 또는 참고 이미지 잠금/잠금 해제</td></tr><tr><td><kbd>N</kbd></td><td>메모 배치</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>메모와 기준점 표시 또는 숨기기</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>아무것도 선택하지 않은 상태에서 화면 이동</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>아무것도 선택하지 않은 상태에서 화면을 더 크게 이동</td></tr><tr><td><kbd>Home</kbd></td><td>전체 스케치를 화면에 맞추기</td></tr><tr><td><kbd>F</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>스케치의 선택 항목에 맞춰 확대</td></tr><tr><td><kbd>+</kbd> 또는 <kbd>−</kbd></td><td>스케치 확대 또는 축소</td></tr><tr><td><kbd>V</kbd></td><td>누르고 있는 동안 세부 수준에서 숨겨진 모든 요소 표시</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>1 – 0</kbd></span></td><td>스냅 그리드 간격 선택: 메뉴에서 해당 번호의 항목 선택</td></tr><tr><td><kbd>,</kbd> 또는 <kbd>.</kbd></td><td>스냅 그리드를 한 단계 더 세밀하게 또는 성기게 변경</td></tr><tr><td><kbd>가운데 클릭</kbd></td><td>포인터 위치에 스냅 그리드 메뉴 열기</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span></td><td>선 길이 입력란에서: 양쪽으로 동시에 늘리기</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>선택한 점, 선 또는 이미지를 그리드 한 칸씩 이동 (Shift: 크게 이동, Alt: 1/5칸 이동)</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>클릭한 곡선 핸들을 그리드 한 칸씩 이동 (Shift: 크게 이동, Alt: 1/5칸 이동)</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <kbd>Enter</kbd></td><td>그리는 중: 다음 점을 격자 한 칸 이동(Shift: 더 큰 간격, Alt: 5분의 1 간격), Enter로 점 배치</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>클릭</kbd></span> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>드래그</kbd></span></td><td>선택 도구에서: 점, 선, 도형을 선택에 추가하거나 빼기. Shift와 함께 끄는 상자는 안에 든 것을 추가</td></tr><tr><td><kbd>Shift</kbd> 또는 <kbd>Alt</kbd></td><td>선택 틀의 모서리를 끌 때: Shift는 비율 유지, Alt는 가운데를 기준으로 크기 조절</td></tr><tr><td><kbd>1</kbd> 또는 <kbd>2</kbd> 또는 <kbd>3</kbd> 또는 <kbd>4</kbd> 또는 <kbd>5</kbd></td><td>그리기 도구 선택: 1 선, 2 베지에 곡선, 3 부드러운 곡선, 4 점 추가 또는 제거, 5 자유 그리기 (선을 그리는 중이 아닐 때)</td></tr><tr><td><kbd>1</kbd> 또는 <kbd>2</kbd> 또는 <kbd>3</kbd></td><td>선택 모드에서 무언가 선택된 상태일 때: 1 직선, 2 곡선, 3 부드러운 곡선</td></tr><tr><td><kbd>Enter</kbd> 또는 <kbd>Esc</kbd></td><td>사진 추적 및 잘라내기에서: 그린 선 닫기 또는 버리기</td></tr><tr><td><kbd>Shift</kbd></td><td>그리는 동안: 새 선을 15° 단위로 스냅</td></tr><tr><td><kbd>Shift</kbd></td><td>드래그 중: 한 축 방향으로만 이동</td></tr><tr><td><kbd>Alt</kbd></td><td>점을 찍거나 드래그하는 동안: 그리드에만 스냅(모서리 및 중점 스냅 끄기)</td></tr><tr><td><kbd>0-9</kbd> 또는 <kbd>&lt;</kbd> 또는 <kbd>Tab</kbd> 또는 <kbd>Enter</kbd></td><td>그리는 동안: 길이 입력, 각도는 “&lt;” 또는 Tab, Enter로 점 확정</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-edgemodifier">모따기와 모깎기</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>Enter</kbd></td><td>미리보기 적용</td></tr><tr><td><kbd>Esc</kbd></td><td>미리보기 취소</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>클릭</kbd></span></td><td>클릭한 모서리만 선택 (부드럽게 이어지는 모서리 제외)</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>클릭</kbd></span> 또는 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>클릭</kbd></span></td><td>면 선택: 클릭한 면의 모서리를 선택에 추가하거나 선택에서 해제</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="editor-tool-split">분할</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> 또는 <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>분할 평면 이동 (Shift 크게, Alt 세밀하게)</td></tr><tr><td><kbd>Enter</kbd></td><td>분할 적용</td></tr><tr><td><kbd>Esc</kbd></td><td>위치 선택 중단, 다시 누르면 분할하지 않고 분할 도구 종료</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="paint-title">페인트</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>[</kbd> 또는 <kbd>]</kbd> 또는 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>마우스 휠</kbd></span></td><td>브러시 또는 원 크기 축소 및 확대</td></tr><tr><td><kbd>Enter</kbd></td><td>자석 올가미: 윤곽선 닫기</td></tr><tr><td><kbd>Backspace</kbd> 또는 <kbd>Delete</kbd></td><td>자석 올가미: 마지막 클릭 되돌리기</td></tr><tr><td><kbd>Esc</kbd></td><td>자석 올가미: 윤곽선 버리기</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="layercheck-title">출력 분석</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>↑</kbd> / <kbd>↓</kbd> 또는 <kbd>←</kbd> / <kbd>→</kbd></td><td>레이어 보기: 한 레이어 위 또는 아래로</td></tr><tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>레이어 보기: 열 레이어 위 또는 아래로</td></tr><tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>레이어 보기: 첫 번째 또는 마지막 레이어</td></tr><tr><td><kbd>스페이스바</kbd></td><td>레이어 보기: 레이어 재생 또는 일시 정지</td></tr><tr><td><kbd>N</kbd> 또는 <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>레이어 보기: 다음 또는 이전 항목</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="drawingdimensions-title">도면 치수</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>치수의 마지막 변경 되돌리기</td></tr><tr><td><kbd>Delete</kbd> 또는 <kbd>Backspace</kbd></td><td>선택한 치수 제거</td></tr><tr><td><kbd>Esc</kbd></td><td>배치 중인 치수 취소, 다시 누르면 선택 해제 또는 창 닫기</td></tr></tbody></table></div></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html"><small>이전 장</small>파일, 저장 및 공유</a><a class="next" href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html"><small>다음 장</small>AI와 함께 만들기 (MCP)</a></div>
+      </main>
+    </div>
+    <footer class="note">이 가이드는 프로그램과 함께 성장합니다. 빠진 내용이나 잘못된 부분이 있으면 다음 공간에 알려 주세요: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">토론</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ko" rel="noopener">layerling 후원하기</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">토론</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">GitHub에서 더 보기</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad는 Autodesk, Inc.의 상표입니다. layerling은 독립 프로젝트이며 Autodesk와 제휴, 보증 또는 후원 관계가 없습니다.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="편집기로 돌아가기";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="편집기 열기";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -1,9 +1,9 @@
 {
   "versions": {
-    "pixi.js": "8.22.0",
+    "pixi.js": "8.23.0",
     "gsap": "3.15.1",
-    "three": "0.186.1"
+    "three": "0.187.0"
   },
-  "bytes": 1395306,
-  "sha256": "e428f2f6bd7a2c14c1cde085bf530ea59ca9bf6beaa9e85707e4573a5e09c876"
+  "bytes": 1413685,
+  "sha256": "d73170240fa1906354898d3b78485944a988d6fe69a3bce94a060b4536736614"
 }

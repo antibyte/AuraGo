@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>מדידה והערות - מדריך המשתמש של layerling</title>
+    <meta name="description" content="מטר מדידה, סרגל וזוויתן, מרחקים מראשית הצירים, הערות שנשארות מחוברות לחלק, ונקודות ייחוס שדברים נצמדים אליהן.">
+    <link rel="canonical" href="https://layerling.com/madrich/measuring-and-notes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/measuring-and-notes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/measuring-and-notes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/messen-und-notizen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/measuring-and-notes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/measuring-and-notes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/measuring-and-notes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/measuring-and-notes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/meten-en-notities.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/merjenje-in-opombe.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/measuring-and-notes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/measuring-and-notes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/measuring-and-notes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/measuring-and-notes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/measuring-and-notes.html">
+    <meta property="og:title" content="מדידה והערות - מדריך המשתמש של layerling">
+    <meta property="og:description" content="מטר מדידה, סרגל וזוויתן, מרחקים מראשית הצירים, הערות שנשארות מחוברות לחלק, ונקודות ייחוס שדברים נצמדים אליהן.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/madrich/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">מדריך למשתמש</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/madrich/search-index.json" data-nothing="לא נמצא דבר." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="חיפוש במדריך" aria-label="חיפוש במדריך" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="שפה">עברית</summary><ul><li><a href="/api/desktop/layerling/ui/guide/measuring-and-notes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/measuring-and-notes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/messen-und-notizen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/measuring-and-notes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/measuring-and-notes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/measuring-and-notes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/measuring-and-notes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/measuring-and-notes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/measuring-and-notes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html" hreflang="he" lang="he" aria-current="true">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/measuring-and-notes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">פתיחת העורך</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>העורך כבר פתוח בכרטיסייה אחרת - פשוט לעבור אליה.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="פרקים"><h2>פרקים</h2><p class="print-link"><a href="/api/desktop/layerling/ui/madrich/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>המדריך המלא להדפסה</span></a></p><ol><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html">תחילת העבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגה ומישור עבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/shapes.html">הוספה והתאמה של צורות</a></li><li><a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html">בחירה וסידור</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html">גופים וחורים</a></li><li><a href="/api/desktop/layerling/ui/madrich/edges-and-hollowing.html">שיפוע קצוות וחילול גופים</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html">סקיצות: מקו מתאר לגוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html">טקסט ואותיות מעוגלות</a></li><li><a href="/api/desktop/layerling/ui/madrich/threads-and-mechanics.html">הברגות, גלגלי שיניים וחלקים נוספים</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html" aria-current="page">מדידה והערות</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html">הכנה להדפסה בתלת-ממד</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html">קבצים, שמירה ושיתוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html">קיצורי מקלדת</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בנייה עם בינה מלאכותית (MCP)</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html">התקנה כאפליקציה, עבודה ללא רשת והרצה עצמית</a></li><li><a href="/api/desktop/layerling/ui/madrich/videos.html">סרטונים על layerling</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html">טאבלט ומגע</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html">שאלות נפוצות</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html">הכול במבט אחד</a></li></ol></nav>
+      <main>
+<h1>מדידה והערות</h1>
+<p class="lead">מטר מדידה, סרגל וזוויתן, מרחקים מראשית הצירים, הערות שנשארות מחוברות לחלק, ונקודות ייחוס שדברים נצמדים אליהן.</p>
+<div class="toc"><b>בעמוד זה</b><ul><li><a href="#the-tape-measure">מטר המדידה</a></li><li><a href="#the-ruler">הסרגל</a></li><li><a href="#the-framing-square">הזוויתן</a></li><li><a href="#the-protractor">מד הזווית</a></li><li><a href="#distances-to-the-origin-and-while-moving">מרחקים מראשית הצירים ובזמן תנועה</a></li><li><a href="#checking-clearance">בדיקת מרווח</a></li><li><a href="#notes">הערות</a></li><li><a href="#reference-points">נקודות ייחוס</a></li><li><a href="#reference-images">תמונות ייחוס</a></li></ul></div>
+<p>כדי לבנות חלק בדיוק צריך למדוד. ב-layerling יש לכך כמה כלים. אף אחד מהם לא מגיע לייצוא. את עובי הדופן והמרווחים בתוך חלק הכי טוב למדוד ב<a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגת החתך</a> באמצעות <strong class="ui">«מדידה»</strong>.</p>
+<section class="guide-part"><h2 id="the-tape-measure">מטר המדידה</h2>
+<p>מטר המדידה נמצא בקצה התחתון של סרגל התצוגה בשולי המסך השמאליים (<strong class="ui">«סרט מדידה»</strong>). הוא מודד מרחקים בין פינות, קצוות ופאות. לחיצה עליו פותחת חמישה כפתורים. <strong class="ui">«הוספת מדידה»</strong> פעיל מיד, כך ששתי הלחיצות הבאות בתצוגה מודדות; לחיצה נוספת על הכפתור הזה מניחה את הכלי ומשאירה את הכפתורים פתוחים. אם המדידות מוסתרות, הכפתור נשאר כבוי עד שתלחצו עליו. אם הן מכסות את מה שרוצים למדוד, גררו אותן באחיזה שבצד שמאל לכל מקום על מישור העבודה; לחיצה כפולה על האחיזה מחזירה אותן למקומן:</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/tape-menu.webp" alt="מטר המדידה וכפתוריו: הוספת מדידה, הזזת נקודות מדידה, הסרת מדידה, קצוות שלמים, מחיקת כל המדידות." width="1280" height="800" loading="lazy"><figcaption>מטר המדידה וכפתוריו: הוספת מדידה, הזזת נקודות מדידה, הסרת מדידה, קצוות שלמים, מחיקת כל המדידות.</figcaption></figure>
+<ol><li><strong><strong class="ui">«הוספת מדידה»</strong>:</strong> לחצו על נקודה אחת, גררו אל הבאה ולחצו עליה. המרחק מסומן בתווית, ולפניו הצירים שלאורכם הוא עובר: X, Y או Z למרחק ישר, XY, XZ או YZ על פני מישור, 3D לשלושתם. החזיקו את המצביע מעל התווית כדי לראות כמה המרחק משתרע לאורך כל ציר, ומעל נקודה כדי לראות את הקואורדינטות שלה. בזמן הנחת הנקודה השנייה מוצגים ליד המצביע הצירים, המרחק והטווח לאורך כל ציר. מדידה שרובה נמצא מאחורי גוף אחר נחלשת; מעבר עם המצביע על הקו או על התווית שלה מחזיר אותה. על קצה או פאה מנוגדים הנקודה השנייה נצמדת בזווית ישרה לראשונה כשהמצביע מתקרב - או לכל מקום על אותו קצה או פאה כשמחזיקים <kbd>Shift</kbd>. לאורך אותה פאה או על מישור העבודה, <kbd>Shift</kbd> שומר על המדידה ישרה לאורך הציר הראשי. מלבד פינות וקצוות, נקודה נצמדת גם לאמצע הפאה השטוחה שמתחת למצביע ולמרכז של קצה עגול, כמו שפת חור או של גליל: צלב קטן בתוך עיגול מסמן את המרכז המוצע, וכשהמצביע מתקרב הנקודה נצמדת ורמז אומר של מה זה המרכז (<strong class="ui">«מרכז הפאה»</strong>, <strong class="ui">«מרכז החור»</strong> או <strong class="ui">«מרכז העיגול»</strong>). גם מרכז של חור משושה, מרובע או מצולע משוכלל אחר מוצע. פינות וקצוות שגוף מסתיר אינם נחשבים: בחלק מלא חורים, החורים בדופן שמאחור כבר לא לוקחים את הלחיצה, ופינה עמוק למטה כבר לא לוקחת אותה משפת חור רחב שלפניה. המדידות מצוירות דקות, כמו מידות מוצמדות, כדי שיוכלו להישאר על המסך בזמן התכנון; הנקודות שלהן גדלות כל עוד סרט המידה פתוח.</li><li><strong><strong class="ui">«הזזת נקודות מדידה»</strong>:</strong> תפסו את הנקודות והזיזו אותן, המספר עוקב אחריהן.</li><li><strong><strong class="ui">«מחיקת חלק מדידה»</strong>:</strong> לאחר מכן לחצו על מדידה כדי להסיר אותה. כש-<strong><strong class="ui">«הוספת מדידה»</strong></strong> פעיל, החזקת <kbd>Shift</kbd> או <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> ב-Mac) ולחיצה על נקודת מדידה או על קו מוחקות אותם מיד, בלי לעבור בין מצבים.</li><li><strong><strong class="ui">«מדידת קצוות שלמים»</strong>:</strong> לחיצה על קצה מודדת אותו כולו. קצה עגול מציג את הקוטר שלו (Ø), למשל שפת חור או של גליל, וקשת מציגה את הרדיוס שלה (R); הצביעו על המספר כדי לראות את האורך לאורך הקצה. כשהאפשרות כבויה, לחיצה על קצה מניחה עליו נקודה, והנקודה השנייה יכולה להיות בכל מקום, כך שאפשר למדוד את הקוטר או כל מרחק אחר. <kbd>Alt</kbd> הופך את המתג ללחיצה אחת. על עיגול, הנקודה שממול לראשונה נצמדת כשהמצביע מתקרב, והנקודות יושבות על העיגול האמיתי, כך שהקוטר יוצא מדויק. קוטר שנמדד על הקצה כולו נשאר גם כשלחור או לגליל נקבע קוטר אחר סביב אותו מרכז, למשל בקוטר החור של קבוצה: הוא עובר לקצה החדש ומציג את הערך החדש.</li><li><strong><strong class="ui">«מחיקת כל המדידות»</strong>:</strong> מסיר את כל המדידות בבת אחת. מאחר שאי אפשר לבטל זאת, layerling שואל קודם; כשאין מדידות אין מה לעשות.</li><li><strong><strong class="ui">«סימון האמצע כנקודת ייחוס»</strong>:</strong> באמצע כל מדידה יש סימן עגול קטן שחציו התחתון מלא. הוא מניח <a href="#reference-points">נקודת ייחוס</a> באמצע המדידה: אחרי לחיצה על קצה עגול, כמו שפת חור, במרכז העיגול הזה - גם ברשת משולשים מיובאת, שבה שום דבר אחר לא מסמן את מרכז החור - ובקוטר או בכל מדידה ישרה באמצע הדרך. צורה שגוררים נצמדת אז לנקודה במרכזה. נקודה שכבר קיימת לא נוצרת פעמיים. מטר המדידה נצמד לנקודת ייחוס כמו לפינה, כך שאפשר למדוד ממרכז עיגול או מאמצע קו: סמנו אותו, ואז לחצו על הנקודה.</li><li><strong><strong class="ui">«הקלדת אורך: הגוף בנקודה השנייה זז לאורך הקו; אורך שלילי מעביר אותו מעבר לנקודה הראשונה»</strong>:</strong> כשלפחות קצה אחד של מדידה ישרה נמצא על גוף, אפשר ללחוץ על המספר שלה. הקלידו אורך חדש ולחצו <kbd>Enter</kbd>: הגוף שבנקודה השנייה נע לאורך הקו הנמדד עד שהמרחק יהיה בדיוק כזה, כמו בסרגל של Tinkercad. אם נבחר רק הגוף שבנקודה הראשונה, זה שנע במקומו. נקודות המדידה נשארות על הגוף, כך שהמדידה עוקבת אחריו. מדדו מפינה, מקצה או ממרכז של פאה או של חור כדי למקם חלקים במרחק מדויק: ממרכז חור אל אמצע החלק העליון של גליל, הגליל נע מרכז אל מרכז. אורך שלילי מוביל אותו עד כדי כך מעבר לנקודה הראשונה, נניח 5 מ&quot;מ בתוך קצה של קופסה. <a href="#reference-points">נקודת ייחוס</a> אינה שייכת לשום גוף, ולכן בין שתיים כאלה שום דבר לא נע. כשהמדידה עוברת לאורך שני צירים או שלושה, בשדה יש גם תיבה מתחת לאורך לכל אחד מהם (ΔX, ΔY, ΔZ, הטווח שמוצג כשמצביעים על המספר): הקלידו שם, והגוף נע לאורך אותו ציר בלבד. <kbd>Tab</kbd> עובר מתיבה לתיבה, <kbd>Esc</kbd> סוגר את השדה בלי להזיז דבר. הצבעה על המספר מראה איזה גוף יזוז, או מדוע אף אחד לא יכול: הוא נעול, שתי הנקודות נמצאות על אותו גוף, או ששתיהן אינן על גוף. ההודעה שאחר כך אומרת מה זז וכמה; ביטול פעולה אחד מחזיר אותו.</li><li><strong>עובי מתחת למצביע:</strong> כש-<strong><strong class="ui">«הוספת מדידה»</strong></strong> פעיל ועדיין לא הונחה נקודה, הצבעה על פאה מראה כמה עבה הגוף במקום הזה: נמדד ישר פנימה, בזווית ישרה לפאה, עד המקום שבו החומר נגמר, עם קו מקווקו דרך הגוף. בקופסה חלולה זו הדופן, בגוש מלא כל הגוש, ובצד של גליל הקוטר שלו. העבירו את המצביע מעל החלק כדי לבדוק את הדפנות שלו בלי להניח מדידה.</li></ol>
+<p><kbd>Esc</kbd> יוצא ממצב המדידה.</p>
+</section><section class="guide-part"><h2 id="the-ruler">הסרגל</h2>
+<p>את <strong class="ui">«סרגל»</strong> מביאים מספריית הצורות. זהו כלי מדידה בלבד: הוא לא מופיע באף ייצוא ואי אפשר לקבץ אותו או לחתוך אותו. לכל גוף שנוגע בסרגל או חופף לו הוא מציג את המידה כמספר צף ממש בתצוגה. אפשר לשנות את המספר הזה במקום, והגוף עוקב. הציבו את הסרגל זקוף או הטו אותו, והוא מודד לאורך הכיוון שלו עצמו: זקוף ליד גוף הוא מציג את גובה הגוף. סימן הפלוס הצף יוצר עותק של הצורה הנמדדת; הוא קיים כל עוד הסרגל שוכב. הסרגל המודפס שלו במילימטרים לאורך קצה ארוך אחד, עם מספור העשרות, ובאינצ'ים לאורך הקצה השני, עם קו בכל שישה-עשר של אינץ' ומספור האינצ'ים השלמים. הסרגל של היחידה שבה אתם עובדים (המתג שבפינה הימנית התחתונה) עובר לאורך הקצה העליון; לסרגל צר מ-15 מ&quot;מ יש רק אותו.</p>
+</section><section class="guide-part"><h2 id="the-framing-square">הזוויתן</h2>
+<p>לפעמים נוח יותר למדוד בזווית ישרה. לחצו על <strong class="ui">«הצבת זווית נגרים»</strong> בסרגל התצוגה ואז על מישור העבודה. זוויתן עם שני זרועות בזווית ישרה, וסימוני חלוקה כמו בזוויתן נגרים, מונח שם. גם לו אין גוף משלו. לחצו קרוב לפינה של גוף, והפינה שלו נצמדת בדיוק אליה. העיצוב שומר את הזוויתן במקום שקבעתם לו, גם בקובץ .lyl שמור: כשפותחים את העיצוב שוב הוא באותו מקום, מפונה לאותו כיוון ומודד מאותן נקודות, עד שתסירו אותו. אם אתם צריכים אותו כמעט בכל עיצוב, הפעילו את <strong class="ui">«פתיחת עיצובים חדשים עם זווית נגרים בנקודת האפס»</strong> תחת <strong class="ui">«מדידה»</strong> בהגדרות: כל עיצוב חדש יתחיל אז עם זוויתן בראשית הצירים.</p>
+<p>הזוויתן שוכב על מישור העבודה. אם המישור נמצא על צד של גוף, גם הזוויתן שוכב על אותו צד, ראו <a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגה ומישור עבודה</a>. כך מודדים על דופן אנכית: מניחים את מישור העבודה על הדופן, מציבים את הזוויתן בפינה השמאלית העליונה שלה ולוחצים על הידית עד שהזרועות מצביעות ימינה ולמטה.</p>
+<ul><li><strong>גרירת הידית</strong> מזיזה אותו.</li><li><strong>לחיצה קצרה על הידית</strong> מסובבת אותו ב-90°.</li><li><strong>ה-×</strong> שלידה מסיר אותו.</li><li><strong>גרירת העיגול הקטן בקצה זרוע</strong> מאריכה או מקצרת את הזרוע, במילימטרים שלמים. הכפתור התחתון מתחת לידית, <strong class="ui">«זרועות באורך משטח ההדפסה (גרירת קצה הזרוע משנה את אורכה)»</strong>, הופך את שתי הזרועות לארוכות כמו רוחב ועומק משטח ההדפסה, למדפסת שנבחרה בהגדרות. הזוויתן שומר את אורכי הזרועות עם העיצוב, וזוויתן שמניחים מחדש לוקח אותם.</li><li><strong><strong class="ui">«הצגה או הסתרה של הזרועות»</strong></strong> (הכפתור עם שלושה צירים, ממש מעליו) פותח מתג לכל זרוע, על שם הציר שלאורכו היא עוברת. מלבד שתי הזרועות במישור יש שלישית שעומדת מעלה מהפינה, בזווית ישרה למישור העבודה: על המשטח היא מצביעה למעלה לאורך Z, עם סימוני חלוקה משלה, לגליל או לכל דבר שבונים כלפי מעלה. היא כבויה בהתחלה: לחצו על האות שלה כדי להציג אותה, וגררו את העיגול הקטן בקצה שלה כדי להאריך או לקצר אותה. אפשר לכבות באותו אופן את הזרועות שבמישור כשהן מפריעות; זרוע אחת תמיד נשארת. המספרים הירוקים של גוף נבחר נשארים בכל מקרה, לא משנה אילו זרועות מוצגות, והעיצוב שומר אילו מהן מוצגות.</li><li><strong>הכפתור הקטן משמאל לידית</strong> מחליף ממה נמדד: החלק החיצוני של גוף (נקודת קצה, סמל עם קווים) או האמצע שלו (נקודת אמצע, כוונת). מתג קטן מאותו סוג נמצא ליד כל מספר ירוק וקובע רק אותו: בגליל עומד האמצע בשתי הזרועות והתחתית בגובה, בגליל שוכב האמצע לרוחב וקצה לאורך. כששלושתם שוב מסכימים, הכפתור שליד הידית מציג את המצב המשותף.</li></ul>
+<p>אם גופים עומדים ליד אחת הזרועות, הזוויתן מציג את המידות שלהם אוטומטית, נבחרים או לא: גופים בתוך הזוויתן, לצד זרוע או מעליה. גוף מחוץ לו, מאחורי הפינה או לצד זרוע מבחוץ, לא מקבל כלום. זה עובד על משטח הבסיס בלבד, לא על צד של גוף. הכפתור עם החץ מתחת לידית הזוויתן מכבה זאת, כך שרק גופים נבחרים מציגים את המידות שלהם; זה נשמר עם העיצוב.</p>
+<p>כשבוחרים גוף, הזוויתן מציג בירוק כמה הוא רחוק מהפינה, לאורך שתי הזרועות ובגובה. לחצו על מספר ירוק כדי להקליד מרחק, והגוף נע בדיוק לשם. כשכמה גופים נבחרים הם נחשבים כאחד: הסרגל מודד את קו המתאר המשותף שלהם, וערך שמוקלד מזיז את כולם יחד בלי לשנות את מיקומם זה ביחס לזה.</p>
+<p>קווי העזר של המספרים הירוקים עוברים לאורך הרצפה, המישור שבו שוכב הזוויתן, אל הנקודה שמתחת לגוף או לצידו; לגובה יש חץ משלו. המתג של כל מספר נמצא במסגרת של המספר. הזרועות וסימוני החלוקה הם קווים בחלל: גוף שלפניהם מסתיר אותם, כמו שזוויתן אמיתי היה מוסתר. העין הקטנה מתחת לידית מחליפה זאת: כשהעין חצויה, גופים מסתירים את הזוויתן (ברירת המחדל); כשהעין פתוחה, הזוויתן נשאר גלוי מעל הכול. המספרים שעל הזרועות נחלשים במקום שבו גוף עומד לפניהם.</p>
+<p>עם נקודת האמצע, המספרים הירוקים סופרים עד אמצע הגוף, גם בגובה. כך מניחים כדור כשמרכזו בדיוק 15 מ&quot;מ מקצה, בלי להחסיר את הרדיוס. על דופן מניחים כך חור 40 מ&quot;מ משמאל ו-190 מ&quot;מ מלמעלה: בחרו את החור, עברו לנקודת אמצע והקלידו 40 ו-190. הגובה שם נספר החוצה מהדופן.</p>
+<p>גם מטר המדידה וגם הזוויתן נשארים במקומם בזמן שמציירים סקיצה וחוזרים לתצוגה התלת-ממדית. אף אחד מהם לא נמצא בהיסטוריה. הזוויתן נשמר עם העיצוב, וכך גם מדידות מטר המדידה, בדפדפן ובקובץ ה-.lyl: הם שם שוב כשפותחים את העיצוב. כפתור העין שבין כפתורי מטר המדידה מסתיר את כל המדידות ומציג אותן שוב; גם האם הן מוסתרות נשמר, והוספה, הזזה או מחיקה של מדידה מציגות אותן קודם.</p>
+</section><section class="guide-part"><h2 id="the-protractor">מד הזווית</h2>
+<p>לחצו על <strong class="ui">«מד זווית»</strong> בסרגל התצוגה כדי למדוד זווית. שורת כפתורים נפתחת לידו, ועד שתלחצו שוב על הכפתור או תלחצו <kbd>Esc</kbd>, לחיצה בתצוגה מודדת עם מד הזווית. כמו מטר המדידה, הוא נצמד לפינות ולקצוות של גופים; לצד הגופים הוא מניח נקודה על המשטח.</p>
+<ul><li><strong class="ui">«זווית משלוש נקודות»</strong>: לחצו קודם על פינת הזווית, ואז על נקודה בכל אחד מהצדדים. בזמן הנחת הנקודה האחרונה הזווית כבר מוצגת; אחרי הלחיצה השלישית היא נשארת, עם קשת בין הצדדים. זו הזווית בפינה, מ-0° עד 180°. כשמסתכלים ישר מלמעלה, מהחזית או מהצד, היא נמדדת כפי שהיא נראית שם: פינה עליונה והפינה התחתונה שממש מתחתיה הן אותו מקום. בתצוגה מוטה זו הזווית במרחב.</li><li><strong class="ui">«זווית בין שתי פאות»</strong>: לחצו על שתי פאות שטוחות. קו כחול קצר על כל אחת מראה לאן היא פונה, והתווית נותנת את שתי הזוויות שהפאות יוצרות, הקטנה קודם: שיפוע של 45° מול הצד העליון מוצג 45° · 135°, ושני צדדים של קופסה פשוט 90°. לפאה מעוקלת אין כיוון יחיד, ולכן מד הזווית מבקש פאה שטוחה.</li><li><strong class="ui">«קו מול הצירים»</strong>: לחצו על תחילתו ועל סופו של קו, למשל לאורך קצה. התווית נותנת את הזוויות שלו מול X, Y ו-Z, מהנקודה הראשונה לכיוון השנייה: קו שעולה ב-30° ימינה מוצג X 30° · Y 90° · Z 60°. מעל 90° הקו פונה לכיוון המינוס, ולכן קו שיורד ישר למטה מוצג Z 180°.</li></ul>
+<p>הלחיצה הבאה אחרי זווית שהסתיימה מתחילה זווית חדשה, ו-<strong class="ui">«הסרת הזווית»</strong> מסיר אותה. הזווית עוקבת אחרי הגופים כשהם זזים או מסתובבים. שום דבר ממנה לא נשמר ולא נכנס להיסטוריה: היא נעלמת כשמניחים את מד הזווית.</p>
+</section><section class="guide-part"><h2 id="distances-to-the-origin-and-while-moving">מרחקים מראשית הצירים ובזמן תנועה</h2>
+<p>בהגדרות תחת <strong class="ui">«מראה»</strong> יש שני מתגים למידות חיות:</p>
+<ul><li><strong class="ui">«הצגת מידות הזזה»</strong> מראה בכמה מזיזים בזמן הגרירה. זה כולל הרמה בעזרת החץ הכחול שמעל גוף; הדרך מעלה או מטה מוצגת בפינה הקדמית שלו. גם מקשי החצים מציגים את דרכם: הלחיצות מצטברות עד שתבחרו משהו אחר או תגררו, ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd></span> ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↓</kbd></span> מציגים את הדרך מעלה או מטה. אחרי שמרפים, לחצו על מספר כזה והקלידו את המרחק המדויק; מינוס יורד למטה.</li><li><strong class="ui">«הצגת מרחקים מנקודת האפס»</strong> מציג את המרחקים של הבחירה מראשית הצירים של המשטח, גם כשכמה גופים נבחרים. בחירה שאינה עומדת על המשטח או על מישור העבודה מציגה גם את הגובה שלה מעליו, מהמקום שבו שני המרחקים נפגשים. מתחתיו המספר שלילי: כמה עמוק נמצא החלק העליון שלה, או התחתון כשהיא חודרת דרכו.</li></ul>
+<p>עם <strong class="ui">«מידות תמיד גלויות»</strong> המידות נשארות גלויות תמיד. גוף שלא עומד על מישור העבודה מציג גם את גובהו מעליו; לחצו על המספר כדי להקליד חדש. ליד כל מידה של גוף נבחר יש סיכה קטנה. לחיצה עליה משאירה את המידה על המסך גם כשהגוף אינו נבחר, היא עוקבת אחרי הגוף כשמשנים אותו, ונשמרת עם התכנון. לחיצה על המספר של מידה מוצמדת בוחרת את הגוף שלה, ולחיצה על הסיכה הכתומה משחררת את המידה. <kbd>Q</kbd> מסתיר גם מידות מוצמדות. צינור או טבעת עגולים מציגים גם את הקוטר הפנימי לרוחב הפתח, עם נעץ משלהם. כשנבחרים כמה גופים, הנעצים ליד מידות התיבה שסביבם מצמידים את הגודל הכולל שלה: הוא נשאר על המסך כל עוד שניים או יותר מהם נמצאים בעיצוב. מידה שהוצמדה לחלק בתוך קבוצה, למשל קוטר של חור, נשארת על המסך כשסוגרים את הקבוצה; לחיצה על המספר שלה פותחת את הקבוצה כשהחלק הזה נבחר. עם <strong class="ui">«תיבות מידה בצבעי הצירים»</strong> כל תיבה לובשת את צבע הציר שלה, כמו הידיות: אדום ל-X, ירוק ל-Y וכחול ל-Z. כך בחלק קטן רואים במבט אחד איזה מספר הוא איזה.</p>
+<p>לרגע בלעדיהן, לחצו <kbd>Q</kbd>: הגדלים והמרחקים סביב הבחירה נעלמים, כך שקל לראות חלק שמזיזים. <kbd>Q</kbd> שוב מחזיר אותם. ידית שמצביעים עליה עדיין מציגה את הגודל שלה.</p>
+<p>בחלק קטן מאוד הידיות עצמן יכולות להפריע. <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> מסתיר את כולן - הריבועים לגודל והחצים להרמה, להזזה ולסיבוב - ו-<span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> שוב מחזיר אותן. בלעדיהן עדיין אפשר לגרור את החלק ולהקליד את הגדלים שלו מימין, ורשימת הגופים מראה איזה חלק נבחר.</p>
+</section><section class="guide-part"><h2 id="checking-clearance">בדיקת מרווח</h2>
+<p>חלקים שאמורים לנוע אחרי ההדפסה - דרקון גמיש, ציר שמודפס במקומו, קופסה והמכסה שלה, סרן בתוך חור - צריכים רווח ביניהם. אם הוא קטן מדי הם נדבקים; אם הם חופפים הם מודפסים כחתיכה אחת. <strong class="ui">«בדיקת מרווחים»</strong>, לצד <strong class="ui">«חיבור סקיצות»</strong>, בודק זאת לפני ההדפסה. הוא לוקח את הגופים הנבחרים, או כל גוף גלוי כשלא נבחר דבר (אותם גופים שייצוא לוקח), ובודק כל זוג:</p>
+<ul><li><strong><strong class="ui">«חפיפה»</strong></strong> (אדום): השניים חולקים נפח. הוא מוצג באדום בתוך הגופים, שהופכים שקופים, והרשימה אומרת כמה גדול הוא.</li><li><strong><strong class="ui">«נגיעה»</strong></strong> (אדום): הם נוגעים ומתמזגים בהדפסה.</li><li><strong><strong class="ui">«צפוף מדי»</strong></strong> (כתום): הרווח הצר ביותר קטן מ-<strong class="ui">«מרווח מינימלי»</strong>.</li><li><strong><strong class="ui">«תקין»</strong></strong> (ירוק): הרווח הצר ביותר רחב לפחות כמוהו.</li></ul>
+<p>כל שורה נותנת את שמות שני החלקים, ולגבי רווח את רוחבו ואת המקום שבו הוא נמצא: <strong class="ui">«זה לצד זה»</strong> (בתוך שכבה אחת) או <strong class="ui">«בין שכבות»</strong> (מעל או מתחת: שם הסלייסר יכול להשאיר פנויות רק שכבות שלמות, ולכן רווח דק משכבה אחת נסגר). לחצו על שורה: המצלמה עוברת לשם, שני החלקים מסומנים בקו מתאר, וקו עם המספר מסמן את המקום הצר ביותר. זוגות שרחוקים זה מזה יותר מ-5 מ&quot;מ לא מופיעים ברשימה. שום דבר בעיצוב לא משתנה: הבדיקה לא שומרת דבר ולא משאירה דבר לביטול.</p>
+<p><strong class="ui">«מרווח מינימלי»</strong> מתחיל ב-0.3 מ&quot;מ; 0.3 הוא צר, 0.4 רגיל להדפסה במקום. שינויו ממיין את הרשימה מחדש מיד, בלי בדיקה חדשה, והדפדפן זוכר את הערך. <strong class="ui">«בדיקת החלקים הנפרדים של גוף אחד (הדפסה במקום)»</strong> (מופעל בהתחלה) בודק גם את החלקים הנפרדים של גוף אחד זה מול זה: דרקון גמיש או ציר שיובאו כ-STL אחד הם גוף אחד, אבל החוליות שלהם הן חלקים נפרדים. הם מופיעים ברשימה בשם «שם · חלק 2». חלק בתוך חלל של אחר, כדור בכלוב, הוא חלק בפני עצמו.</p>
+<p>אם משנים את העיצוב בזמן שהלוח פתוח, הוא מציג <strong class="ui">«השתנה – לבדוק שוב»</strong>; לחצו על זה או על <strong class="ui">«בדיקה חוזרת»</strong>. <kbd>Esc</kbd> או <strong class="ui">«סגירה»</strong> סוגרים את הלוח. גם שינוי גודל משנה את הרווחים: דגם גמיש שהוקטן ל-70 % שומר 70 % מהרווחים שלו, ולכן יש לבדוק שוב אחרי שינוי גודל.</p>
+<p>הבדיקה מודדת את רשת המשולשים שהסלייסר מקבל. סרן עגול והחור שלו הם מצולעים שפינותיהם על העיגול, ולכן רווח יכול לצאת קטן בכמה מאיות מהמספרים העגולים. זוג עם יותר מדי משולשים מופיע כ-<strong class="ui">«לא נבדק»</strong>. בינה מלאכותית מריצה את אותה בדיקה עם <code>layerling_check_clearance</code>.</p>
+</section><section class="guide-part"><h2 id="notes">הערות</h2>
+<p>הערה מתעדת מה שהגאומטריה לא אומרת: «הבורג הזה הדוק מדי ב-0.3 מ&quot;מ», «להדפיס את המכסה עוד», «מידות מפיטר». מניחים אחת עם <strong class="ui">«הערה»</strong> או עם המקש <kbd>N</kbd>.</p>
+<ul><li>אם מניחים את ההערה <strong>על גוף</strong>, היא נעה איתו.</li><li>אם מניחים אותה <strong>לצידו</strong>, היא נשארת על מישור העבודה (<strong class="ui">«על מישור העבודה»</strong>).</li><li><strong class="ui">«שחרור מהגוף»</strong> משחרר הערה מחוברת מהגוף.</li><li><strong class="ui">«לבינה המלאכותית»</strong> הופך הערה לבקשה לסוכן בינה מלאכותית בגשר ה-MCP (ראו «בינה מלאכותית עם MCP»): הסוכן קורא אותה עם <code>layerling_list_notes</code>, מבצע את העבודה ועונה באותה הערה, מתחת לטקסט שלכם. הוא יכול גם להניח על הדגם הערות משלו, כדי לשאול או לדווח משהו במקום מסוים. בקשו מהסוכן לעקוב אחרי ההערות שלכם, והוא ימתין להן עם <code>layerling_wait_for_notes</code>: אתם עובדים רק על הדגם, וכל בקשה חדשה נקלטת ברגע שאתם מסמנים את התיבה, בלי לחזור לחלון של הסוכן.</li><li><strong class="ui">«קיבוץ»</strong> לוקח הערה מחוברת לתוך הקבוצה; <strong class="ui">«פירוק קבוצה»</strong> מוסר אותה לחלק הגלוי שמתחתיה, גם קבוצה שבתוכה. בזמן שקבוצה פתוחה עם <strong class="ui">«עריכת קבוצה»</strong>, ההערות שלה נעות עם החלק שמתחתן וחוזרות לקבוצה עם <strong class="ui">«סיום»</strong>; ביטול מחזיר אותן כפי שהיו.</li><li>אם הגוף שלה נמחק, או שאין עוד גוף גלוי מתחתיה, ההערה נשארת במקום שבו עמדה, על מישור העבודה.</li><li>גרירת הסיכה מזיזה את ההערה. לחיצה על הסיכה מקפלת את הכרטיס, ורק המספר הקטן נשאר; לחיצה נוספת פותחת אותו שוב. לחיצה על הטקסט עורכת אותו.</li><li>בזמן הכתיבה, <kbd>Enter</kbd> שומר את הטקסט ו-<kbd>Esc</kbd> מחזיר אותו למה שהיה לפני שהתחלתם; <span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span> מתחיל שורה חדשה.</li><li><strong>בסקיצה</strong>, <strong class="ui">«הערה»</strong> או <kbd>N</kbd> מניחים הערה גם כן, בכל מקום בסקיצה. כל ההערות של סקיצה שייכות לגוף שלה: בתצוגה התלת-ממדית הן יושבות עליו, בחלק העליון של גוף משולף או נסחף ועל הפרופיל המצויר של גוף מסובב, ונעות איתו. כשפותחים את הסקיצה שוב היא מציגה את ההערות של הגוף, כולל אלה שהונחו בתלת-ממד. בסקיצה, ביטול פעולה מחזיר הערה כמו קו, ו-<strong class="ui">«ביטול»</strong> מבטל את מה ששיניתם בהערות. <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> מציג או מסתיר את ההערות גם כאן.</li></ul>
+<p>הערות נשמרות בעיצוב, לא מופיעות באף ייצוא ואפשר להציג או להסתיר אותן עם <strong class="ui">«הצגת הערות ונקודות»</strong> (ב-<strong class="ui">«אפשרויות נראות»</strong>, החץ שליד סמל העין) או עם <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>. כשהן מוסתרות, כפתור העין מתחת לכפתור ההערה בסרגל שבצד שמאל מראה כמה יש, כדי שלא תפספסו אותן.</p>
+</section><section class="guide-part"><h2 id="reference-points">נקודות ייחוס</h2>
+<p>נקודת ייחוס היא סימן חשוף במרחב, כמו סימן עיפרון או נקודת סימון בבית מלאכה: היא לא שייכת לשום גוף, לא מודפסת, ודברים אחרים נצמדים אליה. לחצו לחיצה ימנית על גוף ובחרו <strong class="ui">«סימון המרכז»</strong>, <strong class="ui">«סימון הפינות»</strong> או <strong class="ui">«סימון אמצעי הקצוות»</strong>: הנקודות מופיעות על הפאה העליונה של הגוף (של כל הבחירה, אם בחרתם כמה). <strong class="ui">«סימון מרכז הפאה הזו»</strong> מניח אחת באמצע הפאה השטוחה שעליה לחצתם לחיצה ימנית, למשל בצד או בקצה. כשנקבע ציר סיבוב, <strong class="ui">«סימון ציר הסיבוב»</strong> מניח אחת בדיוק עליו, כך שמרכז של חלק אחר נצמד לנקודה שהבחירה מסתובבת סביבה.</p>
+<ul><li>גררו נקודה כדי להזיז אותה: היא נצמדת לפינות, לאמצעי הקצוות והפאות של גופים, לפינות האמיתיות שלהם ולנקודות אחרות; החזיקו <kbd>Alt</kbd> כדי לשחרר אותה חופשית. או לחצו עליה כדי לראות את הקואורדינטות שלה ולהקליד חדשות; הן משתמשות ביחידה שקבעתם. אפשר לגרור כל כרטיס הרחק לפי הכותרת שלו אם הוא מכסה משהו, בנפרד: האחרים נשארים במקומם, ולחיצה כפולה על הכותרת מחזירה אותו. הכרטיס שנגעתם בו אחרון עומד לפני האחרים. <strong>מחיקת הכול</strong> בכרטיס, או <strong>מחיקת כל נקודות הייחוס</strong> בתפריט הלחיצה הימנית (של גוף, או של מקום ריק בתצוגה התלת-ממדית), מוחקת את כל הנקודות בבת אחת. <strong class="ui">«מחיקה»</strong> מסיר אותה.</li><li>מטר המדידה יכול גם לסמן נקודה: <strong class="ui">«סימון האמצע כנקודת ייחוס»</strong>, הסימן החצי מלא באמצע מדידה, מניח אחת באמצעה, במרכז חור עגול למשל. והוא מודד מנקודה: המטר נצמד לנקודות ייחוס כמו לפינות.</li><li>כשגוררים צורה, הקצוות והמרכז שלה נצמדים לנקודה, כמו שהם נצמדים לצורות אחרות (<strong class="ui">«הצמדה לצורות אחרות בזמן הזזה ושינוי גודל»</strong>). גם הזוויתן נצמד לנקודות.</li><li>נקודות נשמרות בעיצוב, לא מופיעות באף ייצוא ומוצגות או מוסתרות יחד עם ההערות באמצעות <strong class="ui">«הצגת הערות ונקודות»</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>).</li><li>בינה מלאכותית יכולה לסמן, לרשום ולהסיר אותן עם <code>layerling_add_reference_points</code>, <code>layerling_list_reference_points</code> ו-<code>layerling_remove_reference_points</code>.</li></ul>
+</section><section class="guide-part"><h2 id="reference-images">תמונות ייחוס</h2>
+<p>תמונת ייחוס היא תמונה ליישור חלקים לפיה: הניחו תצלום של מעגל מודפס על רצפת הקופסה שלו, והציבו את העמודים, החורים וחיתוכי המחברים ממש עליו. זהו מדריך, לא גוף: היא לעולם לא מודפסת, לעולם לא מיוצאת (STL, 3MF, OBJ, STEP, SVG), לעולם לא חלק מקבוצה, מחבילה או מחיתוך, ואומדן ההדפסה משמיט אותה.</p>
+<ul><li>פתחו את <strong class="ui">«ייבוא»</strong> ובחרו <strong class="ui">«תמונת ייחוס»</strong>, ואז תמונת PNG, JPG, WebP, GIF או BMP. היא נוחתת על מישור העבודה - על המשטח, או על הפאה שעליה קבעתם את מישור העבודה - כשצדה הארוך 100 מ&quot;מ, חצי שקופה.</li><li>הזיזו, סובבו ושנו את גודלה בעזרת הידיות שלה כמו כל צורה. גוף שלפניה נבחר קודם, כך שעבודה מעליה לא תופסת את התמונה.</li><li><strong class="ui">«שקיפות (%)»</strong> בהגדרות שלה מחליש אותה מאטומה עד בקושי נראית.</li><li><strong class="ui">«כיול»</strong> נותן לה את הגודל האמיתי שלה, כמו בסקיצה: לחצו על שתי נקודות בתמונה שהמרחק האמיתי ביניהן ידוע לכם - שני חורי הרכבה של המעגל, נניח - והקלידו את המרחק הזה ב-<strong class="ui">«מרחק אמיתי (מ״מ)»</strong>. התמונה שומרת על היחסים ועל האמצע שלה.</li><li>בסקיצה על המשטח, התמונה מוצגת מתחת לציור שלכם: במקומה, בגודלה ובסיבוב שלה, משוקפת אם שיקפתם אותה, ועם ההגדרה <strong class="ui">«שקיפות (%)»</strong> שלה, כך שאפשר לצייר מעליה. תמונה מוטה או משוקפת מעלה/מטה, וכל תמונה בסקיצה על פאה, מציגה את קו המתאר שלה בלבד.</li><li>נעלו אותה עם המנעול בכותרת של ההגדרות שלה, והיא נשארת במקומה: לחיצות עוברות אז דרכה אל המשטח. בחרו אותה ברשימת הגופים כדי לשחרר את הנעילה.</li><li>התמונה נשמרת פעם אחת בקובץ העיצוב, לא משנה כמה פעמים היא הועתקה או בוטלה. תמונה גדולה מגדילה את הקובץ באותה מידה; ההודעה בזמן ההוספה אומרת כמה גדולה היא.</li><li>בינה מלאכותית מוסיפה, מזיזה, מכיילת, מחלישה ונועלת אחת עם <code>layerling_reference_image</code>. עם <code>trace</code> היא מתחקה אחר התמונה לגוף סקיצה שעומד עליה, כמו <strong class="ui">«המרה לקווים»</strong> של הסקיצה.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/madrich/threads-and-mechanics.html"><small>הפרק הקודם</small>הברגות, גלגלי שיניים וחלקים נוספים</a><a class="next" href="/api/desktop/layerling/ui/madrich/printing.html"><small>הפרק הבא</small>הכנה להדפסה בתלת-ממד</a></div>
+      </main>
+    </div>
+    <footer class="note">המדריך גדל יחד עם התוכנה. אם משהו חסר או שגוי, ספרו לנו ב <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=he" rel="noopener">תרומה ל-layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">עוד ב-GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad הוא סימן מסחרי של Autodesk, Inc. layerling הוא פרויקט עצמאי ואינו קשור ל-Autodesk, נתמך או ממומן על ידה.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="חזרה לעורך";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="פתיחת העורך";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -7,6 +7,7 @@
     <meta name="description" content="像一般程式一樣啟動 layerling，即使沒有網路也行，以及在自己電腦上執行它的方法。">
     <link rel="canonical" href="https://layerling.com/zh-tw/offline-and-install.html">
     <link rel="alternate" hreflang="en" href="https://layerling.com/guide/offline-and-install.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/offline-and-install.html">
     <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/offline-and-install.html">
     <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/offline-and-install.html">
     <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/offline-und-installieren.html">
@@ -15,13 +16,24 @@
     <link rel="alternate" hreflang="it" href="https://layerling.com/it/offline-and-install.html">
     <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/offline-and-install.html">
     <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/offline-en-installeren.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/offline-and-install.html">
     <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/offline-and-install.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/offline-and-install.html">
     <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/offline-and-install.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/offline-and-install.html">
     <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/offline-in-namestitev.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/offline-and-install.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/offline-and-install.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/offline-and-install.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/offline-and-install.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/offline-and-install.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/offline-and-install.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/offline-and-install.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/offline-and-install.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/offline-and-install.html">
     <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/offline-and-install.html">
     <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/offline-and-install.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/offline-and-install.html">
     <meta property="og:title" content="安裝為應用程式、離線使用與自架 - layerling 使用者指南">
     <meta property="og:description" content="像一般程式一樣啟動 layerling，即使沒有網路也行，以及在自己電腦上執行它的方法。">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
@@ -139,11 +151,17 @@ table.keys td:first-child { width: 42%; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
 th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 /* Where a link from the program lands, the section is outlined from its heading to its end. */
-.guide-part:has(> :is(h2, h3):target) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
-:is(h2, h3):target { scroll-margin-top: 24px; }
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
 .toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
 .toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
 .pager a small { display: block; color: var(--muted); font-size: 12px; }
@@ -177,6 +195,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 .print-link.in-page { margin: 0 0 22px; max-width: 360px; }
 .print-actions { margin: 0 0 24px; }
 .print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
 .print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .print-chapter > h2 { margin-top: 20px; font-size: 28px; }
 .print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
@@ -199,6 +224,16 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
   figure img { max-height: 120mm; width: auto; max-width: 100%; }
   .print-all .site-footer, .print-all footer.note { display: none; }
   .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
 }
 </style>
   </head>
@@ -206,19 +241,20 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/zh-tw/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">使用者指南</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/zh-tw/search-index.json" data-nothing="找不到結果。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="搜尋指南" aria-label="搜尋指南" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/offline-and-install.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/offline-and-install.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/offline-und-installieren.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/offline-and-install.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/offline-and-install.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/offline-and-install.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/offline-and-install.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/offline-and-install.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/offline-and-install.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/dalil/offline-and-install.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/offline-and-install.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/offline-and-install.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/offline-and-install.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/offline-und-installieren.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/offline-and-install.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/offline-and-install.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/offline-and-install.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/offline-and-install.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/offline-and-install.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/offline-and-install.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/offline-and-install.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/offline-and-install.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/offline-and-install.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">開啟編輯器</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>編輯器已在另一個分頁中開啟，請切換到那裡。</p></header>
     <div class="shell">
-      <nav class="chapters" aria-label="章節"><h2>章節</h2><p class="print-link"><a href="/api/desktop/layerling/ui/zh-tw/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>列印完整指南</span></a></p><ol><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html">快速上手</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">檢視與工作平面</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shapes.html">放置與調整形狀</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html">選取與排列</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html">實體與孔</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/edges-and-hollowing.html">邊的修整與實體抽殼</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html">草圖：從輪廓到實體</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html">文字與弧形文字</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/threads-and-mechanics.html">螺紋、齒輪與其他零件</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html">量測與備註</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html">為 3D 列印做準備</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案、儲存與分享</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html">用 AI 建模（MCP）</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" aria-current="page">安裝為應用程式、離線使用與自架</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html">關於 layerling 的影片</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html">平板與觸控</a></li></ol></nav>
+      <nav class="chapters" aria-label="章節"><h2>章節</h2><p class="print-link"><a href="/api/desktop/layerling/ui/zh-tw/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>列印完整指南</span></a></p><ol><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html">快速上手</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">檢視與工作平面</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shapes.html">放置與調整形狀</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html">選取與排列</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html">實體與孔</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/edges-and-hollowing.html">邊的修整與實體抽殼</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html">草圖：從輪廓到實體</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html">文字與弧形文字</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/threads-and-mechanics.html">螺紋、齒輪與其他零件</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html">量測與備註</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html">為 3D 列印做準備</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案、儲存與分享</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html">用 AI 建模（MCP）</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" aria-current="page">安裝為應用程式、離線使用與自架</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html">關於 layerling 的影片</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html">平板與觸控</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html">常見問題</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html">一覽所有功能</a></li></ol></nav>
       <main>
 <h1>安裝為應用程式、離線使用與自架</h1>
 <p class="lead">像一般程式一樣啟動 layerling，即使沒有網路也行，以及在自己電腦上執行它的方法。</p>
-<div class="toc"><b>本頁內容</b><ul><li><a href="#installing-as-an-app">安裝為應用程式</a></li><li><a href="#updates">更新</a></li><li><a href="#language-and-appearance">語言與外觀</a></li><li><a href="#running-it-yourself">自行執行</a></li><li><a href="#help-and-feedback">說明與回饋</a></li></ul></div>
+<div class="toc"><b>本頁內容</b><ul><li><a href="#installing-as-an-app">安裝為應用程式</a></li><li><a href="#updates">更新</a></li><li><a href="#language-and-appearance">語言與外觀</a></li><li><a href="#running-it-yourself">自行執行</a></li><li><a href="#layerling">在學校與課堂中使用 layerling</a></li><li><a href="#help-and-feedback">說明與回饋</a></li></ul></div>
 <section class="guide-part"><h2 id="installing-as-an-app">安裝為應用程式</h2>
 <p>layerling 可以像一般程式一樣安裝。安裝後它會有自己的圖示和視窗，沒有網址列。第一次造訪之後，即使<strong>沒有網路</strong>也能啟動。你的設計留在自己的電腦上。值得安裝：應用程式啟動更快，因為不必每次都重新載入；沒有網路也能用，還能減輕伺服器的負擔。你什麼都不會失去，layerling 仍會在新版本推出時通知你。 這也能保護你的設計：Mac、iPhone 和 iPad 上的 Safari 會清除七天未造訪的網站所儲存的資料，但不會清除已安裝 App 的資料。</p>
+<p>第一次使用時，layerling 會在背景儲存離線副本（約 100 MB）。儲存完成後，右下角的卡片會顯示 <strong class="ui">「layerling 現在也能離線使用了」</strong>。第一次中斷網路前請等它出現。</p>
 <p>如果你的瀏覽器支援，起始頁上會出現帶有 <strong class="ui">「立即安裝」</strong> 的提示。否則：</p>
-<ul><li><strong>Chrome 與 Edge：</strong> 點擊網址列右側的安裝圖示，或在瀏覽器選單中選擇「安裝為應用程式」。</li><li><strong>Mac 上的 Safari：</strong> 「檔案」選單，然後「加入 Dock」。</li><li><strong>iPhone 與 iPad 上的 Safari：</strong> 分享圖示，然後「加入主畫面」。</li><li><strong>Firefox：</strong> 無法安裝應用程式。layerling 仍可在其分頁中離線啟動。</li></ul>
+<ul><li><strong>Chrome 與 Edge：</strong> 點擊網址列右側的安裝圖示，或在瀏覽器選單中選擇「安裝為應用程式」。</li><li><strong>Mac 上的 Safari：</strong> 「檔案」選單，然後「加入 Dock」。</li><li><strong>iPhone 與 iPad 上的 Safari：</strong> 分享圖示，然後「加入主畫面」。</li><li><strong>Firefox：</strong> 在 Windows 上，自版本 143 起，點擊網址列右側的「將分頁新增到工作列」圖示；隱私視窗中沒有此圖示。你的設計保持不變。在其他系統上，layerling 仍可在分頁中離線啟動。</li></ul>
 <p>起始頁上的提示可以用 <strong class="ui">「隱藏這個提示」</strong> 關閉。在 Chrome 或 Edge 中第二次啟動已安裝的應用程式時，會把已開啟的視窗帶到最前面，而不是再開一個。</p>
 <p>在電腦上，Chrome 或 Edge 中安裝的 layerling 也會註冊為 <code>.lyl</code> 檔案的程式：在檔案管理員中雙擊設計，就會在 layerling 中開啟，而 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> 會存回該檔案。在 Android 上這行不通，那裡的瀏覽器不為已安裝的網頁應用程式提供檔案關聯；請在起始頁用 <strong class="ui">「開啟設計或匯入幾何」</strong> 開啟設計。</p>
 </section><section class="guide-part"><h2 id="updates">更新</h2>
@@ -227,19 +263,23 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>layerling 同時在好幾個分頁開啟時，它們會互相留意：如果另一個分頁已經在執行較新的版本，舊分頁底部會有提示，請你重新載入它。而如果同一個設計在兩個分頁中開啟，兩邊都會警告你，因為它們會自動儲存，會互相覆蓋。如果已經有一個分頁開著，你又在另一個分頁開啟 layerling，新分頁會建議在舊分頁中繼續，並提議關閉自己。如果你刻意要兩個分頁，比如並排放兩個設計，就在那裡點擊 <strong class="ui">「在此繼續工作」</strong>。本指南也會開在獨立的分頁中：當 layerling 就在旁邊開著時，它右上角的按鈕會顯示「返回編輯器」，點擊會關閉指南，而不是再開一次編輯器。</p>
 </section><section class="guide-part"><h2 id="language-and-appearance">語言與外觀</h2>
 <p>在右上角從語言清單中選擇語言。旁邊的配色方案提供 <strong class="ui">「系統」</strong>（跟隨作業系統）、<strong class="ui">「淺色」</strong>、<strong class="ui">「深色」</strong> 與 <strong class="ui">「石墨黑」</strong>，一種中性的深灰色。</p>
+<p>如果只需要幾種語言，清單末尾的<strong class="ui">「選擇語言…」</strong>只保留你勾選的語言；<strong class="ui">「顯示全部」</strong>可恢復全部。</p>
 </section><section class="guide-part"><h2 id="running-it-yourself">自行執行</h2>
 <p>layerling 是自由軟體（AGPL-3.0），可以執行在自己的電腦或伺服器上，例如工作坊、社團或學校。有幾種方式，說明見 <a href="https://github.com/henmedia/layerling/blob/main/README.zh-tw.md#快速上手" rel="noopener">GitHub 上的 README</a>：</p>
 <ul><li><strong>Windows 快速開始：</strong> 在 PowerShell 中輸入一行指令就能安裝全部內容，並在桌面放一個捷徑。當 layerling 已經在執行時，再次雙擊不會啟動第二個伺服器，只會開啟頁面。</li><li><strong>Docker：</strong> 適合 NAS 裝置和家用伺服器，不必安裝 Node.js。每個版本都以現成映像 <code>henmedia/layerling</code> 發布在 Docker Hub（也有 <code>ghcr.io/henmedia/layerling</code>），支援 amd64 與 arm64；<code>docker run -d -p 3000:3000 -v layerling-thumbnails:/app/.codex/project-thumbnails henmedia/layerling:latest</code> 就能啟動，在 NAS 上則在容器管理員的映像倉庫中搜尋。磁碟區 <code>layerling-thumbnails</code> 能讓起始頁的預覽圖片在更新後保留下來；沒有它，每次重新建立容器後預覽圖片都會不見，直到你開啟該設計。</li><li><strong>靜態匯出：</strong> 結果是一般的檔案，任何網頁伺服器都能提供。它們要放在網址的根目錄（<code>https://layerling.example.com/</code> 或 <code>http://192.168.0.5:8080/</code>），不能放在子資料夾，也不能直接從磁碟開啟；步驟見 README。若 <code>index.html</code> 旁邊有可寫的 <code>store</code> 資料夾，且伺服器裝有 PHP，它也會成為設計的共用儲存空間。</li></ul>
-<p>AI 助理用的 MCP 橋接只存在於開發伺服器，見<a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html">用 AI 建構</a>。</p>
+<p>AI 助理用的 MCP 橋接只存在於開發伺服器，或你自行架設並開啟它的副本，見<a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html">用 AI 建構</a>。</p>
+</section><section class="guide-part"><h2 id="layerling"><span class="heading-alias" id="using-layerling-in-schools-and-classes"></span>在學校與課堂中使用 layerling</h2>
+<p>layerling 不需要帳號，也不必註冊，班級可以直接在瀏覽器或已安裝的離線應用程式中馬上開始上課。內建班級代碼、學生登入或教學完成清單並非 layerling 的設計目標，但它的設定與伺服器選項足以涵蓋常見的教室環境：</p>
+<ul><li><strong>熟悉的操作與精簡的工具列：</strong> <strong class="ui">「經典外觀」</strong> 會設定與 Tinkercad 相同的白色工作平面、公釐網格、邊線與頂部打光，而 <strong class="ui">「先選取再移動」</strong> 則能避免誤拖曳。針對低年級班級，<strong class="ui">「簡易模式」</strong>（以 <code>?mode=simple</code> 結尾的連結，或在伺服器上設定 <code>LAYERLING_SIMPLE_MODE=always</code>）會將功能區與形狀庫精簡為核心工具、放大按鈕，並移除起始頁上的外部連結。在自行架設的伺服器上，<code>LAYERLING_EDITOR_PROFILE</code> 還能依班級自訂功能區中的個別工具與預設值。</li><li><strong>起始設計與課程說明：</strong> <code>.lyl</code> 檔案不僅包含 3D 實體及其歷史記錄，還能攜帶釘選在工作平面或零件上的<a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html">備註</a>，以及<a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html"><strong class="ui">「附件」</strong></a>（<code>.md</code>、<code>.txt</code>、圖片或 PDF 格式的學習單）。你可以將完成一半的起始 <code>.lyl</code> 檔案發給學生開啟，或放進共用伺服器資料夾，讓學生選擇 <strong class="ui">「開啟副本」</strong>，這樣每個人都在自己的副本中操作而不會改動範本。</li><li><strong>校園網路或伺服器上的集中儲存：</strong> 在瀏覽器儲存空間會重設或學生經常換座位的電腦教室公用電腦上，搭配 <code>LAYERLING_SHARED_PROJECTS_DIR</code> 與 <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> 執行 layerling（見 <a href="https://github.com/henmedia/layerling/blob/main/docs/docker/README.md" rel="noopener"><code>docs/docker</code></a>），讓 <strong class="ui">「伺服器上的新設計」</strong> 保持鎖定開啟，使每個設計都以 <code>.lyl</code> 檔案儲存在伺服器上。</li><li><strong>每位學生獨立資料夾與教師檢視：</strong> 在受信任的教室區域網路中，共用伺服器資料夾下依班級或學生建立子資料夾後，有人需要協助時，教師就能直接從起始頁開啟任何設計。若希望學生登入後只看到自己的檔案，可在 layerling 前方架設具身分驗證的反向代理（HTTP Basic Auth 或學校單一登入 SSO，例如 Authelia、oauth2-proxy 或 Cloudflare Access）並設定 <code>LAYERLING_USER_HEADER</code>：每位學生都會擁有獨立隔離的 <code>.users/&lt;user&gt;/</code> 資料夾，而教師則可從伺服器目錄檢視、複製檔案進去或開啟任何 <code>.users/&lt;user&gt;/*.lyl</code> 檔案。</li></ul>
 </section><section class="guide-part"><h2 id="help-and-feedback">說明與回饋</h2>
-<ul><li>在編輯器中，<strong class="ui">「說明」</strong> 區域有 <strong class="ui">「快速指南」</strong>，包含最重要的操作與<a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a>起始頁。快速指南的每一節都有一個問號，會帶你到這裡對應的章節。</li></ul>
+<ul><li>在編輯器中，<strong class="ui">「說明」</strong> 區域有 <strong class="ui">「快速指南」</strong>，包含最重要的操作與<a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html">鍵盤快速鍵</a>起始頁。快速指南的每一節都有一個問號，會帶你到這裡對應的章節。快速指南頂端的 <strong class="ui">「開啟附圖的完整使用指南」</strong> 會開啟本指南；指令搜尋（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>）也能找到它。</li></ul>
 <figure><img src="/api/desktop/layerling/ui/guide/img/quick-guide.webp" alt="編輯器中的快速指南。頂部列出他人的影片，每一節都有一個問號。" width="1280" height="800" loading="lazy"><figcaption>編輯器中的快速指南。頂部列出他人的影片，每一節都有一個問號。</figcaption></figure>
 <ul><li>問題、願望與錯誤回報都歡迎到<a href="https://forum.drucktipps3d.de/forum/board/127-layerling/" rel="noopener">論壇</a>與 <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">GitHub</a> 提出。</li><li>哪個版本改了什麼，見版本說明，位於起始頁與編輯器的底部。</li></ul></section>
 <div class="pager"><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html"><small>上一章</small>用 AI 建模（MCP）</a><a class="next" href="/api/desktop/layerling/ui/zh-tw/videos.html"><small>下一章</small>關於 layerling 的影片</a></div>
       </main>
     </div>
     <footer class="note">本指南隨程式一同完善。如有缺漏或錯誤，請到 <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區告訴我們</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">支援專案</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">版本說明 v1.154.1</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">捐款給 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="返回編輯器";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="開啟編輯器";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
@@ -256,22 +296,51 @@ function guideForms(word        , umlauts         )           {
   if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
   return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
 }
 function guideFind(text        , forms          , from        )                    {
   var best                    = null;
-  for (var i = 0; i < forms.length; i++) { var k = text.indexOf(forms[i], from); if (k >= 0 && (!best || k < best.at)) best = { at: k, len: forms[i].length }; }
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
   return best;
 }
 function guidePrepare(entries                    )                  {
   return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
 }
 function guideTokens(query        )           {
-  return guideFold(query).split(" ").filter(function (w) { return w.length > 0; });
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
 }
 function guideSearch(prepared                 , query        , limit         , umlauts          )             {
   var tokens = guideTokens(query); if (!tokens.length) return [];
-  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" "), !!umlauts), found             = [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
   prepared.forEach(function (p) {
     var score = 0;
     for (var i = 0; i < tokens.length; i++) {

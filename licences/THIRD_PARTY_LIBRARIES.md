@@ -6,7 +6,7 @@ offline Agent Skill with 209 unchanged guides from distribution revision
 to AuraGo; the compressed package includes the upstream license and provenance.
 See [notices](THIRD_PARTY_NOTICES.md#modern-web-guidance).
 
-Synth Studio bundles Strudel 1.3.0 (`@strudel/web`, AGPL-3.0-or-later) locally.
+Synth Studio bundles Strudel 1.4.0 (`@strudel/web`, AGPL-3.0-or-later) locally.
 The engine and its integration run in a network-disabled sandbox document.
 Full upstream/package notices, package/integration source download and pinned
 hashes ship in `ui/js/vendor/strudel/`; the workbench links the source ZIP.
@@ -36,12 +36,13 @@ Inventory of external libraries, runtimes, fonts, icons, and other third-party a
 
 The German compact listing and the license texts that must travel with a redistribution are in [`licences/UEBERSICHT.md`](UEBERSICHT.md).
 
-Layerling 1.154.1 (commit `bdf50b068f7b0475dece5307e1b2019aa10d5305`, tag `v1.154.1`)
+Layerling 1.200.0 (commit `d37e1f7d79f743dd79f1a7727d40b974fd41b9fa`, tag `v1.200.0`)
 is an optional AGPL-3.0-only browser CAD application, vendored in `ui/js/vendor/layerling`.
 Its license and complete corresponding source archive (including AuraGo's
 adapter and build instructions) are shipped as `LICENSE.txt` and `source.zip`.
-The running editor exposes both downloads. The Japanese fallback face is generated
-from Zen Maru Gothic (SIL OFL-1.1); `OFL.txt` is shipped beside those files.
+The running editor exposes both downloads. The Japanese and Chinese typefaces are generated
+from Zen Maru Gothic and Resource Han Rounded (SIL OFL-1.1). The runtime ships
+`OFL.txt` and `OFL-resource-han-rounded.txt` alongside them.
 See `scripts/layerling/README.md` and [Layerling upstream](https://github.com/henmedia/layerling).
 
 NASSCAD 4.7.0 (commit `ba7cc40362c75c74165af5d6732d810cceda86cc`, after tag
@@ -54,7 +55,7 @@ licenses in the bundled `THIRD-PARTY.md`. Original and adapted checksums are in
 `provenance.json`.
 
 - **AuraGo project license:** [MIT](../LICENSE) for the source code; distributed binaries are GPL-3.0 combined works because the WhatsApp channel links GPL-3.0 code (see §9)
-- **Reviewed:** 2026-10-31
+- **Dependency versions refreshed:** 2026-12-13
 - **Sources:** `go.mod`, root `package.json`, `browser_automation_sidecar/package.json`, `ui/js/vendor/`, `ui/fonts/`, `ui/img/`, `THIRD_PARTY_NOTICES.md`
 
 > **Note:** Upstream license texts are authoritative. This document is an attribution inventory. Versions may drift; check `go.mod` / `package.json` / vendored file headers for the exact pin in your checkout.
@@ -92,61 +93,91 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | Package | Version (from `go.mod`) | License | Project |
 |---|---|---|---|
 | `gopkg.in/yaml.v3` | v3.0.1 | MIT and Apache-2.0 | https://github.com/go-yaml/yaml |
-| `github.com/sashabaranov/go-openai` | v1.43.0 | Apache-2.0 | https://github.com/sashabaranov/go-openai |
+| `github.com/sashabaranov/go-openai` | v1.44.0 | Apache-2.0 | https://github.com/sashabaranov/go-openai |
 | `codeberg.org/readeck/go-readability/v2` | v2.1.3 | MIT | https://codeberg.org/readeck/go-readability |
 | `github.com/BurntSushi/toml` | v1.6.0 | MIT | https://github.com/BurntSushi/toml |
 | `github.com/JohannesKaufmann/html-to-markdown/v2` | v2.5.2 | MIT | https://github.com/JohannesKaufmann/html-to-markdown |
-| `github.com/PuerkitoBio/goquery` | v1.13.0 | BSD-2-Clause | https://github.com/PuerkitoBio/goquery |
+| `github.com/PuerkitoBio/goquery` | v1.14.0 | BSD-2-Clause | https://github.com/PuerkitoBio/goquery |
 | `github.com/SherClockHolmes/webpush-go` | v1.4.0 | MIT | https://github.com/SherClockHolmes/webpush-go |
-| `github.com/a2aproject/a2a-go/v2` | v2.6.0 | Apache-2.0 | https://github.com/a2aproject/a2a-go |
+| `github.com/a2aproject/a2a-go/v2` | v2.9.0 | Apache-2.0 | https://github.com/a2aproject/a2a-go |
 | `github.com/beevik/etree` | v1.8.1 | BSD-2-Clause | https://github.com/beevik/etree |
 | `github.com/blevesearch/snowballstem` | v0.9.0 | BSD-3-Clause | https://github.com/blevesearch/snowballstem |
 | `github.com/bwmarrin/discordgo` | v0.29.0 | BSD-3-Clause | https://github.com/bwmarrin/discordgo |
 | `github.com/danielthedm/promptsec` | v0.1.0 | Apache-2.0 | https://github.com/danielthedm/promptsec |
-| `github.com/emiago/diago` | v0.41.0 | MPL-2.0 | https://github.com/emiago/diago |
-| `github.com/emiago/sipgo` | v1.6.0 | BSD-2-Clause | https://github.com/emiago/sipgo |
+| `github.com/emiago/diago` | v0.42.2 | MPL-2.0 | https://github.com/emiago/diago |
+| `github.com/emiago/sipgo` | v1.7.5 | BSD-2-Clause | https://github.com/emiago/sipgo |
 | `github.com/dlclark/regexp2` | v1.12.0 | MIT | https://github.com/dlclark/regexp2 |
-| `github.com/ebitengine/purego` | v0.11.1 | Apache-2.0 | https://github.com/ebitengine/purego |
-| `github.com/eclipse/paho.mqtt.golang` | v1.5.1 | EPL-2.0 or EDL-1.0 (BSD-3-Clause); GPL-3.0 binaries use EDL-1.0 | https://github.com/eclipse/paho.mqtt.golang |
+| `github.com/ebitengine/purego` | v0.11.3 | Apache-2.0 | https://github.com/ebitengine/purego |
+| `github.com/eclipse/paho.mqtt.golang` | v1.5.2 | EPL-2.0 or EDL-1.0 (BSD-3-Clause); GPL-3.0 binaries use EDL-1.0 | https://github.com/eclipse/paho.mqtt.golang |
 | `github.com/go-ldap/ldap/v3` | v3.4.15 | MIT | https://github.com/go-ldap/ldap |
 | `github.com/go-rod/rod` | v0.116.2 | MIT | https://github.com/go-rod/rod |
-| `github.com/go-sql-driver/mysql` | v1.10.1 | MPL-2.0 | https://github.com/go-sql-driver/mysql |
+| `github.com/go-sql-driver/mysql` | v1.11.0 | MPL-2.0 | https://github.com/go-sql-driver/mysql |
 | `github.com/go-telegram-bot-api/telegram-bot-api/v5` | v5.5.1 | MIT | https://github.com/go-telegram-bot-api/telegram-bot-api |
 | `github.com/gocolly/colly/v2` | v2.3.0 | Apache-2.0 | https://github.com/gocolly/colly |
-| `github.com/gofrs/flock` | v0.13.1 | BSD-3-Clause | https://github.com/gofrs/flock |
+| `github.com/gofrs/flock` | v0.13.2 | BSD-3-Clause | https://github.com/gofrs/flock |
 | `github.com/gorilla/websocket` | v1.5.4-0.20250319132907-e064f32e3674 | BSD-2-Clause | https://github.com/gorilla/websocket |
-| `github.com/huin/goupnp` | v1.3.0 | BSD-2-Clause | https://github.com/huin/goupnp |
+| `github.com/huin/goupnp` | v1.3.1 | BSD-2-Clause | https://github.com/huin/goupnp |
 | `github.com/hajimehoshi/go-mp3` | v0.3.4 | Apache-2.0 | https://github.com/hajimehoshi/go-mp3 |
-| `github.com/johnfercher/maroto/v2` | v2.4.3 | MIT | https://github.com/johnfercher/maroto |
-| `github.com/klauspost/compress` | v1.20.3 | BSD-3-Clause (`zstd/internal/xxhash`: MIT) | https://github.com/klauspost/compress |
+| `github.com/johnfercher/maroto/v2` | v2.4.4 | MIT | https://github.com/johnfercher/maroto |
+| `github.com/klauspost/compress` | v1.20.5 | BSD-3-Clause (`zstd/internal/xxhash`: MIT) | https://github.com/klauspost/compress |
 | `github.com/lib/pq` | v1.12.3 | MIT | https://github.com/lib/pq |
-| `github.com/miekg/dns` | v1.1.73 | BSD-3-Clause | https://github.com/miekg/dns |
+| `github.com/miekg/dns` | v1.1.74 | BSD-3-Clause | https://github.com/miekg/dns |
 | `github.com/minio/minio-go/v7` | v7.4.1 | Apache-2.0 | https://github.com/minio/minio-go |
-| `github.com/odvcencio/gotreesitter` | v0.56.0 | MIT; `grammars/runtime` also compiles two GPL-3.0 scanners (caddy, disassembly) and MPL-2.0 nim files, see §9 | https://github.com/odvcencio/gotreesitter |
-| `github.com/pdfcpu/pdfcpu` | v0.15.0 | Apache-2.0 | https://github.com/pdfcpu/pdfcpu |
+| `github.com/odvcencio/gotreesitter` | v0.59.0 | MIT; `grammars/runtime` also compiles two GPL-3.0 scanners (caddy, disassembly) and MPL-2.0 nim files, see §9 | https://github.com/odvcencio/gotreesitter |
+| `github.com/pdfcpu/pdfcpu` | v0.16.4 | Apache-2.0 | https://github.com/pdfcpu/pdfcpu |
 | `github.com/philippgille/chromem-go` | v0.7.0 | MPL-2.0 | https://github.com/philippgille/chromem-go |
-| `github.com/pkg/sftp` | v1.13.11 | BSD-2-Clause | https://github.com/pkg/sftp |
+| `github.com/pkg/sftp` | v1.13.13 | BSD-2-Clause | https://github.com/pkg/sftp |
 | `github.com/pkoukk/tiktoken-go` | v0.1.8 | MIT | https://github.com/pkoukk/tiktoken-go |
 | `github.com/prometheus-community/pro-bing` | v0.9.1 | MIT | https://github.com/prometheus-community/pro-bing |
 | `github.com/robfig/cron/v3` | v3.0.1 | MIT | https://github.com/robfig/cron |
-| `github.com/shirou/gopsutil/v4` | v4.26.9 | BSD-3-Clause | https://github.com/shirou/gopsutil |
+| `github.com/shirou/gopsutil/v4` | v4.26.11 | BSD-3-Clause | https://github.com/shirou/gopsutil |
 | `github.com/tailscale/go-winio` | v0.0.0-20231025203758-c4f33415bf55 | MIT | https://github.com/tailscale/go-winio |
 | `github.com/tetratelabs/wazero` | v1.12.0 | Apache-2.0 | https://github.com/wazero/wazero |
-| `github.com/tidwall/gjson` | v1.20.0 | MIT | https://github.com/tidwall/gjson |
-| `github.com/tidwall/sjson` | v1.2.5 | MIT | https://github.com/tidwall/sjson |
-| `github.com/ulikunitz/xz` | v0.5.17 | BSD-3-Clause | https://github.com/ulikunitz/xz |
+| `github.com/tidwall/gjson` | v1.21.3 | MIT | https://github.com/tidwall/gjson |
+| `github.com/tidwall/sjson` | v1.2.12 | MIT | https://github.com/tidwall/sjson |
+| `github.com/ulikunitz/xz` | v0.5.18 | BSD-3-Clause | https://github.com/ulikunitz/xz |
 | `github.com/vishen/go-chromecast` | v0.3.4 | Apache-2.0 | https://github.com/vishen/go-chromecast |
 | `github.com/xeipuuv/gojsonschema` | v1.2.0 | Apache-2.0 | https://github.com/xeipuuv/gojsonschema |
 | `github.com/xuri/excelize/v2` | v2.11.1 | BSD-3-Clause | https://github.com/qax-os/excelize |
-| `go.mau.fi/whatsmeow` | v0.0.0-20261030195514-56e5ad0581ce | MPL-2.0 | https://github.com/tulir/whatsmeow |
-| `golang.org/x/crypto` | v0.58.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/crypto |
-| `golang.org/x/image` | v0.47.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/image |
-| `golang.org/x/net` | v0.62.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/net |
-| `golang.org/x/sync` | v0.24.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sync |
-| `golang.org/x/sys` | v0.49.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sys |
-| `google.golang.org/grpc` | v1.83.2 | Apache-2.0 | https://github.com/grpc/grpc-go |
-| `modernc.org/sqlite` | v1.60.1 | BSD-3-Clause | https://gitlab.com/cznic/sqlite |
-| `tailscale.com` | v1.104.1 | BSD-3-Clause | https://github.com/tailscale/tailscale |
+| `go.mau.fi/whatsmeow` | v0.0.0-20261209130540-c9d56b97bb4c | MPL-2.0 | https://github.com/tulir/whatsmeow |
+| `golang.org/x/crypto` | v0.61.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/crypto |
+| `golang.org/x/image` | v0.49.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/image |
+| `golang.org/x/net` | v0.65.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/net |
+| `golang.org/x/sync` | v0.25.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sync |
+| `golang.org/x/sys` | v0.51.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sys |
+| `google.golang.org/grpc` | v1.86.0 | Apache-2.0 | https://github.com/grpc/grpc-go |
+| `modernc.org/sqlite` | v1.64.0 | BSD-3-Clause | https://gitlab.com/cznic/sqlite |
+| `github.com/aws/aws-sdk-go-v2` | v1.49.1 | Apache-2.0 | https://github.com/aws/aws-sdk-go-v2 |
+| `github.com/chromedp/cdproto` | v0.161.7 | MIT | https://github.com/chromedp/cdproto |
+| `github.com/chromedp/chromedp` | v0.24.8 | MIT | https://github.com/chromedp/chromedp |
+| `github.com/creack/pty` | v1.1.24 | MIT | https://github.com/creack/pty |
+| `github.com/emersion/go-imap` | v1.2.1 | MIT | https://github.com/emersion/go-imap |
+| `github.com/emersion/go-message` | v0.18.2 | MIT | https://github.com/emersion/go-message |
+| `github.com/emersion/go-sasl` | v0.0.0-20241020182733-b788ff22d5a6 | MIT | https://github.com/emersion/go-sasl |
+| `github.com/evanw/esbuild` | v0.28.2 | MIT | https://github.com/evanw/esbuild |
+| `github.com/fxamacker/cbor/v2` | v2.10.0 | MIT | https://github.com/fxamacker/cbor |
+| `github.com/go-asn1-ber/asn1-ber` | v1.5.8 | MIT | https://github.com/go-asn1-ber/asn1-ber |
+| `github.com/go-text/typesetting` | v0.3.5 | BSD-3-Clause | https://github.com/go-text/typesetting |
+| `github.com/go-webauthn/webauthn` | v0.18.2 | BSD-3-Clause | https://github.com/go-webauthn/webauthn |
+| `github.com/godbus/dbus/v5` | v5.2.4 | BSD-2-Clause | https://github.com/godbus/dbus |
+| `github.com/google/uuid` | v1.6.0 | BSD-3-Clause | https://github.com/google/uuid |
+| `github.com/hirochachacha/go-smb2/v2` ([local patch](../third_party/go-smb2/AURAGO_PATCHES.md)) | v2.0.0-20261011164520-7f69f6587832 | BSD-2-Clause | https://github.com/hirochachacha/go-smb2 |
+| `github.com/itlightning/dateparse` | v0.2.1 | MIT | https://github.com/itlightning/dateparse |
+| `github.com/makiuchi-d/gozxing` | v0.1.1 | MIT AND Apache-2.0 | https://github.com/makiuchi-d/gozxing |
+| `github.com/mdlayher/vsock` | v1.4.0 | MIT | https://github.com/mdlayher/vsock |
+| `github.com/phpdave11/gofpdf` | v1.4.3 | MIT | https://github.com/phpdave11/gofpdf |
+| `github.com/pion/ice/v4` | v4.4.1 | MIT | https://github.com/pion/ice |
+| `github.com/pion/interceptor` | v0.1.53 | MIT | https://github.com/pion/interceptor |
+| `github.com/pion/logging` | v0.2.4 | MIT | https://github.com/pion/logging |
+| `github.com/pion/sdp/v3` | v3.0.20 | MIT | https://github.com/pion/sdp |
+| `github.com/pion/webrtc/v4` | v4.2.19 | MIT | https://github.com/pion/webrtc |
+| `github.com/tiendc/go-deepcopy` | v1.7.2 | MIT | https://github.com/tiendc/go-deepcopy |
+| `github.com/ysmood/gson` | v0.7.3 | MIT | https://github.com/ysmood/gson |
+| `go.bug.st/serial` | v1.8.0 | BSD-3-Clause | https://pkg.go.dev/go.bug.st/serial |
+| `golang.org/x/term` | v0.49.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/term |
+| `golang.org/x/text` | v0.45.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/text |
+| `google.golang.org/protobuf` | v1.36.12 | BSD-3-Clause | https://pkg.go.dev/google.golang.org/protobuf |
+| `tailscale.com` | v1.106.5 | BSD-3-Clause | https://github.com/tailscale/tailscale |
 
 ---
 
@@ -156,8 +187,8 @@ Selected transitive modules that matter operationally (not exhaustive):
 
 | Package | License | Project |
 |---|---|---|
-| `github.com/aws/aws-sdk-go-v2` (+ config/smithy) | Apache-2.0 | https://github.com/aws/aws-sdk-go-v2 |
-| `github.com/golang-jwt/jwt/v5` | v5.3.1 | https://github.com/golang-jwt/jwt |
+| `github.com/aws/aws-sdk-go-v2/config` and `github.com/aws/smithy-go` | Apache-2.0 | https://github.com/aws/aws-sdk-go-v2 |
+| `github.com/golang-jwt/jwt/v5` | v5.4.0 | https://github.com/golang-jwt/jwt |
 | `github.com/google/uuid` | v1.6.0 | https://github.com/google/uuid |
 | `github.com/phpdave11/gofpdf` | v1.4.3 | https://github.com/phpdave11/gofpdf |
 | `github.com/ysmood/*` (rod ecosystem) | MIT | https://github.com/ysmood |
@@ -169,10 +200,10 @@ Selected transitive modules that matter operationally (not exhaustive):
 | `github.com/petermattis/goid` | Apache-2.0 | https://github.com/petermattis/goid |
 | `github.com/rs/zerolog` | MIT | https://github.com/rs/zerolog |
 | `github.com/vektah/gqlparser/v2` | MIT | https://github.com/vektah/gqlparser |
-| `golang.org/x/oauth2` | v0.37.0 | https://pkg.go.dev/golang.org/x/oauth2 |
-| `golang.org/x/text` | v0.43.0 | https://pkg.go.dev/golang.org/x/text |
+| `golang.org/x/oauth2` | v0.38.0 | https://pkg.go.dev/golang.org/x/oauth2 |
+| `golang.org/x/text` | v0.45.0 | https://pkg.go.dev/golang.org/x/text |
 | `google.golang.org/protobuf` | v1.36.12 | https://github.com/protocolbuffers/protobuf-go |
-| `gvisor.dev/gvisor` | v0.0.0-20260915211658-a6f909f08a72 | https://github.com/google/gvisor |
+| `gvisor.dev/gvisor` | v0.0.0-20261117040555-0303b2605d5e | https://github.com/google/gvisor |
 | `modernc.org/libc` / `mathutil` / `memory` | BSD-3-Clause | https://gitlab.com/cznic |
 | WireGuard / wintun related (`golang.zx2c4.com/*`, Tailscale forks) | MIT / BSD-style | https://www.wireguard.com/ |
 
@@ -190,7 +221,7 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 
 | Asset / component | Path | License | Project |
 |---|---|---|---|
-| Chart.js v4.5.1 | `ui/chart.min.js` | MIT | https://www.chartjs.org / https://github.com/chartjs/Chart.js |
+| Chart.js v4.6.3 | `ui/chart.min.js` | MIT | https://www.chartjs.org / https://github.com/chartjs/Chart.js |
 | markdown-it 15.0.3 | `ui/js/vendor/markdown-it.min.js` | MIT | https://github.com/markdown-it/markdown-it |
 | marked | `ui/js/vendor/marked.min.js` | MIT | https://github.com/markedjs/marked |
 | highlight.js | `ui/js/vendor/highlight.min.js` | BSD-3-Clause | https://github.com/highlightjs/highlight.js |
@@ -201,22 +232,22 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 | xterm.js | `ui/js/vendor/xterm.min.js`, `ui/css/xterm.css` | MIT | https://github.com/xtermjs/xterm.js |
 | xterm-addon-fit | `ui/js/vendor/xterm-addon-fit.min.js` | MIT | https://github.com/xtermjs/xterm.js |
 | xterm-addon-webgl 0.19.0 | `ui/js/vendor/xterm-addon-webgl.min.js` | MIT | https://github.com/xtermjs/xterm.js |
-| PDF.js | `ui/js/vendor/pdf.min.js`, `ui/js/vendor/pdf.worker.min.js` | Apache-2.0 | https://github.com/mozilla/pdf.js |
-| hls.js v1.7.3 | `ui/js/vendor/hls.min.js` | Apache-2.0 | https://github.com/video-dev/hls.js |
+| PDF.js 6.5.438 | `ui/js/vendor/pdf.min.js`, `ui/js/vendor/pdf.worker.min.js` | Apache-2.0 | https://github.com/mozilla/pdf.js |
+| hls.js v1.7.5 | `ui/js/vendor/hls.min.js` | Apache-2.0 | https://github.com/video-dev/hls.js |
 | force-graph | `ui/js/vendor/force-graph.min.js` | MIT | https://github.com/vasturiano/force-graph |
 | qrcode | `ui/js/vendor/qrcode.min.js` | MIT | https://github.com/davidshimjs/qrcodejs (common embed lineage) |
 | noVNC | `ui/js/vendor/novnc.min.js` | MPL-2.0 | https://github.com/novnc/noVNC |
-| IronRDP browser client 0.12.0 / 0.8.0 | `ui/js/vendor/ironrdp/` (iron-remote-desktop, iron-remote-desktop-rdp, wasm; Quick Connect RDP) | MIT OR Apache-2.0 | https://github.com/Devolutions/IronRDP |
-| esptool-js 0.7.0 | `ui/js/vendor/esptool-js/esptool-js.min.mjs` (bundles pako and atob-lite; CYD Creator flasher) | Apache-2.0 (pako: MIT AND Zlib, atob-lite: MIT) | https://github.com/espressif/esptool-js |
+| IronRDP browser client 0.12.1 / 0.9.0 | `ui/js/vendor/ironrdp/` (iron-remote-desktop, iron-remote-desktop-rdp, wasm; Quick Connect RDP) | MIT OR Apache-2.0 | https://github.com/Devolutions/IronRDP |
+| esptool-js 0.7.1 | `ui/js/vendor/esptool-js/esptool-js.min.mjs` (bundles pako and atob-lite; CYD Creator flasher) | Apache-2.0 (pako: MIT AND Zlib, atob-lite: MIT) | https://github.com/espressif/esptool-js |
 
 ### 3D / graphics
 
 | Asset / component | Path | License | Project |
 |---|---|---|---|
-| PixiJS 8.22.0 | `ui/js/vendor/storymaker/runtime.js` | MIT; verbatim notice in adjacent `LICENSES.txt` | https://github.com/pixijs/pixijs |
+| PixiJS 8.23.0 | `ui/js/vendor/storymaker/runtime.js` | MIT; verbatim notice in adjacent `LICENSES.txt` | https://github.com/pixijs/pixijs |
 | GSAP 3.15.1 | `ui/js/vendor/storymaker/runtime.js` | Standard No Charge License; see adjacent `LICENSES.txt` and restrictions in `THIRD_PARTY_NOTICES.md` | https://gsap.com/community/standard-license/ |
 | @pixi/colord 2.9.6 | Included in the Storymaker PixiJS runtime | MIT; upstream text retained in `storymaker-colord-LICENSE.txt` and the generated runtime `LICENSES.txt` | https://github.com/pixijs/colord |
-| three.js 0.186.1 | `ui/js/vendor/three.min.js`; Storymaker's local runtime, including GLTFLoader and SkeletonUtils | MIT; bundled notices retained in `ui/js/vendor/storymaker/LICENSES.txt` | https://threejs.org / https://github.com/mrdoob/three.js |
+| three.js 0.187.0 | `ui/js/vendor/three.min.js`; Storymaker's local runtime, including GLTFLoader and SkeletonUtils | MIT; bundled notices retained in `ui/js/vendor/storymaker/LICENSES.txt` | https://threejs.org / https://github.com/mrdoob/three.js |
 | Lucide icons (lucide-static 1.82.0) | ui/img/storymaker/icons/lucide.json | ISC; Feather-derived icons MIT; texts in adjacent LICENSE.txt and NOTICE.txt | https://lucide.dev |
 | GLTFLoader | `ui/js/vendor/GLTFLoader.min.js` | MIT | three.js examples |
 | STLLoader | `ui/js/vendor/STLLoader.min.js` | MIT | three.js examples |
@@ -230,7 +261,7 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 |---|---|---|---|
 | chess.js + cm-chessboard vendor bundle | `ui/js/vendor/chess-vendor.esm.js` | BSD-2-Clause (chess.js) + MIT (cm-chessboard) | https://github.com/jhlywa/chess.js · https://github.com/shaack/cm-chessboard |
 | cm-chessboard CSS | `ui/css/cm-chessboard.css` | MIT | https://github.com/shaack/cm-chessboard |
-| Stockfish 19 lite (WASM engine) | `ui/js/vendor/stockfish/*` | **GPL-3.0** | https://stockfishchess.org / https://github.com/official-stockfish/Stockfish · npm `stockfish` |
+| Stockfish 19.0.2 lite (WASM engine) | `ui/js/vendor/stockfish/*` | **GPL-3.0** | https://stockfishchess.org / https://github.com/official-stockfish/Stockfish · npm `stockfish` |
 
 ### Desktop media player
 
@@ -244,7 +275,7 @@ See also `documentation/third_party/realtime_speech_browser_runtime.md`.
 
 | Asset / component | Path | License | Project |
 |---|---|---|---|
-| ONNX Runtime Web 1.30.0 | `ui/js/realtime-speech/vendor/ort*.js`, `*.wasm`, `*.mjs` | MIT | https://github.com/microsoft/onnxruntime |
+| ONNX Runtime Web 1.31.1 | `ui/js/realtime-speech/vendor/ort*.js`, `*.wasm`, `*.mjs` | MIT | https://github.com/microsoft/onnxruntime |
 | Silero VAD v6.2.1 | `ui/js/realtime-speech/vendor/silero_vad_v6.2.1.onnx` | MIT | https://github.com/snakers4/silero-vad |
 
 ### Browser Linux (unkernel)
@@ -271,12 +302,12 @@ Root `package.json` (`aurago-web-assets`) — used to build/vendor UI assets; no
 |---|---|---|---|
 | `@codemirror/*` (autocomplete, commands, language packs, state, view, lint, search, theme-one-dark, …) | ^6.x | MIT | https://github.com/codemirror/dev |
 | `chess.js` | 1.4.0 | BSD-2-Clause | https://github.com/jhlywa/chess.js |
-| `cm-chessboard` | 8.15.3 | MIT | https://github.com/shaack/cm-chessboard |
-| `headroom-ai` | ^0.40.0 | Apache-2.0 | https://www.npmjs.com/package/headroom-ai |
-| `onnxruntime-web` | 1.30.0 | MIT | https://github.com/microsoft/onnxruntime |
-| `stockfish` | 19.0.1 | **GPL-3.0** | https://www.npmjs.com/package/stockfish |
-| `rollup` | ^4.64.6 | MIT | https://rollupjs.org |
-| `@rollup/plugin-node-resolve` | ^16.0.3 | MIT | https://github.com/rollup/plugins |
+| `cm-chessboard` | 8.15.8 | MIT | https://github.com/shaack/cm-chessboard |
+| `headroom-ai` | ^0.46.0 | Apache-2.0 | https://www.npmjs.com/package/headroom-ai |
+| `onnxruntime-web` | 1.31.1 | MIT | https://github.com/microsoft/onnxruntime |
+| `stockfish` | 19.0.2 | **GPL-3.0** | https://www.npmjs.com/package/stockfish |
+| `rollup` | ^4.71.0 | MIT | https://rollupjs.org |
+| `@rollup/plugin-node-resolve` | ^16.1.0 | MIT | https://github.com/rollup/plugins |
 
 ---
 
@@ -286,8 +317,8 @@ Root `package.json` (`aurago-web-assets`) — used to build/vendor UI assets; no
 
 | Package | Declared version | License | Project |
 |---|---|---|---|
-| `playwright-core` | ^1.64.1 | Apache-2.0 | https://github.com/microsoft/playwright |
-| `cloakbrowser` | ^0.6.2 | MIT | https://www.npmjs.com/package/cloakbrowser |
+| `playwright-core` | 1.65.2 | Apache-2.0 | https://github.com/microsoft/playwright |
+| `cloakbrowser` | ^0.8.0 | MIT | https://www.npmjs.com/package/cloakbrowser |
 
 ---
 

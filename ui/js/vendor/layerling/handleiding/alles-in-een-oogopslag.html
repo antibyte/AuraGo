@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Alles in één oogopslag - layerling handleiding</title>
+    <meta name="description" content="Elk gereedschap en elke mogelijkheid van layerling in één lijst, om op te zoeken wat het kan en waar je begint.">
+    <link rel="canonical" href="https://layerling.com/handleiding/alles-in-een-oogopslag.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/features.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/features.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/features.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/features.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/alles-auf-einen-blick.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/features.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/features.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/features.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/features.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/alles-in-een-oogopslag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/features.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/features.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/features.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/features.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/features.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/vse-na-prvi-pogled.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/features.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/features.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/features.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/features.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/features.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/features.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/features.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/features.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/features.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/features.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/features.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/features.html">
+    <meta property="og:title" content="Alles in één oogopslag - layerling handleiding">
+    <meta property="og:description" content="Elk gereedschap en elke mogelijkheid van layerling in één lijst, om op te zoeken wat het kan en waar je begint.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handleiding/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Handleiding</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handleiding/search-index.json" data-nothing="Niets gevonden." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Handleiding doorzoeken" aria-label="Handleiding doorzoeken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Taal">Nederlands</summary><ul><li><a href="/api/desktop/layerling/ui/guide/features.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/features.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/features.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/alles-auf-einen-blick.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/features.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/features.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/features.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/features.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html" hreflang="nl" lang="nl" aria-current="true">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/features.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/features.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/features.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/features.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/features.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Naar de editor</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>De editor is al open in een ander tabblad - schakel daar gewoon naartoe.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Hoofdstukken"><h2>Hoofdstukken</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handleiding/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hele handleiding, om af te drukken</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html">Aan de slag</a></li><li><a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html">Weergave en werkvlak</a></li><li><a href="/api/desktop/layerling/ui/handleiding/vormen.html">Vormen plaatsen en aanpassen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html">Selecteren en schikken</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html">Lichamen en gaten</a></li><li><a href="/api/desktop/layerling/ui/handleiding/randen-en-uithollen.html">Randen breken en lichamen uithollen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html">Schetsen: van omtrek naar lichaam</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html">Tekst en gebogen belettering</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schroefdraad-en-mechanica.html">Schroefdraad, tandwielen en andere onderdelen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html">Meten en notities</a></li><li><a href="/api/desktop/layerling/ui/handleiding/printen.html">Voorbereiden op 3D-printen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html">Bestanden, opslaan en delen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/sneltoetsen.html">Sneltoetsen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html">Bouwen met een AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html">Installeren als app, offline werken en zelf hosten</a></li><li><a href="/api/desktop/layerling/ui/handleiding/videos.html">Video's over layerling</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tablet-en-touch.html">Tablet en touch</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html">Veelgestelde vragen</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html" aria-current="page">Alles in één oogopslag</a></li></ol></nav>
+      <main>
+<h1>Alles in één oogopslag</h1>
+<p class="lead">Elk gereedschap en elke mogelijkheid van layerling in één lijst, om op te zoeken wat het kan en waar je begint.</p>
+<div class="toc"><b>Op deze pagina</b><ul><li><a href="#bouwen">Bouwen</a></li><li><a href="#verfijnen">Verfijnen</a></li><li><a href="#bestanden">Bestanden</a></li><li><a href="#weergave">Weergave</a></li></ul></div>
+<p>Dit is de lange lijst: alles wat layerling kan, in een zin of een paar. De hoofdstukken hiervoor leggen elk gereedschap stap voor stap uit; het zoekveld bovenaan vindt ook een woord in deze lijst.</p>
+<section class="guide-part"><h2 id="bouwen"><span class="heading-alias" id="building"></span>Bouwen</h2>
+<ul><li><strong>Een echt printbed</strong> – raster, snappen, handgrepen om te verplaatsen, van formaat te veranderen en te draaien, en een paneel met de exacte getallen als je die nodig hebt.</li><li><strong>Positie intypen</strong> – de kaart Positie zet een lichaam op een exacte X, Y en Z, en onderdelen kun je naast het printbed parkeren, zoals in Tinkercad.</li><li><strong>Aspijlen</strong> – rode, groene en blauwe pijlen op de linkervoorhoek van het printbed tonen X, Y en Z zoals de getallen tellen, net als in Bambu Studio en OrcaSlicer; ze zijn uit te zetten in de instellingen.</li><li><strong>Een draaipunt dat blijft</strong> – stel een draaipunt in voor een lichaam en het blijft bij dat lichaam: het beweegt, draait en schaalt mee, wordt opgeslagen en kan als X, Y en Z worden ingetypt of met de muis worden versleept, waarbij het snapt op hoeken en randmiddens - voor scharnieren en verbindingen.</li><li><strong>Licht en schaduw naar smaak</strong> – contrast van de schaduwwerking, sterkte en zachtheid van de schaduwen, en richting en hoogte van het licht, tot recht van boven zoals in Tinkercad, allemaal in de instellingen. Een knop &quot;Tinkercad-look&quot; zet kleuren, raster en licht in één keer zoals daar, en de donkere rasterlijnen kunnen elke centimeter komen, in een eigen kleur.</li><li><strong>Snelle modus</strong> – voor langzamere computers: één schakelaar in de instellingen zet schaduwen, randlijnen en het nadraaien van de camera uit en tekent de weergave op schermresolutie; het nadraaien van de camera kun je ook los uitzetten, zodat de weergave stopt zodra je loslaat.</li><li><strong>Vlakken uitlijnen en de hoeken zien</strong> – het gereedschap Vlakken uitlijnen brengt een vlak van het ene onderdeel tegen een vlak van een ander, rakend of gelijk, eventueel met een tussenruimte; een gedraaid lichaam toont zijn hoeken om X, Y en Z onder de selectie, en de kaart Rotatie in zijn instellingen neemt ze als getallen. Desgewenst komen in dezelfde stap ook de middens van de vlakken op elkaar te liggen.</li><li><strong>Snappen op andere vormen</strong> – tijdens het verplaatsen klikt een vorm met zijn randen of midden vast op de randen en middens van de vormen eromheen, met een hulplijn, zodat onderdelen precies aansluiten zonder getallen te typen. Alt tijdens het slepen zet dat even uit; Shift houdt de beweging op één as, en Alt vanaf het begin ingedrukt sleept een kopie, zoals in Tinkercad.</li><li><strong>Neerzetten op vlakken</strong> – zoals Cruise in Tinkercad: een nieuwe vorm gaat liggen op het vlak onder de aanwijzer, ook op schuine vlakken, en C pakt de selectie op en zet die op dezelfde manier op een ander vlak neer. Met Shift ingedrukt bij het neerzetten zakt hij er in plaats daarvan in, rechtop en met de bovenkant gelijk met het vlak - voor een verzinking of een kopboring.</li><li><strong>Referentiepunten</strong> – klik met rechts op een lichaam om het midden, de hoeken of de randmiddens te markeren met punten die niet geprint worden en waarop gesleepte vormen snappen; sleep een punt of typ de coördinaten in, en de markeringen worden met het ontwerp opgeslagen. Het meetlint kan het midden van een meting markeren, bijvoorbeeld het middelpunt van een rond gat.</li><li><strong>Gradenboog</strong> – de gradenboog in de weergavebalk meet de hoek in een hoekpunt uit drie klikken, tussen twee platte vlakken (een afschuining van 45° geeft 45° · 135°) of van een lijn ten opzichte van X, Y en Z; hij klikt vast op hoeken en randen zoals het meetlint en volgt de lichamen.</li><li><strong>Meetbalk</strong> – meetlint, winkelhaak, gradenboog en doorsnedeweergave kunnen in een eigen balk staan die je verplaatst en inklapt, en de weergavebalk kan weggelaten worden.</li><li><strong>Vastgeprikte maten</strong> – de kleine punaise naast een maat houdt die zichtbaar, ook als het lichaam niet geselecteerd is, en ze wordt met het ontwerp bewaard; dat werkt ook voor een gat in een groep, voor de boring van een buis of ring en voor de totale maat van meerdere geselecteerde lichamen.</li><li><strong>Patties, een patroonplaat</strong> – een plaat als sjabloon, stempel of mal met een van veertien patronen, waaronder een gaatjesbord, in een ronde, rechthoekige, waaier-, veelhoek- of stervorm, met schuine openingen en een printafschuining.</li><li><strong>GridFlock-puzzel</strong> – een voor de printer gesplitste Gridfinity-grondplaat kan met kleine puzzellipjes in elkaar worden gedrukt, zonder losse verbinders of clips.</li><li><strong>Notities die de AI leest</strong> – vink <em>Voor de AI</em> aan bij een notitie en een AI-agent op de MCP-brug pakt haar op als verzoek: hij leest de notitie, doet het werk en antwoordt onder jouw tekst. Hij kan ook eigen notities op het model zetten, om op een plek iets te vragen of te melden.</li><li><strong>Interactieve hulp</strong> – druk op Shift+F1 of op het vraagteken in de groep Help en klik dan op een knop, veld of venster: een klein venster toont het deel van de handleiding dat erover gaat en opent het als je dat wilt.</li><li><strong>Commando's zoeken</strong> – druk op Ctrl+K en typ een gereedschap, een vorm of een commando (&quot;fillet&quot;, &quot;mirror&quot;, &quot;cylinder&quot;) om er direct naartoe te springen; het begrijpt Engelse en Duitse woorden en toont de sneltoetsen naast elk item.</li><li><strong>Zoeken in de instellingen</strong> – typ &quot;zoom&quot; of &quot;donkere modus&quot; boven de onderdelen van het instellingenvenster, en de passende instellingen uit alle onderdelen staan onder elkaar, klaar om te wijzigen.</li><li><strong>Je eigen toetsen</strong> – leg elke opdracht uit het zoeken op een toets naar keuze, in het venster Sneltoetsen: centreren op het werkvlak, het vormenpaneel of je favoriete vorm zit dan één toets verderop.</li><li><strong>Je eigen lint</strong> – haal de groepen en knoppen die je nooit gebruikt uit het lint, in de instellingen (Weergave); opdrachten zoeken en de toetsen voeren ze nog steeds uit, en de volgorde van het lint blijft hetzelfde.</li><li><strong>Favorieten</strong> – klik met de rechtermuisknop op een knop van het lint of een vorm uit de bibliotheek om hem in een groep favorieten naast Bestand te zetten; sleep die groep naar de weergave en hij zweeft daar als balk die je kunt inklappen, verplaatsen en van één kolom tot één rij kunt uittrekken.</li><li><strong>Focusmodus</strong> – verberg op een klein laptopscherm de titelregel en de voettekst van de editor met één knop of met Ctrl+Shift+F; een kleine balk boven de weergave houdt de tabbladen, de startpagina, opdrachten zoeken en de instellingen. Hij komt ook vanzelf zolang de browser schermvullend is (F11).</li><li><strong>Detailniveau</strong> – een schuif in de weergavebalk verbergt stap voor stap de hulpmiddelen rond het model, van notities en labels tot afstanden, maten, aspijlen en het raster; houd V ingedrukt om even alles te zien. De editor en de schets hebben elk een eigen schuif</li><li><strong>Hints bij aanwijzen uit</strong> – zet de kleine labels uit die onder de muis verschijnen, overal of alleen boven de 3D-weergave.</li><li><strong>Geschiedenisweergave</strong> – kijk met een schuif terug naar elke eerdere toestand van het project, zonder iets te veranderen; exporteer die toestand of begin er een nieuw project mee.</li><li><strong>Millimeters of inches</strong> – met Imperial-eenheden wordt elke maat in inches getoond, als breuken zoals in Tinkercad (1 5/8) of als decimalen, het snapraster gaat in stappen van 1/64 tot 1 inch, en het raster van het printbed wordt in inches getekend.</li><li><strong>Het printbed van jouw printer</strong> – kies een van meer dan 230 gangbare printers en het printbed krijgt het bijbehorende formaat. De naam en het bouwvolume staan in de hoek van het werkvlak (een schakelaar in de instellingen verbergt dit en de naam van het ontwerp), en er verschijnt een waarschuwing als een lichaam over de rand uitsteekt.</li><li><strong>Meerdere printplaten</strong> – een ontwerp dat meer dan één plaat nodig heeft om te printen, krijgt platen naast elkaar, zo groot als het werkvlak: een lichaam hoort bij de plaat waarop het staat, „Over platen verdelen” legt de onderdelen rij voor rij neer en voegt zo nodig platen toe, elke plaat wordt apart tegen de printer gecontroleerd, en de export schrijft één plaat, alle platen of één bestand per plaat in een ZIP, om ze na elkaar te printen.</li><li><strong>Overhangen en filament</strong> – &quot;Overhangen tonen&quot; arceert elk vlak dat steiler is dan 45° (of de eigen hoek van je printer) en dus support nodig zou hebben, en het exportvenster toont volume, gewicht en meters filament voordat je gaat slicen.</li><li><strong>Print controleren en Printanalyse</strong> – Print controleren zegt in één venster wat er bij het printen mis zou gaan: wanden te dun voor de nozzle, zwevende delen, een onderdeel dat op te weinig staat, overhangen en open meshes. Printanalyse snijdt de onderdelen in lagen op de laaghoogte van je slicer en zet de bevindingen van onder naar boven op een rij, elk met wat helpt; een klik op een bevinding opent de laagweergave op die laag, met de plek ingekleurd. Het is geen slicervoorbeeld.</li><li><strong>Steunrib</strong> – print een onderdeel schuin op één rand zonder de supports van je slicer: klik op het onderste vlak en er staat een dunne rib onder, een kleine afstand eronder, op een ovale voet, met bruggetjes van precies één laag hoog en één lijn breed die het onderdeel vasthouden en er daarna af breken; nozzle en lagen zoals in je slicer.</li><li><strong>Stencilbruggen</strong> – print een stencil met tekst die er helemaal doorheen gaat: het midden van letters als o, a en b krijgt kleine bruggetjes naar de plaat, zo breed en zo hoog als je instelt (gelijk met de onderkant, in het midden of bovenaan), gegroepeerd met de plaat als gewone blokken die je kunt verplaatsen of verwijderen. Pas je de tekst aan, voer het dan opnieuw uit en de bruggen worden opnieuw gemaakt.</li><li><strong>Vormenbibliotheek</strong> – blokken, cilinders, capsules (eventueel met één kleiner uiteinde, bijvoorbeeld voor een riembeschermer), bollen, kegels, gebogen kegels (als een trompet of een koepel), piramides, wiggen, holle hoeklijsten (een strip met een holle zijde voor een binnenhoek), tekst, daken, halve bollen, torussen, buizen, lofts van de ene omtrek naar de andere (bijvoorbeeld van vierkant naar rond, massief of met een wand, recht of vloeiend uitlopend, gedraaid of met een schuine bovenkant), veelhoekige prisma's van drie tot vierentwintig zijden, spiraalveren, klokveren (vlak opgerold) en vlakke veren (met ronde, zigzag- of hoekige golven en een oog of lip aan elk uiteinde), een print-in-place-scharnier, schroefpalen voor inzetmoeren of zelftappende schroeven (M2 tot M5, #2-56 tot 1/4-20), klikhaken met hun nok, ribben en knoopplaten, een kliksluiting zoals op het accuklepje van een camera (twee pennen en een klem over beide, passend bij de sluitingen van het deksel-gereedschap), Gridfinity-bakken (elk vak kan verder worden opgedeeld, in de breedte en in de diepte) en -draagplaten, gekartelde grepen (recht, gekruist of rond) en meer. Een patroonplaat maakt sjablonen, stempels en mallen uit veertien patronen of een eigen figuur. Een Gridfinity-bakje met <strong>Stapelbaar</strong> is te stapelen op bakjes en bakken van zijn maat. Een buisklem klemt om een buis of stang met een bout en moer, uit één stuk of in twee helften, met het gat, de verzinking en de moeruitsparing van M3 tot M8.</li><li><strong>Vazen, potten en lampenkappen</strong> – een eigen vorm Vaas: lichaamsvorm, doorsnede (ook zelf getekend) met een tweede om in over te gaan, draaiing, patronen, afvoergaten, een voet, een schotel en een deksel, massief voor de vaasmodus van de slicer of hol. Een theepotdeksel is de bovenkant van de vaas zelf, zodat groeven en draaiing over de naad doorlopen.</li><li><strong>Fotolijsten</strong> – een lijst voor een foto van de maat die je invult, rechthoekig, met afgeronde hoeken, met een boog bovenaan of ovaal, met negen profielen van vlak tot ojief, een rand van golven, schulpen, parels of zigzag, en een sponning diep genoeg voor klemmetjes, achterwand, foto, passe-partout en glas.</li><li><strong>Bouwdelen voor modelhuizen</strong> – deuren, ramen, winkelpuien, dakkapellen, schoorstenen, waterspuwers en uithangborden voor een modelspoorbaan of een poppenhuis: 60 onderdelen in negen stijlen onder Huizen en bouwdelen in de bibliotheek, elk opgebouwd uit zijn eigen instellingen. Daarnaast staan een raamkozijn met zoveel openingen als je instelt, een kooiladder voor silo's en tanks en een toegangstrap met bordes en leuningen, en een uithangbord kan zijn tekst aan beide kanten dragen.</li><li><strong>VESA-plaat</strong> – een vlakke plaat met de vier gaten van de VESA-bevestiging achter een beeldscherm, 75 of 100 mm uit elkaar, voor M4-schroeven; breedte, lengte, dikte, gatdiameter en hoekradius stel je zelf in.</li><li><strong>Klapgreep</strong> – een draaggreep die plat wegklapt en in één keer ter plekke wordt geprint, op een vlak gezet of verzonken in een kom; één keer duwen en hij is los.</li><li><strong>Gereedschapsinleg</strong> – een inleg voor een gereedschapskist of lade, of een Gridfinity-blok, met een uitsparing naar de omtrek van elk stuk gereedschap: leg het gereedschap op een vel papier en maak er van bovenaf een foto van, of gebruik een SVG-tekening; greepuitsparingen en een afschuining aan de randen van de uitsparingen maken het gereedschap makkelijk uit te nemen.</li><li><strong>Wall-System</strong> – onderdelen voor gaatjesborden: de Nordic Hook voor borden met sleuven van 5 × 15 mm zoals IKEA Skådis, ook als houder voor een koptelefoon, gereedschap of sleutels of als klein plankje, de Nordic Box en Cup met labelhouder en grijpinkepingen, het Nordic Board zelf in elke maat (zo nodig gedeeld voor het printbed), Slot Back en Slot Peg voor wanden met een raster van 25 mm, openGrid-platen en -snaps, en de Nordic T-Clip met zijn zitting, die een onderdeel zonder haken aan het bord houdt en met een kwartslag loskomt.</li><li><strong>Open frame</strong> – een blok of afgerond blok wordt in één stap een open frame van staven langs zijn twaalf randen, met een eigen opening in elke richting (0 laat er één dicht, voor een vierkante buis) en afgeronde hoeken binnen en buiten; het blijft een exact lichaam voor afrondingen en STEP.</li><li><strong>Schroefdraad die past</strong> – draadstangen, schroeven met inbus-, verzonken, zeskant-, vierkant-, flens- of vleugelkop of een stergreep (desgewenst met een kraag tussen kop en draad, of bovenop een moer), zeskant-, vierkant-, flens- en vleugelmoeren en stergreepmoeren, sierringen (rozetten) voor verzonken schroeven en getapte gaten. M2 tot M12, UNC/UNF van #4 tot één inch en de Whitworth-pijpdraden G1/16 tot G4 (ISO 228-1) zijn één klik verwijderd, net als de conische NPT-pijpdraad van 1/16&quot; tot 4&quot; (ASME B1.20.1), of stel zelf diameter en spoed in, ook linksdraaiend; bij een inch- of G-maat vraagt het veld om gangen per inch in plaats van millimeters. De uiteinden kunnen een afschuining krijgen, en een getapt gat is een snijvorm: zet het in een onderdeel, groepeer, en het gat komt er met schroefdraad uit.</li><li><strong>Tandwielen die in elkaar grijpen</strong> – rechte, schuine, visgraat- en kegeltandwielen, binnentandwielen en tandheugels met evolvente tanden, ingesteld met module en aantal tanden zoals in een tandwielgenerator, met drukhoek en speling voor het printen - of met ronde tanden, vergevingsgezind bij kleine geprinte tandwielen en een prettige grip op knoppen. Selecteer twee tandwielen en het paneel geeft de hartafstand waarop ze in elkaar grijpen.</li><li><strong>Hirth-koppelingen</strong> – een schijf met V-vormige tanden die vanuit het midden naar buiten lopen: een omgedraaide kopie grijpt erin op elk veelvoud van één tand en centreert zichzelf, voor verstelbare scharnieren, statiefkoppen en indexknoppen. Stel het aantal tanden, hun hoogte en de boring in; het is een exact lichaam voor de randgereedschappen en STEP.</li><li><strong>GT2-poelies</strong> – een tandriemschijf voor een GT2-riem van 2 mm, met de echte GT2-tandvorm uit bogen. Je stelt het aantal tanden in (elk aantal van 10 tot 200, niet alleen de maten die te koop zijn), de riembreedte, de flenzen, de naaf en de boring; de diameter volgt uit de tanden. Het is een exact lichaam voor de randgereedschappen en STEP.</li><li><strong>Boringen voor motorassen</strong> – tandwiel, Hirth-koppeling en GT2-poelie krijgen een D- of dubbel-D-boring voor een afgevlakte as: kies een NEMA 17, 14, 11, een NEMA 23 of een 28BYJ-48, of vul de breedte over het vlak uit het datablad in, met speling aan elke kant.</li><li><strong>Solids en gaten</strong> – maak van vormen snijvormen en groepeer ze tot de uiteindelijke geometrie. Groep bewerken (<strong>E</strong>) legt de onderdelen van een groep los om ze aan te passen en bouwt hem opnieuw op met Klaar – ook een groep binnen een groep, zo diep als het ontwerp gaat. Een doos als gat kan op elke hoek een klein rond gat krijgen (Hoekuitsparing), zodat een vierkante pen met scherpe hoeken ruimte heeft.</li><li><strong>Meerkleurige groepen</strong> – een groep kan elk onderdeel in zijn eigen kleur tonen, ook nadat er gaten in zijn gesneden, en een 3MF- of OBJ-export behoudt die kleuren, zodat de slicer de onderdelen aan filamenten kan koppelen.</li><li><strong>Beschilderen</strong> – kleur delen van een lichaam direct in het ontwerp, zoals in de slicers: vul een vlak, leg een ronde vlek, schilder met een penseel waarvan de breedte de druk van een pen volgt, schilder een horizontale band rond het lichaam op een bepaalde hoogte, omcirkel een gebied met een lasso, of laat de magnetische lasso de rand vinden langs een knik in het oppervlak, de omtrek of verf die er al is. Gaten vullen geeft kleine losse vlekjes de kleur eromheen; een 3MF-export behoudt de verf voor OrcaSlicer, Bambu Studio en PrusaSlicer.</li><li><strong>Uiterlijk van het materiaal</strong> – een lichaam kan er mat, glanzend, als metaal, geborsteld metaal, hout of steen uitzien, of een kant-en-klaar materiaal krijgen zoals staal, messing, eiken of marmer. Het is alleen voor het oog: het lichaam en elke export blijven zoals ze zijn.</li><li><strong>Bundelen</strong> – Ctrl+B houdt onderdelen bij elkaar zoals de bundel in Tinkercad: ze bewegen, draaien en schalen als één geheel, maar houden hun kleuren en blijven in de export aparte lichamen – handig voor meerkleurige prints.</li><li><strong>Mappen in de objectlijst</strong> – veel objecten ordenen zonder ze samen te voegen: een hele map in één keer selecteren, verbergen of vergrendelen.</li><li><strong>Doorsnijding</strong> – houd alleen over wat twee of meer geselecteerde solids gemeen hebben, of waar solids en gaten elkaar overlappen.</li><li><strong>Omhulling</strong> – omhul de geselecteerde vormen met hun convexe omhulling, het kleinste lichaam zonder deuken om ze allemaal heen: een halve bol op een cilinder wordt een koepel, vier palen een doos met ronde hoeken. Gaten in de selectie worden daarna uitgesneden.</li><li><strong>Koekjesvormer</strong> – een wand en een platte rand rond de omtrek van een schets of een SVG, of van waar een vorm op staat, vanuit één klein venster; de binnenkant van een e of een a krijgt een eigen wand, vastgehouden door bruggen aan de rand of door een plaat over de hele omtrek, met kleine afrondingen zodat dunne delen niet afbreken, en lager gemaakt drukt hij een tekst alleen in het deeg in plaats van hem uit te steken. De omtrek wordt gespiegeld, zodat tekst en logo's goed om uit het deeg komen, en de wand loopt uit in een dunne snijrand. Wanddikte, snijrand, hoogte en rand zijn de vulmodi van de schets, dus elk kan achteraf worden veranderd.</li><li><strong>Flexi-scharnieren</strong> – snijd een plat lichaam dat je zelf hebt getekend, een vis, een slang of een draak, in schakels met een ter plekke geprint scharnier bij elke snede: een rechtopstaande knokkel met kegels van 45° in een kom van de volgende schakel, zodat de figuur na het printen beweegt, zonder support of montage. Aantal scharnieren, speling, uitslag en scharniergrootte zijn instelbaar. Of de schakels klappen in plaats daarvan op en neer, zoals bij een flexi-sleutelhanger: elke snede wordt een plat scharnier van knokkels met kegels, dwars door het lichaam op halve hoogte.</li><li><strong>Schetsen verbinden (loft)</strong> – twee schetsen of geïmporteerde SVG's worden één exact lichaam, met de omtrek van de onderste onderaan en van de bovenste bovenaan en rechte wanden ertussen: een trechter, een overgang van vierkant naar rond, of van twee ringen een taps toelopend frame. Groep bewerken opent de twee schetsen weer.</li><li><strong>Splitsen</strong> – snijd solids of gaten in tweeën met een vlak; een uitgehold lichaam behoudt zijn holte. Draai het vlak voor een schuine snede, sleep aan de pijl, of leg het met &quot;Vlak kiezen&quot; op een willekeurig vlak. <strong>Stukken</strong> snijdt in één keer in maximaal tien even lange stukken, elke snede met de ingestelde verbinders. <strong>Uitrekken</strong> maakt een lichaam bij het vlak langer of korter. Onder <strong>Vullen met</strong> herhaalt <strong>Patroon</strong> honingraat, kartelwerk of ribben achter het vlak in plaats van ze uit te rekken (de afstand wordt zelf gevonden of met de hand ingesteld), en <strong>Vervangen</strong> houdt de lengte en zet de gladde doorsnede op de plaats van een textuur. Een zonder verbinders gesplitste groep wordt twee groepen die hun delen behouden. Bij holle delen zoals een lange buis verbindt een mof de helften: een ring om de opening die in de andere helft past en de binnenkant glad laat. <strong>Op printer passen</strong> snijdt een onderdeel dat te groot is voor de printer in zo weinig stukken dat elk op het bed past, in X, Y en Z tegelijk, en controleert daarna elk stuk.</li><li><strong>Patronen en omwikkelen</strong> – Herhaal een vorm in een rij, een raster van kolommen en rijen, een cirkel of een spiraal, of wikkel een patroon of tekst om een cilinder.</li><li><strong>Schalen in procenten</strong> – Maak een of meer onderdelen een percentage groter of kleiner - samen, zodat de opstelling meegroeit, of elk op zijn eigen plek.</li><li><strong>Beschermde zones</strong> – een doos, cilinder, bol of kegel die je tot beschermde zone maakt, houdt het deel van een lichaam waar hij in steekt precies op maat, terwijl de rest in procenten wordt geschaald of uitgerekt: een schroefgat, een schroefdraad of een opschrift blijft zoals het was, terwijl de behuizing eromheen groeit.</li><li><strong>Maten gelijkmaken</strong> – Houd Alt ingedrukt op een uitlijnpunt en de onderdelen rekken uit in plaats van te verschuiven: tot de zijkant van een ander onderdeel, of tot zijn breedte, lengte of hoogte - om bijvoorbeeld een doos te ruilen voor een cilinder van dezelfde grootte.</li><li><strong>Gelijke tussenruimte</strong> – Verdeel onderdelen van verschillende grootte zo dat de ruimte ertussen overal even groot is - tussen de twee buitenste, op een bord met dezelfde ruimte aan de randen, of rij voor rij, zoals bij een insteekpuzzel; of typ de tussenruimte in.</li></ul>
+</section><section class="guide-part"><h2 id="verfijnen"><span class="heading-alias" id="refining"></span>Verfijnen</h2>
+<ul><li><strong>Afschuining en afronding</strong> – schuin elke rand van een solid af of rond hem af, of hol een rechte rand uit als holle afronding, zoals de uitgesneden hoeken van een doos, en haal de bewerking later weer weg of pas hem aan.</li><li><strong>Schetsen</strong> – teken omtrekken met lijnen, curves en kant-en-klare vormen, teken uit de vrije hand met pen, vinger of muis (de lijn wordt een paar punten die je kunt bewerken), zet lijnen al tijdens het tekenen op lengte en hoek (&quot;50&lt;30&quot;, Shift snapt in stappen van 15°), typ lengtes, hoeken, maten en de positie van een geselecteerde omtrek, een punt of een curvehandvat in (sommen zoals &quot;60+12.5&quot; werken in elk getalveld), rond hoeken af of schuin ze af, snap op de omtrekken van andere lichamen, teken hulplijnen om op te snappen, en extrudeer of draai ze rond tot exacte lichamen. Rondgedraaid met een spoed windt de omtrek zich op als één doorlopende schroefvormige streng in plaats van ringen, zoals filament op een spoel. Een schets kan ook als lijn worden opgebouwd: een gesloten omtrek wordt een kader, binnen, buiten of gecentreerd op de lijn, en een open lijn een strook met platte, vierkante of ronde uiteinden. Een tekening of foto onder de schets wordt met één klik overgetrokken tot schetslijnen, het donkere of het lichte deel, bij een drempel die je instelt.</li><li><strong>Kromme omdraaien</strong> – een gebogen lijn in een schets die naar de verkeerde kant bolt, leg je met één klik op Kromme omdraaien naar de andere kant.</li><li><strong>Uithollen</strong> – maak van een lichaam wanden van één dikte, open aan de zijden die je kiest (boven, onder, voor, achter, links, rechts, in elke combinatie) of gesloten – voor doosjes, bekers en behuizingen. Een doos die bovenaan open is, kan een Gridfinity-bodem krijgen, met gaten voor magneten of verzonken schroeven in de voetjes. Zonder tussenschotten kan het een eenvoudige losse bak maken om eruit te tillen; in een doos die aan de voorkant en bovenkant open is, wordt die bak een lade, met een ronde knop of een greeplijst om hem uit te trekken. Plankdragers kunnen ook in een doos die aan de voorkant open is, zoals een boekenkast.</li><li><strong>Hellen en versmallen</strong> – laat de bovenkant van een doos, cilinder, veelhoek, buis, wig of rond dak naar één kant aflopen, of de zijkanten van alles behalve de buis naar één kant toe versmallen, recht of gebogen, met een getal of met een punt aan het uiteinde: een dak dat in de lengte helt, een oprit, een schuin pijpeinde, de boeg van een boot. Een helling blijft exact voor afschuiningen, afrondingen en STEP, en een versmalde doos, wig of rond dak ook.</li><li><strong>Deksels</strong> – het deksel voor een doos, pot of bak die bovenaan open is, uit de eigen omtrek, rond of hoekig: in de opening geduwd, over de buitenkant gezet of er plat op gelegd, met een strakke, normale of losse passing (0,1, 0,2 of 0,3 mm per kant) of een eigen speling, dekseldikte en de diepte en wand van de kraag. Het komt naast het lichaam te liggen, omgedraaid met de plaat naar beneden, klaar om zonder support te printen. Het deksel volgt zijn doos als de vakken of de maat veranderen, kan elk vak een opschrift geven, en de tussenwanden kunnen een los inzetstuk zijn. Het kan dicht blijven met clips of sluitingen die op de doos worden meegeprint, waaronder spansluitingen zoals op een gereedschapskoffer en draaiknevels zoals op een kastdeur. Een scharnier kan deksel en doos verbinden, ook een dat vastklikt zonder losse pen; magneten of schroeven in de hoeken, een schuifdeksel, een inschroefdeksel (helemaal open is het een ring met schroefdraad die buizen verbindt) en vingergrepen aan één, twee of vier zijden zijn nog meer manieren om het te sluiten en te openen.</li><li><strong>Gietmal &amp; stans</strong> – maak van een lichaam een gietmal om het af te gieten: twee geprinte helften met paspunten, gietkanaal en ontluchtingen, een kader om siliconen rond het origineel te gieten, of een open bak. De openingsrichting wordt voorgesteld (of je kiest er zelf een), ondersnijdingen worden rood gekleurd en het gietmateriaal bepaalt de krimp. Of maak een stempel en stans om leer, karton of folie te persen, met een reliëfmodus die het reliëf van een munt of logo in de stempel overneemt. Ook een dunne siliconen huidmal, een kernmal voor potten en bekers, bakken voor malhelften en een opgave van wat je moet mengen.</li><li><strong>Verschuiven en uitsnijden</strong> – laat een exact lichaam langs al zijn vlakken 0,01 tot 10 mm groeien of krimpen, of alleen zijwaarts zodat het zijn hoogte houdt, voor de speling van een klemmende passing of een kliksluiting, of snijd in één stap een onderdeel met speling rondom uit een ander, terwijl het onderdeel blijft staan. Met <strong>Beide stukken houden</strong> is het onderdeel alleen een snijvorm: het lichaam valt op zijn plek in twee stukken uiteen, het stuk met de uitsparing en het stuk dat erin lag.</li><li><strong>Ponsen</strong> – snijd de omtrek van een lichaam langs X, Y of Z recht door een ander, waar de stempel er ook voor staat: het silhouet van een theepot door een bord, een logo door een deksel. De stempel blijft om te verschuiven en opnieuw te gebruiken, speling laat een geprint onderdeel erdoorheen, en de opening is een exact schetslichaam.</li><li><strong>Speling controleren</strong> – voordat je onderdelen print die moeten bewegen, een ter plekke geprint scharnier, een flexi-figuur, een deksel in zijn doos: controleer de selectie of alle zichtbare objecten paar voor paar op overlappen, raken, te krap of goed tegen een minimale speling die je instelt, tussen lagen of naast elkaar; een klik op een paar toont de plek.</li><li><strong>Oppervlaktestructuur</strong> – leg een reliëf op elk lichaam, voor grip of voor het uiterlijk: groeven, kartels, honingraat, noppen, Voronoi-cellen, hoogtelijnen of terrassen zoals op een kaart, bakstenen, houten gevelbekleding, dakbedekkingen (dakshingles, houten shingles, leisteen, dakpannen, bevers, een metalen dak), breisel, touw, mandvlechtwerk, koolstofvezel, rimpellak, boomschors, houtnerf, scheuren, een afbeelding als hoogtekaart, getegeld of één keer opgedrukt, of tekst, rond ronde lichamen of plat langs een as. Tot zes patronen op één lichaam, elk op eigen vlakken: bakstenen op de wanden en kartels bovenop. Voor een print in twee kleuren kan het patroon ook een eigen onderdeel worden, in een eigen kleur. Op een bol en andere lichamen die naar alle kanten rond zijn, kunnen honingraat, noppen en cellen ook gelijkmatig over het oppervlak zelf worden verdeeld, bovenaan even groot als rond het midden.</li><li><strong>Structuur kopiëren</strong> – <strong>Alt+C</strong> kopieert de structuur van het geselecteerde lichaam en <strong>Alt+V</strong> legt die op elk ander geselecteerd lichaam, zonder de kaart van de structuur te openen; <strong>Alt+X</strong> haalt een structuur er weer af.</li><li><strong>Vlak verwijderen</strong> – klik op de vlakken van een afronding, een gat of een nok en verwijder ze: de vlakken eromheen groeien en sluiten de opening, en het lichaam blijft exact voor meer afrondingen en de STEP-export.</li><li><strong>Eigen vormen</strong> – zet lichamen die je steeds weer nodig hebt bovenaan in de vormenbibliotheek en voeg ze met een klik of door te slepen in elk ontwerp in; in de browser, of met de gedeelde opslag op de server voor elk apparaat. &quot;Alles back-uppen&quot; neemt ze mee.</li><li><strong>Nieuw ontwerp uit selectie</strong> – Maakt een nieuw ontwerp met alleen de geselecteerde objecten.</li><li><strong>Gatenpatroon</strong> – perforeer een vlak oppervlak van een lichaam of de ronde wand van een cilinder, buis of boring (elk gat wijst naar de as, de rijen gaan helemaal rond): kies het vlak, kies ronde, vierkante, rechthoekige, zeshoekige, slobgaten of druppelgaten (rond met een punt bovenop, zodat een gat in een staande wand zonder support print), stel maat, tussenafstand, raster, verspringend of een krans langs de rand (op afstand of aantal, een gat op elke hoek), gewone gaten, cilindrische of verzonken boringen (met metrische schroefmaten) of een eigen vorm uit de scène (klinknagels, traanplaat, opgezet of ingesneden), de marge tot de rand en de diepte (door het hele onderdeel of tot een vaste diepte) in, en zie de gaten als voorbeeld voordat je ze maakt. Het blijven gewone gaten, gegroepeerd met het lichaam, dus degroeperen maakt ze weer los.</li><li><strong>Draadinzet</strong> – het gat voor een warm in te drukken inzetstuk: kies de maat, klik op de plek op een plat vlak of de ronde wand van een cilinder of buis, en een ring toont of het onderdeel de wand naast het gat en de diepte erachter heeft die de inzet nodig heeft. Het gat wordt gemaakt als exacte cilinder, gegroepeerd met het lichaam.</li><li><strong>Magneetkamer</strong> – een kamer voor een ronde magneet met een smallere lijmholte eronder: klik op een plek op een plat vlak of een ronde wand, en een ring toont groen of rood of de wand ernaast en de diepte erachter genoeg zijn. Ook in het onderdeel dat ertegenaan komt wordt de passende kamer gesneden, en Splitsen biedt magneten als verbinders aan.</li><li><strong>Kabelkanaal</strong> – een tunnel door een lichaam voor een kabel of de draad van een led, rond, vierkant of een platte sleuf voor een lintkabel of een riem: klik waar hij erin gaat en waar hij eruit komt, en layerling vindt de weg door het midden van het lichaam, met de wand en de kleinste bocht die je instelt.</li><li><strong>Vlak</strong> – duw een vlak van een lichaam naar buiten of snijd er een uitsparing in: kies het vlak, kies Naar buiten of Naar binnen, stel een inspringing vanaf de rand, een hoekradius en de diepte in en zie het resultaat als voorbeeld. Het werkt ook op geïmporteerde STL's, en wat het toevoegt blijft een gewoon schetslichaam, gegroepeerd met het lichaam.</li><li><strong>Om een cilinder wikkelen</strong> – leg een SVG-patroon, een logo of belettering op de wand van een beker of buis, verhoogd of gegraveerd, en centreer het op de cilinder.</li><li><strong>Echte geometrie eronder</strong> – layerling bewaart exacte CAD-vormen, niet alleen een mesh, dus een afgeronde rand blijft een afgeronde rand – helemaal tot in een STEP-bestand voor een volwaardig CAD-programma.</li></ul>
+</section><section class="guide-part"><h2 id="bestanden"><span class="heading-alias" id="files"></span>Bestanden</h2>
+<ul><li><strong>Je eigen lettertypen</strong> – gebruik elk TrueType-, OpenType- of WOFF-lettertype voor tekst, of in Chrome en Edge een lettertype dat op de computer is geïnstalleerd. Een ontwerp bewaart alleen de omtrekken van A tot Z, a tot z en de andere letters die het gebruikt, dus het opent overal. Arabisch en Hebreeuws lopen van rechts naar links, Arabische letters worden aan elkaar geschreven.</li><li><strong>Je eigen modellen meebrengen</strong> – importeer STL, OBJ, 3MF, STEP, SVG of DXF en bouw eromheen. Een DXF-onderdeelcontour, zoals een lasersnijbedrijf of leverancier die stuurt, komt binnen als lichaam met de gaten als eigen gaten, bogen en cirkels blijven echt. Een SVG komt binnen als schetslichaam: een vlak, een lijn aan de buiten- of binnenkant van de lijnen, een silhouet zonder gaten, of de tekening rondom verbreed - samen een koekjesvorm uit één bestand, of de lagen van een meerkleurig logo. De vorm Tekst heeft dezelfde vulmodi en kan zijn letters aan de bovenkant, de onderkant (een V-vormige groef als de tekst snijdt) of aan beide kanten afronden of afschuinen, en de vormenbibliotheek heeft een naamplaatje: een tekst in gekleurde lagen voor een meerkleurige print, eventueel met een gat voor een sleutelring, een afgeronde of afgeschuinde rand op de letters en een vlakke inleg die elke kleur in één plat vlak laat zakken dat met de voorkant naar beneden wordt geprint, en een icoonplaatje: een SVG-icoon in dezelfde gekleurde lagen, met een aantal en &quot;zoveel als er passen&quot; om een printbed te vullen. Een gekleurde OBJ – uit layerling, of uit Tinkercad als ZIP met de bijbehorende <code>.mtl</code> – of een gekleurde 3MF, slicerprojecten inbegrepen, komt binnen als één lichaam per kleur, en een 3MF met meerdere objecten als één lichaam per object. Een schakelaar in het importvenster laat elke STL, OBJ of 3MF staan waar het bestand hem neerzet, zodat de delen van één model die als aparte bestanden zijn geëxporteerd op elkaar passen. Een PNG of JPG met een scanresolutie komt zo breed binnen als op papier wanneer de breedte leeg blijft, en bestanden kun je vanaf de computer zo op de 3D-weergave slepen.</li><li><strong>Labels met een achterkant, uit elke afbeelding</strong> – naamlabels en pictogramlabels krijgen een tekst op de onderkant, een telefoonnummer voor een verloren sleutelbos, verzonken of vlak gevuld met een kleur. Een pictogramlabel wordt gemaakt van een SVG, PNG of JPG, en je geeft de breedte van het voltooide label op.</li><li><strong>Gedraaide onderdelen</strong> – houd <strong>J</strong> ingedrukt, en de pijltoetsen, slepen en de grepen verplaatsen een gedraaid of gekanteld onderdeel langs zijn eigen assen in plaats van die van het raster. De kaart Rotatie zet alle hoeken met één klik terug op 0, of neemt de huidige stand van een geïmporteerde mesh over als zijn nieuwe nul. Met de instelling <strong>Draaipijlen volgen de plaat</strong> (eerst uit) draaien de gebogen pijlen om de assen van de plaat of van een geplaatst werkvlak in plaats van die van het onderdeel.</li><li><strong>Meshes exact maken</strong> – een STL, OBJ of 3MF van Printables of Thingiverse is alleen driehoeken; Exact maken vindt de vlakken, cilinders, kegels, bollen en tori en bouwt hem opnieuw op als exact CAD-lichaam, zodat een boring een echte cilinder is: afrondingen en afschuiningen volgen nette randen, vlakken kunnen worden verwijderd, en STEP draagt de echte vlakken. Mesh vereenvoudigen houdt scherpe randen en de randen van gaten precies op hun plek terwijl het vlakke delen uitdunt.</li><li><strong>Exporteren wat je slicer wil</strong> – STL, 3MF met namen en kleuren, of OBJ met kleuren, voor de selectie of de hele scène (verborgen onderdelen blijven buiten), plus STEP als het ontwerp verder moet naar een volwaardig CAD-programma, en het bovenaanzicht als SVG of als DXF met echte bogen en cirkels voor een lasersnijder. PNG slaat een strakke afbeelding van de weergave op, op dubbele resolutie en desgewenst met een transparante achtergrond. Een app die de editor in zich toont, zoals een slicer-plugin, kan het bestand direct overnemen. Het vinkje <strong>Overlappende lichamen laten zoals ze zijn</strong> zet elk lichaam heel in de STL, 3MF of OBJ, niet samengevoegd en niet uit elkaar gesneden, om in een ander programma verder te werken.</li><li><strong>Tekening exporteren</strong> – selecteer een onderdeel, of hef de selectie op voor het hele zichtbare ontwerp, en kies <strong>Exporteren → Tekening → PDF of SVG</strong>. Maakt een voor-, boven- en rechterzijaanzicht in Europese projectie op een technisch tekenblad met rand, zonenummers en een titelblok rechtsonder, met buitenmaten, verborgen randen en tabellen met diameter en positie van ronde boringen evenwijdig aan de assen. <strong>Maten toevoegen…</strong> voegt eigen lengtes tussen hoeken en boringen en boringdiameters toe, in een venster aangeklikt en bij het ontwerp bewaard (ook in het <code>.lyl</code>-bestand) en in de PDF en SVG getekend. De aanzichten zijn 1:1 in millimeters; het blad is het kleinste ISO-formaat liggend waar het op past (of een groter afwijkend formaat). Print op <strong>100% / werkelijke grootte</strong>. Posities worden gemeten vanaf de linkeronderhoek van elk aanzicht. De gatentabellen gebruiken de nominale maten van de mesh en bematen schuine of niet-ronde gaten, schroefdraad, diepten en toleranties niet automatisch. De projectie is overgenomen uit het tekenwerk van <a href="https://github.com/WC3D/Cadverix-3D" rel="noopener">Cadverix-3D</a>.</li><li><strong>Updatemelding</strong> – in het gepubliceerde programma merkt een open pagina zelf een nieuwe versie op en biedt aan om op te slaan en te herladen, met een lijst van wat er nieuw is.</li><li><strong>Meerdere ontwerpen tegelijk verwijderen</strong> – <strong>Selecteren</strong> op de startpagina kiest ontwerpen met een klik op hun kaart (of allemaal), en één vraag verwijdert de hele keuze; het werkt ook in de servermap.</li><li><strong>Mappen voor je ontwerpen</strong> – sorteer de ontwerpen op de startpagina in mappen (en mappen in mappen) door ze te slepen of met &quot;Verplaatsen naar …&quot;; de zoekfunctie doorzoekt ze allemaal en ook de beschrijvingen, waarin woorden als tags werken, de ontwerpen sorteren op Recent, Naam of Aangemaakt, en &quot;Alles back-uppen&quot; bewaart ze. Zet je een back-up terug met nieuwere versies van ontwerpen die je al hebt, dan vraagt layerling het één keer: vervangen, beide houden of laten staan. Begint de naam van een map met een emoji (<code>💡 Ideeën</code>), dan toont de map die als plaatje. <strong>Beschrijving</strong> in het menu van een kaart bewaart een paar regels over een ontwerp, zoals maat, materiaal of of het al geprint is; met de muis op de kaart zie je ze ernaast, met opmaak (Markdown werkt).</li><li><strong>Projecten als bestanden</strong> – sla een heel project op, inclusief geschiedenis, schetsen en groepen, als <code>.lyl</code>-bestand en werk ergens anders verder. In Chrome en Edge kies je zelf de map en slaat Ctrl+S weer op in datzelfde bestand; andere browsers downloaden het. Oudere <code>.skf</code>-bestanden uit eerdere versies openen nog steeds; bij opslaan wordt er dan een <code>.lyl</code> naast gezet.</li><li><strong>Eerdere versies</strong> – voordat Opslaan een <code>.lyl</code>-bestand overschrijft, bewaart layerling het bestand zoals het was, en tijdens het werken om de paar minuten een tussenstand; elke versie opent weer als nieuw ontwerp. Hoeveel er blijven stel je in onder Instellingen → Back-ups, en in Chrome en Edge kunnen ze ook in een eigen map. Een melding op de startpagina en in de editor herinnert je eraan alle ontwerpen in een bestand te back-uppen en dat op een tweede plek te bewaren: jouw ontwerpen, jouw back-up. In Chrome en Edge vraagt Opslaan eerst om bevestiging als het bestand sinds het openen ergens anders is gewijzigd, bijvoorbeeld op een tweede computer via een gesynchroniseerde map.</li><li><strong>Bugrapport</strong> – één link in de voettekst slaat een ZIP op met het ontwerp als <code>.lyl</code> en een tekst met de versie, browser en laatste meldingen, klaar om bij te voegen op het forum of op GitHub, die een losse <code>.lyl</code> weigeren.</li><li><strong>Ontwerpen die je herkent</strong> – alles staat in je eigen browser, elk ontwerp met een miniatuur.</li><li><strong>Bijlagen</strong> – bewaar notities, een foto van het geprinte onderdeel of een datasheet in het ontwerp: <code>.md</code>- en <code>.txt</code>-bestanden, <code>.png</code>-, <code>.jpg</code>- en <code>.webp</code>-afbeeldingen en PDF-bestanden reizen mee met het <code>.lyl</code>-bestand. Het oog opent een tekst of afbeelding in een venster; een PDF wordt gedownload. SVG wordt niet geaccepteerd, omdat het scripts kan bevatten.</li></ul>
+</section><section class="guide-part"><h2 id="weergave"><span class="heading-alias" id="viewing"></span>Weergave</h2>
+<ul><li><strong>Perspectief of recht van voren</strong> – wissel tussen de normale weergave en een vlakke, orthografische weergave met de kubusknop naast de zoomknoppen, of door op <strong>O</strong> te drukken. Je kijkrichting en uitsnede blijven behouden.</li><li><strong>De weergave draaien aan de kubus</strong> – slepen aan de weergavekubus draait de weergave zoals de rechtermuisknop, op een tablet met één vinger; een klik springt nog steeds naar die zijde, en een klik op een hoek of rand kijkt vanaf daar. Toetsen <strong>1</strong>–<strong>6</strong> springen ook, en <strong>Shift+1</strong>–<strong>6</strong> zoomen daarbij in op de selectie.</li><li><strong>Vier opgeslagen weergaven per ontwerp</strong> – <strong>Shift+7</strong>, <strong>8</strong>, <strong>9</strong> of <strong>0</strong> slaat de weergave precies op zoals ze is (hoek, positie, zoom), en de toets alleen brengt haar terug. Elk ontwerp heeft zijn eigen, en een opgeslagen <code>.lyl</code>-bestand neemt ze mee. Ook selecties kunnen onder een naam in de objectenlijst worden bewaard, en de instellingen als hooguit twaalf profielen, bijvoorbeeld één per printer.</li><li><strong>Recht op het werkvlak kijken</strong> – <strong>P</strong>, of de knop naast Werkvlak plaatsen in de weergavebalk, draait de weergave recht op het werkvlak, ook op een schuin vlak, met zijn oorsprong in het midden.</li><li><strong>De richtingskubus in elke hoek</strong> – Instellingen &gt; Weergave &gt; <strong>Positie van de richtingskubus</strong> zet de kubus linksboven, rechtsboven, linksonder of rechtsonder; in elke hoek behalve linksboven schuift de camerabediening omhoog naar zijn plek.</li><li><strong>In jouw taal</strong> – het programma en de handleiding zijn er in het Engels, Duits en 25 andere talen; de taalkeuze staat helemaal rechtsboven.</li><li><strong>Van onderen kijken</strong> – het oog boven een raster in de camerabalk verbergt het printbed, zodat je de onderkant van een ontwerp kunt zien zonder dat het in de weg zit.</li><li><strong>Een tweede weergave in een eigen venster</strong> – een knop in de camerabalk opent een tweede venster dat hetzelfde ontwerp door een eigen camera toont, met een eigen weergavekubus en camerabalk, en volgt elke wijziging. Het opent waar je het het laatst liet.</li><li><strong>Panelen waar jij ze wilt</strong> – de objectenlijst, de instellingen, de doorsnede, het meetlint en de gereedschapspanelen voor randen, uithollen en patronen verplaats je aan hun titelbalk en openen daar weer; dubbelklikken dockt ze.</li><li><strong>Rechtsklikmenu</strong> – een korte rechtsklik op een lichaam toont de meestgebruikte commando's: dupliceren, gat of solid, groeperen, afschuining, afronding en uithollen voor één lichaam, spiegelen en schalen in procenten, verbergen, vergrendelen, vorm vergrendelen (het verschuift, draait en groepeert nog, maar houdt zijn maten en instellingen), op het werkvlak laten vallen, verwijderen. Slepen met de rechtermuisknop draait nog steeds de weergave.</li><li><strong>Andere verbergen en selectie omkeren</strong> – om aan een paar onderdelen diep in een ontwerp te werken, selecteer je ze en verberg je al het andere in één stap (rechtsklikmenu of het menu Zichtbaarheid; Ctrl+Z of Ctrl+Shift+H haalt het terug), of je keert de selectie om, zodat elk ander zichtbaar onderdeel geselecteerd is.</li><li><strong>Doorsnede</strong> – knip de weergave open langs een vlak dwars op X, Y of Z om wanden, holtes en in elkaar passende onderdelen te bekijken, met een grove en een fijne schuif. Alleen de weergave wordt doorgesneden: het ontwerp en elke export blijven heel. &quot;Doorsnede als SVG&quot; slaat de snede zelf op schaal 1:1 op, voor een laser of een mal, en &quot;Meten&quot; leest wanddikte en spleten direct op de snede af, haaks op de wand gesnapt.</li><li><strong>Werkvlak op elk vlak</strong> – druk op W en klik op een vlak om erop te bouwen; een klik bij een hoek zet het precies op de hoek, bij een rand op de rand met het raster erlangs, en op het lege printbed waar je klikt. Een oog verbergt het vlak voor vrij zicht, terwijl het wel van kracht blijft. Ook een AI kan het op een vlak zetten.</li><li><strong>Muisknoppen zoals in je slicer, en een 3D-muis</strong> – in de instellingen kunnen de muisknoppen werken zoals in Bambu Studio en OrcaSlicer: links slepen op een lege plek draait de weergave, de rechterknop verschuift hem, en Shift met links slepen tekent het selectiekader. Een SpaceMouse of andere 3D-muis draait, verschuift en zoomt de weergave in Chrome en Edge zodra hij daar is verbonden.</li><li><strong>Op een tablet</strong> – één vinger bewerkt het ontwerp, precies zoals de linkermuisknop: tik om te selecteren, sleep om te verplaatsen, sleep op een lege plek voor een selectiekader. <strong>Twee vingers zijn voor de weergave</strong>: spreid of knijp ze om te zoomen, beweeg ze samen om het werkvlak te verschuiven. Zet je een tweede vinger neer, dan wordt teruggedraaid wat de eerste was begonnen, dus een knijpgebaar verschuift nooit per ongeluk een onderdeel. Draaien van de weergave heeft geen eigen gebaar; de camerabalk heeft daarvoor een schakelaar, die alleen op een touchscreen verschijnt, en zolang die aan staat draait één vinger de weergave in plaats van te selecteren. Getalvelden geven bij een tik hun hele waarde vrij, klaar om te overschrijven – een numeriek toetsenbord heeft geen pijltjestoetsen om de cursor mee te verplaatsen. Een vinger reikt iets verder naar schetspunten, lijnen, grepen, meetpunten en randen dan een muis, maar <strong>op een tablet is een stylus het betere gereedschap</strong>: fijner, en hij bedekt niet wat je wilt raken.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html"><small>Vorig hoofdstuk</small>Veelgestelde vragen</a></div>
+      </main>
+    </div>
+    <footer class="note">Deze handleiding groeit mee met het programma. Mis je iets of klopt er iets niet, laat het ons weten in de <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discussies</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=nl" rel="noopener">Doneer aan layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Discussies</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Meer op GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad is een handelsmerk van Autodesk, Inc. layerling is een onafhankelijk project en is niet gelieerd aan, goedgekeurd of gesponsord door Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Terug naar de editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Naar de editor";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

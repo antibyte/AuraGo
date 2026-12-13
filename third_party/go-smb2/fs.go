@@ -27,8 +27,21 @@ func contextPathError(op, name string, err error) error {
 	if err == nil {
 		return nil
 	}
-	if pe, ok := errors.AsType[*os.PathError](err); ok {
-		return &os.PathError{Op: op, Path: name, Err: pe.Err}
+	var unwrapped error
+	for e := err; e != nil; {
+		switch pe := e.(type) {
+		case *os.PathError:
+			unwrapped = pe.Err
+			e = pe.Err
+		case *os.LinkError:
+			unwrapped = pe.Err
+			e = pe.Err
+		default:
+			e = nil
+		}
+	}
+	if unwrapped != nil {
+		return &os.PathError{Op: op, Path: name, Err: unwrapped}
 	}
 	return err
 }
@@ -95,14 +108,14 @@ func (s *boundShare) ReadDir(name string) ([]iofs.DirEntry, error) {
 		return nil, os.ErrInvalid
 	}
 	fis, err := s.share.ReadDir(s.ctx, s.path(name))
-	if err != nil {
+	if err != nil && len(fis) == 0 {
 		return nil, contextPathError("readdir", name, err)
 	}
 	entries := make([]iofs.DirEntry, len(fis))
 	for i, fi := range fis {
 		entries[i] = iofs.FileInfoToDirEntry(fi)
 	}
-	return entries, nil
+	return entries, contextPathError("readdir", name, err)
 }
 
 func (s *boundShare) ReadLink(name string) (string, error) {
@@ -127,7 +140,7 @@ func (s *boundShare) Glob(pattern string) ([]string, error) {
 		reader, err := directory.Open(s.ctx, s.share.Request, s.path(dir))
 		if err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				return nil, contextPathError("glob", dir, err)
+				return nil, &os.PathError{Op: "glob", Path: dir, Err: err}
 			}
 			// Glob ignores directory lookup failures.
 			return nil, nil
@@ -135,6 +148,9 @@ func (s *boundShare) Glob(pattern string) ([]string, error) {
 		defer reader.Close()
 		names, err := reader.Names(s.ctx, pathpkg.SMBSearchPattern(pattern))
 		if err != nil {
+			if directory.IsGlobIOError(err) {
+				return nil, nil
+			}
 			return nil, &os.PathError{Op: "glob", Path: dir, Err: err}
 		}
 		return names, nil

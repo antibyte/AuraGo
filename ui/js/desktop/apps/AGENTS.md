@@ -975,8 +975,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   Switching between unmodified examples replaces the editor text without a
   confirm prompt and re-evaluates automatically when already playing; modified
   drafts still prompt before replacement.
-  Strudel 1.3.0 is bundled locally by
+  Strudel 1.4.0 is bundled locally by
   `scripts/build-strudel-vendor.mjs`; its sources and notices ship alongside it.
+  Both Synth Studio and StarTrader pass a fresh AudioContext to initStrudel.
+  Strudel 1.4 closes the previous context during initialization.
   Code evaluates only in the opaque-origin frame at
   `/api/desktop/synth-studio/strudel`, never in the Desktop realm. The bridge
   accepts only its current frame, opaque origin and current request. No filesystem
@@ -1508,7 +1510,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - Validate `npm run test:minigolf` (model, `scripts/test-minigolf-look.mjs`,
   `scripts/test-minigolf-sealife.mjs`, UI, physics, asset, course and audio checks), `npm run test:synth-studio`,
   `node scripts/build-minigolf-audio.mjs --check`, `node scripts/build-minigolf.mjs --check`
-  (6 MiB cap, pinned Three.js 0.186.1 and Rapier 0.21.0), `TestDesktopMinigolf*`,
+  (6 MiB cap, pinned Three.js 0.187.0 and Rapier 0.21.0), `TestDesktopMinigolf*`,
   `TestFrontend_StaticI18nKeysExistInEnglishBundle` and the desktop bundle checks.
 - `TestDesktopMinigolfBrowser` needs `AURAGO_RUN_BROWSER_SMOKE=1`. Functional
   smoke without screenshots uses device scale 0.5 and selects Low through Settings
@@ -2900,7 +2902,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   longer allows. `manager.request()` (`requestPort`) must be the first await of a click (user activation). The
   reset pulses RTS for 100 ms with DTR (IO0/BOOT) released: BOOT held 5 s during the splash erases the Wi-Fi
   credentials.
-- Flasher (`P.flasher.open(inst)`): esptool-js 0.7.0 is imported lazily from
+- Flasher (`P.flasher.open(inst)`): esptool-js 0.7.1 is imported lazily from
   `/js/vendor/esptool-js/esptool-js.min.mjs` (`P.flasher.setLoader` injects a fake). It offers succeeded builds
   with merged.bin (default: the newest), downloads the images and checks each against the build record's SHA-256
   and `X-CYD-SHA256` before anything is written. The build decides the AuraGo link: its image contains the
@@ -2987,7 +2989,7 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
 
 - Game Maker's existing asset browser includes sprite packs and individual 3D
   models. `game-maker-studio-models.js` owns one disposable viewer per modal,
-  sharing the pinned local 0.186.1 runtime helper. Cancel pending fetches and
+  sharing the pinned local 0.187.0 runtime helper. Cancel pending fetches and
   release rigs, controls, shadow maps and renderer on replacement/close/dispose.
   Render only on interaction or while an animation is playing and visible.
   Selection uses up to 64 `model_asset_ids`, separate from sprite pack selection.
@@ -4693,7 +4695,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.186.1 IIFE) first, then 53 app modules: core, physics, track, style, conditions, tricks,
+  0.187.0 IIFE) first, then 53 app modules: core, physics, track, style, conditions, tricks,
   features, spider-ai, zombie, weapons, projectiles, modes, ai, race, banter, camera, look, assets, cars, scenery,
   render, terrain, road, sky, bridges, props, env-fx, pet-decor, landmarks, flora, flora-pack, spider, zombie-view,
   weapon-meshes, animals, actors, carlight, fx-resources, fx, post, render3d, hud, hud-fx,
@@ -5366,9 +5368,9 @@ buttons and menu popovers remain excluded from those gestures.
   (locked keeps the proportions), its crop is in percent of the picture. `replaceImage` in
   `writer.js` keeps the width, lets the height follow the new picture and tries the file as it
   is, then as PNG, then as JPEG, because the engine takes only the format the picture has. The
-  wrap list is off where `snapshot().image.canChangeWrap` is false: a picture inserted here is
-  inline and the engine cannot anchor it. Repeat header row, table alignment and picture position
-  are not offered for the same reason: the engine refuses the commands. The toolbar's style list
+  wrap list follows `snapshot().image.canChangeWrap`. Inserted pictures can switch between
+  inline and anchored wrapping. Keep the two-way roundtrip in `verifyWriterObjects`.
+  Repeat header row, table alignment and picture position stay hidden. The toolbar's style list
   stays a `<select>`; with `appearance: base-select` its options carry `stylePreview` as inline
   styles, and without it the list is plain;
   A new command is one entry in `DEFINITIONS`: a `slot`, a `command` (an engine
@@ -5389,7 +5391,7 @@ buttons and menu popovers remain excluded from those gestures.
   read-only information, a `grid` that fills two number fields, and `extraLabel`
   for a third button; it mounts on the body so
   an app's key handlers never see its keys. Verify `npm run test:writer`.
-  The Apache-2.0 core and local fonts are pinned to 2.29.0 and generated by
+  The Apache-2.0 core and local fonts are pinned to 2.44.0 and generated by
   `scripts/build-writer-vendor.js`. Do not add Pro packages or Quill to Autor.
   Opening a DOCX that a Writer window already shows (Files, the agent's
   `open_in_app`) focuses it and calls `reloadIfChanged()`: the window reloads
@@ -5462,7 +5464,7 @@ buttons and menu popovers remain excluded from those gestures.
   textarea-based Markdown editor, live preview, Markdown toolbar, command
   palette (spotlight), and attachments side panel.
 - `sheets.js` owns Tabellen's Autor-style chrome, document lifecycle and native
-  Univer OSS 1.0.4 instance. `sheets-data.js` owns localized inputs, CSV and
+  Univer OSS 1.6.3 instance. `sheets-data.js` owns localized inputs, CSV and
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
 - `code-studio/*.js` implements Code Studio, a full IDE with file explorer,
@@ -5479,7 +5481,7 @@ buttons and menu popovers remain excluded from those gestures.
   window.CodeStudioApp), and `command-palette.js` (separate IIFE).
 - `sysworld*.js` implements System World's Blender-authored data metropolis:
   seven fixed districts, live read-only inspector, entity search, map, explicit
-  tour and street-level WASD/touch exploration. The isolated Three.js 0.186.1
+  tour and street-level WASD/touch exploration. The isolated Three.js 0.187.0
   ESM renderer does not replace the legacy global used by other apps. The
   moon is a sky-dome disc, never a billboard quad. Opens
   maximized; existing dashboard/KG/mission APIs and shared SSE supply live data.
@@ -5779,7 +5781,7 @@ registration lives in `internal/desktop/types.go`.
 - Sheets exposes `window.SheetsApp = { render, dispose, instances }`. Each
   window owns its engine/worker, requests, panels, chart canvases, operation
   journal and save queue. Load OfficeSession, data, panels and charts before
-  sheets.js. The local vendor build imports only Apache-2.0 Univer OSS 1.0.4.
+  sheets.js. The local vendor build imports only Apache-2.0 Univer OSS 1.6.3.
 - Load `sheets-images.js` after charts and before `sheets.js`.
   `SheetsImages.create(state)` owns per-window image nodes in the existing charts
   overlay. `aux.images` stores ID, sheet ID/A1 anchor, offsets, dimensions, MIME,
@@ -5901,7 +5903,7 @@ registration lives in `internal/desktop/types.go`.
   path only on a confirmed 404. Transient errors retain it for Retry. Verify
   `TestDesktopFileLoadRecoveryBrowser` alongside the Sheets recovery check.
 - Writer pointer selection must preserve the viewport, including clicks near its
-  edges after toolbar focus. Core 2.29.0 supplies this behavior upstream; keep
+  edges after toolbar focus. Core 2.44.0 supplies this behavior upstream; keep
   keyboard/programmatic reveal and drag edge autoscroll enabled. Retain the
   browser regressions when rebuilding or upgrading the core.
 - Writer opens new, loaded and recovered documents at the first paragraph with
@@ -5922,7 +5924,7 @@ registration lives in `internal/desktop/types.go`.
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
   supported languages.
 - Writer search uses the core's semantic matches and escaped context.
-  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.29.0 declares
+  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.44.0 declares
   `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.
   In `writer-commands.js` send replacements back to front through the public
   `surface.applyAutomationOps` gate in one undo unit. Preserve run formatting
@@ -6104,7 +6106,7 @@ registration lives in `internal/desktop/types.go`.
   versioned `/js/vendor/system-world/city.esm.js` only when opened.
 - `sysworld-scene.js` is build input, not a classic lazy script. Rebuild with
   `node scripts/build-system-world.js` after changes; `--check` verifies exact
-  output. Three.js and matching addons stay pinned to MIT 0.186.1.
+  output. Three.js and matching addons stay pinned to MIT 0.187.0.
 - System World visible UI strings use `sysworld.*` keys in all
   `ui/lang/desktop/*.json` files (section registered as `'system-world':
   ['sysworld']` in `APP_I18N_SECTIONS`); the dock/start name uses
@@ -7036,9 +7038,8 @@ registration lives in `internal/desktop/types.go`.
   modules; load session and panels before writer.js. Rebuild and check local vendor
   assets with `node scripts/build-writer-vendor.js [--check]`.
 - Build/check Sheets with `node scripts/build-sheets-vendor.js [--check]`.
-  The pinned Univer 1.0.4 build patch disposes its delayed formula-progress
-  timer before locale teardown; retain the fail-closed source match and
-  `TestDesktopSheetsDisposePendingFormulaProgressBrowser` on close/remount.
+  Univer 1.6.3 disposes its delayed formula-progress timer before locale
+  teardown upstream. Keep `TestDesktopSheetsDisposePendingFormulaProgressBrowser` on close/remount.
   Both the main engine and worker register AVG as the AVERAGE compatibility
   alias. English formula syntax is independent from localized input/display.
   The worker's cycle guard uses the public dependency graph and runtime result
@@ -8284,7 +8285,7 @@ registration lives in `internal/desktop/types.go`.
   global Fruity menus and a responsive flowing note surface. Markdown stays authoritative
   under Documents/Notes. notes.js owns each window, versioned /api/desktop/notes I/O,
   explicit IndexedDB recovery and the shared OfficeSession close/save lifecycle.
-- notes-editor.js uses local Milkdown/Crepe/Kit 7.22.3 (MIT), public ProseMirror APIs
+- notes-editor.js uses local Milkdown/Crepe/Kit 7.25.0 (MIT), public ProseMirror APIs
   and the existing CodeMirror bundle. Rich editing is default; unsupported syntax and
   notes above 200k characters remain in source mode. notes-frontmatter.js preserves
   unknown fields and line endings while updating tags. No obsolete NotesList or

@@ -172,6 +172,7 @@ github.com/vektah/gqlparser/v2	MIT	LICENSE
 github.com/vishen/go-chromecast	Apache-2.0	LICENSE
 github.com/wlynxg/anet	BSD-3-Clause	LICENSE
 github.com/x448/float16	MIT	LICENSE
+github.com/xdg-go/stringprep	Apache-2.0	LICENSE
 github.com/xeipuuv/gojsonpointer	Apache-2.0	LICENSE-APACHE-2.0.txt
 github.com/xeipuuv/gojsonreference	Apache-2.0	LICENSE-APACHE-2.0.txt
 github.com/xeipuuv/gojsonschema	Apache-2.0	LICENSE-APACHE-2.0.txt

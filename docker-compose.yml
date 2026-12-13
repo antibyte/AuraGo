@@ -142,7 +142,7 @@ services:
   #           runtime private-IP filters protect outbound requests.
   # ============================================================================
   gotenberg:
-    image: gotenberg/gotenberg:8.38.0@sha256:c36cdd730893e3941d27a196ff8b68675e473642d067ec7ee3668b9adaa37b75
+    image: gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
     container_name: aurago_gotenberg
     restart: unless-stopped
     # Keep /debug private: AuraGo verifies these runtime flags before each upload.

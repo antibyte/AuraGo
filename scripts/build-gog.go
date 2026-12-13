@@ -18,8 +18,8 @@ import (
 	"time"
 )
 
-const commit = "cf42bb7c9f67d3369090de95a7b84ee258be9b02"
-const version = "0.44.0-aurago1"
+const commit = "df570bf4b7546c7b55c05657d77cedf1df12aab0"
+const version = "0.49.0-aurago1"
 
 type artifact struct {
 	OS            string `json:"os"`
@@ -65,7 +65,7 @@ func build() {
 	fatal(e)
 	if _, e = os.Stat(filepath.Join(src, ".git")); os.IsNotExist(e) {
 		fatal(os.MkdirAll(filepath.Dir(src), 0700))
-		run(root, nil, "git", "clone", "--config", "core.autocrlf=false", "--depth", "1", "--branch", "v0.44.0", "https://github.com/openclaw/gogcli.git", src)
+		run(root, nil, "git", "clone", "--config", "core.autocrlf=false", "--depth", "1", "--branch", "v0.49.0", "https://github.com/openclaw/gogcli.git", src)
 	}
 	if string(run(src, nil, "git", "rev-parse", "HEAD")) != commit {
 		fatal(fmt.Errorf("unexpected gog source commit"))
@@ -90,7 +90,7 @@ func build() {
 	test, e := os.ReadFile(filepath.Join(root, "internal", "gog", "build", "single_attempt_test.go.txt"))
 	fatal(e)
 	fatal(os.WriteFile(filepath.Join(src, "internal", "googleapi", "aurago_single_attempt_test.go"), test, 0600))
-	env := []string{"GOTOOLCHAIN=go1.27.4", "CGO_ENABLED=0", "GOWORK=off", "GOFLAGS=", "GOEXPERIMENT=", "GOAMD64=v1", "GOARM64=v8.0"}
+	env := []string{"GOTOOLCHAIN=go1.27.5", "CGO_ENABLED=0", "GOWORK=off", "GOFLAGS=", "GOEXPERIMENT=", "GOAMD64=v1", "GOARM64=v8.0"}
 	fmt.Println("Verifying single-attempt transport and SDK uploads")
 	run(src, env, "go", "test", "./internal/googleapi", "-run", "TestAuraGo", "-count=1")
 	fatal(os.MkdirAll(*out, 0755))

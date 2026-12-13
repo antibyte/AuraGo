@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>แป้นพิมพ์ลัด - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="รวมปุ่มลัดทั้งหมดไว้ในหน้าเดียว โดยดึงข้อมูลจากโปรแกรมโดยตรงเพื่อให้รายการถูกต้องอยู่เสมอ">
+    <link rel="canonical" href="https://layerling.com/guide-th/shortcuts.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/shortcuts.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/shortcuts.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/shortcuts.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/shortcuts.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/tastenkuerzel.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/shortcuts.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/shortcuts.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/shortcuts.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/shortcuts.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/sneltoetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/shortcuts.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/shortcuts.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/shortcuts.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/shortcuts.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/shortcuts.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/bliznjice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/shortcuts.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/shortcuts.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/shortcuts.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/shortcuts.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/shortcuts.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/shortcuts.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/shortcuts.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/shortcuts.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/shortcuts.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/shortcuts.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/shortcuts.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/shortcuts.html">
+    <meta property="og:title" content="แป้นพิมพ์ลัด - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="รวมปุ่มลัดทั้งหมดไว้ในหน้าเดียว โดยดึงข้อมูลจากโปรแกรมโดยตรงเพื่อให้รายการถูกต้องอยู่เสมอ">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/shortcuts.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/shortcuts.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/shortcuts.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/shortcuts.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/tastenkuerzel.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/shortcuts.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/shortcuts.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/shortcuts.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/shortcuts.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/sneltoetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/shortcuts.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/shortcuts.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/shortcuts.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/shortcuts.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/bliznjice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shortcuts.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/shortcuts.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shortcuts.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/shortcuts.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html" aria-current="page">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>แป้นพิมพ์ลัด</h1>
+<p class="lead">รวมปุ่มลัดทั้งหมดไว้ในหน้าเดียว โดยดึงข้อมูลจากโปรแกรมโดยตรงเพื่อให้รายการถูกต้องอยู่เสมอ</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#command-search">การค้นหาคำสั่ง</a></li><li><a href="#your-own-keys">ปุ่มลัดของคุณเอง</a></li><li><a href="#interactive-help">ความช่วยเหลือแบบโต้ตอบ</a></li></ul></div>
+<p>แป้นพิมพ์ลัดจะทำงานตราบใดที่ระนาบทำงาน (workplane) มีโฟกัสอยู่ และจะไม่ทำงานแทรกขณะที่คุณพิมพ์ในช่องกรอกข้อมูล สำหรับเครื่อง Mac ให้ใช้ปุ่ม <kbd>Cmd</kbd> แทนในทุกที่ที่ระบุ <kbd>Ctrl</kbd> ชื่อปุ่มจะแสดงตามภาษาของแป้นพิมพ์ที่คุณใช้ ตัวอักษรคือตัวอักษรบนแป้นพิมพ์ของคุณ หากใช้แป้นพิมพ์ในชุดอักษรอื่น (เช่น ซีริลลิก กรีก อาหรับ ฮีบรู) ระบบจะนับปุ่มที่อยู่ในตำแหน่งเดียวกับตัวอักษรละติน</p>
+<p>ในตัวแก้ไข การเลือก <strong class="ui">“ปุ่มลัด”</strong> ในส่วน <strong class="ui">“ช่วยเหลือ”</strong> จะเปิดรายการเดียวกันนี้ขึ้นมาเป็นหน้าต่าง ปุ่มเครื่องพิมพ์ในหน้าต่าง (<strong class="ui">“พิมพ์หรือบันทึกเป็น PDF”</strong>) ใช้พิมพ์เฉพาะรายการนี้เป็นสีดำบนพื้นขาว โดยจัดพิมพ์ทั้งหมดลงในกระดาษ A4 หรือ Letter หน้าเดียวแบบสามคอลัมน์เพื่อเก็บไว้ดูอ้างอิงได้อย่างสะดวก นอกจากนี้ หน้าต่างการพิมพ์ของเบราว์เซอร์ยังให้คุณเลือกบันทึกเป็นไฟล์ PDF ได้อีกด้วย</p>
+<p>ช่องที่ด้านบนของหน้าต่างใช้สำหรับค้นหารายการ โดยจะแสดงเฉพาะแป้นพิมพ์ลัดที่มีคำอธิบาย กลุ่ม หรือปุ่มกดที่มีครบทุกคำที่คุณพิมพ์ เช่น เมื่อพิมพ์ &quot;fillet&quot; หรือ &quot;ctrl+z&quot; ระบบจะเหลือเฉพาะแถวที่ตรงกัน ตัวพิมพ์ใหญ่-เล็กและเครื่องหมายกำกับเสียงไม่มีผลต่อการค้นหา และการพิมพ์ตัวอักษรหรือตัวเลขเพียงตัวเดียวจะค้นหาทั้งปุ่มนั้นและคำที่ขึ้นต้นด้วยตัวอักษรหรือตัวเลขดังกล่าว ปุ่ม X ที่ท้ายช่องใช้ล้างคำค้นหา เมื่อช่องว่างเปล่า รายการทั้งหมดก็จะกลับมาแสดงตามเดิม ปุ่มเครื่องพิมพ์จะพิมพ์สิ่งที่แสดงอยู่ในหน้าต่างขณะนั้น ดังนั้นหลังจากการค้นหา ระบบจะพิมพ์เฉพาะแป้นพิมพ์ลัดที่พบเท่านั้น</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/shortcuts.webp" alt="หน้าต่างแป้นพิมพ์ลัดในตัวแก้ไข" width="1280" height="800" loading="lazy"><figcaption>หน้าต่างแป้นพิมพ์ลัดในตัวแก้ไข</figcaption></figure>
+<section class="guide-part"><h2 id="command-search">การค้นหาคำสั่ง</h2>
+<p>หาเครื่องมือไม่เจอใช่ไหม? กด <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> หรือคลิกไอคอนแว่นขยายในส่วน <strong class="ui">“ช่วยเหลือ”</strong> จากนั้นพิมพ์สิ่งที่ต้องการค้นหา ไม่ว่าจะเป็นเครื่องมือ (&quot;fillet&quot;, &quot;mirror&quot;) รูปทรง (&quot;cylinder&quot;) หรือคำสั่ง (&quot;export&quot;, &quot;undo&quot;) เลื่อนเลือกด้วยปุ่มลูกศรแล้วกด <kbd>Enter</kbd> หรือคลิกที่รายการนั้นได้เลย</p>
+<ul><li>การค้นหาเข้าใจทั้งคำภาษาอังกฤษและภาษาเยอรมัน รวมถึงไม่สนใจตัวพิมพ์ใหญ่-เล็กและเครื่องหมายอัมเลาท์ เช่น พิมพ์ &quot;aushoehlen&quot; ก็จะพบ <strong class="ui">“เจาะกลวง”</strong> การค้นหารองรับทุกชุดอักษร โดยสามารถค้นหาตามชื่อที่แสดงในภาษาของอินเทอร์เฟซได้ (เช่น &quot;円柱&quot; ในภาษาญี่ปุ่น) อักษรแบบเต็มความกว้างและครึ่งความกว้าง คะตะคะนะกับฮิระงะนะ และเครื่องหมายกำกับเสียงจะถูกนับเป็นตัวเดียวกัน</li><li>ทุกรายการจะแสดงปุ่มลัดที่ใช้แทนกันได้และกลุ่มในแถบเครื่องมือ (ribbon) ที่เครื่องมือนั้นอยู่ คุณจึงรู้ได้ทันทีว่าเครื่องมือนั้นอยู่ที่ใด</li><li>รายการที่เป็นสีเทาคือคำสั่งที่ยังไม่สามารถเรียกใช้ได้ในขณะนี้ ซึ่งส่วนใหญ่มักเกิดจากยังไม่ได้เลือกวัตถุใด ๆ แต่รายการเหล่านี้จะยังคงแสดงอยู่ในรายการเพื่อให้การค้นหายังคงบอกคุณได้ว่าเครื่องมือนั้นอยู่ที่ไหน</li><li>การเลือกรายการชื่อรูปทรงจะเป็นการเพิ่มรูปทรงนั้นลงบนระนาบทำงาน เช่นเดียวกับการคลิกเลือกจากเมนูรูปทรง</li><li>เมื่อช่องค้นหาว่างเปล่า ระบบจะแสดงคำสั่งที่คุณใช้งานล่าสุดไว้ด้านบนสุด</li><li>ชื่อของชิ้นงาน (body) ในแบบของคุณจะช่วยค้นหาและเลือกชิ้นงานนั้นได้ทันที ซึ่งมีประโยชน์มากในแบบที่มีหลายชิ้นส่วน ทั้งนี้ ชื่อชิ้นงานจะแสดงขึ้นมาเมื่อคุณเริ่มพิมพ์ค้นหาเท่านั้น</li><li>รูปทรงที่กำหนดเองที่คุณบันทึกไว้ก็สามารถค้นหาตามชื่อได้เช่นกันเมื่อคุณพิมพ์ และการคลิกที่รายการจะวางรูปทรงนั้นลงในแบบเช่นเดียวกับในแผงรูปทรง</li><li>การค้นหานี้ใช้งานได้ในโหมดสเก็ตช์ด้วยเช่นกัน โดยจะค้นหาเครื่องมือสเก็ตช์ให้</li></ul>
+<p>คู่มือที่คุณกำลังอ่านอยู่นี้ก็มีช่องค้นหาที่ด้านบนของทุกหน้าเช่นกัน เพียงพิมพ์คำหนึ่งหรือสองคำ ระบบจะแสดงรายการหัวข้อที่มีคำเหล่านั้นครบทั้งหมดพร้อมเน้นคำที่ตรงกัน คลิกที่รายการที่ต้องการ หรือกด <kbd>Enter</kbd> เพื่อเลือกหัวข้อแรก ระบบจะข้ามไปยังส่วนนั้นทันที หน้าที่เปิดขึ้นมาจะทำเครื่องหมายทุกจุดที่พบคำของคุณและเลื่อนหน้าจอไปยังจุดแรกในหัวข้อนั้น สามารถกด <kbd>Esc</kbd> หรือคลิกที่เครื่องหมายเน้นคำเพื่อล้างการเน้นได้ คำที่อยู่ในเครื่องหมายคำพูดจะถูกค้นหาเป็นวลีที่ตรงกันทุกประการ เช่น &quot;circular arc&quot; จะแสดงเฉพาะหัวข้อที่คำเหล่านี้อยู่ติดกันตามลำดับนี้เท่านั้น และคำเดี่ยวในเครื่องหมายคำพูดจะค้นหาเฉพาะคำเต็มทั้งคำ ไม่ใช่ส่วนหนึ่งของคำที่ยาวกว่า คู่มือต้นฉบับเขียนด้วยภาษาอังกฤษแบบบริติช แต่ช่องค้นหารองรับการสะกดแบบอเมริกันด้วย ดังนั้นคำว่า &quot;color&quot; จึงค้นหา &quot;colour&quot; และ &quot;center&quot; จึงค้นหา &quot;centre&quot; ได้เช่นกัน</p>
+</section><section class="guide-part"><h2 id="your-own-keys">ปุ่มลัดของคุณเอง</h2>
+<p>คำสั่งใด ๆ ในการค้นหาคำสั่งสามารถนำมากำหนดเป็นปุ่มลัดของคุณเองได้ ไม่ว่าจะเป็นเครื่องมือที่ใช้เป็นประจำ รูปทรง <strong class="ui">“จัดกึ่งกลางบนระนาบทำงาน”</strong> หรือ <strong class="ui">“เปิดแผงรูปทรง”</strong></p>
+<ol><li>เปิด <strong class="ui">“ปุ่มลัด”</strong> แล้วคลิก <strong class="ui">“เพิ่มปุ่ม”</strong> ใต้หัวข้อ <strong class="ui">“ปุ่มลัดของคุณเอง”</strong> ที่ด้านบนของหน้าต่าง</li><li>พิมพ์ตัวอักษรของคำสั่งที่ต้องการสักสองสามตัวแล้วคลิกเลือก หรือกด <kbd>Enter</kbd> เพื่อเลือกคำสั่งแรก</li><li>กดปุ่มที่ต้องการ โดยจะกดปุ่มเดียวหรือกดร่วมกับ <kbd>Ctrl</kbd>, <kbd>Alt</kbd> หรือ <kbd>Shift</kbd> ก็ได้ สามารถใช้ตัวอักษร ตัวเลข และปุ่ม F1 ถึง F12 เพื่อกำหนดคำสั่งได้</li></ol>
+<p>ปุ่มที่ตัวแก้ไขใช้อยู่แล้ว ปุ่มที่เบราว์เซอร์สงวนไว้ใช้งานเอง (เช่น <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>W</kbd></span>) หรือปุ่มที่คุณกำหนดไว้แล้วจะถูกปฏิเสธ พร้อมทั้งแสดงข้อความบอกว่าปุ่มนั้นทำหน้าที่อะไร คลิกที่ปุ่มในรายการเพื่อเปลี่ยนปุ่ม คลิกปุ่ม X ข้างรายการเพื่อลบออก หรือคลิก <strong class="ui">“ลบปุ่มของฉันทั้งหมด”</strong> เพื่อล้างค่าและเริ่มใหม่ทั้งหมด</p>
+<ul><li>ปุ่มลัดที่ตั้งไว้จะเรียกใช้คำสั่งเช่นเดียวกับการค้นหาคำสั่ง หากไม่สามารถใช้งานได้ในขณะนั้น (ซึ่งส่วนใหญ่มักเกิดจากยังไม่ได้เลือกวัตถุ) แถบสถานะจะแจ้งให้ทราบ</li><li>ปุ่มลัดของคุณเองจะแสดงอยู่ข้างคำสั่งในการค้นหาคำสั่งและในรายการที่พิมพ์ออกมาด้วย</li><li>ปุ่มที่ตั้งไว้จะถูกบันทึกอยู่ในเบราว์เซอร์นี้เช่นเดียวกับธีม ปุ่มสำหรับเครื่องมือสเก็ตช์จะทำงานในโหมดสเก็ตช์ ส่วนปุ่มสำหรับตัวแก้ไข 3 มิติจะทำงานนอกโหมดสเก็ตช์</li><li>ขณะที่คุณพิมพ์ในช่องกรอกข้อมูล ปุ่มลัดของคุณจะไม่ทำงานแทรกเช่นเดียวกับปุ่มลัดอื่น ๆ ทั้งหมด</li></ul>
+</section><section class="guide-part"><h2 id="interactive-help">ความช่วยเหลือแบบโต้ตอบ</h2>
+<p>ไม่แน่ใจว่าจะอ่านคำอธิบายของปุ่มหรือช่องกรอกใดได้ที่ไหนใช่ไหม? ให้โปรแกรมพาคุณไปที่นั่นได้ทันที คลิกไอคอนเครื่องหมายคำถามในส่วน <strong class="ui">“ช่วยเหลือ”</strong> หรือกด <span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span> ตัวชี้เมาส์จะเปลี่ยนเป็นเครื่องหมายคำถาม และสิ่งที่อยู่ใต้ตัวชี้จะถูกเน้นขอบขึ้นมา</p>
+<ul><li>คลิกที่ปุ่ม ช่องกรอก สวิตช์ จุดจับ (handle) กลุ่มในแถบเครื่องมือ หรือแถบชื่อเรื่องของหน้าต่าง การคลิกจะ<strong>ไม่</strong>สั่งทำงานตามปกติ แต่จะเปิดหน้าต่างขนาดเล็กขึ้นมาแทน โดยแสดงชื่อขององค์ประกอบนั้น สรุปย่อจากส่วนของคู่มือที่อธิบายถึงองค์ประกอบดังกล่าว ตำแหน่งอื่นในคู่มือที่กล่าวถึงอีกไม่เกินสองแห่ง และปุ่ม <strong class="ui">“เปิดในคู่มือ”</strong></li><li>ความช่วยเหลือจะอ้างอิงเฉพาะองค์ประกอบที่คุณชี้ ไม่ใช่ทั้งหน้าต่างโดยรอบ หากองค์ประกอบนั้นไม่มีชื่อเฉพาะของตัวเอง ระบบจะใช้ชื่อขององค์ประกอบที่อยู่ใกล้ที่สุดแทน และหากอยู่ภายในหน้าต่าง ระบบจะย้อนกลับไปใช้ความช่วยเหลือของปุ่มเครื่องหมายคำถามประจำหน้าต่างนั้น</li><li><strong class="ui">“เปิดในคู่มือ”</strong> จะเปิดคู่มือในหัวข้อนั้นขึ้นมาในแท็บใหม่ โดยหัวข้อดังกล่าวจะมีกรอบสีเน้นขอบตั้งแต่หัวข้อจนถึงจุดสิ้นสุด เพื่อให้คุณเห็นขอบเขตของเนื้อหาได้อย่างชัดเจน</li><li>หากคู่มือไม่มีเนื้อหาเกี่ยวกับองค์ประกอบนั้น หน้าต่างจะแจ้งให้ทราบและแสดงตัวเลือก <strong class="ui">“ค้นหาในคู่มือ”</strong></li><li>กด <kbd>Esc</kbd> หรือคลิกไอคอนเครื่องหมายคำถามอีกครั้งเพื่อออกจากโหมดนี้ สำหรับหน้าจอสัมผัสที่ไม่มีการเลื่อนเมาส์ชี้ การแตะที่องค์ประกอบจะเปิดหน้าต่างความช่วยเหลือขึ้นมาทันที</li></ul>
+<p>หน้าต่างนี้สามารถลากย้ายผ่านแถบชื่อเรื่องได้เช่นเดียวกับหน้าต่างอื่น ๆ โปรแกรมจะค้นหาหัวข้อจากชื่อขององค์ประกอบ เช่น ป้ายชื่อบนปุ่มหรือชื่อของช่องกรอก เนื่องจากคู่มือนี้ระบุชื่อปุ่มทุกปุ่มตรงตามที่ปรากฏในโปรแกรม โดยใช้ระบบค้นหาเดียวกันกับช่องค้นหาที่ด้านบนของหน้าคู่มือแต่ละหน้า ตามภาษาที่คุณกำลังใช้งานอยู่ และทำงานทั้งหมดภายในเบราว์เซอร์ของคุณ</p>
+</section><section class="guide-part"><h2 id="shortcuts-group-selection">การเลือก</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>Esc</kbd></td><td>ยกเลิกการเลือก</td></tr><tr><td><kbd>Delete</kbd> หรือ <kbd>Backspace</kbd></td><td>ลบสิ่งที่เลือก</td></tr><tr><td><kbd>Delete</kbd> หรือ <kbd>Backspace</kbd></td><td>เมื่อเปิดลบผิวหน้า: ลบผิวหน้าที่เลือก ไม่ใช่ชิ้นงาน</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>เลือกทุกรูปทรงที่มองเห็น</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>คลิก</kbd></span></td><td>เพิ่มเข้าไปในสิ่งที่เลือก หรือเอาออก</td></tr><tr><td><kbd>Alt</kbd></td><td>Hold while dragging a selection frame: it takes only what lies completely inside it instead of all it touches, or the other way round</td></tr><tr><td><kbd>คลิกขวา</kbd></td><td>เมนูคำสั่งที่ใช้บ่อยสำหรับสิ่งที่เลือก</td></tr><tr><td><kbd>คลิกขวา</kbd></td><td>บนปุ่มของริบบิ้นหรือรูปทรงในคลัง: เพิ่มเข้ารายการโปรด</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-clipboard">คลิปบอร์ด</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>คัดลอก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>ตัด</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>วาง</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span></td><td>วางที่ตำแหน่งตัวชี้</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>ทำสำเนา</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>C</kbd></span></td><td>คัดลอกพื้นผิวของชิ้นที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>V</kbd></span></td><td>วางพื้นผิวที่คัดลอกลงบนชิ้นที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span></td><td>นำพื้นผิวออกจากชิ้นที่เลือก</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-history">ประวัติ</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>เลิกทำ</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> หรือ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span></td><td>ทำซ้ำ</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> หรือ <kbd>ลูกกลิ้งเมาส์</kbd></td><td>ในมุมมองประวัติ: สถานะก่อนหน้าหรือถัดไป</td></tr><tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>ในมุมมองประวัติ: สิบสถานะก่อนหน้าหรือถัดไป</td></tr><tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>ในมุมมองประวัติ: สถานะเก่าที่สุดหรือสถานะปัจจุบัน</td></tr><tr><td><kbd>E</kbd></td><td>ในมุมมองประวัติ: เปิดกลุ่มที่เลือก</td></tr><tr><td><kbd>Esc</kbd></td><td>ในมุมมองประวัติ: กลับไปสถานะปัจจุบัน</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-file">ไฟล์</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td>เปิดหรือปิดหน้าต่างนำเข้า</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span></td><td>เปิดหรือปิดหน้าต่างส่งออก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span></td><td>บันทึกดีไซน์ลงไฟล์ของมัน</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-organise">การจัดกลุ่มและการมองเห็น</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span></td><td>จัดกลุ่ม</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></td><td>มัด (ยึดไว้ด้วยกันโดยไม่รวม)</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span></td><td>แยกกลุ่มหรือแยกมัด</td></tr><tr><td><kbd>E</kbd></td><td>แก้ไขกลุ่มที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>ล็อกหรือปลดล็อกสิ่งที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span></td><td>ล็อกหรือปลดล็อกเฉพาะรูปทรง: ชิ้นส่วนยังย้าย หมุน และจัดกลุ่มได้</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span></td><td>ซ่อนสิ่งที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></span></td><td>แสดงทุกอย่างที่ซ่อนอยู่</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>แสดงหรือซ่อนโน้ตและจุด</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span></td><td>แสดงหรือซ่อนรายการชิ้นงาน</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-shape">การปรับรูปสิ่งที่เลือก</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>H</kbd></td><td>เปลี่ยนสิ่งที่เลือกเป็นรู</td></tr><tr><td><kbd>S</kbd></td><td>เปลี่ยนสิ่งที่เลือกกลับเป็นชิ้นงานตัน</td></tr><tr><td><kbd>T</kbd></td><td>ทำให้สิ่งที่เลือกโปร่งใส หรือทึบอีกครั้ง</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span></td><td>หลายสีสำหรับกลุ่มที่เลือก: แต่ละชิ้นส่วนใช้สีของตัวเอง หรือใช้สีเดียวทั้งหมด</td></tr><tr><td><kbd>M</kbd></td><td>โหมดสะท้อน</td></tr><tr><td><kbd>B</kbd></td><td>เครื่องมือลบมุมโค้งสำหรับชิ้นงานที่เลือก (กดอีกครั้ง: ปิด)</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>B</kbd></span></td><td>เครื่องมือลบมุมเฉียงสำหรับชิ้นงานที่เลือก (กดอีกครั้ง: ปิด)</td></tr><tr><td><kbd>L</kbd></td><td>โหมดจัดแนว</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>คลิก</kbd></span></td><td>บนจุดจัดแนว: ปรับขนาดให้เท่ากันแทนการย้าย</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>คลิก</kbd></span></td><td>บนจุดช่องว่างเท่ากัน: พิมพ์ระยะห่างที่จะใช้</td></tr><tr><td><kbd>D</kbd></td><td>วางสิ่งที่เลือกลงบนระนาบทำงาน</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>D</kbd></span></td><td>วางสิ่งที่เลือกเป็นชิ้นเดียว ชิ้นส่วนคงความสูงที่ต่างกันไว้</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>D</kbd></span></td><td>จมสิ่งที่เลือกลงในระนาบทำงาน: ด้านบนอยู่บนระนาบทำงาน ตัวชิ้นงานอยู่ด้านล่าง</td></tr><tr><td><kbd>C</kbd></td><td>ยกสิ่งที่เลือกขึ้นแล้ววางลงบนผิวหน้า (เหมือน Cruise ใน Tinkercad)</td></tr><tr><td><kbd>Shift</kbd> หรือ <kbd>Alt</kbd></td><td>Carrying a shape onto a face: Shift sinks it into the face, Alt keeps a new shape from snapping to the middle of the face</td></tr><tr><td><kbd>N</kbd></td><td>วางโน้ต</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-transform">การย้ายและการหมุน</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td><td>ย้ายหนึ่งขั้นของกริด ตามทิศที่มุมมองหมุนอยู่</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>ย้ายห้าขั้นของกริด</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>ย้ายหนึ่งในห้าของขั้นกริด</td></tr><tr><td><span dir="ltr"><kbd>J</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <span dir="ltr"><kbd>J</kbd>+<kbd>Ctrl</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <span dir="ltr"><kbd>J</kbd>+<kbd>ลาก</kbd></span></td><td>กด J ค้าง: ย้ายตามแกนของรูปทรงเอง หรือตามกริดเมื่อเปิด &quot;ย้ายตามแกนของรูปทรงเอง&quot; กด J ก่อน Ctrl</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>ยกสิ่งที่เลือกขึ้นหรือลง</td></tr><tr><td><kbd>R</kbd></td><td>หมุน 45°</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>R</kbd></span></td><td>หมุน 22.5°</td></tr><tr><td><kbd>Shift</kbd></td><td>Dragging on the rotation circle: steps of 11.25° instead of 22.5°; dragging outside it: steps of 45° instead of 1°</td></tr><tr><td><kbd>Shift</kbd></td><td>กดค้างขณะลาก: ย้ายตาม X หรือ Y เท่านั้น</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>ลาก</kbd></span></td><td>ลากสำเนาออกมา ต้นฉบับอยู่ที่เดิม</td></tr><tr><td><kbd>Alt</kbd></td><td>กดครั้งเดียวระหว่างลาก: หยุดการยึดติดกับรูปทรงอื่น</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span></td><td>พิมพ์ขนาดข้างรูปทรงหรือในคุณสมบัติ: ขยายรอบกึ่งกลางทั้งสามทิศทาง แทนที่จะขยายจากขอบด้านตรงข้าม</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span></td><td>พิมพ์ขนาดข้างรูปทรง: อีกสองมิติจะเปลี่ยนตามด้วยตัวคูณเดียวกัน</td></tr><tr><td><kbd>Shift</kbd> หรือ <kbd>Alt</kbd></td><td>Dragging a size handle: Shift keeps the proportions, Alt resizes about the middle</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-view">มุมมองและระนาบทำงาน</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>1 – 6</kbd></td><td>หกมุมมองมาตรฐาน</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>1 – 6</kbd></span></td><td>มุมมองมาตรฐาน ซูมไปที่สิ่งที่เลือก</td></tr><tr><td><kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd></td><td>ไปยังมุมมองที่บันทึกไว้ใต้ปุ่มนั้น</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd></span></td><td>บันทึกมุมมอง - การหมุน เลื่อน และซูม - สำหรับดีไซน์นี้</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td><td>หมุนมุมมอง 15° เมื่อไม่ได้เลือกอะไร</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>หมุนมุมมอง 90° เมื่อไม่ได้เลือกอะไร</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>เลื่อนมุมมองเมื่อไม่ได้เลือกอะไร</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>เลื่อนมุมมองไกลขึ้นเมื่อไม่ได้เลือกอะไร</td></tr><tr><td><kbd>Home</kbd></td><td>จัดทั้งฉากให้พอดีมุมมอง</td></tr><tr><td><kbd>F</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>ซูมไปที่สิ่งที่เลือก (F เมื่อไม่ได้เลือกอะไร: ทั้งดีไซน์)</td></tr><tr><td><kbd>O</kbd></td><td>ออร์โธกราฟิกหรือเพอร์สเปกทีฟ</td></tr><tr><td><kbd>Q</kbd></td><td>ซ่อนหรือแสดงขนาดและระยะรอบสิ่งที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span></td><td>ซ่อนหรือแสดงจุดจับรอบสิ่งที่เลือก</td></tr><tr><td><kbd>V</kbd></td><td>แสดงทุกอย่างที่ระดับรายละเอียดซ่อนไว้ขณะกดค้าง</td></tr><tr><td><kbd>+</kbd> หรือ <kbd>−</kbd></td><td>ซูมเข้าหรือออก</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>1 – 0</kbd></span></td><td>เลือกขั้นของกริดยึดติด: รายการหมายเลขนั้นในเมนู</td></tr><tr><td><kbd>,</kbd> หรือ <kbd>.</kbd></td><td>กริดยึดติดละเอียดขึ้นหรือหยาบขึ้นหนึ่งขั้น</td></tr><tr><td><kbd>คลิกกลาง</kbd></td><td>เมนูกริดยึดติดตรงตัวชี้</td></tr><tr><td><kbd>W</kbd></td><td>วางระนาบทำงาน</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>W</kbd></span></td><td>วางลงบนผิวหน้าที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>W</kbd></span></td><td>วางกลับบนแท่นพิมพ์</td></tr><tr><td><kbd>P</kbd></td><td>มองตรงไปที่ระนาบทำงาน</td></tr><tr><td><kbd>Shift</kbd></td><td>กดค้างขณะวางเพื่อกลับทิศทาง</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>คลิก</kbd></span> หรือ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>คลิก</kbd></span></td><td>ตลับเมตร: ลบการวัดที่คลิก</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>คลิก</kbd></span></td><td>ตลับเมตร: สำหรับการคลิกครั้งนี้ ใช้ทั้งขอบแทนจุด หรือกลับกัน</td></tr><tr><td><kbd>Esc</kbd></td><td>ออกจากโหมดระนาบทำงานหรือตลับเมตร ปิดเครื่องมือวัดอื่นและมุมมองตัดขวาง</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-help">ช่วยเหลือ</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></td><td>เปิดการค้นหาคำสั่ง</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span></td><td>เปิดหรือปิดช่วยเหลือแบบโต้ตอบ</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>เปิดหรือปิดโหมดโฟกัส (ซ่อนแถวชื่อเรื่องและส่วนท้ายหน้า)</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-sketch">โหมดสเก็ตช์</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></td><td>เปิดการค้นหาคำสั่ง</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span></td><td>เปิดหรือปิดช่วยเหลือแบบโต้ตอบ</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>เปิดหรือปิดโหมดโฟกัส (ซ่อนแถวชื่อเรื่องและส่วนท้ายหน้า)</td></tr><tr><td><kbd>Esc</kbd></td><td>วางเครื่องมือลง (กลับไปเลือก) แล้วยกเลิกการเลือก</td></tr><tr><td><kbd>Delete</kbd> หรือ <kbd>Backspace</kbd></td><td>ลบองค์ประกอบที่เลือก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>คัดลอก</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>ตัด</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>วาง</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>ทำสำเนา</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>เลิกทำ</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> หรือ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span></td><td>ทำซ้ำ</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>เลือกทุกจุดและเส้น</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td>เพิ่มรูปภาพ</td></tr><tr><td><kbd>R</kbd></td><td>หมุนสเก็ตช์ปิด 45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>ล็อกหรือปลดล็อกเส้นขอบที่เลือกหรือภาพอ้างอิง</td></tr><tr><td><kbd>N</kbd></td><td>วางโน้ต</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>แสดงหรือซ่อนโน้ตและจุด</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>เลื่อนมุมมองเมื่อไม่ได้เลือกอะไร</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>เลื่อนมุมมองไกลขึ้นเมื่อไม่ได้เลือกอะไร</td></tr><tr><td><kbd>Home</kbd></td><td>จัดสเก็ตช์ทั้งหมดให้พอดีมุมมอง</td></tr><tr><td><kbd>F</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span></td><td>ซูมไปที่สิ่งที่เลือกในสเก็ตช์</td></tr><tr><td><kbd>+</kbd> หรือ <kbd>−</kbd></td><td>ซูมเข้าหรือออกของสเก็ตช์</td></tr><tr><td><kbd>V</kbd></td><td>แสดงทุกอย่างที่ระดับรายละเอียดซ่อนไว้ขณะกดค้าง</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>1 – 0</kbd></span></td><td>เลือกขั้นของกริดยึดติด: รายการหมายเลขนั้นในเมนู</td></tr><tr><td><kbd>,</kbd> หรือ <kbd>.</kbd></td><td>กริดยึดติดละเอียดขึ้นหรือหยาบขึ้นหนึ่งขั้น</td></tr><tr><td><kbd>คลิกกลาง</kbd></td><td>เมนูกริดยึดติดตรงตัวชี้</td></tr><tr><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span></td><td>ในช่องความยาวของเส้น: ขยายไปทั้งสองข้าง</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>ย้ายจุด เส้น หรือภาพที่เลือกหนึ่งขั้นของกริด (Shift: ขั้นที่ใหญ่ขึ้น Alt: หนึ่งในห้าของขั้น)</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>ย้ายจุดจับเส้นโค้งที่คลิกหนึ่งขั้นของกริด (Shift: ขั้นที่ใหญ่ขึ้น Alt: หนึ่งในห้าของขั้น)</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <kbd>Enter</kbd></td><td>ขณะวาด: เลื่อนจุดถัดไปทีละหนึ่งขั้นกริด (Shift: ขั้นใหญ่ขึ้น, Alt: หนึ่งในห้า); Enter วางจุด</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>คลิก</kbd></span> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>ลาก</kbd></span></td><td>ด้วยเครื่องมือเลือก: เพิ่มจุด เส้น หรือรูปทรงเข้าในส่วนที่เลือกหรือเอาออก กด Shift แล้วลากกรอบเพื่อเพิ่มสิ่งที่อยู่ในกรอบ</td></tr><tr><td><kbd>Shift</kbd> หรือ <kbd>Alt</kbd></td><td>ขณะลากมุมของกรอบที่เลือก: Shift คงสัดส่วนไว้ Alt ปรับขนาดรอบจุดกึ่งกลาง</td></tr><tr><td><kbd>1</kbd> หรือ <kbd>2</kbd> หรือ <kbd>3</kbd> หรือ <kbd>4</kbd> หรือ <kbd>5</kbd></td><td>เลือกเครื่องมือวาด: 1 เส้นตรง 2 เส้นโค้งเบซิเยร์ 3 เส้นโค้งเรียบ 4 เพิ่มหรือลบจุด 5 วาดอิสระ (ขณะที่ไม่ได้วาดเส้นอยู่)</td></tr><tr><td><kbd>1</kbd> หรือ <kbd>2</kbd> หรือ <kbd>3</kbd></td><td>เมื่อใช้เลือกและมีบางอย่างถูกเลือก: 1 ตรง 2 โค้ง 3 เรียบ</td></tr><tr><td><kbd>Enter</kbd> หรือ <kbd>Esc</kbd></td><td>ลากเส้นตามและตัดออกบนภาพ: ปิดเส้นที่วางไว้ หรือทิ้งไป</td></tr><tr><td><kbd>Shift</kbd></td><td>ขณะวาด: ยึดติดเส้นใหม่ทีละ 15°</td></tr><tr><td><kbd>Shift</kbd></td><td>ขณะลาก: ให้ย้ายตามแกนเดียว</td></tr><tr><td><kbd>Alt</kbd></td><td>ขณะวางหรือลากจุด: ยึดติดกับกริดเท่านั้น ไม่ยึดติดกับมุมและกึ่งกลาง</td></tr><tr><td><kbd>0-9</kbd> หรือ <kbd>&lt;</kbd> หรือ <kbd>Tab</kbd> หรือ <kbd>Enter</kbd></td><td>ขณะวาด: พิมพ์ความยาว &quot;&lt;&quot; หรือ Tab สำหรับมุม Enter วางจุด</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="shortcuts-group-edgemodifier">ลบมุมเฉียงและลบมุมโค้ง</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>Enter</kbd></td><td>ใช้ตัวอย่าง</td></tr><tr><td><kbd>Esc</kbd></td><td>ทิ้งตัวอย่าง</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>คลิก</kbd></span></td><td>Only the clicked edge, without the edges that run on smoothly from it</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>คลิก</kbd></span> หรือ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>คลิก</kbd></span></td><td>Pick a face: add the edges of the clicked face to the selection or take them out</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="editor-tool-split">แบ่ง</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span> หรือ <span dir="ltr"><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></span></td><td>เลื่อนระนาบตัด (Shift หยาบ, Alt ละเอียด)</td></tr><tr><td><kbd>Enter</kbd></td><td>ใช้การแบ่ง</td></tr><tr><td><kbd>Esc</kbd></td><td>หยุดเลือกตำแหน่ง กดอีกครั้งเพื่อออกจากการแบ่งโดยไม่แบ่ง</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="paint-title">ระบายสี</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>[</kbd> หรือ <kbd>]</kbd> หรือ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>ลูกกลิ้งเมาส์</kbd></span></td><td>ลดและเพิ่มขนาดแปรงหรือวงกลม</td></tr><tr><td><kbd>Enter</kbd></td><td>ลาสโซแม่เหล็ก: ปิดเส้นขอบ</td></tr><tr><td><kbd>Backspace</kbd> หรือ <kbd>Delete</kbd></td><td>ลาสโซแม่เหล็ก: ย้อนการคลิกครั้งล่าสุด</td></tr><tr><td><kbd>Esc</kbd></td><td>ลาสโซแม่เหล็ก: ทิ้งเส้นขอบ</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="layercheck-title">วิเคราะห์การพิมพ์</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><kbd>↑</kbd> / <kbd>↓</kbd> หรือ <kbd>←</kbd> / <kbd>→</kbd></td><td>Layer view: one layer up or down</td></tr><tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Layer view: ten layers up or down</td></tr><tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Layer view: first or last layer</td></tr><tr><td><kbd>Space</kbd></td><td>Layer view: play the layers or pause</td></tr><tr><td><kbd>N</kbd> หรือ <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>Layer view: next or previous finding</td></tr></tbody></table></div>
+</section><section class="guide-part"><h2 id="drawingdimensions-title">ขนาดบนแบบ</h2>
+<div class="table-scroll"><table class="keys"><tbody><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>Take back the last change to the dimensions</td></tr><tr><td><kbd>Delete</kbd> หรือ <kbd>Backspace</kbd></td><td>Remove the chosen dimension</td></tr><tr><td><kbd>Esc</kbd></td><td>Cancel the dimension being set; pressed again, drop the choice or close the window</td></tr></tbody></table></div></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html"><small>บทก่อนหน้า</small>ไฟล์ การบันทึก และการแชร์</a><a class="next" href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html"><small>บทถัดไป</small>การสร้างโมเดลด้วย AI (MCP)</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

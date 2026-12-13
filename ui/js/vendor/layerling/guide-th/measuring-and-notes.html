@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>การวัดและบันทึกช่วยจำ - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="ตลับเมตร ไม้บรรทัดและฉากวัดมุม ระยะห่างจากจุดกำเนิด บันทึกช่วยจำที่ติดอยู่กับชิ้นส่วน และจุดอ้างอิงที่วัตถุสามารถดูดจับเข้าหาได้">
+    <link rel="canonical" href="https://layerling.com/guide-th/measuring-and-notes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/measuring-and-notes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/measuring-and-notes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/messen-und-notizen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/measuring-and-notes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/measuring-and-notes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/measuring-and-notes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/measuring-and-notes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/meten-en-notities.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/merjenje-in-opombe.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/measuring-and-notes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/measuring-and-notes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/measuring-and-notes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/measuring-and-notes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/measuring-and-notes.html">
+    <meta property="og:title" content="การวัดและบันทึกช่วยจำ - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="ตลับเมตร ไม้บรรทัดและฉากวัดมุม ระยะห่างจากจุดกำเนิด บันทึกช่วยจำที่ติดอยู่กับชิ้นส่วน และจุดอ้างอิงที่วัตถุสามารถดูดจับเข้าหาได้">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/measuring-and-notes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/measuring-and-notes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/messen-und-notizen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/measuring-and-notes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/measuring-and-notes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/measuring-and-notes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/measuring-and-notes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/measuring-and-notes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/measuring-and-notes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/measuring-and-notes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html" aria-current="page">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>การวัดและบันทึกช่วยจำ</h1>
+<p class="lead">ตลับเมตร ไม้บรรทัดและฉากวัดมุม ระยะห่างจากจุดกำเนิด บันทึกช่วยจำที่ติดอยู่กับชิ้นส่วน และจุดอ้างอิงที่วัตถุสามารถดูดจับเข้าหาได้</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#the-tape-measure">ตลับเมตร</a></li><li><a href="#the-ruler">ไม้บรรทัด</a></li><li><a href="#the-framing-square">ฉากวัดมุม</a></li><li><a href="#the-protractor">ไม้โปรแทรกเตอร์</a></li><li><a href="#distances-to-the-origin-and-while-moving">ระยะห่างจากจุดกำเนิดและขณะเคลื่อนย้าย</a></li><li><a href="#checking-clearance">การตรวจสอบระยะห่าง</a></li><li><a href="#notes">บันทึกช่วยจำ</a></li><li><a href="#reference-points">จุดอ้างอิง</a></li><li><a href="#reference-images">รูปภาพอ้างอิง</a></li></ul></div>
+<p>ในการสร้างชิ้นส่วนให้ได้ขนาดที่แม่นยำ คุณจำเป็นต้องวัดขนาด layerling มีเครื่องมือหลายอย่างสำหรับงานนี้ โดยเครื่องมือเหล่านี้จะไม่ติดไปในไฟล์ที่ส่งออก ความหนาของผนังและช่องว่างภายในชิ้นส่วนจะวัดได้ดีที่สุดใน <a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองหน้าตัด</a> ด้วย <strong class="ui">“วัด”</strong></p>
+<section class="guide-part"><h2 id="the-tape-measure">ตลับเมตร</h2>
+<p>ตลับเมตรอยู่ที่ส่วนล่างของแถบมุมมองทางขอบซ้าย (<strong class="ui">“ตลับเมตร”</strong>) ใช้สำหรับวัดระยะห่างระหว่างมุม ขอบ และพื้นผิว เมื่อคลิกที่ปุ่มนี้จะเปิดปุ่มย่อยขึ้นมาห้าปุ่ม โดย <strong class="ui">“เพิ่มการวัด”</strong> จะเปิดใช้งานทันที ดังนั้นการคลิกสองครั้งถัดไปในมุมมองจะเป็นการวัดระยะ และหากคลิกปุ่มนี้อีกครั้งจะเป็นการวางเครื่องมือลงโดยที่แถบปุ่มยังเปิดอยู่ แต่ถ้าหากการวัดถูกซ่อนไว้ ปุ่มนี้จะยังไม่เปิดใช้งานจนกว่าคุณจะคลิก หากแถบปุ่มบังจุดที่คุณต้องการวัด ให้ลากตรงจุดจับทางด้านซ้ายไปวางที่ใดก็ได้บนระนาบงาน และดับเบิลคลิกที่จุดจับเพื่อย้ายกลับตำแหน่งเดิม:</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/tape-menu.webp" alt="ตลับเมตรพร้อมปุ่มต่าง ๆ ได้แก่ เพิ่มการวัด ย้ายจุดวัด ลบการวัด วัดทั้งขอบ และลบการวัดทั้งหมด" width="1280" height="800" loading="lazy"><figcaption>ตลับเมตรพร้อมปุ่มต่าง ๆ ได้แก่ เพิ่มการวัด ย้ายจุดวัด ลบการวัด วัดทั้งขอบ และลบการวัดทั้งหมด</figcaption></figure>
+<ol><li><strong><strong class="ui">“เพิ่มการวัด”</strong>:</strong> คลิกหนึ่งจุด ลากไปยังจุดถัดไป แล้วคลิก ระยะห่างจะแสดงเป็นป้ายกำกับโดยมีแกนที่แนววัดพาดผ่านอยู่ด้านหน้า ได้แก่ X, Y หรือ Z สำหรับแนวตรง, XY, XZ หรือ YZ สำหรับแนวระนาบ และ 3D สำหรับทั้งสามแกน เลื่อนตัวชี้เมาส์ไปวางบนป้ายเพื่อดูระยะห่างตามแต่ละแกน หรือวางบนจุดวัดเพื่อดูพิกัด ขณะที่คุณวางจุดที่สอง ชื่อแกน ระยะห่าง และระยะตามแต่ละแกนจะแสดงอยู่ข้างตัวชี้ เส้นวัดที่อยู่ด้านหลังชิ้นงานอื่นเป็นส่วนใหญ่จะจางลง และจะกลับมาชัดเจนเมื่อเลื่อนตัวชี้ไปวางบนเส้นหรือป้ายกำกับ บนขอบหรือพื้นผิวฝั่งตรงข้าม จุดที่สองจะดูดจับเข้าหาจุดแรกในแนวตั้งฉากเมื่อตัวชี้เข้าใกล้ หรือวางที่ใดก็ได้บนขอบหรือพื้นผิวนั้นขณะที่กด <kbd>Shift</kbd> ค้างไว้ บนพื้นผิวเดียวกันหรือบนระนาบงาน การกด <kbd>Shift</kbd> จะช่วยให้การวัดตรงตามแนวแกนหลัก นอกเหนือจากมุมและขอบแล้ว จุดวัดยังดูดจับเข้าหากึ่งกลางของพื้นผิวเรียบใต้ตัวชี้และจุดศูนย์กลางของขอบกลม เช่น ขอบรูหรือขอบทรงกระบอก โดยจะมีเครื่องหมายกากบาทเล็ก ๆ ในวงกลมแสดงจุดศูนย์กลางให้เห็น เมื่อตัวชี้เข้าใกล้ จุดวัดจะดูดจับเข้าไปและมีคำแนะนำบอกว่าเป็นจุดศูนย์กลางของอะไร (<strong class="ui">“จุดกึ่งกลางผิวหน้า”</strong>, <strong class="ui">“จุดกึ่งกลางรู”</strong> หรือ <strong class="ui">“จุดกึ่งกลางวงกลม”</strong>) มีจุดกึ่งกลางของรูหกเหลี่ยม สี่เหลี่ยมจัตุรัส หรือรูปหลายเหลี่ยมปกติอื่นให้เลือกด้วย มุมและขอบที่ชิ้นงานบังอยู่จะไม่ถูกนับ: บนชิ้นส่วนที่มีรูจำนวนมาก รูบนผนังด้านหลังจะไม่แย่งการคลิกอีกต่อไป และมุมที่อยู่ลึกลงไปจะไม่แย่งการคลิกจากขอบของรูกว้างด้านหน้าอีก การวัดจะวาดเป็นเส้นบางเหมือนขนาดที่ปักหมุดไว้ จึงแสดงค้างบนหน้าจอได้ขณะออกแบบ และจุดจะใหญ่ขึ้นขณะที่เปิดสายวัดอยู่</li><li><strong><strong class="ui">“ย้ายจุดวัด”</strong>:</strong> จับจุดวัดแล้วย้ายตำแหน่ง ตัวเลขระยะจะเปลี่ยนตามทันที</li><li><strong><strong class="ui">“ลบส่วนของการวัด”</strong>:</strong> จากนั้นคลิกที่เส้นวัดเพื่อลบออก ขณะที่ <strong><strong class="ui">“เพิ่มการวัด”</strong></strong> เปิดใช้งานอยู่ คุณสามารถกด <kbd>Shift</kbd> หรือ <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> บน Mac) ค้างไว้แล้วคลิกที่จุดวัดหรือเส้นวัดเพื่อลบออกได้ทันทีโดยไม่ต้องสลับโหมด</li><li><strong><strong class="ui">“วัดทั้งขอบ”</strong>:</strong> เมื่อคลิกที่ขอบจะเป็นการวัดความยาวตลอดทั้งขอบ สำหรับขอบวงกลม เช่น ขอบรูหรือขอบทรงกระบอก จะแสดงค่าเส้นผ่านศูนย์กลาง (Ø) ส่วนส่วนโค้งจะแสดงค่ารัศมี (R) หากชี้ที่ตัวเลขจะเห็นความยาวตามแนวขอบ เมื่อปิดตัวเลือกนี้ การคลิกจะวางจุดวัดลงบนขอบแทน และจุดที่สองสามารถวางที่ใดก็ได้ เพื่อให้คุณวัดเส้นผ่านศูนย์กลางหรือระยะอื่น ๆ ได้ การกด <kbd>Alt</kbd> จะสลับสถานะตัวเลือกนี้ชั่วคราวสำหรับการคลิกหนึ่งครั้ง บนวงกลม จุดฝั่งตรงข้ามกับจุดแรกจะดูดจับให้อัตโนมัติเมื่อตัวชี้เข้าใกล้ และจุดทั้งสองจะวางอยู่บนวงกลมจริง จึงได้ค่าเส้นผ่านศูนย์กลางที่แม่นยำ เส้นผ่านศูนย์กลางที่วัดจากขอบทั้งหมดจะยังคงอยู่แม้รูหรือทรงกระบอกจะเปลี่ยนขนาดเส้นผ่านศูนย์กลางรอบจุดศูนย์กลางเดิม เช่น เมื่อปรับเส้นผ่านศูนย์กลางรูของกลุ่ม เส้นวัดจะย้ายไปที่ขอบใหม่และแสดงค่าใหม่ให้เอง</li><li><strong><strong class="ui">“ลบการวัดทั้งหมด”</strong>:</strong> ลบการวัดทั้งหมดออกในครั้งเดียว เนื่องจากการกระทำนี้ไม่สามารถเลิกทำได้ layerling จึงจะถามยืนยันก่อน และหากยังไม่มีการวัดใด ๆ ก็จะไม่มีผลอะไร</li><li><strong><strong class="ui">“ทำเครื่องหมายตรงกลางเป็นจุดอ้างอิง”</strong>:</strong> ตรงกลางของทุกเส้นวัดจะมีเครื่องหมายวงกลมเล็ก ๆ ที่ทึบครึ่งล่าง เมื่อคลิกจะสร้าง <a href="#reference-points">จุดอ้างอิง</a> ไว้ตรงกลางของการวัดนั้น: หากคลิกหลังวัดขอบกลม เช่น ขอบรู จุดอ้างอิงจะอยู่ตรงจุดศูนย์กลางของวงกลมนั้น (ใช้ได้กับเมชที่นำเข้าด้วย ซึ่งปกติไม่มีอะไรระบุจุดกึ่งกลางรู) และสำหรับเส้นผ่านศูนย์กลางหรือการวัดแนวตรงใด ๆ จุดจะอยู่ตรงกึ่งกลางของระยะนั้น รูปทรงที่คุณลากมาวางจะดูดจับเข้าหาจุดนี้ด้วยจุดศูนย์กลางของรูปทรง หากมีจุดอ้างอิงอยู่ตรงนั้นแล้วระบบจะไม่สร้างซ้ำ ตลับเมตรสามารถดูดจับเข้าหาจุดอ้างอิงได้เหมือนมุมชิ้นงาน คุณจึงวัดจากจุดศูนย์กลางวงกลมหรือกึ่งกลางเส้นได้โดยทำเครื่องหมายจุดไว้ก่อน แล้วจึงคลิกวัดจากจุดนั้น</li><li><strong><strong class="ui">“พิมพ์ความยาว: ชิ้นงานที่จุดที่สองจะเลื่อนไปตามเส้น ความยาวติดลบจะเลื่อนผ่านจุดแรก”</strong>:</strong> เมื่อปลายด้านหนึ่งของการวัดแนวตรงอยู่บนชิ้นงานอย่างน้อยหนึ่งด้าน คุณสามารถคลิกที่ตัวเลขระยะได้ พิมพ์ความยาวใหม่แล้วกด <kbd>Enter</kbd>: ชิ้นงานตรงจุดที่สองจะเลื่อนไปตามแนวเส้นวัดจนได้ระยะทางตามที่กำหนด เหมือนกับไม้บรรทัดใน Tinkercad หากเลือกไว้เฉพาะชิ้นงานตรงจุดแรก ชิ้นงานนั้นจะเป็นฝ่ายเลื่อนแทน จุดวัดจะติดอยู่กับชิ้นงาน ดังนั้นเส้นวัดจึงขยับตามไปด้วย วัดจากมุม ขอบ หรือจุดศูนย์กลางของพื้นผิวหรือรูเพื่อจัดวางชิ้นส่วนตามระยะที่แม่นยำ เช่น จากจุดศูนย์กลางของรูไปยังจุดกึ่งกลางด้านบนของทรงกระบอก ทรงกระบอกจะเลื่อนโดยจัดแนวศูนย์กลางต่อศูนย์กลาง ค่าความยาวติดลบจะเลื่อนเลยจุดแรกเข้าไปตามระยะนั้น เช่น 5 mm เข้าไปด้านในขอบกล่อง เนื่องจาก <a href="#reference-points">จุดอ้างอิง</a> ไม่ได้เป็นของชิ้นงานใด จึงไม่มีวัตถุเลื่อนเมื่อวัดระหว่างจุดอ้างอิงสองจุด เมื่อการวัดพาดผ่านสองหรือสามแกน ช่องกรอกจะมีช่องย่อยใต้ความยาวสำหรับแต่ละแกนด้วย (ΔX, ΔY, ΔZ ซึ่งเป็นระยะที่แสดงเมื่อคุณชี้ที่ตัวเลข): หากพิมพ์ลงในช่องเหล่านั้นแทน ชิ้นงานจะเลื่อนเฉพาะตามแกนนั้น กด <kbd>Tab</kbd> เพื่อสลับไปยังช่องถัดไป และกด <kbd>Esc</kbd> เพื่อปิดช่องกรอกโดยไม่ย้ายสิ่งใด การชี้ที่ตัวเลขจะบอกว่าชิ้นงานใดที่จะเลื่อน หรือเหตุใดจึงเลื่อนไม่ได้ เช่น ถูกล็อกไว้ จุดทั้งสองอยู่บนชิ้นงานเดียวกัน หรือไม่มีจุดใดอยู่บนชิ้นงานเลย ข้อความหลังจากนั้นจะแจ้งว่าสิ่งใดเลื่อนไปและเป็นระยะเท่าใด และการเลิกทำหนึ่งครั้งจะย้อนกลับให้เหมือนเดิม</li><li><strong>ความหนาใต้ตัวชี้:</strong> ขณะที่ <strong><strong class="ui">“เพิ่มการวัด”</strong></strong> เปิดใช้งานอยู่และยังไม่ได้วางจุดวัดใด ๆ การชี้ไปที่พื้นผิวจะแสดงความหนาของชิ้นงานตรงจุดนั้น โดยวัดตรงเข้าไปในแนวตั้งฉากกับพื้นผิวจนถึงจุดสิ้นสุดของเนื้อวัสดุ พร้อมเส้นประทะลุผ่านชิ้นงาน บนกล่องที่เจาะกลวงจะเป็นความหนาของผนัง บนแท่งตันจะเป็นความหนาตลอดทั้งแท่ง และด้านข้างของทรงกระบอกจะเป็นเส้นผ่านศูนย์กลาง เลื่อนตัวชี้ไปบนชิ้นส่วนเพื่อตรวจเช็กผนังได้โดยไม่ต้องวางเส้นวัด</li></ol>
+<p>กด <kbd>Esc</kbd> เพื่อออกจากโหมดการวัด</p>
+</section><section class="guide-part"><h2 id="the-ruler">ไม้บรรทัด</h2>
+<p>คุณสามารถหยิบ <strong class="ui">“ไม้บรรทัด”</strong> ได้จากคลังรูปทรง เครื่องมือนี้ใช้สำหรับวัดเท่านั้น จะไม่ปรากฏในไฟล์ส่งออก และไม่สามารถจัดกลุ่มหรือนำไปตัดชิ้นงานได้ สำหรับทุกชิ้นงานที่สัมผัสหรือซ้อนทับกับไม้บรรทัด ระบบจะแสดงขนาดความกว้างยาวเป็นตัวเลขลอยอยู่ภายในมุมมองโดยตรง คุณสามารถแก้ไขตัวเลขนั้นตรงนั้นได้ทันที แล้วชิ้นงานจะปรับขนาดตาม หากตั้งไม้บรรทัดขึ้นหรือเอียงไว้ ไม้บรรทัดจะวัดตามทิศทางของตัวมันเอง เช่น เมื่อตั้งตรงข้างชิ้นงานก็จะแสดงความสูงของชิ้นงานนั้น สัญลักษณ์บวกที่ลอยอยู่จะสร้างสำเนาของรูปทรงที่วัดอยู่ โดยจะแสดงขึ้นขณะที่ไม้บรรทัดวางราบ สเกลที่พิมพ์บนไม้บรรทัดด้านยาวฝั่งหนึ่งเป็นหน่วยมิลลิเมตรที่มีตัวเลขกำกับทุกสิบมิลลิเมตร และอีกฝั่งหนึ่งเป็นหน่วยนิ้วที่มีขีดแบ่งทุกเศษหนึ่งส่วนสิบหกนิ้วพร้อมตัวเลขกำกับทุกหนึ่งนิ้วเต็ม สเกลของหน่วยที่คุณใช้งานอยู่ (ตัวสลับที่มุมขวาล่าง) จะอยู่ตลอดขอบด้านบน หากไม้บรรทัดแคบกว่า 15 mm จะแสดงเฉพาะสเกลของหน่วยที่ใช้งานอยู่เท่านั้น</p>
+</section><section class="guide-part"><h2 id="the-framing-square">ฉากวัดมุม</h2>
+<p>บางครั้งการวัดแบบตั้งฉากช่วยให้ทำงานได้สะดวกกว่า คลิก <strong class="ui">“วางฉาก”</strong> ในแถบมุมมองแล้วคลิกบนระนาบงาน จะเป็นการวางฉากวัดมุมที่มีแขนสองข้างตั้งฉากกันพร้อมขีดสเกลคล้ายฉากเหล็กไว้ตรงนั้น เครื่องมือนี้ไม่มีตัวชิ้นงานจริงเช่นกัน หากคลิกใกล้มุมของชิ้นงาน มุมของฉากวัดจะดูดจับเข้าที่มุมนั้นอย่างพอดี แบบงานจะจำตำแหน่งของฉากวัดมุมที่คุณวางไว้ รวมถึงในไฟล์ .lyl ที่บันทึกไว้ด้วย: เมื่อเปิดแบบงานอีกครั้ง ฉากวัดจะยังอยู่ที่ตำแหน่งเดิม หมุนทิศทางเดิม และวัดจากจุดเดิมจนกว่าคุณจะลบออก หากคุณใช้งานฉากวัดมุมในแทบทุกแบบงาน ให้เปิด <strong class="ui">“เริ่มดีไซน์ใหม่พร้อมฉากวัดมุม”</strong> ภายใต้ <strong class="ui">“การวัด”</strong> ในการตั้งค่า เพื่อให้แบบงานใหม่ทุกชิ้นเริ่มต้นด้วยฉากวัดมุมที่จุดกำเนิด</p>
+<p>ฉากวัดมุมจะวางอยู่บนระนาบงาน หากระนาบงานวางอยู่ด้านข้างของชิ้นงาน ฉากวัดมุมก็จะวางอยู่บนด้านนั้นด้วย ดูรายละเอียดที่ <a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบงาน</a> นี่คือวิธีวัดขนาดบนผนังแนวตั้ง: วางระนาบงานลงบนผนัง วางฉากวัดมุมที่มุมซ้ายบน แล้วคลิกที่จุดจับจนกว่าแขนฉากจะชี้ไปทางขวาและด้านล่าง</p>
+<ul><li><strong>การลากจุดจับ</strong> จะเป็นการย้ายตำแหน่งฉากวัดมุม</li><li><strong>การคลิกสั้น ๆ ที่จุดจับ</strong> จะหมุนฉากวัดมุมทีละ 90°</li><li><strong>ปุ่ม ×</strong> ที่อยู่ข้าง ๆ ใช้สำหรับลบฉากวัดมุมออก</li><li><strong>การลากวงกลมเล็กที่ปลายแขนฉาก</strong> จะปรับความยาวแขนนั้นให้ยาวขึ้นหรือสั้นลงเป็นจำนวนเต็มมิลลิเมตร ปุ่มล่างสุดใต้จุดจับอย่าง <strong class="ui">“แขนยาวเท่าแท่นพิมพ์ (ลากปลายแขนเพื่อเปลี่ยนความยาว)”</strong> จะปรับความยาวแขนทั้งสองข้างให้เท่ากับความกว้างและความลึกของแผ่นพิมพ์ตามเครื่องพิมพ์ที่ตั้งไว้ในการตั้งค่า ฉากวัดมุมจะจำความยาวแขนไว้กับแบบงาน และหากวางฉากวัดใหม่อีกครั้งก็จะใช้ความยาวนี้ต่อ</li><li><strong><strong class="ui">“แสดงหรือซ่อนแขน”</strong></strong> (ปุ่มรูปสามแกนที่อยู่ถัดขึ้นไป) จะเปิดสวิตช์สำหรับแขนแต่ละข้างโดยตั้งชื่อตามแนวแกนที่แขนนั้นพาดผ่าน นอกจากแขนสองข้างบนระนาบแล้วยังมีแขนที่สามซึ่งตั้งขึ้นจากมุมฉากโดยตั้งฉากกับระนาบงาน: บนแผ่นพิมพ์แขนนี้จะชี้ขึ้นตามแกน Z พร้อมขีดสเกลของตัวเอง เหมาะสำหรับทรงกระบอกหรือสิ่งที่คุณสร้างขึ้นในแนวตั้ง โดยเริ่มต้นแขนนี้จะปิดอยู่ ให้คลิกที่ตัวอักษรเพื่อแสดงขึ้น และลากวงกลมเล็กที่ปลายแขนเพื่อปรับให้ยาวขึ้นหรือสั้นลง แขนบนระนาบสามารถปิดได้ด้วยวิธีเดียวกันเมื่อบังมุมมอง แต่ระบบจะคงแขนไว้อย่างน้อยหนึ่งข้างเสมอ ตัวเลขสีเขียวของชิ้นงานที่เลือกจะยังคงแสดงอยู่ไม่ว่าจะเปิดแขนใดไว้ และแบบงานจะบันทึกสถานะการเปิดปิดแขนเหล่านี้ไว้ด้วย</li><li><strong>ปุ่มเล็กทางซ้ายของจุดจับ</strong> ใช้สลับจุดอ้างอิงในการวัดระหว่างขอบด้านนอกของชิ้นงาน (จุดปลาย ไอคอนรูปเส้น) หรือกึ่งกลางของชิ้นงาน (จุดกึ่งกลาง ไอคอนรูปกากบาทเล็งเป้า) ข้างตัวเลขสีเขียวแต่ละตัวจะมีสวิตช์ลักษณะเดียวกันสำหรับตั้งค่าเฉพาะตัวเลขนั้น: เช่น สำหรับทรงกระบอกตั้งตรง สามารถตั้งให้วัดจากจุดกึ่งกลางในแนวแขนทั้งสองข้างและวัดจากฐานในแนวความสูง หรือสำหรับทรงกระบอกวางนอน ให้วัดจากจุดกึ่งกลางในแนวขวางและจากปลายด้านหนึ่งในแนวยาว เมื่อทั้งสามแกนใช้โหมดเดียวกันอีกครั้ง ปุ่มที่จุดจับก็จะแสดงโหมดร่วมนั้น</li></ul>
+<p>หากมีชิ้นงานวางอยู่แนวเดียวกับแขนข้างใดข้างหนึ่ง ฉากวัดมุมจะแสดงขนาดของชิ้นงานเหล่านั้นให้อัตโนมัติไม่ว่าจะเลือกไว้หรือไม่ก็ตาม: ได้แก่ ชิ้นงานที่อยู่ด้านในฉาก ข้างแขนฉาก หรือพาดผ่านแขนฉาก ส่วนชิ้นงานที่อยู่ด้านนอก ด้านหลังมุมฉาก หรืออยู่นอกแขนฉากฝั่งด้านนอกจะไม่แสดงขนาด คุณสมบัตินี้ทำงานเฉพาะบนแผ่นฐานพิมพ์เท่านั้น ไม่ทำงานบนด้านข้างของชิ้นงาน ปุ่มรูปลูกศรใต้จุดจับของฉากวัดมุมใช้ปิดการแสดงผลนี้เพื่อให้แสดงขนาดเฉพาะชิ้นงานที่เลือกไว้เท่านั้น และระบบจะจำการตั้งค่านี้ไว้กับแบบงาน</p>
+<p>เมื่อคุณเลือกชิ้นงาน ฉากวัดมุมจะแสดงระยะห่างจากมุมฉากเป็นตัวเลขสีเขียว ทั้งตามแนวแขนทั้งสองข้างและในแนวความสูง คลิกที่ตัวเลขสีเขียวเพื่อพิมพ์ระยะที่ต้องการ แล้วชิ้นงานจะเลื่อนไปยังตำแหน่งนั้นอย่างแม่นยำ หากเลือกชิ้นงานหลายชิ้นพร้อมกัน ระบบจะนับรวมเป็นหนึ่งเดียว: ไม้บรรทัดจะวัดจากกรอบขอบเขตรวมของทุกชิ้น และค่าที่พิมพ์จะเลื่อนชิ้นงานทั้งหมดไปพร้อมกันโดยไม่เปลี่ยนตำแหน่งสัมพัทธ์ระหว่างกัน</p>
+<p>เส้นนำสายตาของตัวเลขสีเขียวจะลากไปตามพื้น ซึ่งเป็นระนาบที่ฉากวัดมุมวางอยู่ ไปยังจุดใต้หรือข้างชิ้นงาน ส่วนความสูงจะมีลูกศรของตัวเอง สวิตช์ของตัวเลขแต่ละตัวจะอยู่ในกรอบของตัวเลขนั้น แขนฉากและขีดสเกลเป็นเส้นที่อยู่ในพื้นที่สามมิติ: ชิ้นงานที่อยู่ด้านหน้าจะบังเส้นเหล่านี้เหมือนฉากวัดมุมจริง ๆ ไอคอนรูปดวงตาเล็ก ๆ ใต้จุดจับใช้สลับการแสดงผลนี้: เมื่อรูปดวงตามีขีดทับ ชิ้นงานจะบังฉากวัดมุม (ค่าเริ่มต้น) และเมื่อเปิดดวงตา ฉากวัดมุมจะมองเห็นทับอยู่เหนือทุกอย่าง ส่วนตัวเลขบนแขนฉากจะจางลงเมื่อมีชิ้นงานบังอยู่ด้านหน้า</p>
+<p>เมื่อใช้จุดกึ่งกลาง ตัวเลขสีเขียวจะวัดระยะไปยังกึ่งกลางของชิ้นงาน รวมถึงในแนวความสูงด้วย วิธีนี้ช่วยให้คุณวางทรงกลมให้จุดศูนย์กลางห่างจากขอบ 15 mm พอดีได้โดยไม่ต้องคำนวณหักลบค่ารัศมี บนผนัง คุณสามารถวางรูให้ห่างจากขอบซ้าย 40 mm และห่างจากขอบบน 190 mm ได้ดังนี้: เลือกรู สลับเป็นจุดกึ่งกลาง แล้วพิมพ์ 40 และ 190 ส่วนความสูงในกรณีนั้นจะนับจากผนังยื่นออกมาด้านนอก</p>
+<p>ทั้งตลับเมตรและฉากวัดมุมจะยังคงอยู่ที่เดิมขณะที่คุณเข้าไปสเก็ตช์แล้วกลับมายังมุมมอง 3D ทั้งสองอย่างไม่ถูกบันทึกในประวัติการแก้ไข ฉากวัดมุมจะถูกบันทึกไว้กับแบบงาน เช่นเดียวกับค่าการวัดของตลับเมตร ทั้งในเบราว์เซอร์และในไฟล์ .lyl เมื่อคุณเปิดแบบงานอีกครั้งสิ่งเหล่านี้จะยังคงอยู่ ปุ่มรูปดวงตาในกลุ่มปุ่มของตลับเมตรใช้ซ่อนและแสดงการวัดทั้งหมดอีกครั้ง สถานะว่าซ่อนอยู่หรือไม่ก็จะถูกบันทึกไว้เช่นกัน และการเพิ่ม ย้าย หรือลบการวัดจะทำให้การวัดแสดงขึ้นมาให้เห็นก่อน</p>
+</section><section class="guide-part"><h2 id="the-protractor">ไม้โปรแทรกเตอร์</h2>
+<p>คลิก <strong class="ui">“ไม้โปรแทรกเตอร์”</strong> ในแถบมุมมองเพื่อวัดมุม แถวปุ่มจะเปิดขึ้นข้าง ๆ และจนกว่าคุณจะคลิกปุ่มนี้อีกครั้งหรือกด <kbd>Esc</kbd> การคลิกในมุมมองจะเป็นการวัดด้วยไม้โปรแทรกเตอร์ เช่นเดียวกับตลับเมตร เครื่องมือนี้จะดูดจับเข้ากับมุมและขอบของชิ้นงาน และหากคลิกนอกชิ้นงานจะวางจุดลงบนแผ่นพิมพ์</p>
+<ul><li><strong class="ui">“มุมจากสามจุด”</strong>: คลิกที่มุมยอดของมุมเป็นจุดแรก จากนั้นคลิกจุดบนแขนทั้งสองข้าง ขณะที่คุณวางจุดสุดท้าย ค่ามุมจะแสดงให้เห็นแล้ว และหลังการคลิกครั้งที่สามค่ามุมจะค้างไว้พร้อมส่วนโค้งระหว่างแขนทั้งสอง เป็นมุมที่ยอดมุมตั้งแต่ 0° ถึง 180° หากมองตรงจากด้านบน ด้านหน้า หรือด้านข้าง จะวัดมุมตามที่ปรากฏในมุมมองนั้น เช่น มุมบนและมุมล่างที่ตรงกันพอดีจะนับเป็นจุดเดียวกัน ส่วนในมุมมองเอียงจะเป็นมุมจริงในพื้นที่ 3 มิติ</li><li><strong class="ui">“มุมระหว่างสองผิวหน้า”</strong>: คลิกพื้นผิวเรียบสองด้าน เส้นสีน้ำเงินสั้น ๆ บนแต่ละด้านจะแสดงทิศทางที่พื้นผิวหันไป และป้ายกำกับจะแสดงมุมทั้งสองค่าที่พื้นผิวทั้งสองทำต่อกัน โดยแสดงมุมเล็กก่อน: เช่น มุมลบขอบ 45° เทียบกับด้านบนจะอ่านค่าเป็น 45° · 135° และด้านข้างสองด้านของกล่องจะแสดงเพียง 90° พื้นผิวโค้งไม่มีทิศทางเดียวที่ตายตัว ไม้โปรแทรกเตอร์จึงต้องการพื้นผิวเรียบ</li><li><strong class="ui">“เส้นเทียบกับแกน”</strong>: คลิกจุดเริ่มต้นและจุดสิ้นสุดของเส้น เช่น ตามแนวขอบ ป้ายกำกับจะแสดงมุมของเส้นเทียบกับ X, Y และ Z จากจุดแรกไปยังจุดที่สอง: เช่น เส้นที่เอียงขึ้น 30° ไปทางขวาจะอ่านค่าเป็น X 30° · Y 90° · Z 60° หากเกิน 90° แสดงว่าเส้นชี้ไปทางลบ ดังนั้นเส้นที่ลงตรงในแนวดิ่งจะอ่านค่าเป็น Z 180°</li></ul>
+<p>การคลิกครั้งถัดไปหลังจากวัดมุมเสร็จแล้วจะเป็นการเริ่มวัดมุมใหม่ และ <strong class="ui">“ลบมุม”</strong> ใช้ลบมุมที่วัดออก ค่ามุมจะขยับตามชิ้นงานเมื่อมีการย้ายหรือหมุน ทั้งนี้ไม่มีส่วนใดของไม้โปรแทรกเตอร์ถูกบันทึกหรือเก็บไว้ในประวัติการแก้ไข และจะหายไปเมื่อคุณเก็บเครื่องมือ</p>
+</section><section class="guide-part"><h2 id="distances-to-the-origin-and-while-moving">ระยะห่างจากจุดกำเนิดและขณะเคลื่อนย้าย</h2>
+<p>ในการตั้งค่าภายใต้ <strong class="ui">“รูปลักษณ์”</strong> มีสวิตช์สองตัวสำหรับการแสดงขนาดแบบเรียลไทม์:</p>
+<ul><li><strong class="ui">“แสดงขนาดขณะย้าย”</strong> แสดงระยะที่เคลื่อนย้ายไปขณะลาก รวมถึงการยกด้วยลูกศรสีน้ำเงินเหนือชิ้นงานด้วย โดยระยะขึ้นหรือลงจะแสดงที่มุมด้านหน้า ปุ่มลูกศรบนคีย์บอร์ดก็แสดงระยะเช่นกัน: การกดแต่ละครั้งจะสะสมระยะไปเรื่อย ๆ จนกว่าคุณจะเลือกวัตถุอื่นหรือลากเมาส์ และ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd></span> กับ <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↓</kbd></span> จะแสดงระยะขึ้นหรือลง เมื่อปล่อยแล้ว ให้คลิกที่ตัวเลขนั้นแล้วพิมพ์ระยะทางที่ต้องการได้อย่างแม่นยำ ค่าติดลบคือการเลื่อนลง</li><li><strong class="ui">“แสดงระยะจากจุดกำเนิด”</strong> แสดงระยะห่างจากสิ่งที่เลือกไปยังจุดกำเนิดของแผ่นพิมพ์ รวมถึงกรณีที่เลือกชิ้นงานหลายชิ้นพร้อมกัน หากสิ่งที่เลือกไม่ได้วางอยู่บนแผ่นพิมพ์หรือระนาบทำงาน จะแสดงความสูงเหนือระนาบนั้นด้วย ตรงจุดที่ระยะทั้งสองมาบรรจบกัน หากอยู่ต่ำกว่าตัวเลขจะเป็นค่าลบ: บอกว่าด้านบนอยู่ลึกเท่าใด หรือด้านล่างเมื่อทะลุผ่านระนาบ</li></ul>
+<p>เมื่อเปิด <strong class="ui">“แสดงขนาดตลอดเวลา”</strong> ขนาดต่าง ๆ จะแสดงค้างไว้ตลอดเวลา ชิ้นงานที่ไม่ได้วางอยู่บนระนาบงานจะแสดงความสูงเหนือระนาบด้วย โดยคลิกที่ตัวเลขเพื่อพิมพ์ค่าใหม่ได้ ข้างขนาดแต่ละค่าของวัตถุที่เลือกจะมีหมุดเล็ก ๆ คลิกที่หมุดแล้วขนาดนั้นจะคงอยู่บนหน้าจอแม้ไม่ได้เลือกวัตถุ จะเปลี่ยนตามวัตถุเมื่อคุณแก้ไข และบันทึกไปกับงานออกแบบ คลิกตัวเลขของขนาดที่ปักหมุดเพื่อเลือกวัตถุนั้น หรือคลิกหมุดสีส้มเพื่อปล่อยขนาด <kbd>Q</kbd> จะซ่อนขนาดที่ปักหมุดด้วย ท่อหรือวงแหวนกลมจะแสดงเส้นผ่านศูนย์กลางภายในพาดผ่านช่องเปิดด้วย พร้อมหมุดของตัวเอง เมื่อเลือกหลายวัตถุ หมุดข้างขนาดของกล่องที่ล้อมรอบจะปักขนาดรวมไว้ และจะอยู่บนหน้าจอตราบที่ยังมีวัตถุเหล่านั้นตั้งแต่สองชิ้นขึ้นไปในงานออกแบบ ขนาดที่ปักไว้บนชิ้นส่วนภายในกลุ่ม เช่น เส้นผ่านศูนย์กลางของรู จะยังอยู่บนหน้าจอเมื่อปิดกลุ่ม คลิกตัวเลขเพื่อเปิดกลุ่มโดยเลือกชิ้นส่วนนั้นไว้ เมื่อเปิด <strong class="ui">“ช่องขนาดสีตามแกน”</strong> กล่องตัวเลขแต่ละอันจะใช้สีตามแกนเช่นเดียวกับจุดจับ: สีแดงสำหรับแกน X สีเขียวสำหรับแกน Y และสีน้ำเงินสำหรับแกน Z ทำให้มองออกได้ทันทีว่าตัวเลขใดเป็นของแกนไหนแม้บนชิ้นส่วนขนาดเล็ก</p>
+<p>หากต้องการซ่อนตัวเลขชั่วคราว ให้กด <kbd>Q</kbd>: ขนาดและระยะห่างรอบสิ่งที่เลือกจะหายไป ทำให้มองเห็นชิ้นส่วนที่กำลังเลื่อนได้ชัดเจนขึ้น และกด <kbd>Q</kbd> อีกครั้งเพื่อเรียกกลับมา จุดจับที่คุณชี้เมาส์ไปวางจะยังคงแสดงขนาดของมันอยู่</p>
+<p>สำหรับชิ้นส่วนที่เล็กมาก ตัวจุดจับเองอาจบดบังมุมมองได้ กด <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> เพื่อซ่อนจุดจับทั้งหมด ทั้งสี่เหลี่ยมปรับขนาดและลูกศรสำหรับยก เลื่อน และหมุน แล้วกด <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> อีกครั้งเพื่อนำกลับมา แม้จะซ่อนอยู่คุณก็ยังสามารถลากชิ้นส่วนและพิมพ์ขนาดทางด้านขวาได้ และรายการวัตถุจะยังคงแสดงให้เห็นว่าชิ้นส่วนใดถูกเลือกอยู่</p>
+</section><section class="guide-part"><h2 id="checking-clearance">การตรวจสอบระยะห่าง</h2>
+<p>ชิ้นส่วนที่ต้องขยับได้หลังพิมพ์เสร็จ เช่น มังกรข้อต่อ บานพับแบบพิมพ์ติดกันในชิ้นเดียว กล่องกับฝา หรือแกนเพลาในรูสวม จำเป็นต้องมีช่องว่างระหว่างกัน หากแคบเกินไปชิ้นส่วนจะติดกัน และหากซ้อนทับกันก็จะพิมพ์ออกมาเป็นชิ้นเดียวกัน <strong class="ui">“ตรวจระยะห่าง”</strong> ซึ่งอยู่ถัดจาก <strong class="ui">“ลอฟต์สเก็ตช์”</strong> จะช่วยตรวจสอบจุดนี้ก่อนที่คุณจะสั่งพิมพ์ โดยจะนำวัตถุที่เลือกอยู่ หรือวัตถุที่มองเห็นทั้งหมดหากไม่ได้เลือกอะไรไว้ (ชุดเดียวกับที่จะส่งออก) มาตรวจสอบเป็นคู่ ๆ:</p>
+<ul><li><strong><strong class="ui">“ทับกัน”</strong></strong> (สีแดง): ชิ้นงานทั้งสองมีปริมาตรซ้อนทับกัน ระบบจะแสดงพื้นที่สีแดงด้านในชิ้นงานที่ปรับให้โปร่งใส และรายการจะระบุขนาดส่วนที่ทับซ้อน</li><li><strong><strong class="ui">“แตะกัน”</strong></strong> (สีแดง): ชิ้นงานสัมผัสติดกันและจะหลอมรวมเป็นชิ้นเดียวเมื่อพิมพ์</li><li><strong><strong class="ui">“แน่นเกินไป”</strong></strong> (สีส้ม): ช่องว่างจุดที่แคบที่สุดเล็กกว่า <strong class="ui">“ระยะห่างขั้นต่ำ”</strong></li><li><strong><strong class="ui">“ปกติ”</strong></strong> (สีเขียว): ช่องว่างจุดที่แคบที่สุดกว้างอย่างน้อยเท่ากับค่าเกณฑ์นั้น</li></ul>
+<p>แต่ละแถวจะระบุชื่อชิ้นส่วนทั้งสอง และสำหรับช่องว่างจะบอกความกว้างและตำแหน่งที่เกิด: <strong class="ui">“ด้านข้างกัน”</strong> (ภายในชั้นพิมพ์เดียวกัน) หรือ <strong class="ui">“ระหว่างชั้น”</strong> (ด้านบนหรือด้านล่าง: ในแนวนี้สไลเซอร์ทำได้เพียงเว้นว่างเต็มจำนวนชั้นพิมพ์ ดังนั้นช่องว่างที่บางกว่าหนึ่งชั้นพิมพ์จะปิดติดกัน) คลิกที่แถวใดแถวหนึ่ง: กล้องจะเลื่อนไปยังจุดนั้น ชิ้นส่วนทั้งสองจะมีเส้นขอบเน้นขึ้น และมีเส้นพร้อมตัวเลขชี้จุดที่แคบที่สุด คู่ที่อยู่ห่างกันเกิน 5 mm จะไม่แสดงในรายการ การตรวจสอบนี้ไม่มีการแก้ไขแบบงาน ไม่มีการบันทึก และไม่มีอะไรให้ต้องเลิกทำ</p>
+<p><strong class="ui">“ระยะห่างขั้นต่ำ”</strong> เริ่มต้นที่ 0.3 mm โดย 0.3 ถือว่าค่อนข้างแน่น และ 0.4 เป็นค่าปกติสำหรับงานพิมพ์แบบขยับได้ทันที เมื่อเปลี่ยนค่านี้ รายการจะเรียงลำดับใหม่ทันทีโดยไม่ต้องตรวจสอบซ้ำ และเบราว์เซอร์จะจำค่านี้ไว้ <strong class="ui">“ตรวจชิ้นส่วนที่แยกกันของชิ้นงานเดียว (พิมพ์ประกอบในตัว)”</strong> (เปิดไว้เป็นค่าเริ่มต้น) จะตรวจสอบชิ้นส่วนย่อยที่แยกกันภายในวัตถุเดียวด้วย: เช่น มังกรข้อต่อหรือบานพับที่นำเข้ามาเป็นไฟล์ STL เดียวจะนับเป็นหนึ่งวัตถุ แต่ข้อต่อแต่ละข้อเป็นชิ้นส่วนที่แยกกัน ซึ่งจะแสดงในรายการเป็น &quot;ชื่อ · ส่วนที่ 2&quot; ชิ้นส่วนที่อยู่ภายในโพรงของอีกชิ้นส่วนหนึ่ง เช่น ลูกบอลในกรง ก็จะนับเป็นอีกชิ้นส่วนหนึ่งต่างหากเช่นกัน</p>
+<p>หากคุณแก้ไขแบบงานขณะที่แผงนี้เปิดอยู่ ระบบจะแสดง <strong class="ui">“มีการเปลี่ยนแปลง – ตรวจอีกครั้ง”</strong> ให้คลิกที่ข้อความนั้นหรือปุ่ม <strong class="ui">“ตรวจอีกครั้ง”</strong> กด <kbd>Esc</kbd> หรือ <strong class="ui">“ปิด”</strong> เพื่อปิดแผง การย่อขยายขนาดโมเดลก็เปลี่ยนขนาดช่องว่างด้วยเช่นกัน: โมเดลข้อต่อที่ย่อเหลือ 70 % จะเหลือช่องว่างเพียง 70 % ของเดิม ดังนั้นควรตรวจสอบซ้ำอีกครั้งหลังปรับสเกล</p>
+<p>การตรวจสอบนี้วัดจากเมชรูปสามเหลี่ยมแบบเดียวกับที่สไลเซอร์ได้รับ แกนเพลากลมและรูสวมจึงเป็นรูปหลายเหลี่ยมที่มีมุมอยู่บนเส้นรอบวง ดังนั้นช่องว่างอาจวัดได้น้อยกว่าตัวเลขกลม ๆ อยู่ไม่กี่ส่วนร้อยมิลลิเมตร คู่ที่มีจำนวนรูปสามเหลี่ยมมากเกินไปจะแสดงเป็น <strong class="ui">“ไม่ได้ตรวจ”</strong> AI สามารถเรียกใช้การตรวจสอบเดียวกันนี้ได้ด้วย <code>layerling_check_clearance</code></p>
+</section><section class="guide-part"><h2 id="notes">บันทึกช่วยจำ</h2>
+<p>บันทึกช่วยจำใช้จดสิ่งที่รูปทรงเรขาคณิตไม่ได้บอกไว้ เช่น &quot;สกรูนี้แน่นไป 0.3 mm&quot;, &quot;ยังไม่ได้พิมพ์ฝา&quot;, &quot;ขนาดจากปีเตอร์&quot; วางบันทึกได้ด้วย <strong class="ui">“โน้ต”</strong> หรือปุ่ม <kbd>N</kbd></p>
+<ul><li>หากคุณวางบันทึก <strong>บนชิ้นงาน</strong> บันทึกจะเคลื่อนย้ายไปพร้อมกับชิ้นงานนั้น</li><li>หากคุณวางบันทึก <strong>ข้างนอก</strong> บันทึกจะอยู่บนระนาบงาน (<strong class="ui">“บนระนาบทำงาน”</strong>)</li><li><strong class="ui">“ปล่อยจากชิ้นงาน”</strong> ใช้ปลดบันทึกที่ติดอยู่กับชิ้นงานออก</li><li><strong class="ui">“สำหรับ AI”</strong> จะเปลี่ยนบันทึกให้เป็นคำสั่งสำหรับ AI agent บนสะพานเชื่อมต่อ MCP (ดูหัวข้อ &quot;AI กับ MCP&quot;): agent จะอ่านบันทึกด้วย <code>layerling_list_notes</code> ทำงานตามที่สั่ง และตอบกลับในบันทึกเดียวกันใต้ข้อความของคุณ นอกจากนี้ยังสามารถวางบันทึกของตัวเองลงบนโมเดลเพื่อสอบถามหรือรายงานผล ณ จุดนั้นได้ด้วย ลองบอกให้ agent คอยเฝ้าดูบันทึกของคุณ แล้วระบบจะรอรับด้วย <code>layerling_wait_for_notes</code>: จากนั้นคุณแค่ทำงานกับโมเดลไปตามปกติ และทุกคำสั่งใหม่จะถูกรับไปทำทันทีที่คุณติ๊กช่อง โดยไม่ต้องสลับกลับไปที่หน้าต่างของ agent</li><li><strong class="ui">“จัดกลุ่ม”</strong> จะนำบันทึกที่ติดอยู่เข้าไปในกลุ่มด้วย ส่วน <strong class="ui">“แยกกลุ่ม”</strong> จะส่งต่อบันทึกไปยังชิ้นส่วนที่มองเห็นได้ซึ่งอยู่ด้านล่าง รวมถึงกลุ่มย่อยที่อยู่ข้างในด้วย ขณะเปิดกลุ่มอยู่ด้วย <strong class="ui">“แก้ไขกลุ่ม”</strong> บันทึกของกลุ่มจะเคลื่อนที่ไปพร้อมกับชิ้นส่วนที่อยู่ข้างใต้ และกลับคืนสู่กลุ่มเมื่อกด <strong class="ui">“เสร็จ”</strong> หากยกเลิก บันทึกจะกลับไปยังตำแหน่งเดิมก่อนแก้ไข</li><li>หากชิ้นงานของบันทึกถูกลบ หรือไม่มีชิ้นงานที่มองเห็นได้อยู่ด้านใต้แล้ว บันทึกจะยังคงอยู่ที่ตำแหน่งเดิมบนระนาบงาน</li><li>การลากหมุดจะเป็นการย้ายตำแหน่งบันทึก การคลิกที่หมุดจะพับการ์ดบันทึกเก็บไว้โดยเหลือเพียงตัวเลขเล็ก ๆ และคลิกอีกครั้งเพื่อเปิดออก ส่วนการคลิกที่ข้อความจะเป็นการแก้ไขข้อความ</li><li>ขณะพิมพ์ กด <kbd>Enter</kbd> เพื่อบันทึกข้อความ และกด <kbd>Esc</kbd> เพื่อคืนค่ากลับเป็นข้อความก่อนเริ่มแก้ไข ส่วน <span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span> ใช้ขึ้นบรรทัดใหม่</li><li><strong>ในภาพร่าง</strong> คุณสามารถใช้ <strong class="ui">“โน้ต”</strong> หรือ <kbd>N</kbd> เพื่อวางบันทึกที่ใดก็ได้บนภาพร่างเช่นกัน บันทึกทั้งหมดของภาพร่างจะเป็นของชิ้นงานนั้น: ในมุมมอง 3D บันทึกจะวางอยู่บนชิ้นงาน เช่น ด้านบนของชิ้นงานที่ยืดขึ้นรูปหรือกวาดเส้น และบนหน้าตัดที่วาดของชิ้นงานที่หมุนขึ้นรูป และจะเคลื่อนที่ตามชิ้นงานไปด้วย เมื่อคุณเปิดภาพร่างนั้นขึ้นมาอีกครั้ง ระบบจะแสดงบันทึกของชิ้นงานนั้น รวมถึงบันทึกที่วางไว้ในมุมมอง 3D ด้วย ในภาพร่าง การเลิกทำจะย้อนกลับการวางบันทึกได้เหมือนเส้นวาด และ <strong class="ui">“ยกเลิก”</strong> จะยกเลิกการเปลี่ยนแปลงทั้งหมดที่คุณทำกับบันทึก สามารถกด <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> เพื่อแสดงหรือซ่อนบันทึกในหน้านี้ได้เช่นกัน</li></ul>
+<p>บันทึกช่วยจำจะถูกบันทึกไว้ในแบบงาน ไม่ปรากฏในไฟล์ส่งออก และสามารถแสดงหรือซ่อนได้ด้วย <strong class="ui">“แสดงโน้ตและจุด”</strong> (ใน <strong class="ui">“ตัวเลือกการมองเห็น”</strong> ตรงลูกศรข้างไอคอนรูปดวงตา) หรือด้วย <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> ขณะที่ซ่อนอยู่ ปุ่มรูปดวงตาใต้ปุ่มบันทึกช่วยจำในแถบด้านซ้ายจะแสดงจำนวนบันทึกที่มีอยู่ เพื่อไม่ให้คุณพลาดข้อความสำคัญ</p>
+</section><section class="guide-part"><h2 id="reference-points">จุดอ้างอิง</h2>
+<p>จุดอ้างอิงคือเครื่องหมายเปล่าในพื้นที่ทำงาน เหมือนรอยดินสอหรือจุดมาร์กตำแหน่งในโรงช่าง: ไม่ได้เป็นส่วนหนึ่งของบอดี้ใด ไม่ถูกพิมพ์ออกมา และวัตถุอื่นสามารถสแนปเข้าหามันได้ คลิกขวาที่บอดี้แล้วเลือก <strong class="ui">“ทำเครื่องหมายจุดศูนย์กลาง”</strong>, <strong class="ui">“ทำเครื่องหมายที่มุม”</strong> หรือ <strong class="ui">“ทำเครื่องหมายกึ่งกลางขอบ”</strong>: จุดจะปรากฏขึ้นบนหน้าด้านบนของบอดี้ (หรือของสิ่งที่เลือกทั้งหมด หากคุณเลือกไว้หลายชิ้น) ส่วน <strong class="ui">“ทำเครื่องหมายจุดศูนย์กลางของผิวหน้านี้”</strong> จะวางจุดไว้ตรงกลางหน้าเรียบที่คุณคลิกขวาแทน เช่น ด้านข้างหรือปลายด้านหนึ่ง หากตั้งจุดหมุน (pivot) ไว้ <strong class="ui">“ทำเครื่องหมายจุดหมุน”</strong> จะวางจุดลงบนตำแหน่งนั้นพอดี เพื่อให้กึ่งกลางของชิ้นส่วนอื่นสแนปเข้ากับจุดที่สิ่งที่เลือกใช้หมุนรอบได้</p>
+<ul><li>ลากจุดเพื่อย้ายตำแหน่ง: จุดจะสแนปเข้ากับมุม จุดกึ่งกลางของขอบและหน้าของบอดี้ มุมจริงของบอดี้ และจุดอ้างอิงอื่น ๆ กด <kbd>Alt</kbd> ค้างไว้เพื่อเคลื่อนที่อย่างอิสระ หรือคลิกที่จุดเพื่อดูพิกัดและพิมพ์ค่าใหม่ โดยใช้หน่วยที่คุณตั้งค่าไว้ การ์ดแต่ละใบสามารถลากที่ชื่อเรื่องเพื่อย้ายออกได้เองหากบังส่วนอื่นอยู่: การ์ดใบอื่นจะอยู่ที่เดิม และการดับเบิลคลิกที่ชื่อเรื่องจะย้ายกลับที่เดิม การ์ดที่คุณแตะล่าสุดจะอยู่ด้านหน้าสุด <strong>ลบทั้งหมด</strong> ในการ์ด หรือ <strong>ลบจุดอ้างอิงทั้งหมด</strong> ในเมนูคลิกขวา (ของบอดี้ หรือพื้นที่ว่างในมุมมอง 3D) จะลบจุดทั้งหมดพร้อมกัน ส่วน <strong class="ui">“ลบ”</strong> จะลบจุดนั้นออก</li><li>ตลับเมตรก็สามารถมาร์กจุดได้เช่นกัน: <strong class="ui">“ทำเครื่องหมายตรงกลางเป็นจุดอ้างอิง”</strong> ซึ่งเป็นเครื่องหมายแบบเติมสีครึ่งดวงตรงกลางการวัด จะวางจุดไว้ตรงกึ่งกลางของการวัดนั้น เช่น ตรงศูนย์กลางของรูกลม และยังใช้วัดจากจุดอ้างอิงได้ด้วย: ตลับเมตรจะสแนปเข้ากับจุดอ้างอิงเหมือนกับที่สแนปเข้ากับมุม</li><li>เมื่อคุณลากรูปทรง ขอบและจุดกึ่งกลางของรูปทรงจะสแนปเข้ากับจุด เหมือนกับที่สแนปเข้ากับรูปทรงอื่น (<strong class="ui">“ยึดติดกับรูปทรงอื่นขณะย้ายและปรับขนาด”</strong>) ไม้ฉากก็สแนปเข้ากับจุดได้เช่นกัน</li><li>จุดจะถูกบันทึกไว้ในไฟล์ออกแบบ ไม่ปรากฏในการส่งออกใด ๆ และจะถูกแสดงหรือซ่อนพร้อมกับบันทึกช่วยจำด้วย <strong class="ui">“แสดงโน้ตและจุด”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>)</li><li>AI สามารถมาร์ก แสดงรายการ และลบจุดอ้างอิงได้ด้วย <code>layerling_add_reference_points</code>, <code>layerling_list_reference_points</code> และ <code>layerling_remove_reference_points</code></li></ul>
+</section><section class="guide-part"><h2 id="reference-images">รูปภาพอ้างอิง</h2>
+<p>รูปภาพอ้างอิงคือภาพสำหรับใช้จัดแนวชิ้นส่วนต่าง ๆ: เช่น วางภาพถ่ายแผงวงจรไว้ที่พื้นของเคส แล้ววางเสารอง (standoff) รูเจาะ และช่องสำหรับหัวต่อลงบนภาพได้พอดี ภาพนี้เป็นเพียงตัวช่วยจัดตำแหน่ง ไม่ใช่บอดี้: จึงไม่ถูกพิมพ์ ไม่ถูกส่งออก (STL, 3MF, OBJ, STEP, SVG) ไม่ได้เป็นส่วนหนึ่งของกลุ่ม ชุดรวม หรือการตัด และไม่ถูกนับรวมในการประมาณการพิมพ์</p>
+<ul><li>เปิด <strong class="ui">“นำเข้า”</strong> แล้วเลือก <strong class="ui">“ภาพอ้างอิง”</strong> จากนั้นเลือกไฟล์ภาพ PNG, JPG, WebP, GIF หรือ BMP ภาพจะถูกวางลงบนระนาบทำงาน — บนแผ่นฐาน หรือบนหน้าที่คุณตั้งระนาบทำงานไว้ — โดยด้านที่ยาวกว่าจะมีขนาด 100 มม. และโปร่งแสงครึ่งหนึ่ง</li><li>ย้าย หมุน และปรับขนาดด้วยจุดจับเหมือนรูปทรงทั่วไป บอดี้ที่อยู่ด้านหน้าจะถูกเลือกก่อน ดังนั้นการทำงานเหนือภาพจะไม่เผลอไปจับตัวภาพ</li><li><strong class="ui">“โปร่งใส (%)”</strong> ในการตั้งค่าของภาพจะปรับความโปร่งใสจากทึบไปจนเกือบมองไม่เห็น</li><li><strong class="ui">“ปรับเทียบ”</strong> ช่วยกำหนดขนาดจริงของภาพ เช่นเดียวกับในสเกตช์: คลิกสองจุดบนภาพที่คุณทราบระยะห่างจริง — เช่น รูยึดสองรูบนแผงวงจร — แล้วพิมพ์ระยะนั้นลงใน <strong class="ui">“ระยะจริง (mm)”</strong> ภาพจะคงสัดส่วนและตำแหน่งกึ่งกลางไว้ตามเดิม</li><li>ในสเกตช์บนแผ่นฐาน ภาพจะแสดงอยู่ใต้เส้นร่างของคุณ: ตามตำแหน่ง ขนาด และมุมหมุนของภาพ รวมถึงแบบกลับด้านหากคุณพลิกภาพไว้ และใช้ค่า <strong class="ui">“โปร่งใส (%)”</strong> ที่ตั้งไว้ เพื่อให้คุณวาดทับลงไปได้ ส่วนภาพที่เอียงหรือกลับด้านบน/ล่าง และภาพใด ๆ ในสเกตช์บนหน้าบอดี้ จะแสดงเฉพาะเส้นขอบเท่านั้น</li><li>ล็อกภาพด้วยไอคอนแม่กุญแจตรงส่วนหัวของการตั้งค่าเพื่อให้ภาพอยู่กับที่: จากนั้นการคลิกจะทะลุผ่านภาพไปยังแผ่นฐาน หากต้องการปลดล็อก ให้เลือกภาพจากรายการวัตถุ</li><li>ภาพจะถูกบันทึกไว้ในไฟล์ออกแบบเพียงครั้งเดียว ไม่ว่าจะคัดลอกหรือเลิกทำกี่ครั้งก็ตาม ภาพขนาดใหญ่จะทำให้ไฟล์มีขนาดใหญ่ขึ้นตามไปด้วย โดยข้อความตอนเพิ่มภาพจะแจ้งให้ทราบว่าภาพมีขนาดใหญ่เพียงใด</li><li>AI สามารถเพิ่ม ย้าย ปรับเทียบขนาด ปรับความโปร่งใส และล็อกภาพอ้างอิงได้ด้วย <code>layerling_reference_image</code> และเมื่อใช้ <code>trace</code> จะดราฟต์ภาพให้เป็นบอดี้สเกตช์ที่ตั้งอยู่บนภาพนั้น เหมือนกับที่ <strong class="ui">“ลอกลาย”</strong> ในสเกตช์ทำได้</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html"><small>บทก่อนหน้า</small>เกลียว เฟือง และชิ้นส่วนอื่นๆ</a><a class="next" href="/api/desktop/layerling/ui/guide-th/printing.html"><small>บทถัดไป</small>การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

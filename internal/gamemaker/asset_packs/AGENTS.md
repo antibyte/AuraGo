@@ -83,7 +83,7 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
 - `python scripts/test_pack_game_sprites.py`
 - `node scripts/test-game-maker-sprites.mjs`
 - `go test ./internal/gamemaker ./internal/server -run 'TestSpritePack|TestGameMakerAssetPack'`
-- Studio Assets previews and an exported game using locally packaged Phaser 4.2.1.
+- Studio Assets previews and an exported game using locally packaged Phaser 4.3.0.
 - `python assets/game-maker-low-poly/verify.py --boards`
 - `node scripts/validate-game-maker-glbs.mjs`
 - `python assets/game-maker-worlds/verify.py` and

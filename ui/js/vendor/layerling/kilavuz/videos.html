@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Videos about layerling - layerling kılavuzu</title>
-    <meta name="description" content="Videos that other people have made about layerling.">
-    <link rel="canonical" href="https://layerling.com/guide/videos.html">
-    <meta name="robots" content="noindex">
+    <title>layerling hakkında videolar - layerling kılavuzu</title>
+    <meta name="description" content="Başkalarının layerling hakkında hazırladığı videolar.">
+    <link rel="canonical" href="https://layerling.com/kilavuz/videos.html">
     <link rel="alternate" hreflang="en" href="https://layerling.com/guide/videos.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/videos.html">
     <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/videos.html">
     <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/videos.html">
     <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/videos.html">
@@ -16,15 +16,26 @@
     <link rel="alternate" hreflang="it" href="https://layerling.com/it/videos.html">
     <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/videos.html">
     <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/videos.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/videos.html">
     <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/videos.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/videos.html">
     <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/videos.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/videos.html">
     <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/videi.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/videos.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/videos.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/videos.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/videos.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/videos.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/videos.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/videos.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/videos.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/videos.html">
     <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/videos.html">
     <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/videos.html">
-    <meta property="og:title" content="Videos about layerling - layerling kılavuzu">
-    <meta property="og:description" content="Videos that other people have made about layerling.">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/videos.html">
+    <meta property="og:title" content="layerling hakkında videolar - layerling kılavuzu">
+    <meta property="og:description" content="Başkalarının layerling hakkında hazırladığı videolar.">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
     <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
     <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
@@ -140,11 +151,17 @@ table.keys td:first-child { width: 42%; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
 th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 /* Where a link from the program lands, the section is outlined from its heading to its end. */
-.guide-part:has(> :is(h2, h3):target) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
-:is(h2, h3):target { scroll-margin-top: 24px; }
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
 .toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
 .toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
 .pager a small { display: block; color: var(--muted); font-size: 12px; }
@@ -178,6 +195,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 .print-link.in-page { margin: 0 0 22px; max-width: 360px; }
 .print-actions { margin: 0 0 24px; }
 .print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
 .print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .print-chapter > h2 { margin-top: 20px; font-size: 28px; }
 .print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
@@ -200,6 +224,16 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
   figure img { max-height: 120mm; width: auto; max-width: 100%; }
   .print-all .site-footer, .print-all footer.note { display: none; }
   .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
 }
 </style>
   </head>
@@ -207,25 +241,24 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/kilavuz/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Kılavuz</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/kilavuz/search-index.json" data-nothing="Sonuç yok." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Kılavuzda ara" aria-label="Kılavuzda ara" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="Dil">Türkçe</summary><ul><li><a href="/api/desktop/layerling/ui/guide/videos.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/prirucka/videos.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/videos.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/videos.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/videos.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/videos.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/videos.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/videos.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/videos.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/videos.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/videos.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/videos.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/navodila/videi.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/videos.html" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/dalil/videos.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/videos.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/videos.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="Dil">Türkçe</summary><ul><li><a href="/api/desktop/layerling/ui/guide/videos.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/videos.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/videos.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/videos.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/videos.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/videos.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/videos.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/videos.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/videos.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/videos.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/videos.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/videos.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/videos.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/videos.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/videos.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/videi.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/videos.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/videos.html" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/videos.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/videos.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/videos.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/videos.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/videos.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Editörü aç</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editör zaten başka bir sekmede açık – oraya geçmen yeterli.</p></header>
     <div class="shell">
-      <nav class="chapters" aria-label="Bölümler"><h2>Bölümler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/kilavuz/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Yazdırmak için tüm kılavuz</span></a></p><ol><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html">Getting started</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html">View and workplane</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shapes.html">Placing and adjusting shapes</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html">Selecting and arranging</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html">Solids and holes</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/edges-and-hollowing.html">Breaking edges and hollowing bodies</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html">Sketches: from outline to body</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html">Text and curved lettering</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/threads-and-mechanics.html">Threads, gears and other parts</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html">Measuring and notes</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html">Preparing for 3D printing</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html">Files, saving and sharing</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shortcuts.html">Keyboard shortcuts</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html">Building with an AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html">Installing as an app, working offline and self-hosting</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/videos.html" aria-current="page">Videos about layerling</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html">Tablet and touch</a></li></ol></nav>
+      <nav class="chapters" aria-label="Bölümler"><h2>Bölümler</h2><p class="print-link"><a href="/api/desktop/layerling/ui/kilavuz/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Yazdırmak için tüm kılavuz</span></a></p><ol><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html">Başlarken</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html">Görünüm ve çalışma düzlemi</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shapes.html">Şekilleri yerleştirme ve ayarlama</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html">Seçme ve düzenleme</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html">Katılar ve delikler</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/edges-and-hollowing.html">Kenarları kırma ve gövdelerin içini boşaltma</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html">Çizimler: Dış hattan gövdeye</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html">Metin ve kavisli yazı</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/threads-and-mechanics.html">Vida dişleri, dişliler ve diğer parçalar</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html">Ölçüm ve notlar</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html">3B baskıya hazırlık</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html">Dosyalar, kaydetme ve paylaşma</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/shortcuts.html">Klavye kısayolları</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html">Yapay zeka ile modelleme (MCP)</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html">Uygulama olarak yükleme, çevrimdışı çalışma ve kendi sunucunuzda barındırma</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/videos.html" aria-current="page">layerling hakkında videolar</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html">Tablet ve dokunmatik</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html">Sık sorulan sorular</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html">Bir bakışta her şey</a></li></ol></nav>
       <main>
-<h1>Videos about layerling</h1>
-<p class="lead">Videos that other people have made about layerling.</p>
-<p class="not-translated" role="note" lang="tr">Bu bölüm henüz Türkçeye çevrilmedi. Aşağıda İngilizce metin var.</p>
+<h1>layerling hakkında videolar</h1>
+<p class="lead">Başkalarının layerling hakkında hazırladığı videolar.</p>
 
-<section class="guide-part"><h2 id="made-by-others">Made by others</h2>
-<p>These videos are not from this project. The links open YouTube in a new tab; nothing is loaded from there until you click.</p>
-<ul><li><a href="https://www.youtube.com/playlist?list=PLZ-ZWS0D1JIk" rel="noopener">Layerling Tutorials</a> – HL ModTech (English). A playlist by a Tinkercad user, so far with a look at layerling of about 23 minutes (free, browser-based CAD that extends Tinkercad), a deeper dive into its features and a short update on printed threads.</li><li><a href="https://www.youtube.com/playlist?list=PLCsBmX2kOGWs" rel="noopener">Layerling – Playlist</a> – Making Layers (English). A series about layerling, so far with &quot;Tinkercad alternative / upgrade? Introducing Layerling!&quot;, an overview for people coming from Tinkercad, and &quot;Layerling Sketch Tools!&quot; on the sketch tools.</li><li><a href="https://www.youtube.com/playlist?list=PLYqVFeqYBrPE" rel="noopener">Layerling</a> – TECHNOBENTO (English). A playlist about layerling, so far with “A new way to sketch in Layerling”.</li><li><a href="https://www.youtube.com/playlist?list=PLc09BHr_6nn8" rel="noopener">Layerling CAD Videos</a> – Printology (English). A playlist about layerling, so far with “I'm 100% In on Layerling - The Next Big Free CAD” and “Layerling Features That Blow Tinkercad Out Of The Water”.</li><li><a href="https://youtu.be/5DpOxdoNwqs" rel="noopener">I Tried Layerling After Tinkercad… Is It REALLY Better?</a> – Maker Mates Studio 3D Printing (English). Someone coming from Tinkercad tries layerling and compares the two.</li><li><a href="https://www.youtube.com/playlist?list=PLejZBz4L7CGQ" rel="noopener">Print by Layer</a> – Print N Repeat (English). A playlist about layerling, so far with “The EASIEST Way to Design Hinges in Layerling” and “The EASIEST Way to 3D Model Threads!”.</li><li><a href="https://youtu.be/kzV7fQ3rXhw" rel="noopener">Tinkercad Too Basic? Fusion 360 Too Much? Meet Layerling for 3D Printing</a> – 3D Jesus | 3D Printing &amp; Design (English). A first test of layerling without any manual: fillets and chamfers, hollowing, threads, sketches, revolved bodies, patterns, import and printer profiles.</li><li><a href="https://www.youtube.com/playlist?list=PLVWA8wsStnyw" rel="noopener">Layerling en español | Del primer contacto al proyecto completo</a> – Random Maker (Spanish). A playlist in Spanish, from a first look at layerling to complete projects: how it differs from Tinkercad, a point-by-point comparison and moving projects over.</li><li><a href="https://www.youtube.com/playlist?list=PLTEdmvVC2bxs" rel="noopener">Proyectos en Layerling</a> – Fulcro 1900 (Spanish). A playlist of projects in layerling, so far with an introduction to layerling as a free tool more complete than Tinkercad, desk accessories (three models), a phone case, and a threaded rod, nut and screw.</li><li><a href="https://www.youtube.com/playlist?list=PLQuXPoMXTnRQ" rel="noopener">Layerling</a> – Werkplaats Marc (Dutch). A playlist about layerling, so far with a first look for Tinkercad users (“Layerling - De Gratis Tussenstap van Tinkercad naar Fusion 360”) and a tutorial on sketches: tracing a photo, revolve and sweep along a path (“Schetsen Uitgelegd”).</li></ul>
-<p>Do you know another video, or made one yourself? Tell us in the <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discussions</a> and it will be added here.</p></section>
-<div class="pager"><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html"><small>Önceki bölüm</small>Installing as an app, working offline and self-hosting</a><a class="next" href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html"><small>Sonraki bölüm</small>Tablet and touch</a></div>
+<section class="guide-part"><h2 id="baskalar-taraf-ndan-yap-lanlar"><span class="heading-alias" id="made-by-others"></span>Başkaları tarafından yapılanlar</h2>
+<p>Bu videolar bu projeye ait değildir. Bağlantılar YouTube'u yeni bir sekmede açar; siz tıklayana kadar oradan hiçbir şey yüklenmez.</p>
+<ul><li><a href="https://www.youtube.com/playlist?list=PLZ-ZWS0D1JIk" rel="noopener">Layerling Tutorials</a> – HL ModTech (İngilizce). Bir Tinkercad kullanıcısının hazırladığı, şimdiye kadar layerling'e yaklaşık 23 dakikalık bir bakış (Tinkercad'i genişleten, tarayıcı tabanlı ücretsiz CAD), özelliklerine daha derin bir inceleme ve 3D baskı vida dişleri üzerine kısa bir güncelleme içeren oynatma listesi.</li><li><a href="https://www.youtube.com/playlist?list=PLCsBmX2kOGWs" rel="noopener">Layerling – Playlist</a> – Making Layers (İngilizce). layerling hakkında bir seri; şimdiye kadar &quot;Tinkercad alternative / upgrade? Introducing Layerling!&quot;, Tinkercad'den gelenler için bir genel bakış ve çizim araçları üzerine &quot;Layerling Sketch Tools!&quot; videolarını içeriyor.</li><li><a href="https://www.youtube.com/playlist?list=PLYqVFeqYBrPE" rel="noopener">Layerling</a> – TECHNOBENTO (İngilizce). layerling hakkında, şimdiye kadar “A new way to sketch in Layerling” videosunu içeren oynatma listesi.</li><li><a href="https://www.youtube.com/playlist?list=PLc09BHr_6nn8" rel="noopener">Layerling CAD Videos</a> – Printology (İngilizce). layerling hakkında, şimdiye kadar “I'm 100% In on Layerling - The Next Big Free CAD” ve “Layerling Features That Blow Tinkercad Out Of The Water” videolarını içeren oynatma listesi.</li><li><a href="https://youtu.be/5DpOxdoNwqs" rel="noopener">I Tried Layerling After Tinkercad… Is It REALLY Better?</a> – Maker Mates Studio 3D Printing (İngilizce). Tinkercad'den gelen bir kullanıcının layerling'i deneyip ikisini karşılaştırdığı video.</li><li><a href="https://www.youtube.com/playlist?list=PLejZBz4L7CGQ" rel="noopener">Print by Layer</a> – Print N Repeat (İngilizce). layerling hakkında, şimdiye kadar “The EASIEST Way to Design Hinges in Layerling” ve “The EASIEST Way to 3D Model Threads!” videolarını içeren oynatma listesi.</li><li><a href="https://www.youtube.com/playlist?list=PLeO8WpNAyBw8" rel="noopener">LAYERLING TUTORIAL</a> – 3D BOE (Almanca). Başlangıç ve pratik için Almanca oynatma listesi: temel bilgiler ve içi boşaltma, ayrıca kapaklı, menteşeli ve mandallı kutular, vidalı kapaklı şişeler, anahtarlıklar, satranç taşları ve kurabiye kalıpları gibi adım adım projeler.</li><li><a href="https://www.youtube.com/playlist?list=PLb1yAFnn3_K0" rel="noopener">Começando no Layerling</a> – Oficina 3D Maker (Portekizce). Başlangıç için Portekizce oynatma listesi; şimdiye kadar beş video içeriyor: 3D modellemede ilk adımlar, tarayıcıda layerling'i tanıma, vazo yapımı, içi boş duvarlar, kapaklar ve pahlar ile Combine ve delik desenleri.</li><li><a href="https://www.youtube.com/playlist?list=PLVWA8wsStnyw" rel="noopener">Layerling en español | Del primer contacto al proyecto completo</a> – Random Maker (İspanyolca). layerling'e ilk bakıştan eksiksiz projelere uzanan İspanyolca oynatma listesi: Tinkercad'den farkları, madde madde karşılaştırma ve projelerin taşınması.</li><li><a href="https://www.youtube.com/playlist?list=PLTEdmvVC2bxs" rel="noopener">Proyectos en Layerling</a> – Fulcro 1900 (İspanyolca). layerling ile projeler içeren oynatma listesi; şimdiye kadar Tinkercad'den daha kapsamlı ücretsiz bir araç olarak layerling'e giriş, masa aksesuarları (üç model), telefon kılıfı ve dişli çubuk, somun ve vida videolarını içeriyor.</li><li><a href="https://www.youtube.com/playlist?list=PLQuXPoMXTnRQ" rel="noopener">Layerling</a> – Werkplaats Marc (Felemenkçe). layerling hakkında, şimdiye kadar Tinkercad kullanıcıları için ilk bakış (“Layerling - De Gratis Tussenstap van Tinkercad naar Fusion 360”) ve çizimler üzerine bir eğitim: bir fotoğrafın üzerinden çizim yapma, döndürme ve bir yol boyunca süpürme (“Schetsen Uitgelegd”) videolarını içeren oynatma listesi.</li></ul>
+<p>Başka bir video biliyor musunuz veya kendiniz bir video hazırladınız mı? Bize <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">tartışmalar bölümünde</a> bildirin, buraya eklensin.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html"><small>Önceki bölüm</small>Uygulama olarak yükleme, çevrimdışı çalışma ve kendi sunucunuzda barındırma</a><a class="next" href="/api/desktop/layerling/ui/kilavuz/tablet-and-touch.html"><small>Sonraki bölüm</small>Tablet ve dokunmatik</a></div>
       </main>
     </div>
     <footer class="note">Bu kılavuz programla birlikte büyür. Bir şey eksik veya yanlışsa bunu şurada söyle: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">forum</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=tr" rel="noopener">Projeyi destekle</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Forum</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">GitHub'da daha fazlası</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">Sürüm notları v1.154.1</a></div><p class="trademark">Tinkercad, Autodesk, Inc. şirketinin ticari markasıdır. layerling bağımsız bir projedir; Autodesk ile bağlantılı değildir, Autodesk tarafından desteklenmez veya sponsor edilmez.</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=tr" rel="noopener">layerling'e bağış yap</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Forum</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">GitHub'da daha fazlası</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad, Autodesk, Inc. şirketinin ticari markasıdır. layerling bağımsız bir projedir; Autodesk ile bağlantılı değildir, Autodesk tarafından desteklenmez veya sponsor edilmez.</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Editöre dön";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Editörü aç";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
@@ -242,22 +275,51 @@ function guideForms(word        , umlauts         )           {
   if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
   return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
 }
 function guideFind(text        , forms          , from        )                    {
   var best                    = null;
-  for (var i = 0; i < forms.length; i++) { var k = text.indexOf(forms[i], from); if (k >= 0 && (!best || k < best.at)) best = { at: k, len: forms[i].length }; }
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
   return best;
 }
 function guidePrepare(entries                    )                  {
   return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
 }
 function guideTokens(query        )           {
-  return guideFold(query).split(" ").filter(function (w) { return w.length > 0; });
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
 }
 function guideSearch(prepared                 , query        , limit         , umlauts          )             {
   var tokens = guideTokens(query); if (!tokens.length) return [];
-  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" "), !!umlauts), found             = [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
   prepared.forEach(function (p) {
     var score = 0;
     for (var i = 0; i < tokens.length; i++) {

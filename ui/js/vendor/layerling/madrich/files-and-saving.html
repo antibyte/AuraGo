@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>קבצים, שמירה ושיתוף - מדריך המשתמש של layerling</title>
+    <meta name="description" content="היכן נמצאים העיצובים שלכם, איך לגבות אותם, אילו פורמטים layerling מייבא ומייצא, ומה אפשר לעשות בשרת משותף.">
+    <link rel="canonical" href="https://layerling.com/madrich/files-and-saving.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/files-and-saving.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/files-and-saving.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/files-and-saving.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/files-and-saving.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/dateien-und-speichern.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/files-and-saving.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/files-and-saving.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/files-and-saving.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/files-and-saving.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/bestanden-en-opslaan.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/files-and-saving.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/files-and-saving.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/files-and-saving.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/datoteke-in-shranjevanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/files-and-saving.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/files-and-saving.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/files-and-saving.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/files-and-saving.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/files-and-saving.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/files-and-saving.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/files-and-saving.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/files-and-saving.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/files-and-saving.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/files-and-saving.html">
+    <meta property="og:title" content="קבצים, שמירה ושיתוף - מדריך המשתמש של layerling">
+    <meta property="og:description" content="היכן נמצאים העיצובים שלכם, איך לגבות אותם, אילו פורמטים layerling מייבא ומייצא, ומה אפשר לעשות בשרת משותף.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/madrich/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">מדריך למשתמש</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/madrich/search-index.json" data-nothing="לא נמצא דבר." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="חיפוש במדריך" aria-label="חיפוש במדריך" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="שפה">עברית</summary><ul><li><a href="/api/desktop/layerling/ui/guide/files-and-saving.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/files-and-saving.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/dateien-und-speichern.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/files-and-saving.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/files-and-saving.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/files-and-saving.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/files-and-saving.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/files-and-saving.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/files-and-saving.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html" hreflang="he" lang="he" aria-current="true">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/files-and-saving.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">פתיחת העורך</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>העורך כבר פתוח בכרטיסייה אחרת - פשוט לעבור אליה.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="פרקים"><h2>פרקים</h2><p class="print-link"><a href="/api/desktop/layerling/ui/madrich/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>המדריך המלא להדפסה</span></a></p><ol><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html">תחילת העבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגה ומישור עבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/shapes.html">הוספה והתאמה של צורות</a></li><li><a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html">בחירה וסידור</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html">גופים וחורים</a></li><li><a href="/api/desktop/layerling/ui/madrich/edges-and-hollowing.html">שיפוע קצוות וחילול גופים</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html">סקיצות: מקו מתאר לגוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html">טקסט ואותיות מעוגלות</a></li><li><a href="/api/desktop/layerling/ui/madrich/threads-and-mechanics.html">הברגות, גלגלי שיניים וחלקים נוספים</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html">הכנה להדפסה בתלת-ממד</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html" aria-current="page">קבצים, שמירה ושיתוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html">קיצורי מקלדת</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בנייה עם בינה מלאכותית (MCP)</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html">התקנה כאפליקציה, עבודה ללא רשת והרצה עצמית</a></li><li><a href="/api/desktop/layerling/ui/madrich/videos.html">סרטונים על layerling</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html">טאבלט ומגע</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html">שאלות נפוצות</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html">הכול במבט אחד</a></li></ol></nav>
+      <main>
+<h1>קבצים, שמירה ושיתוף</h1>
+<p class="lead">היכן נמצאים העיצובים שלכם, איך לגבות אותם, אילו פורמטים layerling מייבא ומייצא, ומה אפשר לעשות בשרת משותף.</p>
+<div class="toc"><b>בעמוד זה</b><ul><li><a href="#where-your-designs-live">היכן נמצאים העיצובים שלכם</a></li><li><a href="#your-designs-your-backup">העיצובים שלכם, הגיבוי שלכם</a></li><li><a href="#earlier-versions">גרסאות קודמות</a></li><li><a href="#folders-for-your-designs">תיקיות לעיצובים שלכם</a></li><li><a href="#backing-up-and-passing-on">גיבוי והעברה הלאה</a></li><li><a href="#attachments">קבצים מצורפים</a></li><li><a href="#exporting">ייצוא</a></li><li><a href="#importing">ייבוא</a></li><li><a href="#large-meshes">רשתות גדולות</a></li><li><a href="#simplifying-an-imported-mesh">פישוט רשת מיובאת</a></li><li><a href="#making-an-imported-mesh-exact">הפיכת רשת מיובאת למדויקת</a></li><li><a href="#reporting-a-bug">דיווח על באג</a></li><li><a href="#shared-designs-on-a-server">עיצובים משותפים בשרת</a></li></ul></div>
+<section class="guide-part"><h2 id="where-your-designs-live">היכן נמצאים העיצובים שלכם</h2>
+<p>layerling שומר הכול בדפדפן שבמחשב שלכם. אין חשבון ושום דבר לא מועלה. (בעותק שאתם מארחים בעצמכם, העיצובים יכולים להימצא במקום זאת בתיקייה משותפת בשרת; ראו את הסעיף על התיקייה המשותפת בהמשך.) כל שינוי נשמר מעצמו. תמונת התצוגה המקדימה בדף הפתיחה מציגה את התצוגה שהייתה לפניכם לאחרונה, כשחזרתם אחורה עם <strong class="ui">«לוח הבית»</strong>. אם תפתחו את layerling באותו דפדפן כעבור ימים, הכול נמצא שם.</p>
+<p>אם חוזרים לדף הפתיחה מעיצוב שאין בו דבר, layerling שואל אם לשמור אותו. <strong class="ui">«שמירה»</strong> או <kbd>Enter</kbd> שומרים אותו, <strong class="ui">«מחיקה»</strong> מסיר אותו, כך שעיצובים ריקים לא נערמים. בעיצוב שנמצא בתיקייה משותפת בשרת, <strong class="ui">«מחיקה»</strong> מוחק את הקובץ מהשרת, עבור כל מי שמשתמש בו.</p>
+<p>יש לכך חיסרון: מי שמנקה את אחסון הדפדפן או עובר למחשב אחר מאבד את העיצובים. <strong>לכן חשוב לגבות עבודה חשובה לקובץ.</strong></p>
+</section><section class="guide-part"><h2 id="your-designs-your-backup">העיצובים שלכם, הגיבוי שלכם</h2>
+<p>העיצובים שלכם נמצאים בדפדפן הזה שבמחשב שלכם. כמו בכל נתון, בטוח רק מה שקיים בעותק נוסף במקום אחר: כונן שנכשל, מחשב חדש, נתוני דפדפן שנוקו או באג, ובלי גיבוי העבודה אבדה. שמירת הגיבוי היא באחריותכם; שום תוכנה לא יכולה לעשות זאת במקומכם. layerling מקל על כך: <strong class="ui">«גיבוי הכול»</strong> בדף הפתיחה מכניס כל עיצוב לקובץ אחד בלחיצה אחת (ראו בהמשך). שמרו את הקובץ הזה על כונן USB, בתיקיית ענן או ב-NAS, אחרי כל סבב עבודה גדול.</p>
+<p>layerling מזכיר לכם. השורה שמעל העיצובים של הדפדפן הזה נעשית בולטת יותר ככל שחולף יותר זמן מאז <strong class="ui">«גיבוי הכול»</strong> האחרון: עם הכפתור <strong class="ui">«גיבוי עכשיו»</strong> כשהוא ישן יותר ממספר הימים שנקבע תחת <strong class="ui">«תזכורת לגבות»</strong> (בתחילה 7) ועיצובים השתנו מאז, ובאדום כשיש יותר משלושה עיצובים ואין שום גיבוי, או שאין גיבוי כבר 30 יום. העורך מזכיר פעם ביום בשורת המצב, עם אותו כפתור. הגיבויים האוטומטיים שלהלן אינם נספרים כאן: הם נמצאים באותו מחשב.</p>
+</section><section class="guide-part"><h2 id="earlier-versions">גרסאות קודמות</h2>
+<p>layerling שומר מעצמו גם שני סוגים של גיבוי:</p>
+<ul><li><strong>לפני שמירה על קובץ קיים.</strong> כש-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> או <strong class="ui">«שמירת עיצוב layerling»</strong> כותבים לתוך קובץ <code>.lyl</code> שכבר קיים (ב-Chrome וב-Edge, ראו בהמשך), הקובץ כפי שהיה נשמר קודם. קובץ שלא השתנה מאז הגיבוי האחרון שלו לא נשמר פעמיים.</li><li><strong>מצבים תוך כדי עבודה.</strong> בזמן העבודה על עיצוב נשמר מצב שלו כל 10 דקות, אך רק אם משהו השתנה; ששת המצבים האחרונים של כל עיצוב נשארים. כל עוד עיצובים מציגים צורות בכרטיס שלהם אבל הדפדפן הזה כבר לא שומר את התוכן שלהם, שום ZIP לא נכנס לתיקייה, כך שהגיבויים הישנים, שאולי עדיין מכילים אותם, נשארים; דף הפתיחה אומר זאת פעם אחת בכל ביקור.</li></ul>
+<p><strong class="ui">«גרסאות קודמות»</strong> מציג אותם: בעורך בחלון הייצוא תחת <strong>LYL</strong> ובחיפוש הפקודות, בדף הפתיחה לצד <strong class="ui">«שחזור גיבוי»</strong> עבור כל עיצוב, ובתפריט של עיצוב עבור אותו עיצוב. כל פריט מציג את התמונה, הזמן, הסוג, השם והגודל שלו. <strong class="ui">«פתיחה»</strong> פותח את הגרסה כעיצוב חדש: העיצוב שפתוח אצלכם נשאר כמו שהוא, והעיצוב החדש אינו קשור לקובץ המקורי, ולכן שמירתו לעולם לא תכתוב על הקובץ ההוא. כפתור ההורדה שומר את הגרסה כקובץ <code>.lyl</code>, והפח מוחק אותה.</p>
+<p>בהגדרות (גלגל השיניים בסרט הכלים), הדף <strong class="ui">«גיבויים»</strong> קובע כמה גרסאות קודמות של קובץ נשמרות (מאפס עד 20, בתחילה 5), באיזו תדירות נשמר מצב (אף פעם, כל 10 או כל 30 דקות) ומתי מתחילות התזכורות. ההגדרות האלה שייכות לדפדפן הזה, לא לעיצוב. כל הגיבויים יחד תופסים לכל היותר 500 MB; מעל זה המצבים הישנים ביותר נמחקים ראשונים.</p>
+<p><strong>תיקיית גיבוי (Chrome ו-Edge).</strong> תחת <strong class="ui">«תיקיית גיבוי במחשב הזה»</strong> אפשר לבחור תיקייה במחשב שלכם. כל גיבוי נשמר אז גם שם כקובץ <code>.lyl</code> ששמו לפי העיצוב והזמן, למשל <code>Bracket 2026-11-11 20-31-05.lyl</code>, ומצב אוטומטי מקבל <code> auto</code> לפני הסיומת. הגיבויים הישנים נמחקים שם כפי שהם נמחקים בדפדפן; דבר אחר בתיקייה לא נוגעים בו. אחרי טעינה מחדש הדפדפן מבקש הרשאה פעם נוספת בשמירה הראשונה; מצב שנשמר לפני כן נשאר בדפדפן, וההודעה מציעה <strong class="ui">«מתן גישה לתיקייה»</strong>. אם השאלה נשארת ללא מענה במשך 20 שניות, העיצוב נשמר בלי ההעתק, וההודעה אומרת זאת. תיקייה שמסונכרנת עם הענן או שנמצאת בכונן אחר היא גם כן מקום שני. <strong class="ui">«שחזור גיבוי»</strong> פותח את חלון בחירת הקבצים בתיקייה הזו, כך שהגיבויים שבה זמינים מיד; בלי תיקייה, וב-Firefox וב-Safari, הוא נפתח כמו קודם. כל עוד התיקייה מקבלת את הגיבויים, דף הפתיחה מציג רק מגן ירוק ליד ההגדרות (<strong class="ui">«הגיבוי פעיל»</strong>); לחיצה עליו מציגה את זמן הגיבוי האחרון. כשגיבוי דורש תשומת לב, המגן הופך לאדום (<strong class="ui">«בעיה בגיבוי»</strong>) והאזהרה מופיעה מעל העיצובים, גם כשבמשך יום לא ניתן היה לכתוב דבר לתיקייה בזמן שעיצובים השתנו.</p>
+<p>הגיבויים בדפדפן נעלמים כשנתוני הדפדפן מנוקים. לכן הם אינם תחליף ל-<strong class="ui">«גיבוי הכול»</strong>.</p>
+</section><section class="guide-part"><h2 id="folders-for-your-designs">תיקיות לעיצובים שלכם</h2>
+<p>כשיש עשרות עיצובים, רשימה אחת אינה מספיקה. בדף הפתיחה, <strong class="ui">«תיקייה חדשה»</strong> יוצר תיקייה לעיצובים של הדפדפן הזה; לחיצה על התיקייה פותחת אותה. תיקיות יכולות להכיל תיקיות.</p>
+<ul><li><strong>לתוך תיקייה:</strong> גררו עיצוב אל התיקייה, או בחרו <strong class="ui">«העברה אל…»</strong> בתפריט של העיצוב, שמציג כל תיקייה. <strong class="ui">«תיקייה חדשה»</strong> בתחתית החלון יוצר תיקייה ומעביר אליה מיד את העיצוב. עיצוב חדש, וקובץ שפותחים או מייבאים, שנוצרים בזמן שתיקייה פתוחה, נכנסים לאותה תיקייה.</li><li><strong>כמה בבת אחת:</strong> אחרי <strong class="ui">«בחירה»</strong> מסמנים את העיצובים ובוחרים <strong class="ui">«העברה אל…»</strong> בסרגל שמעל הרשימה; אותו חלון נפתח ומעביר את כולם לתיקייה אחת.</li><li><strong>חזרה החוצה:</strong> האריח הראשון בתיקייה, <code>..</code>, והשורה שמתחת ללשוניות מובילים חזרה; אפשר גם להפיל עליהם עיצוב. תיקייה שנגררת אל תיקייה אחרת נכנסת לתוכה.</li><li><strong>שינוי שם ומחיקה</strong> נמצאים בתפריט של התיקייה. מחיקת תיקייה לא מוחקת אף עיצוב: מה שהיה בתוכה עובר רמה אחת למעלה.</li><li><strong>תמונה לתיקייה:</strong> התחילו את שמה באימוג'י, למשל <code>💡 Ideas</code>. התיקייה מציגה אז את האימוג'י בגדול במקום סמל התיקייה, ואת השאר כשמה. מכיוון שהאימוג'י הוא חלק מהשם, הוא הולך לכל מקום שהתיקייה הולכת אליו; שנו את שם התיקייה כדי להחליף אותו או להסיר אותו. זה עובד גם בתיקיות בשרת.</li><li><strong>החיפוש</strong> עובר על כל התיקיות, על השמות ועל התיאורים: מילים כמו <code>coaster, drinks</code> בתיאור פועלות כתגיות, כך ש-«coaster» מוצא את העיצוב. עיצוב שנמצא מציג את התיקייה שלו, ולחיצה עליה פותחת את התיקייה. ה-X בסוף שדה החיפוש, או <kbd>Esc</kbd> בשדה, מרוקנים אותו שוב.</li><li><strong>סדר</strong> הכרטיסים נבחר לצד החיפוש: <strong class="ui">«אחרונים»</strong> מציב ראשונים את העיצובים שהשתמשתם בהם לאחרונה, כך שפתיחת עיצוב מעלה אותו למעלה; <strong class="ui">«תאריך יצירה»</strong> שומר אותם בסדר שבו יצרתם אותם, החדש ביותר ראשון, בלי קשר לכמה פעמים פתחתם אותם; <strong class="ui">«שם»</strong> ממיין אותם לפי סדר האלף-בית. הדפדפן זוכר את הבחירה. לעיצובים בשרת אין תאריך יצירה, ולכן שם <strong class="ui">«תאריך יצירה»</strong> פועל לפי השינוי האחרון שלהם.</li></ul>
+<p><strong class="ui">«גיבוי הכול»</strong> שומר את התיקיות: העיצובים נמצאים בקובץ הגיבוי בתוך התיקיות שלהם, ושחזור הגיבוי מחזיר אותם לשם. התיקיות של הדפדפן הזה נפרדות מהתיקיות בשרת. תמונות הכרטיסים נכנסות גם הן לקובץ, ולכן הן חוזרות ברגע השחזור.</p>
+</section><section class="guide-part"><h2 id="backing-up-and-passing-on">גיבוי והעברה הלאה</h2>
+<p>בדף הפתיחה לכל עיצוב יש תפריט עם האפשרויות לשינוי שם, שכפול ומחיקה. בשורה שלצד הלשוניות יש אותם כפתורים בכל לשונית. כדי למחוק כמה עיצובים בבת אחת, לחצו על <strong class="ui">«בחירה»</strong>: לחיצה על כרטיס בוחרת בו (סימן וי מראה מה נבחר), <strong class="ui">«בחירת הכול»</strong> בוחר כל עיצוב ברשימה, ו-<strong class="ui">«מחיקה»</strong> שואל פעם אחת עבור כולם. <strong class="ui">«סיום»</strong> או <kbd>Esc</kbd> יוצאים מהבחירה. עם <strong class="ui">«גיבוי הכול»</strong> אורזים את כל העיצובים של הלשונית הפתוחה לקובץ ZIP אחד. <strong class="ui">«שחזור גיבוי»</strong>, לצדו (הוא קיים גם במחשב חדש שאין בו עיצובים), מחזיר אותם, גם בדפדפן אחר או במחשב אחר; <strong class="ui">«פתיחת עיצוב או ייבוא גאומטריה»</strong> מקבל את אותו קובץ. שחזור שנקטע, למשל כשהדפדפן סוגר את הדף, שומר כל עיצוב שהספיק להגיע אליו; שחזור חוזר של אותו גיבוי מדלג עליהם ומביא את השאר. <strong class="ui">«צורות מותאמות»</strong> עוברים באותו קובץ, בתיקייה <code>Custom shapes</code>, ראו <a href="/api/desktop/layerling/ui/madrich/shapes.html">צורות</a>. אם משחזרים גיבוי לדפדפן שכבר יש בו חלק מהעיצובים האלה, הם לא מתווספים פעם שנייה; ההודעה אומרת כמה כבר היו שם. עיצוב שאי אפשר לקרוא מושמט, וההודעה מציינת אותו בשמו. אם הדף נטען מחדש באמצע גיבוי, בדרך כלל כי עיצוב גדול מאוד תפס את כל הזיכרון שהדפדפן מאפשר, דף הפתיחה אומר לאחר מכן באיזה עיצוב הגיבוי נעצר: שמרו אותו בנפרד כקובץ (ראו בהמשך) או פשטו את הרשתות המשולשים הגדולות ביותר שלו, ואז גבו שוב. מעל העיצובים של הדפדפן הזה, שורה קצרה אומרת מה מצבם: בכתום כשהם עדיין לא בשום גיבוי, או כשחלקם נוספו או השתנו מאז <strong class="ui">«גיבוי הכול»</strong> האחרון (היא אומרת מתי זה היה וכמה), ובאפור כשכולם נמצאים בו. רק גיבוי של כל העיצובים נחשב, לא גיבוי של תיקייה או של עיצובים נבחרים. כשעיצוב כבר קיים כאן ובגיבוי יש גרסה חדשה יותר שלו, חלון שואל בסוף, פעם אחת עבור כולם: <strong class="ui">«החלפה»</strong> מכניס את גרסת הגיבוי לאותו כרטיס ושומר את הקודמת תחת <strong class="ui">«גרסאות קודמות»</strong>, בין המצבים האחרונים של העיצוב, שם הישן ביותר נמחק כשמגיעים חדשים; <strong class="ui">«להשאיר את שניהם»</strong> מוסיף את גרסת הגיבוי כעותק לצדו; <strong class="ui">«להשאיר כמו שהם»</strong> לא משנה דבר. האם שתי גרסאות שונות נקבע לפי מה שהן מכילות, הגופים וההערות שלהן, לא לפי הזמנים שלהן. עיצוב ששונה ושונה כאן אחרי גרסת הגיבוי לעולם לא מוחלף; ההודעה אומרת כמה נשארו כמות שהם. על עיצובים בשרת לא שואלים. אם עיצובים מציגים צורות בכרטיס שלהם אבל הדפדפן הזה כבר לא שומר את התוכן שלהם, החלון <strong class="ui">«עיצובים בלי תוכן»</strong> מציין אותם קודם: הגיבוי יכיל אותם ריקים, לכן אל תשמרו אותו מעל גיבוי ישן יותר שאולי עדיין מכיל אותם. עיצוב שריק בגיבוי חוזר בלי תמונה, וההודעה מציינת אותו. גיבוי של כל העיצובים מכיל גם את ההגדרות של הדפדפן הזה: ברירת המחדל שלכם לעיצובים חדשים, ערכת הנושא, סרט הכלים, המקשים שלכם והמדפסות. בשחזור שלו, תיבת סימון שואלת אם לקבל גם אותן; היא מסומנת כשאין לדפדפן הזה עדיין ברירת מחדל משלו.</p>
+<p><strong class="ui">«תיאור»</strong> באותו תפריט (גם לחיצה ימנית על הכרטיס פותחת אותו) מקבל כמה שורות על העיצוב: הגודל שלו, החומר, איזו גרסה זו, והאם הודפס. לכרטיס עם תיאור יש סימן קטן לפני התאריך שלו, והטקסט מופיע כשמרחפים מעל הכרטיס, בלי לפתוח את העיצוב. בטאבלט קוראים אותו באותו תפריט. התיאור עובר יחד עם קובץ ה-<code>.lyl</code> של העיצוב, לגיבויים, לשרת ולעותק. הוא מופיע בתיבה לצד הכרטיס, מעוצב: Markdown כמו <code>**bold**</code>, רשימות, קישורים וכותרות עובד, וכל שורה שמקלידים נשארת שורה. העבירו את העכבר אל התיבה כדי לגלול טקסט ארוך או לפתוח קישור. גם לעיצובים בשרת יש אותו: שם הוא נכתב לתוך הקובץ שבשרת. עיצוב שנשמר שם בגרסה 1.187.0 מציג את הטקסט שלו בכרטיס אחרי השמירה הבאה שלו.</p>
+<p>רק חלק מהעיצובים: אחרי <strong class="ui">«בחירה»</strong>, <strong class="ui">«גיבוי»</strong> אורז רק את העיצובים שנבחרו, בתיקיות שלהם, לקובץ ZIP אחד, ו-<strong class="ui">«גיבוי»</strong> בתפריט של תיקייה אורז את התיקייה הזו עם כל עיצוב ותיקייה שבתוכה. אף אחד מהם לא לוקח איתו את הצורות המותאמות, ו-<strong class="ui">«שחזור גיבוי»</strong> מחזיר את שניהם כמו גיבוי מלא. זה נועד לעיצובים של הדפדפן הזה.</p>
+<p>לאן הולך גיבוי: ב-Chrome וב-Edge חלון שמירה שואל על התיקייה והשם, וזוכר את התיקייה לגיבוי הבא. כך הגיבויים שלכם הולכים ישר לתיקייה משלכם, למשל בכונן ענן. כך גם <strong class="ui">«גיבוי צורות מותאמות»</strong>. דפדפנים אחרים מניחים את הקובץ בתיקיית ההורדות שלהם; איזו תיקייה זו, קובעים בהגדרות הדפדפן. אם החלון לא מחזיר קובץ, ההודעה מציעה <strong class="ui">«הורדה במקום זאת»</strong>: הגיבוי הולך אז לתיקיית ההורדות כהורדה רגילה. באייפון או באייפד נפתח במקום זאת תפריט השיתוף, ו-«Save to Files» מניח את הגיבוי בתיקייה לבחירתכם.</p>
+<p>כדי לנסות משהו בלי לגעת בעיצוב, בחרו <strong class="ui">«פתיחת עותק»</strong> בתפריט שלו בדף הפתיחה. layerling יוצר עותק, כמו <strong class="ui">«שכפול»</strong>, ופותח את העותק מיד; המקור נשאר כפי שהיה, מה שלא תעשו בעותק. בשרת העותק נמצא שם לצד המקור.</p>
+<p>אם עיצוב נפתח לאט מאוד או לא נפתח כלל, בדרך כלל כי היסטוריית צעדי הביטול שלו גדלה מאוד, בחרו <strong class="ui">«פתיחה ללא היסטוריה»</strong> בתפריט שלו בדף הפתיחה. layerling קורא אז רק את המצב הנוכחי, מוחק לצמיתות כל צעד קודם ופותח את העיצוב; לאחר שאלה, כי אי אפשר לבטל זאת. כדי לשמור את הצעדים, גבו קודם את העיצוב עם <strong class="ui">«גיבוי»</strong>.</p>
+<p>עיצוב בודד מגבים בעורך: <strong class="ui">«ייצוא»</strong>, בחרו את הפורמט <strong>LYL</strong> ולחצו על <strong class="ui">«שמירת עיצוב layerling»</strong>. קובץ ה-LYL הוא פורמט העיצוב של layerling עצמו ומכיל הכול: צורות, קבוצות, סקיצות, נתוני CAD, מקורות מיובאים וההיסטוריה, כלומר צעדי הביטול. תחת <strong class="ui">«היסטוריית פעולות שמורה»</strong> בוחרים כמה מהצעדים האחרונים יעברו יחד עם הקובץ; ברירת המחדל היא מה שההגדרות (גלגל השיניים בסרט הכלים) שומרות תחת <strong class="ui">«היסטוריה»</strong>. העצירה האחרונה, <strong class="ui">«ללא»</strong>, שומרת את העיצוב עם מצבו הנוכחי בלבד - הדרך לשתף קובץ בלי צעדי הביטול שלו. הייצוא הוא עותק תחת <strong class="ui">«שם קובץ»</strong> שאתם נותנים לו; העיצוב בדפדפן שלכם שומר את ההיסטוריה שלו. קובצי <code>.skf</code> ישנים מגרסאות קודמות עדיין אפשר לפתוח; הם נשמרים אז כ-<code>.lyl</code>. אם העיצוב גדול מדי לקובץ עם כל הצעדים האלה, נכנסים רק הצעדים החדשים ביותר שמתאימים, כמו בעותק של הדפדפן עצמו ובגיבויים, וההודעה אומרת כמה; העיצוב עצמו תמיד נשמר שלם.</p>
+<p>תחת <strong class="ui">«מה נכנס לקובץ»</strong> הקובץ לוקח את כל העיצוב (כמו קודם) או רק את הגופים שנבחרו, <strong class="ui">«נבחרים בלבד»</strong>. זה עיצוב חדש בפני עצמו: בלי הגופים האחרים, היסטוריית הביטול, ההערות והקבצים המצורפים, ועם תמונה של הגופים האלה בלבד. אין לו עדיין מספר עיצוב משלו, ולכן פתיחתו לעולם לא תתפוס את מקום העיצוב הזה. העיצוב הזה נשאר קשור לקובץ שלו: הקובץ החדש לא נזכר כקובץ שלו, אין הצעה לשינוי שם, ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> עדיין שומר את כל העיצוב במקום שבו שמר קודם. כשלא נבחר דבר, אפשר לבחור רק את כל העיצוב. נוח לחלק שמחזיקים בספרייה ומכניסים לעיצובים אחרים עם <strong class="ui">«הכנסה לעיצוב הזה»</strong>.</p>
+<p><strong>שמירה בתיקייה משלכם (Chrome ו-Edge).</strong> שם הכפתור פותח את חלון השמירה של המערכת, כך שאתם בוחרים בעצמכם את התיקייה והשם, ואפשר להחליף קובץ קיים. אחר כך <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> שומר את העיצוב שוב באותו קובץ, בלי חלון. עיצוב שנפתח מקובץ <code>.lyl</code> עם <strong class="ui">«פתיחת עיצוב או ייבוא גאומטריה»</strong> או עם כפתור הפתיחה של חלון הייצוא נשמר גם הוא חזרה לאותו קובץ. הדפדפן עשוי לבקש פעם אחת הרשאה לשנות את הקובץ. אחרי שהדף נטען מחדש העיצוב שוכח את הקובץ שלו, וה-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> הבא שואל עליו שוב; החלון מתחיל בתיקייה שהשתמשתם בה לאחרונה. Firefox ו-Safari לא מאפשרים לדף לכתוב לקבצים כך. שם הקובץ יורד לתיקיית ההורדות כמו קודם, ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> מוריד אותו שוב; אפשר להגדיר ב-Firefox שישאל על התיקייה בכל פעם, תחת Settings, General, Downloads. אם נותנים לקובץ שם אחר שם, העיצוב שומר על שמו שלו, כי גרסה או תאריך בשם הקובץ נועדו לעיתים קרובות לכך; ההודעה אחרי השמירה מציעה אז <strong class="ui">«לתת גם לעיצוב את השם הזה»</strong>.</p>
+<p><strong>כשהקובץ שונה במקום אחר (Chrome ו-Edge).</strong> קובץ עיצוב בתיקייה שמסונכרנת לענן אפשר לעבוד עליו גם במחשב שני. אם הקובץ השתנה מאז שפתחתם או שמרתם אותו כאן, <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> לא כותב עליו: ההודעה אומרת זאת ונשארת עד שתענו עליה. <strong class="ui">«לדרוס בכל זאת»</strong> שומר על הקובץ בכל זאת, והקובץ כפי שהיה נשאר תחת <strong class="ui">«גרסאות קודמות»</strong>, כמו בכל שמירה. כדי לשמור את שתי הגרסאות, שמרו בשם אחר עם <strong class="ui">«שמירת עיצוב layerling»</strong> בחלון הייצוא. אחרי שהדף נטען מחדש העיצוב כבר לא מכיר את הקובץ שלו, ולכן אז לא משווים דבר.</p>
+<p><strong>כשחלון השמירה לא שומר דבר.</strong> אם החלון נסגר בלי קובץ, ההודעה שבראש המסך אומרת זאת ומציעה <strong class="ui">«הורדה במקום זאת»</strong>: העיצוב הולך אז לתיקיית ההורדות כמו ב-Firefox. הדפדפן מדווח על חלון שנסגר ב-Cancel באותו אופן כמו על חלון שלא הצליח להשתמש בו, ולכן במחשב שבו חלון השמירה נכשל בכל תיקייה זו הדרך להמשיך לשמור. אותו כפתור מופיע גם כשהקובץ נבחר אך אי אפשר היה לכתוב אותו, למשל כי סורק וירוסים חוסם אותו; קובץ שנשאר ריק מוסר שוב.</p>
+<p>ייצוא STL שחלון השמירה שלו לא מחזיר קובץ מקבל את אותה הודעה ואת אותו כפתור. כדי לוותר על חלון השמירה לחלוטין, הפעילו את <strong class="ui">«שמירת עיצובים כהורדה»</strong> בהגדרות תחת <strong class="ui">«שמירה וייצוא»</strong>: <strong class="ui">«שמירת עיצוב layerling»</strong> ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> שומרים אז תמיד את העיצוב כהורדה, ו-<strong class="ui">«שמירת STL/3MF כהורדה»</strong> עושה את אותו הדבר עבור STL ו-3MF.</p>
+</section><section class="guide-part"><h2 id="attachments">קבצים מצורפים</h2>
+<p>הוראות, רשימת חלקים, הערות, תמונה או גיליון נתונים יכולים להישאר עם העיצוב כקבצים. <strong class="ui">«קבצים מצורפים»</strong> בקבוצה <strong class="ui">«קובץ»</strong> של סרט הכלים, מהדק הנייר, פותח את הרשימה; נקודה קטנה על מהדק הנייר מראה שיש לעיצוב כאלה.</p>
+<ul><li><strong><strong class="ui">«העלאת קובץ מצורף»</strong>:</strong> בחרו קובץ אחד או יותר: <code>.md</code> (Markdown) או <code>.txt</code> כטקסט פשוט (UTF-8), תמונות <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code> או <code>.webp</code>, או מסמכי <code>.pdf</code>. קובץ נבדק לפי תוכנו, ולכן קובץ שאינו מה ששמו אומר נדחה, וסוגים אחרים, <code>.svg</code> ביניהם, אי אפשר לצרף. קובץ טקסט יכול להיות לכל היותר 2 MB, תמונה 16 MB ו-PDF 32 MB; עיצוב מחזיק עד 32 קבצים ו-64 MB יחד.</li><li><strong>הרשימה:</strong> החץ מוריד קובץ כפי שהועלה. הפח מסיר אותו; השורה שואלת פעם נוספת קודם, וקובץ שהוסר אי אפשר להחזיר עם ביטול פעולה, כי קבצים מצורפים אינם חלק מהיסטוריית הביטול.</li><li><strong>קריאת קובץ:</strong> העין בשורה של קובץ <code>.md</code> או <code>.txt</code> פותחת אותו בחלון לקריאה, בלי להוריד אותו. Markdown מוצג מעוצב, עם כותרות, רשימות, תיבות סימון, טבלאות וקוד; קובץ טקסט מוצג בדיוק כפי שהוא כתוב. רק קישורים לדפי אינטרנט ולכתובות דוא&quot;ל פועלים, והם נפתחים בלשונית חדשה. תמונות שמוזכרות בקובץ לא נטענות: התיאור שלהן מופיע במקומן. Escape, האיקס או לחיצה לצד החלון סוגרים אותו. הקריאה פועלת גם בתצוגת ההיסטוריה.</li><li><strong>הצגת תמונה:</strong> העין בשורה של תמונה פותחת אותה באותו חלון, מוקטנת להתאים כשהיא גדולה. ל-PDF אין עין: הורידו אותו ופתחו אותו בתוכנה שבה אתם קוראים קובצי PDF.</li><li><strong>שם שכבר קיים:</strong> layerling שואל מה לעשות. <strong class="ui">«החלפה»</strong> מכניס את התוכן החדש לקובץ בעל אותו שם, שנשאר במקומו ברשימה. <strong class="ui">«שינוי שם»</strong> מוסיף את הקובץ החדש בשם אחר ומציע את הפנוי הראשון, כמו <code>notes 2.md</code>. האיקס משמיט את הקובץ החדש. אותיות גדולות וקטנות נחשבות זהות, והעלאה חוזרת של אותו קובץ לא משנה דבר.</li></ul>
+<p>קבצים מצורפים נשמרים עם העיצוב כמו כל דבר אחר: בדפדפן, בקובץ LYL, בגיבוי ובעיצוב בשרת, שאליו הם מגיעים ברגע שאחד מתווסף או מוסר. הם לא עוברים עם <strong class="ui">«הכנסה לעיצוב הזה»</strong> או עם צורה מותאמת, ודוח באג לא מכיל אותם. עיצוב עם קבצים מצורפים נשמר כסוג חדש יותר של קובץ LYL: layerling ישן אומר שאינו יכול לפתוח אותו במקום להשמיט את הקבצים. עיצוב בלי קבצים מצורפים נשמר בדיוק כמו קודם.</p>
+</section><section class="guide-part"><h2 id="exporting">ייצוא</h2>
+<p>לחצו על <strong class="ui">«ייצוא»</strong> או הקישו <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span>.</p>
+<p>אם החלון מסתיר משהו, גררו אותו בשורת הכותרת שלו למקום אחר; חלונות הייבוא והקבצים המצורפים זזים באותו אופן. לחיצה כפולה על שורת הכותרת מחזירה אותו למקומו.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/export-panel.webp" alt="חלון הייצוא עם הפורמטים STL, 3MF, OBJ, STEP, SVG, PNG, LYL ו-2D." width="1280" height="800" loading="lazy"><figcaption>חלון הייצוא עם הפורמטים STL, 3MF, OBJ, STEP, SVG, PNG, LYL ו-2D.</figcaption></figure>
+<p>בראש החלון נמצא שם הקובץ, ומתחתיו בוחרים את הפורמט. השם המוצע הוא שם העיצוב; כאשר מייצאים גוף אחד מתוך כמה ולגוף יש שם משלו, זה שם הגוף. כאשר משהו נבחר, רק הבחירה מיוצאת, ואחרת העיצוב כולו. אם הבחירה משאירה בחוץ חלקים גלויים, הערה בחלון אומרת זאת במפורש, ו-<strong class="ui">«בחירת הכול»</strong> בוחר את כל הגלוי בלחיצה אחת. לאחר כתיבת הקובץ החלון נסגר מעצמו; אם הייצוא נכשל, החלון נשאר פתוח עם ההודעה.</p>
+<div class="table-scroll"><table><thead><tr><th>פורמט</th><th>מיועד ל</th><th>מה כדאי לדעת</th></tr></thead><tbody><tr><td><strong>STL</strong></td><td>סלייסר והדפסה תלת-ממדית</td><td>רשת משולשים. הפורמט הפשוט והנפוץ ביותר. ב-STL אין חלקים: גופים חופפים מחוברים לרשת אחת. כדי לשמור אותם כחלקים נפרדים, יש לייצא ל-3MF. ב-Chrome וב-Edge הייצוא הראשון ל-STL שואל היכן לשמור, וייצואי STL הבאים של העיצוב נכתבים לאותו קובץ, עד שתקלידו שם אחר בשדה שם הקובץ או תלחצו על <strong class="ui">«שמירה בשם…»</strong>.</td></tr><tr><td><strong>3MF</strong></td><td>סלייסר עם צבעים</td><td>כל גוף נשאר חלק בפני עצמו עם שם וצבע. גופים חופפים מחוברים רק כאשר יש להם אותו צבע; כאשר צורה נמצאת בתוך צורה בצבע אחר, למשל לוגו בלוח, הצורה שנבנתה קודם משאירה מקום לצורה המאוחרת. מתאים ל-PrusaSlicer, ל-Bambu Studio, ל-OrcaSlicer ול-Cura. Bambu Studio ו-OrcaSlicer שואלים בפתיחה כיצד למפות את הצבעים לפילמנטים שלכם, וקוראים לקובץ «לא מ-Bambu» - ההודעה אינה מזיקה. כל גוף נכנס עם הפילמנט של הצבע שלו, שאפשר לשנות בסלייסר כמו בכל אובייקט; OrcaSlicer והסלייסרים שנבנו עליו לוקחים אותו משם גם הם. הם אינם קוראים צבע לכל פאה, ולכן גוף בכמה צבעים, קבוצת Multicolor או גוף שנצבע ב-layerling, מקבל גם פאות צבועות בפילמנטים של הצבעים שלהן, כפי שהצביעה בסלייסר הייתה עושה: OrcaSlicer ו-PrusaSlicer 2.9 מדפיסים אז כל צבע עם הפילמנט שלו, PrusaSlicer עד 15 צבעים, ו-Bambu Studio 2.9 לוקח את הפילמנטים מהצביעה במקום לשאול. גוף בצבע אחד אינו צבוע, כך שבתוך ההדפסה הצבע מתחלף בדיוק במקום שבו גוף אחד פוגש את הבא. תחת <strong class="ui">«צבעים וחוטים»</strong> חלון הייצוא מפרט את הצבעים לפי הסדר שבו הסלייסר ממספר את הפילמנטים שלו, ומצביע על שני צבעים הנראים כמעט זהים: <strong class="ui">«לאחד לצבע אחד»</strong> נותן לשניהם את הצבע שבשימוש רב יותר.</td></tr><tr><td><strong>OBJ</strong></td><td>מידול והחלפת קבצים</td><td>פורמט רשת נתמך באופן נרחב. הצבעים נשמרים כצבעי קדקודים באותו קובץ, ללא <code>.mtl</code> נוסף. Bambu Studio ו-OrcaSlicer קוראים אותם ושואלים, כמו ב-3MF, כיצד למפות אותם לפילמנטים שלכם; תוכנות אחרות רואות רק את הצורה. כמו ב-3MF, גופים חופפים מחוברים רק כאשר יש להם אותו צבע. לגופים צבועים השתמשו ב-3MF: קובץ OBJ שומר צבעים רק בנקודות, ולכן תוכנות חיתוך מערבבות אותם לאורך הגבולות.</td></tr><tr><td><strong>STEP</strong></td><td>תוכנת CAD מלאה</td><td>שומר תיבות, גלילים, כדורים וחרוטים כגיאומטריה מדויקת, וכך גם צורות שנוצרו מקו מתאר (כוכב, לב, אליפסה, צינור, חצי כדור, גג עגול, תיבה מעוגלת, זנב סנונית, הקדחות ועוד), את הצינור המכופף, הטריז, הפירמידה, הפרבולואיד, החרוט המעוקל, האגרטל העגול הפשוט, הברגות, קפיצים וגלגלי שיניים, וכן עיגולי פינה ושיפועים. ייצוא ה-STEP הראשון בסשן טוען פעם אחת את גרעין ה-CAD (כ-22 MB).</td></tr><tr><td><strong>SVG</strong></td><td>חותך לייזר ופלוטר</td><td>מבט עליון נקי במילימטרים, כולל חורים ומתארים מעוגלים. תחת <strong class="ui">«מבט»</strong>, <strong class="ui">«טביעת רגל על מישור העבודה»</strong> כותב רק את קווי המתאר במקום שבו הגופים עומדים על מישור העבודה. <strong class="ui">«קצוות נראים מלמעלה»</strong> כותב את הקצוות שרואים מלמעלה כקווים, כל גוף בצבעו; ראו בהמשך.</td></tr><tr><td><strong>DXF</strong></td><td>מפעל חיתוך לייזר</td><td>אותו מבט עליון (<strong class="ui">«צללית מלמעלה»</strong> או <strong class="ui">«טביעת רגל על מישור העבודה»</strong>) כקו מתאר אחד של קווים, קשתות ועיגולים אמיתיים - בלי קווים מרובי מקטעים, ספליינים או עקומות העשויות מקטעים ישרים קצרים - בשכבה 0 בלבן, DXF 2000 במילימטרים, ללא שיקוף. גופים שנוגעים זה בזה הופכים לקו מתאר אחד, כך שאף קו אינו נחתך פעמיים. מפעלים מבקשים חלק אחד בכל קובץ: בחרו את החלק לפני הייצוא. עדיין לא נוסה על חותך לייזר: נשמח למשוב.</td></tr><tr><td><strong>PNG</strong></td><td>פוסטים בפורומים, אתרי הדפסה, שאלות</td><td>תמונה של התצוגה כפי שהיא, ברזולוציה כפולה וללא ידיות, מסגרות בחירה ומידות. <strong class="ui">«הצגת משטח ההדפסה»</strong> ו-<strong class="ui">«רקע שקוף»</strong> נבחרים בחלון. סובבו והתקרבו תחילה עד שהתמונה נכונה; הבחירה אינה משנה כאן.</td></tr><tr><td><strong>LYL</strong></td><td>layerling עצמו</td><td>העיצוב הניתן לעריכה עם כל מה ששייך אליו.</td></tr><tr><td><strong>2D</strong></td><td>סדנה, מחרטה ופרזה, תיעוד</td><td>שרטוט ב-1:1 כ-PDF או SVG: מבט חזית, מבט עליון ומבט צד ימני על גיליון ISO. ראו בהמשך.</td></tr></tbody></table></div>
+<p><strong>גשרים לחלקים שהיו נופלים החוצה (DXF ו-SVG).</strong> כאשר לוח עם טקסט נחתך בלייזר או בפלוטר, אמצע האותיות כמו o, a ו-b נופל החוצה. סמנו את <strong class="ui">«גשרים לחלקים שהיו נופלים»</strong> בחלון הייצוא של ה-DXF, או של ה-SVG במבט העליון, וגשרים קטנים מחזיקים חלקים כאלה בחומר שסביבם, כמו בסטנסיל: <strong class="ui">«רוחב גשר»</strong> (0.5 עד 3 מ&quot;מ) ו-<strong class="ui">«גשרים לכל חלק»</strong> (1 עד 4) נקבעים לצידו. גשר אינו נוגע לעולם בקו מתאר אחר או בגשר אחר, ואינו משאיר לעולם רווח צר מדי לחיתוך; חלקים שהיו מחזיקים רק זה את זה נקשרים גם הם ללוח. אם חלק אינו מקבל גשר ברוחב שנבחר, ההודעה שאחרי הייצוא אומרת כמה כאלה היו. דבר אינו משתנה אלא אם התיבה מסומנת.</p>
+<p><strong>STL לתיקייה שלכם (Chrome ו-Edge).</strong> שם ייצוא ה-STL הראשון של עיצוב פותח את חלון השמירה של המערכת, כך שאתם בוחרים בעצמכם את התיקייה והשם ויכולים להחליף קובץ קיים. לאחר מכן כל ייצוא STL של העיצוב נכתב לאותו קובץ בלי חלון; חלון הייצוא מראה איזה קובץ, ו-<strong>שמירה בשם…</strong> ליד כפתור הייצוא בוחרת קובץ אחר. החלון זוכר תיקייה משלו, בנפרד מזו של העיצובים, כך שקובצי הסלייסר יכולים להישאר אצל הסלייסר. לאחר טעינה מחדש של הדף העיצוב שוכח את קובץ ה-STL שלו והייצוא הבא שואל שוב. Firefox ו-Safari מורידים את הקובץ כמקודם. אם אתם מעדיפים שכל STL יהיה הורדה רגילה, כך שהדפדפן ממספר שם שכבר נוצל (<code>name (1).stl</code>, <code>name (2).stl</code>) כמו ב-Tinkercad, הפעילו את <strong class="ui">«שמירת STL/3MF כהורדה»</strong> בהגדרות תחת <strong class="ui">«שמירה וייצוא»</strong>.</p>
+<p><strong>3MF</strong> פועל באותו אופן: הייצוא הראשון שלו שואל היכן לשמור, ייצואי 3MF הבאים של העיצוב נכתבים לאותו קובץ, ו-<strong class="ui">«שמירת STL/3MF כהורדה»</strong> הופך גם אותו להורדה. ל-STL ול-3MF יש קובץ משלהם, באותו זיכרון תיקיות.</p>
+<p>קובץ 3MF כולל גם תמונה ריבועית קטנה של התכנון כתצוגה מקדימה, שנוצרת מהצורות שנכנסות לאותו קובץ (עם קובץ לכל לוח: מאותו לוח). אם אי אפשר ליצור את התמונה, הקובץ נכתב בלעדיה.</p>
+<p>חור שלא קובצתם נחתך מכל גוף שהוא מגיע אליו בעת הייצוא, כפי שהתצוגה מראה. לכן אין צורך לקבץ לפני כל ייצוא. כאשר יש בחירה, רק החורים שנבחרו נספרים. אי אפשר לייצא חור לבדו; layerling מציין זאת.</p>
+<p>STEP נושא רק גופי CAD מדויקים. רשת מיובאת נעשית מדויקת עבור הקובץ, כפי ש-<strong class="ui">«הפיכה למדויק»</strong> עושה (ראו «הפיכת רשת מיובאת למדויקת» בהמשך), ולכן הייצוא עלול לקחת עד דקה; רשת שרובה חופשית, כמו פסל, נשארת בחוץ, וכך גם כל דבר אחר שאי אפשר לכתוב במדויק. ההודעה שאחרי הייצוא מנקבת בשמות הגופים האלה ואומרת מדוע. להדפסה יש להשתמש ב-STL או ב-3MF, שנושאים הכול. קבוצה נכנסת לקובץ כגוף אחד במקום שבו חלקיה נפגשים, כפי שרואים; כאשר <strong class="ui">«רב-צבעי»</strong> פועל, כל חלק נשאר גוף בפני עצמו בצבעו.</p>
+<section class="guide-part"><h3 id="svg"><span class="heading-alias" id="svg-for-a-laser-or-plotter"></span>SVG לחותך לייזר או לפלוטר</h3>
+<p>עם <strong class="ui">«קצוות נראים מלמעלה»</strong> תחת <strong class="ui">«מבט»</strong>, ה-SVG מראה את העיצוב כפי שרואים אותו מלמעלה, כמו המבט העליון בשרטוט: כל קצה שאפשר לראות הוא קו, וקצוות המוסתרים על ידי חלקים אחרים נשארים בחוץ. לכל קו יש הצבע של הגוף שלו, כך שתוכנת לייזר או פלוטר שממיינת לפי צבע מניחה כל צבע בשכבה משלו. שם בוחרים אם שכבה נחתכת, נחרטת קלות או נחרטת עמוק.</p>
+<p>לכל שטח שצבע מציג יש קו מתאר סגור, וכאשר שני גופים נפגשים, שניהם מקבלים את הקו. השטחים ממולאים בשיטת זוגי-אי-זוגי, כך שמילוי צבע לחריטה משאיר חופשיים את החורים שלו ואת המקומות של גופים אחרים. חלק שעובר דרך חלק אחר מקבל את הקו במקום שבו הוא יוצא. ה-SVG הוא ב-1:1 במילימטרים, כאשר חזית העיצוב בתחתית הדף, באותו מקום כמו הצללית. עיצוב עם יותר מדי קצוות למבט הזה, כמו לוח עם מאות חורים, מקבל במקומו את הצללית המלאה שלו, וההודעה שאחרי הייצוא אומרת זאת.</p>
+<p>תחת <strong class="ui">«מבט»</strong> יש גם ארבע תמונות של העיצוב כפי שאתם מסתכלים עליו כרגע, להמחשה, למדריך או לפלוטר עטים: <strong class="ui">«התצוגה הנוכחית: קצוות גלויים»</strong> מצייר את הקצוות שאפשר לראות, <strong class="ui">«התצוגה הנוכחית: עם קצוות מוסתרים»</strong> מוסיף את אלה שמאחור כקווים מקווקווים דקים, ו-<strong class="ui">«התצוגה הנוכחית: קו מתאר»</strong> רק את קו המתאר. <strong class="ui">«התצוגה הנוכחית: רשת משולשים»</strong> מצייר כל קצה משולש שאפשר לראות, הרשת שממנה הגופים מודפסים, כקווים דקים; בחלקים עגולים זה עמוס. סובבו את התצוגה כרצונכם לפני הייצוא. התמונה מביטה ישר מאותו כיוון, בלי פרספקטיבה, ולכן היא נשארת ב-1:1 במילימטרים וקצוות מקבילים נשארים מקבילים. לכל קו יש הצבע של הגוף שלו; משטחים אינם מוצללים. עיצוב עם יותר מדי קצוות נדחה עם הודעה; בחרו אז פחות אובייקטים.</p>
+</section><section class="guide-part"><h3 id="a-drawing-for-the-workshop">שרטוט לסדנה</h3>
+<p>בחרו בפורמט <strong>2D</strong> (העבירו עליו את העכבר והוא אומר Drawing) ומתחת לשם הקובץ ב-PDF או ב-SVG. כאשר משהו נבחר, רק הבחירה משורטטת, ואחרת כל העיצוב הגלוי; חורים שלא קובצתם עדיין חותכים את החלקים שהם מגיעים אליהם.</p>
+<p>layerling משרטט את מבט החזית, המבט העליון ומבט הצד הימני בפריסת זווית ראשונה (הצד הימני משמאל לחזית, המבט העליון מתחתיה) על גיליון ISO הקטן ביותר שמתאים, מ-A4 עד A0, או על גדול יותר אם החלק דורש זאת. הוא תמיד ב-1:1. כל מבט נושא את הרוחב והגובה הכוללים שלו, וקצוות שאי אפשר לראות מקווקווים. קדחים עגולים שרצים במקביל לכיוון מבט מקבלים צלב מרכז ותווית (F1, T1, R1), וטבלה מפרטת את הקוטר והמיקום שלהם, נמדדים מהפינה השמאלית-תחתונה של המבט. בלוק הכותרת בפינה הימנית-תחתונה מכיל את השם, קנה המידה, היחידות, התאריך ומספר הגיליון. המילים בגיליון נקבעות לפי שפת הממשק.</p>
+<p>ה-PDF משורטט על הנייר שבחרתם תחת <strong class="ui">«נייר»</strong>, A4, A3, US Letter או US Tabloid: שרטוט גדול יותר מפוצל על פני כמה דפים ממנו, עדיין ב-1:1, ורק מבט שאינו נכנס לאף דף שומר על גיליון אחד גדול יותר. ה-SVG תמיד נשאר גיליון אחד. כשמדפיסים אותו על נייר, השרטוט הוא בדיקה מהירה של המידה לפני ההדפסה התלת-ממדית, ראו <a href="/api/desktop/layerling/ui/madrich/printing.html">הכנה להדפסה תלת-ממדית</a>.</p>
+<p>מתחת ל-PDF או ל-SVG אפשר למלא <strong class="ui">«מספר שרטוט»</strong>, <strong class="ui">«גרסה»</strong> ו-<strong class="ui">«שורטט על ידי»</strong>; הם נכנסים לבלוק הכותרת, ושדה שנשאר ריק מציג מקף. המספר והגרסה נשארים עם העיצוב, גם בקובץ ה-<code>.lyl</code> שלו, והשם שלכם נשמר בדפדפן הזה לכל העיצובים. התאריך הוא תמיד יום הייצוא.</p>
+<p><strong class="ui">«הוספת מידות…»</strong> פותח חלון למידות משלכם, מבט אחד בכל פעם. לחצו על שתי פינות או על מרכזי קדחים, או על קצה ישר אחד, ואז לחצו במקום שבו קו המידה עובר: לצד הנקודות הוא מודד מעלה ומטה, מעליהן או מתחתיהן לרוחב, ובינהן ישר מאחת לשנייה; <strong class="ui">«כיוון»</strong> קובע את הכיוון. לחיצה על שפת קדח נותנת את הקוטר שלו. המידות נשארות עם העיצוב, גם בקובץ ה-<code>.lyl</code> שלו, ומופיעות ב-PDF וב-SVG. אם משנים את החלק כך שפינות של מידה נעלמו, היא נשארת מחוץ לשרטוט והחלון מסמן אותה.</p>
+<p>הדפיסו ב-100 % או ב-«גודל אמיתי», אחרת האורכים לא יתאימו. מה ששרטוט אינו עושה: הברגות, עומקים, סבולות וקדחים בזווית אינם מקבלים מידות, והמידות באות מהמודל כרשת, ולכן הן נומינליות. חלק מפורט מאוד (מעל 100,000 משולשים) או יותר מ-200 קדחים נדחים עם הודעה; בחרו אז פחות אובייקטים.</p>
+<p>ההטלה מבוססת על עבודת השרטוט של Cadverix-3D מאת WC3D.</p>
+</section><section class="guide-part"><h3 id="how-much-filament-does-it-take">כמה פילמנט זה לוקח?</h3>
+<p><strong><strong class="ui">«להשאיר גופים חופפים כפי שהם»</strong>:</strong> <strong class="ui">«גופים שנמצאים זה בתוך זה אינם מאוחדים ואינם נחתכים זה עבור זה: כל אחד נכנס לקובץ בשלמותו. לקובץ שממשיכים לעבוד איתו בתוכנה אחרת. להשאיר כבוי להדפסה: תוכנות פריסה מדווחות על גופים כאלה כשגיאות או מדפיסות את החפיפה פעמיים.»</strong></p>
+<p>עבור STL, 3MF, OBJ ו-STEP תיבת <strong class="ui">«חומר»</strong> מציגה את הנפח, המשקל ואורך הפילמנט בקוטר 1.75 מ&quot;מ של מה שמיוצא. היא סופרת כמו הקובץ: גופים גלויים בלבד, חורים מנוכים, חפיפות פעם אחת בלבד. מימין בוחרים את הפילמנט - PLA, PETG, ABS, ASA, TPU או PA (ניילון) - והמשקל נגזר מהצפיפות שלו. הנפח הוא של הגוף עצמו. המשקל והפילמנט הם הערכה גסה להדפסה עם דפנות ומילוי: אתם קובעים את <strong class="ui">«מילוי»</strong> (15 % בתחילה) ואת <strong class="ui">«דפנות»</strong> (2) מתחת לכותרת, והתיבה אומרת מה ספרה וכמה היה שוקל אותו חלק כשהוא מלא. ההגדרות של הסלייסר שלכם קובעות את המספר האמיתי, ולכן קחו זאת כקו מנחה: טוב להשוואת עיצובים ולשאלה אם הגליל יספיק. ב-100 % מילוי התיבה סופרת את החלק כמלא, הגבול העליון. התיבה מחשבת את המספרים כשאתם לוחצים על <strong class="ui">«חישוב»</strong>, כך שחלון הייצוא נפתח מיד גם עבור מודל מפורט מאוד.</p>
+</section><section class="guide-part"><h3 id="sending-to-a-slicer">שליחה לסלייסר</h3>
+<p>layerling יכול לרוץ בתוך סלייסר, בלשונית שתוסף של הסלייסר מוסיף. כאשר התוסף הציג את עצמו לעורך, חלון הייצוא מראה כפתור שני לצד ההורדה, על שם הסלייסר, למשל <strong>Send to OrcaSlicer</strong>. הוא מופיע עבור הפורמטים שהסלייסר מקבל, בדרך כלל STL ו-3MF. לחיצה מעבירה לתוסף את הקובץ שחלון הייצוא היה כותב (אותו שם, פורמט ובחירה), והתוסף מכניס אותו לסלייסר: בלי תיקיית הורדות באמצע. דבר אינו עוזב את העורך עד שתלחצו, ובלשונית דפדפן רגילה הכפתור אינו קיים.</p>
+<p>אילו סלייסרים יכולים לעשות זאת כיום: <strong>OrcaSlicer</strong> מגרסה 2.5 ואילך, שהתוספים שלו יכולים להציג דף אינטרנט בלשונית משלהם. ל-<strong>Bambu Studio</strong> אין תוספים מסוג זה, והתוספים של <strong>PrusaSlicer</strong> (בגרסאות הבכורה של 3.0) רק מבקשים הגדרות בדיאלוג ואינם יכולים להציג דף; עם שני אלה, ייצאו את ה-STL או ה-3MF ופתחו אותו בסלייסר כמקודם. התוסף ל-OrcaSlicer הוא <a href="https://github.com/joaobordignon/orca-layerling" rel="noopener">orca-layerling</a> מאת joaobordignon, פרויקט נפרד: הוא אינו חלק מ-layerling, לא בדקנו אותו בעצמנו, והגרסה הראשונה שלו רצה רק על Linux. למפתחי תוספים, פורמט ההודעות הקטן מתואר ב-<a href="https://github.com/henmedia/layerling/blob/main/docs/EMBEDDING.md" rel="noopener">EMBEDDING.md</a>.</p>
+</section></section><section class="guide-part"><h2 id="importing">ייבוא</h2>
+<p>עם <strong class="ui">«ייבוא»</strong> או <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span> מכניסים קבצים זרים לעיצוב.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/import-panel.webp" alt="חלון הייבוא: פתיחה או הוספה של עיצובים וגרירת גיאומטריה." width="1280" height="800" loading="lazy"><figcaption>חלון הייבוא: פתיחה או הוספה של עיצובים וגרירת גיאומטריה.</figcaption></figure>
+<ul><li><strong><strong class="ui">«פתיחת עיצוב layerling»</strong>:</strong> עיצוב layerling (<code>.lyl</code>, או <code>.skf</code> ישן יותר) חוזר כעיצוב חדש.</li><li><strong><strong class="ui">«הכנסה לעיצוב הזה»</strong>:</strong> הגופים של עיצוב layerling מתווספים לעיצוב הפתוח. שימושי לצורות בסיס שאתם צריכים שוב ושוב: בנו אותן פעם אחת, שמרו אותן והכניסו אותן בכל פעם. גררו קובץ <code>.lyl</code> אחד או יותר לאזור הגרירה שמתחת והם מוכנסים באותו אופן. ה<a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">הערות</a> שלו מגיעות איתו, סגורות וממוספרות בהמשך לאלה שכבר בעיצוב, וכך גם נקודות הייחוס שלו.</li><li><strong><strong class="ui">«הכנסה מהשרת»</strong>:</strong> אותו דבר לעיצוב ששמור בשרת (מוצג כאשר יש אחסון בשרת). בחרו את התיקייה ולחצו על העיצוב; הגופים שלו מתווספים לעיצוב הפתוח.</li><li><strong>DXF:</strong> קובץ DXF, כפי שמפעל חיתוך לייזר או ספק שולחים קו מתאר של חלק, נכנס כחלקים לעבודה: כל קו מתאר סגור הוא גוף בגובה 4 מ&quot;מ וכל חור בו הוא חור בפני עצמו לצידו (חור עגול הוא גליל), כך שחור מוזז ומשנה גודל בעורך התלת-ממדי כמו כל חור אחר; בחרו את כולם כדי להזיז את החלק. במילימטרים (קובץ באינצ'ים מומר, קובץ בלי יחידה נקרא כמילימטרים), קשתות ועיגולים נשמרים כקשתות אמיתיות. קווים, קשתות, עיגולים, אליפסות, פוליליינים, ספליינים ובלוקים נקראים; טקסט, מידות ושרטוטי מילוי נשארים בחוץ, וכך גם קווי מתאר שאינם נסגרים - ההודעה אומרת כמה. את העובי קובעים בתכונות.</li><li><strong>הוספת גיאומטריה:</strong> גררו קובצי STL, OBJ, 3MF, STEP, SVG, PNG או JPG לחלון או לחצו כדי לבחור קובץ. אפשר גם לשחרר אותם ישירות על התצוגה התלת־ממדית, בלי החלון; עיצובי <code>.lyl</code> שמשוחררים שם מתווספים לעיצוב הפתוח. רשתות מיובאות אפשר לסובב, להזיז, לחתוך בחורים ולבנות עליהן. קובץ STEP עם כמה גופים מלאים, הרכבה מתוכנת CAD אחרת, נכנס כגוף אחד לכל אחד בשם שהקובץ נותן לו, במקומו ביחס לאחרים ובצבע שהקובץ נותן לו; כמה גופים תחת רשומה אחת בקובץ, למשל הברגים של חלק, הופכים לחלק כל אחד. ההרכבות שלו הופכות לחבילות בשמותיהן, הרכבה בתוך הרכבה כחבילה בתוך החבילה; כך הרכבה שלמה מוסתרת או מוזזת בבת אחת, ולחיצה כפולה פותחת אותה כדי לעבוד על חלק בודד. SVG נכנס כגוף סקיצה, וגם SVG ממתחקה כמו picsvg.com או «Trace Bitmap» של Inkscape: קווי המתאר שלו הופכים לקווים ולעקומות של סקיצה, בגובה 4 מ&quot;מ וקריאים מלמעלה כמו בשרטוט. בתכונות קובעים את <strong class="ui">«מילוי»</strong> שלו, שטח או קו חיצוני, פנימי או ממורכז, ו-<strong class="ui">«צללית (בלי חורים)»</strong> משאיר את החורים בחוץ, ראו <a href="/api/desktop/layerling/ui/madrich/sketches.html">סקיצות</a>, «מילוי וצללית». את הנקודות עצמן משנים במצב סקיצה. אם הוא צריך להיכנס בגודל משלכם, הקלידו תחילה את הרוחב בחלון הייבוא תחת <strong>SVG ותמונה: רוחב במ&quot;מ</strong>, כמו ב-Tinkercad: השרטוט משתנה לגודל הזה, גובהו ועומקו איתו, והשדה ריק שוב לאחר אותו ייבוא; אם הוא נשאר ריק, SVG נכנס בגודלו שלו ותמונה ברוחב 50 מ&quot;מ. רק SVG מורכב מאוד עם יותר מ-10000 קווים ועקומות נכנס כרשת קבועה. תמונת PNG או JPG נמתחקת לקו מתאר ונכנסת באותו אופן, כגוף סקיצה ברוחב 50 מ&quot;מ שאפשר לשנות את גודלו לאחר מכן: החלק בתמונה שאינו הרקע שלה, כאשר הרקע הוא החלק שתופס יותר מקצה התמונה. SVG שאין בו דבר מלבד תמונה אחת נמתחק באותו אופן. צורה שאי אפשר לבנות ממנה גוף מלא, כמו קו מתאר שחוצה את עצמו או נוגע בעצמו בנקודה, נשארת בחוץ, ולאחר הייבוא layerling אומר כמה כאלה היו. אז כדאי לחבר חלקים חופפים בתוכנת השרטוט, לסגור את קווי המתאר ולשמור את הקובץ שוב. שרטוטים שנעשו בדף אחד, כמו השכבות של מסמך אחד שיוצאו כקבצים נפרדים, מסתדרים שוב זה מול זה כאשר מפעילים את <strong class="ui">«SVG: שמירת המקום בדף הציור»</strong> בחלון הייבוא לפני שמייבאים אותם: כל אחד שומר על מקומו בדף, ואחרת כל אחד ממורכז סביב עצמו. SVG שצויר בכמה צבעים נכנס גם כגוף אחד לכל צבע, כל אחד בצבעו ובמקומו; עם יותר מ-12 צבעים, כמו בתמונה ממותחקת, הוא נשאר גוף אחד. OBJ או 3MF צבעוני נכנס כגוף אחד לכל צבע, כל אחד במקומו. ב-OBJ הצבעים נמצאים או בקובץ עצמו, כמו ב-OBJ מ-layerling, או ב-<code>.mtl</code> לצידו. בחרו גם אותו, או ייבאו את כל ה-ZIP כפי ש-Tinkercad מוסר את ה-OBJ שלו. 3MF נושא את צבעיו בעצמו, ובפרויקט מ-Bambu Studio, מ-OrcaSlicer או מ-PrusaSlicer כל חלק לוקח את הצבע של הפילמנט שלו. 3MF עם כמה אובייקטים, כמו פרויקט עם אובייקט אחד לכל משטח, נכנס כגוף אחד לכל אובייקט; משנים, נפחים שליליים וחוסמי תמיכות מהסלייסר נשארים בחוץ. צבע שנצבע על פאות בסלייסר אינו נקרא. פרויקט שמחליף פילמנט בגבהים קבועים, כך שהצבעים שוכבים בשכבות זה מעל זה, שואל בעת הייבוא אם לחתוך אותו שם לגוף לכל צבע; בלי זה הוא נכנס בצבע אחד. חלקים של מודל אחד שיוצאו כקבצים נפרדים, כמו הגוף, הזרועות והרגליים של דמות מיניאטורית, מתחברים שוב כאשר מפעילים את <strong class="ui">«STL, OBJ, 3MF: שמירת המיקום מהקובץ»</strong> בחלון הייבוא: כל STL, OBJ או 3MF עומד אז היכן שהקובץ שלו מציב אותו, ראשית הקובץ באמצע המשטח וגובהו מעל המשטח כמו בקובץ, כך שחלק שהקובץ שלו מציב מתחת לראשית עומד מתחת למשטח. אחרת כל קובץ נכנס בנפרד ליד אמצע המשטח. <strong class="ui">«צבע הגופים המיובאים»</strong> בחלון הייבוא קובע את הצבע של גופים שהקובץ שלהם אינו נותן להם צבע; הדפדפן שלכם זוכר אותו.</li></ul>
+<p>שתי תיבות סימון מתחת לשדה הזה (דיון #2121): עם <strong class="ui">«המספר הוא הגובה»</strong> המספר הוא גובה השרטוט בדף שלו במקום רוחבו, ו-<strong class="ui">«לשמור לייבואים הבאים»</strong> משאיר את המספר בשדה, כך שכל שרטוט שבא אחריו נכנס באותו גודל, גם בפעם הבאה שתפתחו את layerling. קובץ PNG או JPG שנושא רזולוציית סריקה (סורק כותב, למשל, 300 dpi) נכנס כשהשדה ריק ברוחב שיש לו על הנייר; תמונה בלי רזולוציה או עם 72 או 96 dpi נכנסת כמו קודם ברוחב 50 מ״מ.</p>
+<ul><li><strong>מ-Tinkercad:</strong> ייצוא STL או OBJ מ-Tinkercad נכנס כגיאומטריה כמו כל רשת אחרת, ו-OBJ שומר את הצבעים. הצורות האמיתיות עוברות עם כלי חינמי מהקהילה: <a href="https://taylormadearmy.github.io/tinkercad-layerling-importer/" rel="noopener">Export to layerling</a> מאת taylormadearmy, סימנייה שממירה עיצוב Tinkercad בדפדפן שלכם לקובץ <code>.lyl</code>, שפותחים כאן עם <strong class="ui">«פתיחת עיצוב layerling»</strong>. ניתן גם לפתוח את הקישור ישירות מחלון הייבוא דרך <strong class="ui">«מ-Tinkercad»</strong>. הוא אינו חלק מ-layerling, לא בדקנו אותו ואין לנו כל אחריות עליו; מחברו בדק אותו ב-Windows עם Chrome.</li></ul>
+<p>עיצוב שנשמר עם <strong>layerling חדש יותר</strong> עשוי להכיל דברים שהגרסה שלכם עדיין אינה מכירה, כמו צורה חדשה, הגדרה חדשה או גופנים מותאמים אישית. אם layerling אינו יכול לפתוח אותו מסיבה זו, ההודעה מציינת את שתי הגרסאות. אם הוא נפתח, ההודעה אומרת שדברים חדשים יותר עשויים להיראות אחרת כאן. בכל מקרה, טעינה מחדש של הדף עוזרת: layerling.com מגיש תמיד את הגרסה החדשה ביותר. האפליקציה המותקנת קולטת אותה בהפעלה הבאה; בשרת משלכם מתקינים את העדכון.</p>
+<p>תמונות תבנית מוסיפים במצב סקיצה, ראו <a href="/api/desktop/layerling/ui/madrich/sketches.html">סקיצות</a>.</p>
+</section><section class="guide-part"><h2 id="large-meshes">רשתות גדולות</h2>
+<p>layerling נוצר קודם כול לבניית גופי CAD מדויקים: גליל נשמר כעיגול וגובה, עיגול פינה כפאה מעוקלת אחת. רשת מיובאת היא קירוב העשוי משולשים, עדין יותר ככל שיש יותר מהם, וכל אחד מהם נשמר בזיכרון, מצויר ונשמר. חלקים קטנים יותר כרשתות אינם בעיה. רשתות גדולות מאוד, כמו סריקות, פסלים או מודלים מ-Blender עם מאות אלפי משולשים או מיליונים, מאטות את העורך, תופסות הרבה זיכרון והופכות את השמירה לאיטית, וייתכן שלא יהיה אפשר לחתוך אותן כלל. לאחר ייבוא שמביא רשתות כאלה, layerling אומר זאת פעם אחת. פשטו רשת כזו תחילה (ראו בהמשך), ייבאו רק את החלקים שאתם צריכים, או בנו חלקים פשוטים מהצורות של layerling עצמו. בהודעה יש כפתור <strong class="ui">«פשט עכשיו»</strong>: הוא פותח את <strong class="ui">«פישוט רשת»</strong> עבור הרשת הכבדה ביותר.</p>
+</section><section class="guide-part"><h2 id="simplifying-an-imported-mesh">פישוט רשת מיובאת</h2>
+<p>לרשת סרוקה או מפוסלת יש לעיתים קרובות הרבה יותר משולשים ממה שהצורה שלה צריכה, וכל אחד מהם נסחב איתה בזמן שמזיזים, חותכים ושומרים. <strong class="ui">«פישוט רשת»</strong> בקבוצה Modify (או בתפריט הלחיצה הימנית של הגוף) מראה את הרשת כפי שהיא לצד מה שנתח נבחר מהמשולשים שלה היה משאיר ממנה; שתי התצוגות מסתובבות ומתקרבות יחד עם לחצני העכבר של מישור העבודה. קבעו כמה לשמור באחוזים או במספר משולשים, ו-<strong class="ui">«פישוט»</strong> לוקח את הרשת הקלה יותר. התוצאה היא רשת פשוטה: עבור התוצאה של חיתוך או איחוד, <strong class="ui">«עריכת קבוצה»</strong> והחלקים המקוריים שלה נזנחים. כאשר <strong class="ui">«שמירת קצוות וחורים»</strong> פועל, כפי שהוא בתחילה, קצוות חדים ושפות של חורים נשארים בדיוק במקומם בעוד פאות שטוחות עדיין מאבדות את רוב המשולשים שלהן; כאשר הוא כבוי, המפשט עשוי לעגל אותם כדי להגיע למספר נמוך יותר. אם המפשט נעצר מעל המספר שביקשתם, החלון אומר זאת ומדוע: כאשר <strong class="ui">«שמירת קצוות וחורים»</strong> פועל, גוף העשוי פאות שטוחות וקצוות חדים, כמו תיבות וטריזים, לעיתים קרובות אינו יכול לאבד יותר.</p>
+<p>חיתוך, איחוד וחיתוך משותף של רשת מיובאת מחושבים בדפדפן שלכם, ולכן הגדרות סביבת העבודה מגבילות כמה משולשים מותר לרשת כזו (<strong class="ui">«חיתוך רשתות מיובאות עד»</strong>). רשת מעל הגבול אינה מעובדת, וההודעה מנקבת את מספר המשולשים שלה; פשטו את הרשת תחילה, או הגדילו את הגבול אם המחשב שלכם יכול לשאת זאת.</p>
+</section><section class="guide-part"><h2 id="making-an-imported-mesh-exact">הפיכת רשת מיובאת למדויקת</h2>
+<p>קובץ STL, OBJ או 3MF מכיל רק משולשים, גם כאשר החלק צויר ב-CAD עם פאות שטוחות וקדחים עגולים. <strong class="ui">«הפיכה למדויק»</strong> בקבוצה <strong class="ui">«משטח»</strong> (או בתפריט הלחיצה הימנית של הגוף) מחפש בין המשולשים האלה את המישורים, הגלילים, החרוטים, הכדורים והטורוסים שמהם הם נעשו, ובונה מחדש את הגוף מהם כגוף CAD מדויק: קדח הופך לגליל אמיתי אחד עם שפה עגולה במקום מאה רצועות צרות. לאחר מכן <strong class="ui">«עיגול פינה»</strong> ו-<strong class="ui">«שיפוע»</strong> עוקבים אחר קצה נקי אחד, <strong class="ui">«מחיקת פאה»</strong> מסיר עיגול שלם או את הדופן של חור, וייצוא STEP נושא את הפאות האמיתיות. שורת המצב אומרת מה נמצא, כמו «planes: 9, cylinders: 4».</p>
+<p>מה שאינו מתאים לאף אחד מהמשטחים האלה נשאר כפאיות שטוחות קטנות, וההודעה אומרת איזה חלק מהמשטח זה. גוף שרובו חופשי, כמו פסל או צורה מפוסלת, נשאר רשת, וכך גם רשת עם פערים או דפנות חוצות, שאינה יכולה להיסגר לגוף מלא. עד 400,000 משולשים מתקבלים, ורשת גדולה עשויה לקחת כמה דקות. רשת גדולה יותר יורדת מתחת לכך עם <strong class="ui">«פישוט רשת»</strong> כאשר <strong class="ui">«שמירת קצוות וחורים»</strong> פועל; אחרת קחו את הרשת כפי שהגיעה, היא יוצאת הכי נקייה. שלב ביטול אחד מחזיר את הרשת.</p>
+<p>לאחר ייבוא של רשת בודדת מ-10,000 משולשים ועד הגודל של רשת גדולה, layerling בוחן אותה ברקע במשך כמה שניות. אם היא עשויה פאות פשוטות כמו מישורים וגלילים, הודעה מציעה <strong class="ui">«הפיכה למדויק»</strong> עם כפתור: חלק כזה צריך לעיתים קרובות הרבה פחות משולשים כגוף מדויק. עם ההצעה הזו הרשת נשארת אם הגוף המדויק לא היה קל יותר, וההודעה אומרת זאת; פסל או סריקה אינם מקבלים הצעה.</p>
+<p>עבור רשת קטנה עם פאות עגולות, עד 4,000 משולשים, כלי הקצוות עושים זאת מעצמם: עיגול קצה של STL כזה בונה אותו מחדש באותו אופן תחילה.</p>
+</section><section class="guide-part"><h2 id="reporting-a-bug">דיווח על באג</h2>
+<p>אם layerling מתנהג באופן בלתי צפוי, שמרו <strong class="ui">«דיווח על באג»</strong>: הקישור נמצא בכותרת התחתונה בתחתית העמוד, ליד הפורום. זהו קובץ ZIP, כי GitHub ופורומים רבים מסרבים לקבל קובץ .lyl לבדו: בפנים נמצאים העיצוב שלכם כקובץ .lyl וקובץ טקסט קצר עם הגרסה, הדפדפן, גודל המסך, ההודעות האחרונות וכל השגיאות. דף הפתיחה פותח את ה-ZIP כמו גיבוי, או שאפשר לחלץ אותו ולפתוח את קובץ ה-.lyl. אין בפנים שום מידע אישי. צרפו את הקובץ לפוסט בפורום או ב-GitHub, כדי שאפשר יהיה לעקוב אחר הבעיה בדיוק עם העיצוב שלכם.</p>
+<p>אם layerling נעצר בגלל שגיאה, מוצג במקום עמוד ריק חלון עם הודעת השגיאה. ממנו אפשר לשמור את מצב העיצוב שנשמר לאחרונה בדפדפן כקובץ .lyl, לחזור לסקירה הכללית או להתחיל עיצוב חדש. הודעת השגיאה מהחלון והקובץ השמור עוזרים בעת הדיווח.</p>
+</section><section class="guide-part"><h2 id="shared-designs-on-a-server">עיצובים משותפים בשרת</h2>
+<p>כש-layerling רץ במחשב שלכם או בשרת אינטרנט משלכם, הוא יכול להציע תיקייה משותפת שבה כל המשתמשים שומרים עיצובים. דף הפתיחה מציג אז את העיצובים בשתי לשוניות, <strong class="ui">«שרת»</strong> עבור התיקייה המשותפת ולשונית אחת עבור הדפדפן הזה, כל אחת עם מספר העיצובים שבה; הלשונית עם יותר עיצובים מופיעה ראשונה והיא פתוחה. שם יוצרים תיקיות, מעבירים עיצובים בגרירה ומחפשים בכל התיקייה. עיצוב שנמצא שם נשמר בחזרה אליה מעצמו. עיצוב מהדפדפן הזה עובר לשרת בגרירת הכרטיס שלו אל הלשונית <strong class="ui">«שרת»</strong>, או באמצעות <strong class="ui">«העברה לשרת»</strong> בתפריט הכרטיס. תיקייה של הדפדפן הזה עוברת לשרת באותו אופן, עם כל מה שבתוכה, ועיצובים שעוברים לשרת שומרים שם על התיקיות שלהם, גם באמצעות <strong class="ui">«העברת הכול לשרת»</strong>. הדרך חזרה היא <strong class="ui">«העברה לדפדפן הזה»</strong> בתפריט של עיצוב בשרת, או גרירת הכרטיס שלו אל הלשונית של הדפדפן הזה: העיצוב נשמר אז רק בדפדפן הזה ויוצא מתיקיית השרת, גם עבור האחרים. כשהלשונית <strong class="ui">«שרת»</strong> פתוחה, <strong class="ui">«עיצוב תלת-ממדי חדש»</strong> ו-<strong class="ui">«שחזור גיבוי»</strong> מכניסים את העיצוב לתיקיית השרת שפתחתם, ו-<strong class="ui">«גיבוי הכול»</strong> אורז את כל עיצובי השרת, בתיקיות שלהם, ואת הצורות המותאמות שלו לקובץ ZIP אחד. דף הפתיחה מציג עיצוב לפי שם הקובץ שלו, ולכן שינוי שם של עיצוב, בכרטיס שלו או בראש העורך, משנה גם את שם הקובץ בשרת. מחיקת עיצוב או תיקייה מסירה אותם לצמיתות, יחד עם עותק העבודה שלהם בדפדפן הזה. צורות מותאמות ששמורות בשרת נמצאות בתיקייה <code>Custom shapes</code> שלו, ראו <a href="/api/desktop/layerling/ui/madrich/shapes.html">צורות</a>.</p>
+<p>שני דברים מזרזים זאת: <strong class="ui">«העברת הכול לשרת»</strong> בדף הפתיחה מעביר לשרת בבת אחת את כל העיצובים של הדפדפן הזה, וסימון <strong class="ui">«עיצובים חדשים בשרת»</strong> גורם לכל עיצוב חדש להתחיל בתיקיית השרת, כך שהוא נשמר שם מהשינוי הראשון. כשהסימון פעיל, גם כל דבר אחר שיוצר עיצוב מתחיל שם: פתיחה או ייבוא של קובץ, <strong class="ui">«שחזור גיבוי»</strong> (עם התיקיות של הגיבוי), שכפול ולקיחת מצב מההיסטוריה, כל אחד לתיקיית השרת שפתחתם; <strong class="ui">«תיקייה חדשה»</strong> בדף הפתיחה יוצר אז תיקייה בשרת. עיצוב שנוצר ברגעים הראשונים ממתין עד שהשרת יענה. כשעיצובים חדשים צריכים תמיד להתחיל בשרת ולדפדפן הזה אין עיצובים משלו, דף הפתיחה מציג רק את עיצובי השרת. הסימון נשמר בדפדפן הזה. עיצוב שאי אפשר להעביר - למשל כי שמו תפוס בשרת - נשאר בדפדפן, וההודעה אומרת כמה כאלה יש.</p>
+<p>את פורמטי הייצוא האחרים (STL, 3MF, OBJ, STEP, SVG, PNG והשרטוט) אפשר לשמור באותה תיקייה: בחלון הייצוא, <strong class="ui">«שמירה בשרת»</strong> כותב את הקובץ לצד העיצוב שלכם, או אל התיקייה שפתחתם בדף הפתיחה עבור עיצוב שאינו בשרת. תוכנה שמשתפת את התיקייה, כמו סלייסר ב-Docker, יכולה לפתוח אותו משם. הקובץ אינו מופיע ברשימת העיצובים. אם כבר קיים שם קובץ בשם הזה, ההודעה אומרת זאת, ולחיצה חוזרת על הכפתור מחליפה אותו.</p>
+<p>זו אינה עריכה בו-זמנית: מי שפותח קובץ עובד על עותק משלו. אם מישהו אחר שינה את הקובץ בינתיים, layerling מסרב לדרוס אותו.</p>
+<p>ב-layerling.com הפונקציה הזו אינה מופעלת. את אופן ההגדרה בשרת משלכם מתארים ב-<a href="https://github.com/henmedia/layerling/blob/main/README.md" rel="noopener">README ב-GitHub</a>.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/madrich/printing.html"><small>הפרק הקודם</small>הכנה להדפסה בתלת-ממד</a><a class="next" href="/api/desktop/layerling/ui/madrich/shortcuts.html"><small>הפרק הבא</small>קיצורי מקלדת</a></div>
+      </main>
+    </div>
+    <footer class="note">המדריך גדל יחד עם התוכנה. אם משהו חסר או שגוי, ספרו לנו ב <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=he" rel="noopener">תרומה ל-layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">עוד ב-GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad הוא סימן מסחרי של Autodesk, Inc. layerling הוא פרויקט עצמאי ואינו קשור ל-Autodesk, נתמך או ממומן על ידה.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="חזרה לעורך";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="פתיחת העורך";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Construiește cu o IA (MCP) - Ghidul de utilizare layerling</title>
+    <meta name="description" content="Cum creează și modifică un asistent IA, precum Antigravity, Claude sau Codex, forme, le grupează și face poze ale vizualizării în editorul tău deschis.">
+    <link rel="canonical" href="https://layerling.com/ghid/ai-with-mcp.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/ai-with-mcp.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/ai-with-mcp.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/ki-mit-mcp.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/ai-with-mcp.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/ai-with-mcp.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/ai-with-mcp.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/ai-with-mcp.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/ai-met-mcp.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/ai-z-mcp.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/ai-with-mcp.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/ai-with-mcp.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/ai-with-mcp.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/ai-with-mcp.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/ai-with-mcp.html">
+    <meta property="og:title" content="Construiește cu o IA (MCP) - Ghidul de utilizare layerling">
+    <meta property="og:description" content="Cum creează și modifică un asistent IA, precum Antigravity, Claude sau Codex, forme, le grupează și face poze ale vizualizării în editorul tău deschis.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/ghid/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Ghid de utilizare</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/ghid/search-index.json" data-nothing="Nu s-a găsit nimic." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Caută în ghid" aria-label="Caută în ghid" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Limbă">Română</summary><ul><li><a href="/api/desktop/layerling/ui/guide/ai-with-mcp.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/ai-with-mcp.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/ki-mit-mcp.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/ai-with-mcp.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/ai-with-mcp.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/ai-with-mcp.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/ai-with-mcp.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/ai-with-mcp.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/ai-with-mcp.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html" hreflang="ro" lang="ro" aria-current="true">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/ai-with-mcp.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Deschide editorul</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editorul este deja deschis într-o altă filă - treci la ea.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Capitole"><h2>Capitole</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ghid/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Ghidul complet, pentru tipărit</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html">Primii pași</a></li><li><a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html">Vizualizare și plan de lucru</a></li><li><a href="/api/desktop/layerling/ui/ghid/shapes.html">Plasarea și ajustarea formelor</a></li><li><a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html">Selectarea și aranjarea</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html">Corpuri și găuri</a></li><li><a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html">Teșirea muchiilor și scobirea corpurilor</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html">Schițe: de la contur la corp</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html">Text și scris curbat</a></li><li><a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html">Filete, roți dințate și alte piese</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html">Măsurare și notițe</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html">Pregătirea pentru printarea 3D</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html">Fișiere, salvare și partajare</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html">Comenzi rapide de la tastatură</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html" aria-current="page">Construiește cu o IA (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html">Instalarea ca aplicație, lucrul offline și găzduirea proprie</a></li><li><a href="/api/desktop/layerling/ui/ghid/videos.html">Videoclipuri despre layerling</a></li><li><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html">Tabletă și atingere</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html">Întrebări frecvente</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html">Totul dintr-o privire</a></li></ol></nav>
+      <main>
+<h1>Construiește cu o IA (MCP)</h1>
+<p class="lead">Cum creează și modifică un asistent IA, precum Antigravity, Claude sau Codex, forme, le grupează și face poze ale vizualizării în editorul tău deschis.</p>
+<div class="toc"><b>Pe această pagină</b><ul><li><a href="#pas-cu-pas-pentru-incepatori">Pas cu pas, pentru începători</a></li><li><a href="#configurare">Configurare</a></li><li><a href="#o-copie-pe-un-nas-sau-server">O copie pe un NAS sau server</a></li><li><a href="#ce-poate-face-ia">Ce poate face IA</a></li><li><a href="#un-exemplu">Un exemplu</a></li></ul></div>
+<p>layerling vine cu un server MCP. MCP este un standard prin care un asistent IA poate folosi unelte din alte programe. Cu ajutorul lui, un client IA precum Antigravity, Claude sau Codex vede o filă de editor deschisă și lucrează în ea: creează forme, schimbă dimensiuni, grupează, decupează, rotunjește muchii, citește scena și face poze ale vizualizării. Tu descrii piesa, IA o construiește, iar tu urmărești și poți interveni oricând.</p>
+<p>Puntea dintre clientul IA și editor rulează <strong>local, pe calculatorul tău</strong>. Ține cont totuși de ceva: ce citește IA, adică scena și pozele vizualizării, ajunge la furnizorul clientului tău IA, ca orice altă intrare de acolo.</p>
+<aside class="tip"><p><strong>Important:</strong> Puntea MCP există în serverul de dezvoltare pe care îl pornești tu însuți pe calculatorul tău. Pe layerling.com și în instalările cu găzduire statică este oprită. O copie pe care o găzduiești tu, de exemplu imaginea Docker pe un NAS, o poate porni cu un token de acces; vezi „O copie pe un NAS sau server” mai jos.</p></aside>
+<aside class="tip"><p><strong>Cea mai simplă cale: cere-i IA-ului tău.</strong> Dă-i asistentului tău IA adresa acestui proiect, <code>https://github.com/henmedia/layerling</code>, și scrie: „Vreau să construiesc modele 3D împreună cu tine în layerling, prin serverul lui MCP. Te rog să configurezi totul pe calculatorul meu.” Descarcă și instalează layerling, se conectează singur la serverul MCP și îți spune când este gata. Pentru asta ai nevoie de o IA care poate lucra pe calculatorul tău, de exemplu fila Code din aplicația Claude, Claude Code, Codex, Antigravity sau Grok Build; un chat în browser nu poate instala nimic. Dacă nu merge, urmează pașii de mai jos.</p></aside>
+<section class="guide-part"><h2 id="pas-cu-pas-pentru-incepatori"><span class="heading-alias" id="step-by-step-for-beginners"></span>Pas cu pas, pentru începători</h2>
+<p>Nu trebuie să știi nimic despre programare pentru asta.</p>
+<p><strong>Sau fă-o singur, pe Windows cu aplicația Claude, în cinci pași:</strong></p>
+<p><strong>1. Instalează layerling.</strong> Deschide meniul Start, scrie <code>PowerShell</code> și deschide Windows PowerShell. Copiază această linie, lipește-o în fereastră cu clic dreapta și apasă Enter:</p>
+<pre><code>irm https://raw.githubusercontent.com/henmedia/layerling/main/scripts/windows-quickstart.ps1 | iex</code></pre>
+<p>Instalează ce are nevoie layerling, descarcă layerling în dosarul <code>layerling</code> din dosarul tău de utilizator (<code>C:\Users\&lt;your name&gt;\layerling</code>) și îl deschide în browser. Prima dată durează câteva minute.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/ai-quickstart-powershell.webp" alt="Windows PowerShell cu linia lipită. Apasă Enter și pornește." width="1280" height="385" loading="lazy"><figcaption>Windows PowerShell cu linia lipită. Apasă Enter și pornește.</figcaption></figure>
+<p><strong>2. Lasă layerling să ruleze.</strong> layerling rulează cât timp fereastra PowerShell rămâne deschisă, iar IA poate construi doar cât timp rulează. Data viitoare, fă dublu clic pe „Start layerling” de pe desktop.</p>
+<p><strong>3. Instalează aplicația Claude.</strong> Instalează aplicația Claude pentru Windows și autentifică-te. Fila Code folosită la pasul următor face parte din planurile Claude cu plată.</p>
+<p><strong>4. Deschide dosarul layerling în fila Code.</strong> În aplicația Claude, treci sus la Code și alege dosarul <code>layerling</code> din dosarul tău de utilizator ca dosar de lucru. layerling aduce deja tot ce are nevoie Claude ca să-și găsească uneltele. Dacă Claude întreabă dacă are voie să folosească serverul MCP „layerling” al acestui dosar, permite.</p>
+<p><strong>5. Spune-i lui Claude ce să construiască.</strong> De exemplu: „Folosește uneltele layerling și construiește-mi o cutie rotundă, cu diametrul de 60 mm și înălțimea de 40 mm, cu un perete de 2,5 mm.” Dacă nu este deschis niciun editor, Claude deschide unul în browserul tău, construiește acolo cutia pas cu pas și face poze ca să-și verifice munca. Tu urmărești și poți schimba oricând orice, singur.</p>
+<p><strong>Pe un Mac</strong> merge la fel, cu aceste schimbări. La pasul 1, deschide aplicația Terminal (apasă Cmd+Space, scrie <code>Terminal</code> și apasă Enter), lipește această linie și apasă Enter:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/henmedia/layerling/main/scripts/mac-quickstart.sh | sh</code></pre>
+<p>Dacă lipsește Git sau Node.js, îți spune ce să instalezi (macOS oferă Git într-o fereastră, Node.js vine ca program de instalare de pe nodejs.org); apoi rulează din nou aceeași linie. La pasul 2, scurtătura de pe desktop se numește tot „Start layerling”. La pasul 3, instalează aplicația Claude pentru Mac.</p>
+<aside class="tip"><p><strong>Sfat:</strong> Dacă ceva nu merge, spune-i lui Claude ce vezi. Poate citi eroarea și de obicei o rezolvă singur. Dacă nu se întâmplă nimic în editor, verifică mai întâi dacă layerling încă rulează (pasul 2).</p></aside>
+</section><section class="guide-part"><h2 id="configurare"><span class="heading-alias" id="setting-up"></span>Configurare</h2>
+<p>Încearcă mai întâi cea mai simplă cale de la începutul acestui capitol: dă-i IA-ului tău adresa proiectului și lasă-l să configureze totul. Pașii de mai jos sunt pentru a face totul manual sau pentru cazul în care asta nu merge.</p>
+<ol><li>Ia layerling de pe <a href="https://github.com/henmedia/layerling" rel="noopener">GitHub</a> și pornește-l în dosarul proiectului cu <code>npm run dev</code>. Node.js trebuie să fie instalat. Pe Windows, linia de pornire rapidă din README se ocupă de asta.</li><li>Deschide o filă de editor, de exemplu <code>http://127.0.0.1:3000/?editor=1</code>. Poți lăsa asta în seama IA-ului: când nu este deschis niciun editor, prima unealtă care are nevoie de unul pornește browserul tău cu un editor și așteaptă până când acesta s-a conectat. Asta merge pentru un layerling de pe propriul calculator; la o copie pe un NAS sau server trebuie să deschizi tu editorul. Setează <code>LAYERLING_MCP_OPEN_EDITOR=0</code> pentru serverul MCP ca să dezactivezi asta.</li><li>Conectează clientul tău IA la serverul MCP. Clientul îl pornește singur cu <code>node scripts/layerling-mcp-server.mjs</code>.</li></ol>
+<section class="guide-part"><h3 id="claude-code">Claude Code</h3>
+<p>Nu e nimic de instalat: proiectul aduce un <code>.mcp.json</code> care înregistrează serverul și skill-ul din <code>.claude/skills/layerling-mcp-skill</code>. Deschide dosarul layerling în Claude Code și cere, de exemplu: „Folosește uneltele layerling MCP ca să listezi editoarele mele deschise și să inspectezi scena.”</p>
+</section><section class="guide-part"><h3 id="claude-desktop">Claude Desktop</h3>
+<p>Claude Desktop nu citește fișierele proiectului. Introdu serverul în propria lui configurație. Ca model folosește <code>docs/mcp/claude-desktop-config.example.json</code> din proiect, înlocuind calea scriptului cu calea absolută de pe calculatorul tău. Apoi repornește Claude Desktop.</p>
+</section><section class="guide-part"><h3 id="codex">Codex</h3>
+<p>Copiază skill-ul din <code>docs/skills/layerling-mcp-skill</code> în dosarul de skill-uri al lui Codex, introdu serverul în configurația Codex folosind <code>docs/mcp/codex-config.example.toml</code> și repornește Codex.</p>
+</section><section class="guide-part"><h3 id="antigravity"><span class="heading-alias" id="gemini-antigravity"></span><span class="heading-alias" id="gemini-y-antigravity"></span><span class="heading-alias" id="gemini-e-antigravity"></span><span class="heading-alias" id="gemini-i-antigravity"></span>Antigravity</h3>
+<p>Google Antigravity (aplicația și <code>agy</code> în linia de comandă) găsește singur skill-ul în dosarul proiectului, la <code>.agents/skills/layerling-mcp-skill</code>. Introdu serverul în configurația globală a lui Antigravity, <code>~/.gemini/config/mcp_config.json</code> (în aplicație la Customizations › Installed › MCP Servers), folosind <code>docs/mcp/antigravity-config.example.json</code> ca model, cu calea absolută către script de pe calculatorul tău; Antigravity nu citește un fișier de server din dosarul proiectului. Apoi începe o conversație nouă și repornește Antigravity dacă uneltele nu apar. Gemini CLI nu mai funcționează pentru conturile Google personale din iunie 2026; Antigravity îl înlocuiește.</p>
+</section><section class="guide-part"><h3 id="grok-build">Grok Build</h3>
+<p>Grok Build, unealta în linie de comandă a xAI (<code>grok</code>), citește și ea fișierul <code>.mcp.json</code> al proiectului: pornește-o în dosarul layerling și serverul este acolo. În orice alt loc, adaugă-l cu <code>grok mcp add layerling -- node /path/to/layerling/scripts/layerling-mcp-server.mjs</code>, folosind calea absolută de pe calculatorul tău. Chatul Grok de pe site, din aplicația lui sau de pe X nu poate face asta, deoarece nu poate porni nimic pe calculatorul tău. Noi înșine nu am încercat încă Grok Build.</p>
+<p>Instrucțiunile detaliate pentru fiecare client se găsesc în <a href="https://github.com/henmedia/layerling/blob/main/README.md#layerling-mcp-skill" rel="noopener">README-ul de pe GitHub</a>.</p>
+</section></section><section class="guide-part"><h2 id="o-copie-pe-un-nas-sau-server"><span class="heading-alias" id="a-copy-on-a-nas-or-server"></span>O copie pe un NAS sau server</h2>
+<p>O copie pe care o găzduiești tu poate lăsa un client IA să conducă, prin rețea, editoarele ei deschise. Este oprită implicit, pentru că oricine poate conduce puntea poate citi și schimba proiectele deschise. Pe server, setează <code>LAYERLING_MCP_REMOTE</code> la <code>true</code> și <code>LAYERLING_MCP_TOKEN</code> la un secret de cel puțin 16 caractere (pentru imaginea Docker în <code>environment:</code> din fișierul compose; nu e nevoie de reconstruire). Deschide o filă de editor a acelei copii și ține-o deschisă, apoi dă clientului MCP adresa și același token: <code>LAYERLING_URL=http://nas:3000</code> și <code>LAYERLING_MCP_TOKEN=&lt;the token&gt;</code>.</p>
+<p>Doar un client cu token poate lista sau conduce editoarele. Paginile editorului nu au nevoie de unul, dar contează doar sub o adresă sau un nume pe care îl poate folosi numai propria ta rețea (o adresă IP, un nume fără punct sau unul care se termină în <code>.local</code> sau <code>.lan</code>); un domeniu real în spatele unui reverse proxy se trece în <code>LAYERLING_MCP_ALLOWED_HOSTS</code>. Folosește-l într-o rețea de încredere și HTTPS dincolo de ea. README-ul conține detaliile.</p>
+</section><section class="guide-part"><h2 id="ce-poate-face-ia"><span class="heading-alias" id="what-the-ai-can-do"></span>Ce poate face IA</h2>
+<p>IA lucrează cu aceleași funcții ca tine, pe aceeași cale ca operarea ta în editor. Funcțiile noi din layerling primesc imediat acțiunea lor MCP. Uneltele:</p>
+<div class="table-scroll"><table><thead><tr><th>Unealtă</th><th>Ce face</th></tr></thead><tbody><tr><td><code>layerling_list_editors</code></td><td>listează filele de editor deschise</td></tr><tr><td><code>layerling_rename_project</code></td><td>dă proiectului un nume, ca creionul de lângă numele proiectului</td></tr><tr><td><code>layerling_open_editor</code></td><td>deschide o filă nouă de editor în browserul tău implicit și așteaptă până când s-a conectat (doar pe propriul calculator)</td></tr><tr><td><code>layerling_read_scene</code></td><td>citește scena, selecția, unitățile și dimensiunile exacte ale tuturor obiectelor</td></tr><tr><td><code>layerling_list_objects</code></td><td>listează toate obiectele cu dimensiuni, poziție, rotație și id</td></tr><tr><td><code>layerling_select_objects</code></td><td>selectează obiecte</td></tr><tr><td><code>layerling_hide_others</code></td><td>ascunde tot în afară de selecție sau de obiectele date, într-un singur pas de anulare</td></tr><tr><td><code>layerling_delete_objects</code></td><td>șterge obiecte</td></tr><tr><td><code>layerling_move_object</code></td><td>mută un obiect în alt loc din lista de obiecte</td></tr><tr><td><code>layerling_shape_settings</code></td><td>dă setările unuia sau mai multor tipuri de formă, cu unități și limite; IA le consultă înainte să le seteze</td></tr><tr><td><code>layerling_create_shape</code></td><td>creează o formă: cutie, cilindru, text (și curbat), filet, roată dințată, corp din schiță și toate celelalte</td></tr><tr><td><code>layerling_import_file</code></td><td>importă un fișier ca fereastra de import, un OBJ sau 3MF colorat ca un corp pentru fiecare culoare, un 3MF cu mai multe obiecte ca un corp pentru fiecare obiect</td></tr><tr><td><code>layerling_add_font</code></td><td>adaugă pentru text un font propriu dintr-un fișier TrueType, OpenType sau WOFF; rămâne în browser, iar un proiect păstrează doar literele pe care le folosește</td></tr><tr><td><code>layerling_list_fonts</code></td><td>listează fonturile încorporate și fonturile proprii, cu id și nume</td></tr><tr><td><code>layerling_import_mesh</code></td><td>aduce o plasă de triunghiuri în proiect</td></tr><tr><td><code>layerling_update_object</code></td><td>schimbă dimensiuni, poziție, culoare, nume, corp sau gaură și tot ce definește forma, inclusiv muchia literelor unui text; dosarul din lista de obiecte</td></tr><tr><td><code>layerling_align_objects</code></td><td>aliniază obiectele între ele</td></tr><tr><td><code>layerling_scale_objects</code></td><td>scalează obiecte cu un procent, împreună sau fiecare pe loc, sau la o scară de model precum 1:87</td></tr><tr><td><code>layerling_lay_flat</code></td><td>așază un obiect cu o față pe platformă</td></tr><tr><td><code>layerling_place_on_face</code></td><td>pune obiecte pe o față a altuia, și pe cele înclinate, ca tasta C</td></tr><tr><td><code>layerling_perforate_face</code></td><td>decupează un model de găuri într-o față plată sau în jurul peretelui unui cilindru, tub sau alezaj; găurile rămân găuri grupate cu corpul</td></tr><tr><td><code>layerling_thread_insert</code></td><td>face gaura pentru o inserție filetată termică (M2 până la M8, 1/4-20 sau o dimensiune proprie) într-o față plată sau în peretele exterior al unui cilindru sau tub, după ce verifică dacă peretele de lângă gaură și adâncimea din spatele ei sunt suficiente; gaura rămâne o gaură grupată cu corpul</td></tr><tr><td><code>layerling_magnet_pocket</code></td><td>decupează o cavitate pentru un magnet rotund (de la 2 × 1 până la 12 × 3 mm sau o dimensiune proprie), cu un puț de adeziv mai îngust dedesubt, într-o față plată sau în peretele exterior al unui cilindru sau tub, după aceeași verificare, și aceeași cavitate în față, în piesa care se întâlnește cu fața de acolo; fiecare rămâne o gaură grupată cu piesa ei</td></tr><tr><td><code>layerling_sweep_sketch</code></td><td>trage o secțiune transversală dreptunghiulară sau rotundă de-a lungul unui traseu de puncte ca un corp exact; un traseu închis face un inel</td></tr><tr><td><code>layerling_push_face</code></td><td>împinge în afară o față plată sau decupează o cavitate în ea, ori mai multe fețe ale unui corp deodată (<code>targetFaces</code>), cu un retragere de la muchie și o rază de colț; partea nouă este un corp din schiță grupat cu corpul, sau un corp liber de sine stătător cu <code>separate</code></td></tr><tr><td><code>layerling_paint</code></td><td>vopsește părți ale unui corp în culori proprii pentru printarea în mai multe culori (Paint): umple o față până la muchiile ei ascuțite, o pată rotundă sau un lasou desenat într-o vedere plată; șterge, golește; se salvează cu corpul și se scrie într-un 3MF ca fețe vopsite</td></tr><tr><td><code>layerling_support_rib</code></td><td>pune o nervură subțire de sprijin sub fața inferioară a unei piese printate înclinat pe o muchie, cu punți înalte de un strat (Support rib)</td></tr><tr><td><code>layerling_stencil_bridges</code></td><td>ține părțile unei plăci cu text decupat care ar cădea, cu punți grupate cu placa, cât de late și de înalte sunt setate (Stencil bridges)</td></tr><tr><td><code>layerling_mate_faces</code></td><td>aduce o față a unui obiect lângă o față a altuia, față în față sau la același nivel, ori pune două fețe rotunde pe aceeași axă</td></tr><tr><td><code>layerling_open_group</code></td><td>deschide un grup ca părțile lui să poată fi modificate una câte una, și un grup dintr-unul deschis</td></tr><tr><td><code>layerling_close_group</code></td><td>îl închide la loc („Done”) sau anulează</td></tr><tr><td><code>layerling_add_to_group</code></td><td>pune obiecte libere într-un grup fără să-l deschidă</td></tr><tr><td><code>layerling_take_out_of_group</code></td><td>scoate o parte dintr-un grup fără să-l deschidă</td></tr><tr><td><code>layerling_group_objects</code></td><td>grupează obiecte</td></tr><tr><td><code>layerling_ungroup_objects</code></td><td>desface grupuri</td></tr><tr><td><code>layerling_boolean_cut</code></td><td>decupează corpuri cu găuri</td></tr><tr><td><code>layerling_intersect_objects</code></td><td>păstrează doar ce au obiectele în comun (Intersection)</td></tr><tr><td><code>layerling_hull_objects</code></td><td>înfășoară obiectele într-un singur corp convex, ca și cum ar fi învelite în folie (Hull)</td></tr><tr><td><code>layerling_cookie_cutter</code></td><td>face o tăietoare de biscuiți din obiecte: un perete cu muchie tăietoare și un guler în jurul conturului oglindit (Cookie cutter)</td></tr><tr><td><code>layerling_flexi_joints</code></td><td>taie un corp plat în zale cu articulații printate pe loc, care se mișcă în lateral (Flexi joints)</td></tr><tr><td><code>layerling_make_lid</code></td><td>face un capac pentru un corp deschis în partea de sus: introdus, peste margine sau plat, cu potrivirea pe care o alegi și cu magneți dacă vrei (Lid)</td></tr><tr><td><code>layerling_make_mold</code></td><td>face o matriță sau o ștanță dintr-un model: o matriță în două părți pentru turnare (și în patru părți, turnată prin linia de îmbinare, cu o gaură pentru fitil), o cutie de turnare pentru silicon, o matriță-piele din silicon cu carcasa ei, o matriță cu miez pentru un vas, două carcase în care se toarnă jumătățile unei matrițe, o matriță deschisă sau un poanson și o matriță pentru tablă; răspunde cu ce trebuie amestecat (Mold &amp; die)</td></tr><tr><td><code>layerling_make_cable_channel</code></td><td>trece un canal rotund pentru un cablu prin corp, de la o intrare la o ieșire, găsindu-și singur drumul cu curbe line (Cable channel)</td></tr><tr><td><code>layerling_loft_sketches</code></td><td>unește două corpuri din schiță într-o tranziție de la un contur la celălalt (Loft sketches)</td></tr><tr><td><code>layerling_separate_parts</code></td><td>desparte o formă în părțile ei libere, un corp din schiță într-un corp pentru fiecare contur</td></tr><tr><td><code>layerling_split_objects</code></td><td>taie în două corpuri sau găuri cu un plan</td></tr><tr><td><code>layerling_list_edges</code></td><td>listează muchiile CAD reale ale unui obiect</td></tr><tr><td><code>layerling_apply_edge_treatment</code></td><td>teșește sau rotunjește muchiile alese</td></tr><tr><td><code>layerling_change_edge_treatment</code></td><td>dă o altă dimensiune unei teșituri sau rotunjiri pe care corpul o are deja; cele mai noi sunt refăcute</td></tr><tr><td><code>layerling_hollow_object</code></td><td>scobește un corp cu un perete uniform</td></tr><tr><td><code>layerling_cut_out</code></td><td>decupează un corp din altul ca să se potrivească: piesa rămâne, o copie mărită cu jocul este scăzută din celălalt corp; cu <code>keepBoth</code> piesa este o formă de tăiere, iar corpul este tăiat în două bucăți pe loc</td></tr><tr><td><code>layerling_punch</code></td><td>ștanțează conturul unui corp, privit de-a lungul lui x, y sau z, direct prin altul; poansonul rămâne și nu trebuie să-l atingă</td></tr><tr><td><code>layerling_offset_object</code></td><td>construiește jocul unei potriviri presate: mărește sau micșorează un corp, ori adaugă copia mărită ca gaură, ori mută doar laturile</td></tr><tr><td><code>layerling_list_faces</code></td><td>listează fețele unui corp exact</td></tr><tr><td><code>layerling_delete_faces</code></td><td>șterge fețe și închide golul</td></tr><tr><td><code>layerling_array_objects</code></td><td>multiplică într-un rând, într-o grilă sau pe un cerc</td></tr><tr><td><code>layerling_bundle_objects</code></td><td>grupează obiectele în pachet ca Ctrl+B: se mișcă împreună, își păstrează culoarea și tipul și ies separat la export</td></tr><tr><td><code>layerling_layer_text</code></td><td>transformă un text într-o stivă de straturi pentru o printare multicoloră (litere, margini mai late, o placă fără găuri) sau reface o stivă, cu o gaură pentru inel de chei, colțurile pe fiecare strat și o muchie a literelor rotunjită sau teșită; cu o listă de nume, o etichetă pentru fiecare nume; <code>flush</code> scufundă straturile în cel de jos, astfel încât toate culorile să se termine pe o singură față plată (true, false sau o adâncime de la 0,2 la 5 mm)</td></tr><tr><td><code>layerling_text_block</code></td><td>face un bloc de text: un text devine primul dintre mai multe rânduri, fiecare un text separat sub cel de deasupra, aliniat la stânga, centrat sau la dreapta, fiecare rând de aceeași mărime sau mai mic</td></tr><tr><td><code>layerling_layer_icon</code></td><td>transformă o pictogramă SVG (textul fișierului sau un corp din schiță extrudat) într-o etichetă cu pictogramă pe straturi pentru o printare multicoloră - pictograma, margini mai late, o placă fără găuri - sau reface una cu o lățime nouă sau alte straturi; cu un număr, umple placa cu copii; <code>flush</code> scufundă straturile în cel de jos, astfel încât toate culorile să se termine pe o singură față plată (true, false sau o adâncime de la 0,2 la 5 mm)</td></tr><tr><td><code>layerling_create_qr_code</code></td><td>face un cod QR dintr-un text sau o adresă web, ca <strong class="ui">„Cod QR”</strong> din biblioteca de forme - codul singur, ridicat pe o placă sau gravat, cu corecția erorilor, lățime, înălțime, zonă liberă și ca gaură, dacă se cere; avertizează când un modul ajunge sub 0,8 mm</td></tr><tr><td><code>layerling_create_tool_insert</code></td><td>face o tavă cu locașuri potrivite după scule, ca <strong class="ui">„Inserție pentru scule”</strong> din biblioteca de forme - dintr-o fotografie a sculelor pe o foaie de hârtie (A4, Letter și alte mărimi, sau cu colțurile foii date) sau dintr-un desen SVG, cu locul din jurul sculelor, adâncimea locașurilor, fundul, scobiturile pentru deget, și ca bloc pentru o cutie sau un sertar ori ca casetă Gridfinity</td></tr><tr><td><code>layerling_create_sbc_board</code></td><td>plasează o placă SBC la dimensiunea reală, ca <strong class="ui">„Placă SBC”</strong> din biblioteca de forme - Raspberry Pi 5, 4, 3 B+, Zero 2 W sau BIGTREETECH Pi, cu găurile și conectorii ei, jocul din jurul conectorilor de margine, poziția și ca gaură pentru a decupa o carcasă</td></tr><tr><td><code>layerling_create_fan</code></td><td>plasează un ventilator la dimensiunea reală, ca <strong class="ui">„Ventilator”</strong> din biblioteca de forme - suflanta 5015 sau ventilatorul axial 30 x 10; orificiul lui de admisie, cel de evacuare și găurile de șurub pot ieși în afară ca să străpungă un perete</td></tr><tr><td><code>layerling_create_folding_handle</code></td><td>plasează un mâner de transport pliabil, ca <strong class="ui">„Mâner pliabil”</strong> din biblioteca de forme: printat pe loc, cu urechile și bolțurile lui, pe o față sau încastrat într-o tavă proprie</td></tr><tr><td><code>layerling_reference_image</code></td><td>adaugă o imagine de referință dintr-o poză, ca <strong class="ui">„Imagine de referință”</strong>, sau o mută, o rotește, o calibrează (două puncte ale pozei și distanța lor reală), o estompează sau o blochează - un ghid care nu este niciodată exportat sau printat; <code>trace</code> transformă partea ei întunecată sau luminoasă într-un corp din schiță așezat pe ea</td></tr><tr><td><code>layerling_measure_section</code></td><td>măsoară pe un plan de secțiune între două puncte care se fixează pe contur - grosimea peretelui, spații, potriviri</td></tr><tr><td><code>layerling_show_overhangs</code></td><td>pornește sau oprește hașura surplombelor, setează unghiul și raportează pentru fiecare corp suprafața care ar avea nevoie de suporturi</td></tr><tr><td><code>layerling_estimate_print</code></td><td>estimează volumul, greutatea și filamentul pentru selecție sau pentru tot proiectul: pentru un corp plin și, ca estimare aproximativă, cu pereți și umplere, ca fereastra de export</td></tr><tr><td><code>layerling_check_clearance</code></td><td>verifică înainte de printare ce piese se suprapun, se ating sau se apropie mai mult decât un spațiu minim (Check clearance), inclusiv piesele separate ale unui singur obiect</td></tr><tr><td><code>layerling_printer_play</code></td><td>citește, setează sau șterge jocul imprimantei (<strong class="ui">„Jocul imprimantei”</strong> din setări) și plasează testul de potrivire care îl măsoară</td></tr><tr><td><code>layerling_check_print</code></td><td>verifică înainte de printare ce ar putea merge prost: pereți prea subțiri pentru duză, piese plutitoare, contact mic cu platforma, surplombe și plase deschise (Print check)</td></tr><tr><td><code>layerling_check_layers</code></td><td>taie printarea în straturi și listează strat cu strat ce ar putea merge prost: surplombe, locuri fără suport, punți, pereți subțiri, insule mici, o piesă în platformă (Print analysis)</td></tr><tr><td><code>layerling_split_bolt</code></td><td>desparte un șurub sau o tijă filetată pe lungime, prin axa ei, și pune ambele jumătăți pe fețele lor de tăiere pentru printare, opțional cu coloane de centrare</td></tr><tr><td><code>layerling_add_reference_points</code></td><td>marchează puncte de referință - în centrul, colțurile sau mijloacele muchiilor obiectelor, sau în poziții exacte - pe care se fixează formele</td></tr><tr><td><code>layerling_list_reference_points</code></td><td>listează punctele de referință cu id-urile și pozițiile lor</td></tr><tr><td><code>layerling_remove_reference_points</code></td><td>șterge puncte de referință după id sau pe toate</td></tr><tr><td><code>layerling_list_notes</code></td><td>citește notițele utilizatorului cu textul lor, corpul de care este fixată fiecare și dacă este o cerere pentru IA</td></tr><tr><td><code>layerling_wait_for_notes</code></td><td>așteaptă până când bifezi <strong class="ui">„Pentru AI”</strong> la o notiță și predă imediat cererea</td></tr><tr><td><code>layerling_add_note</code></td><td>pune o notiță pe model, fixată de un obiect sau liberă pe platformă</td></tr><tr><td><code>layerling_update_note</code></td><td>schimbă o notiță sau îi răspunde; un răspuns închide cererea</td></tr><tr><td><code>layerling_remove_notes</code></td><td>șterge notițe după id</td></tr><tr><td><code>layerling_inspect_errors</code></td><td>arată ultimul mesaj și ultima eroare, plus mesajele și erorile sesiunii</td></tr><tr><td><code>layerling_wrap_around_cylinder</code></td><td>înfășoară în jurul unui cilindru un corp așezat plat, de exemplu un SVG sau un text, spre exterior sau spre interior ca gravură</td></tr><tr><td><code>layerling_take_rotation_as_zero</code></td><td>ia poziția curentă a unei plase rotite drept zero: corpul rămâne unde este, unghiurile lui sunt 0; un grup simplu este grupat din nou unde se află, părțile lui își păstrează dimensiunile; cu <code>point</code> și <code>normal</code> ale unei fețe plane, aliniază cadrul după acea față fără a mișca corpul (și la 0°)</td></tr><tr><td><code>layerling_texture_surface</code></td><td>aplică o textură de suprafață pe un corp: caneluri, moletare, fagure sau proeminențe, pentru priză sau pentru aspect, și o schimbă sau o elimină mai târziu</td></tr><tr><td><code>layerling_simplify_mesh</code></td><td>reduce numărul de triunghiuri al unei plase importate, la o pondere în procente sau la un număr de triunghiuri</td></tr><tr><td><code>layerling_make_exact</code></td><td>transformă o plasă importată într-un corp CAD exact: planurile, cilindrii, conurile, sferele și torurile devin fețe reale, astfel încât muchiile se rotunjesc curat, iar STEP le păstrează</td></tr><tr><td><code>layerling_save_custom_shape</code></td><td>păstrează corpuri ca formă proprie, pe server sau în browser, pentru a le insera în alte proiecte</td></tr><tr><td><code>layerling_new_design_from_selection</code></td><td>creează un proiect nou doar cu corpurile selectate (sau <code>ids</code>), lăsând proiectul deschis neschimbat</td></tr><tr><td><code>layerling_list_custom_shapes</code></td><td>listează formele proprii de pe server și din browser</td></tr><tr><td><code>layerling_insert_custom_shape</code></td><td>inserează o formă proprie în proiectul deschis, într-un loc x/z dacă vrei</td></tr><tr><td><code>layerling_delete_custom_shape</code></td><td>elimină o formă proprie; corpurile inserate rămân</td></tr><tr><td><code>layerling_show_workplane</code></td><td>ascunde și arată platforma cu grila ei, de exemplu pentru o poză a părții de dedesubt (doar vizualizarea)</td></tr><tr><td><code>layerling_focus_mode</code></td><td>pornește și oprește modul de concentrare: ascunde rândul de titlu și subsolul pentru mai mult spațiu (doar cadrul editorului)</td></tr><tr><td><code>layerling_detail_level</code></td><td>citește sau setează nivelul de detaliu al editorului sau al schiței: câte ajutoare sunt desenate în jurul modelului (doar vizualizarea)</td></tr><tr><td><code>layerling_set_section_view</code></td><td>taie vizualizarea de-a lungul unui plan ca să privești înăuntru (doar vizualizarea, nu se taie nimic)</td></tr><tr><td><code>layerling_measurements</code></td><td>arată sau ascunde măsurătorile ruletei și le listează cu lungimile lor, ascunde sau arată dimensiunile din jurul selecției ca <kbd>Q</kbd> și introduce o lungime pentru una dintre ele, ceea ce mută corpul de la capătul ei ca un clic pe numărul ei</td></tr><tr><td><code>layerling_measure_angle</code></td><td>măsoară un unghi ca raportorul: la colțul a trei puncte, între două fețe plate sau al unei linii față de axe, și îl arată în vizualizare</td></tr><tr><td><code>layerling_saved_view</code></td><td>salvează vizualizarea curentă sub tasta 7, 8, 9 sau 0 și revine la ea, ca Shift+tastă și tasta (doar vizualizarea); setează și vizualizarea de start a proiectelor noi; cu frame, apropie sau depărtează vizualizarea până când obiectele date, sau toate cele vizibile, o umplu, ca F</td></tr><tr><td><code>layerling_build_plates</code></td><td>listează, adaugă, denumește, ordonează și elimină platformele de printare, mută obiecte pe o platformă și le aranjează pe platforme, ca bara de platforme</td></tr><tr><td><code>layerling_clear_history</code></td><td>șterge definitiv toți pașii de anulare, ca butonul „Delete history” din vederea Istoric; are nevoie de <code>confirm: true</code></td></tr><tr><td><code>layerling_delete_history_steps</code></td><td>șterge definitiv stări individuale din istoric, niciodată pe cea curentă, ca coșul de lângă un pas din lista vederii Istoric; are nevoie de <code>steps</code> și <code>confirm: true</code></td></tr><tr><td><code>layerling_list_backups</code></td><td>listează copiile de siguranță automate (Earlier versions) ale proiectului deschis sau, cu <code>all: true</code>, ale fiecărui proiect din acest browser</td></tr><tr><td><code>layerling_open_backup</code></td><td>deschide o copie de siguranță după <code>id</code> ca proiect nou, niciodată legat de fișierul original</td></tr><tr><td><code>layerling_set_history_view</code></td><td>privește înapoi la o stare anterioară a proiectului, ca vederea Istoric (proiectul real rămâne neatins; uneltele de modificare așteaptă până când este închisă)</td></tr><tr><td><code>layerling_restore_from_history</code></td><td>readuce obiecte (și părți din interiorul grupurilor) dintr-o stare anterioară în proiect, ca copii, ca „Bring into design” din vederea Istoric - un singur pas pe care anularea îl poate desface</td></tr><tr><td><code>layerling_export_section_svg</code></td><td>returnează conturele de pe un plan de secțiune ca SVG la 1:1, din aceleași corpuri ca exportul</td></tr><tr><td><code>layerling_sketch_from_section</code></td><td>face o schiță din conturele de pe un plan de secțiune, așezată pe tăietură: deschisă în editor pentru modificare sau construită direct într-un corp de o înălțime dată</td></tr><tr><td><code>layerling_sketch_from_face</code></td><td>face o schiță din conturul unei laturi plate a unui obiect, cu găurile incluse, așezată pe acea latură: deschisă în editor pentru modificare sau construită direct într-un corp de o înălțime dată</td></tr><tr><td><code>layerling_sketch_from_outline</code></td><td>face o schiță din conturul unor obiecte întregi, văzute direct spre planul de lucru curent, așezată pe el: deschisă în editor pentru modificare sau construită direct într-un corp de o înălțime dată</td></tr><tr><td><code>layerling_export_drawing</code></td><td>face desenul de atelier al exportului „2D”: trei vederi la 1:1 pe o coală ISO, cu dimensiunile totale și un tabel al alezajelor rotunde, ca text SVG sau PDF</td></tr><tr><td><code>layerling_export_mesh</code></td><td>scrie fișierul ferestrei de export ca STL, 3MF, OBJ, STEP, SVG (vedere de sus, amprentă, muchii vizibile sau vizualizarea curentă ca linii) sau DXF pentru tăiere laser, din aceleași corpuri; într-o cale de pe acest calculator sau ca base64</td></tr><tr><td><code>layerling_save_project</code></td><td>salvează întregul proiect editabil ca fișier .lyl, într-o cale de pe calculatorul pe care rulează serverul MCP, fără dialog; un fișier existent este înlocuit doar cu <code>overwrite</code>, se scrie printr-un fișier temporar, iar ținta lui Ctrl+S din editor rămâne neschimbată</td></tr><tr><td><code>layerling_open_project</code></td><td>deschide un fișier .lyl salvat dintr-o cale de pe calculatorul pe care rulează serverul MCP ca proiect nou, ca atunci când deschizi tu fișierul; proiectul nou nu este legat de fișier, așa că modificările se scriu înapoi cu <code>layerling_save_project</code> în aceeași cale cu <code>overwrite</code></td></tr><tr><td><code>layerling_list_attachments</code></td><td>listează fișierele atașate proiectului (nume, tip, dimensiune), așa cum le arată panoul Atașamente</td></tr><tr><td><code>layerling_get_attachment</code></td><td>citește un fișier atașat, octeții lui ca base64, ca Download din panou</td></tr><tr><td><code>layerling_add_attachment</code></td><td>atașează un fișier dat ca base64, cu verificările panoului; un nume deja atașat este suprascris doar cu <code>replace</code></td></tr><tr><td><code>layerling_rename_attachment</code></td><td>dă altă denumire unui fișier atașat; conținutul lui rămâne</td></tr><tr><td><code>layerling_remove_attachment</code></td><td>elimină definitiv un fișier atașat; are nevoie de <code>confirm: true</code></td></tr><tr><td><code>layerling_set_workplane</code></td><td>pune planul de lucru pe o latură a unui corp sau înapoi pe placa de bază, și îl ascunde sau îl arată</td></tr><tr><td><code>layerling_capture_image</code></td><td>face o poză a vizualizării: din față, de sus, din lateral, în diagonală dintr-un colț și altele</td></tr></tbody></table></div>
+<p>Astfel IA se poate verifica singură: creează ceva, face o poză, se uită și îmbunătățește.</p>
+</section><section class="guide-part"><h2 id="un-exemplu"><span class="heading-alias" id="an-example"></span>Un exemplu</h2>
+<p>Tu spui: „Construiește-mi o cutie rotundă cu diametrul de 60 mm, înălțimea de 40 mm și un perete de 2,5 mm, deschisă în partea de sus, plus un capac plat pe care să scrie „Tea” în arc.” IA creează cilindrii, scobește unul, pune textul curbat pe capac și face poze la sfârșit ca să vadă dacă se potrivește.</p>
+<aside class="tip"><p><strong>Sfat:</strong> Dă-i IA-ului dimensiuni concrete și spune-i la ce folosește piesa („suport pentru o tijă de 12 mm, se potrivește pe un Bambu Lab A1”). Atunci ia decizii mai sensibile. Și urmărește-l cum construiește: poți interveni singur oricând, pentru că este același editor.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/ghid/shortcuts.html"><small>Capitolul anterior</small>Comenzi rapide de la tastatură</a><a class="next" href="/api/desktop/layerling/ui/ghid/offline-and-install.html"><small>Capitolul următor</small>Instalarea ca aplicație, lucrul offline și găzduirea proprie</a></div>
+      </main>
+    </div>
+    <footer class="note">Acest ghid crește odată cu programul. Dacă lipsește ceva sau ceva nu este corect, spune-ne în <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discuții</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ro" rel="noopener">Donează pentru layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Discuții</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mai multe pe GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad este o marcă înregistrată a Autodesk, Inc. layerling este un proiect independent și nu este afiliat, susținut sau sponsorizat de Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Înapoi la editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Deschide editorul";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

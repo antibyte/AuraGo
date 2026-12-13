@@ -6,6 +6,15 @@ import (
 	"time"
 )
 
+func TestAuthDomain(t *testing.T) {
+	if authDomain("") != nil {
+		t.Fatal("omitted domain must retain server selection")
+	}
+	if got := authDomain("LAB"); got == nil || *got != "LAB" {
+		t.Fatal("explicit domain was lost")
+	}
+}
+
 func TestValidateCoordinatesRequiresConfiguredShareAndCredentials(t *testing.T) {
 	tests := []struct {
 		name string

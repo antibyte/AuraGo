@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ทุกอย่างในภาพรวม - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="เครื่องมือและตัวเลือกทั้งหมดของ layerling ในรายการเดียว เพื่อดูว่าทำอะไรได้บ้างและควรเริ่มจากตรงไหน">
+    <link rel="canonical" href="https://layerling.com/guide-th/features.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/features.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/features.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/features.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/features.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/alles-auf-einen-blick.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/features.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/features.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/features.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/features.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/alles-in-een-oogopslag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/features.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/features.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/features.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/features.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/features.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/vse-na-prvi-pogled.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/features.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/features.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/features.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/features.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/features.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/features.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/features.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/features.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/features.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/features.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/features.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/features.html">
+    <meta property="og:title" content="ทุกอย่างในภาพรวม - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="เครื่องมือและตัวเลือกทั้งหมดของ layerling ในรายการเดียว เพื่อดูว่าทำอะไรได้บ้างและควรเริ่มจากตรงไหน">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/features.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/features.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/features.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/alles-auf-einen-blick.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/features.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/features.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/features.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/features.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/features.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/features.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/features.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/features.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/features.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html" aria-current="page">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>ทุกอย่างในภาพรวม</h1>
+<p class="lead">เครื่องมือและตัวเลือกทั้งหมดของ layerling ในรายการเดียว เพื่อดูว่าทำอะไรได้บ้างและควรเริ่มจากตรงไหน</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#building">การสร้าง</a></li><li><a href="#refining">การปรับแต่ง</a></li><li><a href="#files">ไฟล์</a></li><li><a href="#viewing">การดู</a></li></ul></div>
+<p>นี่คือรายการฉบับยาว: ทุกอย่างที่ layerling ทำได้ ในหนึ่งหรือไม่กี่ประโยค บทก่อนหน้าอธิบายเครื่องมือแต่ละตัวทีละขั้นตอน ส่วนช่องค้นหาด้านบนก็ค้นหาคำในรายการนี้ได้เช่นกัน</p>
+<section class="guide-part"><h2 id="building">การสร้าง</h2>
+<ul><li><strong>แท่นพิมพ์จริง</strong> – กริด การสแนป ที่จับสำหรับย้าย ปรับขนาด และหมุน และแผงที่แสดงค่าที่แม่นยำเมื่อคุณต้องการ</li><li><strong>พิมพ์ตำแหน่ง</strong> – การ์ด ตำแหน่ง วางชิ้นงานที่ X, Y และ Z อย่างแม่นยำ วัดจากจุดกึ่งกลางหรือจากขอบซ้ายและขอบหน้า และสามารถพักชิ้นส่วนไว้ข้างแท่นพิมพ์ได้เหมือนใน Tinkercad</li><li><strong>ลูกศรแกน</strong> – ลูกศรสีแดง เขียว และน้ำเงินที่มุมซ้ายด้านหน้าของแท่นพิมพ์แสดง X, Y และ Z ตามทิศที่ค่าตัวเลขนับ เหมือนใน Bambu Studio และ OrcaSlicer ปิดได้ในการตั้งค่า</li><li><strong>จุดหมุนที่ติดอยู่กับชิ้นงาน</strong> – กำหนดจุดหมุนให้ชิ้นงานหนึ่ง แล้วมันจะอยู่กับชิ้นงานนั้น: ย้าย หมุน และปรับขนาดไปพร้อมกัน ถูกบันทึกไว้ และพิมพ์เป็น X, Y และ Z ได้ หรือลากด้วยเมาส์ โดยสแนปไปที่มุมและจุดกึ่งกลางขอบ หรือกด Shift เพื่อสแนปไปที่จุดศูนย์กลางของผิวหน้า (แกนของหมุด ปลายกรวย แม้แต่ทะลุผ่านชิ้นงานโปร่งใส) - สำหรับบานพับและข้อต่อ</li><li><strong>แสงและเงาตามใจชอบ</strong> – คอนทราสต์ของการแรเงา ความเข้มและความนุ่มของเงา และทิศทางกับความสูงของแสง จนถึงตรงจากด้านบนเหมือนใน Tinkercad ทั้งหมดอยู่ในการตั้งค่า ปุ่ม &quot;รูปลักษณ์แบบ Tinkercad&quot; ตั้งสี กริด และแสงให้เหมือนที่นั่นในครั้งเดียว และเส้นกริดที่เข้มกว่าสามารถแสดงทุกเซนติเมตรด้วยสีของตัวเอง</li><li><strong>โหมดเร็ว</strong> – สำหรับคอมพิวเตอร์ที่ช้ากว่า: สวิตช์เดียวในการตั้งค่าจะปิดเงา เส้นขอบ และความเฉื่อยของกล้อง และวาดมุมมองที่ความละเอียดของหน้าจอ ความเฉื่อยของกล้องยังปิดแยกได้ เพื่อให้มุมมองหยุดทันทีที่คุณปล่อย</li><li><strong>จัดผิวหน้าและดูมุม</strong> – เครื่องมือ จัดผิวหน้า นำผิวหน้าของชิ้นส่วนหนึ่งไปชนผิวหน้าของอีกชิ้นหนึ่ง แบบสัมผัสหรือแบบเสมอระดับ พร้อมช่องว่างตามต้องการ วางรูหรือหมุดบนแกนของอีกรูหนึ่ง หรือย้ายชิ้นส่วนตรงๆ ให้มุมหรือจุดอ้างอิงไปตกบนจุดของอีกชิ้นหนึ่ง ตาม X, Y และ Z หรือเพียงบางแกน และด้วยคู่จุดที่สองและสามก็หมุนเข้าที่ได้ เหมือนการจัดแนวด้วยสามจุด ชิ้นงานที่ถูกหมุนจะแสดงมุมรอบ X, Y และ Z ใต้ส่วนที่เลือก และการ์ด การหมุน ในการตั้งค่าของมันรับค่าเหล่านี้เป็นตัวเลข จุดกึ่งกลางของทั้งสองสามารถจัดให้ตรงกันได้ในขั้นตอนเดียวกัน</li><li><strong>สแนปไปที่รูปทรงอื่น</strong> – ขณะย้าย รูปทรงจะล็อกขอบหรือจุดศูนย์กลางของมันเข้ากับขอบและจุดศูนย์กลางของรูปทรงรอบข้าง พร้อมเส้นนำ ทำให้ชิ้นส่วนวางเสมอกันโดยไม่ต้องพิมพ์ตัวเลข จุดศูนย์กลางของระนาบทำงานก็นับด้วย เพื่อวางชิ้นส่วนไว้กลางแท่นพิมพ์ กด Alt ระหว่างลากเพื่อพักการสแนป Shift ทำให้การย้ายอยู่บนแกนเดียว และ Alt ที่กดค้างตั้งแต่เริ่มจะลากสำเนา เหมือนใน Tinkercad การปรับขนาดก็สแนปเช่นกัน: ที่จับด้านข้างจะหยุดที่ขอบของรูปทรงอื่นและที่ผนังที่มันชน รวมถึงผนังด้านในของกล่อง ทำให้ชิ้นส่วนเต็มกล่องจากผนังถึงผนัง ชิ้นส่วนที่ถูกย้ายก็สแนปไปที่ผนังที่มันชนเช่นกัน จึงเข้าไปเสมอในมุมของกล่องได้ ที่จับมุมสแนปทั้งสองด้านพร้อมกัน</li><li><strong>วางลงบนผิวหน้า</strong> – เหมือน Cruise ใน Tinkercad: รูปทรงใหม่จะนอนลงบนผิวหน้าใต้ตัวชี้ รวมถึงผิวที่เอียง และ C จะยกส่วนที่เลือกขึ้นแล้ววางลงบนผิวหน้าอื่นในแบบเดียวกัน กด Shift ค้างขณะวางหรือถือมันอยู่ แล้วมันจะจมลงไปแทน ในแนวตั้ง โดยด้านบนเสมอกับผิวหน้า - สำหรับรูเคาเตอร์ซิงค์หรือรูเคาเตอร์บอร์</li><li><strong>จุดอ้างอิง</strong> – คลิกขวาที่ชิ้นงานเพื่อทำเครื่องหมายจุดศูนย์กลาง มุม หรือกึ่งกลางขอบ ด้วยจุดที่ไม่ถูกพิมพ์และเป็นที่ที่รูปทรงที่ลากมาสแนปเข้าหา ลากจุดหรือพิมพ์พิกัด และเครื่องหมายจะถูกบันทึกพร้อมงานออกแบบ ตลับเมตรสามารถทำเครื่องหมายจุดกึ่งกลางของการวัดได้ - เช่นจุดศูนย์กลางของรูกลม</li><li><strong>ไม้โปรแทรกเตอร์</strong> – ไม้โปรแทรกเตอร์ในแถบมุมมองวัดมุมที่มุมหนึ่งด้วยการคลิกสามครั้ง ระหว่างผิวเรียบสองผิว (การลบมุมเฉียง 45° แสดง 45° · 135°) หรือมุมของเส้นเทียบกับ X, Y และ Z มันสแนปไปที่มุมและขอบเหมือนตลับเมตร และติดตามชิ้นงาน</li><li><strong>แถบวัด</strong> – ตลับเมตร ฉากวัดมุม ไม้โปรแทรกเตอร์ และมุมมองตัดขวางสามารถอยู่ในแถบของตัวเองที่ย้ายและพับได้แยกกัน และไม่ต้องแสดงแถบมุมมองก็ได้</li><li><strong>ขนาดที่ปักหมุด</strong> – หมุดเล็ก ๆ ข้างขนาดทำให้ขนาดนั้นอยู่บนหน้าจอแม้ไม่ได้เลือกวัตถุ และบันทึกไปกับงานออกแบบ ใช้ได้กับรูที่อยู่ในกลุ่ม เส้นผ่านศูนย์กลางภายในของท่อหรือวงแหวน และขนาดรวมของวัตถุหลายชิ้นที่เลือก</li><li><strong>Patties แผ่นลวดลาย</strong> – แผ่นสเตนซิล ตรายาง หรือแผ่นแม่พิมพ์ ที่มีหนึ่งในสิบสี่ลวดลาย รวมถึงแผ่นเพกบอร์ด ในรูปทรงกลม สี่เหลี่ยม พัด รูปหลายเหลี่ยม หรือดาว พร้อมช่องเปิดเอียงและการลบมุมสำหรับการพิมพ์</li><li><strong>ปริศนา GridFlock</strong> – แผ่นฐาน Gridfinity ที่แบ่งให้พอดีกับเครื่องพิมพ์สามารถกดต่อกันด้วยลิ้นจิ๊กซอว์เล็กๆ แทนสลักหรือคลิปแยก</li><li><strong>โน้ตที่ AI อ่านได้</strong> – ติ๊ก <em>สำหรับ AI</em> ที่โน้ต แล้วเอเจนต์ AI บนสะพาน MCP จะรับไปเป็นคำขอ: อ่านโน้ต ทำงาน และตอบใต้ข้อความของคุณ มันยังวางโน้ตของตัวเองบนโมเดลได้ เพื่อถามหรือรายงานบางอย่าง ณ ตำแหน่งนั้น ขอให้มันเฝ้าดูโน้ตของคุณ แล้วมันจะรอ (<code>layerling_wait_for_notes</code>): ทุกคำขอจะถูกรับทันทีที่คุณติ๊กช่อง โดยไม่ต้องกลับไปที่หน้าต่างของเอเจนต์</li><li><strong>ช่วยเหลือแบบโต้ตอบ</strong> – กด Shift+F1 หรือเครื่องหมายคำถามในกลุ่ม ช่วยเหลือ แล้วคลิกปุ่ม ช่อง หรือหน้าต่างใดก็ได้: หน้าต่างเล็กๆ จะแสดงส่วนของคู่มือผู้ใช้ที่เกี่ยวกับสิ่งนั้น และเปิดคู่มือเมื่อต้องการ</li><li><strong>ค้นหาคำสั่ง</strong> – กด Ctrl+K แล้วพิมพ์ชื่อเครื่องมือ รูปทรง หรือคำสั่ง (&quot;fillet&quot;, &quot;mirror&quot;, &quot;cylinder&quot;) เพื่อไปยังสิ่งนั้นโดยตรง เข้าใจคำภาษาอังกฤษและภาษาเยอรมัน และแสดงปุ่มลัดข้างแต่ละรายการ</li><li><strong>ค้นหาในการตั้งค่า</strong> – พิมพ์ &quot;zoom&quot; หรือ &quot;dark mode&quot; เหนือหมวดต่างๆ ของหน้าต่างการตั้งค่า แล้วการตั้งค่าที่ตรงกันจากทุกหมวดจะถูกแสดง พร้อมให้เปลี่ยน</li><li><strong>ปุ่มของคุณเอง</strong> – กำหนดคำสั่งใดก็ได้จากการค้นหาคำสั่งให้กับปุ่มที่คุณเลือก ในหน้าต่างปุ่มลัด: จัดกึ่งกลางบนระนาบทำงาน แผงรูปทรง หรือรูปทรงโปรดของคุณ จะอยู่ห่างแค่ปุ่มเดียว</li><li><strong>ริบบอนของคุณเอง</strong> – นำกลุ่มและปุ่มที่คุณไม่เคยใช้ออกจากริบบอนในการตั้งค่า (ริบบอน) การค้นหาคำสั่งและปุ่มลัดยังเรียกใช้ได้ และลำดับของริบบอนยังคงเดิม</li><li><strong>รายการโปรด</strong> – คลิกขวาที่ปุ่มใดก็ได้ในริบบอนหรือรูปทรงในคลัง เพื่อใส่ไว้ในกลุ่มรายการโปรดข้าง ไฟล์ ลากกลุ่มนั้นเข้าไปในมุมมอง แล้วมันจะลอยอยู่เป็นแถบที่พับ ย้าย และดึงจากหนึ่งคอลัมน์เป็นหนึ่งแถวได้</li><li><strong>โหมดโฟกัส</strong> – บนหน้าจอแล็ปท็อปขนาดเล็ก ซ่อนแถวชื่อเรื่องและส่วนท้ายของตัวแก้ไขด้วยปุ่มเดียวหรือ Ctrl+Shift+F แถบเล็กๆ เหนือมุมมองยังเก็บแท็บ หน้าแรก ชื่องานออกแบบ การค้นหาคำสั่ง และการตั้งค่าไว้ มันยังเปิดเองเมื่อเบราว์เซอร์อยู่ในโหมดเต็มหน้าจอ (F11)</li><li><strong>ระดับรายละเอียด</strong> – แถบเลื่อนในแถบมุมมองซ่อนตัวช่วยรอบโมเดลทีละขั้น ตั้งแต่โน้ตและป้ายกำกับ ไปจนถึงระยะ ขนาด ลูกศรแกน และกริด กด V ค้างไว้เพื่อดูทั้งหมดชั่วครู่ ตัวแก้ไขและสเก็ตช์ต่างมีของตัวเอง และเปลี่ยนเฉพาะมุมมองเท่านั้น</li><li><strong>ปิดคำแนะนำเมื่อชี้เมาส์</strong> – ปิดป้ายเล็กๆ ที่ปรากฏใต้เมาส์ ทุกที่หรือเฉพาะเหนือมุมมอง 3D</li><li><strong>มุมมองประวัติ</strong> – ย้อนดูสถานะใดก็ได้ก่อนหน้าของโปรเจกต์ด้วยแถบเลื่อน โดยไม่เปลี่ยนแปลงอะไร ส่งออกสถานะนั้นหรือเริ่มโปรเจกต์ใหม่จากมัน เลิกทำ และ ทำซ้ำ บอกชื่อขั้นตอนที่จะย้อนกลับในคำแนะนำเครื่องมือ พร้อมขนาด (&quot;Rounded the edges of Box (5 mm)&quot;) และรายการในมุมมองประวัติบอกชื่อทุกขั้นตอน เพื่อข้ามไปขั้นใดก็ได้ด้วยการคลิกเดียว</li><li><strong>มิลลิเมตรหรือนิ้ว</strong> – เมื่อใช้หน่วยอิมพีเรียล ทุกขนาดจะแสดงเป็นนิ้ว เป็นเศษส่วนแบบ Tinkercad (1 5/8) หรือทศนิยม กริดสแนปเพิ่มทีละ 1/64 ถึง 1 นิ้ว และกริดของแท่นพิมพ์ถูกวาดเป็นนิ้ว</li><li><strong>แท่นพิมพ์ของเครื่องคุณ</strong> – เลือกหนึ่งในเครื่องพิมพ์ทั่วไปกว่า 230 รุ่น แล้วแท่นพิมพ์จะใช้ขนาดนั้น - ทรงกลมสำหรับเครื่องพิมพ์แบบเดลต้าอย่าง FLSun ชื่อและปริมาตรการพิมพ์แสดงที่มุมของระนาบทำงาน (สวิตช์ในการตั้งค่าซ่อนสิ่งนี้และชื่องานออกแบบได้) และจะมีคำเตือนเมื่อชิ้นงานยื่นเกินขอบ</li><li><strong>แท่นพิมพ์หลายแท่น</strong> – งานออกแบบที่มีมากกว่าที่แท่นเดียวพิมพ์ได้จะได้แท่นพิมพ์วางเรียงข้างกัน ใหญ่เท่าระนาบทำงาน: ชิ้นงานเป็นของแท่นที่มันตั้งอยู่ &quot;จัดเรียงบนแท่นพิมพ์&quot; วางชิ้นส่วนทีละแถวและเพิ่มแท่นตามต้องการ แต่ละแท่นถูกตรวจสอบกับเครื่องพิมพ์แยกกัน และการส่งออกเขียนหนึ่งแท่น ทั้งหมด หรือหนึ่งไฟล์ต่อแท่นใน ZIP เพื่อพิมพ์ทีละแท่น แถบแท่นพิมพ์เลือกชิ้นงานทั้งหมดของแท่นหนึ่งด้วยการคลิกเดียว เพื่อคัดลอกหรือย้ายทั้งแท่นไปยังงานออกแบบอื่น เขียนแท่นที่ใช้งานอยู่เป็น 3MF ด้วยการคลิกเดียว และกำหนดว่าจะมีกี่แท่นในหนึ่งแถว</li><li><strong>ส่วนยื่นและฟิลาเมนต์</strong> – &quot;แสดงส่วนยื่น&quot; แรเงาเส้นทุกผิวหน้าที่ชันกว่า 45° (หรือมุมของเครื่องพิมพ์คุณเอง) ที่ต้องใช้ซัพพอร์ต และหน้าต่างส่งออกแสดงปริมาตร น้ำหนัก และความยาวฟิลาเมนต์เป็นเมตรก่อนการสไลซ์</li><li><strong>ตรวจก่อนพิมพ์และวิเคราะห์การพิมพ์</strong> – ตรวจก่อนพิมพ์ บอกในหน้าต่างเดียวว่าอะไรจะผิดพลาดเมื่อพิมพ์: ผนังบางเกินไปสำหรับหัวฉีด ชิ้นส่วนลอย ชิ้นส่วนที่ตั้งอยู่บนพื้นที่น้อยเกินไป ส่วนยื่น และเมชที่เปิด วิเคราะห์การพิมพ์ ตัดชิ้นส่วนเป็นชั้นตามความสูงชั้นของสไลเซอร์คุณ และแสดงสิ่งที่พบจากล่างขึ้นบน แต่ละข้อบอกว่าอะไรช่วยได้ คลิกที่ข้อใดจะเปิดมุมมองชั้นที่ชั้นนั้น พร้อมระบายสีตำแหน่ง มันไม่ใช่การแสดงตัวอย่างของสไลเซอร์</li><li><strong>ซี่ค้ำ</strong> – พิมพ์ชิ้นส่วนที่เอียงบนขอบหนึ่งโดยไม่ต้องใช้ซัพพอร์ตของสไลเซอร์: คลิกผิวด้านล่างของมัน แล้วซี่บางๆ จะตั้งอยู่ใต้มันห่างไปเล็กน้อย บนฐานวงรี พร้อมสะพานที่สูงหนึ่งชั้นและกว้างหนึ่งเส้นพอดี ซึ่งรองรับชิ้นส่วนไว้และหักออกได้ภายหลัง หัวฉีดและชั้นตามสไลเซอร์ของคุณ</li><li><strong>สะพานสเตนซิล</strong> – พิมพ์สเตนซิลที่มีข้อความตัดทะลุ: ส่วนกลางของตัวอักษรอย่าง o, a และ b จะได้สะพานเล็กๆ ไปยังแผ่น กว้างและสูงตามที่คุณกำหนด (เสมอกับก้น ตรงกลาง หรือด้านบน) จัดกลุ่มกับแผ่นเป็นกล่องธรรมดาที่คุณย้ายหรือลบได้ หลังเปลี่ยนข้อความ เรียกใช้อีกครั้งแล้วสะพานจะถูกสร้างใหม่</li><li><strong>คลังรูปทรง</strong> – กล่อง ทรงกระบอก แคปซูล (ปลายข้างหนึ่งเล็กกว่าได้ถ้าต้องการ เช่นสำหรับฝาครอบสายพาน) ทรงกลม กรวย กรวยโค้ง (บานออกเหมือนทรัมเป็ตหรือโป่งเหมือนโดม) พีระมิด ลิ่ม บัวโค้งเว้า (แถบที่มีด้านหนึ่งเว้าสำหรับมุมด้านใน) ข้อความ หลังคา ครึ่งทรงกลม พาราโบลอยด์ ทอรัส ท่อ การลอฟต์จากเส้นขอบหนึ่งไปอีกเส้นขอบหนึ่ง (เช่นจากสี่เหลี่ยมเป็นกลม ตันหรือมีผนัง ตรงหรือบานออกอย่างนุ่มนวล บิดหรือด้านบนเอียง หรือผ่านหน้าตัดกลางได้ถึงสิบสองหน้าตัด) ปริซึมหลายเหลี่ยมตั้งแต่สามถึงยี่สิบสี่ด้าน สปริงขดและสปริงแบน (คลื่นกลม ซิกแซก หรือสี่เหลี่ยม มีห่วงหรือแถบที่ปลายแต่ละข้าง) และสปริงก้นหอยแบบในนาฬิกา บานพับพิมพ์ในที่ (มีรูสกรู หรือเป็นบานพับนิ้ว) เสาสกรูสำหรับเกลียวฝังด้วยความร้อนหรือสกรูเกลียวปล่อย (M2 ถึง M5, #2-56 ถึง 1/4-20) ตะขอสแนปฟิตพร้อมเขี้ยวล็อก ซี่เสริมและแผ่นเสริมมุม คลิปล็อกแบบฝาช่องแบตเตอรี่กล้อง (หมุดสองตัวและคลิปคร่อมทั้งสอง คลิปหนึ่งตัวที่เข้ากับตัวล็อกของเครื่องมือ ฝา) กล่อง Gridfinity (แต่ละช่องแบ่งย่อยได้อีก ทั้งตามขวางและตามลึก) และแผ่นฐาน ด้ามจับลายนูน (ตรง ไขว้ หรือกลม) ช่องพอร์ตสำหรับ USB-C, Micro-USB, USB-A, HDMI (รวม Mini และ Micro), DisplayPort และเต้ารับ RJ45 ปลั๊ก XT30, XT60, MT60 และ MPX ของแบตเตอรี่โมเดล บล็อก Anderson Powerpole 1 ถึง 4 ขั้ว และพอร์ตอนุกรม D-Sub 9 พร้อมรูสกรู พร้อมระยะเผื่อเพิ่มเติมถ้าต้องการ ในผนังกล่อง บอร์ด SBC ขนาดจริงเพื่อสร้างกล่องรอบมัน (Raspberry Pi 5, 4, 3 B+ และ Zero 2 W, BIGTREETECH Pi เมื่อจัดกลุ่มเป็นรูจะตัดช่องสำหรับขั้วต่อของมัน) โบลเวอร์และพัดลมแกนขนาดจริงที่ช่องเปิดทะลุผนัง และอีกมากมาย แผ่นลวดลายสร้างสเตนซิล ตรายาง และแม่พิมพ์จากสิบสี่ลวดลายหรือรูปของคุณเอง ถาด Gridfinity ที่เปิด <strong>ซ้อนได้</strong> วางซ้อนบนถาดและกล่องขนาดเดียวกันได้ แคลมป์รัดท่อรัดรอบท่อหรือแกนและขันแน่นด้วยสกรูกับน็อต แบบชิ้นเดียวหรือสองซีก พร้อมรู บ่าหัวสกรู และช่องน็อตตั้งแต่ M3 ถึง M8</li><li><strong>แจกัน กระถาง และโคมไฟ</strong> – รูปทรง แจกัน ของตัวเอง: รูปทรงลำตัว หน้าตัด (วาดเองก็ได้) พร้อมหน้าตัดที่สองเพื่อเปลี่ยนผ่าน การบิด ลวดลาย รูระบายน้ำ ฐาน จานรอง และฝา ตันสำหรับโหมดแจกันของสไลเซอร์หรือกลวง ฝากาน้ำชาใช้ส่วนบนของแจกันเอง ทำให้ร่องและการบิดต่อเนื่องข้ามรอยต่อ</li><li><strong>กรอบรูป</strong> – กรอบสำหรับรูปตามขนาดที่คุณป้อน สี่เหลี่ยม มุมมน โค้งด้านบน หรือวงรี มีโปรไฟล์เก้าแบบตั้งแต่เรียบถึงโค้งแบบ ogee ขอบเป็นคลื่น ลอนหยัก ลูกปัด หรือซิกแซก และร่องบังใบลึกพอสำหรับคลิป แผ่นหลัง รูปถ่าย กระดาษรองรูป และกระจก</li><li><strong>ชิ้นส่วนอาคารสำหรับบ้านจำลอง</strong> – ประตู หน้าต่าง หน้าร้าน หน้าต่างหลังคา ปล่องไฟ การ์กอยล์ และป้ายแขวน สำหรับรถไฟจำลองหรือบ้านตุ๊กตา: 60 ชิ้นในเก้าสไตล์ อยู่ใต้ บ้านและชิ้นส่วนอาคาร ในคลังรูปทรง แต่ละชิ้นสร้างจากการตั้งค่าของตัวเอง ข้างกันยังมีกรอบหน้าต่างที่มีช่องเปิดมากเท่าที่คุณกำหนด บันไดลิงมีกรงกันตกสำหรับไซโลและถัง และบันไดทางเข้าที่มีชานพักกับราวจับ ส่วนป้ายแขวนใส่ข้อความได้ทั้งสองด้าน</li><li><strong>แผ่น VESA</strong> – แผ่นเรียบที่มีรูสี่รูของขายึด VESA หลังจอ ห่างกัน 75 หรือ 100 mm สำหรับสกรู M4 ความกว้าง ความยาว ความหนา เส้นผ่านศูนย์กลางรู และรัศมีมุม คุณกำหนดเองได้</li><li><strong>มือจับพับได้</strong> – หูหิ้วที่พับราบได้และพิมพ์เสร็จในที่ในครั้งเดียว ติดบนผิวหน้าหรือฝังในถาด กดครั้งเดียวก็หลุดเป็นอิสระ</li><li><strong>ถาดใส่เครื่องมือ</strong> – ถาดสำหรับกล่องเครื่องมือหรือลิ้นชัก หรือบล็อก Gridfinity ที่มีช่องตัดตามเส้นขอบของเครื่องมือแต่ละชิ้น: วางเครื่องมือบนกระดาษแล้วถ่ายรูปจากด้านบน หรือใช้ภาพวาด SVG ร่องสำหรับจับและการลบมุมที่ขอบช่องทำให้หยิบเครื่องมือออกได้ง่าย</li><li><strong>Wall-System</strong> – ชิ้นส่วนสำหรับแผงรู: Nordic Hook สำหรับแผงที่มีช่อง 5 × 15 มม. อย่าง IKEA Skådis ใช้เป็นที่แขวนหูฟัง เครื่องมือ หรือกุญแจ หรือเป็นชั้นวางเล็ก ๆ ก็ได้ Nordic Box และ Cup ที่มีช่องใส่ป้ายและร่องสำหรับนิ้ว ตัวแผง Nordic Board เองในขนาดใดก็ได้ (แบ่งให้พอดีฐานพิมพ์ได้ถ้าจำเป็น) Slot Back และ Slot Peg สำหรับผนังตาราง 25 มม. แผงและตัวล็อก openGrid และ Nordic T-Clip กับฐานรอง ที่ยึดชิ้นงานกับแผงโดยไม่ต้องใช้ตะขอและถอดออกได้ด้วยการหมุนหนึ่งในสี่รอบ</li><li><strong>โครงกล่องแบบเปิด</strong> – กล่องหรือกล่องมุมมนกลายเป็นโครงเปิดที่ทำจากแท่งตามขอบทั้งสิบสองในขั้นตอนเดียว โดยมีช่องเปิดของตัวเองในแต่ละทิศ (0 ทำให้ด้านนั้นปิด สำหรับท่อเหลี่ยม) และมุมมนทั้งด้านในและด้านนอก มันยังคงเป็นชิ้นงานที่แม่นยำสำหรับการลบมุมโค้งและ STEP</li><li><strong>เกลียวที่พอดี</strong> – แท่งเกลียว สกรูหัวจม หัวเตเปอร์ หัวหกเหลี่ยม หัวสี่เหลี่ยม หรือหัวมีปีกแหวน หัวผีเสื้อหรือปุ่มดาว และหัวขับแบบหกเหลี่ยม Torx, Phillips, ผ่า หรือ Robertson (สี่เหลี่ยม) (เส้นผ่านศูนย์กลางหัว ขนาดและความลึกของหัวขับตามที่คุณวัด และปลอกคอระหว่างหัวกับเกลียว หรือบนน็อต ถ้าต้องการ) น็อตหกเหลี่ยม สี่เหลี่ยม มีปีกแหวน และผีเสื้อ และน็อตปุ่มดาว แหวนรองตาม ISO 7089 แหวนรองตกแต่งสำหรับสกรูหัวเตเปอร์ และรูเกลียว รูเคาเตอร์บอร์และเคาเตอร์ซิงค์ใช้ก้านและหัวจากขนาดสกรู (ISO 273, DIN 974-1, ISO 15065) รูตันปลายเป็นปลายดอกสว่านได้ (118° หรือมุมของคุณเอง วัดความลึกถึงบ่าเหมือนในแบบ) และหกเหลี่ยมกลายเป็นช่องสำหรับน็อต ISO 4032 M2 ถึง M12, UNC/UNF ตั้งแต่ #4 ถึงหนึ่งนิ้ว และเกลียวท่อ Whitworth G1/16 ถึง G4 (ISO 228-1) อยู่ห่างแค่การเลือกเดียว เช่นเดียวกับเกลียวท่อเรียว NPT 1/16&quot; ถึง 4&quot; (ASME B1.20.1) หรือกำหนดเส้นผ่านศูนย์กลางและระยะพิทช์เอง รวมถึงเกลียวซ้าย และได้ถึงแปดปากเกลียวสำหรับเพลานำอย่าง T8x8 ขนาดนิ้วหรือ G จะถามจำนวนเกลียวต่อนิ้วแทนมิลลิเมตร ปลายจะได้การลบมุมเฉียง และรูเกลียวเป็นตัวตัด: วางลงในชิ้นส่วน จัดกลุ่ม แล้วรูจะออกมาเป็นเกลียว</li><li><strong>เกียร์ที่ขบกัน</strong> – เกียร์ฟันตรง ฟันเฉียง ก้างปลา และเกียร์ดอกจอก (รวมฟันเกลียว) เกียร์วงแหวนและเฟืองสะพานที่มีฟันอินโวลูท ตั้งค่าด้วยโมดูลและจำนวนฟันเหมือนโปรแกรมสร้างเกียร์ พร้อมมุมกดและระยะคลอนสำหรับการพิมพ์ - หรือด้วยฟันกลม ที่ให้อภัยกับเกียร์พิมพ์ขนาดเล็กและจับลื่นมือบนปุ่ม เลือกเกียร์สองตัวแล้วแผงจะให้ระยะห่างศูนย์กลางที่มันขบกัน</li><li><strong>ข้อต่อ Hirth</strong> – จานที่มีฟันรูปตัว V วิ่งออกจากศูนย์กลาง: สำเนาที่พลิกกลับจะล็อกเข้ากับมันที่ทุกพหุคูณของหนึ่งฟันและจัดศูนย์เอง สำหรับบานพับปรับได้ หัวขาตั้งกล้อง และปุ่มแบ่งตำแหน่ง กำหนดจำนวนฟัน ความสูงของฟัน (จนถึงก้นถ้าต้องการ) และรู และเลือกฟันสมมาตรหรือฟันเลื่อยแบบเฟืองกันกลับ โดยด้านชันได้ถึง 90° ด้านใดก็ได้ มันเป็นชิ้นงานที่แม่นยำสำหรับเครื่องมือขอบและ STEP</li><li><strong>พูลเลย์ GT2</strong> – พูลเลย์สายพานไทม์มิ่งสำหรับสายพาน GT2 2 mm ที่มีร่องฟัน GT2 แท้ทำจากส่วนโค้ง กำหนดจำนวนฟัน (จำนวนใดก็ได้ตั้งแต่ 10 ถึง 200 ไม่ใช่แค่ขนาดที่ซื้อได้) ความกว้างสายพาน ปีก ดุม และรู เส้นผ่านศูนย์กลางคำนวณจากจำนวนฟัน มันเป็นชิ้นงานที่แม่นยำสำหรับเครื่องมือขอบและ STEP</li><li><strong>รูสำหรับเพลามอเตอร์</strong> – เกียร์ ข้อต่อ Hirth หรือพูลเลย์ GT2 จะได้รูแบบ D หรือ D คู่สำหรับเพลาที่มีด้านแบน: เลือก NEMA 17, 14, 11, NEMA 23 หรือ 28BYJ-48 หรือพิมพ์ความกว้างข้ามด้านแบนจากเอกสารข้อมูล พร้อมระยะเผื่อทุกด้าน</li><li><strong>ของแข็งและรู</strong> – เปลี่ยนรูปทรงเป็นตัวตัดแล้วจัดกลุ่มเป็นรูปทรงเรขาคณิตสุดท้าย แก้ไขกลุ่ม (<strong>E</strong>) แยกชิ้นส่วนของกลุ่มออกมาเพื่อแก้ไข และสร้างใหม่ด้วย เสร็จสิ้น – รวมถึงกลุ่มในกลุ่ม ลึกเท่าที่งานออกแบบมี กล่องที่ตั้งเป็นรูสามารถใส่รูกลมเล็กๆ ที่แต่ละมุม (เจาะมุมเผื่อ) เพื่อให้หมุดสี่เหลี่ยมมุมคมมีที่ว่าง</li><li><strong>กลุ่มหลายสี</strong> – กลุ่มสามารถแสดงแต่ละชิ้นส่วนเป็นสีของตัวเอง แม้หลังจากตัดรูเข้าไปแล้ว และการส่งออก 3MF หรือ OBJ จะคงสีเหล่านั้นไว้ เพื่อให้สไลเซอร์จับคู่ชิ้นส่วนกับฟิลาเมนต์ได้</li><li><strong>ระบายสี</strong> – ระบายสีบางส่วนของชิ้นงานโดยตรงในงานออกแบบ เหมือนในสไลเซอร์: เติมผิวหน้า วางจุดกลม ระบายด้วยพู่กันที่ความกว้างตามแรงกดของปากกา ระบายแถบแนวนอนรอบชิ้นงานที่ความสูงหนึ่ง วาดรอบพื้นที่ด้วยบ่วงบาศ หรือให้บ่วงบาศแม่เหล็กหาขอบตามรอยโค้งของพื้นผิว เส้นขอบ หรือสีที่ระบายไว้แล้ว เติมช่องว่าง ให้จุดสีเล็กๆ ที่หลงอยู่ได้สีรอบข้าง การส่งออก 3MF คงสีที่ระบายไว้สำหรับ OrcaSlicer, Bambu Studio และ PrusaSlicer</li><li><strong>ลักษณะวัสดุ</strong> – ชิ้นงานดูด้าน มันเงา เหมือนโลหะ โลหะขัดเงา ไม้ หรือหินได้ หรือใช้วัสดุสำเร็จรูปอย่างเหล็กกล้า ทองเหลือง ไม้โอ๊ก หรือหินอ่อน มีผลกับสิ่งที่ตาเห็นเท่านั้น: ชิ้นงานและการส่งออกทุกแบบยังคงเดิม</li><li><strong>มัด</strong> – Ctrl+B มัดชิ้นส่วนเข้าด้วยกันเหมือน bundle ของ Tinkercad: ย้าย หมุน และปรับขนาดเป็นหนึ่งเดียว แต่คงสีของตัวเองและยังเป็นชิ้นงานแยกกันในการส่งออก – สะดวกสำหรับงานพิมพ์หลายสี</li><li><strong>โฟลเดอร์ในรายการวัตถุ</strong> – จัดระเบียบวัตถุจำนวนมากโดยไม่ต้องรวม: เลือก ซ่อน หรือล็อกทั้งโฟลเดอร์ได้ในครั้งเดียว</li><li><strong>ส่วนที่ทับกัน</strong> – เก็บเฉพาะส่วนที่ของแข็งที่เลือกสองชิ้นขึ้นไปมีร่วมกัน หรือส่วนที่ของแข็งและรูซ้อนทับกัน</li><li><strong>เปลือกหุ้ม</strong> – ห่อรูปทรงที่เลือกด้วยเปลือกหุ้มนูน ชิ้นงานที่เล็กที่สุดที่ไม่มีรอยบุ๋มรอบทั้งหมด: ครึ่งทรงกลมบนทรงกระบอกกลายเป็นโดม เสาสี่ต้นกลายเป็นกล่องมุมมน รูในส่วนที่เลือกจะถูกตัดออกภายหลัง</li><li><strong>แม่พิมพ์คุกกี้</strong> – ผนังและขอบแบนรอบเส้นขอบของสเก็ตช์หรือ SVG หรือของสิ่งที่รูปทรงตั้งอยู่ จากหน้าต่างเล็กๆ ด้านในของ e หรือ a จะได้ผนังของตัวเอง ยึดด้วยสะพานที่ขอบหรือแผ่นที่คลุมทั้งเส้นขอบ พร้อมการลบมุมโค้งเล็กๆ ไม่ให้ส่วนบางหักง่าย และถ้าทำให้เตี้ยลง มันจะแค่กดข้อความลงในแป้งแทนการตัดออก เส้นขอบถูกสะท้อน ทำให้ข้อความและโลโก้ออกมาจากแป้งในทิศที่ถูกต้อง และผนังสูงขึ้นไปจนเป็นคมตัดบางๆ ความหนาผนัง คมตัด ความสูง และขอบ เป็นโหมดเติมของสเก็ตช์ จึงเปลี่ยนแต่ละอย่างได้ภายหลัง</li><li><strong>ข้อต่อยืดหยุ่น</strong> – ตัดชิ้นงานแบนที่คุณวาดเอง ปลา งู หรือมังกร เป็นข้อๆ โดยมีข้อต่อพิมพ์ในที่ทุกรอยตัด: ข้อนิ้วตั้งตรงที่มีกรวย 45° ยึดอยู่ในเบ้าของข้อถัดไป ทำให้ตัวการ์ตูนขยับได้เมื่อพิมพ์เสร็จ โดยไม่ต้องใช้ซัพพอร์ตหรือประกอบ กำหนดจำนวนข้อต่อ ระยะเผื่อ ระยะแกว่ง และขนาดข้อต่อได้ หรือให้ข้อพับขึ้นลงแทน เหมือนพวงกุญแจ flexi: ทุกรอยตัดกลายเป็นบานพับแบนที่ทำจากข้อนิ้วพร้อมกรวย ขวางชิ้นงานที่ครึ่งความสูง</li><li><strong>ลอฟต์สเก็ตช์</strong> – สเก็ตช์หรือ SVG ที่นำเข้าสองชิ้นกลายเป็นชิ้นงานที่แม่นยำหนึ่งชิ้น เส้นขอบของชิ้นล่างอยู่ที่ก้นและของชิ้นบนอยู่ด้านบน มีผนังตรงอยู่ระหว่าง: กรวยกรอง ตัวเปลี่ยนจากสี่เหลี่ยมเป็นกลม หรือจากวงแหวนสองวงเป็นกรอบเรียว แก้ไขกลุ่ม เปิดสเก็ตช์ทั้งสองอีกครั้ง</li><li><strong>แบ่ง</strong> – ตัดของแข็งหรือรูเป็นสองส่วนด้วยระนาบ ชิ้นงานที่เจาะกลวงจะคงโพรงไว้ หมุนระนาบเพื่อตัดเอียง ลากลูกศรของมัน หรือวางบนผิวหน้าใดก็ได้ด้วย &quot;เลือกผิวหน้า&quot; <strong>จำนวนชิ้น</strong> ตัดเป็นได้ถึงสิบชิ้นที่ยาวเท่ากันในคราวเดียว แต่ละรอยตัดมีตัวเชื่อมต่อที่คุณกำหนด <strong>ยืด</strong> ทำให้ชิ้นงานยาวขึ้นหรือสั้นลงที่ระนาบแทน: ส่วนที่อยู่ถัดไปเลื่อนออก และหน้าตัดของชิ้นงานเติมช่องว่าง ทำให้กล่องที่ดาวน์โหลดมายาวขึ้นผ่านผนังตรง ขณะที่ช่องและมุมมนยังคงขนาดเดิม ใน <strong>เติมด้วย</strong> ตัวเลือก <strong>ลวดลาย</strong> จะทำซ้ำลายรังผึ้ง ลายกันลื่น หรือครีบที่อยู่ถัดจากระนาบแทนการยืดออก (หาระยะห่างให้เองหรือตั้งด้วยมือ) ส่วน <strong>แทนที่</strong> จะคงความยาวไว้และใส่หน้าตัดเรียบแทนพื้นผิวลาย กลุ่มที่แบ่งโดยไม่มีตัวเชื่อมต่อจะกลายเป็นสองกลุ่มที่คงชิ้นส่วนของตัวเอง สำหรับชิ้นส่วนกลวงอย่างท่อยาว ปากเชื่อมจะต่อสองครึ่ง: วงแหวนรอบช่องเปิดที่สอดเข้าไปในอีกครึ่ง โดยด้านในยังเรียบ <strong>พอดีเครื่องพิมพ์</strong> ตัดชิ้นงานที่ใหญ่เกินเครื่องพิมพ์ให้เป็นชิ้นย่อยน้อยที่สุดที่วางบนแผ่นพิมพ์ได้ ทั้งแกน X, Y และ Z พร้อมกัน แล้วตรวจทุกชิ้นหลังตัด</li><li><strong>แพตเทิร์นและการพัน</strong> – ทำซ้ำรูปทรงเป็นแถว เป็นกริดของคอลัมน์และแถว เป็นวงกลมหรือเกลียว หรือพันลวดลายหรือข้อความรอบทรงกระบอก</li><li><strong>ปรับขนาดเป็นเปอร์เซ็นต์</strong> – ทำให้ชิ้นส่วนหนึ่งหรือหลายชิ้นใหญ่ขึ้นหรือเล็กลงเป็นเปอร์เซ็นต์ - พร้อมกัน ให้การจัดวางขยายตามไปด้วย หรือแต่ละชิ้นในที่ของมัน หรือทำให้เป็นมาตราส่วนโมเดลอย่าง 1:87 สำหรับ H0 จากขนาดจริงของต้นแบบถ้าต้องการ (ต้นไม้สูง 16 m กลายเป็น 184 mm) เมื่อเลือกชิ้นส่วนชนิดเดียวกันหลายชิ้น เช่นรูสกรูหลายรู ขนาดที่พิมพ์ในคุณสมบัติจะใช้กับทุกชิ้น โดยแต่ละชิ้นอยู่ที่เดิม</li><li><strong>โซนป้องกัน</strong> – กล่อง ทรงกระบอก ทรงกลม หรือกรวยที่สลับเป็นโซนป้องกัน จะคงส่วนของชิ้นงานที่มันครอบถึงไว้ที่ขนาดเดิมพอดี ขณะที่ส่วนที่เหลือถูกปรับขนาดเป็นเปอร์เซ็นต์หรือยืด: รูสกรู เกลียว หรือป้ายกำกับยังเหมือนเดิม ขณะที่ตัวเคสรอบๆ ใหญ่ขึ้น</li><li><strong>จับคู่ขนาด</strong> – กด Alt ค้างบนจุดจัดแนว แล้วชิ้นส่วนจะยืดแทนการย้าย: ไปจนถึงด้านข้างของอีกชิ้นหนึ่ง หรือให้เท่าความกว้าง ความยาว หรือความสูงของมัน - เช่นเพื่อเปลี่ยนกล่องเป็นทรงกระบอกขนาดเดียวกัน</li><li><strong>ระยะห่างเท่ากัน</strong> – กระจายชิ้นส่วนที่มีขนาดต่างกันให้ช่องว่างระหว่างกันเท่ากันทุกที่ - ระหว่างสองชิ้นนอกสุด บนแผ่นที่มีช่องว่างเท่ากันที่ขอบ หรือทีละแถว เหมือนเกมหมุดเสียบ หรือพิมพ์ระยะห่างเอง</li></ul>
+</section><section class="guide-part"><h2 id="refining">การปรับแต่ง</h2>
+<ul><li><strong>ลบมุมเฉียงและลบมุมโค้ง</strong> – ลบหรือมนขอบใดก็ได้ของของแข็ง หรือคว้านขอบตรงเป็นการลบมุมโค้งแบบเว้า เหมือนมุมบากของกล่อง และลบหรือเปลี่ยนการตกแต่งภายหลังได้ โดยการลบมุมโค้งและลบมุมเฉียงที่ใหม่กว่าซึ่งอยู่บนอันที่เปลี่ยนจะถูกทำใหม่ เมื่อขนาดใหญ่เกินไปสำหรับขอบ คลิกเดียวจะหาขนาดที่ใหญ่ที่สุดที่ใส่ได้</li><li><strong>สเก็ตช์</strong> – วาดเส้นขอบด้วยเส้นตรง เส้นโค้ง และรูปทรงสำเร็จรูป วาดด้วยมือเปล่าด้วยปากกา นิ้ว หรือเมาส์ (เส้นจะกลายเป็นจุดไม่กี่จุดที่คุณแก้ไขได้) กำหนดเส้นด้วยความยาวและมุมขณะวาด (&quot;50&lt;30&quot;, Shift สแนปทีละ 15°) พิมพ์ความยาว มุม ขนาด และตำแหน่งของเส้นขอบ จุด หรือที่จับเส้นโค้งที่เลือก (ผลรวมอย่าง &quot;60+12.5&quot; ใช้ได้ในทุกช่องตัวเลข) มนหรือลบมุมเฉียงที่มุม ทำให้เส้นขนานหรือตั้งฉากกับอีกเส้น สแนปไปที่เส้นขอบของชิ้นงานอื่น วาดเส้นช่วยสร้างเพื่อสแนป และอัดรีด หมุน หรือกวาดตามเส้นทางให้เป็นชิ้นงานที่แม่นยำ โดยหน้าตัดขยายหรือหดไปทางปลายได้ถ้าต้องการ การหมุนที่มีระยะพิทช์จะพันเส้นขอบขึ้นเป็นเส้นเกลียวต่อเนื่องเส้นเดียวแทนวงแหวน เหมือนฟิลาเมนต์บนม้วน สเก็ตช์ยังสร้างเป็นเส้นได้: เส้นขอบปิดกลายเป็นกรอบ อยู่ด้านใน ด้านนอก หรือกึ่งกลางเส้น และเส้นเปิดกลายเป็นแถบที่ปลายแบน เหลี่ยม หรือกลม ภาพวาดหรือภาพถ่ายที่วางใต้สเก็ตช์จะถูกลากเส้นเป็นเส้นสเก็ตช์ด้วยการคลิกเดียว ส่วนมืดหรือส่วนสว่าง ตามค่าเกณฑ์ที่คุณกำหนด</li><li><strong>กลับด้านเส้นโค้ง</strong> – เส้นโค้งในสเก็ตช์ที่โก่งไปผิดด้าน พลิกไปอีกด้านได้ด้วยการคลิกเดียวที่ กลับด้านเส้นโค้ง</li><li><strong>การเจาะกลวง</strong> – เปลี่ยนชิ้นงานเป็นผนังหนาเท่ากัน เปิดด้านใดก็ได้ที่คุณเลือก (บน ล่าง หน้า หลัง ซ้าย ขวา ผสมแบบใดก็ได้) หรือปิด – สำหรับกล่อง แก้ว และเคส กล่องที่เปิดด้านบนสามารถมีพื้น Gridfinity พร้อมรูแม่เหล็กหรือรูสกรูหัวจมในช่องเสียบ ถ้าไม่มีที่กั้น ก็ทำเป็นถาดหลวมธรรมดาที่ยกออกได้ ในกล่องที่เปิดทั้งด้านหน้าและด้านบน ถาดนั้นคือลิ้นชัก พร้อมปุ่มกลมหรือแท่งจับสำหรับดึงออก ชั้นวางก็ใส่ในกล่องที่เปิดด้านหน้าได้ เหมือนชั้นหนังสือ</li><li><strong>เอียงและเรียวตามความยาว</strong> – ทำให้ด้านบนของกล่อง ทรงกระบอก รูปหลายเหลี่ยม ท่อ ลิ่ม หรือหลังคาโค้ง ลาดลงไปทางปลายข้างหนึ่ง หรือด้านข้างของทั้งหมดยกเว้นท่อหุบเข้าไปทางปลายข้างหนึ่ง ตรงหรือโค้ง ด้วยตัวเลขหรือด้วยจุดที่ปลาย: หลังคาที่ลาดตามความยาว ทางลาด ปลายท่อที่ตัดเฉียง หัวเรือ ความเอียงยังคงแม่นยำสำหรับการลบมุมเฉียง ลบมุมโค้ง และ STEP เช่นเดียวกับกล่อง ลิ่ม หรือหลังคาโค้งที่เรียวลง</li><li><strong>ฝา</strong> – ฝาสำหรับกล่อง กระถาง หรือถาดที่เปิดด้านบน ตามเส้นขอบของมันเอง กลมหรือเหลี่ยม: กดเข้าไปในช่องเปิด ครอบด้านนอก หนีบผนังจากทั้งสองด้านเหมือนกล่องใส่อาหาร หรือวางราบบนมัน ด้วยความพอดีแบบแน่น ปกติ หรือหลวม (0.1, 0.2 หรือ 0.3 mm ต่อด้าน) หรือระยะเผื่อของคุณเอง ความหนาฝา และความลึกกับผนังของขอบฝา มันจะออกมาข้างชิ้นงาน พลิกกลับให้แผ่นอยู่ด้านล่าง พร้อมพิมพ์โดยไม่ต้องใช้ซัพพอร์ต ฝาจะตามกล่องเมื่อช่องหรือขนาดเปลี่ยน ใส่ป้ายสำหรับทุกช่องได้ และที่กั้นเป็นชิ้นสอดหลวมได้ ปิดล็อกได้ด้วยคลิปหรือตัวล็อกที่พิมพ์บนกล่อง รวมถึงตัวล็อกแบบดึงเหมือนกล่องเครื่องมือและตัวล็อกแบบหมุนเหมือนประตูตู้ บานพับเชื่อมฝากับกล่องได้ รวมถึงบานพับแบบสแนปที่กดเข้าที่โดยไม่ต้องมีสลักแยก แม่เหล็กหรือสกรูที่มุม ฝาแบบเลื่อนเข้า ฝาแบบขันเกลียวเข้า (ถ้าเปิดทะลุ จะเป็นแหวนเกลียวที่ต่อท่อเข้าด้วยกัน) และรอยเว้านิ้วที่หนึ่ง สอง หรือสี่ด้าน ก็เป็นวิธีปิดและเปิดฝาอีกแบบ</li><li><strong>แม่พิมพ์และดาย</strong> – เปลี่ยนชิ้นงานเป็นแม่พิมพ์เพื่อหล่อ: สองซีกที่พิมพ์พร้อมสลักนำ รูเท และช่องระบายอากาศ กรอบสำหรับเทซิลิโคนรอบต้นแบบ หรือถาดเปิด ทิศการเปิดถูกแนะนำ (หรือกำหนดเองตามใจ) ส่วนที่เป็นรอยเว้าใต้จะถูกระบายสีแดง และวัสดุหล่อกำหนดการหดตัว หรือทำตรายางและดายเพื่อกดหนัง กระดาษแข็ง หรือฟอยล์ ด้วยโหมดนูนที่คัดลอกลายนูนของเหรียญหรือโลโก้ลงในตรายาง รวมถึงแม่พิมพ์ซิลิโคนแบบผิวบาง แม่พิมพ์แกนสำหรับกระถางและแก้ว เคสสำหรับซีกแม่พิมพ์ และบันทึกว่าต้องผสมอะไร</li><li><strong>ออฟเซ็ตและเจาะออก</strong> – ขยายหรือหดชิ้นงานที่แม่นยำตามทุกผิวหน้า 0.01 ถึง 10 mm หรือเฉพาะด้านข้างให้คงความสูง สำหรับระยะเผื่อของการสวมอัดหรือข้อต่อสแนป หรือเจาะชิ้นส่วนหนึ่งออกจากอีกชิ้นพร้อมช่องว่างรอบด้านในขั้นตอนเดียว โดยชิ้นส่วนอยู่ที่เดิม เมื่อใช้ <strong>เก็บทั้งสองชิ้น</strong> ชิ้นส่วนเป็นเพียงรูปทรงตัด: ชิ้นงานจะออกมาเป็นสองชิ้นในที่ ชิ้นที่มีโพรงและชิ้นที่อยู่ข้างใน</li><li><strong>เจาะ</strong> – ตัดเส้นขอบของชิ้นงานหนึ่งทะลุอีกชิ้นหนึ่งตรงๆ ตาม X, Y หรือ Z ไม่ว่าตัวเจาะจะอยู่ตรงไหนข้างหน้ามัน: เงาของกาน้ำชาทะลุป้าย โลโก้ทะลุฝา ตัวเจาะยังอยู่เพื่อย้ายและใช้อีกครั้ง ระยะเผื่อทำให้ชิ้นส่วนที่พิมพ์ลอดผ่านได้ และช่องเปิดเป็นชิ้นงานสเก็ตช์ที่แม่นยำ</li><li><strong>ตรวจระยะห่าง</strong> – ก่อนพิมพ์ชิ้นส่วนที่ต้องขยับได้ บานพับพิมพ์ในที่ ของเล่น flexi ฝาในกล่อง ตรวจส่วนที่เลือกหรือวัตถุที่มองเห็นทั้งหมดทีละคู่: ซ้อนทับ สัมผัส แน่นเกินไป หรือโอเคเมื่อเทียบกับช่องว่างต่ำสุดที่คุณกำหนด ระหว่างชั้นหรือเคียงข้าง คลิกที่คู่ใดจะแสดงตำแหน่ง</li><li><strong>ลวดลายพื้นผิว</strong> – วางลายนูนบนชิ้นงานใดก็ได้ เพื่อการจับหรือความสวยงาม: ร่อง ลายนูนกันลื่น รังผึ้ง ปุ่มนูน เซลล์ Voronoi เส้นชั้นความสูงหรือขั้นบันไดของแผนที่ อิฐ ไม้ระแนง วัสดุมุงหลังคา (แผ่นมุงชิงเกิล ไม้แผ่น หินชนวน กระเบื้อง หลังคาโลหะ) ลายถัก เชือก ลายสานตะกร้า คาร์บอนไฟเบอร์ สีย่น เปลือกไม้ ลายไม้ รอยแตก รูปภาพเป็นแผนที่ความสูง แบบปูซ้ำหรือกดครั้งเดียว หรือข้อความ รอบชิ้นงานทรงกลมหรือแบนตามแกน ได้ถึงหกลวดลายบนชิ้นงานเดียว แต่ละลายบนผิวหน้าของตัวเอง: อิฐรอบผนังและลายนูนกันลื่นด้านบน สำหรับการพิมพ์สองสี ลวดลายยังกลายเป็นชิ้นส่วนแยกด้วยสีของตัวเองได้ บนลูกบอลและชิ้นงานอื่นที่กลมทุกทิศทาง ยังกระจายรังผึ้ง ปุ่มนูน และเซลล์ให้สม่ำเสมอบนผิวเองได้ ด้านบนจึงใหญ่เท่าตรงกลาง</li><li><strong>คัดลอกลวดลาย</strong> – <strong>Alt+C</strong> คัดลอกลวดลายของชิ้นงานที่เลือก และ <strong>Alt+V</strong> วางลงบนชิ้นงานอื่นทุกชิ้นที่เลือก โดยไม่ต้องเปิดการ์ดลวดลาย ส่วน <strong>Alt+X</strong> ลบลวดลายออก</li><li><strong>ลบผิวหน้า</strong> – คลิกผิวหน้าของการลบมุมโค้ง รู หรือเสา แล้วลบมัน: ผิวหน้ารอบข้างจะขยายปิดช่องว่าง และชิ้นงานยังคงแม่นยำสำหรับการลบมุมโค้งเพิ่มเติมและการส่งออก STEP</li><li><strong>รูปทรงของฉัน</strong> – เก็บชิ้นงานที่คุณใช้ซ้ำแล้วซ้ำเล่าไว้ที่ด้านบนของคลังรูปทรง และแทรกลงในงานออกแบบใดก็ได้ด้วยการคลิกหรือลาก ในเบราว์เซอร์ หรือด้วยที่เก็บร่วมบนเซิร์ฟเวอร์สำหรับทุกอุปกรณ์ &quot;สำรองทั้งหมด&quot; รวมพวกมันไปด้วย</li><li><strong>สร้างแบบใหม่จากสิ่งที่เลือก</strong> – สร้างแบบใหม่ที่มีเฉพาะชิ้นงานที่เลือกไว้.</li><li><strong>แพตเทิร์นรู</strong> – เจาะรูผิวเรียบของชิ้นงานหรือผนังโค้งของทรงกระบอก ท่อ หรือรูเจาะ (ทุกรูชี้ไปที่แกน แถวเวียนรอบ): เลือกผิวหน้า เลือกรูกลม สี่เหลี่ยมจัตุรัส สี่เหลี่ยมผืนผ้า หกเหลี่ยม รูยาว หรือหยดน้ำ (กลมมียอดแหลมด้านบน เพื่อให้รูในผนังตั้งพิมพ์ได้โดยไม่ต้องใช้ซัพพอร์ต) กำหนดขนาด ระยะห่าง กริด แบบสลับ สุ่ม (จำนวนรูและค่า seed) หรือวงตามขอบ (ตามระยะห่างหรือจำนวน รูที่ทุกมุม อีกหนึ่งรูกลางผิวหน้าถ้าต้องการ) รูธรรมดา รูเคาเตอร์บอร์หรือเคาเตอร์ซิงค์ (ด้วยขนาดสกรูเมตริก) หรือรูปทรงของคุณเองจากฉาก (หมุดย้ำ แผ่นลายตีนไก่ นูนหรือจม) ระยะขอบ และความลึก (ทะลุทั้งชิ้นหรือความลึกที่กำหนด) และดูรูเป็นตัวอย่างก่อนสร้าง มันยังคงเป็นรูธรรมดาที่จัดกลุ่มกับชิ้นงาน การยกเลิกกลุ่มจึงปลดปล่อยมันอีกครั้ง</li><li><strong>เกลียวฝัง</strong> – รูสำหรับเกลียวฝังด้วยความร้อน: เลือกขนาด คลิกจุดบนผิวเรียบหรือผนังโค้งของทรงกระบอกหรือท่อ แล้ววงแหวนจะแสดงว่าชิ้นส่วนมีผนังข้างรูและความลึกด้านหลังที่เกลียวฝังต้องการหรือไม่ รูถูกสร้างเป็นทรงกระบอกที่แม่นยำจัดกลุ่มกับชิ้นงาน</li><li><strong>หลุมแม่เหล็ก</strong> – หลุมสำหรับแม่เหล็กกลมพร้อมบ่อกาวที่แคบกว่าอยู่ด้านล่าง: คลิกจุดบนผิวเรียบหรือผนังโค้ง แล้ววงแหวนจะแสดงสีเขียวหรือแดงว่าผนังข้างๆ และความลึกด้านหลังพอหรือไม่ มันยังตัดหลุมที่คู่กันในชิ้นส่วนที่ประกบกัน และ แบ่ง เสนอแม่เหล็กเป็นตัวเชื่อมต่อ</li><li><strong>ช่องสายไฟ</strong> – อุโมงค์ทะลุชิ้นงานสำหรับสายเคเบิลหรือสาย LED แบบกลม สี่เหลี่ยม หรือร่องแบนสำหรับสายแพหรือสายรัด: คลิกจุดที่สายเข้าและจุดที่ออก แล้ว layerling จะหาทางผ่านกลางชิ้นงาน ด้วยผนังและรัศมีโค้งต่ำสุดที่คุณกำหนด</li><li><strong>ผิวหน้า</strong> – ดันผิวเรียบของชิ้นงานออก หรือตัดหลุมเข้าไป หรือหลายผิวหน้าพร้อมกัน: เลือกผิวหน้า เลือก ออก หรือ เข้า กำหนดระยะร่นจากขอบ รัศมีมุม และความลึก และดูผลเป็นตัวอย่าง ใช้กับ STL ที่นำเข้าได้ด้วย และสิ่งที่เพิ่มเข้าไปยังเป็นชิ้นงานสเก็ตช์ธรรมดาที่จัดกลุ่มกับชิ้นงาน</li><li><strong>พันรอบทรงกระบอก</strong> – วางลวดลาย SVG โลโก้ หรือตัวอักษรบนผนังแก้วหรือท่อ แบบนูนหรือแกะ และจัดให้อยู่กลางทรงกระบอก</li><li><strong>รูปทรงเรขาคณิตจริงอยู่เบื้องหลัง</strong> – layerling เก็บรูปทรง CAD ที่แม่นยำ ไม่ใช่แค่เมช ขอบที่มนจึงยังเป็นขอบที่มน – ไปจนถึงไฟล์ STEP สำหรับโปรแกรม CAD เต็มรูปแบบ</li></ul>
+</section><section class="guide-part"><h2 id="files">ไฟล์</h2>
+<ul><li><strong>ฟอนต์ของคุณเอง</strong> – ใช้ฟอนต์ TrueType, OpenType หรือ WOFF ใดก็ได้สำหรับข้อความ หรือใน Chrome และ Edge ใช้ฟอนต์ที่ติดตั้งในคอมพิวเตอร์ งานออกแบบเก็บเฉพาะเส้นขอบของ A ถึง Z, a ถึง z และตัวอักษรอื่นที่ใช้ จึงเปิดได้ทุกที่ ภาษาอาหรับและฮีบรูเขียนจากขวาไปซ้าย ตัวอักษรอาหรับเชื่อมต่อกัน</li><li><strong>นำโมเดลของคุณมาเอง</strong> – นำเข้า STL, OBJ, 3MF, STEP, SVG หรือ DXF แล้วสร้างรอบมัน เส้นขอบชิ้นส่วน DXF แบบที่ร้านตัดเลเซอร์หรือผู้จำหน่ายส่งมา จะเข้ามาเป็นชิ้นงานที่มีรูเป็นรูของตัวเอง โดยส่วนโค้งและวงกลมยังแม่นยำ SVG จะเข้ามาเป็นชิ้นงานสเก็ตช์: พื้นที่ เส้นด้านนอกหรือด้านในของเส้น เงาที่ไม่มีรู หรือภาพวาดที่ขยายออกรอบด้าน - รวมกันได้เป็นแม่พิมพ์คุกกี้จากไฟล์เดียว หรือชั้นของโลโก้หลายสี รูปทรง ข้อความ มีโหมดเติมแบบเดียวกัน มนหรือลบมุมเฉียงตัวอักษรได้ที่ด้านบน ด้านล่าง (ร่องรูปตัว V เมื่อข้อความตัด) หรือทั้งสองด้าน เรียงตัวอักษรจากบนลงล่างได้ บนส่วนโค้งจะวาดให้แคบลงหรือกว้างขึ้น และกลายเป็นบล็อกข้อความหลายบรรทัด จัดชิดซ้าย กึ่งกลาง หรือชิดขวา คลังรูปทรงมีป้ายชื่อ: ข้อความเป็นชั้นสีสำหรับการพิมพ์หลายสี พร้อมรูพวงกุญแจ ขอบมนหรือลบมุมเฉียงบนตัวอักษร และการฝังแบนที่จมทุกสีลงในผิวเรียบผิวเดียวซึ่งพิมพ์คว่ำหน้า ตามต้องการ และป้ายไอคอน: ไอคอนจาก SVG, PNG หรือ JPG ในชั้นสีแบบเดียวกัน พร้อมจำนวนและ &quot;มากเท่าที่ใส่ได้&quot; เพื่อเติมเต็มแท่นพิมพ์ OBJ ที่มีสี – จาก layerling หรือจาก Tinkercad เป็น ZIP พร้อม <code>.mtl</code> – หรือ 3MF ที่มีสี รวมถึงโปรเจกต์สไลเซอร์ จะเข้ามาเป็นหนึ่งชิ้นงานต่อสี และ 3MF ที่มีหลายวัตถุเป็นหนึ่งชิ้นงานต่อวัตถุ สวิตช์ในหน้าต่างนำเข้าจะคง STL, OBJ หรือ 3MF แต่ละไฟล์ไว้ตรงที่ไฟล์กำหนด ทำให้ชิ้นส่วนของโมเดลที่ส่งออกเป็นไฟล์แยกกันประกอบเข้ากันได้ ไฟล์ STEP ที่มีของแข็งหลายชิ้นจะเข้ามาเป็นชิ้นงานละหนึ่งชิ้น ตามชื่อและสีของมัน ไฟล์ PNG หรือ JPG ที่มีความละเอียดการสแกนจะนำเข้ากว้างเท่าบนกระดาษเมื่อเว้นช่องความกว้างว่าง และลากไฟล์จากคอมพิวเตอร์มาวางบนมุมมอง 3 มิติได้โดยตรง</li><li><strong>ป้ายที่มีด้านหลัง จากรูปใดก็ได้</strong> – ป้ายชื่อและป้ายไอคอนใส่ข้อความด้านล่างได้ เช่นหมายเลขโทรศัพท์สำหรับพวงกุญแจที่หาย แบบจมหรือเติมสีให้เสมอผิว ป้ายไอคอนสร้างจาก SVG, PNG หรือ JPG และคุณกำหนดความกว้างของป้ายที่เสร็จแล้ว</li><li><strong>ชิ้นส่วนที่หมุนแล้ว</strong> – กด <strong>J</strong> ค้างไว้ แล้วปุ่มลูกศร การลาก และที่จับจะย้ายชิ้นส่วนที่หมุนหรือเอียงไปตามแกนของมันเองแทนแกนของกริด การ์ด การหมุน ตั้งทุกมุมกลับเป็น 0 ด้วยการคลิกเดียว หรือใช้ตำแหน่งปัจจุบันของเมชที่นำเข้าเป็นศูนย์ใหม่ การตั้งค่า <strong>ลูกศรหมุนยึดตามแท่นพิมพ์</strong> (เริ่มต้นปิดอยู่) ทำให้ลูกศรโค้งหมุนรอบแกนของแท่นพิมพ์หรือระนาบงานที่วางไว้ แทนแกนของชิ้นส่วนเอง</li><li><strong>ทำเมชให้แม่นยำ</strong> – STL, OBJ หรือ 3MF จาก Printables หรือ Thingiverse เป็นแค่สามเหลี่ยม ทำให้แม่นยำ จะหาระนาบ ทรงกระบอก กรวย ทรงกลม และทอรัส แล้วสร้างใหม่เป็นชิ้นงาน CAD ที่แม่นยำ ทำให้รูเจาะเป็นทรงกระบอกจริงเพียงอันเดียว: การลบมุมโค้งและลบมุมเฉียงจะตามขอบที่สะอาด ลบผิวหน้าได้ และ STEP จะมีผิวหน้าจริง ทำเมชให้เรียบง่าย คงขอบคมและขอบของรูไว้อย่างแม่นยำขณะลดความหนาแน่นของผิวเรียบ</li><li><strong>ส่งออกสิ่งที่สไลเซอร์ของคุณต้องการ</strong> – STL, 3MF พร้อมชื่อและสี หรือ OBJ พร้อมสี สำหรับส่วนที่เลือกหรือทั้งฉาก (ชิ้นส่วนที่ซ่อนจะไม่ถูกรวม) รวมถึง STEP ถ้างานออกแบบต้องไปต่อในโปรแกรม CAD เต็มรูปแบบ และมุมมองด้านบนเป็น SVG หรือ DXF ที่มีส่วนโค้งและวงกลมจริงสำหรับเครื่องตัดเลเซอร์ พร้อมสะพานสเตนซิลที่ยึดส่วนกลางของ o หรือ b ไว้ตามต้องการ PNG บันทึกภาพที่สะอาดของมุมมอง ที่ความละเอียดสองเท่าและพื้นหลังโปร่งใสถ้าต้องการ SVG ยังวาดมุมมองที่คุณกำลังดูเป็นเส้น โดยขอบที่ซ่อนเป็นเส้นประหรือเฉพาะเส้นขอบนอก สำหรับภาพประกอบหรือพล็อตเตอร์ปากกา แอปที่แสดงตัวแก้ไขอยู่ภายใน เช่นปลั๊กอินสไลเซอร์ รับไฟล์ได้โดยตรง ช่องทำเครื่องหมาย <strong>คงวัตถุที่ซ้อนทับกันไว้ตามเดิม</strong> จะใส่วัตถุแต่ละชิ้นลงใน STL, 3MF หรือ OBJ ทั้งชิ้น ไม่รวมกันและไม่ตัดออกจากกัน สำหรับทำงานต่อในโปรแกรมอื่น</li><li><strong>ส่งออกแบบงาน</strong> – เลือกชิ้นส่วน หรือล้างการเลือกเพื่อใช้ทั้งงานออกแบบที่มองเห็น แล้วเลือก <strong>ส่งออก → แบบ → PDF หรือ SVG</strong> สร้างภาพด้านหน้า ด้านบน และด้านขวาในการจัดวางแบบมุมที่หนึ่ง บนแผ่นแบบวิศวกรรมที่มีกรอบ หมายเลขโซน และตารางชื่อแบบมุมขวาล่าง พร้อมขนาดรวม ขอบที่ซ่อน และตารางเส้นผ่านศูนย์กลาง/ตำแหน่งสำหรับรูเจาะกลมที่ขนานกับแกน <strong>เพิ่มขนาด…</strong> เพิ่มความยาวระหว่างมุมและรูเจาะ และเส้นผ่านศูนย์กลางรูเจาะของคุณเอง โดยคลิกเลือกในหน้าต่างและเก็บไว้กับงานออกแบบ (รวมถึงในไฟล์ <code>.lyl</code>) วาดใน PDF และ SVG มุมมองเป็น 1:1 ในหน่วยมิลลิเมตร แผ่นแบบใช้ขนาด ISO แนวนอนที่เล็กที่สุดที่พอดี (หรือขนาดกำหนดเองที่ใหญ่กว่า) PDF จะลงหน้า A4, A3, US Letter หรือ US Tabloid ของเครื่องพิมพ์คุณ แบบที่ใหญ่กว่าจะแบ่งหลายหน้า ยังคง 1:1 พิมพ์ที่ <strong>100 % / ขนาดจริง</strong> แล้วถือชิ้นส่วนจริงทาบกับแผ่น: ตรวจขนาดอย่างรวดเร็วก่อนพิมพ์ 3D ตำแหน่งวัดจากมุมล่างซ้ายของขนาดรวมของแต่ละมุมมอง ตารางรูใช้รูปทรงเมชตามค่าระบุ และไม่ใส่ขนาดอัตโนมัติสำหรับรูเอียง/ไม่กลม เกลียว ความลึก หรือค่าพิกัดความเผื่อ เอนจินการฉายดัดแปลงมาจากงานด้านแบบของ <a href="https://github.com/WC3D/Cadverix-3D" rel="noopener">Cadverix-3D</a></li><li><strong>แจ้งเตือนอัปเดต</strong> – ในโปรแกรมที่เผยแพร่แล้ว หน้าที่เปิดอยู่จะสังเกตเห็นเวอร์ชันใหม่เอง และเสนอให้บันทึกแล้วโหลดใหม่ พร้อมรายการสิ่งที่ใหม่</li><li><strong>ลบงานออกแบบหลายชิ้นพร้อมกัน</strong> – <strong>เลือก</strong> บนหน้าเริ่มต้นเลือกงานออกแบบด้วยการคลิกที่การ์ด (หรือทั้งหมด) และคำถามเดียวจะลบทั้งหมดที่เลือก ใช้ได้ในโฟลเดอร์บนเซิร์ฟเวอร์ด้วย</li><li><strong>โฟลเดอร์สำหรับงานออกแบบ</strong> – จัดงานออกแบบบนหน้าเริ่มต้นลงโฟลเดอร์ (และโฟลเดอร์ในโฟลเดอร์) ด้วยการลากหรือใช้ &quot;ย้ายไปที่ …&quot; การค้นหาจะดูในทุกโฟลเดอร์และในคำอธิบาย ซึ่งคำต่างๆ ทำหน้าที่เป็นแท็ก งานออกแบบเรียงตาม ล่าสุด ชื่อ หรือ วันที่สร้าง และ &quot;สำรองทั้งหมด&quot; เก็บไว้ทั้งหมด การกู้คืนข้อมูลสำรองที่มีเวอร์ชันใหม่กว่าของงานออกแบบที่คุณมีอยู่แล้วจะถามครั้งเดียว: แทนที่ เก็บทั้งสอง หรือปล่อยไว้ ขึ้นต้นชื่อโฟลเดอร์ด้วยอีโมจิ (<code>💡 Ideas</code>) แล้วโฟลเดอร์จะแสดงมันเป็นภาพ <strong>คำอธิบาย</strong> ในเมนูของการ์ดเก็บข้อความไม่กี่บรรทัดเกี่ยวกับงานออกแบบ เช่นขนาด วัสดุ หรือพิมพ์แล้วหรือยัง เมื่อพักเมาส์บนการ์ดจะแสดงข้างๆ แบบจัดรูปแบบ (ใช้ Markdown ได้)</li><li><strong>โปรเจกต์เป็นไฟล์</strong> – บันทึกทั้งโปรเจกต์ รวมประวัติ สเก็ตช์ และกลุ่ม เป็นไฟล์ <code>.lyl</code> แล้วทำต่อที่อื่น ใน Chrome และ Edge คุณเลือกโฟลเดอร์เอง และ Ctrl+S บันทึกลงไฟล์เดิมอีกครั้ง เบราว์เซอร์อื่นจะดาวน์โหลด ไฟล์ <code>.skf</code> เก่าจากเวอร์ชันก่อนยังเปิดได้ เมื่อบันทึกจะเขียน <code>.lyl</code> ไว้ข้างๆ</li><li><strong>รุ่นก่อนหน้า</strong> – ก่อนที่ บันทึก จะเขียนทับไฟล์ <code>.lyl</code> layerling จะเก็บไฟล์ไว้ตามเดิม และขณะทำงานจะเก็บสถานะของงานออกแบบทุกๆ ไม่กี่นาที แต่ละอันเปิดใหม่ได้เป็นงานออกแบบใหม่ จำนวนที่เก็บไว้กำหนดใน การตั้งค่า → ข้อมูลสำรอง และใน Chrome และ Edge ยังเก็บลงโฟลเดอร์ของคุณเองได้ การแจ้งเตือนบนหน้าเริ่มต้นและในตัวแก้ไขจะเตือนให้คุณสำรองงานออกแบบทั้งหมดเป็นไฟล์และเก็บไว้อีกที่หนึ่ง: งานออกแบบของคุณ ข้อมูลสำรองของคุณ ใน Chrome และ Edge บันทึก จะถามก่อนถ้าไฟล์ถูกเปลี่ยนที่อื่นตั้งแต่คุณเปิด เช่นบนคอมพิวเตอร์เครื่องที่สองผ่านโฟลเดอร์ที่ซิงค์</li><li><strong>รายงานข้อผิดพลาด</strong> – ลิงก์เดียวในส่วนท้ายบันทึก ZIP ที่มีงานออกแบบเป็น <code>.lyl</code> และข้อความที่มีเวอร์ชัน เบราว์เซอร์ และข้อความล่าสุด พร้อมแนบในฟอรัมหรือบน GitHub ซึ่งไม่รับ <code>.lyl</code> เปล่าๆ</li><li><strong>งานออกแบบที่คุณจำได้</strong> – ทุกงานออกแบบมีภาพย่อ ในเบราว์เซอร์ของคุณเองหรือในโฟลเดอร์บนเซิร์ฟเวอร์</li><li><strong>ไฟล์แนบ</strong> – เก็บโน้ต ภาพถ่ายชิ้นส่วนที่พิมพ์ หรือเอกสารข้อมูลไว้ในงานออกแบบ: ไฟล์ <code>.md</code> และ <code>.txt</code> ภาพ <code>.png</code>, <code>.jpg</code> และ <code>.webp</code> และไฟล์ PDF จะไปพร้อมกับไฟล์ <code>.lyl</code> ไอคอนตาเปิดข้อความหรือภาพในหน้าต่าง ส่วน PDF จะถูกดาวน์โหลด ไม่รับ SVG เพราะอาจมีสคริปต์</li></ul>
+</section><section class="guide-part"><h2 id="viewing">การดู</h2>
+<ul><li><strong>มุมมองเพอร์สเปกทีฟหรือมุมตรง</strong> – สลับระหว่างมุมมองปกติกับมุมมองแบน ออร์โธกราฟิก ด้วยปุ่มลูกบาศก์ข้างตัวควบคุมการซูม หรือกด <strong>O</strong> ทิศทางการมองและการจัดเฟรมจะคงไว้</li><li><strong>หมุนมุมมองที่ลูกบาศก์</strong> – การลากคิวบ์มุมมองหมุนมุมมองเหมือนปุ่มเมาส์ขวา ใช้นิ้วเดียวบนแท็บเล็ต การคลิกยังกระโดดไปที่ด้านนั้น และคลิกที่มุมหรือขอบจะมองจากตรงนั้น ปุ่ม <strong>1</strong>–<strong>6</strong> ก็กระโดดได้ และ <strong>Shift+1</strong>–<strong>6</strong> ยังซูมไปที่ส่วนที่เลือกด้วย</li><li><strong>มุมมองที่บันทึกไว้สี่มุมต่องานออกแบบ</strong> – <strong>Shift+7</strong>, <strong>8</strong>, <strong>9</strong> หรือ <strong>0</strong> บันทึกมุมมองตามที่เป็นอยู่ (มุม การเลื่อน การซูม) และกดปุ่มเดี่ยวๆ จะเรียกกลับมา แต่ละงานออกแบบเก็บของตัวเอง และไฟล์ <code>.lyl</code> ที่บันทึกแล้วจะพาไปด้วย ส่วนที่เลือกยังเก็บไว้ภายใต้ชื่อในรายการวัตถุได้ และการตั้งค่าพื้นที่ทำงานเก็บเป็นโปรไฟล์ได้ถึงสิบสองโปรไฟล์ เช่นหนึ่งโปรไฟล์ต่อเครื่องพิมพ์</li><li><strong>มองตรงลงบนระนาบทำงาน</strong> – <strong>P</strong> หรือปุ่มข้าง วางระนาบทำงาน ในแถบมุมมอง จะหันมุมมองตั้งฉากกับระนาบทำงาน รวมถึงบนผิวเอียง โดยจุดกำเนิดอยู่ตรงกลาง</li><li><strong>คิวบ์มุมมองในมุมใดก็ได้</strong> – การตั้งค่า &gt; รูปลักษณ์ &gt; <strong>ตำแหน่งคิวบ์มุมมอง</strong> วางคิวบ์ไว้ซ้ายบน ขวาบน ซ้ายล่าง หรือขวาล่าง ในทุกมุมยกเว้นซ้ายบน แถบมุมมองจะเลื่อนขึ้นไปแทนที่</li><li><strong>ในภาษาของคุณ</strong> – โปรแกรมและคู่มือผู้ใช้มีภาษาอังกฤษ เยอรมัน และอีก 25 ภาษา รายการภาษาอยู่มุมขวาบนสุด</li><li><strong>มองจากด้านล่าง</strong> – ไอคอนตาเหนือกริดในแถบมุมมองซ่อนแท่นพิมพ์ ทำให้เห็นด้านล่างของงานออกแบบได้โดยไม่มีแท่นบัง</li><li><strong>มุมมองที่สองในหน้าต่างของตัวเอง</strong> – ปุ่มในแถบมุมมองเปิดหน้าต่างที่สองที่แสดงงานออกแบบเดียวกันผ่านกล้องของตัวเอง พร้อมคิวบ์มุมมองและแถบมุมมองของตัวเอง และติดตามทุกการเปลี่ยนแปลง มันจะเปิดตรงที่คุณวางไว้ครั้งล่าสุด</li><li><strong>แผงอยู่ที่ที่คุณต้องการ</strong> – รายการวัตถุ การตั้งค่า มุมมองตัดขวาง ตลับเมตร และแผงเครื่องมือสำหรับขอบ การเจาะกลวง และแพตเทิร์น ย้ายได้ด้วยแถบชื่อเรื่องและเปิดที่เดิมอีกครั้ง ดับเบิลคลิกเพื่อยึดเข้าที่</li><li><strong>เมนูคลิกขวา</strong> – คลิกขวาสั้นๆ บนชิ้นงานจะเรียกคำสั่งที่ใช้บ่อยที่สุด: ทำสำเนา รูหรือทึบ จัดกลุ่ม ลบมุมเฉียง ลบมุมโค้ง และเจาะกลวงสำหรับชิ้นงานเดียว สะท้อนและปรับขนาดเป็นเปอร์เซ็นต์ ซ่อน ล็อก ล็อกรูปทรง (ยังย้าย หมุน และจัดกลุ่มได้ แต่คงขนาดและการตั้งค่าไว้) วางลงบนระนาบทำงาน ลบ การลากด้วยปุ่มขวายังหมุนมุมมอง</li><li><strong>ซ่อนอื่นๆ และกลับการเลือก</strong> – เพื่อทำงานกับชิ้นส่วนไม่กี่ชิ้นที่อยู่ลึกในงานออกแบบ เลือกมันแล้วซ่อนทุกอย่างที่เหลือในขั้นตอนเดียว (เมนูคลิกขวาหรือเมนู การมองเห็น Ctrl+Z หรือ Ctrl+Shift+H นำกลับมา) หรือกลับการเลือกให้ทุกชิ้นส่วนที่มองเห็นอื่นๆ ถูกเลือก</li><li><strong>มุมมองตัดขวาง</strong> – ผ่ามุมมองตามระนาบขวาง X, Y หรือ Z เพื่อดูผนัง โพรง และชิ้นส่วนที่สวมเข้ากัน พร้อมแถบเลื่อนแบบหยาบและละเอียด ตัดเฉพาะมุมมอง: งานออกแบบและทุกการส่งออกยังสมบูรณ์ รอยตัดแรเงาเส้นเหมือนในแบบงาน ชิ้นงานที่อยู่ในอีกชิ้นจะแรเงาทิศตรงข้าม หรือเติมสีพื้นหรือปล่อยเปิดก็ได้ &quot;รอยตัดเป็น SVG&quot; บันทึกรอยตัดเองที่ 1:1 สำหรับเลเซอร์หรือแม่แบบ &quot;วัด&quot; อ่านความหนาผนังและช่องว่างบนรอยตัดโดยตรง โดยสแนปตั้งฉากกับผนัง และ &quot;สเก็ตช์จากรอยตัด&quot; เริ่มสเก็ตช์บนรอยตัดโดยมีเส้นขอบของมันอยู่ในนั้น (รูเป็นวงกลมจริง) สำหรับฝา ชิ้นสอด หรือปะเก็นที่พอดี &quot;สเก็ตช์จากผิวหน้า&quot; ข้างปุ่มระนาบทำงาน ทำแบบเดียวกันด้วยการคลิกเดียวบนผิวเรียบของชิ้นส่วน โดยไม่ต้องใช้มุมมองตัดขวาง สำหรับแผ่นที่ต้องตรงกับรูสกรูของชิ้นส่วนอื่น <strong>สเก็ตช์จากเส้นขอบ</strong> ข้างกันใช้วัตถุที่เลือกทั้งชิ้น: เส้นขอบเมื่อมองตรงลงบนระนาบทำงานกลายเป็นสเก็ตช์ จากด้านบนเมื่อระนาบทำงานอยู่บนแท่นพิมพ์ จากด้านข้างเมื่ออยู่บนผิวด้านข้าง</li><li><strong>ระนาบทำงานบนผิวหน้าใดก็ได้</strong> – กด W แล้วคลิกผิวหน้าเพื่อสร้างบนนั้น คลิกใกล้มุมจะวางพอดีที่มุม ใกล้ขอบจะวางบนขอบโดยกริดวิ่งตามขอบ และบนแท่นพิมพ์ว่างจะวางตรงที่คุณคลิก ไอคอนตาซ่อนระนาบเพื่อให้มองชัด ขณะที่มันยังมีผลอยู่ AI ก็วางมันบนผิวหน้าได้</li><li><strong>ปุ่มเมาส์แบบในสไลเซอร์ และเมาส์ 3D</strong> – ในการตั้งค่า ปุ่มเมาส์ทำงานแบบใน Bambu Studio และ OrcaSlicer ได้: ลากซ้ายบนที่ว่างหมุนมุมมอง ปุ่มขวาเลื่อนมุมมอง และ Shift กับลากซ้ายวาดกรอบเลือก SpaceMouse หรือเมาส์ 3D อื่นหมุน เลื่อน และซูมมุมมองใน Chrome และ Edge เมื่อเชื่อมต่อแล้ว</li><li><strong>บนแท็บเล็ต</strong> – นิ้วเดียวทำงานกับงานออกแบบ เหมือนปุ่มเมาส์ซ้ายทุกประการ: แตะเพื่อเลือก ลากเพื่อย้าย ลากบนที่ว่างเพื่อสร้างกรอบเลือก <strong>สองนิ้วเป็นของมุมมอง</strong>: กางหรือหนีบเพื่อซูม เลื่อนไปพร้อมกันเพื่อเลื่อนระนาบทำงาน การวางนิ้วที่สองจะยกเลิกสิ่งที่นิ้วแรกเริ่มไว้ การหนีบจึงไม่เคยดันชิ้นส่วน การหมุนมุมมองไม่มีท่าทางของตัวเอง แถบมุมมองมีสวิตช์สำหรับมัน แสดงเฉพาะบนหน้าจอสัมผัส และเมื่อเปิดอยู่ นิ้วเดียวจะหมุนรอบแทนการเลือก ช่องตัวเลขจะเลือกค่าทั้งหมดเมื่อคุณแตะ พร้อมให้พิมพ์ทับ – แป้นตัวเลขไม่มีปุ่มลูกศรสำหรับเลื่อนเคอร์เซอร์ นิ้วเอื้อมถึงจุดสเก็ตช์ เส้น ที่จับ จุดวัด และขอบได้ไกลกว่าเมาส์เล็กน้อย แต่ <strong>สไตลัสเป็นเครื่องมือที่ดีกว่าบนแท็บเล็ต</strong>: ละเอียดกว่า และไม่บังสิ่งที่คุณเล็ง</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/faq.html"><small>บทก่อนหน้า</small>คำถามที่พบบ่อย</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

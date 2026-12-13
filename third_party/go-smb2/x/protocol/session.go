@@ -10,7 +10,6 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
-	"hash"
 	"math"
 	"net"
 	"sync"
@@ -22,7 +21,7 @@ import (
 	"github.com/hirochachacha/go-smb2/v2/x/wire"
 )
 
-// Session represents one authenticated SMB session and its connection.
+// Session represents one authenticated SMB session and its connections.
 type Session struct {
 	s         *session
 	closeOnce sync.Once
@@ -44,6 +43,9 @@ func (c *Session) Echo(ctx context.Context) error {
 }
 
 // TreeConnect connects to shareName on serverName.
+// After sending TREE_CONNECT, cancellation waits for the final response and
+// disconnects any tree the server created. A server that does not complete
+// the request can delay cancellation until the connection is closed.
 func (c *Session) TreeConnect(ctx context.Context, serverName, shareName string, flags uint16) (*Tree, error) {
 	if ctx == nil {
 		panic("nil context")
@@ -57,7 +59,7 @@ func (c *Session) TreeConnect(ctx context.Context, serverName, shareName string,
 	return c.s.treeConnect(ctx, serverName, shareName, flags)
 }
 
-// Close logs off this session and closes its transport. It is idempotent and
+// Close logs off this session and closes its transports. It is idempotent and
 // concurrent callers wait for the same shutdown to finish.
 //
 // Note: While [MS-SMB2] 3.2.4.23 specifies disconnecting each tree connect
@@ -73,16 +75,17 @@ func (c *Session) Close() error {
 	}
 	c.closeOnce.Do(func() {
 		c.closing.Store(true)
+		logoff := c.s.beginClose()
 		ctx, cancel := context.WithTimeout(context.Background(), clientSessionCloseTimeout)
 		defer cancel()
 		// Force the connection closed if the graceful logoff cannot finish in
 		// time. conn.close is idempotent and safe to call concurrently.
-		stop := context.AfterFunc(ctx, func() { _ = c.s.conn.close(net.ErrClosed) })
+		stop := context.AfterFunc(ctx, func() { _ = c.s.shutdownChannels(net.ErrClosed) })
 		defer stop()
-		c.closeErr = c.s.logoff(ctx)
+		c.closeErr = logoff.logoff(ctx)
 		// Close the connection and wait for the receiver whether logoff
 		// completed, timed out, or failed.
-		if err := c.s.conn.close(nil); c.closeErr == nil {
+		if err := c.s.shutdownChannels(nil); c.closeErr == nil {
 			c.closeErr = err
 		}
 		c.closing.Store(true)
@@ -90,7 +93,7 @@ func (c *Session) Close() error {
 	return c.closeErr
 }
 
-// Abort closes the session's connection without sending LOGOFF or
+// Abort closes the session's connections without sending LOGOFF or
 // TREE_DISCONNECT, as permitted for idle connections by [MS-SMB2] 3.2.6.2.
 // It also interrupts a concurrent Close waiting for LOGOFF to complete.
 // Abort is idempotent and returns the connection shutdown error; a concurrent
@@ -101,12 +104,16 @@ func (c *Session) Abort() error {
 	}
 	c.closing.Store(true)
 	// Tear down before joining Close so its LOGOFF cannot delay Abort.
-	err := c.s.conn.close(nil)
+	err := c.s.shutdownChannels(nil)
 	c.closeOnce.Do(func() { c.closeErr = err })
 	return err
 }
 
 func (conn *conn) sessionSetup(ctx context.Context, i Initiator) (*session, error) {
+	return conn.sessionSetupBinding(ctx, i, nil)
+}
+
+func (conn *conn) sessionSetupBinding(ctx context.Context, i Initiator, existing *session) (*session, error) {
 	spnego := newSpnegoClient([]Initiator{i})
 	outputToken, err := spnego.initSecContext()
 	if err != nil {
@@ -122,6 +129,22 @@ func (conn *conn) sessionSetup(ctx context.Context, i Initiator) (*session, erro
 		req.SecurityMode = wire.SMB2_NEGOTIATE_SIGNING_REQUIRED
 	}
 	s := &session{conn: conn, anonymous: isAnonymousInitiator(i), preauthIntegrityHashValue: conn.preauthIntegrityHashValue}
+	if existing != nil {
+		s.channels = existing.channels
+		s.nonces = existing.nonces
+		req.Flags = wire.SMB2_SESSION_FLAG_BINDING
+		s.sessionId = existing.sessionId
+		s.sessionFlags = existing.sessionFlags
+		// SESSION_SETUP is signed with the original session key, while the
+		// connection remains unpublished to the receiver during authentication.
+		original := &session{conn: conn, preauthIntegrityHashValue: existing.channels.initialPreauth, nonces: existing.nonces}
+		if err := original.setupKeys(existing.channels.sessionKey); err != nil {
+			return nil, err
+		}
+		s.signer, s.verifier = original.signer, original.verifier
+		s.encrypter, s.decrypter = original.encrypter, original.decrypter
+		conn.session = s
+	}
 	first := true
 	for {
 		if len(outputToken) > math.MaxUint16 {
@@ -162,11 +185,24 @@ func (conn *conn) sessionSetup(ctx context.Context, i Initiator) (*session, erro
 			if err := validateSessionFlags(r.SessionFlags(), s.anonymous, conn.requireSigning); err != nil {
 				return err
 			}
-			s.sessionFlags = r.SessionFlags()
-			if first {
+			if existing != nil {
+				if rp.codec().SessionId() != existing.sessionId || r.SessionFlags()&(wire.SMB2_SESSION_FLAG_IS_GUEST|wire.SMB2_SESSION_FLAG_IS_NULL) != 0 {
+					return invalidResponse(wire.SMB2_SESSION_SETUP, "invalid binding session")
+				}
+				if status != erref.STATUS_SUCCESS && (rp.codec().Flags()&wire.SMB2_FLAGS_SIGNED == 0 || !s.verify(rp.bytes())) {
+					return invalidResponse(wire.SMB2_SESSION_SETUP, "binding response failed signature verification")
+				}
+			} else {
+				s.sessionFlags = r.SessionFlags()
+			}
+			if first && existing == nil {
 				s.sessionId = rp.codec().SessionId()
 			}
 			complete = status == erref.STATUS_SUCCESS
+			// [MS-SMB2] 3.3.5.5.1 reserves zero and -1 as invalid sessions.
+			if complete && (s.sessionId == 0 || s.sessionId == ^uint64(0)) {
+				return invalidResponse(wire.SMB2_SESSION_SETUP, "reserved session id in successful session setup")
+			}
 			if !complete && conn.dialect == wire.SMB311 && conn.preauthIntegrityHashId == wire.SHA512 {
 				updatePreauthHash(&s.preauthIntegrityHashValue, rp.bytes())
 			}
@@ -177,9 +213,18 @@ func (conn *conn) sessionSetup(ctx context.Context, i Initiator) (*session, erro
 			if complete {
 				// The final AP-REP may supply the key used to sign this very Response.
 				// Authenticate it before deriving SMB keys and checking the signature.
+				encrypter, decrypter := s.encrypter, s.decrypter
 				if err := s.setupKeys(spnego.sessionKey()); err != nil {
 					return err
 				}
+				if existing != nil {
+					s.encrypter, s.decrypter = encrypter, decrypter
+					if rp.codec().Flags()&wire.SMB2_FLAGS_SIGNED == 0 || !s.verify(rp.bytes()) {
+						return invalidResponse(wire.SMB2_SESSION_SETUP, "binding response failed signature verification")
+					}
+					return nil
+				}
+				s.sessionKey = append([]byte(nil), spnego.sessionKey()...)
 				return s.verifySessionSetupResponse(rp)
 			}
 			return nil
@@ -200,6 +245,15 @@ func (conn *conn) sessionSetup(ctx context.Context, i Initiator) (*session, erro
 }
 
 func (s *session) setupKeys(sessionKey []byte) error {
+	// Initialize once before publication. Binding and pinned session copies
+	// retain the original key's allocator even when deriving channel keys.
+	if s.nonces == nil {
+		var err error
+		s.nonces, err = newEncryptionNonces(rand.Reader)
+		if err != nil {
+			return err
+		}
+	}
 	if s.signingDisabled() {
 		return nil
 	}
@@ -214,15 +268,15 @@ func (s *session) setupKeys(sessionKey []byte) error {
 
 	switch s.dialect {
 	case wire.SMB202, wire.SMB210:
-		s.signer = hmac.New(sha256.New, sessionKey)
-		s.verifier = hmac.New(sha256.New, sessionKey)
+		s.signer = newHashSigner(hmac.New(sha256.New, sessionKey))
+		s.verifier = newHashSigner(hmac.New(sha256.New, sessionKey))
 	case wire.SMB300, wire.SMB302:
 		signingKey := kdf(sessionKey, []byte("SMB2AESCMAC\x00"), []byte("SmbSign\x00"), 16)
 		ciph, err := aes.NewCipher(signingKey)
 		if err != nil {
 			return fmt.Errorf("protocol: initialize signing cipher: %w", err)
 		}
-		s.signer = cmac.New(ciph)
+		s.signer = newHashSigner(cmac.New(ciph))
 
 		// As a hardening measure, give the verifier its own cipher block:
 		// cipher.Block does not guarantee that implementations are safe for
@@ -231,7 +285,11 @@ func (s *session) setupKeys(sessionKey []byte) error {
 		if err != nil {
 			return fmt.Errorf("protocol: initialize verification cipher: %w", err)
 		}
-		s.verifier = cmac.New(ciph)
+		s.verifier = newHashSigner(cmac.New(ciph))
+
+		if s.cipherId == 0 {
+			return nil
+		}
 
 		encryptionKey := kdf(sessionKey, []byte("SMB2AESCCM\x00"), []byte("ServerIn \x00"), 16)
 		decryptionKey := kdf(sessionKey, []byte("SMB2AESCCM\x00"), []byte("ServerOut\x00"), 16)
@@ -261,22 +319,31 @@ func (s *session) setupKeys(sessionKey []byte) error {
 			encryptionKeyInput = fullSessionKey
 		}
 
-		// SMB signing remains AES-128-CMAC even when encryption uses AES-256.
+		// Signing uses an independent 128-bit key even with AES-256 encryption.
 		signingKey := kdf(sessionKey, []byte("SMBSigningKey\x00"), s.preauthIntegrityHashValue[:], 16)
-		ciph, err := aes.NewCipher(signingKey)
-		if err != nil {
-			return fmt.Errorf("protocol: initialize signing cipher: %w", err)
+		if s.signingAlgorithm == wire.AES128GMAC {
+			var err error
+			s.signer, err = newGMAC(signingKey)
+			if err != nil {
+				return err
+			}
+			s.verifier, err = newGMAC(signingKey)
+			if err != nil {
+				return err
+			}
+		} else {
+			ciph, err := aes.NewCipher(signingKey)
+			if err != nil {
+				return fmt.Errorf("protocol: initialize signing cipher: %w", err)
+			}
+			s.signer = newHashSigner(cmac.New(ciph))
+			// Keep TX/RX cipher and mutable digest state independent.
+			ciph, err = aes.NewCipher(signingKey)
+			if err != nil {
+				return fmt.Errorf("protocol: initialize verification cipher: %w", err)
+			}
+			s.verifier = newHashSigner(cmac.New(ciph))
 		}
-		s.signer = cmac.New(ciph)
-
-		// As a hardening measure, give the verifier its own cipher block:
-		// cipher.Block does not guarantee that implementations are safe for
-		// concurrent use.
-		ciph, err = aes.NewCipher(signingKey)
-		if err != nil {
-			return fmt.Errorf("protocol: initialize verification cipher: %w", err)
-		}
-		s.verifier = cmac.New(ciph)
 
 		encryptionKey := kdf(encryptionKeyInput, []byte("SMBC2SCipherKey\x00"), s.preauthIntegrityHashValue[:], keySize)
 		decryptionKey := kdf(encryptionKeyInput, []byte("SMBS2CCipherKey\x00"), s.preauthIntegrityHashValue[:], keySize)
@@ -373,9 +440,8 @@ func validateSessionFlags(sessionFlags uint16, anonymous bool, requireSigning bo
 }
 
 // isAnonymousInitiator reports whether the initiator authenticates without
-// credentials. Such sessions are established as anonymous by the server, which
-// does not set the guest/null session flags nor sign the final SESSION_SETUP
-// Response ([MS-SMB2] 3.3.5.5.3).
+// credentials. The server may omit SMB2_SESSION_FLAG_IS_NULL for anonymous
+// sessions, so response flags alone cannot identify them ([MS-SMB2] 3.3.5.5.3).
 func isAnonymousInitiator(i Initiator) bool {
 	if ai, ok := i.(anonymousInitiator); ok {
 		return ai.IsAnonymous()
@@ -385,13 +451,17 @@ func isAnonymousInitiator(i Initiator) bool {
 
 type session struct {
 	*conn
+	channels                  *sessionChannels
+	sessionKey                []byte // retained only until the initial session joins its channel group
+	nonces                    *encryptionNonces
 	anonymous                 bool
 	sessionFlags              uint16
 	sessionId                 uint64
 	preauthIntegrityHashValue [64]byte
 
-	signer    hash.Hash
-	verifier  hash.Hash
+	// TX is serialized by conn.m; RX is owned by the receiver (or handshake).
+	signer    packetSigner
+	verifier  packetSigner
 	encrypter cipher.AEAD
 	decrypter cipher.AEAD
 }
@@ -431,7 +501,14 @@ func (s *session) send(ctx context.Context, encrypt bool, reqs ...wire.Packet) (
 		req.SetSessionId(s.sessionId)
 	}
 
-	rrs, err = s.conn.send(ctx, encrypt, reqs...)
+	channel := s
+	if s.channels != nil {
+		channel, err = s.channels.selectChannel(reqs...)
+		if err != nil {
+			return nil, err
+		}
+	}
+	rrs, err = channel.conn.send(ctx, encrypt, reqs...)
 	if err != nil {
 		return nil, err
 	}
@@ -449,7 +526,11 @@ func (s *session) sendRecv(ctx context.Context, reqs ...wire.Packet) (*Response,
 }
 
 func (s *session) recv(rr *outstandingRequest) (rp *recvPacket, err error) {
-	rp, err = s.conn.recv(rr)
+	owner := rr.owner
+	if owner == nil {
+		owner = s.conn
+	}
+	rp, err = owner.recv(rr)
 	if err != nil {
 		return nil, err
 	}
@@ -469,31 +550,24 @@ func (s *session) recv(rr *outstandingRequest) (rp *recvPacket, err error) {
 // sign computes the signature over one or more contiguous segments of a
 // packet. Direct I/O requests deliver their payload from a second segment
 // located in the caller's buffer.
-func (s *session) sign(pkts ...[]byte) []byte {
+func (s *session) sign(pkts ...[]byte) ([]byte, error) {
 	if s == nil || s.signer == nil || len(pkts) == 0 || len(pkts[0]) < 64 {
 		if len(pkts) > 0 {
-			return pkts[0]
+			return pkts[0], nil
 		}
-		return nil
+		return nil, nil
 	}
 
 	p := wire.PacketCodec(pkts[0])
 
 	p.SetFlags(p.Flags() | wire.SMB2_FLAGS_SIGNED)
-
-	h := s.signer
-
-	h.Reset()
-
-	for _, pkt := range pkts {
-		if len(pkt) > 0 {
-			h.Write(pkt)
-		}
+	clear(p.Signature())
+	tag, err := s.signer.sum(gmacNonce(p, false), pkts...)
+	if err != nil {
+		return nil, err
 	}
-
-	p.SetSignature(h.Sum(nil))
-
-	return pkts[0]
+	p.SetSignature(tag[:])
+	return pkts[0], nil
 }
 
 // verify computes the signature over one or more contiguous segments of a
@@ -511,20 +585,12 @@ func (s *session) verify(pkts ...[]byte) (ok bool) {
 	copy(signature[:], p.Signature())
 
 	clear(p.Signature())
-
-	h := s.verifier
-
-	h.Reset()
-
-	for _, pkt := range pkts {
-		if len(pkt) > 0 {
-			h.Write(pkt)
-		}
+	tag, err := s.verifier.sum(gmacNonce(p, true), pkts...)
+	if err != nil {
+		return false
 	}
-
-	p.SetSignature(h.Sum(nil))
-
-	return subtle.ConstantTimeCompare(signature[:], p.Signature()) == 1
+	p.SetSignature(tag[:])
+	return subtle.ConstantTimeCompare(signature[:], tag[:]) == 1
 }
 
 func (s *session) encrypt(pkt, c []byte) ([]byte, error) {
@@ -537,18 +603,20 @@ func (s *session) encrypt(pkt, c []byte) ([]byte, error) {
 
 	t := wire.TransformCodec(c)
 
-	// fill nonce directly instead of using SetNonce for avoiding allocation
-	nonce := t.Nonce()[:s.encrypter.NonceSize()]
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, fmt.Errorf("protocol: generate encryption nonce: %w", err)
+	// Consume the nonce before Seal. Errors, cancellation and failed writes
+	// must never return this reservation to the shared session key.
+	nonce, err := s.nonces.next(s.encrypter.NonceSize())
+	if err != nil {
+		return nil, err
 	}
+	t.SetNonce(nonce[:])
 
 	t.SetProtocolId()
 	t.SetOriginalMessageSize(uint32(len(pkt)))
 	t.SetFlags(wire.Encrypted)
 	t.SetSessionId(s.sessionId)
 
-	s.encrypter.Seal(c[:52], nonce, pkt, t.AssociatedData())
+	s.encrypter.Seal(c[:52], nonce[:s.encrypter.NonceSize()], pkt, t.AssociatedData())
 
 	t.SetSignature(c[len(c)-16:])
 

@@ -1,12 +1,12 @@
 # Layerling adapter build
 
-Upstream: https://github.com/henmedia/layerling, AGPL-3.0-only, version 1.154.1,
-commit `bdf50b068f7b0475dece5307e1b2019aa10d5305` (tag `v1.154.1`).
+Upstream: https://github.com/henmedia/layerling, AGPL-3.0-only, version 1.200.0,
+commit `d37e1f7d79f743dd79f1a7727d40b974fd41b9fa` (tag `v1.200.0`).
 
-Download https://codeload.github.com/henmedia/layerling/zip/bdf50b068f7b0475dece5307e1b2019aa10d5305
-as `disposable/_layerling/upstream-1.154.1.zip`. SHA-256:
-`be64e8f895bad8e5a2df961d3a345f7a576bbf550f0f749b10b943625b16f080`.
-Extract there, run `npm ci` in the extracted source, then from AuraGo run
+Download https://codeload.github.com/henmedia/layerling/zip/d37e1f7d79f743dd79f1a7727d40b974fd41b9fa
+as `disposable/_layerling/upstream-1.200.0.zip`. SHA-256:
+`cd0b5cfab9fde96b367b3ca480127c8a6beddde56317c4f4539fa0cf9522602b`.
+Extract there, run `npm ci --ignore-scripts` in the extracted source, then from AuraGo run
 `node scripts/build-layerling-vendor.mjs`. Use exactly Node 24.21.0.
 `node scripts/build-layerling-vendor.mjs --check` verifies the shipped files.
 
@@ -26,8 +26,11 @@ MCP effect, Desktop import/export callbacks, mesh export completion (returned
 where upstream still fires it, otherwise the awaited STL/3MF/OBJ path),
 scoped static guide links, independent footer project links and GitHub release
 notes. The local archive remains the corresponding source. The build also
-runs `scripts/build-japanese-typeface.mjs` and copies the Zen Maru Gothic
-OFL-1.1 notice next to the generated face. The upstream worker verifier checks the fixed prefix. No runtime
+runs `scripts/layerling/export.mjs` from the patched upstream tree. It rebuilds
+the guide pages, search indexes, release notes and typefaces from the original sources and
+copies both Zen Maru Gothic and Resource Han Rounded OFL-1.1 notices next to
+the generated faces. The source archive omits these reproducible guide, release note and
+outline outputs to stay below the per-file Git hosting limit. The upstream worker verifier checks the fixed prefix. No runtime
 dependency is loaded from a CDN. OCCT's Emscripten binding requires JavaScript
 `Function` constructors; `unsafe-eval` is restricted to this verified app's CSP.
 

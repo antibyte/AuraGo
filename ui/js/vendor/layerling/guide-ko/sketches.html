@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>스케치: 윤곽선에서 바디로 - layerling 사용자 가이드</title>
+    <meta name="description" content="평면 윤곽선을 그리고 모서리를 모깎기하거나 모따기한 뒤, 돌출하거나 회전 조형하여 바디를 만듭니다.">
+    <link rel="canonical" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/sketches.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/sketches.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/sketches.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/sketches.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/skizzen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/sketches.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/sketches.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/sketches.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/sketches.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/schetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/sketches.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/sketches.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/sketches.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/sketches.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/skice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/sketches.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/sketches.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/sketches.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/sketches.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/sketches.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/sketches.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/sketches.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/sketches.html">
+    <meta property="og:title" content="스케치: 윤곽선에서 바디로 - layerling 사용자 가이드">
+    <meta property="og:description" content="평면 윤곽선을 그리고 모서리를 모깎기하거나 모따기한 뒤, 돌출하거나 회전 조형하여 바디를 만듭니다.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ko/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">사용자 가이드</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ko/search-index.json" data-nothing="검색 결과가 없습니다." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="가이드 검색" aria-label="가이드 검색" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="언어">한국어</summary><ul><li><a href="/api/desktop/layerling/ui/guide/sketches.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/sketches.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/skizzen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/sketches.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/sketches.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/sketches.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/sketches.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/sketches.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/sketches.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" hreflang="ko" lang="ko" aria-current="true">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/sketches.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">편집기 열기</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>편집기가 이미 다른 탭에서 열려 있습니다. 해당 탭으로 전환하세요.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="장"><h2>장</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ko/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>전체 가이드 인쇄용</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html">시작하기</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/view-and-workplane.html">보기와 작업 평면</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shapes.html">도형 배치 및 조정</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/select-and-arrange.html">선택 및 배치</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html">솔리드와 구멍</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/edges-and-hollowing.html">모서리 다듬기와 바디 속 비우기</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" aria-current="page">스케치: 윤곽선에서 바디로</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html">텍스트 및 곡선 글자</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/threads-and-mechanics.html">나사산, 기어 및 기타 부품</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html">측정과 메모</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/printing.html">3D 출력 준비하기</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html">파일, 저장 및 공유</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/shortcuts.html">키보드 단축키</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html">AI와 함께 만들기 (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/offline-and-install.html">앱으로 설치, 오프라인 작업 및 직접 호스팅</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/videos.html">layerling 관련 영상</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/tablet-and-touch.html">태블릿과 터치</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html">자주 묻는 질문</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html">한눈에 보기</a></li></ol></nav>
+      <main>
+<h1>스케치: 윤곽선에서 바디로</h1>
+<p class="lead">평면 윤곽선을 그리고 모서리를 모깎기하거나 모따기한 뒤, 돌출하거나 회전 조형하여 바디를 만듭니다.</p>
+<div class="toc"><b>이 페이지의 내용</b><ul><li><a href="#starting-a-sketch">스케치 시작하기</a></li><li><a href="#drawing">그리기</a></li><li><a href="#lines-by-numbers">숫자로 선 그리기</a></li><li><a href="#curving-a-straight-side">직선 변을 곡선으로 만들기</a></li><li><a href="#reading-and-typing-angles">각도 읽기 및 입력하기</a></li><li><a href="#rounding-or-chamfering-corners">모서리 모깎기 또는 모따기</a></li><li><a href="#mirroring">대칭</a></li><li><a href="#construction-lines">보조선</a></li><li><a href="#making-a-body-from-it">윤곽선으로 바디 만들기</a></li><li><a href="#sweeping-along-a-path">경로를 따라 스윕하기</a></li><li><a href="#building-as-a-stroke">선 두께로 바디 만들기</a></li><li><a href="#fill-and-silhouette">채우기 및 실루엣</a></li><li><a href="#slanted-walls-for-stamps">도장용 경사진 벽면 만들기</a></li><li><a href="#a-picture-as-template">밑그림으로 사진 사용하기</a></li><li><a href="#keys-in-sketch-mode">스케치 모드의 단축키</a></li></ul></div>
+<p>모든 부품을 기본 도형만으로 조합할 수는 없습니다. 브래킷, 톱니바퀴 형상, 꽃병처럼 고유한 외형을 가진 부품은 먼저 <strong>윤곽선</strong>을 그린 다음, 그 윤곽선으로 바디를 만들어야 합니다. 이것이 바로 스케치 모드의 역할입니다.</p>
+<section class="guide-part"><h2 id="starting-a-sketch">스케치 시작하기</h2>
+<p>상단에서 <strong class="ui">“3D 편집기”</strong> 모드를 <strong class="ui">“스케치”</strong> 모드로 전환합니다. 리본 메뉴의 <strong class="ui">“생성”</strong> 그룹에는 윤곽선을 어떤 바디로 만들지 결정하는 세 개의 버튼이 나란히 있습니다.</p>
+<ul><li><strong><strong class="ui">“스케치 돌출”</strong>:</strong> 쿠키 커터처럼 윤곽선을 위쪽으로 끌어올립니다.</li><li><strong><strong class="ui">“스케치 회전”</strong>:</strong> 선반 가공처럼 윤곽선을 축 중심으로 회전시킵니다. 꽃병, 컵, 원뿔 등 둥근 형태의 바디를 만들 때 사용합니다.</li><li><strong><strong class="ui">“스케치 스윕”</strong>:</strong> 윤곽선을 경로를 따라 끌어당깁니다. 모서리를 도는 케이블 통로, 배관, 도형을 감싸는 링 등을 만들 수 있습니다. 아래의 ‘경로를 따라 스윕하기’를 참고하세요.</li></ul>
+<p>선택하면 에디터에 그리드가 있는 시트가 표시됩니다. 여기가 도면을 그리는 작업 영역입니다.</p>
+<p>스케치는 작업 평면 위에 놓입니다. 바디의 한 면 위에서 그림을 그려 윤곽선이 더 높은 위치에서 시작하도록 하려면, 먼저 <kbd>W</kbd> 키를 눌러 작업 평면을 그 면에 놓은 뒤(<a href="/api/desktop/layerling/ui/guide-ko/view-and-workplane.html">보기 및 작업 평면</a> 참고) 스케치를 시작하세요.</p>
+</section><section class="guide-part"><h2 id="drawing">그리기</h2>
+<p>스케치 모드의 리본 메뉴는 기능별 영역으로 나뉘어 있습니다. 아래에서는 각 도구의 사용법을 한 줄에 한 단계씩 정리했으며, <code>=&gt;</code> 화살표 뒤에는 그에 따른 결과를 적었습니다. 카드 오른쪽에 표시된 단축키를 누르면 해당 도구가 선택됩니다.</p>
+<section class="guide-part"><h3 id="drawing-tools">그리기 도구</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-line.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">선</strong></span><span class="card-keys"><kbd>1</kbd></span></div><ul class="card-steps"><li class="step">점을 차례로 클릭합니다.</li><li class="step"><kbd>Shift</kbd> 키를 누른 상태로 그리면 새 선이 수평 및 수직을 포함해 15° 단위로 스냅됩니다.</li><li class="result">포인터 옆에 새 선의 길이와 각도가 표시됩니다.</li><li class="step">원하는 길이를 직접 입력하려면 <a href="#lines-by-numbers">숫자로 선 그리기</a>를 참고하세요.</li><li class="tip">클릭하는 모든 점은 <strong class="ui">“그리드 스냅”</strong> 항목에 설정된 스냅 그리드에 맞춰집니다. <kbd>Shift</kbd> 키를 누르면 15° 각도 스냅이 우선 적용되며, 길이는 여전히 그리드 간격 단위로 움직이지만 끝점은 그리드 선 사이에 놓일 수 있습니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-arc.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">호</strong></span></div><ul class="card-steps"><li class="step">호의 양 끝점 두 곳을 클릭합니다.</li><li class="step">호가 지나갈 세 번째 점을 클릭합니다.</li><li class="result">세 번째 점을 클릭하기 전까지 포인터를 따라 미리보기가 표시되며, 메시지 창에 반지름이 표시됩니다.</li><li class="result">기존 점 위를 끝점으로 클릭하면 그 점과 연결되므로, 호를 이용해 윤곽선을 닫을 수 있습니다.</li><li class="step"><kbd>Esc</kbd> 키를 누르면 지금까지 클릭한 점을 취소하고 <strong class="ui">“선택”</strong> 도구로 돌아갑니다.</li><li class="tip">한 번 그려진 호는 점과 곡선으로 이루어진 일반 지오메트리이므로, 다른 선과 마찬가지로 이동하거나 자르고 지울 수 있습니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-bezier-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">베지어 곡선</strong></span><span class="card-keys"><kbd>2</kbd></span></div><ul class="card-steps"><li class="step">Illustrator나 Inkscape의 펜 도구처럼, 점을 클릭한 채 선이 이어질 방향으로 드래그합니다.</li><li class="result">멀리 드래그할수록 선이 더 많이 휘어집니다.</li><li class="result">드래그하는 동안 새 점까지의 구간이 함께 휘어지므로 결과를 바로 확인할 수 있습니다.</li><li class="result">마우스 버튼을 놓으면 포인터까지 이어지는 점선도 함께 휘어지며, 다음 구간을 클릭만으로 그렸을 때의 모양을 미리 보여 줍니다.</li><li class="tip">Tinkercad에 익숙해서 단순히 점만 클릭하며 그리고 싶다면 <strong class="ui">“부드러운 곡선”</strong> 도구를 사용하세요.</li><li class="tip">첫 번째 구간은 첫 번째 점을 클릭할 때도 드래그해야 시작 부분이 휘어집니다. 클릭만 하고 지나가면 선이 그 점에서 직선으로 출발하며, 나중에 휘게 하려면 <strong class="ui">“선택”</strong> 도구로 점을 선택한 뒤 핸들을 드래그하세요.</li><li class="tip">드래그 없이 클릭만 한 점은 선을 당기지 않으므로, 클릭만 한 두 점 사이의 선은 Tinkercad에서처럼 직선으로 유지됩니다. 이때도 핸들은 표시되므로 나중에 곡선으로 바꿀 수 있습니다.</li><li class="tip">그리기 그룹에서 <strong class="ui">“베지어 핸들 분리”</strong>을(를) 켜면 드래그로 놓는 새 베지어 점이 처음부터 분리된 핸들을 갖습니다. 드래그하는 동안에는 양쪽 핸들이 이전처럼 대칭으로 뻗고 이후 각 쪽을 따로 조절할 수 있으며, layerling이 이 스위치를 기억합니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-smooth-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">부드러운 곡선</strong></span><span class="card-keys"><kbd>3</kbd></span></div><ul class="card-steps"><li class="step">점을 차례로 클릭합니다.</li><li class="result">클릭한 점들을 부드럽게 통과하는 곡선 경로를 만듭니다.</li><li class="tip">열려 있는 선의 양 끝에서는 곡선이 다음 점을 향해 곧장 뻗으므로 첫 구간과 마지막 구간은 다른 구간보다 덜 휘어집니다. 더 많이 휘게 하려면 <strong class="ui">“선택”</strong> 도구로 끝점을 선택하고 핸들을 드래그하세요. 닫힌 윤곽선에서는 모든 점이 동일하게 휘어집니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">선 닫기 또는 끝내기</span></div><ul class="card-steps"><li class="step">윤곽선을 닫으려면 마지막에 첫 번째 점을 다시 클릭합니다.</li><li class="step">윤곽선을 닫지 않고 선 잇기를 마치려면, 포인터를 움직이지 않은 상태에서 마우스 오른쪽 버튼을 클릭하거나 마지막 점을 더블클릭합니다.</li><li class="step">선 잇기를 하는 도중에 <strong class="ui">“선”</strong>, <strong class="ui">“베지어 곡선”</strong> 또는 <strong class="ui">“부드러운 곡선”</strong> 도구로 전환하면 마지막 점에서 선이 계속 이어집니다.</li><li class="result">바디는 <strong>닫힌</strong> 윤곽선으로만 만들 수 있습니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-freehand.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">자유 곡선</strong></span><span class="card-keys"><kbd>5</kbd></span></div><ul class="card-steps"><li class="step">펜, 손가락 또는 마우스로 종이에 그리듯 자유롭게 그립니다.</li><li class="result">떼는 순간 선이 일반 점들로 변환됩니다. 급격히 꺾이는 곳은 모서리 점이 되고 그 사이는 부드러운 점이 되며, 형태에 꼭 필요한 최소한의 점만 생성되므로 나중에 각 점을 드래그해 수정할 수 있습니다.</li><li class="step">세밀한 부분을 그릴 때는 화면을 확대하세요. 확대할수록 선이 손의 움직임을 더 정밀하게 따라옵니다.</li><li class="result">시작한 지점에서 끝나는 선은 닫힌 윤곽선이 되어 바디를 만들 수 있고, 열려 있는 선은 그대로 남아 <strong class="ui">“스트로크”</strong> 도구나 스윕용 경로로 사용할 수 있습니다.</li><li class="step">선 위나 밑그림 이미지 위에서 시작해 그림을 손으로 따라 그릴 수 있습니다.</li><li class="step">열린 끝점에서 획을 시작하거나 끝내면 기존 선을 계속 이어 그릴 수 있으므로, 하나의 형태를 여러 획으로 나누어 그릴 수 있습니다.</li><li class="tip">자유 곡선은 손의 움직임을 그대로 따르도록 스냅 그리드에 맞춰지지 않습니다. 단, 그린 뒤에 점을 드래그하면 <strong class="ui">“그리드 스냅”</strong> 옵션이 꺼져 있지 않는 한 그리드에 스냅됩니다.</li></ul></div>
+<aside class="tip"><p>선을 그리지 않는 상태에서는 숫자 키로 도구를 선택하며, 선을 그리는 중에는 숫자 키가 길이 입력으로 작동합니다(아래 참고). <strong class="ui">“선택”</strong> 도구 상태에서 선이나 점이 선택되어 있을 때는 같은 숫자 키가 선택 대상의 속성을 바꿉니다. <kbd>1</kbd>은 선을 직선으로, 점을 모서리 점으로 만들고, <kbd>2</kbd>는 선을 곡선으로, <kbd>3</kbd>은 점을 부드러운 점으로 바꿉니다. 아무것도 선택되지 않았을 때는 원래대로 도구를 선택합니다.</p></aside>
+<aside class="tip"><p>선, 곡선 또는 호를 그리는 동안 화살표 키로 다음 점을 격자 한 칸씩 움직일 수 있으며(<kbd>Shift</kbd>는 더 큰 간격, <kbd>Alt</kbd>는 미세 간격) 미리보기 선과 길이·각도도 평소처럼 표시됩니다. <kbd>Enter</kbd>를 누르면 그 위치에 점이 놓이고, 마우스를 다시 움직이면 포인터가 제어를 이어받습니다.</p></aside>
+</section><section class="guide-part"><h3 id="shapes">도형</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">스케치 도형 추가</strong></span></div><ul class="card-steps"><li class="step">미리 만들어진 윤곽선을 선택할 수 있습니다: <strong class="ui">“직사각형”</strong>, <strong class="ui">“원”</strong>, <strong class="ui">“타원”</strong>, <strong class="ui">“반원”</strong>, <strong class="ui">“부채꼴”</strong>, <strong class="ui">“볼트 서클”</strong>(구멍이 뚫린 원판), <strong class="ui">“삼각형”</strong>, <strong class="ui">“육각형”</strong>, <strong class="ui">“다각형”</strong> 또는 <strong class="ui">“별”</strong>.</li><li class="step">항목을 클릭하면 포인터를 따라다니며 원하는 곳을 클릭해 배치할 수 있습니다(<strong class="ui">“새 도형 추가 시 크루즈”</strong>가 꺼져 있으면 스케치 원점에 배치되며 <kbd>Esc</kbd>로 취소). 메뉴에서 원하는 위치로 드래그해 놓을 수도 있습니다. 새로 추가된 도형은 바로 선택된 상태로 유지됩니다.</li><li class="step">메뉴 하단의 <strong class="ui">“변 / 꼭짓점 수”</strong> 옵션은 다각형의 변 수와 별의 꼭짓점 수를 설정하고, <strong class="ui">“별 안쪽 크기”</strong> 옵션은 별의 오목한 골이 중심을 향해 얼마나 깊이 들어가는지(바깥 반지름의 10~90%)를 설정합니다.</li><li class="result">두 설정 모두 다음에 추가하는 도형부터 적용됩니다.</li><li class="result">다른 모든 스케치 도형과 마찬가지로 배치 후에는 일반 모서리 점들로 구성되므로, 점 하나하나를 이동하거나 모깎기 또는 모따기할 수 있습니다.</li><li class="tip">사각형은 환경 설정의 <strong class="ui">“도형 기본값”</strong> 항목에 지정된 상자의 너비와 깊이로 시작하고, 원과 타원은 거기에 지정된 원기둥의 너비로 시작합니다. 사용자 지정 기본값이 없는 경우와 나머지 도형들은 지름 또는 폭 20 mm 크기로 시작합니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">겹치는 윤곽선</span></div><ul class="card-steps"><li class="step">닫힌 두 윤곽선을 서로 겹치게 옮겨 놓습니다.</li><li class="result">두 윤곽선은 3D 에디터에서 하나로 합쳐지는 두 개의 바디로 유지되며, 겹친 부분이 구멍이 되지는 않습니다.</li><li class="result">이동만으로는 교차하는 지점에 선이 결합되지 않으므로, 도형을 다시 떼어 놓을 수 있습니다.</li><li class="step">반면, 기존 선을 가로지르도록 새 선을 그리면 layerling이 모든 교차점에 점을 생성합니다.</li><li class="tip">구멍은 한 윤곽선이 다른 윤곽선의 안쪽에 완전히 들어갈 때만 만들어집니다.</li></ul></div>
+</section><section class="guide-part"><h3 id="select-and-change">선택 및 변경</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-select.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">선택</strong></span></div><ul class="card-steps"><li class="step">점이나 선을 클릭하고 드래그하여 이동합니다.</li><li class="step">닫힌 윤곽선 안쪽을 클릭하면 윤곽선 전체가 선택되며, 구멍 안쪽을 클릭하면 그 구멍이 선택됩니다.</li><li class="result">선택 즉시 드래그하거나 크기를 조절할 수 있습니다.</li><li class="step"><kbd>Shift</kbd> 키를 누른 채 클릭하면 선택에 점, 선 또는 닫힌 윤곽선을 추가하거나 제외할 수 있어, 여러 요소를 함께 이동할 수 있습니다.</li><li class="step">빈 공간에서 드래그해 사각형 영역을 만들면 그 안의 모든 요소가 선택되며, <kbd>Shift</kbd>를 누른 채 드래그하면 기존 선택에 추가됩니다.</li><li class="step">선을 드래그하면 양 끝점과 함께 선이 이동하며, 선택 영역에 포함된 선이라면 선택된 전체가 함께 이동합니다.</li><li class="step">방향키를 누르면 선택 항목이 그리드 1칸씩 이동하며, <kbd>Shift</kbd> 키와 함께 누르면 더 큰 간격으로 이동합니다.</li><li class="step">드래그하는 동안 <kbd>Shift</kbd> 키를 누르고 있으면 한 축 방향으로만 이동합니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">선택 영역 주변의 프레임</span></div><ul class="card-steps"><li class="step">모서리 핸들을 드래그하면 너비와 높이를 함께 변경합니다. <kbd>Shift</kbd> 키를 누르면 비율이 유지되고, <kbd>Alt</kbd> 키를 누르면 중심을 기준으로 크기가 조절됩니다(<kbd>Shift</kbd>와 함께 사용 가능).</li><li class="step">측면 핸들을 드래그하면 한 방향의 크기만 변경합니다(<kbd>Alt</kbd>를 누르면 중심 기준 대칭).</li><li class="step">너비 또는 높이 숫자 알약을 클릭하면 새 크기를 직접 입력할 수 있으며, 덧셈 수식(&quot;60+12.5&quot;)이나 백분율(&quot;150%&quot;)도 입력할 수 있습니다.</li><li class="step">모서리 바깥쪽에 있는 곡선 화살표를 드래그하면 선택 영역 전체를 중심 기준으로 회전합니다.</li><li class="result">포인터 위에 표시되는 숫자가 각도를 나타내며, <kbd>Shift</kbd> 키를 누르고 있으면 15° 단위로 회전합니다.</li><li class="result">회전하는 동안 원형 링이 나타납니다. 포인터가 링 안쪽에 있으면 22.5° 단위로 스냅되고, 링 바깥쪽에 있으면 그리드 설정과 관계없이 1° 단위로 회전합니다.</li><li class="step"><kbd>R</kbd> 키를 누를 때마다 닫힌 윤곽선 전체가 45°씩 회전합니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">스케치 상단의 막대</span></div><ul class="card-steps"><li class="step"><strong class="ui">“비율 유지”</strong> 스위치를 켜면 <kbd>Shift</kbd> 키를 누르지 않아도 비율이 유지됩니다. 모서리와 측면 핸들 모두 가로·세로가 같은 비율로 늘어나며, 너비나 높이 중 하나를 입력하면 다른 쪽도 함께 바뀝니다.</li><li class="result">layerling은 이 스위치의 상태를 기억합니다.</li><li class="step">X와 Y 필드는 선택 영역의 중심이 스케치 원점으로부터 몇 mm 떨어져 있는지 보여 줍니다. 값을 입력하면 해당 위치로 이동하므로, 예를 들어 중심에서 정확히 12 mm 떨어진 위치에 구멍을 배치할 수 있습니다. Y 축은 3D 에디터와 마찬가지로 위쪽이 양수(+) 방향입니다.</li><li class="step">윤곽선을 두 개 이상 선택하면 상단 막대에서 정렬 기능을 사용할 수 있습니다. 전체를 감싸는 프레임을 기준으로 왼쪽, 가운데, 오른쪽 및 위쪽, 가운데, 아래쪽으로 맞춥니다.</li><li class="result">각 윤곽선은 형태를 유지한 채 통째로 이동하며, 가로·세로를 모두 가운데 정렬하면 두 개의 원이 하나의 고리 모양이 됩니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">윤곽선 잠그기</span><span class="card-keys"><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></span></div><ul class="card-steps"><li class="step">상단 막대에서 <strong class="ui">“잠금”</strong> 버튼을 클릭하면 3D 에디터에서 바디를 잠그는 것처럼 선택한 윤곽선을 잠급니다.</li><li class="result">잠긴 윤곽선은 이동, 크기 조절, 회전 또는 수정이 불가능해집니다. 선 색상이 연해지고 점은 회색으로 바뀌며, 프레임의 핸들도 회색으로 변해 반응하지 않습니다.</li><li class="result">잠긴 윤곽선의 모서리에서 새 선을 시작하는 것은 여전히 가능합니다.</li><li class="result">여러 윤곽선을 정렬할 때 잠긴 윤곽선은 제자리에 고정되고 다른 윤곽선들이 그에 맞춰 정렬됩니다.</li><li class="step">잠금을 해제하려면 윤곽선을 선택한 상태에서 모서리의 자물쇠 아이콘을 클릭하거나 <strong class="ui">“잠금 해제”</strong> 버튼을 클릭합니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-or-remove-points.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">점 추가 또는 삭제</strong></span><span class="card-keys"><kbd>4</kbd></span></div><ul class="card-steps"><li class="step">선 구간을 클릭하면 점이 추가됩니다.</li><li class="step"><strong class="ui">“선택”</strong> 도구 상태에서도 선을 더블클릭하면 그 위치에 점이 추가됩니다.</li><li class="step">점을 클릭하면 해당 점이 제거됩니다.</li><li class="result">layerling이 양옆의 두 이웃 점을 연결해 주므로 윤곽선은 닫힌 상태를 유지합니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-erase.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">지우개</strong></span></div><ul class="card-steps"><li class="step">점이나 선을 클릭하여 지웁니다.</li><li class="step">드래그하여 영역을 지정하면 그 안의 모든 요소를 지웁니다.</li><li class="step">무언가가 선택된 상태에서 이 버튼을 누르면 선택된 항목을 지웁니다.</li><li class="step">모깎기된 모서리처럼 원의 일부분만 지우려면, 두 점 사이에 있는 바로 그 호 구간을 정확히 클릭하세요.</li><li class="result">나머지 부분은 그대로 남습니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">끊어진 틈 닫기</span></div><ul class="card-steps"><li class="step">예를 들어 육각형의 한 변을 지운 뒤, 열린 한쪽 끝점을 다른 쪽 끝점 위로 드래그합니다.</li><li class="result">끝점이 서로 스냅되면서 하나의 점으로 합쳐져 윤곽선이 다시 닫힙니다.</li><li class="result">직선이 원을 가로지르는 곳처럼 선이 교차하는 지점에서는 곧장 이어지는 선끼리 연결됩니다. 즉, 호는 호와, 직선은 직선과 연결되어 원이 둥근 모양을 유지합니다.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-image.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">이미지 추가</strong></span></div><ul class="card-steps"><li class="step">스케치 아래에 밑그림 이미지를 배치하여 따라 그릴 수 있습니다. <a href="#a-picture-as-template">밑그림으로 사진 사용하기</a>를 참고하세요.</li></ul></div>
+</section><section class="guide-part"><h3 id="clipboard-and-history">클립보드 및 작업 내역</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">복사, 붙여넣기, 복제, 삭제</span></div><ul class="card-steps"><li class="step"><strong class="ui">“복사”</strong>, <strong class="ui">“붙여넣기”</strong>, <strong class="ui">“복제”</strong> 및 <strong class="ui">“삭제”</strong> 도구는 3D 에디터에서와 마찬가지로 선택된 점, 선, 이미지에 작동합니다. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span>는 잘라내기입니다.</li><li class="result">붙여넣거나 복제한 지오메트리는 기존 선과 닿지 않는 빈 자리에 원본과 10 mm 간격을 두고 배치되므로, 이미 그려진 요소와 의도치 않게 합쳐지지 않습니다.</li><li class="result">배치 후에도 선택 상태가 유지되므로 바로 드래그해 원하는 위치로 옮길 수 있습니다.</li><li class="step"><strong class="ui">“스케치 실행 취소”</strong> 버튼과 <strong class="ui">“스케치 다시 실행”</strong> 버튼으로 한 단계 뒤로 가거나 다시 앞으로 갈 수 있습니다.</li></ul></div>
+</section><section class="guide-part"><h3 id="notes">메모</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">메모</strong></span><span class="card-keys"><kbd>N</kbd></span></div><ul class="card-steps"><li class="step"><strong class="ui">“스케치 보기 제어”</strong> 아래에서 <strong class="ui">“메모”</strong> 버튼을 클릭한 뒤, 선 위를 포함해 메모를 놓을 위치를 클릭합니다.</li><li class="step">핀을 드래그하면 위치를 옮길 수 있고, 핀을 클릭하면 메모 카드가 접힙니다.</li><li class="result">스케치에 달린 메모는 해당 바디에 귀속됩니다. 3D 보기에서는 돌출되거나 스윕된 바디의 윗면, 또는 회전 조형된 바디의 스케치 단면 위에 표시되며 바디와 함께 이동합니다.</li><li class="result">스케치를 다시 열면 3D 보기에서 추가한 메모를 포함해 그 바디의 모든 메모가 표시됩니다.</li><li class="step"><strong class="ui">“스케치 실행 취소”</strong> 도구는 선과 마찬가지로 메모 작업도 되돌릴 수 있으며, <strong class="ui">“취소”</strong> 버튼은 메모에 변경된 내용도 함께 취소합니다.</li><li class="tip">자세한 내용은 <a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html">측정 및 메모</a> 장을 참고하세요.</li></ul></div>
+</section><section class="guide-part"><h3 id="view-and-dimensions">보기 및 치수</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">화면 이동 및 확대/축소</span></div><ul class="card-steps"><li class="step">3D 에디터에서와 같이 마우스 가운데 버튼이나 <kbd>Shift</kbd> 또는 <kbd>Ctrl</kbd> 키를 누른 채 마우스 오른쪽 버튼으로 화면을 이동(패닝)합니다.</li><li class="step">노트북 터치패드처럼 마우스 가운데 버튼이 없는 경우, <strong class="ui">“보기 막대”</strong> 메뉴의 <strong class="ui">“스크롤 막대 표시”</strong> 옵션을 켜면 3D 에디터와 동일하게 스케치 화면의 아래쪽과 오른쪽 가장자리에 스크롤바 두 개가 표시됩니다.</li><li class="step">아무것도 선택하지 않은 상태에서 <kbd>Ctrl</kbd> 키와 방향키를 누르면 화면이 한 번에 화면 크기의 10분의 1씩, <kbd>Shift</kbd> 키까지 함께 누르면 절반씩 이동합니다. 스케치는 화살표가 가리키는 방향으로 움직입니다.</li><li class="step">3D 에디터와 마찬가지로 <kbd>Home</kbd> 키는 전체 스케치를 화면에 맞추고, <kbd>F</kbd> 키는 선택 영역으로(아무것도 선택되지 않았으면 전체 스케치로) 줌하며, <kbd>+</kbd> 및 <kbd>−</kbd> 키로 확대 및 축소합니다.</li><li class="step">아무것도 선택하지 않은 상태에서 빈 곳을 더블클릭하면 그 위치가 화면 중앙으로 이동합니다.</li><li class="tip">환경 설정의 <strong class="ui">“작업 평면 더블 클릭 시 해당 위치로 시점 중앙 이동”</strong> 옵션을 끄면 더블클릭 이동이 비활성화됩니다.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">치수</span></div><ul class="card-steps"><li class="step">선이나 점을 클릭합니다.</li><li class="result">선을 클릭하면 그 선의 길이가, 점을 클릭하면 그 점에 모이는 선들의 길이가 표시됩니다.</li><li class="step">곡선을 다듬을 때처럼 치수가 방해가 되면 스케치 도구 모음의 <strong class="ui">“치수 표시”</strong> 버튼으로 치수를 숨기거나 다시 표시할 수 있습니다. 점 위에 포인터를 올려두면 옆에 작은 레이블이 나타나 스케치 원점 기준 점의 X, Y 좌표(mm)를 보여 주며, 점을 드래그하는 동안에도 따라다닙니다. 이 버튼을 끄면 좌표 레이블도 함께 숨겨집니다.</li><li class="step">스케치 도구 모음의 <strong class="ui">“줄자”</strong> 도구는 두 점 사이의 거리를 측정하며, 치수가 숨겨져 있어도 계속 작동합니다.</li></ul></div>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-outline.webp" alt="L자형 윤곽선. 왼쪽 위에서 선택된 모서리 점에 두 선의 길이가 밀리미터 단위로 표시되고, 두 선 사이의 각도가 도 단위로 표시되어 있습니다." width="1280" height="800" loading="lazy"><figcaption>L자형 윤곽선. 왼쪽 위에서 선택된 모서리 점에 두 선의 길이가 밀리미터 단위로 표시되고, 두 선 사이의 각도가 도 단위로 표시되어 있습니다.</figcaption></figure>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">길이 입력하기</span></div><ul class="card-steps"><li class="step">직선의 치수 알약을 클릭하고 밀리미터 단위로 길이를 입력합니다.</li><li class="step"><kbd>Enter</kbd> 키를 누르면 적용되고, <kbd>Esc</kbd> 키를 누르면 취소됩니다.</li><li class="result">선의 방향은 유지되고 시작점은 제자리에 고정되며, 반대쪽 끝점에 연결된 선들이 따라 움직입니다. 끝점이 하나 선택되어 있었다면 그 끝점이 이동합니다.</li><li class="step"><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> 키를 누르면 시작점을 고정하는 대신 선의 중심을 기준으로 양쪽이 똑같이 늘어나거나 줄어듭니다.</li><li class="result">곡선의 치수 알약은 길이만 표시합니다.</li></ul></div>
+</section></section><section class="guide-part"><h2 id="lines-by-numbers">숫자로 선 그리기</h2>
+<p><strong class="ui">“선”</strong> 또는 <strong class="ui">“부드러운 곡선”</strong> 도구로 첫 번째 점을 찍은 상태에서 숫자를 바로 입력하면 선 옆에 두 개의 입력 칸이 열립니다. 밀리미터 단위의 <strong class="ui">“길이”</strong> 칸과 도(°) 단위의 <strong class="ui">“각도”</strong> 칸입니다. <kbd>&lt;</kbd> 또는 <kbd>Tab</kbd> 키를 누르면 각도 칸으로 이동하므로, AutoCAD에서처럼 &quot;50&lt;30&quot;을 입력하면 길이 50 mm, 각도 30°인 선이 만들어집니다. <kbd>Enter</kbd> 키를 누르면 점이 찍히고 곧바로 다음 선의 수치를 입력할 수 있으며, <kbd>Esc</kbd> 키를 누르면 선 잇기를 끝내지 않고 입력 칸만 닫습니다.</p>
+<p>각도는 오른쪽(0°)을 기준으로 반시계 방향으로 계산됩니다. 위쪽은 90°, 왼쪽은 180°, 아래쪽은 270°입니다. 각도 칸을 비워 두면 선이 포인터를 따라가므로, 길이만 숫자로 입력하고 방향은 마우스로 지정할 수 있습니다. 두 칸 모두에서 &quot;40+12.5&quot; 같은 덧셈 수식이 작동합니다. 입력한 지점이 플레이트 밖을 벗어나면 입력 칸에 안내가 표시되며 다른 값을 입력할 때까지 대기합니다.</p>
+</section><section class="guide-part"><h2 id="curving-a-straight-side">직선 변을 곡선으로 만들기</h2>
+<p>직선을 선택하고 나타나는 막대에서 <strong class="ui">“곡선으로 변환”</strong> 버튼을 클릭하면, Tinkercad에서처럼 변이 곡선으로 휘어지며 두 개의 핸들이 나타납니다. 핸들을 드래그하여 곡선의 모양을 조절하세요. 핸들이 바깥쪽으로 멀리 나올수록 곡선이 더 크게 휘어집니다. 핸들 위로 포인터를 가져가면 주황색으로 변하며, 바로 옆을 클릭해도 잘 잡히므로 아래에 놓인 밑그림 이미지가 실수로 움직이지 않습니다. <strong class="ui">“직선으로 변환”</strong> 버튼을 누르면 변이 다시 직선으로 돌아갑니다. 점을 선택한 상태에서 <strong class="ui">“부드러운 곡선”</strong> 버튼을 누르면 그 점이 부드러운 점으로 바뀌어 자체 핸들이 생기고, 인접한 선들이 곡선으로 변환됩니다. 세 개 이상의 점을 선택한 상태에서는 막대의 <strong class="ui">“점을 지나는 곡선”</strong> 도구가 <strong class="ui">“부드러운 곡선”</strong> 도구가 그리는 것처럼 첫 번째 점부터 마지막 점까지 중간의 모든 점을 지나는 하나의 매끄러운 곡선을 만듭니다. 양 끝점 바깥의 선들은 그대로 유지됩니다. 다른 프로그램에서는 이 기능을 “곡선 맞추기(Fit curve)” 또는 “점 스플라인 맞추기(Fit point spline)”라고 부릅니다. 두 도구에는 차이가 있습니다. <strong class="ui">“곡선으로 변환”</strong> 도구는 선택한 각 변을 개별적으로 휘게 하면서 변 사이의 모서리를 유지하므로 한쪽 변에 아치를 만들 때 적합하고, <strong class="ui">“점을 지나는 곡선”</strong> 도구는 모서리를 남기지 않고 점들을 잇는 하나의 곡선을 만들므로 거칠게 따라 그린 테두리를 매끄럽게 다듬을 때 적합합니다. 핸들을 클릭하면 핸들이 강조 표시되며, 이 상태에서 방향키로 그리드 1칸씩, <kbd>Shift</kbd> 키를 함께 눌러 더 큰 간격으로 이동해 곡선을 정밀하게 조절할 수 있습니다. 막대의 <strong class="ui">“곡선 뒤집기”</strong>은(는) 곡선 변의 휜 쪽을 양 끝을 잇는 선의 반대쪽으로 옮깁니다. 반대 방향으로 휘었을 때 쓰세요. <strong class="ui">“핸들 분리”</strong>은(는) 선택한 곡선 점 하나 또는 여러 점과 선의 핸들을 모양을 바꾸지 않고 한 번의 실행 취소 단계로 한꺼번에 분리합니다. 핸들이 없는 뾰족한 모서리와 잠긴 점은 그대로 유지됩니다.</p>
+<p>점의 종류는 모양으로 알 수 있습니다. <strong>원</strong>은 부드러운 점, <strong>사각형</strong>은 핸들이 각각 따로 움직이는 점(분리 핸들), <strong>마름모</strong>는 핸들이 없는 모서리입니다.</p>
+<p>값도 직접 입력할 수 있습니다. 점을 선택하면 상단 막대에 <strong class="ui">“X”</strong> 및 <strong class="ui">“Y”</strong> 필드가 표시되어 스케치 원점 기준 점의 위치(mm, Y는 위쪽 방향)를 보여 줍니다. 핸들을 클릭하면 대신 <strong class="ui">“핸들 X”</strong> 및 <strong class="ui">“핸들 Y”</strong> 필드가 표시되어 해당 점으로부터 핸들이 얼마나 떨어져 있는지 보여 줍니다. 부드러운 점에서는 반대쪽 핸들도 함께 회전합니다. 반대편에 있는 짝 핸들에 Y 값은 같게, X 값은 부호만 반대로 입력하면 곡선이 완벽한 좌우 대칭을 이룹니다. <strong class="ui">“대칭”</strong> 도구를 사용하면 절반 전체를 한 번에 대칭 복사할 수도 있습니다.</p>
+<p>두 직선을 나란히 맞추려면 회전시킬 선을 선택한 뒤 막대에서 <strong class="ui">“평행”</strong> 또는 <strong class="ui">“직각”</strong> 버튼을 클릭하고, 기준이 될 다른 선을 클릭하세요. 선택한 선은 원래 각도가 어떻든 관계없이 길이를 유지한 채 한쪽 끝점을 중심으로 회전하여 다른 선과 평행하거나 직각을 이루게 되며, 기준 선은 움직이지 않습니다. 닫힌 윤곽선의 직선 변에서는 모양을 유지한 채 닫힌 도형 전체가 해당 끝점을 중심으로 회전합니다. 두 선이 한 모서리에서 만나는 경우에는 그 모서리를 중심으로 회전합니다. 이 작업은 일회성 동작이므로 두 선 사이에 구속 조건이 남지 않으며, 이후 어느 선이든 자유롭게 이동할 수 있습니다.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-curve.webp" alt="L자형 윤곽선의 아래쪽 변이 곡선으로 구부러져 있고, 양 끝에 두 개의 핸들이 표시되어 있습니다." width="1280" height="800" loading="lazy"><figcaption>L자형 윤곽선의 아래쪽 변이 곡선으로 구부러져 있고, 양 끝에 두 개의 핸들이 표시되어 있습니다.</figcaption></figure>
+</section><section class="guide-part"><h2 id="reading-and-typing-angles">각도 읽기 및 입력하기</h2>
+<p><strong>두 직선</strong>이 만나는 모서리 점을 클릭하면 길이 치수 옆에 작은 호와 함께 두 선 사이의 <strong>각도</strong>가 도(°) 단위로 표시됩니다. 닫힌 윤곽선에서는 도형 안쪽의 각도를 표시하므로, 안으로 파인 모서리는 180°보다 큰 값으로 표시됩니다. 각도 값을 클릭해 새 각도를 입력하면 두 선 중 하나가 길이를 유지한 채 모서리를 중심으로 회전하며, 다른 선은 제자리에 남습니다. 회전하는 선은 점선으로 표시되며, <kbd>Tab</kbd> 키로 회전할 선을 바꿀 수 있습니다. <kbd>Enter</kbd> 키를 누르면 적용되고 <kbd>Esc</kbd> 키를 누르면 취소됩니다. 회전하는 선의 반대쪽 끝에 연결된 선들도 함께 따라 움직입니다.</p>
+<p>잠긴 점은 제자리에 고정되므로, 치수를 입력하면 잠긴 점을 기준으로 작동합니다. 길이를 입력하면 자유로운 끝점이 움직이고, 각도를 입력하면 반대쪽 끝이 자유로운 선이 회전합니다. 점 하나만 잠그는 것도 가능하므로 점을 선택하고 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>을 누르세요. 이 방식으로 모서리를 하나씩 정확하게 완성해 나갈 수 있습니다. 모서리를 잠그고, 다음 선의 길이와 각도를 입력한 뒤, 그 끝점을 잠그는 과정을 반복하면 됩니다.</p>
+<p>점 하나를 이동하면 세 곳의 각도, 즉 해당 점 자체의 각도와 선들의 반대쪽 끝에 있는 두 이웃 모서리의 각도가 함께 바뀝니다. 따라서 layerling은 그 두 이웃 각도도 함께 표시하며, 각 각도를 클릭해 직접 입력할 수 있습니다. 예를 들어 왼쪽 위 점을 선택한 상태에서, 그 점이 움직여 맞춰지도록 왼쪽 아래 모서리의 각도를 75.5°로 지정할 수 있습니다. 각도 입력에서도 “90-14.5” 같은 수식 계산이 가능합니다.</p>
+<p>곡선이 만나는 모서리나 세 개 이상의 선이 만나는 지점에는 각도가 표시되지 않습니다. 스케치 도구 모음의 <strong class="ui">“치수 표시”</strong> 버튼을 끄면 길이와 함께 각도도 숨겨집니다.</p>
+</section><section class="guide-part"><h2 id="rounding-or-chamfering-corners">모서리 모깎기 또는 모따기</h2>
+<p>모서리 점을 클릭하고 <strong class="ui">“모서리 모깎기”</strong> 또는 <strong class="ui">“모서리 모따기”</strong> 도구를 선택합니다. 그러면 <strong class="ui">“반지름”</strong> 또는 <strong class="ui">“거리”</strong> 값을 입력하는 작은 칸이 나타납니다. 크기를 입력하고 확인 표시를 눌러 적용합니다. 이 기능은 두 직선이 만나는 모서리에서 작동합니다.입력란에는 마지막으로 사용한 값이 둥글리기와 모따기 각각 따로 채워져 있어, 다음 모서리에도 클릭과 <kbd>Enter</kbd>만으로 같은 값을 적용할 수 있습니다.</p>
+<p>여러 모서리를 한 번에 처리할 수도 있습니다. <kbd>Shift</kbd> 키를 누른 채 하나씩 클릭하거나 드래그해 프레임을 씌워 선택한 다음, 나타나는 막대에서 <strong class="ui">“모서리 모깎기”</strong> 또는 <strong class="ui">“모서리 모따기”</strong> 도구를 선택하세요. 선택된 모든 모서리에 같은 반지름 또는 거리가 적용됩니다. 선택된 두 모서리가 한 변을 공유하는 경우 각 모서리는 그 변 길이의 최대 45%까지만 차지하므로, 사각형의 네 모서리를 모두 모깎기해도 모든 모서리가 균일하게 둥글어집니다. 두 직선 사이의 모서리가 아닌 점은 자동으로 제외되며, 메시지 창에 제외된 점의 개수가 표시됩니다. 도형 전체를 프레임으로 감싸거나 도형 안쪽을 클릭하면 모서리와 선이 함께 선택되므로, 이때 나타나는 막대에는 모서리 도구 옆에 선택된 모든 선을 위한 <strong class="ui">“곡선으로 변환”</strong> 및 <strong class="ui">“직선으로 변환”</strong> 버튼도 함께 표시됩니다.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-fillet.webp" alt="왼쪽 위 모서리가 12 mm 반지름으로 모깎기되어 있습니다." width="1280" height="800" loading="lazy"><figcaption>왼쪽 위 모서리가 12 mm 반지름으로 모깎기되어 있습니다.</figcaption></figure>
+</section><section class="guide-part"><h2 id="mirroring">대칭</h2>
+<p>점과 선을 선택한 뒤(클릭, <kbd>Shift</kbd>+클릭 또는 프레임 드래그) 막대에서 <strong class="ui">“대칭”</strong> 버튼을 클릭합니다. 이어서 대칭축을 선택합니다. <strong class="ui">“좌우 대칭”</strong> 옵션은 플레이트 중앙을 지나는 수직축을 기준으로 좌우 대칭을 만들고, <strong class="ui">“상하 대칭”</strong> 옵션은 수평축을 기준으로 상하 대칭을 만들며, <strong class="ui">“선 기준 대칭”</strong> 옵션은 다음에 클릭하는 스케치 내 직선을 기준으로 대칭을 만듭니다. 반대편에 복제본이 추가되고 원본은 그대로 유지되며, 서로 연결되어 있지 않으므로 어느 쪽이든 개별적으로 수정할 수 있습니다. 대칭축 위에 놓인 점들은 공유되므로, 양 끝이 대칭축에 닿아 있는 절반짜리 윤곽선을 대칭시키면 하나의 닫힌 윤곽선이 됩니다. 브래킷의 절반만 그린 뒤 선택해서 대칭시키고 바로 바디로 만들어 보세요. 보조선은 대칭축으로 활용하기에 좋습니다. <kbd>Esc</kbd> 키를 누르면 취소됩니다.</p>
+</section><section class="guide-part"><h2 id="construction-lines">보조선</h2>
+<p>보조선은 바디의 일부가 되지 않으면서 점을 정확한 위치에 배치할 수 있게 도와주는 선입니다. 점선으로 표시되며 윤곽선으로 간주되지 않으므로, 도형 바깥으로 아무리 길게 빼내어도 바디 크기가 커지지 않습니다.</p>
+<ul><li><strong class="ui">“그리기”</strong> 그룹에서 <strong class="ui">“보조선”</strong> 버튼을 켭니다. 그러면 숫자를 입력해 그리는 선을 포함해 새로 그리는 모든 선이 보조선이 됩니다. 버튼을 다시 누르면 일반 선 그리기로 돌아갑니다.</li><li>이미 그린 선을 클릭한 뒤 <strong class="ui">“보조선으로 전환”</strong> 버튼을 선택하면 보조선으로 바뀝니다. <strong class="ui">“일반 선으로 전환”</strong> 버튼을 누르면 다시 일반 선이 됩니다.</li><li>새 점을 찍을 때 보조선이 다른 선과 교차하는 지점(파란색 링이 표시됨)과 보조선의 양 끝점에 스냅됩니다. 이를 이용하면 복잡한 계산 없이도 변의 중심이나 모서리에서 일정 거리 떨어진 곳, 또는 교차점에 모서리를 정확히 배치할 수 있습니다.</li><li>새 점은 스케치에 있는 모든 직선의 중점, 모든 원과 모깎기 모서리의 중심, 그리고 아래쪽에 비쳐 보이는 바디 변의 중점에도 스냅됩니다. 드래그 중인 점은 자기 자신과 연결된 선의 중점에는 스냅되지 않습니다.</li><li>선택 영역을 드래그하면 중심뿐만 아니라 선택된 자체 점들도 스냅됩니다. 다른 선의 끝점, 모서리, 중점, 원과 다른 닫힌 윤곽선의 중심, 보조선의 교차점 및 아래쪽 바디의 모서리에 맞춰지며 파란색 링으로 위치를 알려 줍니다. <strong class="ui">“스케치 도형 추가”</strong> 메뉴에서 배치하거나 드래그해 들여오는 도형도 중심이 이 지점들에 스냅됩니다. <kbd>Alt</kbd> 키를 누른 상태에서는 그리드에만 맞춰집니다.</li><li><strong class="ui">“그리기”</strong> 그룹의 <strong class="ui">“중심에서 선 그리기”</strong> 버튼은 중심에서부터 선을 그립니다. 먼저 중심점을 클릭하고 끝점을 클릭하면 반대쪽으로도 같은 길이만큼 선이 뻗어 나갑니다. 이때 중심점은 별도의 점이 됩니다. 버튼을 다시 클릭하면 일반 방식의 선 그리기로 돌아갑니다.</li><li>보조선은 윤곽선을 가로지르더라도 윤곽선을 분할하지 않습니다. 회전 조형 시에는 회전축의 오른쪽에 놓여도 무방합니다.</li></ul>
+</section><section class="guide-part"><h2 id="making-a-body-from-it">윤곽선으로 바디 만들기</h2>
+<p><strong class="ui">“스케치 완료”</strong> 버튼을 클릭하면 작업 평면 위에 윤곽선이 바디로 만들어집니다. 다른 도형과 마찬가지로 바디 설정에서 높이, 색상 등 모든 속성을 바꿀 수 있습니다. 바디의 크기를 조절하면 잠시 뒤 layerling이 스케치로부터 바디를 다시 생성하며 스케치도 함께 커집니다. 따라서 모따기와 모깎기가 적용되는 정밀한 바디 상태를 유지하며, 다음에 스케치를 다시 열면 변경된 바디 크기가 스케치에 반영되어 있습니다. 아무것도 그리지 않은 빈 스케치에서 <strong class="ui">“스케치 완료”</strong> 버튼을 누르면 <strong class="ui">“취소”</strong> 버튼을 눌렀을 때처럼 스케치가 그냥 닫힙니다. 기존 바디의 스케치를 열어 내용을 모두 지운 뒤 <strong class="ui">“스케치 완료”</strong> 버튼을 누르면 그 바디가 삭제되며, 실행 취소로 되돌릴 수 있습니다. 윤곽선이 닫혀 있지 않으면 안내 메시지가 표시되고, 스케치를 수정할 때까지 열린 끝점 주변에 빨간색 링이 표시됩니다.</p>
+<p>각 닫힌 윤곽선은 모호함 없이 명확해야 합니다. 예를 들어 사각형의 두 모서리가 다른 경로로 한 번 더 연결된 것처럼, 세 개 이상의 선이 한 점에서 만나 닫힌 형태가 불분명해지면 <strong class="ui">“스케치 완료”</strong> 버튼이 바디를 만들지 않으며, 불필요한 선을 지울 때까지 해당 점들에 빨간색 링이 표시됩니다. 두 윤곽선이 단 하나의 점만 공유하는 경우는 괜찮습니다. 삐져나온 끝선처럼 닫힌 윤곽선에 속하지 않는 선은 바디에 포함되지 않으며, 제외된 선이 몇 개인지 메시지로 알려 줍니다. 한 점을 바로 옆 점 위로 드래그해 길이가 0이 된 변은 자동으로 정리됩니다.</p>
+<p>작업 평면이 바디의 측면에 놓여 있는 경우에는 그 측면을 바라보는 방향 그대로 그림을 그립니다. 즉, 스케치에서의 위쪽이 완성된 바디에서도 위쪽이 됩니다. 스케치 화면에 연하게 비치는 바디의 윤곽선은 그 바디가 놓인 위치를 보여 줍니다. 작업 평면이 바디를 관통해 자르고 있다면 스케치 화면에는 그 단면의 윤곽선이 표시되므로, 속을 비운 바디는 고리 모양으로 보이며 그 벽면에 맞춰 스케치를 정렬할 수 있습니다. 점을 찍거나 이러한 윤곽선의 모서리 근처로 드래그하면 모서리에 정확히 스냅되며 작은 파란색 링이 나타납니다. 이 방법으로 작업 평면이 다른 바디와 정확히 맞닿아 있지 않더라도 다른 바디의 모서리를 스케치에 참조해 가져올 수 있습니다. 기존 작업을 따라 그리려면 왼쪽 보기 버튼 영역에 있는 <strong class="ui">“투영되는 부품 표시: 스케치 평면 위의 모든 모서리”</strong> 버튼(레이어 아이콘)을 켜세요. 그러면 모든 바디의 모서리가 어느 높이에 있든 상관없이 마치 투시해 보는 것처럼 스케치 평면 위에 얇고 연한 선으로 표시됩니다. 예를 들어 앞면에 세워 둔 수직 평면에서는 정면도가 그대로 비쳐 보입니다. 이 선택 상태는 브라우저에 저장됩니다. 보기 막대의 레이어 아이콘 버튼은 세 가지 상태를 순환합니다. 부품의 모든 모서리 표시, 연한 윤곽선만 표시, 또는 방해될 때 부품 표시를 완전히 끄는 상태입니다. 표시를 끈 부품에는 스냅되지 않습니다. 스케치에서 점을 그리거나 드래그할 때 다른 점의 높이나 좌우 위치 근처로 가면 점선으로 된 파란색 안내선이 나타나며 정렬됩니다. <kbd>Alt</kbd> 키를 누르고 있으면 그리드에만 스냅됩니다. 선택 영역 프레임 안쪽의 선이 아닌 빈 곳을 클릭하면 선택이 해제되므로, 빈 공간을 찾아 화면을 축소할 필요가 없습니다.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-result.webp" alt="윤곽선이 바디가 되었습니다. 모서리가 둥글게 처리되어 있습니다." width="1280" height="800" loading="lazy"><figcaption>윤곽선이 바디가 되었습니다. 모서리가 둥글게 처리되어 있습니다.</figcaption></figure>
+<p>언제든지 <strong class="ui">“스케치 편집”</strong> 버튼을 눌러 스케치로 돌아가 내용을 수정할 수 있습니다. Tinkercad에서처럼 바디를 더블클릭해도 스케치가 열리며(잠긴 바디는 열리지 않음), 환경 설정의 <strong class="ui">“더블 클릭으로 스케치 열기”</strong> 옵션을 끄면 더블클릭 열기가 비활성화됩니다. 수정 후에는 새로운 모서리들과 함께 바디가 다시 생성됩니다. 점을 이동하거나 변을 늘리는 등 새 바디의 모서리 개수가 이전과 같다면 기존 모서리 위치에 있던 모깎기와 모따기가 다시 적용됩니다. 모서리 개수가 늘거나 줄어들면 모서리 처리는 제외되며 제외된 개수가 메시지로 표시됩니다. 속 비우기, 오프셋 또는 면 삭제는 수정 시 항상 사라집니다. 실행 취소를 누르면 모두 되돌릴 수 있습니다. 3D 에디터에서 회전하거나 이동한 바디는 플레이트 위에 놓인 그 위치와 회전 방향 그대로, 플레이트 그리드에 맞춰 열립니다. 단, 기울어지거나 대칭 반전된 바디만 자체 좌표계 프레임으로 열립니다.</p>
+<p>여러 윤곽선이 있는 스케치는 하나의 바디로 만들어지며, 겹친 윤곽선들은 바디 안에서 하나로 합쳐집니다. 각 윤곽선을 개별 바디로 분리하려면 바디를 선택하고 <strong class="ui">“파트 분리”</strong> 버튼을 클릭하세요. 그러면 바깥쪽 윤곽선 각각이 내부의 구멍을 포함한 채 독립된 바디가 되며, 원래 바디의 높이, 색상, 위치를 그대로 유지합니다. 분리된 각 부품은 보조선까지 포함된 자체 스케치를 가지므로 부품별로 높이를 다르게 조절하거나 나중에 다시 결합하고 빼기를 할 수 있습니다. 단, 모서리 처리가 되어 있는 바디는 이 방식으로 나눌 수 없으며 대신 메시 단위로 분리됩니다.</p>
+<p><strong>같은 스케치로 다른 종류의 바디 만들기:</strong> 스케치 상단의 배지는 현재 스케치가 어떤 바디가 될지 표시합니다(<strong class="ui">“돌출 스케치”</strong>, <strong class="ui">“회전 스케치”</strong> 또는 <strong class="ui">“스윕 스케치”</strong>). 기존 바디를 편집하는 중에도 이 배지를 클릭해 다른 모드로 전환할 수 있습니다. 예를 들어 돌출 상태로 가져온 SVG 파일도 <strong class="ui">“회전 스케치”</strong> 모드로 바꾸면 꽃병이나 손잡이 노브가 됩니다. 이때 회전축을 가로지르는 윤곽선은 오른쪽 가장자리가 축에 맞닿을 때까지 왼쪽으로 이동하므로, SVG의 절반 단면이 곧은 변을 중심으로 회전하게 됩니다. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>를 누르면 이 이동을 되돌릴 수 있습니다. 완료하면 새 바디가 기존 바디의 위치, 이름, 색상을 이어받으며 바닥면도 같은 높이에 놓입니다. 다른 모든 스케치 편집과 마찬가지로 기존 모서리 처리는 사라집니다.</p>
+<section class="guide-part"><h3 id="revolving">회전 조형</h3>
+<p>회전 조형에서는 스케치에 표시된 <strong>회전축의 왼쪽</strong>에 단면의 절반을 그립니다. 그 옆에는 회전 조형의 3D 미리보기가 표시되어 바디가 어떤 모습이 될지 즉시 확인할 수 있습니다. 마우스로 미리보기를 회전, 이동 및 확대/축소할 수 있으며, 오른쪽 위 모서리의 작은 버튼을 클릭하거나 미리보기를 더블클릭하면 초기 시점으로 돌아갑니다. 윤곽선은 닫혀 있어야 하며, 열려 있는 선으로 만들려면 아래의 선 두께 기능을 사용하세요. 그리기가 끝나면 <strong class="ui">“회전 조형 완료”</strong> 버튼을 클릭합니다. 디자인의 다른 바디들은 회전축을 중앙에 둔 채 단면과 같은 정면 시점으로 함께 표시되므로, 기존 바디 옆이나 위쪽에 맞춰 단면을 그릴 수 있습니다. 바디는 그린 위치에 그대로 만들어지며, 스케치 중앙을 가로지르는 수평선이 바닥면입니다. 따라서 수평선보다 위쪽에 단면을 그리면 바디가 공중에 떠서 만들어지며, 단면의 가장 낮은 지점이 바디의 바닥이 됩니다. 반지름을 더 크게 만들려면 단면을 회전축에서 더 멀리 옮기세요. 필요하다면 플레이트 바깥으로 나가도 괜찮습니다. 마우스를 놓으면 플레이트와 그리드가 스케치에 맞춰 커지며, 마이너스 버튼으로 화면을 축소해 전체를 볼 수 있습니다.</p>
+<p>회전 조형 바디는 돌출 바디와 마찬가지로 정밀한 바디이므로 모따기와 모깎기를 적용할 수 있고, 컵이나 꽃병처럼 속 비우기도 할 수 있습니다. 구 버전의 layerling으로 만든 회전 조형 바디는 메시 형태이므로, <strong class="ui">“스케치 편집”</strong> 버튼으로 스케치를 열었다가 다시 완료하면 정밀한 바디로 변환됩니다. 단, 단면이 회전축을 가로지르는 경우에는 정밀하게 생성할 수 없어 이전과 같이 메시로 만들어집니다. 회전 조형 바디를 3D 편집기에서 둘레 또는 높이 방향으로 크기 조정하면 스케치도 새 크기를 따릅니다. 프로파일이 축을 가로질러, 그리고 바닥부터 높이 방향으로 크기 조정되므로 스케치를 다시 편집해도 바디는 만든 크기 그대로입니다. 타원형처럼 프로파일이 따를 수 없는 크기 조정이면 바디는 그대로 남고 알림이 이를 알려 줍니다.</p>
+<p><strong>더 매끄러운 곡면: <strong class="ui">“부드러움”</strong>.</strong> 정밀한 회전 조형 바디도 화면 표시, 내보내기 및 3D 출력을 위해 작은 평면 조각으로 나뉘며, 큰 화분 같은 출력물에서는 이 각진 면이 눈에 띌 수 있습니다. 바디를 선택하고 속성 패널에서 <strong class="ui">“부드러움”</strong> 항목을 <strong class="ui">“고품질”</strong> 또는 <strong class="ui">“초고품질”</strong> 옵션으로 설정하면 둥근 면이 더 잘게 분할됩니다. 단, 삼각형 수가 늘어나 디자인 처리 속도가 느려질 수 있습니다. 나선이나 메시 회전 바디에서는 대신 <strong class="ui">“면 수”</strong> 항목으로 매끄러움을 조절합니다.</p>
+<p><strong>하나의 연속된 가닥: <strong class="ui">“피치”</strong>.</strong> 일반 회전 조형은 윤곽선을 닫힌 고리 형태로 만듭니다. 회전 조형 바디를 선택하고 속성 패널에서 한 바퀴당 올라가는 거리인 <strong class="ui">“피치”</strong> 값을 0보다 크게 지정하면, 윤곽선이 감긴 스풀의 필라멘트나 코일처럼 하나의 연속된 나선(헬릭스)으로 감겨 올라갑니다. 이때 <strong class="ui">“회전 각도”</strong> 속성은 최대 200바퀴까지 지정할 수 있는 <strong class="ui">“회전수”</strong> 속성으로 바뀌며, 음수 값을 입력하면 왼쪽 방향으로 감깁니다. 피치 간격이 윤곽선의 높이보다 좁으면 바디가 하나로 녹아 붙으므로, 미세한 피치를 주어 속이 꽉 찬 기둥 형태를 만들 수도 있습니다. 나선은 메시로 생성되므로 모깎기, 모따기 및 속 비우기가 작동하지 않습니다. 회전 수가 많을 때는 <strong class="ui">“면 수”</strong> 값을 낮게 유지하세요. 피치를 다시 0으로 설정하면 일반 고리 형태로 돌아갑니다.</p>
+</section></section><section class="guide-part"><h2 id="sweeping-along-a-path">경로를 따라 스윕하기</h2>
+<p><strong class="ui">“스케치 스윕”</strong> 도구는 윤곽선을 경로를 따라 끌어당겨 바디를 만듭니다. 모서리를 도는 케이블 통로, 배관, 벨트 주위의 보호대, 육각형을 감싸는 링 등을 만들 수 있습니다. 이 버튼은 <strong class="ui">“생성”</strong> 그룹에서 <strong class="ui">“스케치 돌출”</strong> 및 <strong class="ui">“스케치 회전”</strong> 버튼 옆에 있습니다.</p>
+<p>같은 시트에 두 가지를 그립니다.</p>
+<ul><li><strong>단면:</strong> 평소처럼 닫힌 윤곽선으로 그립니다. 경로의 시작점에서 경로 방향을 바라보았을 때 보이는 단면 모양대로 그리세요. 경로를 가로지르는 방향이 스케치의 좌우가 되고, 스케치의 위쪽이 완성된 바디의 위쪽이 됩니다. 통로나 튜브처럼 속이 빈 단면은 윤곽선 안에 또 하나의 윤곽선을 넣어 만듭니다. 기본적으로 단면의 중심이 경로에 놓이지만, 상단 모드 배지 옆의 메뉴를 열면 단면의 왼쪽 또는 오른쪽 가장자리를 경로에 맞출 수 있어(<strong class="ui">“경로 기준: 왼쪽 모서리”</strong>, <strong class="ui">“경로 기준: 오른쪽 모서리”</strong> — 경로를 따라 바라본 기준), 선 한쪽에 레일을 붙이거나 부품의 모서리를 따라가게 할 수 있습니다. 바디는 단면의 가장 낮은 지점이 스케치 평면에 닿도록 놓입니다.</li></ul>
+<ul><li><strong>경로:</strong> <strong class="ui">“보조선”</strong> 도구를 켜고 직선이나 곡선으로 열려 있거나 닫힌 하나의 연속된 선을 그립니다(닫힌 경로는 고리 형태가 됩니다). 경로는 스케치 평면 위에 평평하게 놓입니다.</li></ul>
+<p>경로가 시작될 끝점 근처에 단면을 그린 뒤(단면에 가장 가까운 끝점에서 경로가 시작됩니다) <strong class="ui">“스윕 완료”</strong> 버튼을 클릭합니다. 직선들이 만나는 모서리는 마이터(연귀 이음) 처리되고 곡선은 부드럽게 이어지며, 단면은 경로 전체에 걸쳐 똑바로 서서 따라갑니다. 이 바디도 돌출 바디와 마찬가지로 정밀한 바디이므로 모깎기, 모따기 및 STEP 내보내기가 작동합니다. 닫힌 윤곽선이나 경로가 없거나, 서로 떨어진 여러 개의 경로가 있으면 layerling이 안내 메시지를 띄웁니다. <strong class="ui">“스케치 편집”</strong> 버튼으로 언제든 스케치로 돌아가 단면이나 경로를 수정할 수 있습니다.</p>
+<p><strong>크기가 변하는 단면: <strong class="ui">“끝 크기”</strong>.</strong> 상단의 경로 기준 위치 메뉴 옆에 있는 이 입력 칸은 경로 끝에서의 단면 크기를 시작 크기 대비 백분율(%)로 지정합니다. 30으로 설정하면 뿔, 고리, 나뭇가지처럼 점점 가늘어지고, 150으로 설정하면 깔때기나 노즐처럼 점점 넓어지며, 100은 원래 크기를 유지합니다. 단면 크기는 경로를 따라 중심 기준으로 균일하게 변하므로 둥근 관은 계속 경로 중앙에 유지되며, 왼쪽 또는 오른쪽 가장자리를 경로에 맞춘 경우에는 그 가장자리가 경로에 붙어 유지됩니다. 속이 빈 단면의 벽 두께도 같은 비율로 변합니다. 경로는 반드시 열려 있어야 하며, 모서리가 마이터 처리되는 직선만으로 이루어지거나 꺾임 없이 매끄럽게 이어지는 직선과 곡선의 조합이어야 합니다. 호를 따라갈 때는 길이에 정확히 비례해 크기가 변하며, 다른 곡선에서는 중간 구간에서 약간 앞서거나 뒤처질 수 있지만 끝점에서는 다시 정확한 크기에 도달합니다.</p>
+</section><section class="guide-part"><h2 id="building-as-a-stroke">선 두께로 바디 만들기</h2>
+<p>일반적으로는 닫힌 윤곽선 내부의 면적이 바디가 됩니다. <strong class="ui">“완료”</strong> 영역의 <strong class="ui">“스트로크”</strong> 버튼을 사용하면 면적 대신 선 자체를 원하는 너비(두께)로 입체화합니다. 선 두께 창에서 <strong class="ui">“스트로크로 만들기”</strong> 옵션을 체크하면 스케치에 결과가 바로 표시됩니다. 이 버튼을 누르면 창이 열리면서 선 두께 기능이 자동으로 켜지므로 체크가 이미 되어 있습니다. 다시 면적으로 바디를 만들려면 체크를 해제하세요.</p>
+<ul><li><strong>닫힌 윤곽선</strong>은 테두리(프레임)가 됩니다. <strong class="ui">“위치”</strong> 옵션으로 벽이 놓일 위치를 지정합니다. <strong class="ui">“가운데”</strong>는 그린 선의 중앙에, <strong class="ui">“안쪽”</strong>는 선 안쪽에, <strong class="ui">“바깥쪽”</strong>는 선 바깥쪽에 벽을 세웁니다. 바깥쪽 정렬은 공차(여유 공간)를 줄 때 유용합니다. 예를 들어 도브테일 같은 구멍의 윤곽선을 그린 뒤 바깥쪽으로 0.2 mm 선 두께를 주면 3D 출력에 필요한 틈새를 손쉽게 얻을 수 있습니다.</li><li><strong>열린 선</strong>은 선의 중앙을 따라 뻗는 띠 형태가 됩니다. <strong class="ui">“끝 모양”</strong> 옵션으로 양 끝 모양을 정할 수 있습니다: <strong class="ui">“평평하게”</strong>, <strong class="ui">“사각형”</strong>(너비의 절반만큼 더 길어짐) 또는 <strong class="ui">“둥글게”</strong>.</li><li>두 경우 모두 <strong class="ui">“모서리”</strong> 옵션이 적용됩니다: <strong class="ui">“뾰족하게”</strong>, <strong class="ui">“둥글게”</strong> 또는 <strong class="ui">“깎아내기”</strong>.</li></ul>
+<p>스케치에는 원래 그린 선이 그대로 유지됩니다. 스케치를 다시 열어 선이나 선 두께 설정을 계속 수정할 수 있으며, 체크박스를 해제하면 다시 면적으로 바디가 생성됩니다. 이 기능에서는 곡선이 짧은 직선 구간들로 나뉘어 처리됩니다.</p>
+<p>회전 조형에서 선 두께를 사용하면 얇은 벽체가 만들어집니다. 회전축 왼쪽에 <strong>하나의 열린 선</strong>으로 꽃병이나 컵의 벽 단면을 그리고, <strong class="ui">“스트로크”</strong> 옵션을 체크해 두께를 지정하면 그 띠가 회전해 얇은 벽을 가진 그릇이 됩니다. 회전축을 넘어가는 부분은 축에서 잘려 나갑니다.</p>
+</section><section class="guide-part"><h2 id="fill-and-silhouette">채우기 및 실루엣</h2>
+<p>스케치를 열지 않고도 선 두께를 설정할 수 있습니다. 스케치 바디의 속성 패널에서 <strong class="ui">“채우기”</strong> 항목 아래의 <strong class="ui">“영역 채우기”</strong>, <strong class="ui">“바깥쪽 선”</strong>, <strong class="ui">“안쪽 선”</strong> 또는 <strong class="ui">“가운데 선”</strong> 옵션을 선택하고, <strong class="ui">“선 두께”</strong> 및 <strong class="ui">“모서리”</strong> 값을 설정하세요. 그러면 바디가 현재 위치에서 즉시 다시 생성됩니다. 이 모드들은 Tinkercad SVG 가져오기의 채우기 모드(기본값, 바깥쪽 선, 안쪽 선)와 동일합니다. <strong class="ui">“넓게”</strong> 모드는 내부 면적을 채운 상태로 유지하면서 사방으로 선 너비만큼 윤곽을 키우며 모서리는 뾰족하게, 둥글게 또는 깎여서 처리합니다. 이는 다색 출력에서 로고 아래에 깔리는 바탕 레이어를 만들 때 유용하며, 바깥쪽 선 두께만 사용할 때처럼 속이 빈 링이 되지 않습니다. <strong class="ui">“좁게”</strong> 모드는 반대로 내부 면적은 채운 채 테두리만 사방으로 선 너비만큼 안쪽으로 줄이며, 구멍도 포함됩니다(구멍은 커집니다). 하나의 스케치를 복제해 두 모드를 함께 사용하면 딱 맞는 조립 공차를 만들 수 있습니다. 구멍은 원래 그린 크기대로 두고 그 안에 들어갈 부품은 <strong class="ui">“좁게”</strong> 모드로 0.5 mm 줄이거나, 같은 윤곽선에서 도형 안쪽의 벽을 잘라낼 수 있습니다. 윤곽선 크기보다 큰 선 너비를 지정하면 남는 부분이 없어집니다. 스케치 내의 선 두께 창에서도 <strong class="ui">“위치”</strong> 아래에 동일한 두 선택지가 있습니다. 바깥쪽, 안쪽 또는 중앙 선 모드에서 <strong class="ui">“커팅 날”</strong> 값을 지정하면 벽의 윗부분이 날카로운 칼날처럼 만들어집니다. 윗면이 양쪽 모두 45° 모따기 처리되어 해당 너비까지 좁아지므로 쿠키 커터에 알맞습니다. 0으로 두면 윗면이 평평하게 유지되며, 선 너비를 바꿔도 칼날 모서리는 그대로 유지됩니다.</p>
+<p><strong class="ui">“실루엣 (구멍 없음)”</strong> 스위치를 켜면 다른 윤곽선 안에 들어 있는 모든 윤곽선(구멍과 그 안의 요소들)이 제외되고 가장 바깥쪽 윤곽선만 남습니다. 이 기능과 <strong class="ui">“바깥쪽 선”</strong> 모드를 함께 사용하면 쿠키 커터를 만들 수 있습니다. SVG를 두 번 가져와 한 번은 실루엣을 면적으로 만들어 바닥판으로 쓰고, 다른 한 번은 실루엣에 1~2 mm의 바깥쪽 선 두께를 주어 벽체로 만들면 됩니다. 이 스위치는 스케치 모드의 <strong class="ui">“스트로크”</strong> 창 안에도 있습니다.</p>
+<p>스케치를 편집할 때와 마찬가지로, 속성으로 바디가 다시 생성될 때 모서리의 모깎기와 모따기는 사라집니다. <strong class="ui">“테이퍼”</strong>와 <strong class="ui">“비틀기 및 기울이기”</strong> 속성은 유지되며, 테이퍼는 변경된 윤곽선에 맞춰 커지거나 작아집니다.</p>
+</section><section class="guide-part"><h2 id="slanted-walls-for-stamps">도장용 경사진 벽면 만들기</h2>
+<p>돌출된 스케치는 벽면이 수직입니다. 하지만 도장, 엠보싱 금형 또는 펀치는 바깥쪽과 안쪽 벽면이 모두 경사져 있으면서도 벽 두께는 전체적으로 일정해야 합니다. layerling에는 돌출 시 구배 각도(드래프트 각도)를 직접 주는 기능은 없지만, 단순한 윤곽선이라면 <strong class="ui">“테이퍼”</strong> 기능으로 같은 효과를 낼 수 있습니다. 작동하는 한 가지 방법은 다음과 같습니다.</p>
+<ol><li>필요한 구멍이 포함된 윤곽선을 그려 바디를 만듭니다. 그다음 바디를 복제합니다(<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span>).</li><li>첫 번째 바디에서 <strong class="ui">“실루엣 (구멍 없음)”</strong> 옵션을 켜 구멍이 채워지게 한 뒤, <strong class="ui">“테이퍼”</strong> 속성으로 윗면보다 바닥이 더 넓어지게 조절합니다.</li><li>복제된 바디의 스케치를 다시 열어 바깥쪽 윤곽선을 삭제하고 구멍의 윤곽선만 남깁니다. 스케치를 완료한 뒤 이 바디를 <strong class="ui">“구멍”</strong> 상태로 바꾸고 <strong class="ui">“테이퍼”</strong> 속성으로 윗면보다 바닥이 더 좁아지게 조절합니다.</li><li>구멍 바디를 첫 번째 바디 안의 원래 구멍 위치로 옮긴 뒤 두 바디를 그룹화합니다.</li></ol>
+<p>이제 바깥쪽과 안쪽 벽면 모두 경사지게 됩니다. 테이퍼는 윤곽선 전체의 배율을 조절하므로, 벽면이 나란히 평행하게 달리도록 크기를 맞출 수 있는 단순한 도형에서는 정확하게 작동하며 글자처럼 미세한 디테일이 있는 경우에는 근사치로 작동합니다.</p>
+</section><section class="guide-part"><h2 id="a-picture-as-template">밑그림으로 사진 사용하기</h2>
+<p><strong class="ui">“이미지 추가”</strong> 도구를 사용하면 스케치 아래에 사진이나 그림을 깔고 언제든지, 심지어 첫 번째 선을 긋기 전에도 따라 그릴 수 있습니다. 이미지의 크기, 불투명도 및 위치를 조절할 수 있습니다. 사진이 알맞은 자리에 놓이면 그리는 동안 실수로 움직이지 않도록 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>로 잠그세요. 잠긴 이미지는 방해되지 않습니다. 클릭이 이미지를 통과하므로 이미지 위의 선과 점을 선택하거나 드래그해 프레임을 씌울 수 있습니다. 모서리의 자물쇠 아이콘을 한 번 클릭하면 잠금이 해제되며, <kbd>Alt</kbd>+클릭하면 잠금을 풀지 않고도 이미지를 선택할 수 있습니다. 오른쪽 가장자리의 이미지 설정 패널이 사진을 가리면 제목 표시줄을 드래그해 옮기고, 제목 표시줄을 더블클릭하면 다시 제자리에 도킹됩니다.</p>
+<p><strong class="ui">“정렬”</strong> 아래의 기능들로 똑바로 찍히지 않은 사진을 정렬할 수 있습니다.</p>
+<ul><li><strong><strong class="ui">“회전”</strong>:</strong> 모서리 바깥의 곡선 화살표를 드래그하거나 도(°) 단위로 숫자를 입력해 중심 기준으로 사진을 회전합니다. <kbd>Shift</kbd> 키를 누르면 화살표가 15° 단위로 스냅됩니다. 회전 시 나타나는 링 안쪽에서는 22.5° 단위로, 바깥쪽에서는 1° 단위로 스냅됩니다.</li><li><strong><strong class="ui">“X = 0으로”</strong></strong> 및 <strong><strong class="ui">“Y = 0으로”</strong>:</strong> 사진의 중심을 X = 0 또는 Y = 0 위치에 놓습니다. 회전 조형에서는 X = 0이 회전축이므로 사진이 축을 중심으로 대칭되게 놓입니다.</li><li><strong><strong class="ui">“보정”</strong>:</strong> 이 버튼은 상단의 미리보기 바로 아래에 있습니다. 자의 양 끝이나 알고 있는 지름처럼 사진 속에서 실제 거리를 아는 두 지점을 클릭한 뒤 실제 거리를 입력합니다. 첫 번째 지점은 제자리에 고정된 채 그 거리에 맞게 사진의 배율이 균일하게 조정됩니다.</li><li><strong><strong class="ui">“자르기”</strong>:</strong> 프레임의 핸들이 이제 사진 크기를 조절하는 대신 사진을 자릅니다. 잘려 나간 영역도 데이터로 보존되므로 <strong class="ui">“전체 이미지 보기”</strong> 버튼을 누르거나 핸들을 다시 바깥으로 당기면 되돌릴 수 있습니다.</li></ul>
+<p>이 네 가지 도구는 밑그림 이미지에만 영향을 미치며 스케치에는 영향을 주지 않습니다.</p>
+<p>이미지 설정에 있는 <strong><strong class="ui">“윤곽 추적”</strong></strong> 기능은 점을 자동으로 찍어 줍니다. 실루엣, 로고, 글자 등 사진 속 도형의 윤곽선을 따라가며 사진 위에 빨간색 선으로 결과를 보여 줍니다. 모서리는 사각형 점으로, 부드러운 점은 원형 점으로 표시됩니다. <strong class="ui">“어두운 도형”</strong> 또는 <strong class="ui">“밝은 도형”</strong> 옵션으로 사진의 어두운 부분과 밝은 부분 중 어느 쪽을 도형으로 인식할지 선택하고, <strong class="ui">“임계값”</strong> 슬라이더로 밝고 어두움의 경계를 정합니다. <strong class="ui">“점”</strong> 옵션은 윤곽선 전체에 배치할 점의 개수를 조절하며(적을수록 곡선이 매끄러워지고, 많을수록 사진을 더 세밀하게 따름), <strong class="ui">“꼭짓점 기준 각도”</strong> 옵션은 어느 정도 꺾일 때 모서리로 인식할지 정합니다. <strong class="ui">“작은 점 무시 크기”</strong> 옵션은 얼마나 작은 티끌을 무시할지 설정하고, <strong class="ui">“구멍 유지”</strong> 옵션은 A나 O 같은 글자 내부의 구멍을 유지합니다. <strong class="ui">“적용”</strong> 버튼을 누르면 사진이 놓여 있는 위치, 크기, 회전 및 자르기 상태 그대로 스케치에 윤곽선이 입력되고 선택된 상태가 됩니다. 이 점들은 일반 점과 같아서 이동하거나 곡선으로 바꾸고 삭제할 수 있으며, <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>를 누르면 한 번에 모두 되돌릴 수 있습니다. 이 기능은 배경과 대비가 뚜렷할 때 가장 잘 작동하므로 배경이 복잡한 사진은 먼저 배경을 오려 내고 사용하세요. 윤곽선 바깥, 구멍 내부, 잘려 나간 영역 등 제외되는 부분은 미리보기에서 플레이트 색상으로 덮이므로 남는 부분만 사진으로 보입니다. 간격이 너무 좁아 느슨한 곡선끼리 교차할 수 있는 윤곽선에는 자동으로 더 많은 점이 배치되며, 카드에 그 내용이 안내됩니다. 윤곽선 바깥이나 안쪽에 테두리를 주려면 스케치 바디에 바깥쪽 또는 안쪽 선 두께를 적용하거나 완성된 바디에 오프셋을 적용하세요.</p>
+<p>흰 테이블 위에 놓인 장난감 같은 사진에서는 <strong class="ui">“도형”</strong> 아래의 <strong><strong class="ui">“개체”</strong></strong> 옵션을 선택하세요. 사진 가장자리의 색상을 배경으로 인식하여, 도형의 색상이 다양하더라도 배경과 구별되는 모든 영역을 하나의 윤곽선으로 따냅니다. 이때 <strong class="ui">“임계값”</strong> 슬라이더는 배경과 얼마나 뚜렷하게 구별되어야 하는지를 조절합니다. 단색 배경 위의 알록달록한 사진은 이 옵션으로 시작하세요. <strong class="ui">“영역 선택”</strong> 도구로 영역을 더 세밀하게 따낼 수 있습니다. 창문처럼 사진 안의 한 영역을 클릭하면 그 지점 주변의 비슷한 색상 영역이 윤곽선으로 잡힙니다(<strong class="ui">“색상 허용 오차”</strong> 옵션으로 색상 유사도를 조절합니다). 구멍과 클릭해서 잡은 영역들은 <strong class="ui">“구멍 및 영역”</strong> 목록에 나열되며, 항목에 마우스를 올리면 미리보기에 표시되고 ✕ 버튼을 누르면 삭제됩니다. <strong class="ui">“도려내기”</strong> 옵션을 끄면 구멍 대신 보조선으로 그려집니다. 사진 가장자리까지 닿아 있는 영역은 배경으로 간주되어 선택되지 않습니다. 장난감 바퀴 바로 위쪽의 바퀴만큼 어두운 그림자처럼 임계값이나 색상으로 구분할 수 없는 부분은 <strong class="ui">“잘라내기”</strong> 도구로 잘라냅니다. 잘라낼 부분 둘레의 모서리를 차례로 클릭한 뒤(첫 번째 점을 클릭하거나 더블클릭 또는 <kbd>Enter</kbd> 키로 닫기) 완료하면 윤곽선이 절단선을 따라 수정되며, 목록에는 “Cut 1”로 표시됩니다.</p>
+<p>집 옆의 나무나 복잡한 배경 앞의 인물처럼 색상만으로 형태를 분리할 수 없는 경우에는 <strong><strong class="ui">“자석 올가미”</strong></strong> 도구가 윤곽을 잡아 줍니다. 경계를 따라 대략적으로 클릭해 나가면 두 클릭 사이의 선이 구부러진 부분까지 포함해 경계를 자동으로 따라가며, 포인터를 움직이는 동안 선이 어디로 지나갈지 미리보기로 보여 줍니다. 첫 번째 점을 클릭하거나 더블클릭 또는 <kbd>Enter</kbd> 키를 누르면 닫히고, <kbd>Esc</kbd> 키를 누르면 취소됩니다. 생성된 영역은 목록에 “Lasso 1”로 표시되며 <strong class="ui">“포함”</strong>(형태에 영역 추가) 또는 <strong class="ui">“잘라내기”</strong>(영역 제거) 중 선택할 수 있습니다. 모든 절단 영역에도 같은 선택지가 제공됩니다. <strong class="ui">“도형”</strong> 아래의 <strong><strong class="ui">“올가미만 사용”</strong></strong> 옵션을 사용하면 사진의 나머지 부분은 모두 무시하고 이 방식으로 잡아낸 영역만으로 형태를 만듭니다.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house.webp" alt="물체로 추적된 손그림 집. 밝은 벽면을 잡기 위해 임계값을 낮췄고, 자석 올가미로 나무를 잘라냈으며, 여덟 개의 창문 유리를 구멍으로 선택했습니다." width="1280" height="800" loading="lazy"><figcaption>물체로 추적된 손그림 집. 밝은 벽면을 잡기 위해 임계값을 낮췄고, 자석 올가미로 나무를 잘라냈으며, 여덟 개의 창문 유리를 구멍으로 선택했습니다.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house-body.webp" alt="바디로 만들어진 집: 나무는 제거되었고 창문은 뚫려 있습니다." width="1280" height="800" loading="lazy"><figcaption>바디로 만들어진 집: 나무는 제거되었고 창문은 뚫려 있습니다.</figcaption></figure>
+</section><section class="guide-part"><h2 id="keys-in-sketch-mode">스케치 모드의 단축키</h2>
+<div class="table-scroll"><table><thead><tr><th>단축키</th><th>동작</th></tr></thead><tbody><tr><td><kbd>Esc</kbd></td><td>메모 도구를 내려놓습니다. 그 외에는 현재 도구를 내려놓고(<strong class="ui">“선택”</strong> 도구로 복귀) 한 번 더 누르면 선택을 해제합니다</td></tr><tr><td><kbd>Delete</kbd></td><td>선택된 요소를 삭제합니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>선택 항목을 복사합니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>선택 항목을 잘라냅니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>붙여넣습니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>선택 항목을 복제합니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>실행을 취소합니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>모든 점과 선을 선택합니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td><strong class="ui">“이미지 추가”</strong></td></tr><tr><td><kbd>Shift</kbd></td><td>그리는 중: 선을 15° 단위로 스냅합니다. 드래그하는 중: 한 축 방향으로만 이동합니다</td></tr><tr><td><kbd>Alt</kbd></td><td>점을 찍거나 드래그하는 중: 모서리와 중점에 스냅하지 않고 그리드에만 맞춥니다</td></tr><tr><td>숫자 키, <kbd>&lt;</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>그리는 중: 다음 선의 길이와 각도를 입력하고 확정합니다</td></tr><tr><td><kbd>R</kbd></td><td>닫힌 스케치를 45° 회전합니다</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>선택한 윤곽선 또는 밑그림 이미지를 잠그거나 잠금 해제합니다</td></tr><tr><td><kbd>N</kbd></td><td>메모를 배치합니다. 다음 클릭 위치에 메모가 놓입니다</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>메모를 표시하거나 숨깁니다</td></tr></tbody></table></div>
+<aside class="tip"><p><strong>팁:</strong> 점은 필요한 만큼만 최소한으로 그리세요. 잘 배치된 적은 수의 점으로 이루어진 윤곽선이 수많은 점이 뒤엉킨 윤곽선보다 훨씬 매끄러운 바디를 만듭니다.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ko/edges-and-hollowing.html"><small>이전 장</small>모서리 다듬기와 바디 속 비우기</a><a class="next" href="/api/desktop/layerling/ui/guide-ko/text.html"><small>다음 장</small>텍스트 및 곡선 글자</a></div>
+      </main>
+    </div>
+    <footer class="note">이 가이드는 프로그램과 함께 성장합니다. 빠진 내용이나 잘못된 부분이 있으면 다음 공간에 알려 주세요: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">토론</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ko" rel="noopener">layerling 후원하기</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">토론</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">GitHub에서 더 보기</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad는 Autodesk, Inc.의 상표입니다. layerling은 독립 프로젝트이며 Autodesk와 제휴, 보증 또는 후원 관계가 없습니다.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="편집기로 돌아가기";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="편집기 열기";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

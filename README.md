@@ -263,7 +263,7 @@ Open **https://localhost:8443**. The stack uses persistent volumes and creates a
 </details>
 
 <details>
-<summary>Build it yourself — Go 1.27.4+</summary>
+<summary>Build it yourself — Go 1.27.5+</summary>
 
 ```bash
 git clone https://github.com/antibyte/AuraGo.git

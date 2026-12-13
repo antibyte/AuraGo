@@ -36,7 +36,7 @@ function go2rtcEnsureData() {
     const backendPath = 'go2rtc.hardware.backend';
     if (state && state.markSaved && [undefined, ''].includes(state.get(backendPath, { saved: true })) && [undefined, ''].includes(state.get(backendPath))) state.markSaved(backendPath, 'software');
     if (!Array.isArray(data.streams)) data.streams = [];
-    if (!data.image) data.image = 'alexxit/go2rtc:1.9.14@sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae';
+    if (!data.image) data.image = 'alexxit/go2rtc:1.10.0@sha256:1908d097d1747e52abc5d17b337869d8bc7c3929938b7d26606550b23287752f';
     if (!data.container_name) data.container_name = 'aurago_go2rtc';
     if (!data.api_host_port) data.api_host_port = 1984;
     if (!data.webrtc.port) data.webrtc.port = 8555;

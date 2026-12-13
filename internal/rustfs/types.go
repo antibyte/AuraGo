@@ -12,7 +12,7 @@ import (
 	"aurago/internal/dockerutil"
 )
 
-const Image = "docker.io/rustfs/rustfs:1.0.4@sha256:ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2"
+const Image = "docker.io/rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c"
 const Region = "us-east-1"
 const stateKey = "rustfs_state"
 

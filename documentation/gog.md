@@ -95,14 +95,14 @@ another write. AuraGo never automatically repeats it.
 
 ## Maintainer contract
 
-The approved helper is `0.44.0-aurago1`, upstream commit
-`cf42bb7c9f67d3369090de95a7b84ee258be9b02`. The versioned patch in
+The approved helper is `0.49.0-aurago1`, upstream commit
+`df570bf4b7546c7b55c05657d77cedf1df12aab0`. The versioned patch in
 `internal/gog/build/single-attempt.patch` disables retries for non-read HTTP
 methods and Google SDK resumable upload retries on the admitted Drive upload
 paths. Do not upgrade the CLI independently of its catalog and these tests.
 Review new commands for their own SDK retries and secondary network calls.
 
-Run `go run scripts/build-gog.go` with Go 1.27.4. The builder requires an exact,
+Run `go run scripts/build-gog.go` with Go 1.27.5. The builder requires an exact,
 clean source checkout, applies the patch, runs transport/upload retry tests,
 builds Linux/Windows/macOS on amd64/arm64 and generates deterministic ZIPs and
 `internal/gog/build/artifacts.json`. The regular release scripts run this before

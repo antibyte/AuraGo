@@ -196,9 +196,10 @@
         if (request && typeof detail?.message === 'string' && (detail.type === 'error' || /^\[[^\]]+\] error:/.test(detail.message))) send('error', { request, message: detail.message.slice(0, 500) });
     });
     try {
-        const repl = await strudel.initStrudel({ onEvalError: error => send('error', { request, message: String(error.message).slice(0, 500) }) });
+        // Pass a fresh context. Strudel 1.4 closes the previous context when installing one.
+        const context = new AudioContext();
+        const repl = await strudel.initStrudel({ audioContext: context, onEvalError: error => send('error', { request, message: String(error.message).slice(0, 500) }) });
         registerDrumKit();
-        const context = strudel.getAudioContext();
         const origAddModule = context.audioWorklet?.addModule?.bind(context.audioWorklet);
         if (origAddModule) {
             context.audioWorklet.addModule = async (url, opts) => {

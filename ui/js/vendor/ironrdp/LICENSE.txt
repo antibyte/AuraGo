@@ -1,5 +1,5 @@
 IronRDP browser client (Devolutions)
-@devolutions/iron-remote-desktop 0.12.0 and @devolutions/iron-remote-desktop-rdp 0.8.0
+@devolutions/iron-remote-desktop 0.12.1 and @devolutions/iron-remote-desktop-rdp 0.9.0
 Source: https://github.com/Devolutions/IronRDP
 Dual-licensed under MIT OR Apache-2.0; used here under the MIT license.
 The wasm module is extracted from the npm package; the JavaScript is patched only to load it from a file.

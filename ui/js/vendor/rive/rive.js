@@ -9,12 +9,12 @@
 		root["rive"] = factory();
 })(this, () => {
 return /******/ (() => { // webpackBootstrap
-/******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ([
 /* 0 */,
 /* 1 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Animation: () => (/* reexport safe */ _Animation__WEBPACK_IMPORTED_MODULE_0__.Animation)
@@ -27,6 +27,7 @@ __webpack_require__.r(__webpack_exports__);
 /* 2 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Animation: () => (/* binding */ Animation)
@@ -149,12 +150,16 @@ var Animation = /** @class */ (function () {
 /* 3 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   RuntimeLoader: () => (/* binding */ RuntimeLoader)
+/* harmony export */   RuntimeLoader: () => (/* binding */ RuntimeLoader),
+/* harmony export */   cloudOptions: () => (/* binding */ cloudOptions)
 /* harmony export */ });
 /* harmony import */ var _rive_advanced_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4);
-/* harmony import */ var package_json__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5);
+/* harmony import */ var _rive_threads_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5);
+/* harmony import */ var _rive_threads_mjs__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_rive_threads_mjs__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var package_json__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6);
 var __assign = (undefined && undefined.__assign) || function () {
     __assign = Object.assign || function(t) {
         for (var s, i = 1, n = arguments.length; i < n; i++) {
@@ -166,8 +171,101 @@ var __assign = (undefined && undefined.__assign) || function () {
     };
     return __assign.apply(this, arguments);
 };
+var __spreadArray = (undefined && undefined.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
 
 
+
+// A module with a shared memory, an atomic load and a SIMD constant.
+var threadsProbe = new Uint8Array([
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x09, 0x02, 0x60, 0x00,
+    0x01, 0x7f, 0x60, 0x00, 0x01, 0x7b, 0x03, 0x03, 0x02, 0x00, 0x01, 0x05, 0x04,
+    0x01, 0x03, 0x01, 0x01, 0x0a, 0x1f, 0x02, 0x08, 0x00, 0x41, 0x00, 0xfe, 0x10,
+    0x02, 0x00, 0x0b, 0x14, 0x00, 0xfd, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0b,
+]);
+// Words for the refusals the loader warns about when it decides; the
+// package's and host's choices stay silent.
+var pageRefusalWords = {
+    notIsolated: "the page is not cross origin isolated",
+    isolationUnsupported: "the page is not cross origin isolated",
+    noSharedMemory: "the page cannot share memory with workers",
+    noWasmThreads: "the browser cannot run wasm threads with SIMD",
+};
+// A page that is not isolated gets no shared memory, and the threaded build
+// never loads.
+function pageThreadsRefusal() {
+    if (globalThis.crossOriginIsolated !== true) {
+        return globalThis.crossOriginIsolated === undefined
+            ? "isolationUnsupported"
+            : "notIsolated";
+    }
+    try {
+        new MessageChannel().port1.postMessage(new SharedArrayBuffer(1));
+    }
+    catch (_a) {
+        return "noSharedMemory";
+    }
+    if (typeof WebAssembly !== "object" || !WebAssembly.validate(threadsProbe)) {
+        return "noWasmThreads";
+    }
+    return null;
+}
+/**
+ * @internal A copy of `options`, as plain strings, which is what the runtime
+ * is given.
+ */
+var cloudOptions = function (options) { return (__assign({ url: String(options.url), namespace: String(options.namespace) }, (options.signInUrl ? { signInUrl: String(options.signInUrl) } : {}))); };
+// Whole bytes that fit in a uint32; 0 keeps the runtime's default.
+var responseBytesOption = function (value) {
+    return typeof value === "number" && value > 0
+        ? Math.min(Math.max(Math.floor(value), 1), 0xffffffff)
+        : 0;
+};
+var hostPattern = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+// Warns about allowedHosts entries that never match, or match a whole
+// top-level domain.
+var checkAllowedHosts = function (hosts) {
+    for (var _i = 0, hosts_1 = hosts; _i < hosts_1.length; _i++) {
+        var entry = hosts_1[_i];
+        var given = String(entry).trim().toLowerCase();
+        if (given === "*") {
+            continue;
+        }
+        // A trailing dot names the same host, but "*." is not "*".
+        var host = given.replace(/\.$/, "");
+        if (!hostPattern.test(host)) {
+            console.warn("[Rive] allowedHosts entry \"".concat(entry, "\" never matches. Use a host name ") +
+                "(\"api.example.com\"), \"*.example.com\" or \"*\".");
+        }
+        else if (host.startsWith("*.") && !host.includes(".", 2)) {
+            console.warn("[Rive] allowedHosts entry \"".concat(entry, "\" allows every host under a ") +
+                "top-level domain.");
+        }
+    }
+};
+// Warns about a proxy on this page's own origin, where the iframe's sandbox
+// keeps nothing apart from the page.
+var checkProxyUrl = function (proxyUrl) {
+    var origin;
+    try {
+        origin = new URL(proxyUrl, document.baseURI).origin;
+    }
+    catch (_a) {
+        return;
+    }
+    if (origin === location.origin) {
+        console.warn("[Rive] proxyUrl \"".concat(proxyUrl, "\" is on this page's origin, so the proxy ") +
+            "is not isolated from it. Host it on a separate domain.");
+    }
+};
 // Runtime singleton; use getInstance to provide a callback that returns the
 // Rive runtime
 var RuntimeLoader = /** @class */ (function () {
@@ -179,13 +277,126 @@ var RuntimeLoader = /** @class */ (function () {
     RuntimeLoader.notifyError = function (error) {
         var _a;
         RuntimeLoader.isLoading = false;
+        // The retry decides again, so the answer follows the settings until then.
+        if (!RuntimeLoader.triedThreads) {
+            RuntimeLoader.threadsOutcome = undefined;
+        }
         while (RuntimeLoader.errorCallbackQueue.length > 0) {
             (_a = RuntimeLoader.errorCallbackQueue.shift()) === null || _a === void 0 ? void 0 : _a(error);
         }
         RuntimeLoader.callBackQueue = [];
     };
-    // Loads the runtime
+    RuntimeLoader.setSystemLanguages = function (languages) {
+        RuntimeLoader.systemLanguages = languages;
+        RuntimeLoader.applySystemLanguages();
+    };
+    RuntimeLoader.applySystemLanguages = function () {
+        var _a, _b;
+        var rive = RuntimeLoader.runtime;
+        if (!rive) {
+            // Applied once it loads.
+            return;
+        }
+        var languages = (_a = RuntimeLoader.systemLanguages) !== null && _a !== void 0 ? _a : (typeof navigator !== "undefined" && navigator.languages
+            ? navigator.languages
+            : []);
+        (_b = rive.setSystemLanguages) === null || _b === void 0 ? void 0 : _b.call(rive, __spreadArray([], languages, true));
+    };
+    RuntimeLoader.loaded = function (rive) {
+        var _a, _b;
+        if (RuntimeLoader.enablePerfMarks) {
+            performance.mark('rive:wasm-init:end');
+            performance.measure('rive:wasm-init', 'rive:wasm-init:start', 'rive:wasm-init:end');
+        }
+        RuntimeLoader.runtime = rive;
+        RuntimeLoader.applyParallelParts();
+        RuntimeLoader.applySystemLanguages();
+        if (!RuntimeLoader.listeningForLanguageChange &&
+            typeof window !== "undefined" &&
+            typeof window.addEventListener === "function") {
+            RuntimeLoader.listeningForLanguageChange = true;
+            window.addEventListener("languagechange", function () {
+                if (RuntimeLoader.systemLanguages === null) {
+                    RuntimeLoader.applySystemLanguages();
+                }
+            });
+        }
+        RuntimeLoader.errorCallbackQueue = [];
+        // Before any callback can import a file, so its images reach the worker.
+        if (RuntimeLoader.replayWorker) {
+            (_a = rive.enableReplayWorker) === null || _a === void 0 ? void 0 : _a.call(rive);
+        }
+        RuntimeLoader.applyScriptFetch();
+        RuntimeLoader.applyCloud();
+        // Fire all the callbacks
+        while (RuntimeLoader.callBackQueue.length > 0) {
+            (_b = RuntimeLoader.callBackQueue.shift()) === null || _b === void 0 ? void 0 : _b(RuntimeLoader.runtime);
+        }
+    };
+    // @rive-app/webgpu can't run without a WebGPU adapter, so it says so before
+    // downloading its wasm or starting threads.
     RuntimeLoader.loadRuntime = function () {
+        if (false) {}
+        RuntimeLoader.loadRuntimeBuild();
+    };
+    RuntimeLoader.findWebGPUAdapter = function () {
+        var gpu = typeof navigator !== "undefined"
+            ? navigator.gpu
+            : undefined;
+        if (!gpu) {
+            return Promise.resolve(false);
+        }
+        return gpu.requestAdapter().then(function (adapter) { return !!adapter; }, function () { return false; });
+    };
+    // Loads the runtime, threaded once per page where it can be, and otherwise
+    // without threads.
+    RuntimeLoader.loadRuntimeBuild = function () {
+        if (RuntimeLoader.triedThreads) {
+            RuntimeLoader.loadUnthreaded();
+            return;
+        }
+        var refusal = RuntimeLoader.decideThreads();
+        RuntimeLoader.threadsOutcome = refusal;
+        var words = refusal && pageRefusalWords[refusal];
+        // A package's or host's choice stays silent, and a retry decides again.
+        if (refusal !== null && !words) {
+            RuntimeLoader.loadUnthreaded();
+            return;
+        }
+        RuntimeLoader.triedThreads = true;
+        if (words) {
+            console.warn("Rive is running without threads: ".concat(words, "."));
+            RuntimeLoader.loadUnthreaded();
+            return;
+        }
+        var threadsUrl = RuntimeLoader.wasmThreadsURL;
+        if (RuntimeLoader.enablePerfMarks)
+            performance.mark('rive:wasm-init:start');
+        // Not a catch, which would also take a throw from a callback.
+        _rive_threads_mjs__WEBPACK_IMPORTED_MODULE_1___default()({ locateFile: function () { return threadsUrl; } }).then(RuntimeLoader.loaded, function (error) {
+            var _a;
+            RuntimeLoader.threadsOutcome = "loadFailed";
+            console.warn("Rive is running without threads: the threaded build failed to load (".concat((_a = error === null || error === void 0 ? void 0 : error.message) !== null && _a !== void 0 ? _a : error, ")."));
+            RuntimeLoader.loadUnthreaded();
+        });
+    };
+    // Shared by the loader and threadsRefusal, so the two never disagree.
+    RuntimeLoader.decideThreads = function () {
+        // Other packages bundle an empty module here, which webpack's interop
+        // hands over as an object rather than undefined.
+        if (typeof (_rive_threads_mjs__WEBPACK_IMPORTED_MODULE_1___default()) !== "function") {
+            return "noThreadedBuild";
+        }
+        if (RuntimeLoader.wasmThreadsURL === null) {
+            return "threadsOff";
+        }
+        // A host's own binary is a build without threads.
+        if (RuntimeLoader.wasmBinary !== null) {
+            return "wasmBinary";
+        }
+        return pageThreadsRefusal();
+    };
+    RuntimeLoader.loadUnthreaded = function () {
         // Capture the URL at call time so the catch closure always refers to the
         // URL this particular attempt used, even if wasmURL is mutated for a retry.
         var attemptedUrl = RuntimeLoader.wasmURL;
@@ -195,27 +406,16 @@ var RuntimeLoader = /** @class */ (function () {
         _rive_advanced_mjs__WEBPACK_IMPORTED_MODULE_0__["default"](__assign({ 
             // Loads Wasm bundle
             locateFile: function () { return attemptedUrl; } }, (wasmBinary ? { wasmBinary: wasmBinary } : {})))
-            .then(function (rive) {
-            var _a;
-            if (RuntimeLoader.enablePerfMarks) {
-                performance.mark('rive:wasm-init:end');
-                performance.measure('rive:wasm-init', 'rive:wasm-init:start', 'rive:wasm-init:end');
-            }
-            RuntimeLoader.runtime = rive;
-            RuntimeLoader.errorCallbackQueue = [];
-            // Fire all the callbacks
-            while (RuntimeLoader.callBackQueue.length > 0) {
-                (_a = RuntimeLoader.callBackQueue.shift()) === null || _a === void 0 ? void 0 : _a(RuntimeLoader.runtime);
-            }
-        })
+            .then(RuntimeLoader.loaded)
             .catch(function (error) {
             // Capture specific error details
             var errorDetails = {
                 message: (error === null || error === void 0 ? void 0 : error.message) || "Unknown error",
                 type: (error === null || error === void 0 ? void 0 : error.name) || "Error",
                 // Some browsers may provide additional WebAssembly-specific details
-                wasmError: error instanceof WebAssembly.CompileError ||
-                    error instanceof WebAssembly.RuntimeError,
+                wasmError: typeof WebAssembly !== "undefined" &&
+                    (error instanceof WebAssembly.CompileError ||
+                        error instanceof WebAssembly.RuntimeError),
                 originalError: error,
             };
             // Log detailed error for debugging
@@ -233,7 +433,7 @@ var RuntimeLoader = /** @class */ (function () {
                 // instead of re-using the same (failing) in-memory binary.
                 RuntimeLoader.wasmBinary = null;
                 RuntimeLoader.setWasmUrl(fallbackUrl);
-                RuntimeLoader.loadRuntime();
+                RuntimeLoader.loadUnthreaded();
             }
             else {
                 // When alreadyOnFallback is true, wasmURL has already been overwritten
@@ -285,6 +485,29 @@ var RuntimeLoader = /** @class */ (function () {
             return RuntimeLoader.getInstance(resolve, reject);
         });
     };
+    /**
+     * @internal Resolves once the replay worker's device caps reach the page,
+     * so scripts init against them. Null when there is nothing left to wait
+     * for, which keeps every later instance's load synchronous.
+     */
+    RuntimeLoader.awaitReplayCaps = function () {
+        var _a, _b;
+        if (RuntimeLoader.replayCapsArrived) {
+            return null;
+        }
+        var pending = (_b = (_a = RuntimeLoader.runtime) === null || _a === void 0 ? void 0 : _a.awaitReplayCaps) === null || _b === void 0 ? void 0 : _b.call(_a);
+        if (!pending) {
+            return null;
+        }
+        // A worker that never answers must not hold every load back; its caps
+        // then bind when the surface does, as before.
+        var timeout = new Promise(function (resolve) {
+            return setTimeout(resolve, RuntimeLoader.replayCapsTimeoutMs);
+        });
+        return Promise.race([pending, timeout]).then(function () {
+            RuntimeLoader.replayCapsArrived = true;
+        });
+    };
     // Manually sets the wasm url
     RuntimeLoader.setWasmUrl = function (url) {
         RuntimeLoader.wasmURL = url;
@@ -306,6 +529,218 @@ var RuntimeLoader = /** @class */ (function () {
     RuntimeLoader.getWasmFallbackUrl = function () {
         return RuntimeLoader.wasmFallbackURL;
     };
+    /**
+     * Sets the URL of the threaded build's wasm, which
+     * `@rive-app/webgl2-threads` and `@rive-app/webgpu` load on a cross origin
+     * isolated page. Pass
+     * `null` to always load the build without threads. Other packages have no
+     * threaded build and ignore it.
+     *
+     * Defaults to pulling from the unpkg CDN.
+     */
+    RuntimeLoader.setWasmThreadsUrl = function (url) {
+        RuntimeLoader.wasmThreadsURL = url;
+    };
+    // Gets the threaded build's wasm url (null means threads are off)
+    RuntimeLoader.getWasmThreadsUrl = function () {
+        return RuntimeLoader.wasmThreadsURL;
+    };
+    /**
+     * @experimental Why this page doesn't run the threaded build, or null when
+     * it does. Before load, what the loader would do with the current settings;
+     * after, what it did. Never loads or logs.
+     */
+    RuntimeLoader.threadsRefusal = function () {
+        return RuntimeLoader.threadsOutcome === undefined
+            ? RuntimeLoader.decideThreads()
+            : RuntimeLoader.threadsOutcome;
+    };
+    /**
+     * Sets how many parts a script's parallel call gets on a page that runs
+     * the threaded build, the page's thread and one worker thread for each
+     * other part. 1 turns parallel calls off, and null leaves the runtime's
+     * default of one part per core, up to 8. Set it before the first file
+     * loads.
+     */
+    RuntimeLoader.setParallelParts = function (parts) {
+        RuntimeLoader.parallelParts = parts;
+        RuntimeLoader.applyParallelParts();
+    };
+    // Gets the parts set with setParallelParts (null means the default)
+    RuntimeLoader.getParallelParts = function () {
+        return RuntimeLoader.parallelParts;
+    };
+    RuntimeLoader.applyParallelParts = function () {
+        var _a;
+        var scripting = (_a = RuntimeLoader.runtime) === null || _a === void 0 ? void 0 : _a.riveScripting;
+        if (scripting) {
+            scripting.parallelParts = RuntimeLoader.parallelParts;
+        }
+    };
+    /**
+     * @experimental When the threaded build loads, instances with
+     * `enableGPUCanvas` hand their canvas to one worker that replays every
+     * instance's frames while the page records the next ones. Pass `false`
+     * before the runtime loads to keep replay on the page's thread, or `true`
+     * to use the worker; a single instance can opt out with
+     * `useReplayWorker: false`. Pages where the browser cannot draw on a
+     * transferred canvas stay on the page's thread regardless.
+     *
+     * True by default on `@rive-app/webgl2-threads`, false on
+     * `@rive-app/webgpu`.
+     */
+    RuntimeLoader.setReplayWorker = function (enabled) {
+        RuntimeLoader.replayWorker = enabled;
+    };
+    // Gets whether a threaded runtime may replay on a worker
+    RuntimeLoader.getReplayWorker = function () {
+        return RuntimeLoader.replayWorker;
+    };
+    /**
+     * @experimental Lets scripts in Rive files call `fetch()`. Pass `true` or
+     * options to enable it for every file on the page, `false` to disable it.
+     * Only `@rive-app/webgl2-threads` running its threaded build, and
+     * `@rive-app/webgpu`, have it; elsewhere this warns once and does nothing.
+     *
+     * Enabling it lets any script in any file this page loads send what it
+     * can read to the hosts it may reach. Limit them with `allowedHosts`.
+     * Scripts can't fetch this page's own host unless `allowedHosts` names it.
+     *
+     * Each call replaces the previous options, and any option left out goes
+     * back to its default (an omitted `allowedHosts` allows every host). To
+     * change one option, spread the current ones:
+     *
+     * ```ts
+     * RuntimeLoader.setScriptFetch({
+     *   ...RuntimeLoader.getScriptFetch(),
+     *   maxResponseBytes: 32 * 1024 * 1024,
+     * });
+     * ```
+     *
+     * Disabled by default.
+     */
+    RuntimeLoader.setScriptFetch = function (options) {
+        if (options === true) {
+            RuntimeLoader.scriptFetch = {};
+        }
+        else if (options && typeof options === "object") {
+            var hosts = options.allowedHosts;
+            // Anything else, such as a single host as a string, allows no host
+            // rather than falling back to every host.
+            if (hosts != null && !Array.isArray(hosts)) {
+                console.warn("[Rive] allowedHosts must be an array of host names. Scripts may " +
+                    "fetch from no host.");
+                hosts = [];
+            }
+            if (hosts) {
+                checkAllowedHosts(hosts);
+            }
+            if (options.proxyUrl) {
+                checkProxyUrl(options.proxyUrl);
+            }
+            RuntimeLoader.scriptFetch = __assign(__assign({}, options), { allowedHosts: hosts === null || hosts === void 0 ? void 0 : hosts.slice() });
+        }
+        else {
+            RuntimeLoader.scriptFetch = null;
+        }
+        RuntimeLoader.applyScriptFetch();
+    };
+    // Gets the script fetch options (null means disabled)
+    RuntimeLoader.getScriptFetch = function () {
+        var _a;
+        var options = RuntimeLoader.scriptFetch;
+        return options
+            ? __assign(__assign({}, options), { allowedHosts: (_a = options.allowedHosts) === null || _a === void 0 ? void 0 : _a.slice() }) : null;
+    };
+    RuntimeLoader.applyScriptFetch = function () {
+        var _a;
+        var runtime = RuntimeLoader.runtime;
+        if (!runtime) {
+            return;
+        }
+        var options = RuntimeLoader.scriptFetch;
+        if (!runtime.configureScriptFetch) {
+            if (options && !RuntimeLoader.warnedNoScriptFetch) {
+                RuntimeLoader.warnedNoScriptFetch = true;
+                console.warn("[Rive] Script fetch is only available in @rive-app/webgpu, and in " +
+                    "@rive-app/webgl2-threads on a cross origin isolated page. " +
+                    "Scripts' fetch() stays disabled.");
+            }
+            return;
+        }
+        runtime.configureScriptFetch(options && {
+            proxyUrl: options.proxyUrl || null,
+            allowedHosts: (_a = options.allowedHosts) !== null && _a !== void 0 ? _a : null,
+            maxResponseBytes: responseBytesOption(options.maxResponseBytes),
+        });
+    };
+    /**
+     * @experimental Lets scripts in Rive files use `rive/cloud`, which talks to
+     * a Rive Cloud namespace as this browser's player, or turns it off with
+     * `null`. Scripts get no other network access from this: that is
+     * {@link RuntimeLoader.setScriptFetch}. Only scripts on the page's main
+     * thread can reach Cloud, and only in `@rive-app/webgl2-threads` running
+     * its threaded build, or `@rive-app/webgpu`; elsewhere this warns once and
+     * does nothing.
+     *
+     * The player is a device key made on first use and kept in this origin's
+     * IndexedDB, so clearing the site's data makes a new player. The page's
+     * origin must be on the namespace's `web.origins` list.
+     *
+     * Off by default.
+     */
+    RuntimeLoader.setCloud = function (options) {
+        // The runtime checks both, as every host's does, and says why it refuses.
+        RuntimeLoader.cloud = options ? cloudOptions(options) : null;
+        RuntimeLoader.applyCloud();
+    };
+    /**
+     * @internal Adds the endpoint a file's `cloud` option names, for that file
+     * to own: the id to import it with, or 0 for the page's. Warns when the
+     * runtime refuses it or has no Rive Cloud.
+     */
+    RuntimeLoader.addFileCloud = function (runtime, cloud) {
+        if (!cloud) {
+            return 0;
+        }
+        if (!runtime.addScriptCloud) {
+            RuntimeLoader.warnNoCloud();
+            return 0;
+        }
+        var added = runtime.addScriptCloud(cloudOptions(cloud));
+        if (added.refused) {
+            console.warn("[Rive] cloud: ".concat(added.refused, ". This file's rive/cloud calls fail."));
+        }
+        return added.id;
+    };
+    // Gets the Cloud options (null means off)
+    RuntimeLoader.getCloud = function () {
+        return RuntimeLoader.cloud && __assign({}, RuntimeLoader.cloud);
+    };
+    RuntimeLoader.warnNoCloud = function () {
+        if (!RuntimeLoader.warnedNoCloud) {
+            RuntimeLoader.warnedNoCloud = true;
+            console.warn("[Rive] Rive Cloud is only available in @rive-app/webgpu, and in " +
+                "@rive-app/webgl2-threads on a cross origin isolated page. " +
+                "Scripts' rive/cloud calls fail.");
+        }
+    };
+    RuntimeLoader.applyCloud = function () {
+        var runtime = RuntimeLoader.runtime;
+        if (!runtime) {
+            return;
+        }
+        if (!runtime.configureScriptCloud) {
+            if (RuntimeLoader.cloud) {
+                RuntimeLoader.warnNoCloud();
+            }
+            return;
+        }
+        var refused = runtime.configureScriptCloud(RuntimeLoader.cloud);
+        if (refused) {
+            console.warn("[Rive] setCloud: ".concat(refused, ". Scripts' rive/cloud calls fail."));
+        }
+    };
     // Manually sets the wasm binary or clears it with null
     RuntimeLoader.setWasmBinary = function (value) {
         if ((value instanceof ArrayBuffer) || value === null) {
@@ -318,17 +753,41 @@ var RuntimeLoader = /** @class */ (function () {
     RuntimeLoader.getWasmBinary = function () {
         return RuntimeLoader.wasmBinary;
     };
+    var _a;
     // Flag to indicate that loading has started/completed
     RuntimeLoader.isLoading = false;
     // List of callbacks for the runtime that come in while loading
     RuntimeLoader.callBackQueue = [];
     // Path to the Wasm file; default path works for testing only;
     // if embedded wasm is used then this is never used.
-    RuntimeLoader.wasmURL = "https://unpkg.com/".concat(package_json__WEBPACK_IMPORTED_MODULE_1__.name, "@").concat(package_json__WEBPACK_IMPORTED_MODULE_1__.version, "/rive.wasm");
+    RuntimeLoader.wasmURL = "https://unpkg.com/".concat(package_json__WEBPACK_IMPORTED_MODULE_2__.name, "@").concat(package_json__WEBPACK_IMPORTED_MODULE_2__.version, "/rive.wasm");
     // Fallback WASM URL tried when the primary URL fails. Set to null to disable
-    // the fallback entirely. Defaults to pulling from the jsdelivr CDN.
-    RuntimeLoader.wasmFallbackURL = "https://cdn.jsdelivr.net/npm/".concat(package_json__WEBPACK_IMPORTED_MODULE_1__.name, "@").concat(package_json__WEBPACK_IMPORTED_MODULE_1__.version, "/rive_fallback.wasm");
+    // the fallback entirely. Defaults to pulling from the jsdelivr CDN, in the
+    // packages that ship one.
+    RuntimeLoader.wasmFallbackURL = ((_a = package_json__WEBPACK_IMPORTED_MODULE_2__.files) === null || _a === void 0 ? void 0 : _a.includes("rive_fallback.wasm"))
+        ? "https://cdn.jsdelivr.net/npm/".concat(package_json__WEBPACK_IMPORTED_MODULE_2__.name, "@").concat(package_json__WEBPACK_IMPORTED_MODULE_2__.version, "/rive_fallback.wasm")
+        : null;
     RuntimeLoader.wasmBinary = null;
+    // The threaded build's wasm, tried first on a page that can run it. Null
+    // in packages without one, or to stay on the build without threads.
+    RuntimeLoader.wasmThreadsURL = typeof (_rive_threads_mjs__WEBPACK_IMPORTED_MODULE_1___default()) === "function"
+        ? "https://unpkg.com/".concat(package_json__WEBPACK_IMPORTED_MODULE_2__.name, "@").concat(package_json__WEBPACK_IMPORTED_MODULE_2__.version, "/rive_threads.wasm")
+        : null;
+    RuntimeLoader.triedThreads = false;
+    // The parts a script's parallel call gets on the threaded build, or null
+    // for the runtime's default.
+    RuntimeLoader.parallelParts = null;
+    // Whether a threaded runtime replays deferred frames on a worker.
+    // @rive-app/webgpu replays on the page unless the page turns it on.
+    RuntimeLoader.replayWorker = !( true && false);
+    RuntimeLoader.replayCapsArrived = false;
+    RuntimeLoader.replayCapsTimeoutMs = 2000;
+    // Script fetch options, or null while disabled.
+    RuntimeLoader.scriptFetch = null;
+    RuntimeLoader.warnedNoScriptFetch = false;
+    // Where scripts' rive/cloud calls go, or null while they are off.
+    RuntimeLoader.cloud = null;
+    RuntimeLoader.warnedNoCloud = false;
     // Error callbacks enqueued from .getInstance()
     RuntimeLoader.errorCallbackQueue = [];
     /**
@@ -336,6 +795,11 @@ var RuntimeLoader = /** @class */ (function () {
      * WASM initialization.
      */
     RuntimeLoader.enablePerfMarks = false;
+    // The languages text without one of its own shapes and falls back with,
+    // most preferred first. Null follows navigator.languages, including when
+    // the browser's change. See RiveFont.setSystemLanguages.
+    RuntimeLoader.systemLanguages = null;
+    RuntimeLoader.listeningForLanguageChange = false;
     return RuntimeLoader;
 }());
 
@@ -345,285 +809,461 @@ var RuntimeLoader = /** @class */ (function () {
 /* 4 */
 /***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
-var Rive=(()=>{var _scriptName=globalThis.document?.currentScript?.src;return async function(moduleArg={}){var moduleRtn;var D=moduleArg,ba=!!globalThis.window,ca=!!globalThis.WorkerGlobalScope;
-function da(){function d(y){const B=t;l=e=0;t=new Map;B.forEach(F=>{try{F(y)}catch(I){console.error(I)}});this.Ib();x&&x.xc()}let e=0,l=0,t=new Map,x=null,z=null;this.requestAnimationFrame=function(y){e||=requestAnimationFrame(d.bind(this));const B=++l;t.set(B,y);return B};this.cancelAnimationFrame=function(y){t.delete(y);e&&0==t.size&&(cancelAnimationFrame(e),e=0)};this.tc=function(y){z&&(document.body.remove(z),z=null);y||(z=document.createElement("div"),z.style.backgroundColor="black",z.style.position=
-"fixed",z.style.right=0,z.style.top=0,z.style.color="white",z.style.padding="4px",z.innerHTML="RIVE FPS",y=function(B){z.innerHTML="RIVE FPS "+B.toFixed(1)},document.body.appendChild(z));x=new function(){let B=0,F=0;this.xc=function(){var I=performance.now();F?(++B,I-=F,1E3<I&&(y(1E3*B/I),B=F=0)):(F=I,B=0)}}};this.qc=function(){z&&(document.body.remove(z),z=null);x=null};this.Ib=function(){}}
-function ha(){console.assert(!0);const d=new Map;let e=-Infinity;this.push=function(l){l=l+255>>8;d.has(l)&&clearTimeout(d.get(l));d.set(l,setTimeout(function(){d.delete(l);0==d.length?e=-Infinity:l==e&&(e=Math.max(...d.keys()),console.assert(e<l))},1E3));e=Math.max(l,e);return e<<8}}const ia=D.onRuntimeInitialized;
-D.onRuntimeInitialized=function(){ia&&ia();D.startFileScripts=function(y){const B=D.riveScripting;return y&&B&&y.startScripts?B.prepare().then(function(){y.startScripts();return y}):Promise.resolve(y)};let d=D.decodeAudio;D.decodeAudio=function(y,B,F=null){y=d(y,F??null);B(y)};let e=D.decodeFont;D.decodeFont=function(y,B,F=null){y=e(y,F??null);B(y)};const l=D.FileAsset.prototype.decode;D.FileAsset.prototype.decode=function(y,B){return l.call(this,y,B??null)};let t=D.setFallbackFontCb;D.setFallbackFontCallback=
-"function"===typeof t?function(y){t(y)}:function(){console.warn("Module.setFallbackFontCallback called, but text support is not enabled in this build.")};const x=D.FileAssetLoader;D.ptrToAsset=y=>{let B=D.ptrToFileAsset(y);return B.isImage?D.ptrToImageAsset(y):B.isFont?D.ptrToFontAsset(y):B.isAudio?D.ptrToAudioAsset(y):B};D.CustomFileAssetLoader=x.extend("CustomFileAssetLoader",{__construct:function({loadContents:y}){this.__parent.__construct.call(this);this.cc=y},loadContents:function(y,B){y=D.ptrToAsset(y);
-return this.cc(y,B)}});D.CDNFileAssetLoader=x.extend("CDNFileAssetLoader",{__construct:function(y){this.__parent.__construct.call(this);this.fc=y??null},loadContents:function(y){let B=D.ptrToAsset(y);y=B.cdnUuid;if(""===y)return!1;const F=this.fc??null;(function(I,u){var a=new XMLHttpRequest;a.responseType="arraybuffer";a.onreadystatechange=function(){4==a.readyState&&200==a.status&&u(a)};a.open("GET",I,!0);a.send(null)})(B.cdnBaseUrl+"/"+y,I=>{B.decode(new Uint8Array(I.response),F)});return!0}});
-D.FallbackFileAssetLoader=x.extend("FallbackFileAssetLoader",{__construct:function(){this.__parent.__construct.call(this);this.Gb=[]},addLoader:function(y){this.Gb.push(y)},loadContents:function(y,B){for(let F of this.Gb)if(F.loadContents(y,B))return!0;return!1}});let z=D.computeAlignment;D.computeAlignment=function(y,B,F,I,u=1){return z.call(this,y,B,F,I,u)}};
-(function(){function d(u,a){const c=u.kc,p=u.ra,q=u.qa,v=u.ab??{i:!1},f=(k,h)=>{k=new Uint8Array(a().buffer,k,h);const m=4096<h?u.gb(h):u.Na(h);if(0===m)throw Error(`could not stage ${h} bytes for the host`);u.ia().set(k,m);v.i&&(v.Aa+=h);return m},b=(k,h)=>{0!==k&&4096<h&&u.cb(k)},g=(k,h,m)=>{(new Uint8Array(a().buffer,h,m)).set(u.ia().subarray(k,k+m));v.i&&(v.ya+=m)},n=k=>h=>{const m=(new Uint32Array(a().buffer,h-4,1))[0],w=p();let r=0;try{r=f(h,m),c.re(k,r,m)}finally{b(r,m),q(w)}};return{env:{seed:()=>
-Date.now()*Math.random(),emscripten_get_now:()=>performance.now(),emscripten_date_now:()=>Date.now(),trace:(k,h,m,w,r,C,G)=>{var N=console,U=N.log;const aa=a().buffer,fa=(new Uint32Array(aa,k-4,1))[0];k=(new TextDecoder("utf-16le")).decode(new Uint8Array(aa,k,fa));return U.call(N,"trace: "+k,...[m,w,r,C,G].slice(0,h))},"console.log":n(0),"console.debug":n(0),"console.info":n(0),"console.warn":n(0),"console.error":n(0),"console.time":n(1),"console.timeLog":n(2),"console.timeEnd":n(3)},rive_rt_v1:{log:(k,
-h,m)=>{const w=p();let r=0;try{r=f(h,m),c.ei(k,r,m)}finally{b(r,m),q(w)}},mark_needs_update:c.fi,budget_exceeded:c.Zh,error:(k,h)=>{const m=p();let w=0;try{w=f(k,h),c.ci(w,h)}finally{b(w,h),q(m)}},now:()=>performance.now(),date_now:()=>Date.now(),debug_enter:c.$h,debug_line:c.bi,debug_leave:c.ai,utc_offset:c.gi,is_dst:c.di,zone_name:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.hi(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}}},rive_data_v1:{view_model:c.pf,root_view_model:c.hf,global_view_model:(k,
-h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Oe(k,r,m)}finally{b(r,m),q(w)}},global_view_model_names:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.Pe(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},context:c.De,context_parent:c.Ee,context_view_model:c.Ge,context_release:c.Fe,has_view_model:(k,h)=>{const m=p();let w=0;try{return w=f(k,h),c.Qe(w,h)}finally{b(w,h),q(m)}},new_view_model:(k,h,m,w)=>{const r=p();let C=0,G=0;try{return C=f(k,h),G=f(m,w),c.df(C,h,G,w)}finally{b(G,w),b(C,h),q(r)}},
-vmi_release:c.Ef,vmi_number:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Cf(k,r,m)}finally{b(r,m),q(w)}},vmi_boolean:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.uf(k,r,m)}finally{b(r,m),q(w)}},vmi_string:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Ff(k,r,m)}finally{b(r,m),q(w)}},vmi_trigger:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Hf(k,r,m)}finally{b(r,m),q(w)}},vmi_color:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.vf(k,r,m)}finally{b(r,m),q(w)}},vmi_view_model:(k,
-h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.If(k,r,m)}finally{b(r,m),q(w)}},vmi_property:(k,h,m,w,r)=>{const C=p();let G=0,N=0;try{G=f(h,m);N=f(w,4*r);const U=c.Df(k,G,m,N,r);g(N,w,4*r);return U}finally{b(N,4*r),b(G,m),q(C)}},vmi_instance:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Af(k,r,m)}finally{b(r,m),q(w)}},vmi_symbol_index:c.Gf,vmi_equal:c.xf,view_model_get:c.qf,vmi_list:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Bf(k,r,m)}finally{b(r,m),q(w)}},vmi_enum:(k,h,m)=>{const w=
-p();let r=0;try{return r=f(h,m),c.wf(k,r,m)}finally{b(r,m),q(w)}},vmi_image:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.zf(k,r,m)}finally{b(r,m),q(w)}},vmi_font:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.yf(k,r,m)}finally{b(r,m),q(w)}},vmi_blob:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.tf(k,r,m)}finally{b(r,m),q(w)}},vmi_artboard:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.sf(k,r,m)}finally{b(r,m),q(w)}},image_get:c.Re,image_set:c.Se,font_get:c.Le,font_set:c.Ne,
-font_release:c.Me,blob_present:c.xe,blob_get:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.ve(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},blob_name:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.we(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},blob_set:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m),c.ye(k,r,m)}finally{b(r,m),q(w)}},blob_clear:c.ue,artboard_get:c.se,artboard_set:c.te,enum_get:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.Ie(k,r,m);g(r,h,m);return C}finally{b(r,
-m),q(w)}},enum_set:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m),c.Je(k,r,m)}finally{b(r,m),q(w)}},enum_values:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.Ke(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},prop_release:c.gf,trigger_fire:c.mf,list_length:c.We,list_push:c.Ye,list_pop:c.Xe,list_shift:c.bf,list_clear:c.Te,list_swap:c.cf,list_insert:c.Ve,list_remove:c.Ze,list_remove_at:c.af,list_remove_all_of:c.$e,list_get:c.Ue,view_model_set:c.rf,color_get:c.Be,color_set:c.Ce,number_get:c.ef,number_set:c.ff,
-boolean_get:c.ze,boolean_set:c.Ae,string_get:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.kf(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},string_changed:c.jf,string_set:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m),c.lf(k,r,m)}finally{b(r,m),q(w)}},watch:c.Jf,unwatch:c.nf,convert_result:(k,h,m,w,r,C)=>{const G=p();let N=0;try{N=f(r,C),c.He(k,h,m,w,N,C)}finally{b(N,C),q(G)}}},rive_artboard_v1:{release:c.Bd,advance:c.Uc,draw:c.bd,instance:c.md,data:c.ad,width:c.Gd,height:c.ld,set_width:c.Fd,
-set_height:c.Ed,frame_origin:c.jd,set_frame_origin:c.Dd,bounds:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.$c(k,r,m),g(r,h,4*m)}finally{b(r,4*m),q(w)}},pointer_event:c.zd,scroll_event:c.Cd,gamepad_event:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.kd(k,r,m)}finally{b(r,m),q(w)}},animation:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Vc(k,r,m)}finally{b(r,m),q(w)}},animation_release:c.Yc,animation_duration:c.Xc,animation_advance:c.Wc,animation_set_time:c.Zc,add_to_path:c.Tc,node:(k,
-h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.nd(k,r,m)}finally{b(r,m),q(w)}},node_release:c.ud,node_transform:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.xd(k,r,m),g(r,h,4*m)}finally{b(r,4*m),q(w)}},node_set:c.vd,node_world_transform:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.yd(k,r,m),g(r,h,4*m)}finally{b(r,4*m),q(w)}},node_set_world_transform:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.wd(k,r,m)}finally{b(r,4*m),q(w)}},node_decompose:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.pd(k,
-r,m)}finally{b(r,4*m),q(w)}},node_path_verbs:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.td(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},node_path_points:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.sd(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},node_paint:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.qd(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},node_children:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.od(k,r,m);g(r,h,4*m);return C}finally{b(r,
-4*m),q(w)}},node_parent:c.rd,property_key:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Ad(k,r,m)}finally{b(r,m),q(w)}},draw_visit:c.dd,draw_modulated:c.cd,drawable_draw:c.ed,drawable_value:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,4*w);const G=c.hd(k,h,C,w);g(C,m,4*w);return G}finally{b(C,4*w),q(r)}},drawable_string:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,w);const G=c.gd(k,h,C,w);g(C,m,w);return G}finally{b(C,w),q(r)}},drawable_properties:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=
-c.fd(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}}},rive_audio_v1:{source:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Zd(k,r,m)}finally{b(r,m),q(w)}},source_release:c.be,source_duration:c.ae,source_sample_rate:c.ce,source_channels:c.$d,play:c.Hd,play_at_time:c.Jd,play_in_time:c.Ld,play_at_frame:c.Id,play_in_frame:c.Kd,time:c.de,time_frame:c.ee,sample_rate:c.Md,sound_release:c.Qd,sound_play:c.Pd,sound_pause:c.Od,sound_resume:c.Rd,sound_stop:c.Vd,sound_seek:c.Sd,sound_seek_frame:c.Td,sound_completed:c.Nd,
-sound_time:c.Wd,sound_time_frame:c.Xd,sound_volume:c.Yd,sound_set_volume:c.Ud},rive_path_v1:{"new":c.Kh,update:(k,h,m,w,r,C)=>{const G=p();let N=0,U=0;try{N=f(h,m),U=f(w,4*r),c.Nh(k,N,m,U,r,C)}finally{b(U,4*r),b(N,m),q(G)}},release:c.Mh,add:c.Ih,verbs:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.Oh(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},points:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.Lh(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},effect_result:(k,h,m,w)=>{const r=
-p();let C=0,G=0;try{C=f(k,h),G=f(m,4*w),c.Jh(C,h,G,w)}finally{b(G,4*w),b(C,h),q(r)}}},rive_measure_v1:{path_new:(k,h,m,w)=>{const r=p();let C=0,G=0;try{return C=f(k,h),G=f(m,4*w),c.nh(C,h,G,w)}finally{b(G,4*w),b(C,h),q(r)}},contours_new:(k,h,m,w)=>{const r=p();let C=0,G=0;try{return C=f(k,h),G=f(m,4*w),c.ih(C,h,G,w)}finally{b(G,4*w),b(C,h),q(r)}},contour_next:c.hh,length:c.mh,is_closed:c.lh,pos_tan:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,4*w),c.oh(k,h,C,w),g(C,m,4*w)}finally{b(C,4*w),q(r)}},warp:(k,
-h,m,w,r)=>{const C=p();let G=0;try{G=f(w,4*r),c.qh(k,h,m,G,r),g(G,w,4*r)}finally{b(G,4*r),q(C)}},extract:c.jh,extract_read:(k,h,m,w,r)=>{const C=p();let G=0,N=0;try{G=f(h,m);N=f(w,4*r);const U=c.kh(k,G,m,N,r);g(G,h,m);g(N,w,4*r);return U}finally{b(N,4*r),b(G,m),q(C)}},release:c.ph},rive_paint_v1:{"new":c.Ch,release:c.Dh,style:c.Gh,color:c.zh,thickness:c.Hh,join:c.Bh,cap:c.yh,blend_mode:c.xh,feather:c.Ah,shader:c.Eh,shader_transform:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.Fh(k,r,m)}finally{b(r,
-4*m),q(w)}}},rive_canvas_v1:{"new":c.ne,release:c.oe,width:c.qe,height:c.le,resize:c.pe,image:c.me,begin_frame:c.je,end_frame:c.ke},rive_gpu_v1:{features:(k,h)=>{const m=p();let w=0;try{w=f(k,4*h);const r=c.ug(w,h);g(w,k,4*h);return r}finally{b(w,4*h),q(m)}},canvas_new:c.rg,canvas_release:c.sg,canvas_color_view:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.pg(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},canvas_image:c.qg,canvas_resize:(k,h,m,w,r)=>{const C=p();let G=0;try{G=f(w,4*r);
-const N=c.tg(k,h,m,G,r);g(G,w,4*r);return N}finally{b(G,4*r),q(C)}},target_view:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.Tg(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},pass_begin:(k,h,m,w)=>{const r=p();let C=0,G=0;try{return C=f(k,h),G=f(m,w),c.wg(C,h,G,w)}finally{b(G,w),b(C,h),q(r)}},pass_set_pipeline:c.Eg,pass_set_vertex_buffer:c.Hg,pass_set_index_buffer:c.Dg,pass_set_bind_group:(k,h,m,w,r)=>{const C=p();let G=0;try{G=f(w,r),c.Bg(k,h,m,G,r)}finally{b(G,r),q(C)}},pass_set_viewport:c.Ig,
-pass_set_scissor:c.Fg,pass_set_stencil_reference:c.Gg,pass_set_blend_color:c.Cg,pass_draw:c.xg,pass_draw_indexed:c.yg,pass_finish:c.zg,pass_release:c.Ag,image_view:c.vg,buffer_new:(k,h,m,w,r)=>{const C=p();let G=0;try{return G=f(w,r),c.mg(k,h,m,G,r)}finally{b(G,r),q(C)}},buffer_update:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,w),c.og(k,h,C,w)}finally{b(C,w),q(r)}},buffer_release:c.ng,texture_new:(k,h)=>{const m=p();let w=0;try{return w=f(k,h),c.Ug(w,h)}finally{b(w,h),q(m)}},texture_upload:(k,h,m,
-w,r)=>{const C=p();let G=0,N=0;try{G=f(h,m),N=f(w,r),c.Wg(k,G,m,N,r)}finally{b(N,r),b(G,m),q(C)}},texture_release:c.Vg,sampler_new:(k,h)=>{const m=p();let w=0;try{return w=f(k,h),c.Lg(w,h)}finally{b(w,h),q(m)}},sampler_release:c.Mg,texture_view_new:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Xg(k,r,m)}finally{b(r,m),q(w)}},texture_view_release:c.Yg,shader_target:c.Sg,shader_asset_bytes:(k,h,m,w,r)=>{const C=p();let G=0,N=0;try{G=f(h,m);N=f(w,r);const U=c.Ng(k,G,m,N,r);g(N,w,r);return U}finally{b(N,
-r),b(G,m),q(C)}},shader_asset_id:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Og(k,r,m)}finally{b(r,m),q(w)}},shader_module_from_asset:(k,h,m,w)=>{const r=p();let C=0;try{return C=f(h,m),c.Pg(k,C,m,w)}finally{b(C,m),q(r)}},shader_module_new:(k,h,m,w)=>{const r=p();let C=0,G=0;try{return C=f(k,h),G=f(m,w),c.Qg(C,h,G,w)}finally{b(G,w),b(C,h),q(r)}},shader_module_release:c.Rg,bind_group_layout_new:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.ig(k,r,m)}finally{b(r,m),q(w)}},bind_group_layout_release:c.jg,
-bind_group_layout_from_shader:(k,h,m,w)=>{const r=p();let C=0;try{return C=f(m,4*w),c.gg(k,h,C,w)}finally{b(C,4*w),q(r)}},bind_group_layout_from_shaders:(k,h,m,w,r)=>{const C=p();let G=0;try{return G=f(w,4*r),c.hg(k,h,m,G,r)}finally{b(G,4*r),q(C)}},bind_group_new:(k,h,m,w,r,C,G)=>{const N=p();let U=0,aa=0,fa=0;try{return U=f(h,m),aa=f(w,r),fa=f(C,G),c.kg(k,U,m,aa,r,fa,G)}finally{b(fa,G),b(aa,r),b(U,m),q(N)}},bind_group_release:c.lg,pipeline_new:(k,h,m,w)=>{const r=p();let C=0,G=0;try{return C=f(k,
-h),G=f(m,w),c.Jg(C,h,G,w)}finally{b(G,w),b(C,h),q(r)}},pipeline_release:c.Kg},rive_mat4_v1:{multiply:(k,h,m,w,r,C)=>{const G=p();let N=0,U=0,aa=0;try{N=f(k,h),U=f(m,w),aa=f(r,C),c.gh(N,h,U,w,aa,C),g(N,k,h)}finally{b(aa,C),b(U,w),b(N,h),q(G)}},invert:(k,h,m,w)=>{const r=p();let C=0,G=0;try{C=f(k,h);G=f(m,w);const N=c.fh(C,h,G,w);g(C,k,h);return N}finally{b(G,w),b(C,h),q(r)}}},rive_buffer_v1:{"new":c.ge,update:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m),c.ie(k,r,m)}finally{b(r,m),q(w)}},release:c.he},
-rive_mesh_instances_v1:{"new":c.rh,resize:c.th,update:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,w),c.uh(k,h,C,w)}finally{b(C,w),q(r)}},release:c.sh},rive_blob_v1:{asset_bytes:(k,h,m,w,r)=>{const C=p();let G=0,N=0;try{G=f(h,m);N=f(w,r);const U=c.fe(k,G,m,N,r);g(N,w,r);return U}finally{b(N,r),b(G,m),q(C)}}},rive_image_v1:{from_asset:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.ah(k,r,m)}finally{b(r,m),q(w)}},width:c.eh,height:c.bh,release:c.dh,decode:(k,h,m)=>{const w=p();let r=0;try{return r=
-f(k,h),c.Zg(r,h,m)}finally{b(r,h),q(w)}},decode_cancel:c.$g},rive_font_v1:{from_asset:(k,h,m)=>{const w=p();let r=0;try{return r=f(h,m),c.Yf(k,r,m)}finally{b(r,m),q(w)}},decode:(k,h)=>{const m=p();let w=0;try{return w=f(k,h),c.Wf(w,h)}finally{b(w,h),q(m)}},release:c.dg,metrics:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.cg(k,r,m),g(r,h,4*m)}finally{b(r,4*m),q(w)}},weight:c.eg,is_italic:c.bg,axis_count:c.Uf,axis:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,4*w),c.Tf(k,h,C,w),g(C,m,4*w)}finally{b(C,
-4*w),q(r)}},axis_value:c.Vf,features:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.Xf(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},has_glyph:c.ag,with_options:(k,h,m,w,r)=>{const C=p();let G=0,N=0;try{return G=f(h,4*m),N=f(w,4*r),c.fg(k,G,m,N,r)}finally{b(N,4*r),b(G,4*m),q(C)}},glyph_verbs:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,w);const G=c.$f(k,h,C,w);g(C,m,w);return G}finally{b(C,w),q(r)}},glyph_points:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,4*w);const G=c.Zf(k,h,C,w);g(C,m,
-4*w);return G}finally{b(C,4*w),q(r)}}},rive_text_v1:{"new":c.yi,release:c.zi,append:(k,h,m,w,r,C,G,N,U)=>{const aa=p();let fa=0;try{fa=f(h,m),c.ni(k,fa,m,w,r,C,G,N,U)}finally{b(fa,m),q(aa)}},clear:c.ri,layout:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m),c.vi(k,r,m)}finally{b(r,m),q(w)}},draw:c.si,bounds:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m),c.oi(k,r,m),g(r,h,4*m)}finally{b(r,4*m),q(w)}},length:c.wi,lines:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.xi(k,r,m);g(r,h,4*m);return C}finally{b(r,
-4*m),q(w)}},runs:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.Ai(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},glyphs:(k,h,m)=>{const w=p();let r=0;try{r=f(h,4*m);const C=c.ti(k,r,m);g(r,h,4*m);return C}finally{b(r,4*m),q(w)}},hit_test:c.ui,caret:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,4*w);const G=c.pi(k,h,C,w);g(C,m,4*w);return G}finally{b(C,4*w),q(r)}},selection_rects:(k,h,m,w,r)=>{const C=p();let G=0;try{G=f(w,4*r);const N=c.Bi(k,h,m,G,r);g(G,w,4*r);return N}finally{b(G,4*r),
-q(C)}}},rive_shader_v1:{linear:c.ii,radial:c.ki,release:c.li},rive_test_v1:{blob:(k,h,m,w)=>{const r=p();let C=0,G=0;try{C=f(k,h);G=f(m,w);const N=c.mi(C,h,G,w);g(G,m,w);return N}finally{b(G,w),b(C,h),q(r)}}},rive_transition_v1:{child_draw:c.Ci,child_width:c.Ei,child_height:c.Di},rive_renderer_v1:{save:c.Xh,restore:c.Wh,transform:c.Yh,draw_path:c.Th,clip_path:c.Ph,modulate_opacity:c.Vh,modulate_color:c.Uh,draw_image:c.Qh,draw_image_mesh:c.Rh,draw_image_mesh_instanced:c.Sh},rive_net_v1:{fetch:(k,h,
-m)=>{const w=p();let r=0;try{return r=f(k,h),c.vh(r,h,m)}finally{b(r,h),q(w)}},fetch_cancel:c.wh},rive_file_v1:{decode:(k,h,m,w)=>{const r=p();let C=0,G=0;try{C=f(k,h);G=f(m,4*w);const N=c.Rf(C,h,G,w);g(G,m,4*w);return N}finally{b(G,4*w),b(C,h),q(r)}},release:c.Sf,artboard_count:c.Kf,artboard_name:(k,h,m,w)=>{const r=p();let C=0;try{C=f(m,w);const G=c.Lf(k,h,C,w);g(C,m,w);return G}finally{b(C,w),q(r)}},bindable:(k,h,m,w)=>{const r=p();let C=0;try{return C=f(h,m),c.Mf(k,C,m,w)}finally{b(C,m),q(r)}},
-bindable_release:c.Qf,bindable_name:(k,h,m)=>{const w=p();let r=0;try{r=f(h,m);const C=c.Pf(k,r,m);g(r,h,m);return C}finally{b(r,m),q(w)}},bindable_data:c.Nf,bindable_equal:c.Of}}}function e(u,a){const c=a.ab??{i:!1},p=()=>{const f=Error(a.j);a.j=null;throw f;},q=()=>{throw Error("librive faulted in a nested script call");},v=()=>{throw Error("script VM was released");};return{ei:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(0)),fi:(f=>
-b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(1)),Zh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(2)),ci:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(3)),$h:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(4)),bi:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=
-n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(5)),ai:(f=>()=>{0===a.g&&v();c.i&&c.l++;try{f(a.g)}catch(g){var b=g;a.h=!0;throw b;}a.h&&q();null!==a.j&&p()})(u(6)),gi:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(7)),di:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(8)),hi:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(9)),pf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(10)),hf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(11)),Oe:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(12)),Pe:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=
-f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(13)),De:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(14)),Ee:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(15)),Ge:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(16)),Fe:(f=>b=>{0===a.g&&v();c.i&&c.l++;
-try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(17)),Qe:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(18)),df:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(19)),Ef:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(20)),Cf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;
-let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(21)),uf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(22)),Ff:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(23)),Hf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(24)),
-vf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(25)),If:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(26)),Df:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(27)),Af:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(28)),Gf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(29)),xf:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(30)),qf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(31)),Bf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,
-b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(32)),wf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(33)),zf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(34)),yf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(35)),tf:(f=>(b,
-g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(36)),sf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(37)),Re:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(38)),Se:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(39)),
-Le:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(40)),Ne:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(41)),Me:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(42)),xe:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(43)),ve:(f=>(b,g,n)=>{0===
-a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(44)),we:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(45)),ye:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(46)),ue:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(47)),se:(f=>b=>{0===
-a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(48)),te:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(49)),Ie:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(50)),Je:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(51)),Ke:(f=>(b,g,
-n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(52)),gf:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(53)),mf:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(54)),We:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(55)),Ye:(f=>(b,g)=>{0===a.g&&v();
-c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(56)),Xe:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(57)),bf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(58)),Te:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(59)),cf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,
-b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(60)),Ve:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(61)),Ze:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(62)),af:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(63)),$e:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=
-!0,b;}a.h&&q();null!==a.j&&p()})(u(64)),Ue:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(65)),rf:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(66)),Be:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(67)),Ce:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;
-}a.h&&q();null!==a.j&&p()})(u(68)),ef:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(69)),ff:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(70)),ze:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(71)),Ae:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==
-a.j&&p()})(u(72)),kf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(73)),jf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(74)),lf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(75)),Jf:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==
-a.j&&p()})(u(76)),nf:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(77)),He:(f=>(b,g,n,k,h,m)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(78)),Bd:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(79)),Uc:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(80)),
-bd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(81)),md:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(82)),ad:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(83)),Gd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(84)),
-ld:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(85)),Fd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(86)),Ed:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(87)),jd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(88)),Dd:(f=>(b,g)=>
-{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(89)),$c:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(90)),zd:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(91)),Cd:(f=>(b,g,n,k,h,m,w,r,C)=>{0===a.g&&v();c.i&&c.l++;let G;try{G=f(a.g,b,g,n,k,h,m,w,r,C)}catch(N){throw b=N,a.h=!0,b;}a.h&&q();null!==
-a.j&&p();return G})(u(92)),kd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(93)),Vc:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(94)),Yc:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(95)),Xc:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&
-q();null!==a.j&&p();return g})(u(96)),Wc:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(97)),Zc:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(98)),Tc:(f=>(b,g,n,k,h,m,w,r)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w,r)}catch(C){throw b=C,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(99)),nd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(100)),ud:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(101)),xd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(102)),vd:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(103)),yd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;
-}a.h&&q();null!==a.j&&p()})(u(104)),wd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(105)),pd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(106)),td:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(107)),sd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(108)),qd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(109)),od:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(110)),rd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(111)),Ad:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;
-let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(112)),dd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(113)),cd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(114)),ed:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(115)),hd:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;
-try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(116)),gd:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(117)),fd:(f=>void 0===f?l("rive_artboard_v1","drawable_properties"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(118)),Zd:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(119)),be:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(120)),ae:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(121)),ce:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(122)),$d:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,
-a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(123)),Hd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(124)),Jd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(125)),Ld:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(126)),Id:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=
-f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(127)),Kd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(128)),de:(f=>()=>{0===a.g&&v();c.i&&c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p();return b})(u(129)),ee:(f=>()=>{0===a.g&&v();c.i&&c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p();return b})(u(130)),Md:(f=>()=>{0===a.g&&v();c.i&&
-c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p();return b})(u(131)),Qd:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(132)),Pd:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(133)),Od:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(134)),Rd:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=
-!0,b;}a.h&&q();null!==a.j&&p()})(u(135)),Vd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(136)),Sd:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(137)),Td:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(138)),Nd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=
-n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(139)),Wd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(140)),Xd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(141)),Yd:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(142)),Ud:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=
-n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(143)),Kh:(f=>()=>{0===a.g&&v();c.i&&c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p();return b})(u(144)),Nh:(f=>(b,g,n,k,h,m)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(145)),Mh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(146)),Ih:(f=>(b,g,n,k,h,m,w,r)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w,r)}catch(C){throw b=
-C,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(147)),Oh:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(148)),Lh:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(149)),Jh:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(150)),nh:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=
-f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(151)),ih:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(152)),hh:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(153)),mh:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(154)),lh:(f=>b=>{0===
-a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(155)),oh:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(156)),qh:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(157)),jh:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(158)),
-kh:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(159)),ph:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(160)),Ch:(f=>()=>{0===a.g&&v();c.i&&c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p();return b})(u(161)),Dh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(162)),Gh:(f=>
-(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(163)),zh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(164)),Hh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(165)),Bh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(166)),yh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;
-try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(167)),xh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(168)),Ah:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(169)),Eh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(170)),Fh:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=
-k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(171)),ne:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(172)),oe:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(173)),qe:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(174)),le:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=
-!0,b;}a.h&&q();null!==a.j&&p();return g})(u(175)),pe:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(176)),me:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(177)),je:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(178)),ke:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=
-g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(179)),ug:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(180)),rg:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(181)),sg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(182)),pg:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(183)),qg:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(184)),tg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(185)),Tg:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(186)),wg:(f=>(b,g,n,k)=>{0===a.g&&v();
-c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(187)),Eg:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(188)),Hg:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(189)),Dg:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(190)),Bg:(f=>(b,g,n,k,h)=>
-{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(191)),Ig:(f=>(b,g,n,k,h,m,w)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w)}catch(r){throw b=r,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(192)),Fg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(193)),Gg:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(194)),Cg:(f=>
-(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(195)),xg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(196)),yg:(f=>(b,g,n,k,h,m)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(197)),zg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(198)),Ag:(f=>
-b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(199)),vg:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(200)),mg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(201)),og:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&
-p()})(u(202)),ng:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(203)),Ug:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(204)),Wg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(205)),Vg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(206)),
-Lg:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(207)),Mg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(208)),Xg:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(209)),Yg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(210)),Sg:(f=>
-()=>{0===a.g&&v();c.i&&c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p();return b})(u(211)),Ng:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(212)),Og:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(213)),Pg:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,
-b;}a.h&&q();null!==a.j&&p();return h})(u(214)),Qg:(f=>void 0===f?l("rive_gpu_v1","shader_module_new"):(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(215)),Rg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(216)),ig:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(217)),jg:(f=>b=>{0===
-a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(218)),gg:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(219)),hg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(220)),kg:(f=>(b,g,n,k,h,m,w)=>{0===a.g&&v();c.i&&c.l++;let r;try{r=f(a.g,b,g,n,k,h,m,w)}catch(C){throw b=C,a.h=!0,b;}a.h&&
-q();null!==a.j&&p();return r})(u(221)),lg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(222)),Jg:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(223)),Kg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(224)),gh:(f=>(b,g,n,k,h,m)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m)}catch(w){throw b=w,a.h=!0,
-b;}a.h&&q();null!==a.j&&p()})(u(225)),fh:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(226)),ge:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(227)),ie:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(228)),he:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=
-g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(229)),rh:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(230)),th:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(231)),uh:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(232)),sh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&
-q();null!==a.j&&p()})(u(233)),fe:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(234)),ah:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(235)),eh:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(236)),bh:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=
-n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(237)),dh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(238)),Zg:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(239)),$g:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(240)),Yf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(241)),Wf:(f=>void 0===f?l("rive_font_v1","decode"):(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(242)),dg:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(243)),cg:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(244)),eg:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;
-try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(245)),bg:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(246)),Uf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(247)),Tf:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(248)),Vf:(f=>(b,g)=>{0===a.g&&v();c.i&&
-c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(249)),Xf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(250)),ag:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(251)),fg:(f=>(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();
-return m})(u(252)),$f:(f=>void 0===f?l("rive_font_v1","glyph_verbs"):(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(253)),Zf:(f=>void 0===f?l("rive_font_v1","glyph_points"):(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(254)),yi:(f=>void 0===f?l("rive_text_v1","new"):()=>{0===a.g&&v();c.i&&c.l++;try{var b=f(a.g)}catch(g){throw b=g,a.h=
-!0,b;}a.h&&q();null!==a.j&&p();return b})(u(255)),zi:(f=>void 0===f?l("rive_text_v1","release"):b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(256)),ni:(f=>void 0===f?l("rive_text_v1","append"):(b,g,n,k,h,m,w,r,C)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w,r,C)}catch(G){throw b=G,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(257)),ri:(f=>void 0===f?l("rive_text_v1","clear"):b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&
-q();null!==a.j&&p()})(u(258)),vi:(f=>void 0===f?l("rive_text_v1","layout"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(259)),si:(f=>void 0===f?l("rive_text_v1","draw"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(260)),oi:(f=>void 0===f?l("rive_text_v1","bounds"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(261)),
-wi:(f=>void 0===f?l("rive_text_v1","length"):b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(262)),xi:(f=>void 0===f?l("rive_text_v1","lines"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(263)),Ai:(f=>void 0===f?l("rive_text_v1","runs"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(264)),
-ti:(f=>void 0===f?l("rive_text_v1","glyphs"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(265)),ui:(f=>void 0===f?l("rive_text_v1","hit_test"):(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(266)),pi:(f=>void 0===f?l("rive_text_v1","caret"):(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();
-null!==a.j&&p();return h})(u(267)),Bi:(f=>void 0===f?l("rive_text_v1","selection_rects"):(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;let m;try{m=f(a.g,b,g,n,k,h)}catch(w){throw b=w,a.h=!0,b;}a.h&&q();null!==a.j&&p();return m})(u(268)),ii:(f=>(b,g,n,k,h,m,w)=>{0===a.g&&v();c.i&&c.l++;let r;try{r=f(a.g,b,g,n,k,h,m,w)}catch(C){throw b=C,a.h=!0,b;}a.h&&q();null!==a.j&&p();return r})(u(269)),ki:(f=>(b,g,n,k,h,m)=>{0===a.g&&v();c.i&&c.l++;let w;try{w=f(a.g,b,g,n,k,h,m)}catch(r){throw b=r,a.h=!0,b;}a.h&&q();null!==
-a.j&&p();return w})(u(270)),li:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(271)),mi:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(272)),Ci:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(273)),Ei:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==
-a.j&&p();return g})(u(274)),Di:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(275)),Xh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(276)),Wh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(277)),Yh:(f=>(b,g,n,k,h,m,w)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w)}catch(r){throw b=r,a.h=!0,b;}a.h&&q();null!==a.j&&
-p()})(u(278)),Th:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(279)),Ph:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(280)),Vh:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(281)),Uh:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(282)),Qh:(f=>
-(b,g,n,k,h)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(283)),Rh:(f=>(b,g,n,k,h,m,w,r)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w,r)}catch(C){throw b=C,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(284)),Sh:(f=>(b,g,n,k,h,m,w)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n,k,h,m,w)}catch(r){throw b=r,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(285)),vh:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=h,a.h=!0,b;}a.h&&
-q();null!==a.j&&p();return k})(u(286)),wh:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(287)),Rf:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(288)),Sf:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(289)),Kf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==
-a.j&&p();return g})(u(290)),Lf:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(291)),Mf:(f=>(b,g,n,k)=>{0===a.g&&v();c.i&&c.l++;let h;try{h=f(a.g,b,g,n,k)}catch(m){throw b=m,a.h=!0,b;}a.h&&q();null!==a.j&&p();return h})(u(292)),Qf:(f=>b=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(293)),Pf:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;let k;try{k=f(a.g,b,g,n)}catch(h){throw b=
-h,a.h=!0,b;}a.h&&q();null!==a.j&&p();return k})(u(294)),Nf:(f=>b=>{0===a.g&&v();c.i&&c.l++;let g;try{g=f(a.g,b)}catch(n){throw b=n,a.h=!0,b;}a.h&&q();null!==a.j&&p();return g})(u(295)),Of:(f=>(b,g)=>{0===a.g&&v();c.i&&c.l++;let n;try{n=f(a.g,b,g)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p();return n})(u(296)),re:(f=>(b,g,n)=>{0===a.g&&v();c.i&&c.l++;try{f(a.g,b,g,n)}catch(k){throw b=k,a.h=!0,b;}a.h&&q();null!==a.j&&p()})(u(297))}}function l(u,a){return()=>{throw Error("failed to call unlinked import function "+
-u+"."+a);}}function t(u){u=[0,...u,11];return new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,u.length+2,1,u.length,...u])}function x(u,a){let c=0,p=0,q;do q=u[a++],c|=(q&127)<<p,p+=7;while(q&128);return[c>>>0,a]}function z(u){const a=[];do{const c=u&127;u>>>=7;a.push(u?c|128:c)}while(u);return a}function y(u){var a=[],c=-1;for(var p=8;p<u.length;){const [q,v]=x(u,p+1);8===u[p]?c=x(u,v)[0]:a.push({id:u[p],at:p,body:v,end:v+q});p=v+q}if(0>c||!a.some(q=>7===q.id))return u;p=[u.subarray(0,
-8)];for(const q of a){if(7!==q.id){p.push(u.subarray(q.at,q.end));continue}const [v,f]=x(u,q.body);a=Array.from("__riveLiftedStart",n=>n.charCodeAt(0));a=[...z(a.length),...a,0,...z(c)];const b=z(v+1),g=u.subarray(f,q.end);p.push(Uint8Array.from([7,...z(b.length+g.length+a.length),...b]),g,Uint8Array.from(a))}u=new Uint8Array(p.reduce((q,v)=>q+v.length,0));c=0;for(const q of p)u.set(q,c),c+=q.length;return u}const B=[253,12,...Array(16).fill(0)],F=t([...B]),I=t([...B,...B,253,128,2]);(function(u){function a(h,
-m){const w=d({kc:e(v.Fc,h.U),ia:v.ia,ra:v.ra,Na:v.Na,qa:v.qa,gb:v.gb,cb:v.cb,ab:b},()=>{if(null===h.memory)throw Error("script passed memory to the host while its module was still starting");return h.memory});for(const r of WebAssembly.Module.imports(m))if("function"===r.kind){let C,G,N,U;(N=(C=w)[G=r.module]??(C[G]={}))[U=r.name]??(N[U]=l(r.module,r.name))}return w}function c(h,m){const w=v.ra();for(const {name:r}of WebAssembly.Module.exports(m)){if(!r.startsWith("__rive"))continue;m=3*r.length+
-1;const C=v.Na(m);v.Wb(r,C,m);v.exports._rive_web_vm_module_export(h.U.g,C)}v.qa(w)}function p(h,m){h.memory=m.exports.memory;h.$a=null;const w=v.exports._rive_web_vm_booting;w(h.U.g);const r=v.ra();try{m.exports.__riveLiftedStart?.()}catch(C){throw v.qa(r),h.U.j=null,C;}finally{w(0)}h.instance=m}async function q(h){try{const w=await WebAssembly.compile(y(h.$a));if(0!==h.U.g){c(h,w);var m=await WebAssembly.instantiate(w,a(h,w));0!==h.U.g&&p(h,m)}}catch(w){h.error=String(w?.message??w)}}let v=null;
-const f=new Map,b={i:!1,l:0,Aa:0,ya:0,za:0,Ba:0},g=u.riveScriptingValidate??(h=>WebAssembly.validate(h));let n=null;const k={ic(h){v??=h},register(h,m){m=m.slice();var w=f.set;n??={Ob:g(F),Rc:g(I)};var r=n.Ob&&n.Rc||g(m)?null:n.Ob?"this browser lacks WebAssembly relaxed SIMD, so this file's scripts are off; bake with wasmSimd: on to support it":"this browser lacks WebAssembly SIMD, so this file's scripts are off; bake with wasmSimd: off to support it";w.call(f,h,{U:{g:h,j:null,h:!1,ab:b},$a:m,instance:null,
-memory:null,ba:null,error:r,names:new Map})},release(h){const m=f.get(h);m&&(m.U.g=0,f.delete(h))},Oc(){const h=[];for(const m of f.values())if(null===m.instance&&null===m.error){let w;(w=m).ba??(w.ba=q(m));h.push(m.ba)}return Promise.all(h)},start(h){h=f.get(h);if(!h)return"script module was never registered";if(null===h.instance&&null===h.error){if(null!==h.ba)return"script module is still being prepared";try{const m=new WebAssembly.Module(y(h.$a));c(h,m);p(h,new WebAssembly.Instance(m,a(h,m)))}catch(m){h.error=
-String(m?.message??m)}}return h.error},ba(h){h=f.get(h);return null===h?.instance&&null===h.error&&null!==h.ba?1:0},Dc(h,m){return"function"===typeof f.get(h)?.instance?.exports[v.nb(m)]?1:0},call(h,m,w,r,C,G,N){h=f.get(h);if(!h||null===h.instance)return 1;let U=h.names.get(m);void 0===U&&(U=h.instance.exports[v.nb(m)]??null,h.names.set(m,U));if("function"!==typeof U)return 1;try{m=r>>3;const aa=U(...v.Eb().subarray(m,m+w));v.Eb()[C>>3]="number"===typeof aa?aa:0;return 0}catch(aa){return h.U.j=null,
-v.Wb(String(aa?.message??aa),G,N),h.U.h?3:2}},Pc(h,m){if(h=f.get(h))h.U.j=v.nb(m)},read(h,m,w,r){h=f.get(h)?.memory;if(!h||m+r>h.buffer.byteLength)return 0;v.ia().set(new Uint8Array(h.buffer,m,r),w);b.i&&(b.za+=r);return 1},write(h,m,w,r){h=f.get(h)?.memory;if(!h||m+r>h.buffer.byteLength)return 0;(new Uint8Array(h.buffer,m,r)).set(v.ia().subarray(w,w+r));b.i&&(b.Ba+=r);return 1},Ji(h,m){h=f.get(h)?.memory;if(!h||m>=h.buffer.byteLength)return-1;h=(new Uint8Array(h.buffer)).indexOf(0,m);return 0>h?
--1:h-m},Mc(h){return(h=f.get(h)?.memory)?h.buffer.byteLength>>>16:0},oc(h){b.i=!!h;b.l=0;b.Aa=0;b.ya=0;b.za=0;b.Ba=0},Gc(){return{hostCalls:b.l,bytesStaged:b.Aa,bytesCopiedOut:b.ya,bytesRead:b.za,bytesWritten:b.Ba}}};k.prepare=k.Oc;k.countHostCalls=k.oc;k.hostCallCounts=k.Gc;return u.riveScripting=k})(D)})();function ja(){}const H=new Int32Array(5);
-function ka(d,e,l,t,x){d(e,l,H);d=Math.max(H[0],0);const z=Math.max(H[1],0);e=Math.min(H[2],Math.ceil(t*e));l=Math.min(H[3],Math.ceil(x*l));H[4]=d!==H[0]||z!==H[1]||e!==H[2]||l!==H[3]?1:0;H[0]=d;H[1]=z;H[2]=e;H[3]=l;return e>d&&l>z}function la(){var d=(d=na())?d.dc:0;return 0===d?0:d}
-function oa(d,e,l,t,x,z,y,B,F,I,u){var a=la(),c=a-1,p=c-6;if(!(0<p))return I(),ja;let q=1,v=1;if(!ka(B,q,v,l,t))return I(),ja;const f=H[2]-H[0],b=H[3]-H[1];if(f>c||b>c)if(q*=Math.min(1,p/f),v*=Math.min(1,p/b),!ka(B,q,v,l,t))return I(),ja;l=H[0];t=H[1];c=H[2];p=H[3];B=0!==H[4];if(1>q||1>v)--l,--t,c+=1,p+=1;const g=c-l,n=p-t;d.s||(d.s=new D.DynamicRectanizer(a),d.s.reset(512,512));a=d.s.addRect(g+1,n+1);if(0>a&&(u(),a=d.s.addRect(g+1,n+1),0>a))return console.assert(!1,"draw does not fit in an empty atlas"),
-I(),ja;const k=a&65535,h=a>>16;d.A.push({hc:[q*x[0],v*x[1],q*x[2],v*x[3],q*x[4]-l+k,v*x[5]-t+h],vb:k,wb:h,Mi:g,Ec:n,Hb:B,nc:F,Sc:()=>{I()}});const m=l/q,w=t/v,r=g/q,C=n/v,G=d.T;return function(){const N=G.canvas();N&&(e.save(),e.resetTransform(),e.globalCompositeOperation=z,e.globalAlpha=y,e.drawImage(N,k,h,g,n,m,w,r,C),e.restore())}}class pa{constructor(){this.T=new qa;this.s=null;this.A=[];this.Ha=new ha;this.W=new ha}}let ra=null,sa=!1,ta=!1,ua=null;
-function va(d){const e=document.createElement("canvas");e.width=1;e.height=1;var l={alpha:!0,depth:d,stencil:d,antialias:d,premultipliedAlpha:!0,preserveDrawingBuffer:0,powerPreference:"high-performance",failIfMajorPerformanceCaveat:0,enableExtensionsByDefault:!1,explicitSwapControl:0,renderViaOffscreenBackBuffer:0};d=e.getContext("webgl2",l);if(!d)return null;e.addEventListener("webglcontextlost",function(){ta||(ta=!0,console.error("WebGL context lost. Draws that rely on the WebGL2 renderer will be dropped."))});
-l=wa(d,l);xa(l);const t=D.makeWebGL2Renderer(e.width,e.height);if(!t)return ya(l),null;t.Ta=l;t.la=e;t.ac=d;t.ub=e.width;t.rb=e.height;t.bc=!!d.getExtension("WEBGL_shader_pixel_local_storage");t.dc=Math.min(d.getParameter(d.MAX_RENDERBUFFER_SIZE),d.getParameter(d.MAX_TEXTURE_SIZE));return t}
-function na(){if(ta)return null;if(sa)return ra;sa=!0;var d=va(!0);if(!d)return console.log("No WebGL2 support. Draws that Canvas2D can't make will be dropped."),null;if(d.bc)var e=!0;else{e=d.ac;var l=e.getExtension("WEBGL_debug_renderer_info");if(l){var t=e.getParameter(l.UNMASKED_RENDERER_WEBGL);e=e.getParameter(l.UNMASKED_VENDOR_WEBGL).includes("Google")&&t.includes("ANGLE Metal Renderer")}else e=!1}return e&&(xa(d.Ta),d["delete"](),ya(d.Ta),d=va(!1),!d)?null:ra=d}
-class za{constructor(d){this.ca=d;this.path=D.makeWebGL2Path();this.path.fillRule(d)}moveTo(d,e){this.path.moveTo(d,e)}lineTo(d,e){this.path.lineTo(d,e)}xb(d,e,l,t,x,z){this.path.cubicTo(d,e,l,t,x,z)}close(){this.path.close()}addPath(d,e,l,t,x,z,y){const B=new za(this.ca);for(const F of d)F(B);B.Da();this.path.addPath(B.path,e,l,t,x,z,y);B.dispose()}Da(){}Vb(){return!1}dispose(){this.path.unref();this.path=null}}class qa{constructor(){this.Pb=!0}canvas(){return ta||!ra?null:ra.la}}const Ba=new pa;
-function Ca(d,e,l,t,x,z){const y=new DOMMatrix;y.a=d;y.b=e;y.c=l;y.d=t;y.e=x;y.f=z;return y}const Da="createConicGradient createImageData createLinearGradient createPattern createRadialGradient getContextAttributes getImageData getLineDash getTransform isContextLost isPointInPath isPointInStroke measureText".split(" "),Ea=D.onRuntimeInitialized;
-D.onRuntimeInitialized=function(){function d(A){switch(A){case p.srcOver:return"source-over";case p.Ni:return"plus-lighter";case p.screen:return"screen";case p.overlay:return"overlay";case p.darken:return"darken";case p.lighten:return"lighten";case p.colorDodge:return"color-dodge";case p.colorBurn:return"color-burn";case p.hardLight:return"hard-light";case p.softLight:return"soft-light";case p.difference:return"difference";case p.exclusion:return"exclusion";case p.multiply:return"multiply";case p.hue:return"hue";
-case p.saturation:return"saturation";case p.color:return"color";case p.luminosity:return"luminosity"}}function e(A){return"rgba("+((16711680&A)>>>16)+","+((65280&A)>>>8)+","+((255&A)>>>0)+","+((4278190080&A)>>>24)/255+")"}function l(A,E,L,J,K){return{Qb:A,Rb:E,Ab:L,Bb:J,Fb:K,lb:[],ha:null}}function t(A,E,L,J){if(E.fa===v&&!(0<E.ga))return null;L=1===L;return{ib:A.ob(L?E.Va:null),gradientTransform:L?E.ma:null,Ki:L?E.ga*E.Ya:E.ga,fillRule:A.ca===f?"evenodd":"nonzero",opacity:J,style:E.fa,color:E.Ra,
-Db:E.R,lc:E.Qa,join:E.Wa,jc:E.Pa}}function x(A,E){return E.fa!==v||0<E.ga?{path:A.Yb(A.ca),hb:E.Zb()}:null}function z(){if(0!==g.A.length){var A=la();if(0!==A){var E=Math.min(g.Ha.push(g.s.drawWidth()),A),L=Math.min(g.W.push(g.s.drawHeight()),A),J=g.A;if(A=na()){xa(A.Ta);const K=A.la;if(K.width!==E||K.height!==L)K.width=E,K.height=L;if(A.ub!==E||A.rb!==L)A.resize(E,L),A.ub=E,A.rb=L;A.clear();ua||=new D.Mat2D;E=ua;for(const M of J)A.save(),M.Hb&&A.saveClipRect(M.vb,M.wb,M.vb+M.Mi,M.wb+M.Ec),J=M.hc,
-E.xx=J[0],E.xy=J[1],E.yx=J[2],E.yy=J[3],E.tx=J[4],E.ty=J[5],A.transform(E),M.nc(A),M.Hb&&A.restoreClipRect(),A.restore();A.flush()}}}for(const K of G){for(const M of K.L)M();K.L=[]}G.clear();for(const K of g.A)K.Sc();g.A=[];g.s&&g.s.reset(512,512)}Ea&&Ea();var y=D.RenderPaintStyle;const B=D.FillRule,F=D.RenderPath,I=D.RenderPaint,u=D.Renderer,a=D.StrokeCap,c=D.StrokeJoin,p=D.BlendMode,q=y.fill,v=y.stroke,f=B.evenOdd,b=B.nonZero,g=Ba,n=g.T;var k=D.RenderImage.extend("CanvasRenderImage",{__construct:function({pa:A,
-La:E}={}){this.__parent.__construct.call(this);this.pa=A;this.La=E;this.ec=this.na=this.va=this.sb=null},__destruct:function(){this.na&&(this.na.unref(),this.na=null);this.va&&URL.revokeObjectURL(this.va);this.__parent.__destruct.call(this)},decode:function(A){var E=this;E.La&&E.La(E);var L=new Image;E.va=URL.createObjectURL(new Blob([A],{type:"image/png"}));L.onload=function(){E.sb=L;E.na=D.adoptWebGL2Image(L,L.width,L.height);E.size(L.width,L.height);E.pa&&E.pa(E)};L.src=E.va}});class h{constructor(A){this.s=
-A;this.path=new Path2D;this.A=null;this.W=!1}T(){null!==this.A&&(this.path.lineTo(this.A.x,this.A.y),this.A=null)}moveTo(A,E){this.T();let L=A,J=E;null!==this.s&&(A=this.s.transformPoint({x:A,y:E}),L=A.x,J=A.y);this.path.moveTo(L,J);this.A={x:L,y:J}}lineTo(A,E){this.A=null;null!==this.s?(A=this.s.transformPoint({x:A,y:E}),this.path.lineTo(A.x,A.y)):this.path.lineTo(A,E)}xb(A,E,L,J,K,M){this.A=null;null!==this.s?(A=this.s.transformPoint({x:A,y:E}),L=this.s.transformPoint({x:L,y:J}),K=this.s.transformPoint({x:K,
-y:M}),this.path.bezierCurveTo(A.x,A.y,L.x,L.y,K.x,K.y)):this.path.bezierCurveTo(A,E,L,J,K,M)}close(){this.A=null;this.path.closePath()}addPath(A,E,L,J,K,M,R){this.T();const P=new h(null);for(const O of A)O(P);P.Da();A=Ca(E,L,J,K,M,R);null!==this.s&&(A=this.s.multiply(A));this.path.addPath(P.path,A)}Da(){null===this.A||this.W||(this.T(),this.W=!0)}Vb(){return this.W}dispose(){}}class m{constructor(A){this.Kc=A;this.W=this.T=0;this.A=null;this.s=A(null)}clear(){this.Ha(null)}Za(A,E){for(((null===E?
-null!==this.A:null===this.A||this.A.a!==E.a||this.A.b!==E.b||this.A.c!==E.c||this.A.d!==E.d||this.A.e!==E.e||this.A.f!==E.f)||this.W<A.length&&(0<this.T||this.s.Vb()))&&this.Ha(E);this.W<A.length;)A[this.W++](this.s);this.s.Da();this.T++;return this.s.path}kb(A){null!==this.s&&A===this.s.path&&this.T--}dispose(){this.s.dispose();this.s=null}Ha(A){this.s.dispose();this.W=this.T=0;this.A=A;this.s=this.Kc(A)}}var w=F.extend("CanvasRenderPath",{__construct:function(){this.__parent.__construct.call(this);
-this.da=[];this.wa=new m(A=>new h(A));this.xa=new m(A=>new h(A));this.ea=new Map;this.ca=b;this.Ua=!1},__destruct:function(){this.wa.dispose();this.xa.dispose();for(const A of this.ea.values())A.dispose();this.ea.clear();this.__parent.__destruct.call(this)},rewind:function(){this.da.length=0;this.wa.clear();this.xa.clear();for(const A of this.ea.values())A.clear();this.Ua=!1},addPath:function(A,E,L,J,K,M,R){const P=A.da.slice();this.ka(O=>O.addPath(P,E,L,J,K,M,R))},fillRule:function(A){this.ca=A},
-moveTo:function(A,E){this.Ua=!0;this.ka(L=>L.moveTo(A,E))},lineTo:function(A,E){this.qb();this.ka(L=>L.lineTo(A,E))},cubicTo:function(A,E,L,J,K,M){this.qb();this.ka(R=>R.xb(A,E,L,J,K,M))},close:function(){this.ka(A=>A.close())},qb:function(){this.Ua||this.moveTo(0,0)},ka:function(A){this.da.push(A)},ob:function(A){A=null===A?this.wa.Za(this.da,null):this.xa.Za(this.da,A);A.ref&&A.ref();return A},Yb:function(A){var E=this.ea.get(A);void 0===E&&(E=new m(()=>new za(A)),this.ea.set(A,E));E=E.Za(this.da,
-null);E.ref&&E.ref();return E},Xa:function(A){this.wa.kb(A);this.xa.kb(A);for(const E of this.ea.values())E.kb(A);A.unref&&A.unref()}});const r=l(0,0,0,0,!1);var C=I.extend("CanvasRenderPaint",{__construct:function(){this.__parent.__construct.call(this);this.fa=q;this.Ra=4278190080;this.ga=1;this.Wa=c.miter;this.Qa=a.butt;this.Sa=0;this.Pa=d(p.srcOver);this.Va=this.ma=this.R=null;this.Ya=1;this.K=0;this.Z=null;this.tb=-1},__destruct:function(){null!==this.Z&&(D.unrefWebGL2Paint(this.Z),this.Z=null);
-this.__parent.__destruct.call(this)},color:function(A){this.Ra=A;this.R=null;this.K++},thickness:function(A){this.ga=Math.abs(A);this.K++},join:function(A){this.Wa=A;this.K++},cap:function(A){this.Qa=A;this.K++},feather:function(A){this.Sa=Math.abs(A);this.K++},style:function(A){this.fa=A;this.K++},blendMode:function(A){this.Pa=d(A);this.K++},clearGradient:function(){this.R=null;this.K++},linearGradient:function(A,E,L,J){this.R=l(A,E,L,J,!1);this.K++},radialGradient:function(A,E,L,J){this.R=l(A,E,
-L,J,!0);this.K++},addStop:function(A,E){this.R.lb.push({color:A,stop:E});this.R.ha=null;this.K++},completeGradient:function(){},_setGradientTransform:function(A,E,L,J,K,M,R,P,O,T,V,ea,ma){1===A&&0===E&&0===L&&1===J&&0===K&&0===M?this.Va=this.ma=null:(this.ma=Ca(A,E,L,J,K,M),this.Va=Ca(R,P,O,T,V,ea));this.Ya=ma;this.K++},Zb:function(){if(this.tb!==this.K){null!==this.Z&&D.unrefWebGL2Paint(this.Z);const E=null!==this.R?this.R:r;let L=null,J=null;if(null!==this.R){var A=E.lb;L=new Uint32Array(A.length);
-J=new Float32Array(A.length);for(let V=0,ea=A.length;V<ea;V++)L[V]=A[V].color,J[V]=A[V].stop}A=1;let K=0,M=0,R=1,P=0,O=0;const T=this.ma;null!==T&&(A=T.a,K=T.b,M=T.c,R=T.d,P=T.e,O=T.f);this.Z=D.makeWebGL2Paint(this.fa,this.Ra,this.ga,this.Wa,this.Qa,this.Sa,L,J,E.Fb,E.Qb,E.Rb,E.Ab,E.Bb,A,K,M,R,P,O);this.tb=this.K}D.refWebGL2Paint(this.Z);return this.Z}});const G=new Set,N=Object.prototype.hasOwnProperty;var U=D.CanvasRenderer=u.extend("Renderer",{__construct:function(A){this.__parent.__construct.call(this);
-this.S=[1,0,0,1,0,0];this.J=[1];this.C=A.getContext("2d");this.la=A;this.L=[]},save:function(){this.S.push(...this.S.slice(this.S.length-6));this.J.push(this.J[this.J.length-1]);this.L.push(this.C.save.bind(this.C))},restore:function(){const A=this.S.length-6;if(6>A)throw"restore() called without matching save().";this.S.splice(A);this.J.pop();this.L.push(this.C.restore.bind(this.C))},transform:function(A,E,L,J,K,M){const R=this.S,P=R.length-6;R.splice(P,6,R[P]*A+R[P+2]*E,R[P+1]*A+R[P+3]*E,R[P]*L+
-R[P+2]*J,R[P+1]*L+R[P+3]*J,R[P]*K+R[P+2]*M+R[P+4],R[P+1]*K+R[P+3]*M+R[P+5]);this.L.push(this.C.transform.bind(this.C,A,E,L,J,K,M))},rotate:function(A){const E=Math.sin(A);A=Math.cos(A);this.transform(A,E,-E,A,0,0)},modulateOpacity:function(A){this.J[this.J.length-1]*=A},_drawPath:function(A,E){const L=Math.max(0,this.J[this.J.length-1]),J=0!==E.Sa?n.Pb?2:0:null===E.R||null===E.ma?0:E.fa!==v||0<E.Ya?1:n.Pb?2:0;if(2===J)this.$b(A,E,L);else{var K=t(A,E,J,L);null!==K&&this.L.push(()=>{var M=this.C;const R=
-M.globalCompositeOperation,P=M.globalAlpha;M.globalCompositeOperation=K.jc;M.globalAlpha=K.opacity;if(null!==K.Db){var O=K.Db;if(null===O.ha){var T=O.Qb;const ma=O.Rb;var V=O.Ab,ea=O.Bb;O.Fb?(V-=T,ea-=ma,O.ha=M.createRadialGradient(T,ma,0,T,ma,Math.sqrt(V*V+ea*ea))):O.ha=M.createLinearGradient(T,ma,V,ea);T=O.lb;for(let Aa=0,nb=T.length;Aa<nb;Aa++)O.ha.addColorStop(T[Aa].stop,e(T[Aa].color))}O=O.ha}else O=e(K.color);null!==K.gradientTransform&&(M.save(),M.transform(K.gradientTransform.a,K.gradientTransform.b,
-K.gradientTransform.c,K.gradientTransform.d,K.gradientTransform.e,K.gradientTransform.f));switch(K.style){case v:M.strokeStyle=O;M.lineWidth=K.Ki;a:{switch(K.lc){case a.butt:O="butt";break a;case a.round:O="round";break a;case a.square:O="square";break a}O=void 0}M.lineCap=O;a:{switch(K.join){case c.miter:O="miter";break a;case c.round:O="round";break a;case c.bevel:O="bevel";break a}O=void 0}M.lineJoin=O;M.miterLimit=4;M.stroke(K.ib);break;case q:M.fillStyle=O,M.fill(K.ib,K.fillRule)}null!==K.gradientTransform&&
-M.restore();M.globalCompositeOperation=R;M.globalAlpha=P;A.Xa(K.ib)})}},$b:function(A,E,L){const J=x(A,E);if(null!==J){var K=this.S.slice(this.S.length-6);E=oa(g,this.C,this.C.canvas.width,this.C.canvas.height,K,E.Pa,L,(M,R,P)=>D.webGL2PathPixelBounds(J.path,J.hb,M*K[0],R*K[1],M*K[2],R*K[3],M*K[4],R*K[5],P),M=>M.drawPath(J.path,J.hb),()=>{A.Xa(J.path);D.unrefWebGL2Paint(J.hb)},z);G.add(this);this.L.push(E)}},_drawRiveImage:function(A,E,L){var J=A.sb;if(J){var K=this.C,M=d(E),R=Math.max(0,L*this.J[this.J.length-
-1]);this.L.push(function(){K.globalCompositeOperation=M;K.globalAlpha=R;K.drawImage(J,0,0);K.globalAlpha=1})}},_getMatrix:function(A){const E=this.S,L=E.length-6;for(let J=0;6>J;++J)A[J]=E[L+J]},_drawImageMesh:function(A,E,L,J,K,M,R,P){const O=A.na;O?this.pb(L,J,K,M,R,P,T=>D.drawWebGL2PendingMesh(T,E,O),()=>E.unref()):E.unref()},_drawImageMeshFromHeap:function(A,E,L,J,K,M,R,P,O,T,V,ea,ma){if(A.ec){try{var Aa=D.HEAPF32.slice(J>>2,(J>>2)+K);var nb=D.HEAPF32.slice(M>>2,(M>>2)+R);var Vc=D.HEAPU16.slice(P>>
-1,(P>>1)+O)}catch(Ld){console.error("[Rive] _drawImageMesh: failed to read mesh data from WASM heap. Mesh skipped for this frame.");return}this.pb(E,L,T,V,ea,ma,{image:A,Ti:Aa,Si:nb,indices:Vc},()=>{})}},pb:function(A,E,L,J,K,M,R,P){A=oa(g,this.C,this.C.canvas.width,this.C.canvas.height,this.S.slice(this.S.length-6),d(A),Math.max(0,E*this.J[this.J.length-1]),(O,T,V)=>{V[0]=Math.floor(L*O);V[1]=Math.floor(J*T);V[2]=Math.ceil(K*O);V[3]=Math.ceil(M*T)},R,P,z);G.add(this);this.L.push(A)},_clipPath:function(A){const E=
-A.ca===f?"evenodd":"nonzero",L=A.ob(null);this.L.push(()=>{this.C.clip(L,E);A.Xa(L)})},beginFrame:function(A=!0){G.add(this);A&&this.L.push(this.C.clearRect.bind(this.C,0,0,this.la.width,this.la.height))},clear:function(){this.beginFrame(!0)},flush:function(){},translate:function(A,E){this.transform(1,0,0,1,A,E)}});D.makeRenderer=function(A){const E=new U(A),L=E.C;let J=null,K=null;const M={attachSession:function(P){if(P&&J===P)return!0;if(!P||J||"function"!==typeof D.c2dDeferredClaim||"function"!==
-typeof D.c2dDeferredRenderer||!D.c2dDeferredClaim(P))return!1;const O=D.c2dDeferredRenderer(P);if(!O)return!1;J=P;K=O;return!0},detachSession:function(){J&&D.c2dDeferredDetach(J);K=J=null},deferredActive:function(){return null!==K}},R={save:function(){D.c2dDeferredSave(J)},restore:function(){D.c2dDeferredRestore(J)},transform:function(P,O,T,V,ea,ma){D.c2dDeferredTransform(J,P,O,T,V,ea,ma)},translate:function(P,O){D.c2dDeferredTransform(J,1,0,0,1,P,O)},rotate:function(P){const O=Math.sin(P);P=Math.cos(P);
-D.c2dDeferredTransform(J,P,O,-O,P,0,0)},align:function(P,O,T,V,ea){D.c2dDeferredAlign(J,P,O,T.minX,T.minY,T.maxX,T.maxY,V.minX,V.minY,V.maxX,V.maxY,void 0===ea?1:ea)},beginFrame:function(P=!0){E.beginFrame(P);D.c2dDeferredBeginFrame(J)},clear:function(){E.beginFrame(!0);D.c2dDeferredBeginFrame(J)},flush:function(){D.c2dDeferredReplay(J,E)}};return new Proxy(E,{get(P,O){if(N.call(M,O))return M[O];if("_deferredRecorder"===O)return K;if(null!==K&&N.call(R,O))return R[O];if("function"===typeof P[O])return function(...T){return P[O].apply(P,
-T)};if("function"===typeof L[O]){if(-1<Da.indexOf(O))throw Error("RiveException: Method call to '"+O+"()' is not allowed, as the renderer cannot immediately pass through the return                 values of any canvas 2d context methods.");return function(...T){E.L.push(L[O].bind(L,...T))}}return P[O]},set(P,O,T){if(O in L)return E.L.push(()=>{L[O]=T}),!0}})};D.decodeImage=function(A,E){(new k({pa:E})).decode(A)};D.renderFactory={makeRenderPaint:function(){return new C},makeRenderPath:function(){return new w},
-makeRenderImage:function(){let A=fa;return new k({La:()=>{A.total++},pa:()=>{A.loaded++;if(A.loaded===A.total){const E=A.ready;E&&(E(),A.ready=null)}}})}};let aa=D.load,fa=null;D.load=function(A,E,L=!0,J=null){const K=new D.FallbackFileAssetLoader;void 0!==E&&K.addLoader(E);L&&(E=new D.CDNFileAssetLoader(J),K.addLoader(E));return(new Promise(function(M){let R=null;fa={total:0,loaded:0,ready:function(){M(R)}};R=aa(A,K,J??null);const P=D.riveScripting;P&&P.prepare();0==fa.total&&M(R)})).then(D.startFileScripts)};
-const Wc=D.Artboard.prototype.draw;D.Artboard.prototype.draw=function(A){Wc.call(this,A._deferredRecorder||A)};let Xc=D.RendererWrapper.prototype.align;D.RendererWrapper.prototype.align=function(A,E,L,J,K=1){Xc.call(this,A,E,L,J,K)};y=new da;D.requestAnimationFrame=y.requestAnimationFrame.bind(y);D.cancelAnimationFrame=y.cancelAnimationFrame.bind(y);D.enableFPSCounter=y.tc.bind(y);D.disableFPSCounter=y.qc;y.Ib=z;D.resolveAnimationFrame=z;D.cleanup=function(){g.s&&(g.s["delete"](),g.s=null)}};
-var Fa="./this.program";ca&&(_scriptName=self.location.href);var Ga="",Ha,Ia;
-if(ba||ca){try{Ga=(new URL(".",_scriptName)).href}catch{}ca&&(Ia=d=>{var e=new XMLHttpRequest;e.open("GET",d,!1);e.responseType="arraybuffer";e.send(null);return new Uint8Array(e.response)});Ha=async d=>{if(Ja(d))return new Promise((l,t)=>{var x=new XMLHttpRequest;x.open("GET",d,!0);x.responseType="arraybuffer";x.onload=()=>{200==x.status||0==x.status&&x.response?l(x.response):t(x.status)};x.onerror=t;x.send(null)});var e=await fetch(d,{credentials:"same-origin"});if(e.ok)return e.arrayBuffer();throw Error(e.status+
-" : "+e.url);}}var Ka=console.log.bind(console),La=console.error.bind(console),Ma,Na=!1,Ja=d=>d.startsWith("file://"),Oa,Pa,Qa,Q,Ra,Sa,S,W,Ta,Ua,Va=!1;function Wa(){var d=Xa.buffer;D.HEAP8=Qa=new Int8Array(d);Ra=new Int16Array(d);D.HEAPU8=Q=new Uint8Array(d);D.HEAPU16=Sa=new Uint16Array(d);D.HEAP32=S=new Int32Array(d);D.HEAPU32=W=new Uint32Array(d);D.HEAPF32=Ta=new Float32Array(d);Ua=new Float64Array(d)}
-function Ya(d){D.onAbort?.(d);d="Aborted("+d+")";La(d);Na=!0;d=new WebAssembly.RuntimeError(d+". Build with -sASSERTIONS for more info.");Pa?.(d);throw d;}var Za;async function $a(d){if(!Ma)try{var e=await Ha(d);return new Uint8Array(e)}catch{}if(d==Za&&Ma)d=new Uint8Array(Ma);else if(Ia)d=Ia(d);else throw"both async and sync fetching of the wasm failed";return d}
-async function ab(d,e){try{var l=await $a(d);return await WebAssembly.instantiate(l,e)}catch(t){La(`failed to asynchronously prepare wasm: ${t}`),Ya(t)}}async function bb(d){var e=Za;if(!Ma&&!Ja(e))try{var l=fetch(e,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(l,d)}catch(t){La(`wasm streaming compile failed: ${t}`),La("falling back to ArrayBuffer instantiation")}return ab(e,d)}
-var cb,db,eb=d=>{for(;0<d.length;)d.shift()(D)},fb=[],gb=[],hb=()=>{var d=D.preRun.shift();gb.push(d)},jb=d=>ib(d),lb=()=>kb(),mb=globalThis.TextDecoder&&new TextDecoder,ob=(d,e,l,t)=>{l=e+l;if(t)return l;for(;d[e]&&!(e>=l);)++e;return e},pb=(d,e=0,l,t)=>{l=ob(d,e,l,t);if(16<l-e&&d.buffer&&mb)return mb.decode(d.subarray(e,l));for(t="";e<l;){var x=d[e++];if(x&128){var z=d[e++]&63;if(192==(x&224))t+=String.fromCharCode((x&31)<<6|z);else{var y=d[e++]&63;x=224==(x&240)?(x&15)<<12|z<<6|y:(x&7)<<18|z<<
-12|y<<6|d[e++]&63;65536>x?t+=String.fromCharCode(x):(x-=65536,t+=String.fromCharCode(55296|x>>10,56320|x&1023))}}else t+=String.fromCharCode(x)}return t},qb=(d,e)=>Object.defineProperty(e,"name",{value:d}),rb=[],sb=[0,1,,1,null,1,!0,1,!1,1],X=class extends Error{constructor(d){super(d);this.name="BindingError"}},tb=d=>{if(!d)throw new X(`Cannot use deleted val. handle = ${d}`);return sb[d]},ub=d=>{switch(d){case void 0:return 2;case null:return 4;case !0:return 6;case !1:return 8;default:const e=
-rb.pop()||sb.length;sb[e]=d;sb[e+1]=1;return e}};class vb extends Error{}
-var Y=d=>{for(var e="";;){var l=Q[d++];if(!l)return e;e+=String.fromCharCode(l)}},wb={},xb=(d,e)=>{if(void 0===e)throw new X("ptr should not be undefined");for(;d.G;)e=d.ta(e),d=d.G;return e},yb={},Bb=d=>{d=zb(d);var e=Y(d);Ab(d);return e},Cb=(d,e)=>{var l=yb[d];if(void 0===l)throw d=`${e} has unknown type ${Bb(d)}`,new X(d);return l},Db=()=>{},Eb=!1,Fb=d=>{if(!globalThis.FinalizationRegistry)return Fb=e=>e,d;Eb=new FinalizationRegistry(e=>{e=e.m;--e.count.value;0===e.count.value&&(e.H?e.O.X(e.H):
-e.B.o.X(e.v))});Fb=e=>{var l=e.m;l.H&&Eb.register(e,{m:l},e);return e};Db=e=>{Eb.unregister(e)};return Fb(d)},Gb={},Hb=d=>{for(;d.length;){var e=d.pop();d.pop()(e)}};function Ib(d){return this.u(W[d>>2])}
-var Jb={},Kb={},Lb=class extends Error{constructor(d){super(d);this.name="InternalError"}},Nb=(d,e,l)=>{function t(B){B=l(B);if(B.length!==d.length)throw new Lb("Mismatched type converter count");for(var F=0;F<d.length;++F)Mb(d[F],B[F])}d.forEach(B=>Kb[B]=e);var x=Array(e.length),z=[],y=0;for(let [B,F]of e.entries())yb.hasOwnProperty(F)?x[B]=yb[F]:(z.push(F),Jb.hasOwnProperty(F)||(Jb[F]=[]),Jb[F].push(()=>{x[B]=yb[F];++y;y===z.length&&t(x)}));0===z.length&&t(x)};
-function Ob(d,e,l={}){var t=e.name;if(!d)throw new X(`type "${t}" must have a positive integer typeid pointer`);if(yb.hasOwnProperty(d)){if(l.Hc)return;throw new X(`Cannot register type '${t}' twice`);}yb[d]=e;delete Kb[d];Jb.hasOwnProperty(d)&&(e=Jb[d],delete Jb[d],e.forEach(x=>x()))}function Mb(d,e,l={}){return Ob(d,e,l)}var Pb=d=>{throw new X(d.m.B.o.name+" instance already deleted");},Qb=[];function Rb(){}
-var Sb={},Tb=(d,e,l)=>{if(void 0===d[e].D){var t=d[e];d[e]=function(...x){if(!d[e].D.hasOwnProperty(x.length))throw new X(`Function '${l}' called with an invalid number of arguments (${x.length}) - expects one of (${d[e].D})!`);return d[e].D[x.length].apply(this,x)};d[e].D=[];d[e].D[t.Y]=t}},Ub=(d,e,l)=>{if(D.hasOwnProperty(d)){if(void 0===l||void 0!==D[d].D&&void 0!==D[d].D[l])throw new X(`Cannot register public name '${d}' twice`);Tb(D,d,d);if(D[d].D.hasOwnProperty(l))throw new X(`Cannot register multiple overloads of a function with the same number of arguments (${l})!`);
-D[d].D[l]=e}else D[d]=e,D[d].Y=l},Vb=d=>{d=d.replace(/[^a-zA-Z0-9_]/g,"$");var e=d.charCodeAt(0);return 48<=e&&57>=e?`_${d}`:d};function Wb(d,e,l,t,x,z,y,B){this.name=d;this.constructor=e;this.V=l;this.X=t;this.G=x;this.yc=z;this.ta=y;this.rc=B;this.Kb=[]}
-var Xb=(d,e,l)=>{for(;e!==l;){if(!e.ta)throw new X(`Expected null or instance of ${l.name}, got an instance of ${e.name}`);d=e.ta(d);e=e.G}return d},Yb=d=>{if(null===d)return"null";var e=typeof d;return"object"===e||"array"===e||"function"===e?d.toString():""+d};
-function Zb(d,e){if(null===e){if(this.eb)throw new X(`null is not a valid ${this.name}`);return 0}if(!e.m)throw new X(`Cannot pass "${Yb(e)}" as a ${this.name}`);if(!e.m.v)throw new X(`Cannot pass deleted object as a pointer of type ${this.name}`);return Xb(e.m.v,e.m.B.o,this.o)}
-function $b(d,e){if(null===e){if(this.eb)throw new X(`null is not a valid ${this.name}`);if(this.Ga){var l=this.jb();null!==d&&d.push(this.X,l);return l}return 0}if(!e||!e.m)throw new X(`Cannot pass "${Yb(e)}" as a ${this.name}`);if(!e.m.v)throw new X(`Cannot pass deleted object as a pointer of type ${this.name}`);if(!this.Fa&&e.m.B.Fa)throw new X(`Cannot convert argument of type ${e.m.O?e.m.O.name:e.m.B.name} to parameter type ${this.name}`);l=Xb(e.m.v,e.m.B.o,this.o);if(this.Ga){if(void 0===e.m.H)throw new X("Passing raw pointer to smart pointer is illegal");
-switch(this.Ii){case 0:if(e.m.O===this)l=e.m.H;else throw new X(`Cannot convert argument of type ${e.m.O?e.m.O.name:e.m.B.name} to parameter type ${this.name}`);break;case 1:l=e.m.H;break;case 2:if(e.m.O===this)l=e.m.H;else{var t=e.clone();l=this.Qc(l,ub(()=>t["delete"]()));null!==d&&d.push(this.X,l)}break;default:throw new X("Unsupported sharing policy");}}return l}
-function ac(d,e){if(null===e){if(this.eb)throw new X(`null is not a valid ${this.name}`);return 0}if(!e.m)throw new X(`Cannot pass "${Yb(e)}" as a ${this.name}`);if(!e.m.v)throw new X(`Cannot pass deleted object as a pointer of type ${this.name}`);if(e.m.B.Fa)throw new X(`Cannot convert argument of type ${e.m.B.name} to parameter type ${this.name}`);return Xb(e.m.v,e.m.B.o,this.o)}
-var bc=(d,e,l)=>{if(e===l)return d;if(void 0===l.G)return null;d=bc(d,e,l.G);return null===d?null:l.rc(d)},cc=(d,e)=>{e=xb(d,e);return wb[e]},dc=(d,e)=>{if(!e.B||!e.v)throw new Lb("makeClassHandle requires ptr and ptrType");if(!!e.O!==!!e.H)throw new Lb("Both smartPtrType and smartPtr must be specified");e.count={value:1};return Fb(Object.create(d,{m:{value:e,writable:!0}}))};
-function ec(d,e,l,t,x,z,y,B,F,I,u){this.name=d;this.o=e;this.eb=l;this.Fa=t;this.Ga=x;this.Nc=z;this.Ii=y;this.Mb=B;this.jb=F;this.Qc=I;this.X=u;x||void 0!==e.G?this.F=$b:(this.F=t?Zb:ac,this.M=null)}
-var fc=(d,e,l)=>{if(!D.hasOwnProperty(d))throw new Lb("Replacing nonexistent public symbol");void 0!==D[d].D&&void 0!==l?D[d].D[l]=e:(D[d]=e,D[d].Y=l)},gc={},ic=(d,e,l=[])=>{d.includes("j")?(d=d.replace(/p/g,"i"),e=(0,gc[d])(e,...l)):e=hc.get(e)(...l);return e},jc=(d,e)=>(...l)=>ic(d,e,l),kc=(d,e)=>{d=Y(d);var l=d.includes("j")?jc(d,e):hc.get(e);if("function"!=typeof l)throw new X(`unknown function pointer with signature ${d}: ${e}`);return l};class lc extends Error{}
-var mc=(d,e)=>{function l(z){x[z]||yb[z]||(Kb[z]?Kb[z].forEach(l):(t.push(z),x[z]=!0))}var t=[],x={};e.forEach(l);throw new lc(`${d}: `+t.map(Bb).join([", "]));};function nc(d){for(var e=1;e<d.length;++e)if(null!==d[e]&&void 0===d[e].M)return!0;return!1}
-function oc(d,e,l,t,x){var z=e.length;if(2>z)throw new X("argTypes array size mismatch! Must at least get return value and 'this' types!");var y=null!==e[1]&&null!==l,B=nc(e),F=!e[0].Jc,I=z-2,u=Array(I),a=[],c=[];return qb(d,function(...p){c.length=0;a.length=y?2:1;a[0]=x;if(y){var q=e[1].F(c,this);a[1]=q}for(var v=0;v<I;++v)u[v]=e[v+2].F(c,p[v]),a.push(u[v]);p=t(...a);if(B)Hb(c);else for(v=y?1:2;v<e.length;v++){var f=1===v?q:u[v-2];null!==e[v].M&&e[v].M(f)}q=F?e[0].u(p):void 0;return q})}
-var pc=(d,e)=>{for(var l=[],t=0;t<d;t++)l.push(W[e+4*t>>2]);return l},qc=d=>{d=d.trim();const e=d.indexOf("(");return-1===e?d:d.slice(0,e)},rc=(d,e,l)=>{if(!(d instanceof Object))throw new X(`${l} with invalid "this": ${d}`);if(!(d instanceof e.o.constructor))throw new X(`${l} incompatible with "this" of type ${d.constructor.name}`);if(!d.m.v)throw new X(`cannot call emscripten binding method ${l} on deleted object`);return Xb(d.m.v,d.m.B.o,e.o)},sc=d=>{9<d&&0===--sb[d+1]&&(sb[d]=void 0,rb.push(d))},
-tc={name:"emscripten::val",u:d=>{var e=tb(d);sc(d);return e},F:(d,e)=>ub(e),N:Ib,M:null},uc=(d,e,l)=>{switch(e){case 1:return l?function(t){return this.u(Qa[t])}:function(t){return this.u(Q[t])};case 2:return l?function(t){return this.u(Ra[t>>1])}:function(t){return this.u(Sa[t>>1])};case 4:return l?function(t){return this.u(S[t>>2])}:function(t){return this.u(W[t>>2])};default:throw new TypeError(`invalid integer width (${e}): ${d}`);}},vc=(d,e)=>{switch(e){case 4:return function(l){return this.u(Ta[l>>
-2])};case 8:return function(l){return this.u(Ua[l>>3])};default:throw new TypeError(`invalid float width (${e}): ${d}`);}},wc=(d,e,l)=>{switch(e){case 1:return l?t=>Qa[t]:t=>Q[t];case 2:return l?t=>Ra[t>>1]:t=>Sa[t>>1];case 4:return l?t=>S[t>>2]:t=>W[t>>2];default:throw new TypeError(`invalid integer width (${e}): ${d}`);}},xc=(d,e,l)=>{var t=Q;if(!(0<l))return 0;var x=e;l=e+l-1;for(var z=0;z<d.length;++z){var y=d.codePointAt(z);if(127>=y){if(e>=l)break;t[e++]=y}else if(2047>=y){if(e+1>=l)break;t[e++]=
-192|y>>6;t[e++]=128|y&63}else if(65535>=y){if(e+2>=l)break;t[e++]=224|y>>12;t[e++]=128|y>>6&63;t[e++]=128|y&63}else{if(e+3>=l)break;t[e++]=240|y>>18;t[e++]=128|y>>12&63;t[e++]=128|y>>6&63;t[e++]=128|y&63;z++}}t[e]=0;return e-x},yc=d=>{for(var e=0,l=0;l<d.length;++l){var t=d.charCodeAt(l);127>=t?e++:2047>=t?e+=2:55296<=t&&57343>=t?(e+=4,++l):e+=3}return e},zc=globalThis.TextDecoder?new TextDecoder("utf-16le"):void 0,Ac=(d,e,l)=>{d>>=1;e=ob(Sa,d,e/2,l);if(16<e-d&&zc)return zc.decode(Sa.subarray(d,e));
-for(l="";d<e;++d)l+=String.fromCharCode(Sa[d]);return l},Bc=(d,e,l)=>{l??=2147483647;if(2>l)return 0;l-=2;var t=e;l=l<2*d.length?l/2:d.length;for(var x=0;x<l;++x)Ra[e>>1]=d.charCodeAt(x),e+=2;Ra[e>>1]=0;return e-t},Cc=d=>2*d.length,Dc=(d,e,l)=>{var t="";d>>=2;for(var x=0;!(x>=e/4);x++){var z=W[d+x];if(!z&&!l)break;t+=String.fromCodePoint(z)}return t},Ec=(d,e,l)=>{l??=2147483647;if(4>l)return 0;var t=e;l=t+l-4;for(var x=0;x<d.length;++x){var z=d.codePointAt(x);65535<z&&x++;S[e>>2]=z;e+=4;if(e+4>l)break}S[e>>
-2]=0;return e-t},Fc=d=>{for(var e=0,l=0;l<d.length;++l)65535<d.codePointAt(l)&&l++,e+=4;return e},Gc=[],Hc=d=>{var e=Gc.length;Gc.push(d);return e},Ic=(d,e)=>{for(var l=Array(d),t=0;t<d;++t)l[t]=Cb(W[e+4*t>>2],`parameter ${t}`);return l},Jc={},Kc=d=>{var e=Jc[d];return void 0===e?Y(d):e},Lc=[0,31,60,91,121,152,182,213,244,274,305,335],Mc=[0,31,59,90,120,151,181,212,243,273,304,334],Nc=[],Oc=d=>{d.Oi=d.getExtension("WEBGL_draw_instanced_base_vertex_base_instance")},Pc=d=>{d.Qi=d.getExtension("WEBGL_multi_draw_instanced_base_vertex_base_instance")},
-Z,Qc=d=>{var e="EXT_color_buffer_float EXT_conservative_depth EXT_disjoint_timer_query_webgl2 EXT_texture_norm16 NV_shader_noperspective_interpolation WEBGL_clip_cull_distance EXT_clip_control EXT_color_buffer_half_float EXT_depth_clamp EXT_float_blend EXT_polygon_offset_clamp EXT_texture_compression_bptc EXT_texture_compression_rgtc EXT_texture_filter_anisotropic KHR_parallel_shader_compile OES_texture_float_linear WEBGL_blend_func_extended WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc WEBGL_compressed_texture_etc1 WEBGL_compressed_texture_s3tc WEBGL_compressed_texture_s3tc_srgb WEBGL_debug_renderer_info WEBGL_debug_shaders WEBGL_lose_context WEBGL_multi_draw WEBGL_polygon_mode".split(" ");
-return(d.getSupportedExtensions()||[]).filter(l=>e.includes(l))},Rc=1,Sc=[],Tc=[],Uc=[],Yc=[],Zc=[],$c=[],ad=[],bd=[],cd=[],dd={},ed=4,fd=0,gd=d=>{for(var e=Rc++,l=d.length;l<e;l++)d[l]=null;return e},jd=(d,e,l,t)=>{for(var x=0;x<d;x++){var z=Z[l](),y=z&&gd(t);z?(z.name=y,t[y]=z):hd||=1282;S[e+4*x>>2]=y}},wa=(d,e)=>{var l=gd(bd),t={handle:l,attributes:e,version:e.Pi,I:d};d.canvas&&(d.canvas.Xb=t);bd[l]=t;if("undefined"==typeof e.sc||e.sc)if((d=t)||(d=kd),!d.Ic){d.Ic=!0;e=d.I;e.Lc=e.getExtension("WEBGL_multi_draw");
-e.vc=e.getExtension("EXT_polygon_offset_clamp");e.uc=e.getExtension("EXT_clip_control");e.Li=e.getExtension("WEBGL_polygon_mode");Oc(e);Pc(e);2<=d.version&&(e.zb=e.getExtension("EXT_disjoint_timer_query_webgl2"));if(2>d.version||!e.zb)e.zb=e.getExtension("EXT_disjoint_timer_query");for(var x of Qc(e))x.includes("lose_context")||x.includes("debug")||e.getExtension(x)}return l},xa=d=>{kd=bd[d];D.ctx=Z=kd?.I;return!(d&&!Z)},ya=d=>{kd===bd[d]&&(kd=null);"object"==typeof JSEvents&&JSEvents.Ri(bd[d].I.canvas);
-bd[d]?.I.canvas&&(bd[d].I.canvas.Xb=void 0);bd[d]=null},hd,kd,ld={},nd=()=>{if(!md){var d={USER:"web_user",LOGNAME:"web_user",PATH:"/",PWD:"/",HOME:"/home/web_user",LANG:(globalThis.navigator?.language??"C").replace("-","_")+".UTF-8",_:Fa||"./this.program"},e;for(e in ld)void 0===ld[e]?delete d[e]:d[e]=ld[e];var l=[];for(e in d)l.push(`${e}=${d[e]}`);md=l}return md},md,od=[null,[],[]],pd=[],qd=()=>{var d=Qc(Z);return d=d.concat(d.map(e=>"GL_"+e))},rd=(d,e)=>{if(e){var l=void 0;switch(d){case 36346:l=
-1;break;case 36344:return;case 34814:case 36345:l=0;break;case 34466:var t=Z.getParameter(34467);l=t?t.length:0;break;case 33309:if(2>kd.version){hd||=1282;return}l=qd().length;break;case 33307:case 33308:if(2>kd.version){hd||=1280;return}l=33307==d?3:0}if(void 0===l)switch(t=Z.getParameter(d),typeof t){case "number":l=t;break;case "boolean":l=t?1:0;break;case "string":hd||=1280;return;case "object":if(null===t)switch(d){case 34964:case 35725:case 34965:case 36006:case 36007:case 32873:case 34229:case 36662:case 36663:case 35053:case 35055:case 36010:case 35097:case 35869:case 32874:case 36389:case 35983:case 35368:case 34068:l=
-0;break;default:hd||=1280;return}else{if(t instanceof Float32Array||t instanceof Uint32Array||t instanceof Int32Array||t instanceof Array){for(d=0;d<t.length;++d)S[e+4*d>>2]=t[d];return}try{l=t.name|0}catch(x){hd||=1280;La(`GL_INVALID_ENUM in glGet${0}v: Unknown object returned from WebGL getParameter(${d})! (error: ${x})`);return}}break;default:hd||=1280;La(`GL_INVALID_ENUM in glGet${0}v: Native code calling glGet${0}v(${d}) and it returns ${t} of type ${typeof t}!`);return}S[e>>2]=l}else hd||=1281},
-td=d=>{var e=yc(d)+1,l=sd(e);l&&xc(d,l,e);return l},ud=d=>"]"==d.slice(-1)&&d.lastIndexOf("["),vd=d=>{d-=5120;return 0==d?Qa:1==d?Q:2==d?Ra:4==d?S:6==d?Ta:5==d||28922==d||28520==d||30779==d||30782==d?W:Sa},xd=d=>wd(d);
-(()=>{let d=Rb.prototype;Object.assign(d,{isAliasOf:function(l){if(!(this instanceof Rb&&l instanceof Rb))return!1;var t=this.m.B.o,x=this.m.v;l.m=l.m;var z=l.m.B.o;for(l=l.m.v;t.G;)x=t.ta(x),t=t.G;for(;z.G;)l=z.ta(l),z=z.G;return t===z&&x===l},clone:function(){this.m.v||Pb(this);if(this.m.ja)return this.m.count.value+=1,this;var l=Fb,t=Object,x=t.create,z=Object.getPrototypeOf(this),y=this.m;l=l(x.call(t,z,{m:{value:{count:y.count,oa:y.oa,ja:y.ja,v:y.v,B:y.B,H:y.H,O:y.O}}}));l.m.count.value+=1;l.m.oa=
-!1;return l},["delete"](){this.m.v||Pb(this);if(this.m.oa&&!this.m.ja)throw new X("Object already scheduled for deletion");Db(this);var l=this.m;--l.count.value;0===l.count.value&&(l.H?l.O.X(l.H):l.B.o.X(l.v));this.m.ja||(this.m.H=void 0,this.m.v=void 0)},isDeleted:function(){return!this.m.v},deleteLater:function(){this.m.v||Pb(this);if(this.m.oa&&!this.m.ja)throw new X("Object already scheduled for deletion");Qb.push(this);this.m.oa=!0;return this}});const e=Symbol.dispose;e&&(d[e]=d["delete"])})();
-Object.assign(ec.prototype,{zc(d){this.Mb&&(d=this.Mb(d));return d},yb(d){this.X?.(d)},N:Ib,u:function(d){function e(){return this.Ga?dc(this.o.V,{B:this.Nc,v:l,O:this,H:d}):dc(this.o.V,{B:this,v:d})}var l=this.zc(d);if(!l)return this.yb(d),null;var t=cc(this.o,l);if(void 0!==t){if(0===t.m.count.value)return t.m.v=l,t.m.H=d,t.clone();t=t.clone();this.yb(d);return t}t=this.o.yc(l);t=Sb[t];if(!t)return e.call(this);t=this.Fa?t.mc:t.pointerType;var x=bc(l,this.o,t.o);return null===x?e.call(this):this.Ga?
-dc(t.o.V,{B:t,v:x,O:this,H:d}):dc(t.o.V,{B:t,v:x})}});for(let d=0;32>d;++d)pd.push(Array(d));D.print&&(Ka=D.print);D.printErr&&(La=D.printErr);D.wasmBinary&&(Ma=D.wasmBinary);D.thisProgram&&(Fa=D.thisProgram);if(D.preInit)for("function"==typeof D.preInit&&(D.preInit=[D.preInit]);0<D.preInit.length;)D.preInit.shift()();
-var Bd={332054:(d,e,l,t,x)=>{if("undefined"===typeof window||void 0===(window.AudioContext||window.webkitAudioContext))return 0;if("undefined"===typeof window.miniaudio){window.miniaudio={referenceCount:0};window.miniaudio.device_type={};window.miniaudio.device_type.playback=d;window.miniaudio.device_type.capture=e;window.miniaudio.device_type.duplex=l;window.miniaudio.device_state={};window.miniaudio.device_state.stopped=t;window.miniaudio.device_state.started=x;let z=window.miniaudio;z.devices=
-[];z.track_device=function(y){for(var B=0;B<z.devices.length;++B)if(null==z.devices[B])return z.devices[B]=y,B;z.devices.push(y);return z.devices.length-1};z.untrack_device_by_index=function(y){for(z.devices[y]=null;0<z.devices.length;)if(null==z.devices[z.devices.length-1])z.devices.pop();else break};z.untrack_device=function(y){for(var B=0;B<z.devices.length;++B)if(z.devices[B]==y)return z.untrack_device_by_index(B)};z.get_device_by_index=function(y){return z.devices[y]};z.unlock_event_types=["touchend",
-"click"];z.unlock=function(){for(var y=0;y<z.devices.length;++y){var B=z.devices[y];null!=B&&null!=B.P&&B.state===z.device_state.started&&B.P.resume().then(()=>{yd(B.Jb)},F=>{console.error("Failed to resume audiocontext",F)})}z.unlock_event_types.map(function(F){document.removeEventListener(F,z.unlock,!0)})};z.unlock_event_types.map(function(y){document.addEventListener(y,z.unlock,!0)})}window.miniaudio.referenceCount+=1;return 1},334232:()=>{"undefined"!==typeof window.miniaudio&&(window.miniaudio.unlock_event_types.map(function(d){document.removeEventListener(d,
-window.miniaudio.unlock,!0)}),--window.miniaudio.referenceCount,0===window.miniaudio.referenceCount&&delete window.miniaudio)},334536:()=>void 0!==navigator.mediaDevices&&void 0!==navigator.mediaDevices.getUserMedia,334640:()=>{try{var d=new (window.AudioContext||window.webkitAudioContext),e=d.sampleRate;d.close();return e}catch(l){return 0}},334811:(d,e,l,t,x,z)=>{if("undefined"===typeof window.miniaudio)return-1;var y={},B={};d==window.miniaudio.device_type.playback&&0!=l&&(B.sampleRate=l);y.P=
-new (window.AudioContext||window.webkitAudioContext)(B);y.P.suspend();y.state=window.miniaudio.device_state.stopped;l=0;d!=window.miniaudio.device_type.playback&&(l=e);y.$=y.P.createScriptProcessor(t,l,e);y.$.onaudioprocess=function(F){if(null==y.Ea||0==y.Ea.length)y.Ea=new Float32Array(Ta.buffer,x,t*e);if(d==window.miniaudio.device_type.capture||d==window.miniaudio.device_type.duplex){for(var I=0;I<e;I+=1)for(var u=F.inputBuffer.getChannelData(I),a=y.Ea,c=0;c<t;c+=1)a[c*e+I]=u[c];zd(z,t,x)}if(d==
-window.miniaudio.device_type.playback||d==window.miniaudio.device_type.duplex)for(Ad(z,t,x),I=0;I<F.outputBuffer.numberOfChannels;++I)for(u=F.outputBuffer.getChannelData(I),a=y.Ea,c=0;c<t;c+=1)u[c]=a[c*e+I];else for(I=0;I<F.outputBuffer.numberOfChannels;++I)F.outputBuffer.getChannelData(I).fill(0)};d!=window.miniaudio.device_type.capture&&d!=window.miniaudio.device_type.duplex||navigator.mediaDevices.getUserMedia({audio:!0,video:!1}).then(function(F){y.Oa=y.P.createMediaStreamSource(F);y.Oa.connect(y.$);
-y.$.connect(y.P.destination)}).catch(function(F){console.log("Failed to get user media: "+F)});d==window.miniaudio.device_type.playback&&y.$.connect(y.P.destination);y.Jb=z;return window.miniaudio.track_device(y)},337688:d=>window.miniaudio.get_device_by_index(d).P.sampleRate,337761:d=>{d=window.miniaudio.get_device_by_index(d);void 0!==d.$&&(d.$.onaudioprocess=function(){},d.$.disconnect(),d.$=void 0);void 0!==d.Oa&&(d.Oa.disconnect(),d.Oa=void 0);d.P.close();d.P=void 0;d.Jb=void 0},338161:d=>{window.miniaudio.untrack_device_by_index(d)},
-338211:d=>{d=window.miniaudio.get_device_by_index(d);d.P.resume();d.state=window.miniaudio.device_state.started},338350:d=>{d=window.miniaudio.get_device_by_index(d);d.P.suspend();d.state=window.miniaudio.device_state.stopped}},Ab,sd,zb,Cd,Dd,Ed,Fd,yd,zd,Ad,Gd,Hd,ib,wd,kb,Xa,hc,Jd={__syscall_fcntl64:function(){return 0},__syscall_ioctl:function(){return 0},__syscall_openat:function(){},_abort_js:()=>Ya(""),_embind_create_inheriting_constructor:(d,e,l)=>{d=Y(d);e=Cb(e,"wrapper");l=tb(l);var t=e.o,
-x=t.V,z=t.G.V,y=t.G.constructor;d=qb(d,function(...B){for(var F of t.G.Kb)if(this[F]===z[F])throw new vb(`Pure virtual function ${F} must be implemented in JavaScript`);Object.defineProperty(this,"__parent",{value:x});this.__construct(...B)});x.__construct=function(...B){if(this===x)throw new X("Pass correct 'this' to __construct");B=y.implement(this,...B);Db(B);var F=B.m;B.notifyOnDestruction();F.ja=!0;Object.defineProperties(this,{m:{value:F}});Fb(this);B=F.v;B=xb(t,B);if(wb.hasOwnProperty(B))throw new X(`Tried to register registered instance: ${B}`);
-wb[B]=this};x.__destruct=function(){if(this===x)throw new X("Pass correct 'this' to __destruct");Db(this);var B=this.m.v;B=xb(t,B);if(wb.hasOwnProperty(B))delete wb[B];else throw new X(`Tried to unregister unregistered instance: ${B}`);};d.prototype=Object.create(x);Object.assign(d.prototype,l);return ub(d)},_embind_finalize_value_object:d=>{var e=Gb[d];delete Gb[d];var l=e.jb,t=e.X,x=e.Cb,z=x.map(y=>y.Cc).concat(x.map(y=>y.Gi));Nb([d],z,y=>{var B={},F,I;for([F,I]of x.entries()){const u=y[F],a=I.Ac,
-c=I.Bc,p=y[F+x.length],q=I.Fi,v=I.Hi;B[I.wc]={read:f=>u.u(a(c,f)),write:(f,b)=>{var g=[];q(v,f,p.F(g,b));Hb(g)},optional:u.optional}}return[{name:e.name,u:u=>{var a={},c;for(c in B)a[c]=B[c].read(u);t(u);return a},F:(u,a)=>{for(var c in B)if(!(c in a||B[c].optional))throw new TypeError(`Missing field: "${c}"`);var p=l();for(c in B)B[c].write(p,a[c]);null!==u&&u.push(t,p);return p},N:Ib,M:t}]})},_embind_register_bigint:()=>{},_embind_register_bool:(d,e,l,t)=>{e=Y(e);Mb(d,{name:e,u:function(x){return!!x},
-F:function(x,z){return z?l:t},N:function(x){return this.u(Q[x])},M:null})},_embind_register_class:(d,e,l,t,x,z,y,B,F,I,u,a,c)=>{u=Y(u);z=kc(x,z);B&&=kc(y,B);I&&=kc(F,I);c=kc(a,c);var p=Vb(u);Ub(p,function(){mc(`Cannot construct ${u} due to unbound types`,[t])});Nb([d,e,l],t?[t]:[],q=>{q=q[0];if(t){var v=q.o;var f=v.V}else f=Rb.prototype;q=qb(u,function(...k){if(Object.getPrototypeOf(this)!==b)throw new X(`Use 'new' to construct ${u}`);if(void 0===g.aa)throw new X(`${u} has no accessible constructor`);
-var h=g.aa[k.length];if(void 0===h)throw new X(`Tried to invoke ctor of ${u} with invalid number of parameters (${k.length}) - expected (${Object.keys(g.aa).toString()}) parameters instead!`);return h.apply(this,k)});var b=Object.create(f,{constructor:{value:q}});q.prototype=b;var g=new Wb(u,q,b,c,v,z,B,I);if(g.G){var n;(n=g.G).ua??(n.ua=[]);g.G.ua.push(g)}v=new ec(u,g,!0,!1,!1);n=new ec(u+"*",g,!1,!1,!1);f=new ec(u+" const*",g,!1,!0,!1);Sb[d]={pointerType:n,mc:f};fc(p,q);return[v,n,f]})},_embind_register_class_class_function:(d,
-e,l,t,x,z,y)=>{var B=pc(l,t);e=Y(e);e=qc(e);z=kc(x,z);Nb([],[d],F=>{function I(){mc(`Cannot call ${u} due to unbound types`,B)}F=F[0];var u=`${F.name}.${e}`;e.startsWith("@@")&&(e=Symbol[e.substring(2)]);var a=F.o.constructor;void 0===a[e]?(I.Y=l-1,a[e]=I):(Tb(a,e,u),a[e].D[l-1]=I);Nb([],B,c=>{c=oc(u,[c[0],null].concat(c.slice(1)),null,z,y);void 0===a[e].D?(c.Y=l-1,a[e]=c):a[e].D[l-1]=c;if(F.o.ua)for(const p of F.o.ua)p.constructor.hasOwnProperty(e)||(p.constructor[e]=c);return[]});return[]})},_embind_register_class_class_property:(d,
-e,l,t,x,z,y,B)=>{e=Y(e);z=kc(x,z);Nb([],[d],F=>{F=F[0];var I=`${F.name}.${e}`,u={get(){mc(`Cannot access ${I} due to unbound types`,[l])},enumerable:!0,configurable:!0};u.set=B?()=>{mc(`Cannot access ${I} due to unbound types`,[l])}:()=>{throw new X(`${I} is a read-only property`);};Object.defineProperty(F.o.constructor,e,u);Nb([],[l],a=>{a=a[0];var c={get(){return a.u(z(t))},enumerable:!0};B&&(B=kc(y,B),c.set=p=>{var q=[];B(t,a.F(q,p));Hb(q)});Object.defineProperty(F.o.constructor,e,c);return[]});
-return[]})},_embind_register_class_constructor:(d,e,l,t,x,z)=>{var y=pc(e,l);x=kc(t,x);Nb([],[d],B=>{B=B[0];var F=`constructor ${B.name}`;void 0===B.o.aa&&(B.o.aa=[]);if(void 0!==B.o.aa[e-1])throw new X(`Cannot register multiple constructors with identical number of parameters (${e-1}) for class '${B.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);B.o.aa[e-1]=()=>{mc(`Cannot construct ${B.name} due to unbound types`,y)};Nb([],y,I=>{I.splice(1,
-0,null);B.o.aa[e-1]=oc(F,I,null,x,z);return[]});return[]})},_embind_register_class_function:(d,e,l,t,x,z,y,B)=>{var F=pc(l,t);e=Y(e);e=qc(e);z=kc(x,z);Nb([],[d],I=>{function u(){mc(`Cannot call ${a} due to unbound types`,F)}I=I[0];var a=`${I.name}.${e}`;e.startsWith("@@")&&(e=Symbol[e.substring(2)]);B&&I.o.Kb.push(e);var c=I.o.V,p=c[e];void 0===p||void 0===p.D&&p.className!==I.name&&p.Y===l-2?(u.Y=l-2,u.className=I.name,c[e]=u):(Tb(c,e,a),c[e].D[l-2]=u);Nb([],F,q=>{q=oc(a,q,I,z,y);void 0===c[e].D?
-(q.Y=l-2,c[e]=q):c[e].D[l-2]=q;return[]});return[]})},_embind_register_class_property:(d,e,l,t,x,z,y,B,F,I)=>{e=Y(e);x=kc(t,x);Nb([],[d],u=>{u=u[0];var a=`${u.name}.${e}`,c={get(){mc(`Cannot access ${a} due to unbound types`,[l,y])},enumerable:!0,configurable:!0};c.set=F?()=>mc(`Cannot access ${a} due to unbound types`,[l,y]):()=>{throw new X(a+" is a read-only property");};Object.defineProperty(u.o.V,e,c);Nb([],F?[l,y]:[l],p=>{var q=p[0],v={get(){var b=rc(this,u,a+" getter");return q.u(x(z,b))},
-enumerable:!0};if(F){F=kc(B,F);var f=p[1];v.set=function(b){var g=rc(this,u,a+" setter"),n=[];F(I,g,f.F(n,b));Hb(n)}}Object.defineProperty(u.o.V,e,v);return[]});return[]})},_embind_register_emval:d=>Mb(d,tc),_embind_register_enum:(d,e,l,t,x)=>{e=Y(e);x=0===x?"object":1===x?"number":"string";switch(x){case "object":function y(){}y.values={};Mb(d,{name:e,constructor:y,valueType:x,u:function(B){return this.constructor.values[B]},F:(B,F)=>F.value,N:uc(e,l,t),M:null});Ub(e,y);break;case "number":var z=
-{};Mb(d,{name:e,fb:z,valueType:x,u:B=>B,F:(B,F)=>F,N:uc(e,l,t),M:null});Ub(e,z);delete D[e].Y;break;case "string":z={},Mb(d,{name:e,Ub:{},Nb:{},fb:z,valueType:x,u:function(B){return this.Nb[B]},F:function(B,F){return this.Ub[F]},N:uc(e,l,t),M:null}),Ub(e,z),delete D[e].Y}},_embind_register_enum_value:(d,e,l)=>{var t=Cb(d,"enum");e=Y(e);switch(t.valueType){case "object":d=t.constructor;t=Object.create(t.constructor.prototype,{value:{value:l},constructor:{value:qb(`${t.name}_${e}`,function(){})}});
-d.values[l]=t;d[e]=t;break;case "number":t.fb[e]=l;break;case "string":t.Ub[e]=l,t.Nb[l]=e,t.fb[e]=e}},_embind_register_float:(d,e,l)=>{e=Y(e);Mb(d,{name:e,u:t=>t,F:(t,x)=>x,N:vc(e,l),M:null})},_embind_register_function:(d,e,l,t,x,z)=>{var y=pc(e,l);d=Y(d);d=qc(d);x=kc(t,x);Ub(d,function(){mc(`Cannot call ${d} due to unbound types`,y)},e-1);Nb([],y,B=>{fc(d,oc(d,[B[0],null].concat(B.slice(1)),null,x,z),e-1);return[]})},_embind_register_integer:(d,e,l,t,x)=>{e=Y(e);let z=B=>B;if(0===t){var y=32-8*
-l;z=B=>B<<y>>>y;x=z(x)}Mb(d,{name:e,u:z,F:(B,F)=>F,N:wc(e,l,0!==t),M:null})},_embind_register_memory_view:(d,e,l)=>{function t(z){return new x(Qa.buffer,W[z+4>>2],W[z>>2])}var x=[Int8Array,Uint8Array,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array][e];l=Y(l);Mb(d,{name:l,u:t,N:t},{Hc:!0})},_embind_register_std_string:(d,e)=>{e=Y(e);Mb(d,{name:e,u(l){var t=(t=l+4)?pb(Q,t,W[l>>2],!0):"";Ab(l);return t},F(l,t){t instanceof ArrayBuffer&&(t=new Uint8Array(t));var x="string"==typeof t;
-if(!(x||ArrayBuffer.isView(t)&&1==t.BYTES_PER_ELEMENT))throw new X("Cannot pass non-string to std::string");var z=x?yc(t):t.length;var y=sd(4+z+1),B=y+4;W[y>>2]=z;x?xc(t,B,z+1):Q.set(t,B);null!==l&&l.push(Ab,y);return y},N:Ib,M(l){Ab(l)}})},_embind_register_std_wstring:(d,e,l)=>{l=Y(l);if(2===e){var t=Ac;var x=Bc;var z=Cc}else t=Dc,x=Ec,z=Fc;Mb(d,{name:l,u:y=>{var B=t(y+4,W[y>>2]*e,!0);Ab(y);return B},F:(y,B)=>{if("string"!=typeof B)throw new X(`Cannot pass non-string to C++ string type ${l}`);var F=
-z(B),I=sd(4+F+e);W[I>>2]=F/e;x(B,I+4,F+e);null!==y&&y.push(Ab,I);return I},N:Ib,M(y){Ab(y)}})},_embind_register_value_object:(d,e,l,t,x,z)=>{Gb[d]={name:Y(e),jb:kc(l,t),X:kc(x,z),Cb:[]}},_embind_register_value_object_field:(d,e,l,t,x,z,y,B,F,I)=>{Gb[d].Cb.push({wc:Y(e),Cc:l,Ac:kc(t,x),Bc:z,Gi:y,Fi:kc(B,F),Hi:I})},_embind_register_void:(d,e)=>{e=Y(e);Mb(d,{Jc:!0,name:e,u:()=>{},F:()=>{}})},_emscripten_throw_longjmp:()=>{throw Infinity;},_emval_create_invoker:(d,e,l)=>{var [t,...x]=Ic(d,e),z=t.F.bind(t),
-y=x.map(F=>F.N.bind(F));d--;var B=Array(d);e=`methodCaller<(${x.map(F=>F.name)}) => ${t.name}>`;return Hc(qb(e,(F,I,u,a)=>{for(var c=0,p=0;p<d;++p)B[p]=y[p](a+c),c+=8;switch(l){case 0:var q=tb(F).apply(null,B);break;case 2:q=Reflect.construct(tb(F),B);break;case 3:q=B[0];break;case 1:q=tb(F)[Kc(I)](...B)}F=[];q=z(F,q);F.length&&(W[u>>2]=ub(F));return q}))},_emval_decref:sc,_emval_get_module_property:d=>{d=Kc(d);return ub(D[d])},_emval_get_property:(d,e)=>{d=tb(d);e=tb(e);return ub(d[e])},_emval_incref:d=>
-{9<d&&(sb[d+1]+=1)},_emval_invoke:(d,e,l,t,x)=>Gc[d](e,l,t,x),_emval_new_array:()=>ub([]),_emval_new_cstring:d=>ub(Kc(d)),_emval_new_object:()=>ub({}),_emval_run_destructors:d=>{var e=tb(d);Hb(e);sc(d)},_emval_set_property:(d,e,l)=>{d=tb(d);e=tb(e);l=tb(l);d[e]=l},_gmtime_js:function(d,e,l){d=new Date(1E3*(e+2097152>>>0<4194305-!!d?(d>>>0)+4294967296*e:NaN));S[l>>2]=d.getUTCSeconds();S[l+4>>2]=d.getUTCMinutes();S[l+8>>2]=d.getUTCHours();S[l+12>>2]=d.getUTCDate();S[l+16>>2]=d.getUTCMonth();S[l+20>>
-2]=d.getUTCFullYear()-1900;S[l+24>>2]=d.getUTCDay();S[l+28>>2]=(d.getTime()-Date.UTC(d.getUTCFullYear(),0,1,0,0,0,0))/864E5|0},_localtime_js:function(d,e,l){d=new Date(1E3*(e+2097152>>>0<4194305-!!d?(d>>>0)+4294967296*e:NaN));S[l>>2]=d.getSeconds();S[l+4>>2]=d.getMinutes();S[l+8>>2]=d.getHours();S[l+12>>2]=d.getDate();S[l+16>>2]=d.getMonth();S[l+20>>2]=d.getFullYear()-1900;S[l+24>>2]=d.getDay();e=d.getFullYear();S[l+28>>2]=(0!==e%4||0===e%100&&0!==e%400?Mc:Lc)[d.getMonth()]+d.getDate()-1|0;S[l+36>>
-2]=-(60*d.getTimezoneOffset());e=(new Date(d.getFullYear(),6,1)).getTimezoneOffset();var t=(new Date(d.getFullYear(),0,1)).getTimezoneOffset();S[l+32>>2]=(e!=t&&d.getTimezoneOffset()==Math.min(t,e))|0},_timegm_js:function(d){var e=new Date(Date.UTC(S[d+20>>2]+1900,S[d+16>>2],S[d+12>>2],S[d+8>>2],S[d+4>>2],S[d>>2],0));S[d+24>>2]=e.getUTCDay();S[d+28>>2]=(e.getTime()-Date.UTC(e.getUTCFullYear(),0,1,0,0,0,0))/864E5|0;d=e.getTime()/1E3;Hd((cb=d,1<=+Math.abs(cb)?0<cb?+Math.floor(cb/4294967296)>>>0:~~+Math.ceil((cb-
-+(~~cb>>>0))/4294967296)>>>0:0));return d>>>0},_tzset_js:(d,e,l,t)=>{var x=(new Date).getFullYear(),z=(new Date(x,0,1)).getTimezoneOffset();x=(new Date(x,6,1)).getTimezoneOffset();W[d>>2]=60*Math.max(z,x);S[e>>2]=Number(z!=x);e=y=>{var B=Math.abs(y);return`UTC${0<=y?"-":"+"}${String(Math.floor(B/60)).padStart(2,"0")}${String(B%60).padStart(2,"0")}`};d=e(z);e=e(x);x<z?(xc(d,l,17),xc(e,t,17)):(xc(d,t,17),xc(e,l,17))},beginPixelLocalStorageWEBGL:function(d,e,l){(d=bd[d].I.Ma)&&d.beginPixelLocalStorageWEBGL(new Uint32Array(Xa.buffer,
-4*l,e))},clock_time_get:function(d,e,l,t){if(!(0<=d&&3>=d))return 28;d=Math.round(1E6*(0===d?Date.now():performance.now()));db=[d>>>0,(cb=d,1<=+Math.abs(cb)?0<cb?+Math.floor(cb/4294967296)>>>0:~~+Math.ceil((cb-+(~~cb>>>0))/4294967296)>>>0:0)];S[t>>2]=db[0];S[t+4>>2]=db[1];return 0},decode_image:function(d,e,l){var t=D.images;t||(t=new Map,D.images=t);var x=new Image;t.set(d,x);e=D.HEAP8.subarray(e,e+l);l=new Uint8Array(l);l.set(e);x.src=URL.createObjectURL(new Blob([l],{type:"image/png"}));x.onload=
-function(){D._setWebImage(d,x.width,x.height)}},delete_image:function(d){var e=D.images;e&&e.get(d)&&e.delete(d)},emscripten_asm_const_int:(d,e,l)=>{Nc.length=0;for(var t;t=Q[e++];){var x=105!=t;x&=112!=t;l+=x&&l%8?4:0;Nc.push(112==t?W[l>>2]:105==t?S[l>>2]:Ua[l>>3]);l+=x?8:4}return Bd[d](...Nc)},emscripten_date_now:()=>Date.now(),emscripten_get_now:()=>performance.now(),emscripten_resize_heap:d=>{var e=Q.length;d>>>=0;if(2147483648<d)return!1;for(var l=1;4>=l;l*=2){var t=e*(1+.2/l);t=Math.min(t,d+
-100663296);a:{t=(Math.min(2147483648,65536*Math.ceil(Math.max(d,t)/65536))-Xa.buffer.byteLength+65535)/65536|0;try{Xa.grow(t);Wa();var x=1;break a}catch(z){}x=void 0}if(x)return!0}return!1},emscripten_webgl_enable_extension:(d,e)=>{d=bd[d];e=e?pb(Q,e):"";e.startsWith("GL_")&&(e=e.slice(3));"WEBGL_draw_instanced_base_vertex_base_instance"==e&&Oc(Z);"WEBGL_multi_draw_instanced_base_vertex_base_instance"==e&&Pc(Z);"WEBGL_multi_draw"==e&&(Z.Lc=Z.getExtension("WEBGL_multi_draw"));"EXT_polygon_offset_clamp"==
-e&&(Z.vc=Z.getExtension("EXT_polygon_offset_clamp"));"EXT_clip_control"==e&&(Z.uc=Z.getExtension("EXT_clip_control"));"WEBGL_polygon_mode"==e&&(Z.Li=Z.getExtension("WEBGL_polygon_mode"));return!!d.I.getExtension(e)},emscripten_webgl_get_current_context:()=>kd?kd.handle:0,emscripten_webgl_make_context_current:d=>xa(d)?0:-5,enable_WEBGL_provoking_vertex:function(d){d=bd[d].I;d.Lb=d.getExtension("WEBGL_provoking_vertex");return!!d.Lb},enable_WEBGL_shader_pixel_local_storage_coherent:function(d){d=bd[d].I;
-const e=d.getExtension("WEBGL_shader_pixel_local_storage");if(e&&e.isCoherent()){if(5==e.framebufferTexturePixelLocalStorageWEBGL.length)return d.Ma=e,!0;console.warn("WEBGL_shader_pixel_local_storage is advertised, but a deprecated version has been detected. Disabling.")}return!1},endPixelLocalStorageWEBGL:function(d,e,l){(d=bd[d].I.Ma)&&d.endPixelLocalStorageWEBGL(new Uint32Array(Xa.buffer,4*l,e))},ensure_images_map:function(){D.images||(D.images=new Map)},environ_get:(d,e)=>{var l=0,t=0,x;for(x of nd()){var z=
-e+l;W[d+t>>2]=z;l+=xc(x,z,Infinity)+1;t+=4}return 0},environ_sizes_get:(d,e)=>{var l=nd();W[d>>2]=l.length;d=0;for(var t of l)d+=yc(t)+1;W[e>>2]=d;return 0},fd_close:()=>52,fd_read:()=>52,fd_seek:function(){return 70},fd_write:(d,e,l,t)=>{for(var x=0,z=0;z<l;z++){var y=W[e>>2],B=W[e+4>>2];e+=8;for(var F=0;F<B;F++){var I=d,u=Q[y+F],a=od[I];0===u||10===u?((1===I?Ka:La)(pb(a)),a.length=0):a.push(u)}x+=B}W[t>>2]=x;return 0},framebufferPixelLocalClearValuefvWEBGL:function(d,e,l,t,x,z){(d=bd[d].I.Ma)&&
-d.framebufferPixelLocalClearValuefvWEBGL(e,[l,t,x,z])},framebufferTexturePixelLocalStorageWEBGL:function(d,e,l,t,x,z){(d=bd[d].I.Ma)&&d.framebufferTexturePixelLocalStorageWEBGL(e,Zc[l],t,x,z)},glActiveTexture:d=>Z.activeTexture(d),glAttachShader:(d,e)=>{Z.attachShader(Tc[d],$c[e])},glBindBuffer:(d,e)=>{35051==d?Z.bb=e:35052==d&&(Z.Ca=e);Z.bindBuffer(d,Sc[e])},glBindBufferRange:(d,e,l,t,x)=>{Z.bindBufferRange(d,e,Sc[l],t,x)},glBindFramebuffer:(d,e)=>{Z.bindFramebuffer(d,Uc[e])},glBindRenderbuffer:(d,
-e)=>{Z.bindRenderbuffer(d,Yc[e])},glBindSampler:(d,e)=>{Z.bindSampler(d,cd[e])},glBindTexture:(d,e)=>{Z.bindTexture(d,Zc[e])},glBindVertexArray:d=>{Z.bindVertexArray(ad[d])},glBlendEquation:d=>Z.blendEquation(d),glBlendFunc:(d,e)=>Z.blendFunc(d,e),glBlitFramebuffer:(d,e,l,t,x,z,y,B,F,I)=>Z.blitFramebuffer(d,e,l,t,x,z,y,B,F,I),glBufferData:(d,e,l,t)=>{l&&e?Z.bufferData(d,Q,t,l,e):Z.bufferData(d,e,t)},glBufferSubData:(d,e,l,t)=>{l&&Z.bufferSubData(d,e,Q,t,l)},glClear:d=>Z.clear(d),glClearBufferfv:(d,
-e,l)=>{Z.clearBufferfv(d,e,Ta,l>>2)},glClearBufferuiv:(d,e,l)=>{Z.clearBufferuiv(d,e,W,l>>2)},glClearColor:(d,e,l,t)=>Z.clearColor(d,e,l,t),glClearDepthf:d=>Z.clearDepth(d),glClearStencil:d=>Z.clearStencil(d),glColorMask:(d,e,l,t)=>{Z.colorMask(!!d,!!e,!!l,!!t)},glCompileShader:d=>{Z.compileShader($c[d])},glCompressedTexSubImage2D:(d,e,l,t,x,z,y,B,F)=>{Z.Ca||!B?Z.compressedTexSubImage2D(d,e,l,t,x,z,y,B,F):Z.compressedTexSubImage2D(d,e,l,t,x,z,y,Q,F,B)},glCreateProgram:()=>{var d=gd(Tc),e=Z.createProgram();
-e.name=d;e.Ka=e.Ia=e.Ja=0;e.mb=1;Tc[d]=e;return d},glCreateShader:d=>{var e=gd($c);$c[e]=Z.createShader(d);return e},glCullFace:d=>Z.cullFace(d),glDeleteBuffers:(d,e)=>{for(var l=0;l<d;l++){var t=S[e+4*l>>2],x=Sc[t];x&&(Z.deleteBuffer(x),x.name=0,Sc[t]=null,t==Z.bb&&(Z.bb=0),t==Z.Ca&&(Z.Ca=0))}},glDeleteFramebuffers:(d,e)=>{for(var l=0;l<d;++l){var t=S[e+4*l>>2],x=Uc[t];x&&(Z.deleteFramebuffer(x),x.name=0,Uc[t]=null)}},glDeleteProgram:d=>{if(d){var e=Tc[d];e?(Z.deleteProgram(e),e.name=0,Tc[d]=null):
-hd||=1281}},glDeleteRenderbuffers:(d,e)=>{for(var l=0;l<d;l++){var t=S[e+4*l>>2],x=Yc[t];x&&(Z.deleteRenderbuffer(x),x.name=0,Yc[t]=null)}},glDeleteShader:d=>{if(d){var e=$c[d];e?(Z.deleteShader(e),$c[d]=null):hd||=1281}},glDeleteTextures:(d,e)=>{for(var l=0;l<d;l++){var t=S[e+4*l>>2],x=Zc[t];x&&(Z.deleteTexture(x),x.name=0,Zc[t]=null)}},glDeleteVertexArrays:(d,e)=>{for(var l=0;l<d;l++){var t=S[e+4*l>>2];Z.deleteVertexArray(ad[t]);ad[t]=null}},glDepthFunc:d=>Z.depthFunc(d),glDepthMask:d=>{Z.depthMask(!!d)},
-glDepthRangef:(d,e)=>Z.depthRange(d,e),glDisable:d=>Z.disable(d),glDrawArrays:(d,e,l)=>{Z.drawArrays(d,e,l)},glDrawArraysInstanced:(d,e,l,t)=>{Z.drawArraysInstanced(d,e,l,t)},glDrawBuffers:(d,e)=>{for(var l=pd[d],t=0;t<d;t++)l[t]=S[e+4*t>>2];Z.drawBuffers(l)},glDrawElements:(d,e,l,t)=>{Z.drawElements(d,e,l,t)},glDrawElementsInstanced:(d,e,l,t,x)=>{Z.drawElementsInstanced(d,e,l,t,x)},glEnable:d=>Z.enable(d),glEnableVertexAttribArray:d=>{Z.enableVertexAttribArray(d)},glFlush:()=>Z.flush(),glFramebufferRenderbuffer:(d,
-e,l,t)=>{Z.framebufferRenderbuffer(d,e,l,Yc[t])},glFramebufferTexture2D:(d,e,l,t,x)=>{Z.framebufferTexture2D(d,e,l,Zc[t],x)},glFrontFace:d=>Z.frontFace(d),glGenBuffers:(d,e)=>{jd(d,e,"createBuffer",Sc)},glGenFramebuffers:(d,e)=>{jd(d,e,"createFramebuffer",Uc)},glGenRenderbuffers:(d,e)=>{jd(d,e,"createRenderbuffer",Yc)},glGenTextures:(d,e)=>{jd(d,e,"createTexture",Zc)},glGenVertexArrays:(d,e)=>{jd(d,e,"createVertexArray",ad)},glGenerateMipmap:d=>Z.generateMipmap(d),glGetFramebufferAttachmentParameteriv:(d,
-e,l,t)=>{d=Z.getFramebufferAttachmentParameter(d,e,l);if(d instanceof WebGLRenderbuffer||d instanceof WebGLTexture)d=d.name|0;S[t>>2]=d},glGetIntegerv:(d,e)=>rd(d,e),glGetProgramiv:(d,e,l)=>{if(l)if(d>=Rc)hd||=1281;else if(d=Tc[d],35716==e)d=Z.getProgramInfoLog(d),null===d&&(d="(unknown error)"),S[l>>2]=d.length+1;else if(35719==e){if(!d.Ka){var t=Z.getProgramParameter(d,35718);for(e=0;e<t;++e)d.Ka=Math.max(d.Ka,Z.getActiveUniform(d,e).name.length+1)}S[l>>2]=d.Ka}else if(35722==e){if(!d.Ia)for(t=
-Z.getProgramParameter(d,35721),e=0;e<t;++e)d.Ia=Math.max(d.Ia,Z.getActiveAttrib(d,e).name.length+1);S[l>>2]=d.Ia}else if(35381==e){if(!d.Ja)for(t=Z.getProgramParameter(d,35382),e=0;e<t;++e)d.Ja=Math.max(d.Ja,Z.getActiveUniformBlockName(d,e).length+1);S[l>>2]=d.Ja}else S[l>>2]=Z.getProgramParameter(d,e);else hd||=1281},glGetString:d=>{var e=dd[d];if(!e){switch(d){case 7939:e=td(qd().join(" "));break;case 7936:case 7937:case 37445:case 37446:(e=Z.getParameter(d))||(hd||=1280);e=e?td(e):0;break;case 7938:e=
-td(`OpenGL ES 3.0 (${Z.getParameter(7938)})`);break;case 35724:e=Z.getParameter(35724);var l=e.match(/^WebGL GLSL ES ([0-9]\.[0-9][0-9]?)(?:$| .*)/);null!==l&&(3==l[1].length&&(l[1]+="0"),e=`OpenGL ES GLSL ES ${l[1]} (${e})`);e=td(e);break;default:hd||=1280}dd[d]=e}return e},glGetUniformBlockIndex:(d,e)=>Z.getUniformBlockIndex(Tc[d],e?pb(Q,e):""),glGetUniformLocation:(d,e)=>{e=e?pb(Q,e):"";if(d=Tc[d]){var l=d,t=l.sa,x=l.Tb,z;if(!t){l.sa=t={};l.Sb={};var y=Z.getProgramParameter(l,35718);for(z=0;z<
-y;++z){var B=Z.getActiveUniform(l,z);var F=B.name;B=B.size;var I=ud(F);I=0<I?F.slice(0,I):F;var u=l.mb;l.mb+=B;x[I]=[B,u];for(F=0;F<B;++F)t[u]=F,l.Sb[u++]=I}}l=d.sa;t=0;x=e;z=ud(e);0<z&&(t=parseInt(e.slice(z+1))>>>0,x=e.slice(0,z));if((x=d.Tb[x])&&t<x[0]&&(t+=x[1],l[t]=l[t]||Z.getUniformLocation(d,e)))return t}else hd||=1281;return-1},glInvalidateFramebuffer:(d,e,l)=>{for(var t=pd[e],x=0;x<e;x++)t[x]=S[l+4*x>>2];Z.invalidateFramebuffer(d,t)},glLinkProgram:d=>{d=Tc[d];Z.linkProgram(d);d.sa=0;d.Tb=
-{}},glPixelStorei:(d,e)=>{3317==d?ed=e:3314==d&&(fd=e);Z.pixelStorei(d,e)},glReadPixels:(d,e,l,t,x,z,y)=>{if(Z.bb)Z.readPixels(d,e,l,t,x,z,y);else{var B=vd(z);y>>>=31-Math.clz32(B.BYTES_PER_ELEMENT);Z.readPixels(d,e,l,t,x,z,B,y)}},glRenderbufferStorage:(d,e,l,t)=>Z.renderbufferStorage(d,e,l,t),glRenderbufferStorageMultisample:(d,e,l,t,x)=>Z.renderbufferStorageMultisample(d,e,l,t,x),glScissor:(d,e,l,t)=>Z.scissor(d,e,l,t),glShaderSource:(d,e,l,t)=>{for(var x="",z=0;z<e;++z){var y=(y=W[l+4*z>>2])?pb(Q,
-y,t?W[t+4*z>>2]:void 0):"";x+=y}Z.shaderSource($c[d],x)},glStencilFunc:(d,e,l)=>Z.stencilFunc(d,e,l),glStencilFuncSeparate:(d,e,l,t)=>Z.stencilFuncSeparate(d,e,l,t),glStencilMask:d=>Z.stencilMask(d),glStencilOp:(d,e,l)=>Z.stencilOp(d,e,l),glStencilOpSeparate:(d,e,l,t)=>Z.stencilOpSeparate(d,e,l,t),glTexParameteri:(d,e,l)=>Z.texParameteri(d,e,l),glTexStorage2D:(d,e,l,t,x)=>Z.texStorage2D(d,e,l,t,x),glTexStorage3D:(d,e,l,t,x,z)=>Z.texStorage3D(d,e,l,t,x,z),glTexSubImage2D:(d,e,l,t,x,z,y,B,F)=>{if(Z.Ca)Z.texSubImage2D(d,
-e,l,t,x,z,y,B,F);else if(F){var I=vd(B);Z.texSubImage2D(d,e,l,t,x,z,y,B,I,F>>>31-Math.clz32(I.BYTES_PER_ELEMENT))}else{if(F){I=vd(B);var u=z*((fd||x)*({5:3,6:4,8:2,29502:3,29504:4,26917:2,26918:2,29846:3,29847:4}[y-6402]||1)*I.BYTES_PER_ELEMENT+ed-1&-ed);F=I.subarray(F>>>31-Math.clz32(I.BYTES_PER_ELEMENT),F+u>>>31-Math.clz32(I.BYTES_PER_ELEMENT))}else F=null;Z.texSubImage2D(d,e,l,t,x,z,y,B,F)}},glUniform1i:(d,e)=>{var l=Z,t=l.uniform1i;var x=Z.pc;if(x){var z=x.sa[d];"number"==typeof z&&(x.sa[d]=z=
-Z.getUniformLocation(x,x.Sb[d]+(0<z?`[${z}]`:"")));d=z}else hd||=1282,d=void 0;t.call(l,d,e)},glUniformBlockBinding:(d,e,l)=>{d=Tc[d];Z.uniformBlockBinding(d,e,l)},glUseProgram:d=>{d=Tc[d];Z.useProgram(d);Z.pc=d},glVertexAttribDivisor:(d,e)=>{Z.vertexAttribDivisor(d,e)},glVertexAttribIPointer:(d,e,l,t,x)=>{Z.vertexAttribIPointer(d,e,l,t,x)},glVertexAttribPointer:(d,e,l,t,x,z)=>{Z.vertexAttribPointer(d,e,l,!!t,x,z)},glViewport:(d,e,l,t)=>Z.viewport(d,e,l,t),invoke_vii:Id,isWindowsBrowser:function(){return-1<
-navigator.platform.indexOf("Win")},provokingVertexWEBGL:function(d,e){(d=bd[d].I.Lb)&&d.provokingVertexWEBGL(e)},riveWebCall:function(d,e,l,t,x,z,y){return D.riveScripting.call(d,e,l,t,x,z,y)},riveWebHasExport:function(d,e){return D.riveScripting.Dc(d,e)},riveWebMemoryPages:function(d){return D.riveScripting.Mc(d)},riveWebPreparing:function(d){return D.riveScripting.ba(d)},riveWebRaise:function(d,e){D.riveScripting.Pc(d,e)},riveWebReadMemory:function(d,e,l,t){return D.riveScripting.read(d,e,l,t)},
-riveWebRegister:function(d,e,l){const t=D.riveScripting;if(!t)return 0;t.ic({exports:D,Fc:x=>{x=W[(Fd()>>2)+x];return 0===x?void 0:hc.get(x)},ia:()=>Q,Eb:()=>Ua,ra:lb,Na:xd,qa:jb,gb:sd,cb:Ab,nb:x=>x?pb(Q,x):"",Wb:(x,z,y)=>xc(x,z,y)});t.register(d,Q.subarray(e,e+l));return 1},riveWebRelease:function(d){D.riveScripting?.release(d)},riveWebStart:function(d){d=D.riveScripting.start(d);return null===d?0:td(d)},riveWebStringLength:function(d,e){return D.riveScripting.Ji(d,e)},riveWebWriteMemory:function(d,
-e,l,t){return D.riveScripting.write(d,e,l,t)},upload_image:function(d,e){var l=D.images;l&&(e=l.get(e))&&(d=bd[d].I,d.pixelStorei(d.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!0),d.texImage2D(d.TEXTURE_2D,0,d.RGBA,d.RGBA,d.UNSIGNED_BYTE,e),d.pixelStorei(d.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1))},wasm_start_image_decode:function(d,e,l){e=new Uint8Array(Xa.buffer,e,l);var t=new Uint8Array(l);t.set(e);Promise.resolve().then(function(){return createImageBitmap(new Blob([t]))}).then(function(x){var z=(new OffscreenCanvas(x.width,
-x.height)).getContext("2d");z.drawImage(x,0,0);z=z.getImageData(0,0,x.width,x.height);var y=z.data.length,B=Cd(y);B?((new Uint8Array(Xa.buffer,B,y)).set(z.data),Dd(d,x.width,x.height,B,y)):Ed(d)}).catch(function(){Ed(d)})}};function Id(d,e,l){var t=kb();try{hc.get(d)(e,l)}catch(x){ib(t);if(x!==x+0)throw x;Gd(1,0)}}var Kd;
-Kd=await (async function(){function d(l){l=Kd=l.exports;Ab=l.free;sd=l.malloc;D._setWebImage=l.setWebImage;zb=l.__getTypeName;Cd=D._wasm_image_decode_alloc=l.wasm_image_decode_alloc;Dd=D._wasm_image_decode_complete=l.wasm_image_decode_complete;Ed=D._wasm_image_decode_error=l.wasm_image_decode_error;D._rive_web_vm_module_export=l.rive_web_vm_module_export;D._rive_web_vm_booting=l.rive_web_vm_booting;Fd=D._rive_web_calls=l.rive_web_calls;yd=D._ma_device__on_notification_unlocked=l.ma_device__on_notification_unlocked;
-D._ma_malloc_emscripten=l.ma_malloc_emscripten;D._ma_free_emscripten=l.ma_free_emscripten;zd=D._ma_device_process_pcm_frames_capture__webaudio=l.ma_device_process_pcm_frames_capture__webaudio;Ad=D._ma_device_process_pcm_frames_playback__webaudio=l.ma_device_process_pcm_frames_playback__webaudio;Gd=l.setThrew;Hd=l._emscripten_tempret_set;ib=l._emscripten_stack_restore;wd=l._emscripten_stack_alloc;kb=l.emscripten_stack_get_current;gc.vij=l.dynCall_vij;gc.iij=l.dynCall_iij;gc.ji=l.dynCall_ji;gc.iiiji=
-l.dynCall_iiiji;gc.iiji=l.dynCall_iiji;gc.jii=l.dynCall_jii;gc.vijj=l.dynCall_vijj;gc.jiji=l.dynCall_jiji;Xa=l.memory;hc=l.__indirect_function_table;Wa();return Kd}var e={env:Jd,wasi_snapshot_preview1:Jd};if(D.instantiateWasm)return new Promise(l=>{D.instantiateWasm(e,(t,x)=>{l(d(t,x))})});Za??=D.locateFile?D.locateFile("canvas_advanced.wasm",Ga):Ga+"canvas_advanced.wasm";return d((await bb(e)).instance)}());
-(function(){function d(){D.calledRun=!0;if(!Na){Va=!0;Kd.__wasm_call_ctors();Oa?.(D);D.onRuntimeInitialized?.();if(D.postRun)for("function"==typeof D.postRun&&(D.postRun=[D.postRun]);D.postRun.length;){var e=D.postRun.shift();fb.push(e)}eb(fb)}}if(D.preRun)for("function"==typeof D.preRun&&(D.preRun=[D.preRun]);D.preRun.length;)hb();eb(gb);D.setStatus?(D.setStatus("Running..."),setTimeout(()=>{setTimeout(()=>D.setStatus(""),1);d()},1)):d()})();Va?moduleRtn=D:moduleRtn=new Promise((d,e)=>{Oa=d;Pa=e});
+var Rive=(()=>{var _scriptName=globalThis.document?.currentScript?.src;return async function(moduleArg={}){var moduleRtn;var F=moduleArg,qa=!!globalThis.window,wa=!!globalThis.WorkerGlobalScope;
+function Da(){let f=null,k=null;const p=(D,I,E)=>{const L=D?-1:1;let R=0,X=0,Z=new Map;const W=pa=>{const ea=Z;X=R=0;Z=new Map;ea.forEach(ya=>{try{ya(pa)}catch(Ja){console.error(Ja)}});this.xc();f&&f.Ld(D)};return{add:pa=>{R||=I(W);const ea=++X;Z.set(ea,pa);return L*ea},remove:pa=>{Z.delete(L*pa);R&&0==Z.size&&(E(R),R=0)}}},w=p(!1,D=>requestAnimationFrame(D),D=>cancelAnimationFrame(D)),C=p(!0,D=>null.request(D),D=>null.cancel(D));this.requestAnimationFrame=function(D){return w.add(D)};this.cancelAnimationFrame=
+function(D){(0>D?C:w).remove(D)};this.Gd=function(D){k&&(document.body.remove(k),k=null);D||(k=document.createElement("div"),k.style.backgroundColor="black",k.style.position="fixed",k.style.right=0,k.style.top=0,k.style.color="white",k.style.padding="4px",k.innerHTML="RIVE FPS",D=function(I){k.innerHTML="RIVE FPS "+I.toFixed(1)},document.body.appendChild(k));f=new function(){let I=[0,0],E=0;this.Ld=function(L){const R=performance.now();E?(++I[L?1:0],L=R-E,1E3<L&&(D(1E3*Math.max(I[0],I[1])/L),E=0)):
+(E=R,I=[0,0])}}};this.Dd=function(){k&&(document.body.remove(k),k=null);f=null};this.xc=function(){}}function Ga(){console.assert(!0);const f=new Map;let k=-Infinity;this.push=function(p){p=p+255>>8;f.has(p)&&clearTimeout(f.get(p));f.set(p,setTimeout(function(){f.delete(p);0==f.length?k=-Infinity:p==k&&(k=Math.max(...f.keys()),console.assert(k<p))},1E3));k=Math.max(p,k);return k<<8}}
+function Ka(f){return function(){f();const k=F.riveScripting;if(k)for(const p of k.frameBoundary())console.warn(p)}}const Ma=new Map;F.finishImageDecode=function(f,k){const p=Ma.get(f);p&&(Ma.delete(f),p(!!k))};const Ta=F.onRuntimeInitialized;
+F.onRuntimeInitialized=function(){function f(){F.onAssetChange&&F.onAssetChange()}Ta&&Ta();F.startFileScripts=function(E){const L=F.riveScripting;return E&&L&&E.startScripts?L.prepare().then(function(){E.startScripts();return E}):Promise.resolve(E)};let k=F.decodeAudio;F.decodeAudio=function(E,L,R=null){E=k(E,R??null);L(E)};let p=F.decodeFont;F.decodeFont=function(E,L,R=null){E=p(E,R??null);L(E)};const w=F.FileAsset.prototype.decode;F.FileAsset.prototype.decode=function(E,L){E=w.call(this,E,L??null);
+f();return E};[["ImageAsset","setRenderImage"],["FontAsset","setFont"],["AudioAsset","setAudioSource"]].forEach(function([E,L]){if(F[E]){E=F[E].prototype;var R=E[L];E[L]=function(X){R.call(this,X);f()}}});let C=F.setFallbackFontCb;F.setFallbackFontCallback="function"===typeof C?function(E){C(E);f()}:function(){console.warn("Module.setFallbackFontCallback called, but text support is not enabled in this build.")};"function"!==typeof F.setSystemLanguages&&(F.setSystemLanguages=function(){});const D=
+F.FileAssetLoader;F.ptrToAsset=E=>{let L=F.ptrToFileAsset(E);return L.isImage?F.ptrToImageAsset(E):L.isFont?F.ptrToFontAsset(E):L.isAudio?F.ptrToAudioAsset(E):L};F.CustomFileAssetLoader=D.extend("CustomFileAssetLoader",{__construct:function({loadContents:E}){this.__parent.__construct.call(this);this.gd=E},loadContents:function(E,L){E=F.ptrToAsset(E);return this.gd(E,L)}});F.CDNFileAssetLoader=D.extend("CDNFileAssetLoader",{__construct:function(E){this.__parent.__construct.call(this);this.ld=E??null},
+loadContents:function(E){let L=F.ptrToAsset(E);E=L.cdnUuid;if(""===E)return!1;const R=this.ld??null;(function(X,Z){var W=new XMLHttpRequest;W.responseType="arraybuffer";W.onreadystatechange=function(){4==W.readyState&&200==W.status&&Z(W)};W.open("GET",X,!0);W.send(null)})(L.cdnBaseUrl+"/"+E,X=>{L.decode(new Uint8Array(X.response),R)});return!0}});F.FallbackFileAssetLoader=D.extend("FallbackFileAssetLoader",{__construct:function(){this.__parent.__construct.call(this);this.tc=[]},addLoader:function(E){this.tc.push(E)},
+loadContents:function(E,L){for(let R of this.tc)if(R.loadContents(E,L))return!0;return!1}});let I=F.computeAlignment;F.computeAlignment=function(E,L,R,X,Z=1){return I.call(this,E,L,R,X,Z)}};
+(function(){function f(q,a,e=null){const c=q.ud,m=q.La,n=q.Ka,t=q.Ya??{i:!1};let h=null;const b=()=>{const z=a().buffer;if(null===h||h.buffer!==z)h=new Uint8Array(z);return h},d=(z,x)=>{if(0>x||(z>>>0)+x>b().length)throw new RangeError("module range out of bounds");z=4096<x?q.Jb(x):q.kb(x);if(0===z)throw Error(`could not stage ${x} bytes for the host`);return z},g=(z,x)=>{const r=d(z,x);z>>>=0;q.ha().set(h.subarray(z,z+x),r);t.i&&(t.Wa+=x);return r},l=(z,x)=>{0!==z&&4096<x&&q.ua(z)},v=(z,x,r)=>{0!==
+r&&(b().set(q.ha().subarray(z,z+r),x>>>0),t.i&&(t.Ua+=r))},H=(z,x)=>{const r=C(a().buffer,z),y=m();let u=0;try{u=g(z,r),x(u,r)}finally{l(u,r),n(y)}},P=z=>x=>H(x,(r,y)=>c.ug(z,r,y));return{env:{seed:()=>Date.now()*Math.random(),emscripten_get_now:()=>performance.now(),emscripten_date_now:()=>Date.now(),trace:(z,x,r,y,u,B,K)=>H(z,(S,ca)=>c.Em(S,ca,x,r,y,u,B,K)),"console.caller":()=>{},"console.log":P(0),"console.debug":P(0),"console.info":P(0),"console.warn":P(0),"console.error":P(0),"console.time":P(1),
+"console.timeLog":P(2),"console.timeEnd":P(3)},rive_rt_v1:(null===e||"rive_rt_v1"===e)&&{log:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.ul(z,u,r)}finally{l(u,r),n(y)}},mark_needs_update:c.vl,budget_exceeded:c.ol,error:(z,x)=>{const r=m();let y=0;try{y=g(z,x),c.sl(y,x)}finally{l(y,x),n(r)}},now:()=>performance.now(),date_now:()=>Date.now(),features:()=>31,debug_enter:c.pl,debug_line:c.rl,debug_leave:c.ql,utc_offset:c.wl,is_dst:c.tl,zone_name:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.xl(z,
+u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},arg:(z,x,r,y)=>{const u=m();let B=0,K=0;try{B=g(z,x);K=g(r,y);const S=c.nl(B,x,K,y);v(K,r,y);return S}finally{l(K,y),l(B,x),n(u)}},release_pages:()=>{}},rive_data_v1:(null===e||"rive_data_v1"===e)&&{view_model:c.yh,root_view_model:c.sh,global_view_model:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Wg(z,u,r)}finally{l(u,r),n(y)}},global_view_model_names:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.Xg(z,u,r);v(u,x,r);return B}finally{l(u,r),
+n(y)}},context:c.Jg,context_parent:c.Mg,context_view_model:c.Og,context_release:c.Ng,context_equal:c.Kg,context_identity:c.Lg,has_view_model:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.Yg(y,x)}finally{l(y,x),n(r)}},new_view_model:(z,x,r,y)=>{const u=m();let B=0,K=0;try{return B=g(z,x),K=g(r,y),c.mh(B,x,K,y)}finally{l(K,y),l(B,x),n(u)}},vmi_release:c.Oh,vmi_number:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Mh(z,u,r)}finally{l(u,r),n(y)}},vmi_boolean:(z,x,r)=>{const y=m();let u=0;try{return u=
+g(x,r),c.Dh(z,u,r)}finally{l(u,r),n(y)}},vmi_string:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Ph(z,u,r)}finally{l(u,r),n(y)}},vmi_trigger:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Rh(z,u,r)}finally{l(u,r),n(y)}},vmi_color:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Eh(z,u,r)}finally{l(u,r),n(y)}},vmi_view_model:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Sh(z,u,r)}finally{l(u,r),n(y)}},vmi_property:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{K=g(x,r);S=g(y,4*u);const ca=
+c.Nh(z,K,r,S,u);v(S,y,4*u);return ca}finally{l(S,4*u),l(K,r),n(B)}},vmi_instance:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Kh(z,u,r)}finally{l(u,r),n(y)}},vmi_symbol_index:c.Qh,vmi_equal:c.Gh,vmi_identity:c.Ih,view_model_get:c.zh,vmi_list:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Lh(z,u,r)}finally{l(u,r),n(y)}},vmi_enum:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Fh(z,u,r)}finally{l(u,r),n(y)}},vmi_image:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Jh(z,u,r)}finally{l(u,
+r),n(y)}},vmi_font:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Hh(z,u,r)}finally{l(u,r),n(y)}},vmi_blob:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Ch(z,u,r)}finally{l(u,r),n(y)}},vmi_artboard:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Bh(z,u,r)}finally{l(u,r),n(y)}},image_get:c.Zg,image_set:c.$g,font_get:c.Tg,font_set:c.Vg,font_release:c.Ug,blob_present:c.Bg,blob_get:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.zg(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},blob_read:(z,
+x,r,y)=>{const u=m();let B=0;try{B=d(r,y);const K=c.Cg(z,x,B,y);v(B,r,K>>>0<=y?K>>>0:0);return K}finally{l(B,y),n(u)}},blob_name:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.Ag(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},blob_set:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.Eg(z,u,r)}finally{l(u,r),n(y)}},blob_clear:c.yg,blob_seen:c.Dg,blob_changed:c.xg,artboard_get:c.vg,artboard_set:c.wg,enum_get:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.Qg(z,u,r);v(u,x,r);return B}finally{l(u,
+r),n(y)}},enum_set:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.Rg(z,u,r)}finally{l(u,r),n(y)}},enum_values:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.Sg(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},prop_release:c.rh,prop_equal:c.ph,prop_identity:c.qh,trigger_fire:c.wh,list_length:c.eh,list_push:c.gh,list_pop:c.fh,list_shift:c.kh,list_clear:c.ah,list_swap:c.lh,list_insert:c.dh,list_remove:c.hh,list_remove_at:c.jh,list_remove_all_of:c.ih,list_get:c.bh,view_model_set:c.Ah,color_get:c.Hg,
+color_set:c.Ig,number_get:c.nh,number_set:c.oh,boolean_get:c.Fg,boolean_set:c.Gg,string_get:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.uh(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},string_changed:c.th,string_set:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.vh(z,u,r)}finally{l(u,r),n(y)}},watch:c.Th,unwatch:c.xh,convert_result:(z,x,r,y,u,B)=>{const K=m();let S=0;try{S=g(u,B),c.Pg(z,x,r,y,S,B)}finally{l(S,B),n(K)}}},rive_artboard_v1:(null===e||"rive_artboard_v1"===e)&&{release:c.nf,advance:c.qe,
+update:c.uf,draw:c.ze,instance:c.Me,data:c.ye,width:c.vf,height:c.Je,set_width:c.sf,set_height:c.rf,frame_origin:c.Ge,set_frame_origin:c.qf,bounds:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.we(z,u,r),v(u,x,4*r)}finally{l(u,4*r),n(y)}},pointer_event:c.lf,scroll_event:c.pf,gamepad_event:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.He(z,u,r)}finally{l(u,r),n(y)}},keyboard_event:c.Ne,text_event:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.tf(z,u,r)}finally{l(u,r),n(y)}},lane:c.Oe,global_view_model:(z,
+x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Ie(z,u,r)}finally{l(u,r),n(y)}},animation:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.re(z,u,r)}finally{l(u,r),n(y)}},animation_release:c.ue,animation_duration:c.te,animation_advance:c.se,animation_set_time:c.ve,add_to_path:c.pe,node:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Pe(z,u,r)}finally{l(u,r),n(y)}},node_release:c.bf,node_transform:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.hf(z,u,r),v(u,x,4*r)}finally{l(u,4*r),n(y)}},node_set:c.df,
+node_world_transform:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.kf(z,u,r),v(u,x,4*r)}finally{l(u,4*r),n(y)}},node_set_world_transform:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.ef(z,u,r)}finally{l(u,4*r),n(y)}},node_decompose:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.Te(z,u,r)}finally{l(u,4*r),n(y)}},node_path_verbs:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.$e(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},node_path_points:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=
+c.Ze(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},node_paint:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.Xe(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},node_children:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.Se(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},node_parent:c.Ye,property_key:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.mf(z,u,r)}finally{l(u,r),n(y)}},draw_visit:c.Be,draw_modulated:c.Ae,drawable_draw:c.Ce,drawable_value:(z,x,r,y)=>{const u=
+m();let B=0;try{B=g(r,4*y);const K=c.Fe(z,x,B,y);v(B,r,4*y);return K}finally{l(B,4*y),n(u)}},drawable_string:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y);const K=c.Ee(z,x,B,y);v(B,r,y);return K}finally{l(B,y),n(u)}},drawable_properties:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.De(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},node_ref:c.af,node_live:c.Ve,host_artboard:c.Ke,host_node:c.Le,node_name:(z,x,r)=>{const y=m();let u=0;try{u=d(x,r);const B=c.We(z,u,r);v(u,x,B>>>0<=r?B>>>0:0);return B}finally{l(u,
+r),n(y)}},node_find:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Ue(z,u,r)}finally{l(u,r),n(y)}},node_artboard_metrics:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.Qe(z,u,r),v(u,x,4*r)}finally{l(u,4*r),n(y)}},node_bounds:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,4*y),c.Re(z,x,B,y),v(B,r,4*y)}finally{l(B,4*y),n(u)}},context_property_key:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.xe(z,u,r)}finally{l(u,r),n(y)}},node_script:c.cf,node_value:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,
+4*y);const K=c.jf(z,x,B,y);v(B,r,4*y);return K}finally{l(B,4*y),n(u)}},node_string:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y);const K=c.gf(z,x,B,y);v(B,r,y);return K}finally{l(B,y),n(u)}},node_shape_paint:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,4*y);const K=c.ff(z,x,B,y);v(B,r,4*y);return K}finally{l(B,4*y),n(u)}}},rive_audio_v1:(null===e||"rive_audio_v1"===e)&&{source:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Qf(z,u,r)}finally{l(u,r),n(y)}},source_release:c.Tf,source_duration:c.Sf,
+source_sample_rate:c.Uf,source_channels:c.Rf,source_to_blob:c.Vf,stream:c.Wf,stream_ring:c.$f,stream_seeks:c.cg,stream_channels:c.Xf,stream_sample_rate:c.ag,stream_seek_frame:c.bg,stream_set_loop:c.dg,stream_ended:c.Yf,stream_release:c.Zf,play:c.wf,play_at_time:c.yf,play_in_time:c.Af,play_at_frame:c.xf,play_in_frame:c.zf,time:c.eg,time_frame:c.fg,sample_rate:c.Df,processor_sample_rate:c.Cf,processor_channels:c.Bf,sound_release:c.Hf,sound_play:c.Gf,sound_pause:c.Ff,sound_resume:c.If,sound_stop:c.Mf,
+sound_seek:c.Jf,sound_seek_frame:c.Kf,sound_completed:c.Ef,sound_time:c.Nf,sound_time_frame:c.Of,sound_volume:c.Pf,sound_set_volume:c.Lf},rive_path_v1:(null===e||"rive_path_v1"===e)&&{"new":c.Zk,update:(z,x,r,y,u,B)=>{const K=m();let S=0,ca=0;try{S=g(x,r),ca=g(y,4*u),c.bl(z,S,r,ca,u,B)}finally{l(ca,4*u),l(S,r),n(K)}},release:c.al,add:c.Xk,verbs:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.cl(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},points:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);
+const B=c.$k(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},effect_result:(z,x,r,y)=>{const u=m();let B=0,K=0;try{B=g(z,x),K=g(r,4*y),c.Yk(B,x,K,y)}finally{l(K,4*y),l(B,x),n(u)}}},rive_measure_v1:(null===e||"rive_measure_v1"===e)&&{path_new:(z,x,r,y)=>{const u=m();let B=0,K=0;try{return B=g(z,x),K=g(r,4*y),c.vk(B,x,K,y)}finally{l(K,4*y),l(B,x),n(u)}},contours_new:(z,x,r,y)=>{const u=m();let B=0,K=0;try{return B=g(z,x),K=g(r,4*y),c.qk(B,x,K,y)}finally{l(K,4*y),l(B,x),n(u)}},contour_next:c.pk,length:c.uk,
+is_closed:c.tk,pos_tan:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,4*y),c.wk(z,x,B,y),v(B,r,4*y)}finally{l(B,4*y),n(u)}},warp:(z,x,r,y,u)=>{const B=m();let K=0;try{K=g(y,4*u),c.yk(z,x,r,K,u),v(K,y,4*u)}finally{l(K,4*u),n(B)}},extract:c.rk,extract_read:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{K=g(x,r);S=g(y,4*u);const ca=c.sk(z,K,r,S,u);v(K,x,r);v(S,y,4*u);return ca}finally{l(S,4*u),l(K,r),n(B)}},release:c.xk},rive_paint_v1:(null===e||"rive_paint_v1"===e)&&{"new":c.Pk,release:c.Qk,style:c.Tk,color:c.Mk,
+thickness:c.Uk,join:c.Ok,cap:c.Lk,blend_mode:c.Kk,feather:c.Nk,shader:c.Rk,shader_transform:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.Sk(z,u,r)}finally{l(u,4*r),n(y)}}},rive_canvas_v1:(null===e||"rive_canvas_v1"===e)&&{"new":c.qg,release:c.rg,width:c.tg,height:c.og,resize:c.sg,image:c.pg,begin_frame:c.mg,end_frame:c.ng},rive_gpu_v1:(null===e||"rive_gpu_v1"===e)&&{features:(z,x)=>{const r=m();let y=0;try{y=g(z,4*x);const u=c.jj(y,x);v(y,z,4*x);return u}finally{l(y,4*x),n(r)}},canvas_new:c.bj,
+canvas_release:c.cj,canvas_color_view:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.$i(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},canvas_image:c.aj,canvas_resize:(z,x,r,y,u)=>{const B=m();let K=0;try{K=g(y,4*u);const S=c.dj(z,x,r,K,u);v(K,y,4*u);return S}finally{l(K,4*u),n(B)}},target_view:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.Kj(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},pass_begin:(z,x,r,y)=>{const u=m();let B=0,K=0;try{return B=g(z,x),K=g(r,y),c.lj(B,x,
+K,y)}finally{l(K,y),l(B,x),n(u)}},pass_set_pipeline:c.uj,pass_set_vertex_buffer:c.xj,pass_set_index_buffer:c.tj,pass_set_bind_group:(z,x,r,y,u)=>{const B=m();let K=0;try{K=g(y,u),c.rj(z,x,r,K,u)}finally{l(K,u),n(B)}},pass_set_viewport:c.yj,pass_set_scissor:c.vj,pass_set_stencil_reference:c.wj,pass_set_blend_color:c.sj,pass_draw:c.mj,pass_draw_indexed:c.nj,pass_finish:c.pj,pass_release:c.qj,image_view:c.kj,buffer_new:(z,x,r,y,u)=>{const B=m();let K=0;try{return K=g(y,u),c.Ui(z,x,r,K,u)}finally{l(K,
+u),n(B)}},buffer_update:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y),c.Yi(z,x,B,y)}finally{l(B,y),n(u)}},buffer_update_blob:c.Zi,buffer_new_blob:c.Vi,buffer_release:c.Xi,texture_new:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.Nj(y,x)}finally{l(y,x),n(r)}},texture_upload:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{K=g(x,r),S=g(y,u),c.Pj(z,K,r,S,u)}finally{l(S,u),l(K,r),n(B)}},texture_release:c.Oj,sampler_new:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.Bj(y,x)}finally{l(y,x),n(r)}},sampler_release:c.Cj,
+texture_view_new:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Qj(z,u,r)}finally{l(u,r),n(y)}},texture_view_release:c.Rj,shader_target:c.Jj,shader_asset_bytes:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{K=g(x,r);S=g(y,u);const ca=c.Dj(z,K,r,S,u);v(S,y,u);return ca}finally{l(S,u),l(K,r),n(B)}},shader_asset_id:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Ej(z,u,r)}finally{l(u,r),n(y)}},shader_asset_version:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Fj(z,u,r)}finally{l(u,r),n(y)}},
+shader_module_from_asset:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(x,r),c.Gj(z,B,r,y)}finally{l(B,r),n(u)}},shader_module_from_rstb:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(z,x),c.Hj(B,x,r,y)}finally{l(B,x),n(u)}},shader_module_release:c.Ij,bind_group_layout_new:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Oi(z,u,r)}finally{l(u,r),n(y)}},bind_group_layout_release:c.Pi,bind_group_layout_from_shader:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(r,4*y),c.Mi(z,x,B,y)}finally{l(B,4*
+y),n(u)}},bind_group_layout_from_shaders:(z,x,r,y,u)=>{const B=m();let K=0;try{return K=g(y,4*u),c.Ni(z,x,r,K,u)}finally{l(K,4*u),n(B)}},bind_group_layout_from_entries:(z,x,r,y,u,B,K)=>{const S=m();let ca=0,ra=0;try{return ca=g(x,r),ra=g(u,B),c.Li(z,ca,r,y,ra,B,K)}finally{l(ra,B),l(ca,r),n(S)}},bind_group_new:(z,x,r,y,u,B,K)=>{const S=m();let ca=0,ra=0,Ba=0;try{return ca=g(x,r),ra=g(y,u),Ba=g(B,K),c.Qi(z,ca,r,ra,u,Ba,K)}finally{l(Ba,K),l(ra,u),l(ca,r),n(S)}},bind_group_release:c.Si,pipeline_new:(z,
+x,r,y)=>{const u=m();let B=0,K=0;try{return B=g(z,x),K=g(r,y),c.zj(B,x,K,y)}finally{l(K,y),l(B,x),n(u)}},pipeline_release:c.Aj,bind_group_layout_from_compute_entry:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(x,r),c.Ki(z,B,r,y)}finally{l(B,r),n(u)}},bind_group_new_v2:(z,x,r,y)=>{const u=m();let B=0,K=0;try{return B=g(z,x),K=g(r,y),c.Ri(B,x,K,y)}finally{l(K,y),l(B,x),n(u)}},compute_pipeline_new:(z,x,r,y,u,B,K)=>{const S=m();let ca=0,ra=0,Ba=0;try{return ca=g(x,r),ra=g(y,4*u),Ba=g(B,K),c.ij(z,ca,
+r,ra,u,Ba,K)}finally{l(Ba,K),l(ra,4*u),l(ca,r),n(S)}},compute_pass_begin:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.ej(y,x)}finally{l(y,x),n(r)}},compute_pass_set_pipeline:c.hj,compute_pass_dispatch:c.fj,pass_draw_indirect:c.oj,compute_pass_dispatch_indirect:c.gj,texture_copy:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y),c.Lj(z,x,B,y)}finally{l(B,y),n(u)}},texture_copy_to_buffer:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y),c.Mj(z,x,B,y)}finally{l(B,y),n(u)}},buffer_copy:c.Ti,buffer_read:c.Wi},
+rive_mat4_v1:(null===e||"rive_mat4_v1"===e)&&{multiply:(z,x,r,y,u,B)=>{const K=m();let S=0,ca=0,ra=0;try{S=g(z,x),ca=g(r,y),ra=g(u,B),c.nk(S,x,ca,y,ra,B),v(S,z,x)}finally{l(ra,B),l(ca,y),l(S,x),n(K)}},invert:(z,x,r,y)=>{const u=m();let B=0,K=0;try{B=g(z,x);K=g(r,y);const S=c.mk(B,x,K,y);v(B,z,x);return S}finally{l(K,y),l(B,x),n(u)}}},rive_buffer_v1:(null===e||"rive_buffer_v1"===e)&&{"new":c.jg,update:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.lg(z,u,r)}finally{l(u,r),n(y)}},release:c.kg},rive_mesh_instances_v1:(null===
+e||"rive_mesh_instances_v1"===e)&&{"new":c.zk,resize:c.Bk,update:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y),c.Ck(z,x,B,y)}finally{l(B,y),n(u)}},release:c.Ak},rive_blob_v1:(null===e||"rive_blob_v1"===e)&&{asset_bytes:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{K=g(x,r);S=g(y,u);const ca=c.gg(z,K,r,S,u);v(S,y,u);return ca}finally{l(S,u),l(K,r),n(B)}},asset_read:(z,x,r,y,u,B)=>{const K=m();let S=0,ca=0;try{S=g(x,r);ca=d(u,B);const ra=c.hg(z,S,r,y,ca,B);v(ca,u,ra>>>0<=B?ra>>>0:0);return ra}finally{l(ca,
+B),l(S,r),n(K)}},asset_version:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.ig(z,u,r)}finally{l(u,r),n(y)}}},rive_image_v1:(null===e||"rive_image_v1"===e)&&{from_asset:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Uj(z,u,r)}finally{l(u,r),n(y)}},width:c.Zj,height:c.Wj,release:c.Yj,decode:(z,x,r)=>{const y=m();let u=0;try{return u=g(z,x),c.Sj(u,x,r)}finally{l(u,x),n(y)}},decode_cancel:c.Tj,load:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.Xj(y,x)}finally{l(y,x),n(r)}},from_pixels:(z,
+x,r,y)=>{const u=m();let B=0;try{return B=g(r,y),c.Vj(z,x,B,y)}finally{l(B,y),n(u)}}},rive_font_v1:(null===e||"rive_font_v1"===e)&&{from_asset:(z,x,r)=>{const y=m();let u=0;try{return u=g(x,r),c.Bi(z,u,r)}finally{l(u,r),n(y)}},decode:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.zi(y,x)}finally{l(y,x),n(r)}},release:c.Hi,metrics:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.Gi(z,u,r),v(u,x,4*r)}finally{l(u,4*r),n(y)}},weight:c.Ii,is_italic:c.Fi,axis_count:c.xi,axis:(z,x,r,y)=>{const u=m();let B=
+0;try{B=g(r,4*y),c.wi(z,x,B,y),v(B,r,4*y)}finally{l(B,4*y),n(u)}},axis_value:c.yi,features:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.Ai(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},has_glyph:c.Ei,with_options:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{return K=g(x,4*r),S=g(y,4*u),c.Ji(z,K,r,S,u)}finally{l(S,4*u),l(K,4*r),n(B)}},glyph_verbs:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y);const K=c.Di(z,x,B,y);v(B,r,y);return K}finally{l(B,y),n(u)}},glyph_points:(z,x,r,y)=>{const u=m();
+let B=0;try{B=g(r,4*y);const K=c.Ci(z,x,B,y);v(B,r,4*y);return K}finally{l(B,4*y),n(u)}}},rive_text_v1:(null===e||"rive_text_v1"===e)&&{"new":c.zm,release:c.Am,append:(z,x,r,y,u,B,K,S,ca)=>{const ra=m();let Ba=0;try{Ba=g(x,r),c.om(z,Ba,r,y,u,B,K,S,ca)}finally{l(Ba,r),n(ra)}},set_marks:c.Dm,clear:c.rm,layout:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.wm(z,u,r)}finally{l(u,r),n(y)}},draw:c.sm,draw_lines:c.tm,bounds:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r),c.pm(z,u,r),v(u,x,4*r)}finally{l(u,4*
+r),n(y)}},length:c.xm,lines:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.ym(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},runs:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.Bm(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},glyphs:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.um(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},hit_test:c.vm,caret:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,4*y);const K=c.qm(z,x,B,y);v(B,r,4*y);return K}finally{l(B,4*y),n(u)}},selection_rects:(z,
+x,r,y,u)=>{const B=m();let K=0;try{K=g(y,4*u);const S=c.Cm(z,x,r,K,u);v(K,y,4*u);return S}finally{l(K,4*u),n(B)}}},rive_shader_v1:(null===e||"rive_shader_v1"===e)&&{linear:c.yl,radial:c.zl,release:c.Al},rive_test_v1:(null===e||"rive_test_v1"===e)&&{blob:(z,x,r,y)=>{const u=m();let B=0,K=0;try{B=g(z,x);K=g(r,y);const S=c.nm(B,x,K,y);v(K,r,y);return S}finally{l(K,y),l(B,x),n(u)}}},rive_transition_v1:(null===e||"rive_transition_v1"===e)&&{child_draw:c.Gm,child_width:c.Im,child_height:c.Hm,child_artboard:c.Fm},
+rive_renderer_v1:(null===e||"rive_renderer_v1"===e)&&{save:c.ll,restore:c.kl,transform:c.ml,draw_path:c.hl,clip_path:c.dl,modulate_opacity:c.jl,modulate_color:c.il,draw_image:c.el,draw_image_mesh:c.fl,draw_image_mesh_instanced:c.gl},rive_net_v1:(null===e||"rive_net_v1"===e)&&{fetch:(z,x,r)=>{const y=m();let u=0;try{return u=g(z,x),c.Ik(u,x,r)}finally{l(u,x),n(y)}},fetch_cancel:c.Jk,body_read:c.Fk,body_take:(z,x,r)=>{const y=m();let u=0;try{u=d(x,r);const B=c.Gk(z,u,r);v(u,x,B>>>0<=r?B>>>0:0);return B}finally{l(u,
+r),n(y)}},body_blob:c.Dk,body_unwait:c.Hk,body_cancel:c.Ek},rive_socket_v1:(null===e||"rive_socket_v1"===e)&&{open:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.jm(y,x)}finally{l(y,x),n(r)}},state:c.lm,close_code:c.gm,buffered:c.em,send:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r),c.km(z,u,r)}finally{l(u,r),n(y)}},next_length:c.im,take:(z,x,r)=>{const y=m();let u=0;try{u=d(x,r);const B=c.mm(z,u,r);v(u,x,B>>>0<=r?B>>>0:0);return B}finally{l(u,r),n(y)}},close:c.fm,hold:c.hm},rive_file_v1:(null===
+e||"rive_file_v1"===e)&&{decode:(z,x,r,y)=>{const u=m();let B=0,K=0;try{B=g(z,x);K=g(r,4*y);const S=c.di(B,x,K,y);v(K,r,4*y);return S}finally{l(K,4*y),l(B,x),n(u)}},decode_blob:(z,x,r)=>{const y=m();let u=0;try{u=g(x,4*r);const B=c.fi(z,u,r);v(u,x,4*r);return B}finally{l(u,4*r),n(y)}},release:c.vi,artboard_count:c.Wh,artboard_name:(z,x,r,y)=>{const u=m();let B=0;try{B=g(r,y);const K=c.Xh(z,x,B,y);v(B,r,y);return K}finally{l(B,y),n(u)}},bindable:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(x,r),
+c.Yh(z,B,r,y)}finally{l(B,r),n(u)}},bindable_release:c.ci,bindable_name:(z,x,r)=>{const y=m();let u=0;try{u=g(x,r);const B=c.bi(z,u,r);v(u,x,r);return B}finally{l(u,r),n(y)}},bindable_data:c.Zh,host_bindable:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(x,r),c.hi(z,B,r,y)}finally{l(B,r),n(u)}},bindable_equal:c.$h,bindable_identity:c.ai,artboard:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(x,r),c.Vh(z,B,r,y)}finally{l(B,r),n(u)}},decode_apart:(z,x,r,y,u,B)=>{const K=m();let S=0,ca=0;try{S=g(z,x);
+ca=g(u,4*B);const ra=c.ei(S,x,r,y,ca,B);v(ca,u,4*B);return ra}finally{l(ca,4*B),l(S,x),n(K)}},decode_blob_apart:(z,x,r,y,u)=>{const B=m();let K=0;try{K=g(y,4*u);const S=c.gi(z,x,r,K,u);v(K,y,4*u);return S}finally{l(K,4*u),n(B)}},loaded:c.ui,isolation:c.ii,lane:c.ki,lane_isolation:c.ni,lane_stoppable:c.ti,lane_busy_ms:c.li,lane_frames:c.mi,lane_stop_after_ms:c.si,lane_set_stop_after_ms:c.ri,lane_patience_ms:c.oi,lane_set_patience_ms:c.pi},rive_lanes_v1:(null===e||"rive_lanes_v1"===e)&&{start:(z,x,
+r,y,u,B)=>{const K=m();let S=0,ca=0;try{return S=g(r,y),ca=g(u,4*B),c.gk(z,x,S,y,ca,B)}finally{l(ca,4*B),l(S,y),n(K)}},state:c.hk,failed:(z,x,r)=>{const y=m();let u=0;try{u=d(x,r);const B=c.dk(z,u,r);v(u,x,B>>>0<=r?B>>>0:0);return B}finally{l(u,r),n(y)}},stop:c.ik,release:c.ek,result:c.fk,watch:c.lk,wait:c.jk,cancel_wait:c.ck,wait_within:c.kk},rive_jobs_v1:(null===e||"rive_jobs_v1"===e)&&{threads:c.bk,join:c.$j,join_any:(z,x,r)=>{const y=m();let u=0;try{return u=g(z,4*x),c.ak(u,x,r)}finally{l(u,4*
+x),n(y)}}},rive_parallel_v1:(null===e||"rive_parallel_v1"===e)&&{size:c.Wk,run:c.Vk,waiting:()=>{}},rive_shared_v1:(null===e||"rive_shared_v1"===e)&&{region_create:c.Jl,region_size:c.Nl,region_lock:c.Kl,region_unlock:c.Ol,region_read:(z,x,r,y)=>{const u=m();let B=0;try{B=d(r,y);const K=c.Ml(z,x,B,y);v(B,r,0!==K?y:0);return K}finally{l(B,y),n(u)}},region_write:(z,x,r,y)=>{const u=m();let B=0;try{return B=g(r,y),c.Pl(z,x,B,y)}finally{l(B,y),n(u)}},region_poisoned:c.Ll,atomic_load:c.Dl,atomic_store:c.El,
+atomic_add:c.Bl,atomic_cas:c.Cl,ring_create:c.Sl,ring_write:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{return K=g(x,r),S=g(y,4*u),c.Xl(z,K,r,S,u)}finally{l(S,4*u),l(K,r),n(B)}},ring_read:(z,x,r)=>{const y=m();let u=0;try{u=d(x,r);const B=c.Ul(z,u,r);z=B-1;v(u,x,z>>>0<=r?z>>>0:0);return B}finally{l(u,r),n(y)}},ring_drop:c.Tl,ring_used:c.Wl,ring_signal:c.Vl,snapshot_create:c.am,snapshot_publish:(z,x,r,y,u)=>{const B=m();let K=0,S=0;try{return K=g(x,r),S=g(y,4*u),c.bm(z,K,r,S,u)}finally{l(S,4*u),l(K,
+r),n(B)}},snapshot_read:(z,x,r)=>{const y=m();let u=0;try{u=d(x,r);const B=c.cm(z,u,r);z=B-1;v(u,x,z>>>0<=r?z>>>0:0);return B}finally{l(u,r),n(y)}},snapshot_seq:c.dm,read_done:c.Il,signal_create:c.Yl,signal_notify:c.Zl,signal_seq:c.$l,blob_create:(z,x)=>{const r=m();let y=0;try{return y=g(z,x),c.Fl(y,x)}finally{l(y,x),n(r)}},blob_size:c.Hl,blob_read:(z,x,r,y)=>{const u=m();let B=0;try{B=d(r,y);const K=c.Gl(z,x,B,y);v(B,r,K>>>0<=y?K>>>0:0);return K}finally{l(B,y),n(u)}},retain:c.Rl,release:c.Ql},rive_editor_v1:(null===
+e||"rive_editor_v1"===e)&&{input_bytes:(z,x,r,y,u,B,K)=>{const S=m();let ca=0,ra=0,Ba=0;try{ca=g(z,x);ra=g(r,y);Ba=d(B,K);const jb=c.Uh(ca,x,ra,y,u,Ba,K);v(Ba,B,jb>>>0<=K?jb>>>0:0);return jb}finally{l(Ba,K),l(ra,y),l(ca,x),n(S)}}}}}function k(q,a,e=null){const c=a.Ya??{i:!1},m=()=>{const h=Error(a.j);a.j=null;throw h;},n=()=>{throw Error("librive faulted in a nested script call");},t=()=>{throw Error("script VM was released");};return{ul:(null===e||"rive_rt_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&
+c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(0)),vl:(null===e||"rive_rt_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(1)),ol:(null===e||"rive_rt_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(2)),sl:(null===e||"rive_rt_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(3)),
+pl:(null===e||"rive_rt_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(4)),rl:(null===e||"rive_rt_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(5)),ql:(null===e||"rive_rt_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{h(a.g)}catch(d){var b=d;a.h=!0;throw b;}a.h&&n();null!==a.j&&m()})(q(6)),wl:(null===e||"rive_rt_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&
+c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(7)),tl:(null===e||"rive_rt_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(8)),xl:(null===e||"rive_rt_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(9)),nl:(null===e||"rive_rt_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;
+try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(10)),yh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(11)),sh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(12)),Wg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,
+b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(13)),Xg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(14)),Jg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(15)),Mg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(16)),Og:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(17)),Ng:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(18)),Kg:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&
+m();return g})(q(19)),Lg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(20)),Yg:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(21)),mh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();
+return v})(q(22)),Oh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(23)),Mh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(24)),Dh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(25)),
+Ph:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(26)),Rh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(27)),Eh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(28)),
+Sh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(29)),Nh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(30)),Kh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(31)),
+Qh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(32)),Gh:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(33)),Ih:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(34)),zh:(null===e||"rive_data_v1"===
+e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(35)),Lh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(36)),Fh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(37)),Jh:(null===e||"rive_data_v1"===e)&&
+(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(38)),Hh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(39)),Ch:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(40)),Bh:(null===e||"rive_data_v1"===
+e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(41)),Zg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(42)),$g:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(43)),Tg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();
+c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(44)),Vg:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(45)),Ug:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(46)),Bg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(47)),zg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(48)),Cg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(49)),Ag:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=
+v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(50)),Eg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(51)),yg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(52)),Dg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(53)),xg:(null===
+e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(54)),vg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(55)),wg:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(56)),Qg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,
+g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(57)),Rg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(58)),Sg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(59)),rh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&
+t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(60)),ph:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(61)),qh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(62)),wh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=
+d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(63)),eh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(64)),gh:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(65)),fh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(66)),
+kh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(67)),ah:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(68)),lh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(69)),dh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>
+{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(70)),hh:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(71)),jh:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(72)),ih:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(73)),bh:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(74)),Ah:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(75)),Hg:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();
+return d})(q(76)),Ig:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(77)),nh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(78)),oh:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(79)),Fg:(null===e||"rive_data_v1"===
+e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(80)),Gg:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(81)),uh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(82)),th:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();
+c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(83)),vh:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(84)),Th:(null===e||"rive_data_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(85)),xh:(null===e||"rive_data_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=
+d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(86)),Pg:(null===e||"rive_data_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(87)),nf:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(88)),qe:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==
+a.j&&m();return g})(q(89)),uf:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(90)),ze:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(91)),Me:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(92)),ye:(null===
+e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(93)),vf:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(94)),Je:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(95)),sf:(null===e||"rive_artboard_v1"===
+e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(96)),rf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(97)),Ge:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(98)),qf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&
+c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(99)),we:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(100)),lf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(101)),pf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l,v,H,P,z,x)=>{0===a.g&&t();
+c.i&&c.l++;let r;try{r=h(a.g,b,d,g,l,v,H,P,z,x)}catch(y){throw b=y,a.h=!0,b;}a.h&&n();null!==a.j&&m();return r})(q(102)),He:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(103)),Ne:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(104)),tf:(null===e||"rive_artboard_v1"===
+e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(105)),Oe:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(106)),Ie:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(107)),re:(null===e||"rive_artboard_v1"===
+e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(108)),ue:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(109)),te:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(110)),se:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>
+{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(111)),ve:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(112)),pe:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l,v,H,P,z)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P,z)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(113)),Pe:(null===e||"rive_artboard_v1"===e)&&(h=>(b,
+d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(114)),bf:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(115)),hf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(116)),df:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();
+c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(117)),kf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(118)),ef:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(119)),Te:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,
+g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(120)),$e:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(121)),Ze:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(122)),Xe:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=
+h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(123)),Se:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(124)),Ye:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(125)),mf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;
+let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(126)),Be:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(127)),Ae:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(128)),Ce:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(129)),Fe:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(130)),Ee:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(131)),De:(null===e||"rive_artboard_v1"===e)&&(h=>void 0===h?p("rive_artboard_v1","drawable_properties"):
+(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(132)),af:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(133)),Ve:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(134)),Ke:(null===e||"rive_artboard_v1"===
+e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(135)),Le:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(136)),We:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(137)),Ue:(null===e||"rive_artboard_v1"===
+e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(138)),Qe:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(139)),Re:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(140)),xe:(null===e||"rive_artboard_v1"===e)&&(h=>
+(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(141)),cf:(null===e||"rive_artboard_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(142)),jf:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(143)),gf:(null===e||"rive_artboard_v1"===
+e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(144)),ff:(null===e||"rive_artboard_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(145)),Qf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(146)),Tf:(null===
+e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(147)),Sf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(148)),Uf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(149)),Rf:(null===e||"rive_audio_v1"===e)&&(h=>b=>
+{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(150)),Vf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(151)),Wf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(152)),$f:(null===e||"rive_audio_v1"===
+e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(153)),cg:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(154)),Xf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(155)),ag:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===
+a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(156)),bg:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(157)),dg:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(158)),Yf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;
+let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(159)),Zf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(160)),wf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(161)),yf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=
+l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(162)),Af:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(163)),xf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(164)),zf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=
+l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(165)),eg:(null===e||"rive_audio_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(166)),fg:(null===e||"rive_audio_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(167)),Df:(null===e||"rive_audio_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==
+a.j&&m();return b})(q(168)),Cf:(null===e||"rive_audio_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(169)),Bf:(null===e||"rive_audio_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(170)),Hf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(171)),Gf:(null===
+e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(172)),Ff:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(173)),If:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(174)),Mf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,
+b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(175)),Jf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(176)),Kf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(177)),Ef:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(178)),Nf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(179)),Of:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(180)),Pf:(null===e||"rive_audio_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&
+n();null!==a.j&&m();return d})(q(181)),Lf:(null===e||"rive_audio_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(182)),Zk:(null===e||"rive_path_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(183)),bl:(null===e||"rive_path_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(184)),
+al:(null===e||"rive_path_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(185)),Xk:(null===e||"rive_path_v1"===e)&&(h=>(b,d,g,l,v,H,P,z)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P,z)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(186)),cl:(null===e||"rive_path_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(187)),$k:(null===e||
+"rive_path_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(188)),Yk:(null===e||"rive_path_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(189)),vk:(null===e||"rive_measure_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(190)),qk:(null===
+e||"rive_measure_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(191)),pk:(null===e||"rive_measure_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(192)),uk:(null===e||"rive_measure_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(193)),tk:(null===
+e||"rive_measure_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(194)),wk:(null===e||"rive_measure_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(195)),yk:(null===e||"rive_measure_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(196)),rk:(null===e||"rive_measure_v1"===
+e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(197)),sk:(null===e||"rive_measure_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(198)),xk:(null===e||"rive_measure_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(199)),Pk:(null===e||"rive_paint_v1"===
+e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(200)),Qk:(null===e||"rive_paint_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(201)),Tk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(202)),Mk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,
+b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(203)),Uk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(204)),Ok:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(205)),Lk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==
+a.j&&m()})(q(206)),Kk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(207)),Nk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(208)),Rk:(null===e||"rive_paint_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(209)),Sk:(null===e||"rive_paint_v1"===
+e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(210)),qg:(null===e||"rive_canvas_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(211)),rg:(null===e||"rive_canvas_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(212)),tg:(null===e||"rive_canvas_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&
+c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(213)),og:(null===e||"rive_canvas_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(214)),sg:(null===e||"rive_canvas_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(215)),pg:(null===e||"rive_canvas_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;
+let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(216)),mg:(null===e||"rive_canvas_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(217)),ng:(null===e||"rive_canvas_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(218)),jj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=
+l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(219)),bj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(220)),cj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(221)),$i:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==
+a.j&&m();return l})(q(222)),aj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(223)),dj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(224)),Kj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();
+null!==a.j&&m();return l})(q(225)),lj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(226)),uj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(227)),xj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&
+m()})(q(228)),tj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(229)),rj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(230)),yj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P)}catch(z){throw b=z,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(231)),
+vj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(232)),wj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(233)),sj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(234)),mj:(null===e||"rive_gpu_v1"===
+e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(235)),nj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(236)),pj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(237)),qj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;
+try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(238)),kj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(239)),Ui:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(240)),Yi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,
+b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(241)),Zi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(242)),Vi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(243)),Xi:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=
+d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(244)),Nj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(245)),Pj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(246)),Oj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&
+m()})(q(247)),Bj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(248)),Cj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(249)),Qj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(250)),Rj:(null===
+e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(251)),Jj:(null===e||"rive_gpu_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(252)),Dj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(253)),Ej:(null===e||"rive_gpu_v1"===e)&&
+(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(254)),Fj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(255)),Gj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(256)),Hj:(null===e||"rive_gpu_v1"===
+e)&&(h=>void 0===h?p("rive_gpu_v1","shader_module_from_rstb"):(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(257)),Ij:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(258)),Oi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(259)),
+Pi:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(260)),Mi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(261)),Ni:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(262)),Li:(null===
+e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;let z;try{z=h(a.g,b,d,g,l,v,H,P)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m();return z})(q(263)),Qi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;let z;try{z=h(a.g,b,d,g,l,v,H,P)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m();return z})(q(264)),Si:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(265)),
+zj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(266)),Aj:(null===e||"rive_gpu_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(267)),Ki:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(268)),Ri:(null===
+e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(269)),ij:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;let z;try{z=h(a.g,b,d,g,l,v,H,P)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m();return z})(q(270)),ej:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(271)),
+hj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(272)),fj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(273)),oj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(274)),gj:(null===e||"rive_gpu_v1"===e)&&(h=>
+(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(275)),Lj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(276)),Mj:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(277)),Ti:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;
+try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(278)),Wi:(null===e||"rive_gpu_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(279)),nk:(null===e||"rive_mat4_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(280)),mk:(null===e||"rive_mat4_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;
+try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(281)),jg:(null===e||"rive_buffer_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(282)),lg:(null===e||"rive_buffer_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(283)),kg:(null===e||"rive_buffer_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,
+b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(284)),zk:(null===e||"rive_mesh_instances_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(285)),Bk:(null===e||"rive_mesh_instances_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(286)),Ck:(null===e||"rive_mesh_instances_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=
+v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(287)),Ak:(null===e||"rive_mesh_instances_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(288)),gg:(null===e||"rive_blob_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(289)),hg:(null===e||"rive_blob_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;let P;try{P=h(a.g,b,d,g,l,v,H)}catch(z){throw b=
+z,a.h=!0,b;}a.h&&n();null!==a.j&&m();return P})(q(290)),ig:(null===e||"rive_blob_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(291)),Uj:(null===e||"rive_image_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(292)),Zj:(null===e||"rive_image_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(293)),Wj:(null===e||"rive_image_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(294)),Yj:(null===e||"rive_image_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(295)),Sj:(null===e||"rive_image_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==
+a.j&&m();return l})(q(296)),Tj:(null===e||"rive_image_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(297)),Xj:(null===e||"rive_image_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(298)),Vj:(null===e||"rive_image_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(299)),
+Bi:(null===e||"rive_font_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(300)),zi:(null===e||"rive_font_v1"===e)&&(h=>void 0===h?p("rive_font_v1","decode"):(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(301)),Hi:(null===e||"rive_font_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==
+a.j&&m()})(q(302)),Gi:(null===e||"rive_font_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(303)),Ii:(null===e||"rive_font_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(304)),Fi:(null===e||"rive_font_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(305)),xi:(null===
+e||"rive_font_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(306)),wi:(null===e||"rive_font_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(307)),yi:(null===e||"rive_font_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(308)),Ai:(null===e||"rive_font_v1"===
+e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(309)),Ei:(null===e||"rive_font_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(310)),Ji:(null===e||"rive_font_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(311)),Di:(null===e||"rive_font_v1"===
+e)&&(h=>void 0===h?p("rive_font_v1","glyph_verbs"):(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(312)),Ci:(null===e||"rive_font_v1"===e)&&(h=>void 0===h?p("rive_font_v1","glyph_points"):(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(313)),zm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","new"):()=>{0===a.g&&t();c.i&&
+c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();return b})(q(314)),Am:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","release"):b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(315)),om:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","append"):(b,d,g,l,v,H,P,z,x)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P,z,x)}catch(r){throw b=r,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(316)),Dm:(null===
+e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","set_marks"):(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(317)),rm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","clear"):b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(318)),wm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","layout"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=
+l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(319)),sm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","draw"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(320)),tm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","draw_lines"):(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(321)),pm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1",
+"bounds"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(322)),xm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","length"):b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(323)),ym:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","lines"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==
+a.j&&m();return l})(q(324)),Bm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","runs"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(325)),um:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","glyphs"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(326)),vm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1",
+"hit_test"):(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(327)),qm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","caret"):(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(328)),Cm:(null===e||"rive_text_v1"===e)&&(h=>void 0===h?p("rive_text_v1","selection_rects"):(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,
+g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(329)),yl:(null===e||"rive_shader_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;let z;try{z=h(a.g,b,d,g,l,v,H,P)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m();return z})(q(330)),zl:(null===e||"rive_shader_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;let P;try{P=h(a.g,b,d,g,l,v,H)}catch(z){throw b=z,a.h=!0,b;}a.h&&n();null!==a.j&&m();return P})(q(331)),Al:(null===e||"rive_shader_v1"===e)&&(h=>b=>{0===
+a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(332)),nm:(null===e||"rive_test_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(333)),Gm:(null===e||"rive_transition_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(334)),Im:(null===e||"rive_transition_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;
+let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(335)),Hm:(null===e||"rive_transition_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(336)),Fm:(null===e||"rive_transition_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(337)),ll:(null===e||"rive_renderer_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,
+b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(338)),kl:(null===e||"rive_renderer_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(339)),ml:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P)}catch(z){throw b=z,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(340)),hl:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,
+a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(341)),dl:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(342)),jl:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(343)),il:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(344)),
+el:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(345)),fl:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d,g,l,v,H,P,z)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P,z)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(346)),gl:(null===e||"rive_renderer_v1"===e)&&(h=>(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P)}catch(z){throw b=z,a.h=!0,b;}a.h&&n();null!==a.j&&
+m()})(q(347)),Ik:(null===e||"rive_net_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(348)),Jk:(null===e||"rive_net_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(349)),Fk:(null===e||"rive_net_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(350)),Gk:(null===e||
+"rive_net_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(351)),Dk:(null===e||"rive_net_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(352)),Hk:(null===e||"rive_net_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(353)),Ek:(null===e||"rive_net_v1"===e)&&(h=>b=>{0===
+a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(354)),jm:(null===e||"rive_socket_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(355)),lm:(null===e||"rive_socket_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(356)),gm:(null===e||"rive_socket_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;
+try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(357)),em:(null===e||"rive_socket_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(358)),km:(null===e||"rive_socket_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(359)),im:(null===e||"rive_socket_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=
+g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(360)),mm:(null===e||"rive_socket_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(361)),fm:(null===e||"rive_socket_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(362)),hm:(null===e||"rive_socket_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();
+null!==a.j&&m()})(q(363)),di:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(364)),fi:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(365)),vi:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&
+m()})(q(366)),Wh:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(367)),Xh:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(368)),Yh:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&
+m();return v})(q(369)),ci:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(370)),bi:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(371)),Zh:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(372)),hi:(null===
+e||"rive_file_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(373)),$h:(null===e||"rive_file_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(374)),ai:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(375)),Vh:(null===
+e||"rive_file_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(376)),ei:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;let P;try{P=h(a.g,b,d,g,l,v,H)}catch(z){throw b=z,a.h=!0,b;}a.h&&n();null!==a.j&&m();return P})(q(377)),gi:(null===e||"rive_file_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&
+m();return H})(q(378)),ui:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(379)),ii:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(380)),ki:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(381)),
+ni:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(382)),ti:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(383)),li:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(384)),mi:(null===e||"rive_file_v1"===
+e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(385)),si:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(386)),ri:(null===e||"rive_file_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(387)),oi:(null===e||"rive_file_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&
+c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(388)),pi:(null===e||"rive_file_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(389)),gk:(null===e||"rive_lanes_v1"===e)&&(h=>(b,d,g,l,v,H)=>{0===a.g&&t();c.i&&c.l++;let P;try{P=h(a.g,b,d,g,l,v,H)}catch(z){throw b=z,a.h=!0,b;}a.h&&n();null!==a.j&&m();return P})(q(390)),hk:(null===e||"rive_lanes_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;
+let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(391)),dk:(null===e||"rive_lanes_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(392)),ik:(null===e||"rive_lanes_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(393)),ek:(null===e||"rive_lanes_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=
+d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(394)),fk:(null===e||"rive_lanes_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(395)),lk:(null===e||"rive_lanes_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(396)),jk:(null===e||"rive_lanes_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=
+!0,b;}a.h&&n();null!==a.j&&m();return l})(q(397)),ck:(null===e||"rive_lanes_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(398)),kk:(null===e||"rive_lanes_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(399)),bk:(null===e||"rive_jobs_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&
+m();return b})(q(400)),$j:(null===e||"rive_jobs_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(401)),ak:(null===e||"rive_jobs_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(402)),Wk:(null===e||"rive_parallel_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m();
+return b})(q(403)),Vk:(null===e||"rive_parallel_v1"===e)&&(h=>void 0===h?p("rive_parallel_v1","run"):b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(404)),Jl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(405)),Nl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,
+b;}a.h&&n();null!==a.j&&m();return d})(q(406)),Kl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(407)),Ol:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(408)),Ml:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();
+null!==a.j&&m();return v})(q(409)),Pl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(410)),Ll:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(411)),Dl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&
+n();null!==a.j&&m();return g})(q(412)),El:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(413)),Bl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(414)),Cl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=
+H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(415)),Sl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(416)),Xl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(417)),Ul:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=
+v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(418)),Tl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(419)),Wl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(420)),Vl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=
+l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(421)),am:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(422)),bm:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g,l,v)=>{0===a.g&&t();c.i&&c.l++;let H;try{H=h(a.g,b,d,g,l,v)}catch(P){throw b=P,a.h=!0,b;}a.h&&n();null!==a.j&&m();return H})(q(423)),cm:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;let l;try{l=h(a.g,b,d,g)}catch(v){throw b=
+v,a.h=!0,b;}a.h&&n();null!==a.j&&m();return l})(q(424)),dm:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(425)),Il:(null===e||"rive_shared_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{h(a.g)}catch(d){var b=d;a.h=!0;throw b;}a.h&&n();null!==a.j&&m()})(q(426)),Yl:(null===e||"rive_shared_v1"===e)&&(h=>()=>{0===a.g&&t();c.i&&c.l++;try{var b=h(a.g)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&
+m();return b})(q(427)),Zl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(428)),$l:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(429)),Fl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d)=>{0===a.g&&t();c.i&&c.l++;let g;try{g=h(a.g,b,d)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==a.j&&m();return g})(q(430)),
+Hl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(431)),Gl:(null===e||"rive_shared_v1"===e)&&(h=>(b,d,g,l)=>{0===a.g&&t();c.i&&c.l++;let v;try{v=h(a.g,b,d,g,l)}catch(H){throw b=H,a.h=!0,b;}a.h&&n();null!==a.j&&m();return v})(q(432)),Rl:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;let d;try{d=h(a.g,b)}catch(g){throw b=g,a.h=!0,b;}a.h&&n();null!==a.j&&m();return d})(q(433)),
+Ql:(null===e||"rive_shared_v1"===e)&&(h=>b=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b)}catch(d){throw b=d,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(434)),Uh:(null===e||"rive_editor_v1"===e)&&(h=>void 0===h?p("rive_editor_v1","input_bytes"):(b,d,g,l,v,H,P)=>{0===a.g&&t();c.i&&c.l++;let z;try{z=h(a.g,b,d,g,l,v,H,P)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m();return z})(q(435)),ug:(null===e||"env"===e)&&(h=>(b,d,g)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g)}catch(l){throw b=l,a.h=!0,b;}a.h&&n();null!==
+a.j&&m()})(q(436)),Em:(null===e||"env"===e)&&(h=>(b,d,g,l,v,H,P,z)=>{0===a.g&&t();c.i&&c.l++;try{h(a.g,b,d,g,l,v,H,P,z)}catch(x){throw b=x,a.h=!0,b;}a.h&&n();null!==a.j&&m()})(q(437))}}function p(q,a){return()=>{throw Error("failed to call unlinked import function "+q+"."+a);}}function w(q,a,e){if(a+e>q.byteLength)throw Error("out of bounds memory access");}function C(q,a){a>>>=0;if(4>a)return 0;w(q,a,0);const e=(new DataView(q)).getUint32(a-4,!0);w(q,a,e);return e}function D(q,a,e){a>>>=0;e>>>=0;
+w(q,a,e);if("undefined"!==typeof TextDecoder)return(new TextDecoder("utf-16le",{ignoreBOM:!0})).decode(new Uint8Array(q,a,e));q=0===a%2?new Uint16Array(q,a,e>>1):new Uint16Array(q.slice(a,a+e-e%2));a="";for(e=0;e<q.length;e+=4096)a+=String.fromCharCode.apply(null,q.subarray(e,e+4096));return a}function I(q,a,e){let c=J.get(e);void 0===c&&(c=new Map,J.set(e,c));e=c.get(a);if(void 0===e){for(let m=0;32>m&&void 0===e;m++){const n=a+16+4*m>>>2;0===Atomics.compareExchange(q,n,0,1)&&(e={za:n,Ub:2+m})}e??=
+{za:-1,Ub:34+Atomics.add(q,a+144>>>2,1)};c.set(a,e)}return e}function E(q,a,e,c,m=null,n=()=>{},t=0){a>>>=0;const h=e%4294967296,b=Math.floor(e/4294967296);let d=null,g=null,l=null,v=null,H=null,P=null;const z=()=>{const N=q();N!==d&&(d=N,g=new Uint8Array(d),l=new Int32Array(d),v=new Uint32Array(d))};z();const x=I(l,a,t);null!==m&&Atomics.store(m,2,x.Ub);const r=(N,ia)=>{const fa=c().buffer;fa!==H&&(H=fa,P=new Uint8Array(fa));return N+ia<=P.length?P:null},y=(N,ia,fa,ma,xa)=>{for(let sa=0;sa<xa;sa++)N[ia+
+sa]=fa[ma+sa]},u=N=>{for(null!==m&&Atomics.store(m,3,N);0!==Atomics.compareExchange(l,N>>>2,0,x.Ub);)if(null!==m&&0!==Atomics.load(m,5))throw Atomics.store(m,3,0),ca(),Error("processor output ended");},B=N=>{Atomics.store(l,N>>>2,0);null!==m&&Atomics.store(m,3,0)};let K=0;const S=(N,ia)=>{z();N>>>=0;if(0===(N&2147483648))return 0;var fa=(N&2147483647)>>>12,ma=Atomics.load(v,a+148+4*(fa>>>10)>>>2);if(0===ma)return 0;fa=ma+24*(fa&1023);ma=fa>>>2;if(0<=x.za){if(Atomics.store(v,x.za,fa),ma=Atomics.load(v,
+ma),0===(ma&4096)||0!==((ma^N)&4095))return Atomics.store(v,x.za,1),0}else for(;;){const xa=Atomics.load(v,ma);if(0===(xa&4096)||0!==((xa^N)&4095))return 0;if(Atomics.compareExchange(v,ma,xa,xa+8192)===xa)break}K=fa;N=Atomics.load(v,fa+4>>>2);return v[N>>>2]!==ia||v[fa+16>>>2]!==h||v[fa+20>>>2]!==b?(ca(),0):N},ca=()=>{0!==K&&(0<=x.za?Atomics.store(v,x.za,1):Atomics.sub(v,K+0>>>2,8192),K=0)},ra=N=>{N=S(N,3);if(0!==N){4294967295===Atomics.add(v,N+24>>>2,1)&&Atomics.add(v,N+28>>>2,1);u(N+4);try{const ia=
+v[N+16>>>2],fa=v[N+32>>>2]>>>2;for(let ma=0;ma<ia;ma++){const xa=v[fa+ma]+0>>>2;Atomics.add(l,xa,1);Atomics.notify(l,xa)}}finally{B(N+4),ca()}}},Ba=(N,ia,fa,ma,xa)=>{const sa=Math.min(xa,v[N+8>>>2]-ia);y(g,N+32+ia,fa,ma,sa);y(g,N+32,fa,ma+sa,xa-sa)},jb=(N,ia,fa,ma,xa)=>{var sa=v[N+8>>>2];ia%=sa;sa=Math.min(xa,sa-ia);y(fa,ma,g,N+32+ia,sa);y(fa,ma+sa,g,N+32,xa-sa)},Eb=new Uint8Array(4),Fb=new Uint32Array(Eb.buffer),pb=()=>{n("a processor cannot pass shared objects through rings or snapshots, as the audio thread may not hold or give them back; pass them in Audio.start's argument");
+return 0},hc=(N,ia,fa,ma)=>{N=S(N,1);if(0===N)return 0;let xa=0,sa=0;u(N+4);try{const Va=v[N+20>>>2];if(0===Va)return 0;const Pa=v[N+16>>>2];jb(N,Pa,Eb,0,4);sa=Fb[0];if(0!==(sa&2147483648))return pb();if(null===ia){if(sa<=ma)return 0}else{if(0===fa||sa>ma)return sa+1;jb(N,Pa+4,ia,fa,sa)}v[N+16>>>2]=(Pa+4+sa)%v[N+8>>>2];v[N+20>>>2]=Va-4-sa;xa=v[N+28>>>2]}finally{B(N+4),ca()}ra(xa);return sa+1},xb=(N,ia,fa)=>{N=S(N,0);if(0===N)return-1;try{ia>>>=0;var ma=0!==(ia&3)||ia+4>v[N+8>>>2]?-1:N+32+ia>>>2;return 0>
+ma?-1:fa(ma)>>>0}finally{ca()}};return{region_create:()=>0,region_size:N=>{N=S(N,0);if(0===N)return 0;N=v[N+8>>>2];ca();return N},region_lock:()=>0,region_unlock:()=>{},region_read:()=>0,region_write:()=>0,region_poisoned:N=>{N=S(N,0);if(0===N)return 0;N=0!==v[N+16>>>2]?1:0;ca();return N},atomic_load:(N,ia)=>xb(N,ia,fa=>Atomics.load(l,fa)),atomic_store:(N,ia,fa)=>xb(N,ia,ma=>{Atomics.store(l,ma,fa|0);return 0}),atomic_add:(N,ia,fa)=>xb(N,ia,ma=>Atomics.add(l,ma,fa|0)),atomic_cas:(N,ia,fa,ma)=>xb(N,
+ia,xa=>Atomics.compareExchange(l,xa,fa|0,ma|0)),ring_create:()=>0,ring_write:(N,ia,fa,ma,xa)=>{ia>>>=0;fa>>>=0;ma=r(ia,fa);N=null!==ma?S(N,1):0;if(0===N)return 0;if(0!==xa)return ca(),pb();xa=0;u(N+4);try{const sa=v[N+8>>>2];if(4+fa>sa)return 2;const Va=v[N+20>>>2];if(Va+4+fa>sa)return 0;const Pa=v[N+16>>>2];Fb[0]=fa;Ba(N,(Pa+Va)%sa,Eb,0,4);Ba(N,(Pa+Va+4)%sa,ma,ia,fa);v[N+20>>>2]=Va+4+fa;xa=v[N+24>>>2]}finally{B(N+4),ca()}ra(xa);return 1},ring_read:(N,ia,fa)=>{ia>>>=0;fa>>>=0;const ma=r(ia,fa);return null!==
+ma?hc(N,ma,ia,fa):0},ring_drop:(N,ia)=>hc(N,null,0,ia>>>0),ring_used:N=>{N=S(N,1);if(0===N)return 0;u(N+4);const ia=v[N+20>>>2];B(N+4);ca();return ia},ring_signal:(N,ia)=>{N=S(N,1);if(0===N)return 0;ia=v[N+(0!==ia?28:24)>>>2];ca();return ia},snapshot_create:()=>0,snapshot_publish:(N,ia,fa,ma,xa)=>{ia>>>=0;fa>>>=0;ma=r(ia,fa);N=null!==ma?S(N,2):0;if(0===N)return 0;try{const Va=v[N+8>>>2];if(0!==xa)return pb();if(fa>Va)return 0;u(N+4);try{xa=N+16>>>2;var sa=Atomics.load(v,xa);const Pa=N+40>>>2;if(0!==
+((0!==sa?Atomics.load(v,Pa+sa-1):0)&2147483648))return pb();sa%=2;const kb=(N+32>>>2)+sa,qb=Atomics.load(v,kb)|1;Atomics.store(v,kb,qb);Atomics.load(v,kb);y(g,N+48+sa*Va,ma,ia,fa);Atomics.store(v,Pa+sa,fa);Atomics.store(v,kb,qb+1);Atomics.store(v,xa,sa+1);4294967295===Atomics.add(v,N+24>>>2,1)&&Atomics.add(v,N+28>>>2,1)}finally{B(N+4)}return 1}finally{ca()}},snapshot_read:(N,ia,fa)=>{ia>>>=0;fa>>>=0;const ma=r(ia,fa);N=null!==ma?S(N,2):0;if(0===N)return 0;try{for(;;){const sa=Atomics.load(v,N+16>>>
+2);if(0===sa)return 0;var xa=sa-1;const Va=(N+32>>>2)+xa,Pa=Atomics.load(v,Va);if(0!==(Pa&1))continue;const kb=Atomics.load(v,(N+40>>>2)+xa),qb=v[N+8>>>2];xa=N+48+xa*qb;const ic=0!==(kb&2147483648),Nb=Math.min(kb,qb);!ic&&0!==ia&&Nb<=fa&&y(ma,ia,g,xa,Nb);if(Atomics.compareExchange(v,Va,Pa,Pa)===Pa)return ic?pb():Nb+1}}finally{ca()}},snapshot_seq:N=>{N=S(N,2);if(0===N)return 0;N=4294967296*Atomics.load(v,N+28>>>2)+Atomics.load(v,N+24>>>2);ca();return N},signal_create:()=>0,signal_notify:N=>ra(N),signal_seq:N=>
+{N=S(N,3);if(0===N)return 0;N=4294967296*Atomics.load(v,N+28>>>2)+Atomics.load(v,N+24>>>2);ca();return N},blob_create:()=>0,blob_size:N=>{N=S(N,4);if(0===N)return 0;N=v[N+8>>>2];ca();return N},blob_read:(N,ia,fa,ma)=>{ia>>>=0;fa>>>=0;ma>>>=0;const xa=r(fa,ma);N=null!==xa?S(N,4):0;if(0===N)return 0;const sa=v[N+8>>>2];ma=ia<sa?Math.min(ma,sa-ia):0;y(xa,fa,g,N+16+ia,ma);ca();return ma},retain:()=>0,release:()=>{}}}function L(q,a,e){const c=Atomics.load(e,2);2>c||(q=new Int32Array(q()),e=Atomics.load(e,
+3),0!==e&&Atomics.compareExchange(q,e>>>2,c,0),34>c&&Atomics.store(q,((a>>>0)+16>>>2)+c-2,0))}function R(q){return String(q?.message??q)}function X(q,a,e=new Map){const c=t=>{const h=q().buffer;return D(h,t,C(h,t))},m={};for(var n of Ic)m[n]=t=>a(c(t));n=t=>h=>{h=c(h);const b=e.get(h);void 0===b?a(`Timer '${h}' does not exist`):(t&&e.delete(h),a(`${h}: ${(M()-b).toFixed(3)}ms`))};m["console.caller"]=()=>{};m["console.time"]=t=>e.set(c(t),M());m["console.timeLog"]=n(!1);m["console.timeEnd"]=n(!0);
+return m}function Z(q){let a=null,e=null;const c=n=>e??R(n),m={env:X(()=>a,q.log,q.mb),rive_shared_v1:q.Rb(()=>a),rive_rt_v1:{now:q.now??M},rive_lane_v1:{error:(n,t)=>{e=D(a.buffer,n,t);q.de?.(e)},fuel_check:q.Db??U}};void 0!==q.Kb&&(m[q.Kb]=q.yc(()=>a));try{const n=(new WebAssembly.Instance(q.module,m)).exports;a=n.memory;return{exports:n,memory:a,Cb:c}}catch(n){return{error:e??R(n)}}}function W(q,a,e=!1){try{const c=q.exports;c[e?"__riveLaneReset":"__riveLiftedStart"]?.();const m=a.input,n=c.__rive_lane_alloc(m.length)>>>
+0;(new Uint8Array(q.memory.buffer,n,m.length)).set(m);const t=c[a.prefix+a.Bb](n,m.length,...(a.md??[]));a.ua&&c.__rive_lane_free(n);return{result:t}}catch(c){return{error:q.Cb(c)}}}function pa(q){const a=Z(q);q=void 0===a.error?W(a,q):a;return void 0===q.error?{...a,result:q.result}:q}function ea(q,a,e,c,m,n){let t=null;const h=P=>{t??=P};var b=M()+1E3,d="processor init overran its budget";const g=pa({module:q,Rb:P=>m(P,h),log:n,Db:()=>{if(M()>b)throw d;},prefix:Ob.processor,Bb:a,input:e,md:[c.sampleRate,
+c.be,c.channels],ua:!0});if(void 0!==g.error||null!==t)return{error:g.error??t};b=Infinity;d="processor overran its block budget";const l=g.exports,v=g.memory;let H=null;return{Ia:{Pb(P,z,x,r=0){0<r&&(b=M()+r);try{const y=l.__rive_processor_process(P,z)>>>0;if(null!==t)return t;const u=P*c.channels;if(null===H||H.buffer!==v.buffer||H.byteOffset!==y||H.length!==u)H=new Float32Array(v.buffer,y,u);x(H);l.__riveFrameMinor?.();return null}catch(y){return g.Cb(y)}finally{b=Infinity}}}}}function ya(q,a){a=
+performance.now()+a;for(let e=1;;e++){if(q())return!0;if(0===(e&63)&&performance.now()>=a)return!1}}function Ja(){const q=new MessageChannel;return new Promise(a=>{q.port1.onmessage=()=>{q.port1.close();a()};q.port2.postMessage(0)})}function Qa(q,a,e,c){const m={},n={rive_rt_v1:{now:()=>{if(null!==e.view&&0!==Atomics.load(e.view,e.stop))throw Error("stopped by another part");return performance.now()+c},budget_exceeded:t=>{e.Ta=t;throw Error("execution exceeded timeout");},error:(t,h)=>{e.ma=[t,h]},
+debug_enter:()=>{},debug_line:()=>0,debug_leave:()=>{}},rive_parallel_v1:{waiting:()=>{}}};for(const t of WebAssembly.Module.imports(q)){let h,b;q=(h=m)[b=t.module]??(h[b]={});"memory"===t.kind?q[t.name]=a:"function"===t.kind&&(q[t.name]=n[t.module]?.[t.name]??(()=>{throw Error(`parallel code called the host through ${t.module}.${t.name}`);}))}return m}function Ea(){function q(t,h,b){-1===Atomics.compareExchange(m,48,-1,t)&&(t=h.state,null!==t.ma?(m[49]=2,m[50]=t.ma[0],m[51]=t.ma[1]):0<=t.Ta?(m[49]=
+3,m[52]=t.Ta):(m[49]=1,b=(new TextEncoder).encode(String(b?.message??b)).subarray(0,512),(new Uint8Array(m.buffer,4544,b.length)).set(b),m[53]=b.length),Atomics.store(h.view,h.state.stop,1))}function a(t){var h=128+16*n;if(Atomics.compareExchange(m,h+1,t,0)!==t)return!1;t=m[h+2];h=m[32];const b=c.get(m[33]);if(void 0===b)return!0;var d=b.memory.buffer;b.buffer!==d&&(b.buffer=d,b.view=new Int32Array(d));d=b.view;var g=m[34]>>>0;const l=b.state;l.ma=null;l.Ta=-1;l.view=d;l.stop=g+640>>>2;var v=b.exports;
+0!==b.Ic&&(v.__riveCallSpill.value=b.Ic+65520);try{v.__riveLoadGlobals(m[35])}catch(x){return q(t,b,x),!0}const H=d[g+12>>>2],P=d[g>>>2],z=d[g+4>>>2];g=d[g+8>>>2]>>>2;v=v.__riveParallelCall;for(let x=t;x<H&&0===Atomics.load(d,l.stop);x+=h)try{v(P,d[g+x],z)}catch(r){q(t,b,r);break}return!0}async function e(){if(String(n)!==globalThis.process?.env?.RIVE_PARALLEL_DEAF_THREAD){var t=Atomics.load(m,0),h=()=>Atomics.load(m,0)!==t,b=globalThis.navigator?.userAgent??"";b="function"===typeof Atomics.waitAsync&&
+!(b.includes("AppleWebKit/")&&!b.includes("Chrome/"))&&void 0===globalThis.process?.env?.RIVE_PARALLEL_TIMED_WAITS;Atomics.store(m,54,b?1:2);for(var d=performance.now();;)if(ya(h,.05))t=Atomics.load(m,0),Atomics.store(m,16*n+131,t),a(t)&&Atomics.store(m,128+16*n,t);else{Atomics.add(m,16,1);if(b){const g=Atomics.waitAsync(m,0,t);g.async&&await g.value}else 2<=performance.now()-d?(await Ja(),d=performance.now()):Atomics.wait(m,0,t,2);Atomics.sub(m,16,1)}}}const c=new Map;let m=null,n=-1;return{message(t){var h=
+t?.riveParallelTeam;if(void 0!==h)return m=new Int32Array(h.words),n=h.index,e(),!0;h=t?.riveParallelVm;if(void 0!==h){t=new Int32Array(h.ready);const d={ma:null,Ta:-1,view:null,stop:0};try{var b=new WebAssembly.Module(h.bytes);const g=h.memory,l=(new WebAssembly.Instance(b,Qa(b,g,d,performance.timeOrigin-h.origin))).exports,v=void 0===l.__riveSpillFloor?0:h.spill;0!==v&&(l.__riveSpillFloor.value=v);c.set(h.key,{exports:l,memory:g,state:d,Ic:v,buffer:null,view:null});Atomics.store(t,n,1)}catch(g){Atomics.store(t,
+n,2)}Atomics.notify(t,n);return!0}b=t?.riveParallelDrop;return void 0!==b?(c.delete(b),!0):!1}}}function Oa(q){function a(b){for(n??={aa:new Int32Array(new SharedArrayBuffer(5056)),Aa:[],Ib:[]};n.Aa.length+1<Math.min(b,64);){const d=n.Aa.length,g=q.start();if(null===g)break;g.postMessage({riveParallelTeam:{words:n.aa.buffer,index:d}});n.Aa.push(g)}return n}function e(b){const d=n.Ib[b];if(void 0===d)return!0;if(Atomics.load(n.aa,16*b+131)===d)return!1;n.Ib[b]=void 0;return!0}function c(b,d,g){const l=
+n.aa,v=128+16*d;Atomics.load(l,v+1)===b.$a&&(0===Atomics.load(b.view,b.stop)&&1E3<=g-b.pd&&b.Fa(Error("a thread of the page's team did not start its part of a parallel call within 1000 ms")),0!==Atomics.load(b.view,b.stop)?Atomics.compareExchange(l,v+1,b.$a,0)===b.$a&&(n.Ib[d]=Atomics.load(l,v+3),b.Lc.add(d)):1<=g-b.Uc&&(b.Uc=g,Atomics.notify(l,0)))}function m(b,d){const g=n.aa;for(const l of b.uc){const v=128+16*l;for(let H=1;Atomics.load(g,v)!==b.$a;H++)if(0===(H&1023)){if(b.Lc.has(l))break;if(0===
+Atomics.load(b.view,b.stop)&&void 0!==d)try{d()}catch(P){b.Fa(P)}c(b,l,performance.now())}}}let n=null,t=1,h=null;return{Km:function(b,d,g){const l=b.instance.exports;if(1>=g||!q.vd()||void 0===l.__riveParallelCall||void 0===l.__riveSaveGlobals||void 0===l.__riveRawAlloc)return null;({Aa:g}=a(g));if(0===g.length)return null;const v=z=>{try{return l.__riveRawAlloc(z)>>>0}catch{return 0}},H=v(Math.max(l.__riveGlobalBytes.value,4));if(0===H)return null;const P={key:t++,qc:H,ready:new Int32Array(new SharedArrayBuffer(4*
+g.length)),Qb:!1};g.forEach((z,x)=>{const r=v(65520);0===r?Atomics.store(P.ready,x,2):z.postMessage({riveParallelVm:{key:P.key,bytes:d,memory:b.memory,spill:r,ready:P.ready.buffer,origin:performance.timeOrigin}})});return P},ready:async function(b){const d=performance.now()+1E4;for(;b.ready.some(g=>0===g)&&performance.now()<d;)await new Promise(g=>setTimeout(g,1))},release:function(b){for(const d of n?.Aa??[])d.postMessage({riveParallelDrop:b.key})},Jm:function(b,d,g,l){if(d?.Qb)throw Error("parallel calls cannot nest");
+if(0!==(g&3))throw Error("parallel call control block is not aligned");var v=b.memory.buffer;b.Sc?.buffer!==v&&(b.Sc=new Int32Array(v));const H=b.Sc;v=H[g+12>>>2];const P=[];for(var z=0;z<(d?.ready.length??0)&&P.length+1<v;z++)1===Atomics.load(d.ready,z)&&e(z)&&P.push(z);z=P.length+1;0!==H[g+16>>>2]&&(v=z,H[g+12>>>2]=v);H[g+16>>>2]=z>=v?1:0;for(var x of[128,256,384,512,516,640,20])Atomics.store(H,g+x>>>2,0);const r=b.instance.exports;b=r.__riveParallelCall;x=H[g+0>>>2];const y=H[g+4>>>2],u=H[g+8>>>
+2]>>>2;if(1===z){for(d=0;d<v;d++)b(x,H[u+d],y);return 1}const B=n.aa;d.Qb=!0;try{r.__riveSaveGlobals(d.qc);B[32]=z;B[33]=d.key;B[34]=g;B[35]=d.qc;Atomics.store(B,48,-1);const S=Atomics.load(B,0)+1|0||1;P.forEach((ra,Ba)=>{ra=128+16*ra;B[ra+2]=Ba+1;Atomics.store(B,ra+1,S)});Atomics.store(B,0,S);0!==Atomics.load(B,16)&&Atomics.notify(B,0);let ca=null;var K=performance.now();h={uc:P,$a:S,view:H,stop:g+640>>>2,pd:K,Uc:K,Lc:new Set,Fa(ra){ca??=ra;-1===Atomics.compareExchange(B,48,-1,0)&&Atomics.store(H,
+g+640>>>2,1)}};for(K=0;K<v&&0===Atomics.load(H,g+640>>>2);K+=z)try{b(x,H[u+K],y)}catch(ra){h.Fa(ra);break}m(h,r.__riveFuelCheck);if(0<Atomics.load(B,48)){const ra=B[49];if(2===ra)l.ma(B[50],B[51]);else if(3===ra&&(l.rd(B[52]),null!==ca))throw ca;const Ba=new Uint8Array(B[53]);Ba.set(new Uint8Array(B.buffer,4544,Ba.length));throw Error(1===ra?(new TextDecoder).decode(Ba):"parallel part trapped");}if(null!==ca)throw ca;return z}finally{d.Qb=!1,h=null}},waiting:function(){const b=h;if(null!==b){var d=
+performance.now();for(const g of b.uc)c(b,g,d)}},message:Ea().message,he(b){b=Math.trunc(b??NaN);return Number.isFinite(b)?Math.min(Math.max(b,1),64):Math.min(globalThis.navigator?.hardwareConcurrency??1,8)},state(){const b=null===n?0:Atomics.load(n.aa,54);return{team:n?.Aa.length??0,waits:1===b?"async":2===b?"timed":"none"}}}}function ab(q){q=[0,...q,11];return new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,q.length+2,1,q.length,...q])}function Ha(q){let a=0,e=8;const c=()=>{const [d,
+g]=La(q,e);e=g;return d},m=()=>{const d=q[e++];123===d&&(a=Math.max(a,1));return 99!==d&&100!==d},n=()=>{var d=q[e++];if(253===d)d=c(),a=Math.max(a,256<=d&&275>=d?2:1),11>=d||92===d||93===d?(c()&64&&c(),c()):12===d||13===d?e+=16:21<=d&&34>=d?e+=1:84<=d&&91>=d&&(c()&64&&c(),c(),e+=1);else if(252===d){d=c();if(d>=na.length)return!1;for(let g=0;g<na[d];g++)c()}else if(254===d)3===c()?e+=1:(c()&64&&c(),c());else if(40<=d&&62>=d)c()&64&&c(),c();else if(2<=d&&4>=d)123===q[e]&&(a=Math.max(a,1)),c();else if(14===
+d)for(d=c();0<=d&&e<q.length;d--)c();else if(28===d)for(d=c();0<d&&e<q.length;d--){if(!m())return!1}else if(17===d||19===d)c(),c();else if(67===d||68===d)e+=67===d?4:8;else if(32<=d&&38>=d||da.includes(d))c();else if(!(1>=d||5===d||11===d||15===d||26===d||27===d||209===d||69<=d&&196>=d))return!1;return!0};for(;e<q.length;){var t=q[e];const [d,g]=La(q,e+1);e=g;if(1===t)for(t=c();0<t&&e<q.length;t--){if(96!==q[e++])return-1;for(var h=0;2>h;h++)for(var b=c();0<b&&e<q.length;b--)if(!m())return-1}else if(10===
+t)for(t=c();0<t&&e<q.length;t--){h=Math.min(c()+e,q.length);for(b=c();0<b&&e<h;b--)if(c(),!m())return-1;for(;e<h;)if(!n())return-1}e=g+d}return a}function La(q,a){let e=0,c=0,m;do m=q[a++],e|=(m&127)<<c,c+=7;while(m&128);return[e>>>0,a]}function Ra(q){const a=[];do{const e=q&127;q>>>=7;a.push(q?e|128:e)}while(q);return a}function gb(q){const a=[];for(let e=8;e<q.length;){const [c,m]=La(q,e+1);a.push({id:q[e],at:e,body:m,end:m+c});e=m+c}return a}function yb(q){const a=[];for(const e of gb(q)){if(0!==
+e.id)continue;const [c,m]=La(q,e.body);Y.some(n=>n.length===c&&n.every((t,h)=>q[m+h]===t))&&a.push(q.subarray(m+c,e.end))}return a}function zb(q){var a=gb(q);const e=a.find(t=>8===t.id);var c=a.filter(t=>t!==e);if(void 0===e||!c.some(t=>7===t.id))return q;const m=La(q,e.body)[0];a=[q.subarray(0,8)];for(var n of c){c=q.subarray(n.body,n.end);if(7===n.id){const [t,h]=La(q,n.body);c=Array.from("__riveLiftedStart",b=>b.charCodeAt(0));c=Uint8Array.from([...Ra(t+1),...q.subarray(h,n.end),...Ra(c.length),
+...c,0,...Ra(m)])}a.push(Uint8Array.from([n.id,...Ra(c.length)]),c)}q=new Uint8Array(a.reduce((t,h)=>t+h.length,0));n=0;for(const t of a)q.set(t,n),n+=t.length;return q}function Gb(q){var a=gb(q),e=a.find(P=>5===P.id);const c=a.find(P=>2===P.id);if(void 0===e||void 0===c)return{X:q,memory:null};let [m,n]=La(q,e.body);var t=q[n++];if(1!==m||0===(t&2))return{X:q,memory:null};const [h,b]=La(q,n);var d=t&1?La(q,b)[0]:65536,g="function"===typeof SharedArrayBuffer&&!1!==globalThis.crossOriginIsolated,l=
+d;t=null;if(g)for(l=Math.min(d,32768);;)try{t=new WebAssembly.Memory({initial:h,maximum:l,shared:g});break}catch(P){if(!(P instanceof RangeError)||l<=h)throw P;l=Math.max(h,l>>>1)}else t=new WebAssembly.Memory({initial:h,maximum:l});d=P=>[...Ra(P.length),...Array.from(P,z=>z.charCodeAt(0))];l=[...d(ua[0]),...d(ua[1]),2,g?3:1,...Ra(h),...Ra(l)];const [v,H]=La(q,c.body);g=[q.subarray(0,8)];for(const P of a)P!==e&&(a=q.subarray(P.body,P.end),P===c&&(a=Uint8Array.from([...Ra(v+1),...q.subarray(H,P.end),
+...l])),g.push(Uint8Array.from([P.id,...Ra(a.length)]),a));q=new Uint8Array(g.reduce((P,z)=>P+z.length,0));e=0;for(const P of g)q.set(P,e),e+=P.length;return{X:q,memory:t}}function jc(q){var a=gb(q);const e=a.find(b=>11===b.id);if(void 0===e)return q;let [c,m]=La(q,e.body);const n=[Uint8Array.from(Ra(c))];for(var t=0;t<c;t++){var h=void 0;[h,m]=La(q,m);2===h&&(m=La(q,m)[1]);if(1!==h)for(h=q[m++];11!==h;h=q[m++])m=La(q,m)[1];const [b,d]=La(q,m);n.push(Uint8Array.from([1,...Ra(b)]),q.subarray(d,d+b));
+m=d+b}t=[q.subarray(0,8)];for(const b of a)a=b===e?rb(n):q.subarray(b.body,b.end),t.push(Uint8Array.from([b.id,...Ra(a.length)]),a);return rb(t)}function rb(q){const a=new Uint8Array(q.reduce((c,m)=>c+m.length,0));let e=0;for(const c of q)a.set(c,e),e+=c.length;return a}function kc(q,a,e,c){switch(c){case 0:return q();case 1:return q(a[e]);case 2:return q(a[e],a[e+1]);case 3:return q(a[e],a[e+1],a[e+2]);case 4:return q(a[e],a[e+1],a[e+2],a[e+3]);case 5:return q(a[e],a[e+1],a[e+2],a[e+3],a[e+4]);case 6:return q(a[e],
+a[e+1],a[e+2],a[e+3],a[e+4],a[e+5]);case 7:return q(a[e],a[e+1],a[e+2],a[e+3],a[e+4],a[e+5],a[e+6]);case 8:return q(a[e],a[e+1],a[e+2],a[e+3],a[e+4],a[e+5],a[e+6],a[e+7]);default:return q(...a.subarray(e,e+c))}}const Ic="console.caller console.log console.debug console.info console.warn console.error".split(" "),Jc=[["rive_rt_v1","now",["job","worker"],null],["rive_lanes_v1","wait_within",[],"blocks on a signal, which only the main lane may; a worker awaits Signal.next or Port.receive instead"],["rive_shared_v1",
+"region_lock",["job","worker"],"locks a shared region, which the audio thread may not wait on; share through atomics, rings and snapshots instead"],["rive_shared_v1","read_done",[],null],["rive_shared_v1",null,["job","worker","processor"],null],["rive_lane_v1",null,["job","worker","processor"],null],["rive_job_v1",null,["job"],null],["rive_worker_v1",null,["worker"],null],["env","console.caller",["job","worker","processor"],null],["env","console.log",["job","worker","processor"],null],["env","console.debug",
+["job","worker","processor"],null],["env","console.info",["job","worker","processor"],null],["env","console.warn",["job","worker","processor"],null],["env","console.error",["job","worker","processor"],null],["env","console.time",["job","worker"],null],["env","console.timeLog",["job","worker"],null],["env","console.timeEnd",["job","worker"],null]],Ab=[["rive.jobs","job"],["rive.workers","worker"],["rive.audio","processor"]],Ob={job:"__rive_job_",worker:"__rive_worker_",processor:"__rive_processor_"},
+lc={starting:0,running:1,done:2,failed:3,stopped:4},J=new Map,M=void 0!==globalThis.performance?()=>globalThis.performance.now():Date.now,U=()=>{},V=[253,12,...Array(16).fill(0)],aa=ab([...V]),ha=ab([...V,...V,253,128,2]),na=[0,0,0,0,0,0,0,0,2,1,2,1,2,1,2,1,1,1],da=[12,13,16,18,63,64,65,66,208,210],Y=Ab.map(([q])=>Array.from(q,a=>a.charCodeAt(0))),ua=["rive_parallel_v1","memory"];(function(q){function a(A,G=null){return{ud:k(ta.Ud,A,G),ha:ta.ha,La:ta.La,kb:ta.kb,Ka:ta.Ka,Jb:ta.Jb,ua:ta.ua,Ya:Na}}
+function e(A){Pb??={Hc:Kc(aa),Ec:Kc(ha)};A=[A,...yb(A)];if(Pb.Hc&&Pb.Ec||A.every(G=>Kc(G)))return null;A=Math.max(...A.map(Ha));return!Pb.Hc&&0<A?"this browser lacks WebAssembly SIMD, so this file's scripts are off; bake with wasmSimd: off to support it":Pb.Ec||2!==A?null:"this browser lacks WebAssembly relaxed SIMD, so this file's scripts are off; bake with wasmSimd: on to support it"}function c(A){const {X:G,memory:O}=Gb(A.X);A.ib=O;return G}function m(A,G){null!==G&&null!==A.instance&&(A.wa=sb.Km(A,
+G,A.Ac()))}function n(A,G){const O=f(a(A.P),()=>{if(null===A.memory)throw Error("script passed memory to the host while its module was still starting");return A.memory});if(null!==A.ib){let T;const ba=O[T=ua[0]]??(O[T]={});ba[ua[1]]=A.ib;const ja=ba.size,ka=Lc(A);ba.size=()=>ka&&1<ja()?sb.he(Fa.parallelParts):1;const la=O.rive_rt_v1,oa=la.budget_exceeded;la.budget_exceeded=Aa=>{A.ic=!0;return oa(Aa)};const za={ma:(Aa,Sa)=>la.error(Aa,Sa),rd:Aa=>A.ic?void 0:oa(Aa)};ba.run=Aa=>{A.ic=!1;return sb.Jm(A,
+A.wa,Aa>>>0,za)};ba.waiting=sb.waiting;A.Ac=ba.size}for(const T of WebAssembly.Module.imports(G))if("function"===T.kind){let ba,ja,ka,la;(ka=(ba=O)[ja=T.module]??(ba[ja]={}))[la=T.name]??(ka[la]=p(T.module,T.name))}return O}function t(A,G){const O=ta.La();for(const {name:T}of WebAssembly.Module.exports(G)){if(!T.startsWith("__rive"))continue;G=3*T.length+1;const ba=ta.kb(G);ta.Xc(T,ba,G);ta.exports._rive_web_vm_module_export(A.P.g,ba)}ta.Ka(O);A=ta.exports._rive_web_vm_start_refusal(A.P.g);if(0!==
+A)throw Error(ta.Oa(A));}function h(A,G){A.memory=G.exports.memory;A.X=null;A.td=Object.keys(G.exports).filter(oa=>oa.startsWith("__riveCall")).map(oa=>G.exports[oa]).filter(oa=>{if(!(oa instanceof WebAssembly.Global))return!1;try{return oa.value=oa.value,!0}catch{return!1}});A.sd=[];const O=ta.exports._rive_web_vm_start_fuel(A.P.g),T=G.exports.__riveFuelArm,ba=G.exports.__riveFuelEnd,ja=0<O&&void 0!==T&&void 0!==ba,ka=ta.exports._rive_web_vm_booting;ka(A.P.g);const la=ta.La();A.instance=G;try{ja&&
+T(O),G.exports.__riveLiftedStart?.(),ja&&ba()}catch(oa){throw A.instance=null,ta.Ka(la),A.P.j=null,oa;}finally{ka(0)}}async function b(A){try{const T=zb(c(A)),ba=await WebAssembly.compile(T),ja=Lc(A)&&null!==Qb?jc(T):null;if(0!==A.P.g){t(A,ba);var G=H(ba);Ad(ba);var O=await WebAssembly.instantiate(ba,n(A,ba));await G;0!==A.P.g&&(h(A,O),m(A,ja),null!==A.wa&&await sb.ready(A.wa))}}catch(T){A.error=R(T)}}function d(A,G){if(A.length!==G.length)return!1;for(let O=0;O<A.length;O++)if(A[O]!==G[O])return!1;
+return!0}function g(A,G,O){A={X:A,module:G,error:O,Ga:new Set,Fb:null};Hb.push(A);8<Hb.length&&Hb.shift();return A}function l(A,G){if(!Bd(A)){g(A,G,null);for(const O of Cd())O.postMessage({riveLane:{bytes:A,module:G}})}}function v(A,G){for(const ba of WebAssembly.Module.imports(A)){a:{A=G;var O=ba.module,T=ba.name;for(const [ja,ka,la,oa]of Jc)if(O===ja&&(null===ka||T===ka)){A=la.includes(A)?null:oa??"";break a}A=""}if(null!==A)throw Error("lane module imports "+ba.module+"."+ba.name+", which it cannot reach");
+}}function H(A,G=!1){const O=[];for(const [T,ba]of Ab)for(const ja of WebAssembly.Module.customSections(A,T)){const ka=zb(new Uint8Array(ja));if(Bd(ka))continue;const la=oa=>{v(oa,ba);l(ka,oa)};if(G)try{la(new WebAssembly.Module(ka))}catch(oa){}else O.push(WebAssembly.compile(ka).then(la).catch(()=>{}))}return Promise.all(O)}function P(A,G,O){let T=Hb.find(ba=>ba.Ga.has(A));if(void 0===T){const ba=G();T=Hb.find(ja=>d(ja.X,ba));if(void 0===T){T=g(ba,null,null);try{const ja=new WebAssembly.Module(ba);
+v(ja,O);T.module=ja}catch(ja){T.error=R(ja)}}T.Ga.add(A);8<T.Ga.size&&T.Ga.delete(T.Ga.values().next().value)}return T}function z(A=!1,G=0){return(O,T)=>A?E(()=>ta.ha().buffer,ta.exports._rive_shared_table(),G,O,null,T):f(a({g:1,j:null,h:!1,Ya:Na},"rive_shared_v1"),O,"rive_shared_v1").rive_shared_v1}function x(A){A=ta.$d(A);if(null!==A)throw A;}function r(A){const G=A.Fb;A.Fb=null;if(null!==G)return G.mb.clear(),G;const O={Ia:0,jc:null,Fc:0,mb:new Map,reset:!1};return Object.assign(O,Z({module:A.module,
+Kb:"rive_job_v1",yc:()=>({cancelled:()=>O.jc(),reuse_pages:()=>O.Fc}),Rb:z(),log:T=>ta.Hb(O.Ia,T),mb:O.mb,now:Mc,Db:()=>x(O.Ia)}))}function y(){var A=Fa.audioWorkletUrl;if("string"===typeof A)return A;A=q.riveAudioWorkletSource;if(mc()||"string"!==typeof A)return null;Dd??=URL.createObjectURL(new Blob([A],{type:"text/javascript"}));return Dd}function u(){return mc()||!0===globalThis.crossOriginIsolated?"undefined"!==typeof SharedArrayBuffer&&(ta?.memory()??va.memory)?.buffer instanceof SharedArrayBuffer?
+void 0!==q.riveScenePage?xa():B():"real time audio needs librive built with threads":"real time audio needs cross origin isolation"}function B(){if(null===y())return"real time audio needs riveScripting.audioWorkletUrl";if("undefined"===typeof AudioContext)return"real time audio needs Web Audio";const A=Fa.audioContext;return"closed"===A?.state?"real time audio cannot start on a closed AudioContext":Nc.get(A)?.ya?"real time audio stalled the host's AudioContext; hand riveScripting a new one":null}
+function K(){let A=[],G=null;return{ka(O){null!==G?G(O):A.push(O)},open(O){G=O;for(const T of A)G(T);A=[]},Fa(O){for(const T of A)Rb({id:T.id,kind:"failed",text:O});A=[]}}}function S(A){for(const G of[...va.ja.keys()])Rb({id:G,kind:"failed",text:A})}function ca(A,G,O,T,ba,ja=ba){let ka=!1,la=-1,oa=0;const za=setInterval(()=>{if("closed"===A.state)clearInterval(za),ja("script audio context closed");else{var Aa=Atomics.load(G,0),Sa=(0<va.ja.size||null!==va.da||0<oa)&&"running"===A.state;oa=Aa===la&&
+Sa?oa+1:0;la=Aa;Aa=ka?0!==Atomics.load(G,1)?30:T:O;oa>=Aa&&(clearInterval(za),ba(ka?"processor stalled the audio thread":"script audio worklet never answered"))}},50);return{ready(){ka=!0;oa=0},stop:()=>clearInterval(za)}}function ra(A,G){return{context:A,ka:G.ka,Ja:new Set,le:G,W:null,ya:null}}function Ba(A,G,O=!0){A.le.Fa(G);va.output===A&&(va.output=null);O&&void 0===Fa.audioContext&&A.context.close?.()}function jb(A){let G=Nc.get(A);void 0===G&&(G={aa:new Int32Array(new SharedArrayBuffer(24)),
+ya:!1},Nc.set(A,G),A.addEventListener("statechange",()=>{"closed"!==A.state||G.ya||Oc(G.aa)}));return G}function Eb(){const A=globalThis.navigator?.audioSession;"auto"===A?.type&&(A.type="playback")}function Fb(A,G=()=>A.resume()){if(!Pc.has(A)){Pc.add(A);var O=["pointerdown","pointerup","keydown","touchend"],T=()=>G(),ba=setTimeout(()=>console.warn("script audio waits for a click, tap or key press on the page"),1E3),ja=()=>{if("running"===A.state||"closed"===A.state){Pc.delete(A);clearTimeout(ba);
+A.removeEventListener("statechange",ja);for(const ka of O)globalThis.removeEventListener(ka,T,{capture:!0})}};for(const ka of O)globalThis.addEventListener(ka,T,{capture:!0});A.addEventListener("statechange",ja);ja()}}function pb(){Eb();const A=new AudioContext;Fb(A);return A}function hc(A,G){let O=!0,T=!1;const ba=()=>{O&&"running"===A.state&&(T=!0,A.suspend())};A.addEventListener("statechange",ba);ba();return()=>{O=!1;A.removeEventListener("statechange",ba);Eb();const ja=globalThis.navigator?.userActivation;
+var ka=globalThis.document?.permissionsPolicy??globalThis.document?.featurePolicy;ka=(globalThis.top??globalThis)!==globalThis&&!1!==ka?.allowsFeature?.("autoplay");(T||ka||!1!==ja?.hasBeenActive)&&A.resume();"running"!==A.state&&Fb(A);G()}}function xb(A){A.port.onmessage=null;A.port.postMessage({kind:"end"});A.disconnect()}function N(A=!1){const G=Fa.audioContext??(A?new AudioContext:pb()),O=K(),T=ra(G,O),ba=jb(G);let ja=null,ka=null;const la=za=>{va.output===T&&(ka?.stop(),S(za),Ba(T,za,!1))};T.ya=
+za=>{ka?.stop();null!==ja&&xb(ja);S(za);Ba(T,za,!1)};const oa=()=>{ka=ca(G,ba.aa,Infinity,20,za=>qb(G,za),la);null!==ja&&ka.ready()};G.addEventListener("statechange",()=>{"closed"===G.state&&la("script audio context closed")});G.audioWorklet.addModule(y()).then(()=>{ja=new AudioWorkletNode(G,"rive-processors",Qc(Rc(ba.aa),Sc));ja.port.onmessage=za=>Rb(za.data);ja.connect(G.destination);ka?.ready();O.open(za=>ja.port.postMessage(za))}).catch(za=>{ka?.stop();Ba(T,Sb(za))});A?T.W=hc(G,oa):oa();return T}
+function ia(){const A=Tc;Tc=Math.min(1E4,2*A);return A}function fa(A){A.port.postMessage({kind:"end"});A.port.close();Za===A&&(Za=null)}function ma(){null!==Za&&(0===Atomics.load(Za.state,0)||0!==Atomics.load(Za.state,3))&&Date.now()-Za.ec>Za.dc&&fa(Za);if(null===Za){const A=new Int32Array(new SharedArrayBuffer(256)),G=new Int32Array(new SharedArrayBuffer(24)),O=new MessageChannel;Za={state:A,Td:G,port:O.port1,ec:0,dc:1E4};q.riveScenePage.post({riveAudio:{...Rc(G),state:A.buffer,port:O.port2}},[O.port2]);
+Atomics.wait(A,0,0,2E3);Za.ec=Date.now();0!==Atomics.load(A,3)&&(Za.dc=ia())}return Za}function xa(){if(Date.now()<Uc.Qc)return Uc.text;const {state:A}=ma();if(0===Atomics.load(A,0))return"real time audio got no answer from its page";const G=Atomics.load(A,3);return 0===G?null:(new TextDecoder).decode((new Uint8Array(A.buffer,16,G)).slice())}function sa(){const A=ma(),G=A.state,O=A.Td,T=A.port,ba={get state(){return Ed[Atomics.load(G,2)]},get sampleRate(){return Atomics.load(G,1)}},ja=K(),ka=ra(ba,
+ja);let la=null,oa=!1,za=4;const Aa=()=>{"closed"===ba.state?Oc(O):0<za--&&setTimeout(Aa,1500)},Sa=(Ca,Xa=0)=>{la.stop();fa(A);Aa();oa||(Uc={text:Ca,Qc:Date.now()+ia()});S(Ca);Ba(ka,Ca,!1);Pa(Xa)};la=ca(ba,O,Infinity,20,Ca=>Sa(Ca,3E3),Sa);T.onmessage=Ca=>{const Xa=Ca.data.kind;"ready"===Xa?(oa=!0,Tc=1E3,la.ready(),ja.open(Ia=>T.postMessage(Ia))):"unavailable"===Xa?Sa(Ca.data.text):Rb(Ca.data)};null!==va.da&&Va(ka);return ka}function Va(A){const G=va.da;if(null===G)A.ka({kind:"ring",at:0});else{var O=
+G.rate/A.context.sampleRate,T=new Int32Array(va.memory.buffer,va.da.at,3);Atomics.store(T,0,Atomics.load(T,1));Atomics.store(T,2,Math.ceil(1024*Math.max(1,O)));Atomics.notify(T,0);A.ka({...G,step:O})}}function Pa(A){clearTimeout(Fd);if(null===va.output&&null!==va.da){var G=new Int32Array(va.memory.buffer,va.da.at,3);Atomics.store(G,2,0);Atomics.notify(G,0);Fd=setTimeout(kb,A)}}function kb(){null===va.output&&null!==va.da&&(null===u()?nc():Pa(1050))}function qb(A,G){jb(A).ya=!0;for(const O of Vc.get(A)??
+[])O(G);va.output?.context===A&&va.output.ya?.(G)}function ic(A,G,O,T){const ba=0===Atomics.load(O,0)&&0===Atomics.load(O,1);0!==Atomics.load(O,4)||ba?G&&A.close():"running"===A.state&&(G?Gd.add(T):qb(A,"processor stalled the audio thread"))}function Nb(){const A=Fa.audioWorkletUrl;let G=Fa.audioContext;void 0===G&&(globalThis.nrdp.audio.output.open(),G=new AudioContext);G.forceStart?.();const O=K(),T=ra(G,O),ba=new Int32Array(new SharedArrayBuffer(24));let ja=null,ka=!1,la=!1;const oa=Ca=>{if(!la){la=
+!0;za.stop();ja?.terminate();if(ka){for(const Xa=M()+200;M()<Xa;);Oc(ba);S(Ca)}Ba(T,Ca)}},za=ca(G,ba,40,2,oa),Aa=Ca=>(...Xa)=>{try{Ca(...Xa)}catch(Ia){oa(Sb(Ia))}},Sa=Aa(()=>{(new AudioWorkletNode(G,"rive-processors",Qc(Rc(ba),Sc))).connect(G.destination);ka=!0;za.ready();O.open(Ca=>ja.send(Ca))});fetch(A).then(Ca=>{if(!Ca.ok)throw Error(A+" answered HTTP "+Ca.status);return Ca.text()}).then(Ca=>{if(!la){var Xa=G.audioWorklet;Xa.active=!0;Xa.init(Aa(()=>{la||(ja=globalThis.nrdp.thread.start({url:A,
+source:Ca,audio:G}),ja.addEventListener("raw-message",Ia=>"ready"===Ia.kind?Sa():Rb(Ia)))}))}}).catch(Ca=>oa(Sb(Ca)));return T}function nc(){va.output?.W&&void 0!==Fa.audioContext&&(va.output.context.close(),va.output=null);let A;(A=va).output??(A.output=void 0!==q.riveScenePage?sa():mc()?Nb():N());return va.output}function Ad(A){try{null===va.output&&!1!==Fa.audioEarly&&void 0===Fa.audioContext&&!mc()&&Ab.some(([G,O])=>"processor"===O&&0<WebAssembly.Module.customSections(A,G).length)&&!0===globalThis.matchMedia?.("(hover: hover) and (pointer: fine)").matches&&
+0===globalThis.navigator?.maxTouchPoints&&"disallowed"!==globalThis.navigator?.getAutoplayPolicy?.("audiocontext")&&null===u()&&(va.output=N(!0))}catch{}}function Hd(A){const G=new Set([...va.ja.values()].map(O=>O.vc));for(const O of A.Ja){if(8>=A.Ja.size)break;G.has(O)||(A.Ja.delete(O),A.ka({kind:"forget",moduleId:O}))}}function Id(A,G,O){const T=G.yd;A.Ja.add(G.vc);A.ka({...G.start,bytes:O?T.X:null})}function Rb(A){const G=va.ja.get(A.id);void 0!==G&&("resend"===A.kind?null!==va.output&&Id(va.output,
+G,!0):ta.ke(G.ee,Ve[A.kind],A.text??""))}let ta=null,Mc=M;const Ya=new Map,Na={i:!1,l:0,Wa:0,Ua:0,Va:0,Xa:0},Kc=q.riveScriptingValidate??(A=>WebAssembly.validate(A)),We=!0===q.riveScriptingLaneTwin;let Pb=null;const Lc=A=>"function"===typeof SharedArrayBuffer&&A.ib?.buffer instanceof SharedArrayBuffer,Hb=[];let Cd=()=>[],Qb=null;const sb=Oa({vd:()=>null!==Qb,start(){const A=ta.exports._rive_web_parallel_team_thread();return 0===A?null:Qb(A)??null}}),Bd=A=>Hb.some(G=>d(G.X,A)),Jd=A=>{sb.message(A)||
+(A=A?.riveLane,void 0!==A&&l(A.bytes,A.module))},Kd=globalThis.process?.Wm?.("worker_threads");!1===Kd?.Xm?Kd.an.i("message",Jd):void 0!==globalThis.WorkerGlobalScope&&globalThis.addEventListener("message",A=>Jd(A.data));const oc=new Map;let Xe=1;const Wc=new Map;let Ye=1;const va={output:null,ja:new Map,next:1,da:null,memory:null},mc=()=>void 0!==globalThis.nrdp?.audio?.output;let Dd=null;const Sc=Math.random().toString(36).slice(2),Rc=A=>({memory:ta?.memory()??va.memory,table:ta?.exports._rive_shared_table()??
+0,counter:A.buffer}),Qc=(A,G)=>({numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{memory:A.memory,table:A.table,counter:A.counter,heap:G}}),Oc=A=>L(()=>(ta?.memory()??va.memory).buffer,ta?.exports._rive_shared_table()??0,A),Sb=A=>"script audio has no worklet: "+R(A),Nc=new WeakMap,Pc=new WeakSet,Ed=["suspended","running","closed"];let Za=null,Tc=1E3,Uc={text:"",Qc:0},Fd=0;const Vc=new WeakMap,Gd=new Set,Ve={running:lc.running,failed:lc.failed,log:4294967295},Fa={od(A){if(null===
+ta){ta=A;var G=performance.timeOrigin-ta.fe||0;Mc=()=>performance.now()+G}},Um(A,G){Cd=A;Qb=G},register(A,G){G=G.slice();Ya.set(A,{P:{g:A,j:null,h:!1,Ya:Na},X:G,instance:null,memory:null,ib:null,Ac:null,wa:null,la:null,error:e(G),names:new Map})},release(A){const G=Ya.get(A);G&&(G.P.g=0,Ya.delete(A),null!==G.wa&&sb.release(G.wa))},$m(){return sb.state()},je(){const A=[];for(const G of Ya.values())if(null===G.instance&&null===G.error){let O;(O=G).la??(O.la=b(G));A.push(G.la)}return Promise.all(A)},
+start(A){A=Ya.get(A);if(!A)return"script module was never registered";if(null===A.instance&&null===A.error){if(null!==A.la)return"script module is still being prepared";try{const G=zb(c(A)),O=new WebAssembly.Module(G);t(A,O);H(O,!0);Ad(O);h(A,new WebAssembly.Instance(O,n(A,O)));m(A,Lc(A)&&null!==Qb?jc(G):null)}catch(G){A.error=R(G)}}return A.error},la(A){A=Ya.get(A);return null===A?.instance&&null===A.error&&null!==A.la?1:0},Rd(A,G){return"function"===typeof Ya.get(A)?.instance?.exports[ta.Oa(G)]?
+1:0},call(A,G,O,T,ba,ja,ka){A=Ya.get(A);if(!A||null===A.instance)return 1;let la=A.names.get(G);void 0===la&&(la=A.instance.exports[ta.Oa(G)]??null,A.names.set(G,la));if("function"!==typeof la)return 1;G=A.td;const oa=A.sd,za=oa.length;for(let Aa=0;Aa<G.length;Aa++)oa.push(G[Aa].value);try{const Aa=kc(la,ta.sc(),T>>3,O);ta.sc()[ba>>3]="number"===typeof Aa?Aa:0;return 0}catch(Aa){return A.P.j=null,ta.Xc(R(Aa),ja,ka),A.P.h?3:2}finally{for(O=0;O<G.length;O++)G[O].value=oa[za+O];oa.length=za}},me(A,G){if(A=
+Ya.get(A))A.P.j=ta.Oa(G)},read(A,G,O,T){A=Ya.get(A)?.memory;if(!A||G+T>A.buffer.byteLength)return 0;ta.ha().set(new Uint8Array(A.buffer,G,T),O);Na.i&&(Na.Va+=T);return 1},write(A,G,O,T){A=Ya.get(A)?.memory;if(!A||G+T>A.buffer.byteLength)return 0;(new Uint8Array(A.buffer,G,T)).set(ta.ha().subarray(O,O+T));Na.i&&(Na.Xa+=T);return 1},Qm(A,G){A=Ya.get(A)?.memory;if(!A||G>=A.buffer.byteLength)return-1;A=(new Uint8Array(A.buffer)).indexOf(0,G);return 0>A?-1:A-G},ge(A){return(A=Ya.get(A)?.memory)?A.buffer.byteLength/
+65536:0},Kd(){const A=[];for(const G of Ya.keys()){const O=ta.exports._rive_web_vm_frame_boundary(G);0!==O&&A.push(ta.Oa(O))}return A},Bd(A){Na.i=!!A;Na.l=0;Na.Wa=0;Na.Ua=0;Na.Va=0;Na.Xa=0},Vd(){return{hostCalls:Na.l,bytesStaged:Na.Wa,bytesCopiedOut:Na.Ua,bytesRead:Na.Va,bytesWritten:Na.Xa}},runJob:function(A,G,O,T,ba,ja,ka){G=P(G,O,"job");if(null!==G.error)return{ok:!1,error:G.error};O=r(G);if(void 0!==O.error)return{ok:!1,error:O.error};O.Ia=A;O.jc=ja;O.Fc=ka;A=W(O,{prefix:Ob.job,Bb:T,input:ba},
+O.reset);if(void 0!==A.error)return{ok:!1,error:A.error};try{const la=O.memory.buffer,oa=new Uint32Array(la,A.result>>>0,2),za=0===oa[1]?new Uint8Array(0):new Uint8Array(la,oa[0],oa[1]);void 0!==O.exports.__riveLaneReset&&la.byteLength<=65536*ka&&!ja()&&(O.reset=!0,G.Fb=O);return{ok:!0,output:za}}catch(la){return{ok:!1,error:O.Cb(la)}}},workerStart:function(A,G,O,T,ba,ja){G=P(G,O,"worker");if(null!==G.error)return{ok:!1,error:G.error};T=pa({module:G.module,Kb:"rive_worker_v1",yc:ka=>({finished:(la,
+oa,za)=>ja.finished(la,new Uint8Array(ka().buffer,oa>>>0,za>>>0)),wait:ja.wait,stopping:ja.Pm}),de:ka=>ta.Zd(A,ka),Rb:z(),log:ka=>ta.Hb(A,ka),now:Mc,Db:()=>x(A),prefix:Ob.worker,Bb:T,input:ba,ua:!0});if(void 0!==T.error)return{ok:!1,error:T.error};ba=Xe++;oc.set(ba,{wake:T.exports.__rive_worker_wake,xd:T.exports.__riveFrameMinor});return{ok:!0,id:ba}},workerWake:function(A,G,O){try{return oc.get(A).wake(G,O),null}catch(T){return R(T)}},workerCollect:function(A){try{return oc.get(A)?.xd?.(),null}catch(G){return R(G)}},
+workerEnd:function(A){oc.delete(A)},processorStart:function(A,G,O,T,ba,ja,ka){G=P(G,O,"processor");if(null!==G.error)return{ok:!1,error:G.error};T=ea(G.module,T,ba,ja,z(We,ka),la=>ta.Hb(A,la));if(void 0!==T.error)return{ok:!1,error:T.error};ba=Ye++;Wc.set(ba,T.Ia);return{ok:!0,id:ba}},processorRender:function(A,G,O,T){return Wc.get(A).Pb(G,O,T)},processorEnd:function(A){Wc.delete(A)}};Fa.audioRefusal=u;Fa.audioSampleRate=()=>{const A=nc();!0===globalThis.navigator?.userActivation?.isActive?(A.W?.(),
+A.W=null):A.W&&Fb(A.context,()=>{if(A.W){A.W?.();A.W=null;var G=void 0}else G=A.context.resume();return G});return A.context.sampleRate};Fa.audioStart=function(A,G,O,T,ba,ja,ka,la){const oa=P(G,O,"processor");if(null!==oa.error)return{ok:!1,error:oa.error};O=nc();O.W?.();O.W=null;const za=va.next++;A={ee:A,vc:G,yd:oa,start:{kind:"start",id:za,moduleId:G,entry:T,input:ba,format:{sampleRate:ja.sampleRate,maxFrames:ja.be,channels:ja.channels},hardBlocks:ka,sharedOwner:la}};va.ja.set(za,A);Id(O,A,!O.Ja.has(G));
+Hd(O);return{ok:!0,id:za}};Fa.audioStop=function(A){va.ja.delete(A);null!==va.output&&(va.output.ka({kind:"stop",id:A}),Hd(va.output))};Fa.audioForChild=function(A,G){const O=new Int32Array(A.state),T=new Int32Array(A.counter),ba=A.port,ja=Ia=>{null!==Ia&&(Ia=(new TextEncoder).encode(Ia).subarray(0,240),(new Uint8Array(O.buffer,16)).set(Ia),Atomics.store(O,3,Ia.length));Atomics.store(O,0,1);Atomics.notify(O,0)},ka=Fa.audioContext;let la=null;try{const Ia=Gd.has(G)?"real time audio is off for a file that stalled its audio thread":
+B();if(null!==Ia)return ja(Ia),()=>{};la=ka??pb()}catch(Ia){return ja(Sb(Ia)),()=>{}}const oa=()=>Atomics.store(O,2,Ed.indexOf(la.state));Atomics.store(O,1,la.sampleRate);oa();la.addEventListener("statechange",oa);ja(null);const za=Ia=>ba.postMessage({kind:"unavailable",text:Ia});let Aa=Vc.get(la);void 0===Aa&&(Aa=new Set,Vc.set(la,Aa));Aa.add(za);let Sa=null,Ca=!1;const Xa=()=>{Ca||(Ca=!0,Atomics.store(T,5,1),Aa.delete(za),oa(),void 0!==ka&&la.removeEventListener("statechange",oa),ba.close(),null!==
+Sa&&(xb(Sa),Sa=null),setTimeout(ic,1500,la,void 0===ka,T,G))};ba.onmessage=Ia=>{"end"===Ia.data.kind?Xa():Sa?.port.postMessage(Ia.data)};la.audioWorklet.addModule(y()).then(()=>{Ca||(Sa=new AudioWorkletNode(la,"rive-processors",Qc(A,`${Sc}:${G}`)),Sa.port.onmessage=Ia=>ba.postMessage(Ia.data),Sa.connect(la.destination),ba.postMessage({kind:"ready"}))}).catch(Ia=>{Ca||za(Sb(Ia))});return Xa};Fa.audioEngineRate=A=>{if(void 0===q.riveScenePage)return 0;va.memory=A;return null===u()?nc().context.sampleRate:
+-1};Fa.audioEngineRing=(A,G,O)=>{va.da=0===A?null:{kind:"ring",at:A>>>0,frames:G,rate:O};null!==va.output&&Va(va.output);Pa(0)};Fa.audioState=()=>({context:va.output?.context.state??"none",processors:va.ja.size});Fa.prepare=Fa.je;Fa.frameBoundary=Fa.Kd;Fa.countHostCalls=Fa.Bd;Fa.hostCallCounts=Fa.Vd;return q.riveScripting=Fa})(F)})();function Ua(){}const Wa=new Int32Array(5);
+function $a(f,k,p,w,C){f(k,p,Wa);f=Math.max(Wa[0],0);const D=Math.max(Wa[1],0);k=Math.min(Wa[2],Math.ceil(w*k));p=Math.min(Wa[3],Math.ceil(C*p));Wa[4]=f!==Wa[0]||D!==Wa[1]||k!==Wa[2]||p!==Wa[3]?1:0;Wa[0]=f;Wa[1]=D;Wa[2]=k;Wa[3]=p;return k>f&&p>D}function bb(){var f=(f=cb())?f.hd:0;return 0===f?0:f}
+function db(f,k,p,w,C,D,I,E,L,R,X){var Z=bb(),W=Z-1,pa=W-6;if(!(0<pa))return R(),Ua;let ea=1,ya=1;if(!$a(E,ea,ya,p,w))return R(),Ua;const Ja=Wa[2]-Wa[0],Qa=Wa[3]-Wa[1];if(Ja>W||Qa>W)if(ea*=Math.min(1,pa/Ja),ya*=Math.min(1,pa/Qa),!$a(E,ea,ya,p,w))return R(),Ua;p=Wa[0];w=Wa[1];W=Wa[2];pa=Wa[3];E=0!==Wa[4];if(1>ea||1>ya)--p,--w,W+=1,pa+=1;const Ea=W-p,Oa=pa-w;f.s||(f.s=new F.DynamicRectanizer(Z),f.s.reset(512,512));Z=f.s.addRect(Ea+1,Oa+1);if(0>Z&&(X(),Z=f.s.addRect(Ea+1,Oa+1),0>Z))return console.assert(!1,
+"draw does not fit in an empty atlas"),R(),Ua;const ab=Z&65535,Ha=Z>>16;f.A.push({nd:[ea*C[0],ya*C[1],ea*C[2],ya*C[3],ea*C[4]-p+ab,ya*C[5]-w+Ha],fc:ab,hc:Ha,Tm:Ea,Sd:Oa,wc:E,Ad:L,oe:()=>{R()}});const La=p/ea,Ra=w/ya,gb=Ea/ea,yb=Oa/ya,zb=f.R;return function(){const Gb=zb.canvas();Gb&&(k.save(),k.resetTransform(),k.globalCompositeOperation=D,k.globalAlpha=I,k.drawImage(Gb,ab,Ha,Ea,Oa,La,Ra,gb,yb),k.restore())}}
+class eb{constructor(){this.R=new fb;this.s=null;this.A=[];this.cb=new Ga;this.Z=new Ga}}let hb=null,ib=!1,lb=!1,mb=null;function nb(f){const k=f.getExtension("WEBGL_debug_renderer_info");return k&&String(f.getParameter(k.UNMASKED_RENDERER_WEBGL)).includes("Mali")?!1:!!f.getExtension("WEBGL_shader_pixel_local_storage")}
+function ob(f){function k(){lb||(lb=!0,console.error("WebGL context lost. Draws that rely on the WebGL2 renderer will be dropped."))}const p=document.createElement("canvas");p.width=1;p.height=1;var w={alpha:!0,depth:f,stencil:f,antialias:f,premultipliedAlpha:!0,preserveDrawingBuffer:0,powerPreference:"high-performance",failIfMajorPerformanceCaveat:0,enableExtensionsByDefault:!1,explicitSwapControl:0,renderViaOffscreenBackBuffer:0};f=p.getContext("webgl2",w);if(!f)return null;p.addEventListener("webglcontextlost",
+k);w=tb(f,w);ub(w);const C=F.makeWebGL2Renderer(p.width,p.height);if(!C)return vb(w),wb(p,f,k),null;C.rb=w;C.na=p;C.$b=f;C.kd=k;C.cc=p.width;C.ac=p.height;C.fd=nb(f);C.hd=Math.min(f.getParameter(f.MAX_RENDERBUFFER_SIZE),f.getParameter(f.MAX_TEXTURE_SIZE));return C}function wb(f,k,p){f.removeEventListener("webglcontextlost",p);(f=k.getExtension("WEBGL_lose_context"))&&f.loseContext()}
+function cb(){if(lb)return null;if(ib)return hb;ib=!0;var f=ob(!0);if(!f)return console.log("No WebGL2 support. Draws that Canvas2D can't make will be dropped."),null;if(f.fd)var k=!0;else{k=f.$b;var p=k.getExtension("WEBGL_debug_renderer_info");if(p){var w=k.getParameter(p.UNMASKED_RENDERER_WEBGL);k=k.getParameter(p.UNMASKED_VENDOR_WEBGL).includes("Google")&&w.includes("ANGLE Metal Renderer")}else k=!1}return k&&(ub(f.rb),f["delete"](),vb(f.rb),wb(f.na,f.$b,f.kd),f=ob(!1),!f)?null:hb=f}
+class Bb{constructor(f){this.oa=f;this.path=F.makeWebGL2Path();this.path.fillRule(f)}moveTo(f,k){this.path.moveTo(f,k)}lineTo(f,k){this.path.lineTo(f,k)}kc(f,k,p,w,C,D){this.path.cubicTo(f,k,p,w,C,D)}close(){this.path.close()}addPath(f,k,p,w,C,D,I){const E=new Bb(this.oa);for(const L of f)L(E);E.Za();this.path.addPath(E.path,k,p,w,C,D,I);E.dispose()}Za(){}Tc(){return!1}dispose(){this.path.unref();this.path=null}}
+class fb{constructor(){this.Tb=!0}canvas(){return lb||!hb?null:hb.na}Pb(f,k,p){const w=cb();if(w){ub(w.rb);const C=w.na;if(C.width!==f||C.height!==k)C.width=f,C.height=k;if(w.cc!==f||w.ac!==k)w.resize(f,k),w.cc=f,w.ac=k;w.clear();mb||=new F.Mat2D;f=mb;for(const D of p)w.save(),D.wc&&w.saveClipRect(D.fc,D.hc,D.fc+D.Tm,D.hc+D.Sd),p=D.nd,f.xx=p[0],f.xy=p[1],f.yx=p[2],f.yy=p[3],f.tx=p[4],f.ty=p[5],w.transform(f),D.Ad(w),D.wc&&w.restoreClipRect(),w.restore();w.flush()}}}const Cb=new eb;
+function Db(f,k,p,w,C,D){const I=new DOMMatrix;I.a=f;I.b=k;I.c=p;I.d=w;I.e=C;I.f=D;return I}const Ib="createConicGradient createImageData createLinearGradient createPattern createRadialGradient getContextAttributes getImageData getLineDash getTransform isContextLost isPointInPath isPointInStroke measureText".split(" "),Jb=F.onRuntimeInitialized;
+F.onRuntimeInitialized=function(){function f(J){switch(J){case ea.srcOver:return"source-over";case ea.additive:return"lighter";case ea.screen:return"screen";case ea.overlay:return"overlay";case ea.darken:return"darken";case ea.lighten:return"lighten";case ea.colorDodge:return"color-dodge";case ea.colorBurn:return"color-burn";case ea.hardLight:return"hard-light";case ea.softLight:return"soft-light";case ea.difference:return"difference";case ea.exclusion:return"exclusion";case ea.multiply:return"multiply";
+case ea.hue:return"hue";case ea.saturation:return"saturation";case ea.color:return"color";case ea.luminosity:return"luminosity"}}function k(J){return"rgba("+((16711680&J)>>>16)+","+((65280&J)>>>8)+","+((255&J)>>>0)+","+((4278190080&J)>>>24)/255+")"}function p(J,M,U,V,aa){return{Jc:J,Kc:M,nc:U,oc:V,type:aa,Sb:[],fa:null}}function w(J,M,U,V){if(M.ra===Ea&&!(0<M.sa))return null;U=1===U;return{Mb:J.Xb(U?M.ub:null),gradientTransform:U?M.Ca:null,Rm:U?M.sa*M.yb:M.sa,fillRule:J.oa===Oa?"evenodd":"nonzero",
+opacity:V,style:M.ra,color:M.pb,rc:M.O,wd:M.ob,join:M.vb,qd:M.nb}}function C(J,M){return M.ra!==Ea||0<M.sa?{path:J.cd(J.oa),Lb:M.dd()}:null}function D(){if(0!==Ha.A.length){var J=bb();0!==J&&Ha.R.Pb(Math.min(Ha.cb.push(Ha.s.drawWidth()),J),Math.min(Ha.Z.push(Ha.s.drawHeight()),J),Ha.A)}for(const M of rb){for(const U of M.M)U();M.M=[]}rb.clear();for(const M of Ha.A)M.oe();Ha.A=[];Ha.s&&Ha.s.reset(512,512)}Jb&&Jb();var I=F.RenderPaintStyle,E=F.FillRule;const L=F.RenderPath,R=F.RenderPaint,X=F.Renderer,
+Z=F.StrokeCap,W=F.StrokeJoin,pa=F.StrokePosition,ea=F.BlendMode,ya=F.ImageFilter,Ja=F.ImageWrap,Qa=I.fill,Ea=I.stroke,Oa=E.evenOdd,ab=E.nonZero,Ha=Cb,La=Ha.R;var Ra=F.RenderImage.extend("CanvasRenderImage",{__construct:function({ia:J,hb:M,va:U}={}){this.__parent.__construct.call(this);this.ia=J;this.hb=M;this.va=U;this.jd=this.ta=this.Qa=this.tb=null},__destruct:function(){this.ta&&(this.ta.unref(),this.ta=null);this.Qa&&URL.revokeObjectURL(this.Qa);this.__parent.__destruct.call(this)},decode:function(J){var M=
+this;M.hb&&M.hb(M);var U=new Image;M.Qa=URL.createObjectURL(new Blob([J],{type:"image/png"}));U.onerror=function(){M.ia&&M.ia(M);M.va&&M.va(!1)};U.onload=function(){M.tb=U;M.ta=F.adoptWebGL2Image(U,U.width,U.height);M.size(U.width,U.height);M.ia&&M.ia(M);M.va&&M.va(!0);F.onAssetChange&&F.onAssetChange()};U.src=M.Qa}});class gb{constructor(J){this.s=J;this.path=new Path2D;this.A=null;this.Z=!1}R(){null!==this.A&&(this.path.lineTo(this.A.x,this.A.y),this.A=null)}moveTo(J,M){this.R();let U=J,V=M;null!==
+this.s&&(J=this.s.transformPoint({x:J,y:M}),U=J.x,V=J.y);this.path.moveTo(U,V);this.A={x:U,y:V}}lineTo(J,M){this.A=null;null!==this.s?(J=this.s.transformPoint({x:J,y:M}),this.path.lineTo(J.x,J.y)):this.path.lineTo(J,M)}kc(J,M,U,V,aa,ha){this.A=null;null!==this.s?(J=this.s.transformPoint({x:J,y:M}),U=this.s.transformPoint({x:U,y:V}),aa=this.s.transformPoint({x:aa,y:ha}),this.path.bezierCurveTo(J.x,J.y,U.x,U.y,aa.x,aa.y)):this.path.bezierCurveTo(J,M,U,V,aa,ha)}close(){this.A=null;this.path.closePath()}addPath(J,
+M,U,V,aa,ha,na){this.R();const da=new gb(null);for(const Y of J)Y(da);da.Za();J=Db(M,U,V,aa,ha,na);null!==this.s&&(J=this.s.multiply(J));this.path.addPath(da.path,J)}Za(){null===this.A||this.Z||(this.R(),this.Z=!0)}Tc(){return this.Z}dispose(){}}class yb{constructor(J){this.ae=J;this.Z=this.R=0;this.A=null;this.s=J(null)}clear(){this.cb(null)}zb(J,M){for(((null===M?null!==this.A:null===this.A||this.A.a!==M.a||this.A.b!==M.b||this.A.c!==M.c||this.A.d!==M.d||this.A.e!==M.e||this.A.f!==M.f)||this.Z<
+J.length&&(0<this.R||this.s.Tc()))&&this.cb(M);this.Z<J.length;)J[this.Z++](this.s);this.s.Za();this.R++;return this.s.path}Ob(J){null!==this.s&&J===this.s.path&&this.R--}dispose(){this.s.dispose();this.s=null}cb(J){this.s.dispose();this.Z=this.R=0;this.A=J;this.s=this.ae(J)}}var zb=L.extend("CanvasRenderPath",{__construct:function(){this.__parent.__construct.call(this);this.pa=[];this.Ra=new yb(J=>new gb(J));this.Sa=new yb(J=>new gb(J));this.qa=new Map;this.oa=ab;this.sb=!1},__destruct:function(){this.Ra.dispose();
+this.Sa.dispose();for(const J of this.qa.values())J.dispose();this.qa.clear();this.__parent.__destruct.call(this)},rewind:function(){this.pa.length=0;this.Ra.clear();this.Sa.clear();for(const J of this.qa.values())J.clear();this.sb=!1},addPath:function(J,M,U,V,aa,ha,na){const da=J.pa.slice();this.Ba(Y=>Y.addPath(da,M,U,V,aa,ha,na))},fillRule:function(J){this.oa=J},moveTo:function(J,M){this.sb=!0;this.Ba(U=>U.moveTo(J,M))},lineTo:function(J,M){this.Zb();this.Ba(U=>U.lineTo(J,M))},cubicTo:function(J,
+M,U,V,aa,ha){this.Zb();this.Ba(na=>na.kc(J,M,U,V,aa,ha))},close:function(){this.Ba(J=>J.close())},Zb:function(){this.sb||this.moveTo(0,0)},Ba:function(J){this.pa.push(J)},Xb:function(J){J=null===J?this.Ra.zb(this.pa,null):this.Sa.zb(this.pa,J);J.ref&&J.ref();return J},cd:function(J){var M=this.qa.get(J);void 0===M&&(M=new yb(()=>new Bb(J)),this.qa.set(J,M));M=M.zb(this.pa,null);M.ref&&M.ref();return M},wb:function(J){this.Ra.Ob(J);this.Sa.Ob(J);for(const M of this.qa.values())M.Ob(J);J.unref&&J.unref()}});
+const Gb=p(0,0,0,0,0);var jc=R.extend("CanvasRenderPaint",{__construct:function(){this.__parent.__construct.call(this);this.ra=Qa;this.pb=4278190080;this.sa=1;this.vb=W.miter;this.ob=Z.butt;this.xb=pa.center;this.qb=0;this.nb=f(ea.srcOver);this.ub=this.D=this.Ca=this.O=null;this.yb=1;this.F=0;this.ca=null;this.bc=-1},__destruct:function(){null!==this.ca&&(F.unrefWebGL2Paint(this.ca),this.ca=null);this.__parent.__destruct.call(this)},color:function(J){this.pb=J;this.O=null;this.F++},thickness:function(J){this.sa=
+Math.abs(J);this.F++},join:function(J){this.vb=J;this.F++},cap:function(J){this.ob=J;this.F++},strokePosition:function(J){this.xb=J;this.F++},feather:function(J){this.qb=Math.abs(J);this.F++},style:function(J){this.ra=J;this.F++},blendMode:function(J){this.nb=f(J);this.F++},clearGradient:function(){this.O=null;this.F++},linearGradient:function(J,M,U,V){this.O=p(J,M,U,V,0);this.F++},radialGradient:function(J,M,U,V){this.O=p(J,M,U,V,1);this.F++},angularGradient:function(){this.O=p(0,0,0,0,2);this.F++},
+addStop:function(J,M){this.O.Sb.push({color:J,stop:M});this.O.fa=null;this.F++},modulatedImage:function(J,M,U,V,aa,ha,na,da,Y,ua){const q=J?J.tb:null;if(q){J=J.ta;var a=this.D;if(null===a||a.image!==q||a.Wb!==J||a.filter!==M||a.Vc!==U||a.Wc!==V||a.Yc!==aa||a.Zc!==ha||a.$c!==na||a.ad!==da||a.Mc!==Y||a.Nc!==ua)null===a&&(a=this.D={}),a.image=q,a.Wb=J,a.filter=M,a.Vc=U,a.Wc=V,a.Yc=aa,a.Zc=ha,a.$c=na,a.ad=da,a.Mc=Y,a.Nc=ua,this.F++}else null!==this.D&&(this.D=null,this.F++)},completeGradient:function(){},
+_setGradientTransform:function(J,M,U,V,aa,ha,na,da,Y,ua,q,a,e){1===J&&0===M&&0===U&&1===V&&0===aa&&0===ha?this.ub=this.Ca=null:(this.Ca=Db(J,M,U,V,aa,ha),this.ub=Db(na,da,Y,ua,q,a));this.yb=e;this.F++},dd:function(){if(this.bc!==this.F){null!==this.ca&&F.unrefWebGL2Paint(this.ca);const M=null!==this.O?this.O:Gb;let U=null,V=null;if(null!==this.O){var J=M.Sb;U=new Uint32Array(J.length);V=new Float32Array(J.length);for(let g=0,l=J.length;g<l;g++)U[g]=J[g].color,V[g]=J[g].stop}J=null;let aa=ya.bilinear,
+ha=Ja.clamp,na=Ja.clamp,da=1,Y=0,ua=0,q=1,a=0,e=0;null!==this.D&&(J=this.D.Wb,aa=this.D.filter,ha=this.D.Vc,na=this.D.Wc,da=this.D.Yc,Y=this.D.Zc,ua=this.D.$c,q=this.D.ad,a=this.D.Mc,e=this.D.Nc);let c=1,m=0,n=0,t=1,h=0,b=0;const d=this.Ca;null!==d&&(c=d.a,m=d.b,n=d.c,t=d.d,h=d.e,b=d.f);this.ca=F.makeWebGL2Paint(this.ra,this.pb,this.sa,this.vb,this.ob,this.xb,this.qb,U,V,M.type,M.Jc,M.Kc,M.nc,M.oc,c,m,n,t,h,b,J,aa,ha,na,da,Y,ua,q,a,e);this.bc=this.F}F.refWebGL2Paint(this.ca);return this.ca}});const rb=
+new Set,kc=Object.prototype.hasOwnProperty;var Ic=F.CanvasRenderer=X.extend("Renderer",{__construct:function(J){this.__parent.__construct.call(this);this.V=[1,0,0,1,0,0];this.L=[1];this.C=J.getContext("2d");this.na=J;this.M=[]},save:function(){this.V.push(...this.V.slice(this.V.length-6));this.L.push(this.L[this.L.length-1]);this.M.push(this.C.save.bind(this.C))},restore:function(){const J=this.V.length-6;if(6>J)throw"restore() called without matching save().";this.V.splice(J);this.L.pop();this.M.push(this.C.restore.bind(this.C))},
+transform:function(J,M,U,V,aa,ha){const na=this.V,da=na.length-6;na.splice(da,6,na[da]*J+na[da+2]*M,na[da+1]*J+na[da+3]*M,na[da]*U+na[da+2]*V,na[da+1]*U+na[da+3]*V,na[da]*aa+na[da+2]*ha+na[da+4],na[da+1]*aa+na[da+3]*ha+na[da+5]);this.M.push(this.C.transform.bind(this.C,J,M,U,V,aa,ha))},rotate:function(J){const M=Math.sin(J);J=Math.cos(J);this.transform(J,M,-M,J,0,0)},modulateOpacity:function(J){this.L[this.L.length-1]*=J},_drawPath:function(J,M){const U=Math.max(0,this.L[this.L.length-1]),V=M.D||
+M.xb!==pa.center&&La.Tb?2:0!==M.qb?La.Tb?2:0:null===M.O||null===M.Ca?0:M.ra!==Ea||0<M.yb?1:La.Tb?2:0;if(2===V)(null===M.D||M.D.Wb)&&this.ed(J,M,U);else{var aa=w(J,M,V,U);null!==aa&&this.M.push(()=>{var ha=this.C;const na=ha.globalCompositeOperation,da=ha.globalAlpha;ha.globalCompositeOperation=aa.qd;ha.globalAlpha=aa.opacity;if(null!==aa.rc){var Y=aa.rc;if(null===Y.fa){var ua=Y.Jc;const e=Y.Kc;var q=Y.nc,a=Y.oc;0==Y.type?Y.fa=ha.createLinearGradient(ua,e,q,a):1==Y.type?(q-=ua,a-=e,Y.fa=ha.createRadialGradient(ua,
+e,0,ua,e,Math.sqrt(q*q+a*a))):Y.fa=ha.createConicGradient(0,0,0);ua=Y.Sb;for(let c=0,m=ua.length;c<m;c++)Y.fa.addColorStop(ua[c].stop,k(ua[c].color))}Y=Y.fa}else Y=k(aa.color);null!==aa.gradientTransform&&(ha.save(),ha.transform(aa.gradientTransform.a,aa.gradientTransform.b,aa.gradientTransform.c,aa.gradientTransform.d,aa.gradientTransform.e,aa.gradientTransform.f));switch(aa.style){case Ea:ha.strokeStyle=Y;ha.lineWidth=aa.Rm;a:{switch(aa.wd){case Z.butt:Y="butt";break a;case Z.round:Y="round";break a;
+case Z.square:Y="square";break a}Y=void 0}ha.lineCap=Y;a:{switch(aa.join){case W.miter:Y="miter";break a;case W.round:Y="round";break a;case W.bevel:Y="bevel";break a}Y=void 0}ha.lineJoin=Y;ha.miterLimit=4;ha.stroke(aa.Mb);break;case Qa:ha.fillStyle=Y,ha.fill(aa.Mb,aa.fillRule)}null!==aa.gradientTransform&&ha.restore();ha.globalCompositeOperation=na;ha.globalAlpha=da;J.wb(aa.Mb)})}},ed:function(J,M,U){const V=C(J,M);if(null!==V){var aa=this.V.slice(this.V.length-6);M=db(Ha,this.C,this.C.canvas.width,
+this.C.canvas.height,aa,M.nb,U,(ha,na,da)=>F.webGL2PathPixelBounds(V.path,V.Lb,ha*aa[0],na*aa[1],ha*aa[2],na*aa[3],ha*aa[4],na*aa[5],da),ha=>ha.drawPath(V.path,V.Lb),()=>{J.wb(V.path);F.unrefWebGL2Paint(V.Lb)},D);rb.add(this);this.M.push(M)}},_drawRiveImage:function(J,M,U){var V=J.tb;if(V){var aa=this.C,ha=f(M),na=Math.max(0,U*this.L[this.L.length-1]);this.M.push(function(){aa.globalCompositeOperation=ha;aa.globalAlpha=na;aa.drawImage(V,0,0);aa.globalAlpha=1})}},_getMatrix:function(J){const M=this.V,
+U=M.length-6;for(let V=0;6>V;++V)J[V]=M[U+V]},_drawImageMesh:function(J,M,U,V,aa,ha,na,da){const Y=J.ta;Y?this.Yb(U,V,aa,ha,na,da,ua=>F.drawWebGL2PendingMesh(ua,M,Y),()=>M.unref()):M.unref()},_drawImageMeshFromHeap:function(J,M,U,V,aa,ha,na,da,Y,ua,q,a,e){if(J.jd){try{var c=F.HEAPF32.slice(V>>2,(V>>2)+aa);var m=F.HEAPF32.slice(ha>>2,(ha>>2)+na);var n=F.HEAPU16.slice(da>>1,(da>>1)+Y)}catch(t){console.error("[Rive] _drawImageMesh: failed to read mesh data from WASM heap. Mesh skipped for this frame.");
+return}this.Yb(M,U,ua,q,a,e,{image:J,dn:c,cn:m,indices:n},()=>{})}},Yb:function(J,M,U,V,aa,ha,na,da){J=db(Ha,this.C,this.C.canvas.width,this.C.canvas.height,this.V.slice(this.V.length-6),f(J),Math.max(0,M*this.L[this.L.length-1]),(Y,ua,q)=>{q[0]=Math.floor(U*Y);q[1]=Math.floor(V*ua);q[2]=Math.ceil(aa*Y);q[3]=Math.ceil(ha*ua)},na,da,D);rb.add(this);this.M.push(J)},_clipPath:function(J){const M=J.oa===Oa?"evenodd":"nonzero",U=J.Xb(null);this.M.push(()=>{this.C.clip(U,M);J.wb(U)})},beginFrame:function(J=
+!0){rb.add(this);J&&this.M.push(this.C.clearRect.bind(this.C,0,0,this.na.width,this.na.height))},clear:function(){this.beginFrame(!0)},flush:function(){},translate:function(J,M){this.transform(1,0,0,1,J,M)}});F.makeRenderer=function(J){const M=new Ic(J),U=M.C;let V=null,aa=null;const ha={attachSession:function(da){if(da&&V===da)return!0;if(!da||V||"function"!==typeof F.c2dDeferredClaim||"function"!==typeof F.c2dDeferredRenderer||!F.c2dDeferredClaim(da))return!1;const Y=F.c2dDeferredRenderer(da);if(!Y)return!1;
+V=da;aa=Y;return!0},detachSession:function(){V&&F.c2dDeferredDetach(V);aa=V=null},deferredActive:function(){return null!==aa}},na={save:function(){F.c2dDeferredSave(V)},restore:function(){F.c2dDeferredRestore(V)},transform:function(da,Y,ua,q,a,e){F.c2dDeferredTransform(V,da,Y,ua,q,a,e)},translate:function(da,Y){F.c2dDeferredTransform(V,1,0,0,1,da,Y)},rotate:function(da){const Y=Math.sin(da);da=Math.cos(da);F.c2dDeferredTransform(V,da,Y,-Y,da,0,0)},align:function(da,Y,ua,q,a){F.c2dDeferredAlign(V,
+da,Y,ua.minX,ua.minY,ua.maxX,ua.maxY,q.minX,q.minY,q.maxX,q.maxY,void 0===a?1:a)},beginFrame:function(da=!0){M.beginFrame(da);F.c2dDeferredBeginFrame(V)},clear:function(){M.beginFrame(!0);F.c2dDeferredBeginFrame(V)},flush:function(){F.c2dDeferredReplay(V,M)}};return new Proxy(M,{get(da,Y){if(kc.call(ha,Y))return ha[Y];if("_deferredRecorder"===Y)return aa;if(null!==aa&&kc.call(na,Y))return na[Y];if("function"===typeof da[Y])return function(...ua){return da[Y].apply(da,ua)};if("function"===typeof U[Y]){if(-1<
+Ib.indexOf(Y))throw Error("RiveException: Method call to '"+Y+"()' is not allowed, as the renderer cannot immediately pass through the return                 values of any canvas 2d context methods.");return function(...ua){M.M.push(U[Y].bind(U,...ua))}}return da[Y]},set(da,Y,ua){if(Y in U)return M.M.push(()=>{U[Y]=ua}),!0}})};F.decodeImage=function(J,M,U,V=null){(new Ra({ia:M,va:V??void 0})).decode(J)};F.renderFactory={makeRenderPaint:function(){return new jc},makeRenderPath:function(){return new zb},
+makeRenderImage:function(){let J=Ab;return new Ra({hb:()=>{J.total++},ia:()=>{J.loaded++;if(J.loaded===J.total){const M=J.ready;M&&(M(),J.ready=null)}}})}};let Jc=F.load,Ab=null;F.load=function(J,M,U=!0,V=null,aa=!1,ha=0){const na=new F.FallbackFileAssetLoader;void 0!==M&&na.addLoader(M);U&&(M=new F.CDNFileAssetLoader(V),na.addLoader(M));return(new Promise(function(da){let Y=null;Ab={total:0,loaded:0,ready:function(){da(Y)}};Y=Jc(J,na,V??null,!!aa,ha>>>0);const ua=F.riveScripting;ua&&ua.prepare();
+0==Ab.total&&da(Y)})).then(F.startFileScripts)};const Ob=F.Artboard.prototype.draw;F.Artboard.prototype.draw=function(J){Ob.call(this,J._deferredRecorder||J)};let lc=F.RendererWrapper.prototype.align;F.RendererWrapper.prototype.align=function(J,M,U,V,aa=1){lc.call(this,J,M,U,V,aa)};I=new Da;F.requestAnimationFrame=I.requestAnimationFrame.bind(I);F.cancelAnimationFrame=I.cancelAnimationFrame.bind(I);F.enableFPSCounter=I.Gd.bind(I);F.disableFPSCounter=I.Dd;E=Ka(D);I.xc=E;F.resolveAnimationFrame=E;F.cleanup=
+function(){Ha.s&&(Ha.s["delete"](),Ha.s=null)}};var Kb="./this.program";wa&&(_scriptName=self.location.href);var Lb="",Mb,Tb;
+if(qa||wa){try{Lb=(new URL(".",_scriptName)).href}catch{}wa&&(Tb=f=>{var k=new XMLHttpRequest;k.open("GET",f,!1);k.responseType="arraybuffer";k.send(null);return new Uint8Array(k.response)});Mb=async f=>{if(Ub(f))return new Promise((p,w)=>{var C=new XMLHttpRequest;C.open("GET",f,!0);C.responseType="arraybuffer";C.onload=()=>{200==C.status||0==C.status&&C.response?p(C.response):w(C.status)};C.onerror=w;C.send(null)});var k=await fetch(f,{credentials:"same-origin"});if(k.ok)return k.arrayBuffer();throw Error(k.status+
+" : "+k.url);}}var Vb=console.log.bind(console),Wb=console.error.bind(console),Xb,Yb=!1,Ub=f=>f.startsWith("file://"),Zb,$b,ac,bc,cc,dc,ec,fc,gc,pc,qc=!1;function rc(){var f=sc.buffer;F.HEAP8=ac=new Int8Array(f);cc=new Int16Array(f);F.HEAPU8=bc=new Uint8Array(f);F.HEAPU16=dc=new Uint16Array(f);F.HEAP32=ec=new Int32Array(f);F.HEAPU32=fc=new Uint32Array(f);F.HEAPF32=gc=new Float32Array(f);pc=new Float64Array(f)}
+function tc(f){F.onAbort?.(f);f="Aborted("+f+")";Wb(f);Yb=!0;f=new WebAssembly.RuntimeError(f+". Build with -sASSERTIONS for more info.");$b?.(f);throw f;}var uc;async function vc(f){if(!Xb)try{var k=await Mb(f);return new Uint8Array(k)}catch{}if(f==uc&&Xb)f=new Uint8Array(Xb);else if(Tb)f=Tb(f);else throw"both async and sync fetching of the wasm failed";return f}
+async function wc(f,k){try{var p=await vc(f);return await WebAssembly.instantiate(p,k)}catch(w){Wb(`failed to asynchronously prepare wasm: ${w}`),tc(w)}}async function xc(f){var k=uc;if(!Xb&&!Ub(k))try{var p=fetch(k,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(p,f)}catch(w){Wb(`wasm streaming compile failed: ${w}`),Wb("falling back to ArrayBuffer instantiation")}return wc(k,f)}
+var yc,zc,Ac=f=>{for(;0<f.length;)f.shift()(F)},Bc=[],Cc=[],Dc=()=>{var f=F.preRun.shift();Cc.push(f)},Fc=f=>Ec(f),Hc=()=>Gc(),Xc=globalThis.TextDecoder&&new TextDecoder,Yc=(f,k,p,w)=>{p=k+p;if(w)return p;for(;f[k]&&!(k>=p);)++k;return k},Zc=(f,k=0,p,w)=>{p=Yc(f,k,p,w);if(16<p-k&&f.buffer&&Xc)return Xc.decode(f.subarray(k,p));for(w="";k<p;){var C=f[k++];if(C&128){var D=f[k++]&63;if(192==(C&224))w+=String.fromCharCode((C&31)<<6|D);else{var I=f[k++]&63;C=224==(C&240)?(C&15)<<12|D<<6|I:(C&7)<<18|D<<
+12|I<<6|f[k++]&63;65536>C?w+=String.fromCharCode(C):(C-=65536,w+=String.fromCharCode(55296|C>>10,56320|C&1023))}}else w+=String.fromCharCode(C)}return w},$c=(f,k)=>Object.defineProperty(k,"name",{value:f}),ad=[],bd=[0,1,,1,null,1,!0,1,!1,1],cd=class extends Error{constructor(f){super(f);this.name="BindingError"}},dd=f=>{if(!f)throw new cd(`Cannot use deleted val. handle = ${f}`);return bd[f]},ed=f=>{switch(f){case void 0:return 2;case null:return 4;case !0:return 6;case !1:return 8;default:const k=
+ad.pop()||bd.length;bd[k]=f;bd[k+1]=1;return k}};class fd extends Error{}
+var gd=f=>{for(var k="";;){var p=bc[f++];if(!p)return k;k+=String.fromCharCode(p)}},hd={},jd=(f,k)=>{if(void 0===k)throw new cd("ptr should not be undefined");for(;f.I;)k=f.Na(k),f=f.I;return k},kd={},nd=f=>{f=ld(f);var k=gd(f);md(f);return k},od=(f,k)=>{var p=kd[f];if(void 0===p)throw f=`${k} has unknown type ${nd(f)}`,new cd(f);return p},pd=()=>{},qd=!1,rd=f=>{if(!globalThis.FinalizationRegistry)return rd=k=>k,f;qd=new FinalizationRegistry(k=>{k=k.m;--k.count.value;0===k.count.value&&(k.J?k.T.$(k.J):
+k.B.o.$(k.v))});rd=k=>{var p=k.m;p.J&&qd.register(k,{m:p},k);return k};pd=k=>{qd.unregister(k)};return rd(f)},sd={},td=f=>{for(;f.length;){var k=f.pop();f.pop()(k)}};function ud(f){return this.u(fc[f>>2])}
+var vd={},wd={},xd=class extends Error{constructor(f){super(f);this.name="InternalError"}},zd=(f,k,p)=>{function w(E){E=p(E);if(E.length!==f.length)throw new xd("Mismatched type converter count");for(var L=0;L<f.length;++L)yd(f[L],E[L])}f.forEach(E=>wd[E]=k);var C=Array(k.length),D=[],I=0;for(let [E,L]of k.entries())kd.hasOwnProperty(L)?C[E]=kd[L]:(D.push(L),vd.hasOwnProperty(L)||(vd[L]=[]),vd[L].push(()=>{C[E]=kd[L];++I;I===D.length&&w(C)}));0===D.length&&w(C)};
+function Ld(f,k,p={}){var w=k.name;if(!f)throw new cd(`type "${w}" must have a positive integer typeid pointer`);if(kd.hasOwnProperty(f)){if(p.Wd)return;throw new cd(`Cannot register type '${w}' twice`);}kd[f]=k;delete wd[f];vd.hasOwnProperty(f)&&(k=vd[f],delete vd[f],k.forEach(C=>C()))}function yd(f,k,p={}){return Ld(f,k,p)}var Md=f=>{throw new cd(f.m.B.o.name+" instance already deleted");},Nd=[];function Od(){}
+var Pd={},Qd=(f,k,p)=>{if(void 0===f[k].G){var w=f[k];f[k]=function(...C){if(!f[k].G.hasOwnProperty(C.length))throw new cd(`Function '${p}' called with an invalid number of arguments (${C.length}) - expects one of (${f[k].G})!`);return f[k].G[C.length].apply(this,C)};f[k].G=[];f[k].G[w.ba]=w}},Rd=(f,k,p)=>{if(F.hasOwnProperty(f)){if(void 0===p||void 0!==F[f].G&&void 0!==F[f].G[p])throw new cd(`Cannot register public name '${f}' twice`);Qd(F,f,f);if(F[f].G.hasOwnProperty(p))throw new cd(`Cannot register multiple overloads of a function with the same number of arguments (${p})!`);
+F[f].G[p]=k}else F[f]=k,F[f].ba=p},Sd=f=>{f=f.replace(/[^a-zA-Z0-9_]/g,"$");var k=f.charCodeAt(0);return 48<=k&&57>=k?`_${f}`:f};function Td(f,k,p,w,C,D,I,E){this.name=f;this.constructor=k;this.Y=p;this.$=w;this.I=C;this.Md=D;this.Na=I;this.Ed=E;this.Bc=[]}
+var Ud=(f,k,p)=>{for(;k!==p;){if(!k.Na)throw new cd(`Expected null or instance of ${p.name}, got an instance of ${k.name}`);f=k.Na(f);k=k.I}return f},Vd=f=>{if(null===f)return"null";var k=typeof f;return"object"===k||"array"===k||"function"===k?f.toString():""+f};
+function Wd(f,k){if(null===k){if(this.Eb)throw new cd(`null is not a valid ${this.name}`);return 0}if(!k.m)throw new cd(`Cannot pass "${Vd(k)}" as a ${this.name}`);if(!k.m.v)throw new cd(`Cannot pass deleted object as a pointer of type ${this.name}`);return Ud(k.m.v,k.m.B.o,this.o)}
+function Xd(f,k){if(null===k){if(this.Eb)throw new cd(`null is not a valid ${this.name}`);if(this.bb){var p=this.Nb();null!==f&&f.push(this.$,p);return p}return 0}if(!k||!k.m)throw new cd(`Cannot pass "${Vd(k)}" as a ${this.name}`);if(!k.m.v)throw new cd(`Cannot pass deleted object as a pointer of type ${this.name}`);if(!this.ab&&k.m.B.ab)throw new cd(`Cannot convert argument of type ${k.m.T?k.m.T.name:k.m.B.name} to parameter type ${this.name}`);p=Ud(k.m.v,k.m.B.o,this.o);if(this.bb){if(void 0===
+k.m.J)throw new cd("Passing raw pointer to smart pointer is illegal");switch(this.Om){case 0:if(k.m.T===this)p=k.m.J;else throw new cd(`Cannot convert argument of type ${k.m.T?k.m.T.name:k.m.B.name} to parameter type ${this.name}`);break;case 1:p=k.m.J;break;case 2:if(k.m.T===this)p=k.m.J;else{var w=k.clone();p=this.ne(p,ed(()=>w["delete"]()));null!==f&&f.push(this.$,p)}break;default:throw new cd("Unsupported sharing policy");}}return p}
+function Yd(f,k){if(null===k){if(this.Eb)throw new cd(`null is not a valid ${this.name}`);return 0}if(!k.m)throw new cd(`Cannot pass "${Vd(k)}" as a ${this.name}`);if(!k.m.v)throw new cd(`Cannot pass deleted object as a pointer of type ${this.name}`);if(k.m.B.ab)throw new cd(`Cannot convert argument of type ${k.m.B.name} to parameter type ${this.name}`);return Ud(k.m.v,k.m.B.o,this.o)}
+var Zd=(f,k,p)=>{if(k===p)return f;if(void 0===p.I)return null;f=Zd(f,k,p.I);return null===f?null:p.Ed(f)},$d=(f,k)=>{k=jd(f,k);return hd[k]},ae=(f,k)=>{if(!k.B||!k.v)throw new xd("makeClassHandle requires ptr and ptrType");if(!!k.T!==!!k.J)throw new xd("Both smartPtrType and smartPtr must be specified");k.count={value:1};return rd(Object.create(f,{m:{value:k,writable:!0}}))};
+function be(f,k,p,w,C,D,I,E,L,R,X){this.name=f;this.o=k;this.Eb=p;this.ab=w;this.bb=C;this.ie=D;this.Om=I;this.Dc=E;this.Nb=L;this.ne=R;this.$=X;C||void 0!==k.I?this.H=Xd:(this.H=w?Wd:Yd,this.N=null)}
+var ce=(f,k,p)=>{if(!F.hasOwnProperty(f))throw new xd("Replacing nonexistent public symbol");void 0!==F[f].G&&void 0!==p?F[f].G[p]=k:(F[f]=k,F[f].ba=p)},de={},fe=(f,k,p=[])=>{f.includes("j")?(f=f.replace(/p/g,"i"),k=(0,de[f])(k,...p)):k=ee.get(k)(...p);return k},ge=(f,k)=>(...p)=>fe(f,k,p),he=(f,k)=>{f=gd(f);var p=f.includes("j")?ge(f,k):ee.get(k);if("function"!=typeof p)throw new cd(`unknown function pointer with signature ${f}: ${k}`);return p};class ie extends Error{}
+var je=(f,k)=>{function p(D){C[D]||kd[D]||(wd[D]?wd[D].forEach(p):(w.push(D),C[D]=!0))}var w=[],C={};k.forEach(p);throw new ie(`${f}: `+w.map(nd).join([", "]));};function ke(f){for(var k=1;k<f.length;++k)if(null!==f[k]&&void 0===f[k].N)return!0;return!1}
+function le(f,k,p,w,C){var D=k.length;if(2>D)throw new cd("argTypes array size mismatch! Must at least get return value and 'this' types!");var I=null!==k[1]&&null!==p,E=ke(k),L=!k[0].Yd,R=D-2,X=Array(R),Z=[],W=[];return $c(f,function(...pa){W.length=0;Z.length=I?2:1;Z[0]=C;if(I){var ea=k[1].H(W,this);Z[1]=ea}for(var ya=0;ya<R;++ya)X[ya]=k[ya+2].H(W,pa[ya]),Z.push(X[ya]);pa=w(...Z);if(E)td(W);else for(ya=I?1:2;ya<k.length;ya++){var Ja=1===ya?ea:X[ya-2];null!==k[ya].N&&k[ya].N(Ja)}ea=L?k[0].u(pa):
+void 0;return ea})}
+var me=(f,k)=>{for(var p=[],w=0;w<f;w++)p.push(fc[k+4*w>>2]);return p},ne=f=>{f=f.trim();const k=f.indexOf("(");return-1===k?f:f.slice(0,k)},oe=(f,k,p)=>{if(!(f instanceof Object))throw new cd(`${p} with invalid "this": ${f}`);if(!(f instanceof k.o.constructor))throw new cd(`${p} incompatible with "this" of type ${f.constructor.name}`);if(!f.m.v)throw new cd(`cannot call emscripten binding method ${p} on deleted object`);return Ud(f.m.v,f.m.B.o,k.o)},pe=f=>{9<f&&0===--bd[f+1]&&(bd[f]=void 0,ad.push(f))},
+qe={name:"emscripten::val",u:f=>{var k=dd(f);pe(f);return k},H:(f,k)=>ed(k),S:ud,N:null},re=(f,k,p)=>{switch(k){case 1:return p?function(w){return this.u(ac[w])}:function(w){return this.u(bc[w])};case 2:return p?function(w){return this.u(cc[w>>1])}:function(w){return this.u(dc[w>>1])};case 4:return p?function(w){return this.u(ec[w>>2])}:function(w){return this.u(fc[w>>2])};default:throw new TypeError(`invalid integer width (${k}): ${f}`);}},se=(f,k)=>{switch(k){case 4:return function(p){return this.u(gc[p>>
+2])};case 8:return function(p){return this.u(pc[p>>3])};default:throw new TypeError(`invalid float width (${k}): ${f}`);}},te=(f,k,p)=>{switch(k){case 1:return p?w=>ac[w]:w=>bc[w];case 2:return p?w=>cc[w>>1]:w=>dc[w>>1];case 4:return p?w=>ec[w>>2]:w=>fc[w>>2];default:throw new TypeError(`invalid integer width (${k}): ${f}`);}},ue=(f,k,p)=>{var w=bc;if(!(0<p))return 0;var C=k;p=k+p-1;for(var D=0;D<f.length;++D){var I=f.codePointAt(D);if(127>=I){if(k>=p)break;w[k++]=I}else if(2047>=I){if(k+1>=p)break;
+w[k++]=192|I>>6;w[k++]=128|I&63}else if(65535>=I){if(k+2>=p)break;w[k++]=224|I>>12;w[k++]=128|I>>6&63;w[k++]=128|I&63}else{if(k+3>=p)break;w[k++]=240|I>>18;w[k++]=128|I>>12&63;w[k++]=128|I>>6&63;w[k++]=128|I&63;D++}}w[k]=0;return k-C},ve=f=>{for(var k=0,p=0;p<f.length;++p){var w=f.charCodeAt(p);127>=w?k++:2047>=w?k+=2:55296<=w&&57343>=w?(k+=4,++p):k+=3}return k},we=globalThis.TextDecoder?new TextDecoder("utf-16le"):void 0,xe=(f,k,p)=>{f>>=1;k=Yc(dc,f,k/2,p);if(16<k-f&&we)return we.decode(dc.subarray(f,
+k));for(p="";f<k;++f)p+=String.fromCharCode(dc[f]);return p},ye=(f,k,p)=>{p??=2147483647;if(2>p)return 0;p-=2;var w=k;p=p<2*f.length?p/2:f.length;for(var C=0;C<p;++C)cc[k>>1]=f.charCodeAt(C),k+=2;cc[k>>1]=0;return k-w},ze=f=>2*f.length,Ae=(f,k,p)=>{var w="";f>>=2;for(var C=0;!(C>=k/4);C++){var D=fc[f+C];if(!D&&!p)break;w+=String.fromCodePoint(D)}return w},Be=(f,k,p)=>{p??=2147483647;if(4>p)return 0;var w=k;p=w+p-4;for(var C=0;C<f.length;++C){var D=f.codePointAt(C);65535<D&&C++;ec[k>>2]=D;k+=4;if(k+
+4>p)break}ec[k>>2]=0;return k-w},Ce=f=>{for(var k=0,p=0;p<f.length;++p)65535<f.codePointAt(p)&&p++,k+=4;return k},De=[],Ee=f=>{var k=De.length;De.push(f);return k},Fe=(f,k)=>{for(var p=Array(f),w=0;w<f;++w)p[w]=od(fc[k+4*w>>2],`parameter ${w}`);return p},Ge={},He=f=>{var k=Ge[f];return void 0===k?gd(f):k},Ie=[0,31,60,91,121,152,182,213,244,274,305,335],Je=[0,31,59,90,120,151,181,212,243,273,304,334],Ke=[],Le=f=>{f.Vm=f.getExtension("WEBGL_draw_instanced_base_vertex_base_instance")},Me=f=>{f.Zm=f.getExtension("WEBGL_multi_draw_instanced_base_vertex_base_instance")},
+Q,Ne=f=>{var k="EXT_color_buffer_float EXT_conservative_depth EXT_disjoint_timer_query_webgl2 EXT_texture_norm16 NV_shader_noperspective_interpolation WEBGL_clip_cull_distance EXT_clip_control EXT_color_buffer_half_float EXT_depth_clamp EXT_float_blend EXT_polygon_offset_clamp EXT_texture_compression_bptc EXT_texture_compression_rgtc EXT_texture_filter_anisotropic KHR_parallel_shader_compile OES_texture_float_linear WEBGL_blend_func_extended WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc WEBGL_compressed_texture_etc1 WEBGL_compressed_texture_s3tc WEBGL_compressed_texture_s3tc_srgb WEBGL_debug_renderer_info WEBGL_debug_shaders WEBGL_lose_context WEBGL_multi_draw WEBGL_polygon_mode".split(" ");
+return(f.getSupportedExtensions()||[]).filter(p=>k.includes(p))},Oe=1,Pe=[],Qe=[],Re=[],Se=[],Te=[],Ue=[],Ze=[],$e=[],af=[],bf=[],cf={},df=4,ef=0,ff=f=>{for(var k=Oe++,p=f.length;p<k;p++)f[p]=null;return k},hf=(f,k,p,w)=>{for(var C=0;C<f;C++){var D=Q[p](),I=D&&ff(w);D?(D.name=I,w[I]=D):gf||=1282;ec[k+4*C>>2]=I}},tb=(f,k)=>{var p=ff($e),w={handle:p,attributes:k,version:k.Ym,K:f};f.canvas&&(f.canvas.bd=w);$e[p]=w;if("undefined"==typeof k.Fd||k.Fd)if((f=w)||(f=jf),!f.Xd){f.Xd=!0;k=f.K;k.ce=k.getExtension("WEBGL_multi_draw");
+k.Id=k.getExtension("EXT_polygon_offset_clamp");k.Hd=k.getExtension("EXT_clip_control");k.Sm=k.getExtension("WEBGL_polygon_mode");Le(k);Me(k);2<=f.version&&(k.mc=k.getExtension("EXT_disjoint_timer_query_webgl2"));if(2>f.version||!k.mc)k.mc=k.getExtension("EXT_disjoint_timer_query");for(var C of Ne(k))C.includes("lose_context")||C.includes("debug")||k.getExtension(C)}return p},ub=f=>{jf=$e[f];F.ctx=Q=jf?.K;return!(f&&!Q)},vb=f=>{jf===$e[f]&&(jf=null);"object"==typeof JSEvents&&JSEvents.bn($e[f].K.canvas);
+$e[f]?.K.canvas&&($e[f].K.canvas.bd=void 0);$e[f]=null},gf,jf,kf={},mf=()=>{if(!lf){var f={USER:"web_user",LOGNAME:"web_user",PATH:"/",PWD:"/",HOME:"/home/web_user",LANG:(globalThis.navigator?.language??"C").replace("-","_")+".UTF-8",_:Kb||"./this.program"},k;for(k in kf)void 0===kf[k]?delete f[k]:f[k]=kf[k];var p=[];for(k in f)p.push(`${k}=${f[k]}`);lf=p}return lf},lf,nf=[null,[],[]],of=[],pf=()=>{var f=Ne(Q);return f=f.concat(f.map(k=>"GL_"+k))},qf=(f,k)=>{if(k){var p=void 0;switch(f){case 36346:p=
+1;break;case 36344:return;case 34814:case 36345:p=0;break;case 34466:var w=Q.getParameter(34467);p=w?w.length:0;break;case 33309:if(2>jf.version){gf||=1282;return}p=pf().length;break;case 33307:case 33308:if(2>jf.version){gf||=1280;return}p=33307==f?3:0}if(void 0===p)switch(w=Q.getParameter(f),typeof w){case "number":p=w;break;case "boolean":p=w?1:0;break;case "string":gf||=1280;return;case "object":if(null===w)switch(f){case 34964:case 35725:case 34965:case 36006:case 36007:case 32873:case 34229:case 36662:case 36663:case 35053:case 35055:case 36010:case 35097:case 35869:case 32874:case 36389:case 35983:case 35368:case 34068:p=
+0;break;default:gf||=1280;return}else{if(w instanceof Float32Array||w instanceof Uint32Array||w instanceof Int32Array||w instanceof Array){for(f=0;f<w.length;++f)ec[k+4*f>>2]=w[f];return}try{p=w.name|0}catch(C){gf||=1280;Wb(`GL_INVALID_ENUM in glGet${0}v: Unknown object returned from WebGL getParameter(${f})! (error: ${C})`);return}}break;default:gf||=1280;Wb(`GL_INVALID_ENUM in glGet${0}v: Native code calling glGet${0}v(${f}) and it returns ${w} of type ${typeof w}!`);return}ec[k>>2]=p}else gf||=
+1281},sf=f=>{var k=ve(f)+1,p=rf(k);p&&ue(f,p,k);return p},tf=f=>"]"==f.slice(-1)&&f.lastIndexOf("["),uf=f=>{f-=5120;return 0==f?ac:1==f?bc:2==f?cc:4==f?ec:6==f?gc:5==f||28922==f||28520==f||30779==f||30782==f?fc:dc},vf=(f,k,p,w,C)=>{f=uf(f);k=w*((ef||p)*({5:3,6:4,8:2,29502:3,29504:4,26917:2,26918:2,29846:3,29847:4}[k-6402]||1)*f.BYTES_PER_ELEMENT+df-1&-df);return f.subarray(C>>>31-Math.clz32(f.BYTES_PER_ELEMENT),C+k>>>31-Math.clz32(f.BYTES_PER_ELEMENT))},xf=f=>wf(f);
+(()=>{let f=Od.prototype;Object.assign(f,{isAliasOf:function(p){if(!(this instanceof Od&&p instanceof Od))return!1;var w=this.m.B.o,C=this.m.v;p.m=p.m;var D=p.m.B.o;for(p=p.m.v;w.I;)C=w.Na(C),w=w.I;for(;D.I;)p=D.Na(p),D=D.I;return w===D&&C===p},clone:function(){this.m.v||Md(this);if(this.m.xa)return this.m.count.value+=1,this;var p=rd,w=Object,C=w.create,D=Object.getPrototypeOf(this),I=this.m;p=p(C.call(w,D,{m:{value:{count:I.count,Ea:I.Ea,xa:I.xa,v:I.v,B:I.B,J:I.J,T:I.T}}}));p.m.count.value+=1;p.m.Ea=
+!1;return p},["delete"](){this.m.v||Md(this);if(this.m.Ea&&!this.m.xa)throw new cd("Object already scheduled for deletion");pd(this);var p=this.m;--p.count.value;0===p.count.value&&(p.J?p.T.$(p.J):p.B.o.$(p.v));this.m.xa||(this.m.J=void 0,this.m.v=void 0)},isDeleted:function(){return!this.m.v},deleteLater:function(){this.m.v||Md(this);if(this.m.Ea&&!this.m.xa)throw new cd("Object already scheduled for deletion");Nd.push(this);this.m.Ea=!0;return this}});const k=Symbol.dispose;k&&(f[k]=f["delete"])})();
+Object.assign(be.prototype,{Nd(f){this.Dc&&(f=this.Dc(f));return f},lc(f){this.$?.(f)},S:ud,u:function(f){function k(){return this.bb?ae(this.o.Y,{B:this.ie,v:p,T:this,J:f}):ae(this.o.Y,{B:this,v:f})}var p=this.Nd(f);if(!p)return this.lc(f),null;var w=$d(this.o,p);if(void 0!==w){if(0===w.m.count.value)return w.m.v=p,w.m.J=f,w.clone();w=w.clone();this.lc(f);return w}w=this.o.Md(p);w=Pd[w];if(!w)return k.call(this);w=this.ab?w.zd:w.pointerType;var C=Zd(p,this.o,w.o);return null===C?k.call(this):this.bb?
+ae(w.o.Y,{B:w,v:C,T:this,J:f}):ae(w.o.Y,{B:w,v:C})}});for(let f=0;32>f;++f)of.push(Array(f));F.print&&(Vb=F.print);F.printErr&&(Wb=F.printErr);F.wasmBinary&&(Xb=F.wasmBinary);F.thisProgram&&(Kb=F.thisProgram);if(F.preInit)for("function"==typeof F.preInit&&(F.preInit=[F.preInit]);0<F.preInit.length;)F.preInit.shift()();
+var Bf={352377:()=>{F.onAssetChange&&F.onAssetChange()},352435:(f,k,p,w,C)=>{if("undefined"===typeof window||void 0===(window.AudioContext||window.webkitAudioContext))return 0;if("undefined"===typeof window.miniaudio){window.miniaudio={referenceCount:0};window.miniaudio.device_type={};window.miniaudio.device_type.playback=f;window.miniaudio.device_type.capture=k;window.miniaudio.device_type.duplex=p;window.miniaudio.device_state={};window.miniaudio.device_state.stopped=w;window.miniaudio.device_state.started=
+C;let D=window.miniaudio;D.devices=[];D.track_device=function(I){for(var E=0;E<D.devices.length;++E)if(null==D.devices[E])return D.devices[E]=I,E;D.devices.push(I);return D.devices.length-1};D.untrack_device_by_index=function(I){for(D.devices[I]=null;0<D.devices.length;)if(null==D.devices[D.devices.length-1])D.devices.pop();else break};D.untrack_device=function(I){for(var E=0;E<D.devices.length;++E)if(D.devices[E]==I)return D.untrack_device_by_index(E)};D.get_device_by_index=function(I){return D.devices[I]};
+D.unlock_event_types=["touchend","click"];D.unlock=function(){for(var I=0;I<D.devices.length;++I){var E=D.devices[I];null!=E&&null!=E.U&&E.state===D.device_state.started&&E.U.resume().then(()=>{yf(E.zc)},L=>{console.error("Failed to resume audiocontext",L)})}D.unlock_event_types.map(function(L){document.removeEventListener(L,D.unlock,!0)})};D.unlock_event_types.map(function(I){document.addEventListener(I,D.unlock,!0)})}window.miniaudio.referenceCount+=1;return 1},354613:()=>{"undefined"!==typeof window.miniaudio&&
+(window.miniaudio.unlock_event_types.map(function(f){document.removeEventListener(f,window.miniaudio.unlock,!0)}),--window.miniaudio.referenceCount,0===window.miniaudio.referenceCount&&delete window.miniaudio)},354917:()=>void 0!==navigator.mediaDevices&&void 0!==navigator.mediaDevices.getUserMedia,355021:()=>{try{var f=new (window.AudioContext||window.webkitAudioContext),k=f.sampleRate;f.close();return k}catch(p){return 0}},355192:(f,k,p,w,C,D)=>{if("undefined"===typeof window.miniaudio)return-1;
+var I={},E={};f==window.miniaudio.device_type.playback&&0!=p&&(E.sampleRate=p);I.U=new (window.AudioContext||window.webkitAudioContext)(E);I.U.suspend();I.state=window.miniaudio.device_state.stopped;p=0;f!=window.miniaudio.device_type.playback&&(p=k);I.ea=I.U.createScriptProcessor(w,p,k);I.ea.onaudioprocess=function(L){if(null==I.Ha||0==I.Ha.length||I.Ha.buffer!==gc.buffer)I.Ha=new Float32Array(gc.buffer,Number(C),w*k);if(f==window.miniaudio.device_type.capture||f==window.miniaudio.device_type.duplex){for(var R=
+0;R<k;R+=1)for(var X=L.inputBuffer.getChannelData(R),Z=I.Ha,W=0;W<w;W+=1)Z[W*k+R]=X[W];zf(D,w,C)}if(f==window.miniaudio.device_type.playback||f==window.miniaudio.device_type.duplex)for(Af(D,w,C),R=0;R<L.outputBuffer.numberOfChannels;++R)for(X=L.outputBuffer.getChannelData(R),Z=I.Ha,W=0;W<w;W+=1)X[W]=Z[W*k+R];else for(R=0;R<L.outputBuffer.numberOfChannels;++R)L.outputBuffer.getChannelData(R).fill(0)};f!=window.miniaudio.device_type.capture&&f!=window.miniaudio.device_type.duplex||navigator.mediaDevices.getUserMedia({audio:!0,
+video:!1}).then(function(L){I.lb=I.U.createMediaStreamSource(L);I.lb.connect(I.ea);I.ea.connect(I.U.destination)}).catch(function(L){console.log("Failed to get user media: "+L)});f==window.miniaudio.device_type.playback&&I.ea.connect(I.U.destination);I.zc=D;return window.miniaudio.track_device(I)},358136:f=>window.miniaudio.get_device_by_index(f).U.sampleRate,358209:f=>{f=window.miniaudio.get_device_by_index(f);void 0!==f.ea&&(f.ea.onaudioprocess=function(){},f.ea.disconnect(),f.ea=void 0);void 0!==
+f.lb&&(f.lb.disconnect(),f.lb=void 0);f.U.close();f.U=void 0;f.zc=void 0},358609:f=>{window.miniaudio.untrack_device_by_index(f)},358659:f=>{f=window.miniaudio.get_device_by_index(f);f.U.resume();f.state=window.miniaudio.device_state.started},358798:f=>{f=window.miniaudio.get_device_by_index(f);f.U.suspend();f.state=window.miniaudio.device_state.stopped}},md,rf,ld,Cf,Df,Ef,Ff,Gf,Hf,If,Jf,Kf,Lf,Mf,yf,zf,Af,Nf,Of,Ec,wf,Gc,sc,ee,Qf={__syscall_fcntl64:function(){return 0},__syscall_ioctl:function(){return 0},
+__syscall_openat:function(){},_abort_js:()=>tc(""),_embind_create_inheriting_constructor:(f,k,p)=>{f=gd(f);k=od(k,"wrapper");p=dd(p);var w=k.o,C=w.Y,D=w.I.Y,I=w.I.constructor;f=$c(f,function(...E){for(var L of w.I.Bc)if(this[L]===D[L])throw new fd(`Pure virtual function ${L} must be implemented in JavaScript`);Object.defineProperty(this,"__parent",{value:C});this.__construct(...E)});C.__construct=function(...E){if(this===C)throw new cd("Pass correct 'this' to __construct");E=I.implement(this,...E);
+pd(E);var L=E.m;E.notifyOnDestruction();L.xa=!0;Object.defineProperties(this,{m:{value:L}});rd(this);E=L.v;E=jd(w,E);if(hd.hasOwnProperty(E))throw new cd(`Tried to register registered instance: ${E}`);hd[E]=this};C.__destruct=function(){if(this===C)throw new cd("Pass correct 'this' to __destruct");pd(this);var E=this.m.v;E=jd(w,E);if(hd.hasOwnProperty(E))delete hd[E];else throw new cd(`Tried to unregister unregistered instance: ${E}`);};f.prototype=Object.create(C);Object.assign(f.prototype,p);return ed(f)},
+_embind_finalize_value_object:f=>{var k=sd[f];delete sd[f];var p=k.Nb,w=k.$,C=k.pc,D=C.map(I=>I.Qd).concat(C.map(I=>I.Mm));zd([f],D,I=>{var E={},L,R;for([L,R]of C.entries()){const X=I[L],Z=R.Od,W=R.Pd,pa=I[L+C.length],ea=R.Lm,ya=R.Nm;E[R.Jd]={read:Ja=>X.u(Z(W,Ja)),write:(Ja,Qa)=>{var Ea=[];ea(ya,Ja,pa.H(Ea,Qa));td(Ea)},optional:X.optional}}return[{name:k.name,u:X=>{var Z={},W;for(W in E)Z[W]=E[W].read(X);w(X);return Z},H:(X,Z)=>{for(var W in E)if(!(W in Z||E[W].optional))throw new TypeError(`Missing field: "${W}"`);
+var pa=p();for(W in E)E[W].write(pa,Z[W]);null!==X&&X.push(w,pa);return pa},S:ud,N:w}]})},_embind_register_bigint:()=>{},_embind_register_bool:(f,k,p,w)=>{k=gd(k);yd(f,{name:k,u:function(C){return!!C},H:function(C,D){return D?p:w},S:function(C){return this.u(bc[C])},N:null})},_embind_register_class:(f,k,p,w,C,D,I,E,L,R,X,Z,W)=>{X=gd(X);D=he(C,D);E&&=he(I,E);R&&=he(L,R);W=he(Z,W);var pa=Sd(X);Rd(pa,function(){je(`Cannot construct ${X} due to unbound types`,[w])});zd([f,k,p],w?[w]:[],ea=>{ea=ea[0];
+if(w){var ya=ea.o;var Ja=ya.Y}else Ja=Od.prototype;ea=$c(X,function(...ab){if(Object.getPrototypeOf(this)!==Qa)throw new cd(`Use 'new' to construct ${X}`);if(void 0===Ea.ga)throw new cd(`${X} has no accessible constructor`);var Ha=Ea.ga[ab.length];if(void 0===Ha)throw new cd(`Tried to invoke ctor of ${X} with invalid number of parameters (${ab.length}) - expected (${Object.keys(Ea.ga).toString()}) parameters instead!`);return Ha.apply(this,ab)});var Qa=Object.create(Ja,{constructor:{value:ea}});ea.prototype=
+Qa;var Ea=new Td(X,ea,Qa,W,ya,D,E,R);if(Ea.I){var Oa;(Oa=Ea.I).Pa??(Oa.Pa=[]);Ea.I.Pa.push(Ea)}ya=new be(X,Ea,!0,!1,!1);Oa=new be(X+"*",Ea,!1,!1,!1);Ja=new be(X+" const*",Ea,!1,!0,!1);Pd[f]={pointerType:Oa,zd:Ja};ce(pa,ea);return[ya,Oa,Ja]})},_embind_register_class_class_function:(f,k,p,w,C,D,I)=>{var E=me(p,w);k=gd(k);k=ne(k);D=he(C,D);zd([],[f],L=>{function R(){je(`Cannot call ${X} due to unbound types`,E)}L=L[0];var X=`${L.name}.${k}`;k.startsWith("@@")&&(k=Symbol[k.substring(2)]);var Z=L.o.constructor;
+void 0===Z[k]?(R.ba=p-1,Z[k]=R):(Qd(Z,k,X),Z[k].G[p-1]=R);zd([],E,W=>{W=le(X,[W[0],null].concat(W.slice(1)),null,D,I);void 0===Z[k].G?(W.ba=p-1,Z[k]=W):Z[k].G[p-1]=W;if(L.o.Pa)for(const pa of L.o.Pa)pa.constructor.hasOwnProperty(k)||(pa.constructor[k]=W);return[]});return[]})},_embind_register_class_class_property:(f,k,p,w,C,D,I,E)=>{k=gd(k);D=he(C,D);zd([],[f],L=>{L=L[0];var R=`${L.name}.${k}`,X={get(){je(`Cannot access ${R} due to unbound types`,[p])},enumerable:!0,configurable:!0};X.set=E?()=>
+{je(`Cannot access ${R} due to unbound types`,[p])}:()=>{throw new cd(`${R} is a read-only property`);};Object.defineProperty(L.o.constructor,k,X);zd([],[p],Z=>{Z=Z[0];var W={get(){return Z.u(D(w))},enumerable:!0};E&&(E=he(I,E),W.set=pa=>{var ea=[];E(w,Z.H(ea,pa));td(ea)});Object.defineProperty(L.o.constructor,k,W);return[]});return[]})},_embind_register_class_constructor:(f,k,p,w,C,D)=>{var I=me(k,p);C=he(w,C);zd([],[f],E=>{E=E[0];var L=`constructor ${E.name}`;void 0===E.o.ga&&(E.o.ga=[]);if(void 0!==
+E.o.ga[k-1])throw new cd(`Cannot register multiple constructors with identical number of parameters (${k-1}) for class '${E.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);E.o.ga[k-1]=()=>{je(`Cannot construct ${E.name} due to unbound types`,I)};zd([],I,R=>{R.splice(1,0,null);E.o.ga[k-1]=le(L,R,null,C,D);return[]});return[]})},_embind_register_class_function:(f,k,p,w,C,D,I,E)=>{var L=me(p,w);k=gd(k);k=ne(k);D=he(C,D);zd([],[f],R=>{function X(){je(`Cannot call ${Z} due to unbound types`,
+L)}R=R[0];var Z=`${R.name}.${k}`;k.startsWith("@@")&&(k=Symbol[k.substring(2)]);E&&R.o.Bc.push(k);var W=R.o.Y,pa=W[k];void 0===pa||void 0===pa.G&&pa.className!==R.name&&pa.ba===p-2?(X.ba=p-2,X.className=R.name,W[k]=X):(Qd(W,k,Z),W[k].G[p-2]=X);zd([],L,ea=>{ea=le(Z,ea,R,D,I);void 0===W[k].G?(ea.ba=p-2,W[k]=ea):W[k].G[p-2]=ea;return[]});return[]})},_embind_register_class_property:(f,k,p,w,C,D,I,E,L,R)=>{k=gd(k);C=he(w,C);zd([],[f],X=>{X=X[0];var Z=`${X.name}.${k}`,W={get(){je(`Cannot access ${Z} due to unbound types`,
+[p,I])},enumerable:!0,configurable:!0};W.set=L?()=>je(`Cannot access ${Z} due to unbound types`,[p,I]):()=>{throw new cd(Z+" is a read-only property");};Object.defineProperty(X.o.Y,k,W);zd([],L?[p,I]:[p],pa=>{var ea=pa[0],ya={get(){var Qa=oe(this,X,Z+" getter");return ea.u(C(D,Qa))},enumerable:!0};if(L){L=he(E,L);var Ja=pa[1];ya.set=function(Qa){var Ea=oe(this,X,Z+" setter"),Oa=[];L(R,Ea,Ja.H(Oa,Qa));td(Oa)}}Object.defineProperty(X.o.Y,k,ya);return[]});return[]})},_embind_register_emval:f=>yd(f,qe),
+_embind_register_enum:(f,k,p,w,C)=>{k=gd(k);C=0===C?"object":1===C?"number":"string";switch(C){case "object":function I(){}I.values={};yd(f,{name:k,constructor:I,valueType:C,u:function(E){return this.constructor.values[E]},H:(E,L)=>L.value,S:re(k,p,w),N:null});Rd(k,I);break;case "number":var D={};yd(f,{name:k,Gb:D,valueType:C,u:E=>E,H:(E,L)=>L,S:re(k,p,w),N:null});Rd(k,D);delete F[k].ba;break;case "string":D={},yd(f,{name:k,Rc:{},Gc:{},Gb:D,valueType:C,u:function(E){return this.Gc[E]},H:function(E,
+L){return this.Rc[L]},S:re(k,p,w),N:null}),Rd(k,D),delete F[k].ba}},_embind_register_enum_value:(f,k,p)=>{var w=od(f,"enum");k=gd(k);switch(w.valueType){case "object":f=w.constructor;w=Object.create(w.constructor.prototype,{value:{value:p},constructor:{value:$c(`${w.name}_${k}`,function(){})}});f.values[p]=w;f[k]=w;break;case "number":w.Gb[k]=p;break;case "string":w.Rc[k]=p,w.Gc[p]=k,w.Gb[k]=k}},_embind_register_float:(f,k,p)=>{k=gd(k);yd(f,{name:k,u:w=>w,H:(w,C)=>C,S:se(k,p),N:null})},_embind_register_function:(f,
+k,p,w,C,D)=>{var I=me(k,p);f=gd(f);f=ne(f);C=he(w,C);Rd(f,function(){je(`Cannot call ${f} due to unbound types`,I)},k-1);zd([],I,E=>{ce(f,le(f,[E[0],null].concat(E.slice(1)),null,C,D),k-1);return[]})},_embind_register_integer:(f,k,p,w,C)=>{k=gd(k);let D=E=>E;if(0===w){var I=32-8*p;D=E=>E<<I>>>I;C=D(C)}yd(f,{name:k,u:D,H:(E,L)=>L,S:te(k,p,0!==w),N:null})},_embind_register_memory_view:(f,k,p)=>{function w(D){return new C(ac.buffer,fc[D+4>>2],fc[D>>2])}var C=[Int8Array,Uint8Array,Int16Array,Uint16Array,
+Int32Array,Uint32Array,Float32Array,Float64Array][k];p=gd(p);yd(f,{name:p,u:w,S:w},{Wd:!0})},_embind_register_std_string:(f,k)=>{k=gd(k);yd(f,{name:k,u(p){var w=(w=p+4)?Zc(bc,w,fc[p>>2],!0):"";md(p);return w},H(p,w){w instanceof ArrayBuffer&&(w=new Uint8Array(w));var C="string"==typeof w;if(!(C||ArrayBuffer.isView(w)&&1==w.BYTES_PER_ELEMENT))throw new cd("Cannot pass non-string to std::string");var D=C?ve(w):w.length;var I=rf(4+D+1),E=I+4;fc[I>>2]=D;C?ue(w,E,D+1):bc.set(w,E);null!==p&&p.push(md,I);
+return I},S:ud,N(p){md(p)}})},_embind_register_std_wstring:(f,k,p)=>{p=gd(p);if(2===k){var w=xe;var C=ye;var D=ze}else w=Ae,C=Be,D=Ce;yd(f,{name:p,u:I=>{var E=w(I+4,fc[I>>2]*k,!0);md(I);return E},H:(I,E)=>{if("string"!=typeof E)throw new cd(`Cannot pass non-string to C++ string type ${p}`);var L=D(E),R=rf(4+L+k);fc[R>>2]=L/k;C(E,R+4,L+k);null!==I&&I.push(md,R);return R},S:ud,N(I){md(I)}})},_embind_register_value_object:(f,k,p,w,C,D)=>{sd[f]={name:gd(k),Nb:he(p,w),$:he(C,D),pc:[]}},_embind_register_value_object_field:(f,
+k,p,w,C,D,I,E,L,R)=>{sd[f].pc.push({Jd:gd(k),Qd:p,Od:he(w,C),Pd:D,Mm:I,Lm:he(E,L),Nm:R})},_embind_register_void:(f,k)=>{k=gd(k);yd(f,{Yd:!0,name:k,u:()=>{},H:()=>{}})},_emscripten_throw_longjmp:()=>{throw Infinity;},_emval_create_invoker:(f,k,p)=>{var [w,...C]=Fe(f,k),D=w.H.bind(w),I=C.map(L=>L.S.bind(L));f--;var E=Array(f);k=`methodCaller<(${C.map(L=>L.name)}) => ${w.name}>`;return Ee($c(k,(L,R,X,Z)=>{for(var W=0,pa=0;pa<f;++pa)E[pa]=I[pa](Z+W),W+=8;switch(p){case 0:var ea=dd(L).apply(null,E);break;
+case 2:ea=Reflect.construct(dd(L),E);break;case 3:ea=E[0];break;case 1:ea=dd(L)[He(R)](...E)}L=[];ea=D(L,ea);L.length&&(fc[X>>2]=ed(L));return ea}))},_emval_decref:pe,_emval_get_module_property:f=>{f=He(f);return ed(F[f])},_emval_get_property:(f,k)=>{f=dd(f);k=dd(k);return ed(f[k])},_emval_incref:f=>{9<f&&(bd[f+1]+=1)},_emval_invoke:(f,k,p,w,C)=>De[f](k,p,w,C),_emval_new_array:()=>ed([]),_emval_new_cstring:f=>ed(He(f)),_emval_new_object:()=>ed({}),_emval_run_destructors:f=>{var k=dd(f);td(k);pe(f)},
+_emval_set_property:(f,k,p)=>{f=dd(f);k=dd(k);p=dd(p);f[k]=p},_gmtime_js:function(f,k,p){f=new Date(1E3*(k+2097152>>>0<4194305-!!f?(f>>>0)+4294967296*k:NaN));ec[p>>2]=f.getUTCSeconds();ec[p+4>>2]=f.getUTCMinutes();ec[p+8>>2]=f.getUTCHours();ec[p+12>>2]=f.getUTCDate();ec[p+16>>2]=f.getUTCMonth();ec[p+20>>2]=f.getUTCFullYear()-1900;ec[p+24>>2]=f.getUTCDay();ec[p+28>>2]=(f.getTime()-Date.UTC(f.getUTCFullYear(),0,1,0,0,0,0))/864E5|0},_localtime_js:function(f,k,p){f=new Date(1E3*(k+2097152>>>0<4194305-
+!!f?(f>>>0)+4294967296*k:NaN));ec[p>>2]=f.getSeconds();ec[p+4>>2]=f.getMinutes();ec[p+8>>2]=f.getHours();ec[p+12>>2]=f.getDate();ec[p+16>>2]=f.getMonth();ec[p+20>>2]=f.getFullYear()-1900;ec[p+24>>2]=f.getDay();k=f.getFullYear();ec[p+28>>2]=(0!==k%4||0===k%100&&0!==k%400?Je:Ie)[f.getMonth()]+f.getDate()-1|0;ec[p+36>>2]=-(60*f.getTimezoneOffset());k=(new Date(f.getFullYear(),6,1)).getTimezoneOffset();var w=(new Date(f.getFullYear(),0,1)).getTimezoneOffset();ec[p+32>>2]=(k!=w&&f.getTimezoneOffset()==
+Math.min(w,k))|0},_timegm_js:function(f){var k=new Date(Date.UTC(ec[f+20>>2]+1900,ec[f+16>>2],ec[f+12>>2],ec[f+8>>2],ec[f+4>>2],ec[f>>2],0));ec[f+24>>2]=k.getUTCDay();ec[f+28>>2]=(k.getTime()-Date.UTC(k.getUTCFullYear(),0,1,0,0,0,0))/864E5|0;f=k.getTime()/1E3;Of((yc=f,1<=+Math.abs(yc)?0<yc?+Math.floor(yc/4294967296)>>>0:~~+Math.ceil((yc-+(~~yc>>>0))/4294967296)>>>0:0));return f>>>0},_tzset_js:(f,k,p,w)=>{var C=(new Date).getFullYear(),D=(new Date(C,0,1)).getTimezoneOffset();C=(new Date(C,6,1)).getTimezoneOffset();
+fc[f>>2]=60*Math.max(D,C);ec[k>>2]=Number(D!=C);k=I=>{var E=Math.abs(I);return`UTC${0<=I?"-":"+"}${String(Math.floor(E/60)).padStart(2,"0")}${String(E%60).padStart(2,"0")}`};f=k(D);k=k(C);C<D?(ue(f,p,17),ue(k,w,17)):(ue(f,w,17),ue(k,p,17))},beginPixelLocalStorageWEBGL:function(f,k,p){(f=$e[f].K.jb)&&f.beginPixelLocalStorageWEBGL(new Uint32Array(sc.buffer,4*p,k))},clock_time_get:function(f,k,p,w){if(!(0<=f&&3>=f))return 28;f=0===f?Date.now():performance.now();f=Math.round(1E6*f);zc=[f>>>0,(yc=f,1<=
++Math.abs(yc)?0<yc?+Math.floor(yc/4294967296)>>>0:~~+Math.ceil((yc-+(~~yc>>>0))/4294967296)>>>0:0)];ec[w>>2]=zc[0];ec[w+4>>2]=zc[1];return 0},decode_image:function(f,k,p,w,C){var D=F.images;D||(D=new Map,F.images=D);p=new Uint8Array(sc.buffer,p,w);w=new Uint8Array(w);w.set(p);w=new Blob([w],{type:"image/png"});if(C)C=F.imageBlobs,C||(C=new Map,F.imageBlobs=C),C.set(k,w),F.riveReplayWorkerDecodeImage(f,k,w);else{var I=new Image;D.set(k,I);I.src=URL.createObjectURL(w);I.onload=function(){F._setWebImage(f,
+I.width,I.height)};I.onerror=function(){F._riveWebImageUndecodable(f)}}},delete_image:function(f){var k=F.images,p=k&&k.get(f);p&&(p.close&&p.close(),k.delete(f));(k=F.imageBlobs)&&k.delete(f)},emscripten_asm_const_int:(f,k,p)=>{Ke.length=0;for(var w;w=bc[k++];){var C=105!=w;C&=112!=w;p+=C&&p%8?4:0;Ke.push(112==w?fc[p>>2]:105==w?ec[p>>2]:pc[p>>3]);p+=C?8:4}return Bf[f](...Ke)},emscripten_date_now:()=>Date.now(),emscripten_get_now:()=>performance.now(),emscripten_is_main_browser_thread:()=>!wa,emscripten_resize_heap:f=>
+{var k=bc.length;f>>>=0;if(2147483648<f)return!1;for(var p=1;4>=p;p*=2){var w=k*(1+.2/p);w=Math.min(w,f+100663296);a:{w=(Math.min(2147483648,65536*Math.ceil(Math.max(f,w)/65536))-sc.buffer.byteLength+65535)/65536|0;try{sc.grow(w);rc();var C=1;break a}catch(D){}C=void 0}if(C)return!0}return!1},emscripten_webgl_enable_extension:(f,k)=>{f=$e[f];k=k?Zc(bc,k):"";k.startsWith("GL_")&&(k=k.slice(3));"WEBGL_draw_instanced_base_vertex_base_instance"==k&&Le(Q);"WEBGL_multi_draw_instanced_base_vertex_base_instance"==
+k&&Me(Q);"WEBGL_multi_draw"==k&&(Q.ce=Q.getExtension("WEBGL_multi_draw"));"EXT_polygon_offset_clamp"==k&&(Q.Id=Q.getExtension("EXT_polygon_offset_clamp"));"EXT_clip_control"==k&&(Q.Hd=Q.getExtension("EXT_clip_control"));"WEBGL_polygon_mode"==k&&(Q.Sm=Q.getExtension("WEBGL_polygon_mode"));return!!f.K.getExtension(k)},emscripten_webgl_get_current_context:()=>jf?jf.handle:0,emscripten_webgl_make_context_current:f=>ub(f)?0:-5,enable_WEBGL_provoking_vertex:function(f){f=$e[f].K;f.Cc=f.getExtension("WEBGL_provoking_vertex");
+return!!f.Cc},enable_WEBGL_shader_pixel_local_storage_coherent:function(f){f=$e[f].K;const k=f.getExtension("WEBGL_shader_pixel_local_storage");if(k&&k.isCoherent()){if(5==k.framebufferTexturePixelLocalStorageWEBGL.length)return f.jb=k,!0;console.warn("WEBGL_shader_pixel_local_storage is advertised, but a deprecated version has been detected. Disabling.")}return!1},endPixelLocalStorageWEBGL:function(f,k,p){(f=$e[f].K.jb)&&f.endPixelLocalStorageWEBGL(new Uint32Array(sc.buffer,4*p,k))},ensure_images_map:function(){F.images||
+(F.images=new Map)},environ_get:(f,k)=>{var p=0,w=0,C;for(C of mf()){var D=k+p;fc[f+w>>2]=D;p+=ue(C,D,Infinity)+1;w+=4}return 0},environ_sizes_get:(f,k)=>{var p=mf();fc[f>>2]=p.length;f=0;for(var w of p)f+=ve(w)+1;fc[k>>2]=f;return 0},fd_close:()=>52,fd_read:()=>52,fd_seek:function(){return 70},fd_write:(f,k,p,w)=>{for(var C=0,D=0;D<p;D++){var I=fc[k>>2],E=fc[k+4>>2];k+=8;for(var L=0;L<E;L++){var R=f,X=bc[I+L],Z=nf[R];0===X||10===X?((1===R?Vb:Wb)(Zc(Z)),Z.length=0):Z.push(X)}C+=E}fc[w>>2]=C;return 0},
+finish_image_decode:function(f,k){F.finishImageDecode(f,k)},framebufferPixelLocalClearValuefvWEBGL:function(f,k,p,w,C,D){(f=$e[f].K.jb)&&f.framebufferPixelLocalClearValuefvWEBGL(k,[p,w,C,D])},framebufferTexturePixelLocalStorageWEBGL:function(f,k,p,w,C,D){(f=$e[f].K.jb)&&f.framebufferTexturePixelLocalStorageWEBGL(k,Te[p],w,C,D)},glActiveTexture:f=>Q.activeTexture(f),glAttachShader:(f,k)=>{Q.attachShader(Qe[f],Ue[k])},glBindBuffer:(f,k)=>{35051==f?Q.Ab=k:35052==f&&(Q.Da=k);Q.bindBuffer(f,Pe[k])},glBindBufferRange:(f,
+k,p,w,C)=>{Q.bindBufferRange(f,k,Pe[p],w,C)},glBindFramebuffer:(f,k)=>{Q.bindFramebuffer(f,Re[k])},glBindRenderbuffer:(f,k)=>{Q.bindRenderbuffer(f,Se[k])},glBindSampler:(f,k)=>{Q.bindSampler(f,af[k])},glBindTexture:(f,k)=>{Q.bindTexture(f,Te[k])},glBindVertexArray:f=>{Q.bindVertexArray(Ze[f])},glBlendEquation:f=>Q.blendEquation(f),glBlendFunc:(f,k)=>Q.blendFunc(f,k),glBlitFramebuffer:(f,k,p,w,C,D,I,E,L,R)=>Q.blitFramebuffer(f,k,p,w,C,D,I,E,L,R),glBufferData:(f,k,p,w)=>{p&&k?Q.bufferData(f,bc,w,p,
+k):Q.bufferData(f,k,w)},glBufferSubData:(f,k,p,w)=>{p&&Q.bufferSubData(f,k,bc,w,p)},glClear:f=>Q.clear(f),glClearBufferfv:(f,k,p)=>{Q.clearBufferfv(f,k,gc,p>>2)},glClearBufferuiv:(f,k,p)=>{Q.clearBufferuiv(f,k,fc,p>>2)},glClearColor:(f,k,p,w)=>Q.clearColor(f,k,p,w),glClearDepthf:f=>Q.clearDepth(f),glClearStencil:f=>Q.clearStencil(f),glClientWaitSync:(f,k,p,w)=>Q.clientWaitSync(bf[f],k,(p>>>0)+4294967296*w),glColorMask:(f,k,p,w)=>{Q.colorMask(!!f,!!k,!!p,!!w)},glCompileShader:f=>{Q.compileShader(Ue[f])},
+glCompressedTexSubImage2D:(f,k,p,w,C,D,I,E,L)=>{Q.Da||!E?Q.compressedTexSubImage2D(f,k,p,w,C,D,I,E,L):Q.compressedTexSubImage2D(f,k,p,w,C,D,I,bc,L,E)},glCreateProgram:()=>{var f=ff(Qe),k=Q.createProgram();k.name=f;k.gb=k.eb=k.fb=0;k.Vb=1;Qe[f]=k;return f},glCreateShader:f=>{var k=ff(Ue);Ue[k]=Q.createShader(f);return k},glCullFace:f=>Q.cullFace(f),glDeleteBuffers:(f,k)=>{for(var p=0;p<f;p++){var w=ec[k+4*p>>2],C=Pe[w];C&&(Q.deleteBuffer(C),C.name=0,Pe[w]=null,w==Q.Ab&&(Q.Ab=0),w==Q.Da&&(Q.Da=0))}},
+glDeleteFramebuffers:(f,k)=>{for(var p=0;p<f;++p){var w=ec[k+4*p>>2],C=Re[w];C&&(Q.deleteFramebuffer(C),C.name=0,Re[w]=null)}},glDeleteProgram:f=>{if(f){var k=Qe[f];k?(Q.deleteProgram(k),k.name=0,Qe[f]=null):gf||=1281}},glDeleteRenderbuffers:(f,k)=>{for(var p=0;p<f;p++){var w=ec[k+4*p>>2],C=Se[w];C&&(Q.deleteRenderbuffer(C),C.name=0,Se[w]=null)}},glDeleteShader:f=>{if(f){var k=Ue[f];k?(Q.deleteShader(k),Ue[f]=null):gf||=1281}},glDeleteSync:f=>{if(f){var k=bf[f];k?(Q.deleteSync(k),k.name=0,bf[f]=null):
+gf||=1281}},glDeleteTextures:(f,k)=>{for(var p=0;p<f;p++){var w=ec[k+4*p>>2],C=Te[w];C&&(Q.deleteTexture(C),C.name=0,Te[w]=null)}},glDeleteVertexArrays:(f,k)=>{for(var p=0;p<f;p++){var w=ec[k+4*p>>2];Q.deleteVertexArray(Ze[w]);Ze[w]=null}},glDepthFunc:f=>Q.depthFunc(f),glDepthMask:f=>{Q.depthMask(!!f)},glDepthRangef:(f,k)=>Q.depthRange(f,k),glDisable:f=>Q.disable(f),glDrawArrays:(f,k,p)=>{Q.drawArrays(f,k,p)},glDrawArraysInstanced:(f,k,p,w)=>{Q.drawArraysInstanced(f,k,p,w)},glDrawBuffers:(f,k)=>{for(var p=
+of[f],w=0;w<f;w++)p[w]=ec[k+4*w>>2];Q.drawBuffers(p)},glDrawElements:(f,k,p,w)=>{Q.drawElements(f,k,p,w)},glDrawElementsInstanced:(f,k,p,w,C)=>{Q.drawElementsInstanced(f,k,p,w,C)},glEnable:f=>Q.enable(f),glEnableVertexAttribArray:f=>{Q.enableVertexAttribArray(f)},glFenceSync:(f,k)=>(f=Q.fenceSync(f,k))?(k=ff(bf),f.name=k,bf[k]=f,k):0,glFlush:()=>Q.flush(),glFramebufferRenderbuffer:(f,k,p,w)=>{Q.framebufferRenderbuffer(f,k,p,Se[w])},glFramebufferTexture2D:(f,k,p,w,C)=>{Q.framebufferTexture2D(f,k,p,
+Te[w],C)},glFrontFace:f=>Q.frontFace(f),glGenBuffers:(f,k)=>{hf(f,k,"createBuffer",Pe)},glGenFramebuffers:(f,k)=>{hf(f,k,"createFramebuffer",Re)},glGenRenderbuffers:(f,k)=>{hf(f,k,"createRenderbuffer",Se)},glGenTextures:(f,k)=>{hf(f,k,"createTexture",Te)},glGenVertexArrays:(f,k)=>{hf(f,k,"createVertexArray",Ze)},glGenerateMipmap:f=>Q.generateMipmap(f),glGetFramebufferAttachmentParameteriv:(f,k,p,w)=>{f=Q.getFramebufferAttachmentParameter(f,k,p);if(f instanceof WebGLRenderbuffer||f instanceof WebGLTexture)f=
+f.name|0;ec[w>>2]=f},glGetIntegerv:(f,k)=>qf(f,k),glGetProgramiv:(f,k,p)=>{if(p)if(f>=Oe)gf||=1281;else if(f=Qe[f],35716==k)f=Q.getProgramInfoLog(f),null===f&&(f="(unknown error)"),ec[p>>2]=f.length+1;else if(35719==k){if(!f.gb){var w=Q.getProgramParameter(f,35718);for(k=0;k<w;++k)f.gb=Math.max(f.gb,Q.getActiveUniform(f,k).name.length+1)}ec[p>>2]=f.gb}else if(35722==k){if(!f.eb)for(w=Q.getProgramParameter(f,35721),k=0;k<w;++k)f.eb=Math.max(f.eb,Q.getActiveAttrib(f,k).name.length+1);ec[p>>2]=f.eb}else if(35381==
+k){if(!f.fb)for(w=Q.getProgramParameter(f,35382),k=0;k<w;++k)f.fb=Math.max(f.fb,Q.getActiveUniformBlockName(f,k).length+1);ec[p>>2]=f.fb}else ec[p>>2]=Q.getProgramParameter(f,k);else gf||=1281},glGetString:f=>{var k=cf[f];if(!k){switch(f){case 7939:k=sf(pf().join(" "));break;case 7936:case 7937:case 37445:case 37446:(k=Q.getParameter(f))||(gf||=1280);k=k?sf(k):0;break;case 7938:k=sf(`OpenGL ES 3.0 (${Q.getParameter(7938)})`);break;case 35724:k=Q.getParameter(35724);var p=k.match(/^WebGL GLSL ES ([0-9]\.[0-9][0-9]?)(?:$| .*)/);
+null!==p&&(3==p[1].length&&(p[1]+="0"),k=`OpenGL ES GLSL ES ${p[1]} (${k})`);k=sf(k);break;default:gf||=1280}cf[f]=k}return k},glGetUniformBlockIndex:(f,k)=>Q.getUniformBlockIndex(Qe[f],k?Zc(bc,k):""),glGetUniformLocation:(f,k)=>{k=k?Zc(bc,k):"";if(f=Qe[f]){var p=f,w=p.Ma,C=p.Pc,D;if(!w){p.Ma=w={};p.Oc={};var I=Q.getProgramParameter(p,35718);for(D=0;D<I;++D){var E=Q.getActiveUniform(p,D);var L=E.name;E=E.size;var R=tf(L);R=0<R?L.slice(0,R):L;var X=p.Vb;p.Vb+=E;C[R]=[E,X];for(L=0;L<E;++L)w[X]=L,p.Oc[X++]=
+R}}p=f.Ma;w=0;C=k;D=tf(k);0<D&&(w=parseInt(k.slice(D+1))>>>0,C=k.slice(0,D));if((C=f.Pc[C])&&w<C[0]&&(w+=C[1],p[w]=p[w]||Q.getUniformLocation(f,k)))return w}else gf||=1281;return-1},glInvalidateFramebuffer:(f,k,p)=>{for(var w=of[k],C=0;C<k;C++)w[C]=ec[p+4*C>>2];Q.invalidateFramebuffer(f,w)},glLinkProgram:f=>{f=Qe[f];Q.linkProgram(f);f.Ma=0;f.Pc={}},glPixelStorei:(f,k)=>{3317==f?df=k:3314==f&&(ef=k);Q.pixelStorei(f,k)},glReadPixels:(f,k,p,w,C,D,I)=>{if(Q.Ab)Q.readPixels(f,k,p,w,C,D,I);else{var E=uf(D);
+I>>>=31-Math.clz32(E.BYTES_PER_ELEMENT);Q.readPixels(f,k,p,w,C,D,E,I)}},glRenderbufferStorage:(f,k,p,w)=>Q.renderbufferStorage(f,k,p,w),glRenderbufferStorageMultisample:(f,k,p,w,C)=>Q.renderbufferStorageMultisample(f,k,p,w,C),glScissor:(f,k,p,w)=>Q.scissor(f,k,p,w),glShaderSource:(f,k,p,w)=>{for(var C="",D=0;D<k;++D){var I=(I=fc[p+4*D>>2])?Zc(bc,I,w?fc[w+4*D>>2]:void 0):"";C+=I}Q.shaderSource(Ue[f],C)},glStencilFunc:(f,k,p)=>Q.stencilFunc(f,k,p),glStencilFuncSeparate:(f,k,p,w)=>Q.stencilFuncSeparate(f,
+k,p,w),glStencilMask:f=>Q.stencilMask(f),glStencilOp:(f,k,p)=>Q.stencilOp(f,k,p),glStencilOpSeparate:(f,k,p,w)=>Q.stencilOpSeparate(f,k,p,w),glTexImage2D:(f,k,p,w,C,D,I,E,L)=>{if(Q.Da)Q.texImage2D(f,k,p,w,C,D,I,E,L);else if(L){var R=uf(E);L>>>=31-Math.clz32(R.BYTES_PER_ELEMENT);Q.texImage2D(f,k,p,w,C,D,I,E,R,L)}else R=L?vf(E,I,w,C,L):null,Q.texImage2D(f,k,p,w,C,D,I,E,R)},glTexParameteri:(f,k,p)=>Q.texParameteri(f,k,p),glTexStorage2D:(f,k,p,w,C)=>Q.texStorage2D(f,k,p,w,C),glTexStorage3D:(f,k,p,w,C,
+D)=>Q.texStorage3D(f,k,p,w,C,D),glTexSubImage2D:(f,k,p,w,C,D,I,E,L)=>{if(Q.Da)Q.texSubImage2D(f,k,p,w,C,D,I,E,L);else if(L){var R=uf(E);Q.texSubImage2D(f,k,p,w,C,D,I,E,R,L>>>31-Math.clz32(R.BYTES_PER_ELEMENT))}else L=L?vf(E,I,C,D,L):null,Q.texSubImage2D(f,k,p,w,C,D,I,E,L)},glUniform1i:(f,k)=>{var p=Q,w=p.uniform1i;var C=Q.Cd;if(C){var D=C.Ma[f];"number"==typeof D&&(C.Ma[f]=D=Q.getUniformLocation(C,C.Oc[f]+(0<D?`[${D}]`:"")));f=D}else gf||=1282,f=void 0;w.call(p,f,k)},glUniformBlockBinding:(f,k,p)=>
+{f=Qe[f];Q.uniformBlockBinding(f,k,p)},glUseProgram:f=>{f=Qe[f];Q.useProgram(f);Q.Cd=f},glVertexAttribDivisor:(f,k)=>{Q.vertexAttribDivisor(f,k)},glVertexAttribIPointer:(f,k,p,w,C)=>{Q.vertexAttribIPointer(f,k,p,w,C)},glVertexAttribPointer:(f,k,p,w,C,D)=>{Q.vertexAttribPointer(f,k,p,!!w,C,D)},glViewport:(f,k,p,w)=>Q.viewport(f,k,p,w),invoke_vii:Pf,isWindowsBrowser:function(){return-1<navigator.platform.indexOf("Win")},provokingVertexWEBGL:function(f,k){(f=$e[f].K.Cc)&&f.provokingVertexWEBGL(k)},riveWebAttachRunner:function(f){const k=
+F.riveScripting;if(!k)return 0;const p=(w,C)=>{w=sf(w);C(w);md(w)};k.od({exports:F,Ud:w=>{w=fc[(Jf()>>2)+w];return 0===w?void 0:ee.get(w)},ha:()=>bc,sc:()=>pc,La:Hc,kb:xf,Ka:Fc,Jb:rf,ua:md,Oa:w=>w?Zc(bc,w):"",Xc:(w,C,D)=>ue(w,C,D),memory:()=>sc,ke:(w,C,D)=>p(D,I=>F._rive_web_processor_event(w,C,I)),Hb:(w,C)=>p(C,D=>Hf(w,D)),Zd:(w,C)=>p(C,D=>Gf(w,D)),$d:w=>{w=If(w);return 0===w?null:w?Zc(bc,w):""},fe:f});return 1},riveWebAudioRefusal:function(){const f=F.riveScripting.audioRefusal();return null===
+f?0:sf(f)},riveWebCall:function(f,k,p,w,C,D,I){return F.riveScripting.call(f,k,p,w,C,D,I)},riveWebHasExport:function(f,k){return F.riveScripting.Rd(f,k)},riveWebJobRun:function(f,k,p,w,C,D,I,E,L,R){f=F.riveScripting.runJob(f,k,()=>bc.slice(p,p+w),C,bc.slice(D,D+I),()=>Atomics.load(ec,E>>2),L);if(!f.ok)return sf(f.error);R=Ff(R,f.output.length);bc.set(f.output,R);return 0},riveWebMemoryPages:function(f){return F.riveScripting.ge(f)},riveWebPreparing:function(f){return F.riveScripting.la(f)},riveWebRaise:function(f,
+k){F.riveScripting.me(f,k)},riveWebReadMemory:function(f,k,p,w){return F.riveScripting.read(f,k>>>0,p,w>>>0)},riveWebRegister:function(f,k,p){F.riveScripting.register(f,bc.subarray(k,k+p))},riveWebRelease:function(f){F.riveScripting?.release(f)},riveWebStart:function(f){f=F.riveScripting.start(f);return null===f?0:sf(f)},riveWebStringLength:function(f,k){return F.riveScripting.Qm(f,k>>>0)},riveWebTimeOrigin:function(){return performance.timeOrigin},riveWebWorkerCollect:function(f){f=F.riveScripting.workerCollect(f);
+return null===f?0:sf(f)},riveWebWorkerEnd:function(f){F.riveScripting.workerEnd(f)},riveWebWorkerStart:function(f,k,p,w,C,D,I,E,L,R){let X=!1;k=F.riveScripting.workerStart(k,p,()=>bc.slice(w,w+C),D,bc.slice(I,I+E),{wait:(Z,W,pa)=>Kf(f,Z,W,pa),finished:(Z,W)=>{if(!X){X=!0;if(Z){const pa=Ff(L,W.length);bc.set(W,pa)}Lf(f,Z)}},Pm:()=>Mf(f)});if(!k.ok)return sf(k.error);fc[R>>2]=k.id;return 0},riveWebWorkerWake:function(f,k,p){f=F.riveScripting.workerWake(f,k,p);return null===f?0:sf(f)},riveWebWriteMemory:function(f,
+k,p,w){return F.riveScripting.write(f,k>>>0,p,w>>>0)},upload_image:function(f,k){var p=F.images;p&&(k=p.get(k))&&(f=$e[f].K,f.pixelStorei(f.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!0),f.texImage2D(f.TEXTURE_2D,0,f.RGBA,f.RGBA,f.UNSIGNED_BYTE,k),f.pixelStorei(f.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1))},wasm_start_image_decode:function(f,k,p){k=new Uint8Array(sc.buffer,k,p);var w=new Uint8Array(p);w.set(k);Promise.resolve().then(function(){return createImageBitmap(new Blob([w]))}).then(function(C){var D=(new OffscreenCanvas(C.width,
+C.height)).getContext("2d");D.drawImage(C,0,0);D=D.getImageData(0,0,C.width,C.height);var I=D.data.length,E=Cf(I);E?((new Uint8Array(sc.buffer,E,I)).set(D.data),Df(f,C.width,C.height,E,I)):Ef(f)}).catch(function(){Ef(f)})}};function Pf(f,k,p){var w=Gc();try{ee.get(f)(k,p)}catch(C){Ec(w);if(C!==C+0)throw C;Nf(1,0)}}var Rf;
+Rf=await (async function(){function f(p){p=Rf=p.exports;md=p.free;rf=p.malloc;F._setWebImage=p.setWebImage;F._riveWebImageUndecodable=p.riveWebImageUndecodable;ld=p.__getTypeName;Cf=F._wasm_image_decode_alloc=p.wasm_image_decode_alloc;Df=F._wasm_image_decode_complete=p.wasm_image_decode_complete;Ef=F._wasm_image_decode_error=p.wasm_image_decode_error;F._rive_web_vm_module_export=p.rive_web_vm_module_export;F._rive_web_vm_frame_boundary=p.rive_web_vm_frame_boundary;Ff=F._rive_web_job_output=
+p.rive_web_job_output;Gf=F._rive_web_lane_fail=p.rive_web_lane_fail;Hf=F._rive_web_lane_log=p.rive_web_lane_log;If=F._rive_web_lane_fuel=p.rive_web_lane_fuel;F._rive_web_vm_booting=p.rive_web_vm_booting;F._rive_web_vm_start_fuel=p.rive_web_vm_start_fuel;F._rive_web_vm_start_refusal=p.rive_web_vm_start_refusal;Jf=F._rive_web_calls=p.rive_web_calls;Kf=F._rive_web_worker_wait=p.rive_web_worker_wait;Lf=F._rive_web_worker_finished=p.rive_web_worker_finished;Mf=F._rive_web_worker_stopping=p.rive_web_worker_stopping;
+yf=F._ma_device__on_notification_unlocked=p.ma_device__on_notification_unlocked;F._ma_malloc_emscripten=p.ma_malloc_emscripten;F._ma_free_emscripten=p.ma_free_emscripten;zf=F._ma_device_process_pcm_frames_capture__webaudio=p.ma_device_process_pcm_frames_capture__webaudio;Af=F._ma_device_process_pcm_frames_playback__webaudio=p.ma_device_process_pcm_frames_playback__webaudio;Nf=p.setThrew;Of=p._emscripten_tempret_set;Ec=p._emscripten_stack_restore;wf=p._emscripten_stack_alloc;Gc=p.emscripten_stack_get_current;
+de.vij=p.dynCall_vij;de.iij=p.dynCall_iij;de.ji=p.dynCall_ji;de.iiiji=p.dynCall_iiiji;de.iiji=p.dynCall_iiji;de.jii=p.dynCall_jii;de.vijj=p.dynCall_vijj;de.jiji=p.dynCall_jiji;sc=p.memory;ee=p.__indirect_function_table;rc();return Rf}var k={env:Qf,wasi_snapshot_preview1:Qf};if(F.instantiateWasm)return new Promise(p=>{F.instantiateWasm(k,(w,C)=>{p(f(w,C))})});uc??=F.locateFile?F.locateFile("canvas_advanced.wasm",Lb):Lb+"canvas_advanced.wasm";return f((await xc(k)).instance)}());
+(function(){function f(){F.calledRun=!0;if(!Yb){qc=!0;Rf.__wasm_call_ctors();Zb?.(F);F.onRuntimeInitialized?.();if(F.postRun)for("function"==typeof F.postRun&&(F.postRun=[F.postRun]);F.postRun.length;){var k=F.postRun.shift();Bc.push(k)}Ac(Bc)}}if(F.preRun)for("function"==typeof F.preRun&&(F.preRun=[F.preRun]);F.preRun.length;)Dc();Ac(Cc);F.setStatus?(F.setStatus("Running..."),setTimeout(()=>{setTimeout(()=>F.setStatus(""),1);f()},1)):f()})();qc?moduleRtn=F:moduleRtn=new Promise((f,k)=>{Zb=f;$b=k});
 ;return moduleRtn}})();
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Rive);
 
 
 /***/ }),
 /* 5 */
-/***/ ((module) => {
+/***/ (() => {
 
-module.exports = /*#__PURE__*/JSON.parse('{"name":"@rive-app/canvas","version":"2.44.2","description":"Rive\'s canvas based web api.","main":"rive.js","homepage":"https://rive.app","repository":{"type":"git","url":"https://github.com/rive-app/rive-wasm/tree/master/js"},"keywords":["rive","animation"],"author":"Rive","contributors":["Luigi Rosso <luigi@rive.app> (https://rive.app)","Maxwell Talbot <max@rive.app> (https://rive.app)","Arthur Vivian <arthur@rive.app> (https://rive.app)","Umberto Sonnino <umberto@rive.app> (https://rive.app)","Matthew Sullivan <matt.j.sullivan@gmail.com> (mailto:matt.j.sullivan@gmail.com)"],"license":"MIT","files":["rive.js","rive.js.map","rive.wasm","rive_fallback.wasm","rive.d.ts","rive_advanced.mjs.d.ts","runtimeLoader.d.ts","utils","semantics"],"typings":"rive.d.ts","dependencies":{},"browser":{"fs":false,"path":false}}');
+/* (ignored) */
 
 /***/ }),
 /* 6 */
+/***/ ((module) => {
+
+"use strict";
+module.exports = /*#__PURE__*/JSON.parse('{"name":"@rive-app/canvas","version":"2.59.0","description":"Rive web runtime with the canvas renderer. Rive is an agent-native 2D and 3D engine for games, apps, and interactive UI.","main":"rive.js","homepage":"https://rive.app","repository":{"type":"git","url":"https://github.com/rive-app/rive-wasm/tree/master/js"},"keywords":["rive","animation","interactive","ui","game-engine","graphics"],"author":"Rive","contributors":["Luigi Rosso <luigi@rive.app> (https://rive.app)","Maxwell Talbot <max@rive.app> (https://rive.app)","Arthur Vivian <arthur@rive.app> (https://rive.app)","Umberto Sonnino <umberto@rive.app> (https://rive.app)","Matthew Sullivan <matt.j.sullivan@gmail.com> (mailto:matt.j.sullivan@gmail.com)"],"license":"MIT","files":["rive.js","rive.js.map","rive.wasm","rive_fallback.wasm","rive.d.ts","rive_advanced.mjs.d.ts","runtimeLoader.d.ts","utils","semantics"],"typings":"rive.d.ts","dependencies":{},"browser":{"fs":false,"path":false}}');
+
+/***/ }),
+/* 7 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   AccessibilityOverlay: () => (/* reexport safe */ _accessibilityOverlay__WEBPACK_IMPORTED_MODULE_1__.AccessibilityOverlay),
@@ -643,23 +1283,24 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   stateNames: () => (/* reexport safe */ _types__WEBPACK_IMPORTED_MODULE_2__.stateNames),
 /* harmony export */   traitNames: () => (/* reexport safe */ _types__WEBPACK_IMPORTED_MODULE_2__.traitNames)
 /* harmony export */ });
-/* harmony import */ var _semanticTreeModel__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7);
-/* harmony import */ var _accessibilityOverlay__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9);
-/* harmony import */ var _types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8);
+/* harmony import */ var _semanticTreeModel__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8);
+/* harmony import */ var _accessibilityOverlay__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(10);
+/* harmony import */ var _types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9);
 
 
 
 
 
 /***/ }),
-/* 7 */
+/* 8 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   SemanticTreeModel: () => (/* binding */ SemanticTreeModel)
 /* harmony export */ });
-/* harmony import */ var _types__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8);
+/* harmony import */ var _types__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9);
 var __spreadArray = (undefined && undefined.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -1107,9 +1748,10 @@ function applyGeometry(target, src) {
 
 
 /***/ }),
-/* 8 */
+/* 9 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   CHECK_STATE_MASK: () => (/* binding */ CHECK_STATE_MASK),
@@ -1295,16 +1937,17 @@ function traitNames(flags) {
 
 
 /***/ }),
-/* 9 */
+/* 10 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   AccessibilityOverlay: () => (/* binding */ AccessibilityOverlay)
 /* harmony export */ });
-/* harmony import */ var _claimedKeyEvents__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(10);
-/* harmony import */ var _utils_canvasOffset__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(11);
-/* harmony import */ var _types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8);
+/* harmony import */ var _claimedKeyEvents__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(11);
+/* harmony import */ var _utils_canvasOffset__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(12);
+/* harmony import */ var _types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9);
 
 
 
@@ -2695,9 +3338,10 @@ function ariaRoleForSemantic(role) {
 
 
 /***/ }),
-/* 10 */
+/* 11 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   claimKeyEvent: () => (/* binding */ claimKeyEvent),
@@ -2719,9 +3363,10 @@ function isKeyEventClaimed(event) {
 
 
 /***/ }),
-/* 11 */
+/* 12 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   canvasOffset: () => (/* binding */ canvasOffset)
@@ -2745,34 +3390,38 @@ function canvasOffset(canvas) {
 
 
 /***/ }),
-/* 12 */
+/* 13 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   AudioAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.AudioAssetWrapper),
-/* harmony export */   AudioWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.AudioWrapper),
-/* harmony export */   BLANK_URL: () => (/* reexport safe */ _sanitizeUrl__WEBPACK_IMPORTED_MODULE_2__.BLANK_URL),
-/* harmony export */   CustomFileAssetLoaderWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.CustomFileAssetLoaderWrapper),
-/* harmony export */   FileAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.FileAssetWrapper),
-/* harmony export */   FileFinalizer: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.FileFinalizer),
+/* harmony export */   AudioAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.AudioAssetWrapper),
+/* harmony export */   AudioWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.AudioWrapper),
+/* harmony export */   BLANK_URL: () => (/* reexport safe */ _sanitizeUrl__WEBPACK_IMPORTED_MODULE_3__.BLANK_URL),
+/* harmony export */   CustomFileAssetLoaderWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.CustomFileAssetLoaderWrapper),
+/* harmony export */   FileAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.FileAssetWrapper),
+/* harmony export */   FileFinalizer: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.FileFinalizer),
 /* harmony export */   FocusSessionState: () => (/* reexport safe */ _registerKeyboardInteractions__WEBPACK_IMPORTED_MODULE_1__.FocusSessionState),
-/* harmony export */   FontAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.FontAssetWrapper),
-/* harmony export */   FontWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.FontWrapper),
-/* harmony export */   ImageAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.ImageAssetWrapper),
-/* harmony export */   ImageWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.ImageWrapper),
+/* harmony export */   FontAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.FontAssetWrapper),
+/* harmony export */   FontWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.FontWrapper),
+/* harmony export */   GamepadInteractions: () => (/* reexport safe */ _gamepadInteractions__WEBPACK_IMPORTED_MODULE_2__.GamepadInteractions),
+/* harmony export */   ImageAssetWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.ImageAssetWrapper),
+/* harmony export */   ImageWrapper: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.ImageWrapper),
 /* harmony export */   KeyboardInteractions: () => (/* reexport safe */ _registerKeyboardInteractions__WEBPACK_IMPORTED_MODULE_1__.KeyboardInteractions),
-/* harmony export */   RiveFont: () => (/* reexport safe */ _riveFont__WEBPACK_IMPORTED_MODULE_4__.RiveFont),
-/* harmony export */   createFinalization: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.createFinalization),
-/* harmony export */   finalizationRegistry: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__.finalizationRegistry),
+/* harmony export */   RiveFont: () => (/* reexport safe */ _riveFont__WEBPACK_IMPORTED_MODULE_5__.RiveFont),
+/* harmony export */   createFinalization: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.createFinalization),
+/* harmony export */   finalizationRegistry: () => (/* reexport safe */ _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__.finalizationRegistry),
 /* harmony export */   registerTouchInteractions: () => (/* reexport safe */ _registerTouchInteractions__WEBPACK_IMPORTED_MODULE_0__.registerTouchInteractions),
-/* harmony export */   sanitizeUrl: () => (/* reexport safe */ _sanitizeUrl__WEBPACK_IMPORTED_MODULE_2__.sanitizeUrl)
+/* harmony export */   sanitizeUrl: () => (/* reexport safe */ _sanitizeUrl__WEBPACK_IMPORTED_MODULE_3__.sanitizeUrl)
 /* harmony export */ });
-/* harmony import */ var _registerTouchInteractions__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(13);
-/* harmony import */ var _registerKeyboardInteractions__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(14);
-/* harmony import */ var _sanitizeUrl__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(17);
-/* harmony import */ var _finalizationRegistry__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(18);
-/* harmony import */ var _riveFont__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(19);
+/* harmony import */ var _registerTouchInteractions__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(14);
+/* harmony import */ var _registerKeyboardInteractions__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16);
+/* harmony import */ var _gamepadInteractions__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(19);
+/* harmony import */ var _sanitizeUrl__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(21);
+/* harmony import */ var _finalizationRegistry__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(22);
+/* harmony import */ var _riveFont__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(23);
+
 
 
 
@@ -2781,19 +3430,29 @@ __webpack_require__.r(__webpack_exports__);
 
 
 /***/ }),
-/* 13 */
+/* 14 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   registerTouchInteractions: () => (/* binding */ registerTouchInteractions)
 /* harmony export */ });
+/* harmony import */ var _wheelMomentum__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(15);
 var _this = undefined;
+
 // A detented wheel reports lines; the runtime wants pixels.
 var PIXELS_PER_LINE = 16;
-// ScrollPhase.update. The DOM reports no gesture phase, so every wheel event
-// is an update and the runtime closes the gesture once it goes quiet.
+// ScrollPhase.update and ScrollPhase.momentum. The DOM reports no gesture
+// phase, so the runtime closes the gesture once it goes quiet.
 var SCROLL_PHASE_UPDATE = 1;
+var SCROLL_PHASE_MOMENTUM = 3;
+/**
+ * Pointer state per canvas. It outlives a single registration, because Rive
+ * re-registers the listeners (on play and pause) while a finger can still be
+ * down, or between a right press and its context menu event.
+ */
+var touchStateByCanvas = new WeakMap();
 /**
  * Extracts ClientCoordinates from a TouchList, respecting multi-touch vs.
  * single-touch mode. In single-touch mode, only the touch matching
@@ -2828,6 +3487,32 @@ var getTouchCoordinates = function (changedTouches, enableMultiTouch, primaryTou
         }
     }
     return coordinates;
+};
+/** Rive's PointerButton values, which differ from the DOM's MouseEvent.button. */
+var RivePointerButton = {
+    primary: 0,
+    secondary: 1,
+    middle: 2,
+};
+/**
+ * The runtime's PointerButton for each DOM MouseEvent.button (left 0,
+ * middle 1, right 2), which numbers middle and right the other way round.
+ */
+var DOM_TO_POINTER_BUTTON = [
+    RivePointerButton.primary, // DOM 0: left
+    RivePointerButton.middle, // DOM 1: middle
+    RivePointerButton.secondary, // DOM 2: right
+];
+/**
+ * The pointer button a press or release is for, as the runtime numbers them.
+ * Touch is always primary. Null for buttons a listener can't be bound to, such
+ * as back and forward.
+ */
+var pointerButtonOf = function (event) {
+    var _a;
+    return event instanceof MouseEvent
+        ? ((_a = DOM_TO_POINTER_BUTTON[event.button]) !== null && _a !== void 0 ? _a : null)
+        : RivePointerButton.primary;
 };
 /**
  * Returns the clientX and clientY properties from touch or mouse events. Also
@@ -2866,7 +3551,8 @@ var getClientCoordinates = function (event, isTouchScrollEnabled, enableMultiTou
  * interaction
  */
 var registerTouchInteractions = function (_a) {
-    var canvas = _a.canvas, artboard = _a.artboard, _b = _a.stateMachines, stateMachines = _b === void 0 ? [] : _b, renderer = _a.renderer, rive = _a.rive, fit = _a.fit, alignment = _a.alignment, _c = _a.isTouchScrollEnabled, isTouchScrollEnabled = _c === void 0 ? false : _c, _d = _a.dispatchPointerExit, dispatchPointerExit = _d === void 0 ? true : _d, _e = _a.enableMultiTouch, enableMultiTouch = _e === void 0 ? false : _e, _f = _a.layoutScaleFactor, layoutScaleFactor = _f === void 0 ? 1.0 : _f, advanceAndDrain = _a.advanceAndDrain, summonKeyboard = _a.summonKeyboard, isTextProxyFocused = _a.isTextProxyFocused;
+    var _b;
+    var canvas = _a.canvas, artboard = _a.artboard, _c = _a.stateMachines, stateMachines = _c === void 0 ? [] : _c, renderer = _a.renderer, rive = _a.rive, fit = _a.fit, alignment = _a.alignment, _d = _a.isTouchScrollEnabled, isTouchScrollEnabled = _d === void 0 ? false : _d, _e = _a.dispatchPointerExit, dispatchPointerExit = _e === void 0 ? true : _e, _f = _a.enableMultiTouch, enableMultiTouch = _f === void 0 ? false : _f, _g = _a.layoutScaleFactor, layoutScaleFactor = _g === void 0 ? 1.0 : _g, advanceAndDrain = _a.advanceAndDrain, wake = _a.wake, summonKeyboard = _a.summonKeyboard, isTextProxyFocused = _a.isTextProxyFocused;
     if (!canvas ||
         !stateMachines.length ||
         !renderer ||
@@ -2901,12 +3587,50 @@ var registerTouchInteractions = function (_a) {
     var _prevEventType = null;
     var _syntheticEventsActive = false;
     /**
-     * When enableMultiTouch is false ("single-touch mode"), we track the identifier of the first finger that touched down.
-     * All subsequent touch events are filtered to this identifier so that a second finger
-     * moving cannot displace the tracked pointer position.
-     * Reset to null when the primary finger lifts (or touchcancel is called)
+     * primaryTouchId: when enableMultiTouch is false ("single-touch mode"),
+     * we track the identifier of the first finger that touched down. All
+     * subsequent touch events are filtered to this identifier so that a second
+     * finger moving cannot displace the tracked pointer position. Reset to null
+     * when the primary finger lifts (or touchcancel is called).
+     *
+     * touches: a cancel may report no position, or none at all for some
+     * touches, so it ends them where they were last seen.
      */
-    var _primaryTouchId = null;
+    var _touchState = (_b = touchStateByCanvas.get(canvas)) !== null && _b !== void 0 ? _b : {
+        touches: new Map(),
+        primaryTouchId: null,
+        secondaryPressTaken: false,
+    };
+    touchStateByCanvas.set(canvas, _touchState);
+    var _activeTouches = _touchState.touches;
+    /**
+     * A finger can lift while no listeners are registered (after stop(), say),
+     * so its touchend never arrives. A touchstart or touchmove lists every
+     * finger still down in `touches`; forget the rest.
+     */
+    var forgetLiftedTouches = function (_a) {
+        var _b;
+        var touches = _a.touches, changedTouches = _a.changedTouches;
+        if (!touches) {
+            return;
+        }
+        var down = new Set();
+        for (var i = 0; i < touches.length; i++) {
+            down.add(touches[i].identifier);
+        }
+        for (var i = 0; i < ((_b = changedTouches === null || changedTouches === void 0 ? void 0 : changedTouches.length) !== null && _b !== void 0 ? _b : 0); i++) {
+            down.add(changedTouches[i].identifier);
+        }
+        _activeTouches.forEach(function (_, identifier) {
+            if (!down.has(identifier)) {
+                _activeTouches.delete(identifier);
+            }
+        });
+        if (_touchState.primaryTouchId !== null &&
+            !down.has(_touchState.primaryTouchId)) {
+            _touchState.primaryTouchId = null;
+        }
+    };
     /**
      * Maps client-space points into Artboard space through the fit and alignment
      * of the canvas.
@@ -2936,7 +3660,7 @@ var registerTouchInteractions = function (_a) {
         return mapped;
     };
     var processEventCallback = function (event) {
-        var _a;
+        var _a, _b;
         // Exit early out of all synthetic mouse events
         // https://stackoverflow.com/questions/9656990/how-to-prevent-simulated-mouse-events-in-mobile-browsers
         // https://stackoverflow.com/questions/25572070/javascript-touchend-versus-click-dilemma
@@ -2958,20 +3682,45 @@ var registerTouchInteractions = function (_a) {
                 _prevEventType === "touchstart";
         _prevEventType = event.type;
         var boundingRect = event.currentTarget.getBoundingClientRect();
+        if (event.type === "touchstart" || event.type === "touchmove") {
+            forgetLiftedTouches(event);
+        }
         // On touchstart in single-touch mode, record the first new finger as the primary
         // touch if we aren't already tracking one.
-        if (!enableMultiTouch && event.type === "touchstart" && _primaryTouchId === null) {
+        if (!enableMultiTouch && event.type === "touchstart" && _touchState.primaryTouchId === null) {
             var firstTouch = (_a = event.changedTouches) === null || _a === void 0 ? void 0 : _a[0];
             if (firstTouch) {
-                _primaryTouchId = firstTouch.identifier;
+                _touchState.primaryTouchId = firstTouch.identifier;
             }
         }
-        var coordinateSets = getClientCoordinates(event, isTouchScrollEnabled, enableMultiTouch, enableMultiTouch ? null : _primaryTouchId);
+        var coordinateSets = getClientCoordinates(event, isTouchScrollEnabled, enableMultiTouch, enableMultiTouch ? null : _touchState.primaryTouchId);
         var positionedSets = coordinateSets.filter(function (coordinateSet) { return coordinateSet.clientX || coordinateSet.clientY; });
         mapToArtboard(boundingRect, positionedSets).forEach(function (point, i) {
             positionedSets[i].transformedX = point.x;
             positionedSets[i].transformedY = point.y;
         });
+        // Only a touchstart the scene saw starts tracking a touch, so a finger
+        // that single-touch mode ignored can never be ended by a cancel. Any
+        // finger that lifts stops being tracked, whether or not the scene saw it.
+        if (event.type === "touchend") {
+            var lifted = (_b = event.changedTouches) !== null && _b !== void 0 ? _b : [];
+            for (var i = 0; i < lifted.length; i++) {
+                _activeTouches.delete(lifted[i].identifier);
+            }
+        }
+        else if (event.type === "touchstart" || event.type === "touchmove") {
+            coordinateSets.forEach(function (_a) {
+                var clientX = _a.clientX, clientY = _a.clientY, identifier = _a.identifier;
+                var tracked = _activeTouches.has(identifier);
+                if (event.type === "touchstart" && !tracked) {
+                    _activeTouches.set(identifier, { clientX: clientX, clientY: clientY });
+                }
+                else if (tracked && (clientX || clientY)) {
+                    _activeTouches.set(identifier, { clientX: clientX, clientY: clientY });
+                }
+            });
+        }
+        var button = pointerButtonOf(event);
         switch (event.type) {
             /**
              * There's a 2px buffer for a hitRadius when translating the pointer coordinates
@@ -2999,6 +3748,7 @@ var registerTouchInteractions = function (_a) {
                     var stateMachine = stateMachines_2[_i];
                     _loop_1(stateMachine);
                 }
+                wake === null || wake === void 0 ? void 0 : wake();
                 break;
             // Pointer moving/hovering on the canvas
             case "touchmove":
@@ -3009,22 +3759,36 @@ var registerTouchInteractions = function (_a) {
                         stateMachine.pointerMove(coordinateSet.transformedX, coordinateSet.transformedY, coordinateSet.identifier);
                     });
                 };
-                for (var _b = 0, stateMachines_3 = stateMachines; _b < stateMachines_3.length; _b++) {
-                    var stateMachine = stateMachines_3[_b];
+                for (var _c = 0, stateMachines_3 = stateMachines; _c < stateMachines_3.length; _c++) {
+                    var stateMachine = stateMachines_3[_c];
                     _loop_2(stateMachine);
                 }
+                wake === null || wake === void 0 ? void 0 : wake();
                 break;
             }
             // Pointer click initiated but not released yet on the canvas
             case "touchstart":
             case "mousedown": {
+                if (button === null) {
+                    break;
+                }
+                _touchState.secondaryPressTaken = false;
                 var _loop_3 = function (stateMachine) {
-                    coordinateSets.forEach(function (coordinateSet) {
-                        stateMachine.pointerDown(coordinateSet.transformedX, coordinateSet.transformedY, coordinateSet.identifier);
+                    coordinateSets.forEach(function (_a) {
+                        var transformedX = _a.transformedX, transformedY = _a.transformedY, identifier = _a.identifier;
+                        // Another button's press goes only where something listens for
+                        // it. Elsewhere it belongs to the browser, whose context menu
+                        // can keep the release, and would hold the pointer down.
+                        if (button !== RivePointerButton.primary &&
+                            !stateMachine.listensToButtonAt(transformedX, transformedY, button)) {
+                            return;
+                        }
+                        stateMachine.pointerDown(transformedX, transformedY, identifier, button);
+                        _touchState.secondaryPressTaken || (_touchState.secondaryPressTaken = button === RivePointerButton.secondary);
                     });
                 };
-                for (var _c = 0, stateMachines_4 = stateMachines; _c < stateMachines_4.length; _c++) {
-                    var stateMachine = stateMachines_4[_c];
+                for (var _d = 0, stateMachines_4 = stateMachines; _d < stateMachines_4.length; _d++) {
+                    var stateMachine = stateMachines_4[_d];
                     _loop_3(stateMachine);
                 }
                 // Advance the state machine immediately so pointer down(s) takes effect synchronously
@@ -3039,8 +3803,8 @@ var registerTouchInteractions = function (_a) {
                         stateMachine.pointerExit(coordinateSet.transformedX, coordinateSet.transformedY, coordinateSet.identifier);
                     });
                 };
-                for (var _d = 0, stateMachines_5 = stateMachines; _d < stateMachines_5.length; _d++) {
-                    var stateMachine = stateMachines_5[_d];
+                for (var _e = 0, stateMachines_5 = stateMachines; _e < stateMachines_5.length; _e++) {
+                    var stateMachine = stateMachines_5[_e];
                     _loop_4(stateMachine);
                 }
                 // Advance the state machine immediately so pointer up(s) takes effect synchronously
@@ -3051,19 +3815,22 @@ var registerTouchInteractions = function (_a) {
                 // Release the primary touch lock once that finger lifts so the next
                 // touchstart can claim a new primary finger.
                 if (!enableMultiTouch &&
-                    coordinateSets.some(function (c) { return c.identifier === _primaryTouchId; })) {
-                    _primaryTouchId = null;
+                    coordinateSets.some(function (c) { return c.identifier === _touchState.primaryTouchId; })) {
+                    _touchState.primaryTouchId = null;
                 }
                 break;
             }
             case "mouseup": {
+                if (button === null) {
+                    break;
+                }
                 var _loop_5 = function (stateMachine) {
                     coordinateSets.forEach(function (coordinateSet) {
-                        stateMachine.pointerUp(coordinateSet.transformedX, coordinateSet.transformedY, coordinateSet.identifier);
+                        stateMachine.pointerUp(coordinateSet.transformedX, coordinateSet.transformedY, coordinateSet.identifier, button);
                     });
                 };
-                for (var _e = 0, stateMachines_6 = stateMachines; _e < stateMachines_6.length; _e++) {
-                    var stateMachine = stateMachines_6[_e];
+                for (var _f = 0, stateMachines_6 = stateMachines; _f < stateMachines_6.length; _f++) {
+                    var stateMachine = stateMachines_6[_f];
                     _loop_5(stateMachine);
                 }
                 // Advance the state machine immediately so pointer up(s) takes effect synchronously
@@ -3074,19 +3841,99 @@ var registerTouchInteractions = function (_a) {
             default:
         }
     };
-    var touchCancelCallback = function () {
-        _primaryTouchId = null;
+    /**
+     * The browser cancels a touch when the system takes the gesture: a home
+     * indicator or edge swipe, an app switch, an alert. Each cancelled touch
+     * gets pointerUp then pointerExit, like a lifted finger, so anything
+     * waiting for the release doesn't stay pressed. It skips the tap-only side
+     * effects (keyboard, emulated mouse events). A page scroll does not cancel
+     * the touch in iOS Safari or Android Chrome (it ends with a touchend), so
+     * this holds with touch scrolling enabled too.
+     */
+    var touchCancelCallback = function (event) {
+        var _a, _b;
+        var cancelled = new Set();
+        var changedTouches = (_a = event.changedTouches) !== null && _a !== void 0 ? _a : [];
+        for (var i = 0; i < changedTouches.length; i++) {
+            var _c = changedTouches[i], identifier = _c.identifier, clientX = _c.clientX, clientY = _c.clientY;
+            // Touches the scene never saw (a secondary finger in single-touch
+            // mode, or one that already ended) are not tracked.
+            if (!_activeTouches.has(identifier)) {
+                continue;
+            }
+            cancelled.add(identifier);
+            if (clientX || clientY) {
+                _activeTouches.set(identifier, { clientX: clientX, clientY: clientY });
+            }
+        }
+        // A cancel can name only some of the touches, or none. `touches` lists
+        // every finger still down, so end any tracked touch missing from it.
+        var down = new Set();
+        var touches = (_b = event.touches) !== null && _b !== void 0 ? _b : [];
+        for (var i = 0; i < touches.length; i++) {
+            down.add(touches[i].identifier);
+        }
+        _activeTouches.forEach(function (_, identifier) {
+            if (!down.has(identifier)) {
+                cancelled.add(identifier);
+            }
+        });
+        if (_touchState.primaryTouchId === null ||
+            cancelled.has(_touchState.primaryTouchId)) {
+            _touchState.primaryTouchId = null;
+        }
+        if (!cancelled.size) {
+            return;
+        }
+        var identifiers = Array.from(cancelled);
+        var points = mapToArtboard(event.currentTarget.getBoundingClientRect(), identifiers.map(function (identifier) { return _activeTouches.get(identifier); }));
+        identifiers.forEach(function (identifier) { return _activeTouches.delete(identifier); });
+        var _loop_6 = function (stateMachine) {
+            identifiers.forEach(function (identifier, i) {
+                var _a = points[i], x = _a.x, y = _a.y;
+                stateMachine.pointerUp(x, y, identifier);
+                stateMachine.pointerExit(x, y, identifier);
+            });
+        };
+        for (var _i = 0, stateMachines_7 = stateMachines; _i < stateMachines_7.length; _i++) {
+            var stateMachine = stateMachines_7[_i];
+            _loop_6(stateMachine);
+        }
+        // Advance immediately so the release takes effect synchronously
+        advanceAndDrain(0);
+    };
+    /**
+     * Keeps the browser's context menu from opening where the content listens
+     * to the secondary button, so a right click there goes to Rive alone.
+     * Elsewhere the menu opens as usual.
+     */
+    var contextMenuCallback = function (event) {
+        // The press may have moved or hidden its listener before this event, so
+        // a right press Rive took keeps the menu closed even with nothing there now.
+        if (_touchState.secondaryPressTaken) {
+            _touchState.secondaryPressTaken = false;
+            event.preventDefault();
+            return;
+        }
+        var point = mapToArtboard(event.currentTarget.getBoundingClientRect(), [event])[0];
+        if (stateMachines.some(function (stateMachine) {
+            return stateMachine.listensToButtonAt(point.x, point.y, RivePointerButton.secondary);
+        })) {
+            event.preventDefault();
+        }
     };
     /**
      * Forwards wheel and trackpad scrolling to the state machines. The page keeps
      * the wheel unless a scroll view actually moves, so it still scrolls when
      * Rive has nothing to scroll or a view sits at its edge.
      */
+    var wheelMomentum = new _wheelMomentum__WEBPACK_IMPORTED_MODULE_0__.WheelMomentumDetector();
     var wheelCallback = function (event) {
         // Pinch zoom arrives as a ctrl+wheel and belongs to the page. A wheel that
         // can't be cancelled is part of a sequence the page is already scrolling;
         // taking it too would move both.
         if (event.ctrlKey || !event.cancelable) {
+            wheelMomentum.reset();
             return;
         }
         // Read before the deltas: Firefox reports pixels once a delta has been
@@ -3129,11 +3976,19 @@ var registerTouchInteractions = function (_a) {
         // counts as precise either way, as it does in the browser's own scrolling.
         var precise = deltaMode === WheelEvent.DOM_DELTA_PIXEL;
         var timeStamp = event.timeStamp / 1000;
+        // Momentum bounces at the end of a scroll view; the fingers stretch it.
+        var phase = SCROLL_PHASE_UPDATE;
+        if (!precise) {
+            wheelMomentum.reset();
+        }
+        else if (wheelMomentum.isMomentum(event, deltaX, deltaY)) {
+            phase = SCROLL_PHASE_MOMENTUM;
+        }
         // A latched state machine owns the rest of its gesture, even past its edge.
         var latched = stateMachines.filter(function (sm) { return sm.hasScrollLatch(); });
         var ordered = latched.concat(stateMachines.filter(function (sm) { return latched.indexOf(sm) === -1; }));
         var consumed = ordered.some(function (stateMachine) {
-            return stateMachine.pointerScroll(position.x, position.y, moved.x - position.x, moved.y - position.y, SCROLL_PHASE_UPDATE, precise, timeStamp, 0) !== 0;
+            return stateMachine.pointerScroll(position.x, position.y, moved.x - position.x, moved.y - position.y, phase, precise, timeStamp, 0) !== 0;
         });
         if (!consumed) {
             return;
@@ -3156,6 +4011,7 @@ var registerTouchInteractions = function (_a) {
     });
     canvas.addEventListener("touchend", callback);
     canvas.addEventListener("touchcancel", touchCancelCallback);
+    canvas.addEventListener("contextmenu", contextMenuCallback);
     // Not passive, or preventDefault could not keep the page from scrolling.
     canvas.addEventListener("wheel", wheelCallback, { passive: false });
     return function () {
@@ -3168,23 +4024,116 @@ var registerTouchInteractions = function (_a) {
         canvas.removeEventListener("touchstart", callback);
         canvas.removeEventListener("touchend", callback);
         canvas.removeEventListener("touchcancel", touchCancelCallback);
+        canvas.removeEventListener("contextmenu", contextMenuCallback);
         canvas.removeEventListener("wheel", wheelCallback);
     };
 };
 
 
 /***/ }),
-/* 14 */
+/* 15 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   WheelMomentumDetector: () => (/* binding */ WheelMomentumDetector)
+/* harmony export */ });
+// The runtime closes a scroll gesture after this long without events.
+var GESTURE_GAP_MS = 100;
+// Falls, and how far below the peak, before a stream counts as momentum.
+var FALLING_EVENTS = 3;
+var FALL_FROM_PEAK = 0.15;
+// Rises in a row that mean fingers. One alone is two merged events.
+var RISING_EVENTS = 2;
+// Pixel deltas arrive rounded.
+var JITTER = 1;
+// Assumed slowest share momentum loses a second; a delta held longer is fingers.
+var SLOWEST_DECAY = 0.6;
+var HOLD_MARGIN = 1.5;
+var SHORTEST_HOLD_MS = 50;
+/** Tells the platform's momentum from the fingers in pixel wheel events. */
+var WheelMomentumDetector = /** @class */ (function () {
+    function WheelMomentumDetector() {
+        this.lastTime = -Infinity;
+        this.lastX = 0;
+        this.lastY = 0;
+        // The lowest delta since the last rise, and the peak it fell from.
+        this.base = 0;
+        this.peak = 0;
+        this.falls = 0;
+        this.rises = 0;
+        this.heldSince = 0;
+        this.momentum = false;
+    }
+    WheelMomentumDetector.prototype.reset = function () {
+        this.lastTime = -Infinity;
+        this.momentum = false;
+    };
+    WheelMomentumDetector.prototype.isMomentum = function (event, deltaX, deltaY) {
+        // Browsers with WheelEvent.momentum know; the rest leave it to the deltas.
+        if ("momentum" in event) {
+            return event.momentum === true;
+        }
+        // Each axis rounds on its own, so the larger one is the size.
+        var size = Math.max(Math.abs(deltaX), Math.abs(deltaY));
+        var time = event.timeStamp;
+        var newGesture = time - this.lastTime > GESTURE_GAP_MS ||
+            deltaX * this.lastX + deltaY * this.lastY < 0;
+        this.lastTime = time;
+        this.lastX = deltaX;
+        this.lastY = deltaY;
+        if (newGesture) {
+            this.restart(size, time);
+            return false;
+        }
+        if (size > this.base + JITTER) {
+            if (++this.rises >= RISING_EVENTS) {
+                this.restart(size, time);
+            }
+            return this.momentum;
+        }
+        this.rises = 0;
+        var longestHold = (HOLD_MARGIN * 1000) / (SLOWEST_DECAY * size);
+        if (size < this.base) {
+            this.falls++;
+            this.base = size;
+            this.heldSince = time;
+        }
+        else if (time - this.heldSince >
+            Math.max(SHORTEST_HOLD_MS, longestHold)) {
+            this.restart(size, time);
+        }
+        if (this.falls >= FALLING_EVENTS &&
+            size <= this.peak - Math.max(2 * JITTER, FALL_FROM_PEAK * this.peak)) {
+            this.momentum = true;
+        }
+        return this.momentum;
+    };
+    WheelMomentumDetector.prototype.restart = function (size, time) {
+        this.base = this.peak = size;
+        this.falls = this.rises = 0;
+        this.heldSince = time;
+        this.momentum = false;
+    };
+    return WheelMomentumDetector;
+}());
+
+
+
+/***/ }),
+/* 16 */
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   FocusSessionState: () => (/* binding */ FocusSessionState),
 /* harmony export */   KeyboardInteractions: () => (/* binding */ KeyboardInteractions)
 /* harmony export */ });
-/* harmony import */ var _keyMap__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(15);
-/* harmony import */ var _semantics_claimedKeyEvents__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(10);
-/* harmony import */ var _textInputProxy__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(16);
+/* harmony import */ var _keyMap__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(17);
+/* harmony import */ var _semantics_claimedKeyEvents__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(11);
+/* harmony import */ var _textInputProxy__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(18);
 
 
 
@@ -3255,7 +4204,7 @@ var FocusSessionState;
  */
 var KeyboardInteractions = /** @class */ (function () {
     function KeyboardInteractions(_a) {
-        var canvas = _a.canvas, stateMachine = _a.stateMachine, hasFocusNodes = _a.hasFocusNodes, getOverlayElement = _a.getOverlayElement;
+        var canvas = _a.canvas, stateMachine = _a.stateMachine, hasFocusNodes = _a.hasFocusNodes, getOverlayElement = _a.getOverlayElement, onInput = _a.onInput;
         var _this = this;
         var _b, _c;
         this.focusSessionState = FocusSessionState.NotFocused;
@@ -3290,6 +4239,7 @@ var KeyboardInteractions = /** @class */ (function () {
          * gates this so a click doesn't yank Rive focus to the first node on the focus event itself.
          */
         this.onCanvasFocus = function (event) {
+            _this.onInput();
             _this.syncOverlayListener();
             _this.canvasHasFocus = true;
             _this.focusDomainReleased = false;
@@ -3316,6 +4266,7 @@ var KeyboardInteractions = /** @class */ (function () {
          * When we're not in either of those buckets, it's safe to call `clearFocus()` on the SMI.
          */
         this.onCanvasBlur = function (event) {
+            _this.onInput();
             // Must stay before the state reset because beginTextInputSession sets the session state and
             // then focuses the proxy, which synchronously blurs the canvas.
             if (_this.inputProxy.owns(event.relatedTarget))
@@ -3335,6 +4286,7 @@ var KeyboardInteractions = /** @class */ (function () {
         this.onOverlayFocusIn = function (event) {
             if (!_this.isInOverlay(event.target))
                 return;
+            _this.onInput();
             _this.focusDomainReleased = false;
             if (!_this.hasFocusNodes)
                 return;
@@ -3367,6 +4319,7 @@ var KeyboardInteractions = /** @class */ (function () {
          * @returns void
          */
         this.onKeyDown = function (event) {
+            _this.onInput();
             _this.syncOverlayListener();
             // Keys that are part of an IME composition belong to the IME (candidate
             // navigation, commit). Safari reports the first one as keyCode 229 with
@@ -3455,6 +4408,7 @@ var KeyboardInteractions = /** @class */ (function () {
             }
         };
         this.onKeyUp = function (event) {
+            _this.onInput();
             if (event.isComposing || event.keyCode === 229)
                 return;
             if (_this.claimedKeyCodes.delete(event.code))
@@ -3467,6 +4421,7 @@ var KeyboardInteractions = /** @class */ (function () {
             _this.mainSm.keyInput(key, (0,_keyMap__WEBPACK_IMPORTED_MODULE_0__.modifiersFromEvent)(event), false, false);
         };
         this.canvas = canvas;
+        this.onInput = onInput !== null && onInput !== void 0 ? onInput : (function () { });
         this.mainSm = stateMachine;
         this.hasFocusNodes = hasFocusNodes;
         this.getOverlayElement = getOverlayElement;
@@ -3480,7 +4435,10 @@ var KeyboardInteractions = /** @class */ (function () {
         this.inputProxy = new _textInputProxy__WEBPACK_IMPORTED_MODULE_2__.TextInputProxy({
             container: (_c = canvas.parentElement) !== null && _c !== void 0 ? _c : document.body,
             canvas: canvas,
-            textInput: function (text) { return _this.mainSm.textInput(text); },
+            textInput: function (text) {
+                _this.onInput();
+                return _this.mainSm.textInput(text);
+            },
             // Proxy keystrokes go through the same handlers as the canvas.
             onKeyDown: this.onKeyDown,
             onKeyUp: this.onKeyUp,
@@ -3531,6 +4489,7 @@ var KeyboardInteractions = /** @class */ (function () {
         configurable: true
     });
     KeyboardInteractions.prototype.handleProxyBlur = function (relatedTarget) {
+        this.onInput();
         // Teardown already in progress (endTextInputSession blurred the proxy).
         if (!this.textInputSessionActive)
             return;
@@ -3674,9 +4633,10 @@ var KeyboardInteractions = /** @class */ (function () {
 
 
 /***/ }),
-/* 15 */
+/* 17 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Key: () => (/* binding */ Key),
@@ -4037,14 +4997,15 @@ function modifiersFromEvent(event) {
 
 
 /***/ }),
-/* 16 */
+/* 18 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   TextInputProxy: () => (/* binding */ TextInputProxy)
 /* harmony export */ });
-/* harmony import */ var _canvasOffset__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(11);
+/* harmony import */ var _canvasOffset__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(12);
 
 // 16px: the smallest font size at which iOS Safari doesn't zoom on focus
 var FONT_SIZE_PX = 16;
@@ -4259,9 +5220,420 @@ function clamp(v, min, max) {
 
 
 /***/ }),
-/* 17 */
+/* 19 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   GamepadInteractions: () => (/* binding */ GamepadInteractions)
+/* harmony export */ });
+/* harmony import */ var _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(20);
+
+// Standard mapping: 17 buttons, 4 stick axes, plus triggers mirrored onto axes 4/5.
+var STANDARD_BUTTON_COUNT = 17;
+var STANDARD_STICK_AXIS_COUNT = 4;
+var LEFT_TRIGGER_BUTTON = 6;
+var RIGHT_TRIGGER_BUTTON = 7;
+// Consecutive rejected batches before giving up on a state machine.
+var MAX_SUBMIT_FAILURES = 3;
+function zeros(n) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+        out.push(0);
+    }
+    return out;
+}
+function restState(pad) {
+    return {
+        deviceId: pad.deviceId,
+        mapping: pad.mapping,
+        buttons: zeros(pad.buttons.length),
+        axes: zeros(pad.axes.length),
+    };
+}
+function readNavigatorGamepads() {
+    if (typeof navigator === "undefined" || !navigator.getGamepads) {
+        return [];
+    }
+    try {
+        return Array.prototype.slice.call(navigator.getGamepads());
+    }
+    catch (_a) {
+        // Permissions-Policy or insecure-origin SecurityError.
+        return [];
+    }
+}
+function readButtons(pad, count) {
+    var buttons = [];
+    for (var i = 0; i < count; i++) {
+        buttons.push(pad.buttons[i] ? pad.buttons[i].value : 0);
+    }
+    return buttons;
+}
+function toPadState(deviceId, pad) {
+    var _a;
+    if (pad.mapping !== "standard") {
+        // Unknown layout: sent as reported, up to the core's caps.
+        return {
+            deviceId: deviceId,
+            mapping: _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GamepadMappingKind.Unknown,
+            buttons: readButtons(pad, Math.min(pad.buttons.length, _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GAMEPAD_MAX_BUTTONS)),
+            axes: pad.axes.slice(0, _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GAMEPAD_MAX_AXES),
+        };
+    }
+    var buttons = readButtons(pad, STANDARD_BUTTON_COUNT);
+    var axes = [];
+    for (var i = 0; i < STANDARD_STICK_AXIS_COUNT; i++) {
+        axes.push((_a = pad.axes[i]) !== null && _a !== void 0 ? _a : 0);
+    }
+    axes.push(buttons[LEFT_TRIGGER_BUTTON], buttons[RIGHT_TRIGGER_BUTTON]);
+    return { deviceId: deviceId, mapping: _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GamepadMappingKind.Standard, buttons: buttons, axes: axes };
+}
+/**
+ * Page-wide gamepad reader shared by every Rive instance: one `getGamepads()` per frame,
+ * device ids allocated once (monotonic from 1, never reused), and a single window listener.
+ */
+var GamepadSource = /** @class */ (function () {
+    function GamepadSource() {
+        var _this = this;
+        // One per subscribed instance; the window listener lives while any remain.
+        this.connectListeners = new Set();
+        this.hasPads = false;
+        this.nextDeviceId = 1;
+        this.slots = {};
+        this.cachedTime = NaN;
+        this.cached = [];
+        this.onConnected = function () {
+            _this.hasPads = true;
+            _this.connectListeners.forEach(function (listener) { return listener(); });
+        };
+    }
+    GamepadSource.prototype.subscribe = function (onConnected) {
+        this.connectListeners.add(onConnected);
+        if (this.connectListeners.size > 1 || typeof window === "undefined") {
+            return;
+        }
+        window.addEventListener("gamepadconnected", this.onConnected);
+        // The event doesn't re-fire for pads exposed before we started listening.
+        this.hasPads = readNavigatorGamepads().some(function (pad) { return !!pad; });
+    };
+    GamepadSource.prototype.unsubscribe = function (onConnected) {
+        this.connectListeners.delete(onConnected);
+        if (this.connectListeners.size > 0 || typeof window === "undefined") {
+            return;
+        }
+        window.removeEventListener("gamepadconnected", this.onConnected);
+        this.hasPads = false;
+        this.cachedTime = NaN;
+        this.cached = [];
+    };
+    Object.defineProperty(GamepadSource.prototype, "hasConnectedPads", {
+        /** A pad was connected at the last read, or has connected since. */
+        get: function () {
+            return this.hasPads;
+        },
+        enumerable: false,
+        configurable: true
+    });
+    /** Current pads; cached per rAF timestamp so instances share one read. */
+    GamepadSource.prototype.read = function (time) {
+        if (!this.hasPads) {
+            return [];
+        }
+        if (time === this.cachedTime) {
+            return this.cached;
+        }
+        var pads = [];
+        // Rebuilt each read so emptied slots drop out.
+        var slots = {};
+        var gamepads = readNavigatorGamepads();
+        for (var i = 0; i < gamepads.length; i++) {
+            var pad = gamepads[i];
+            if (!pad || !pad.connected) {
+                continue;
+            }
+            var prev = this.slots[pad.index];
+            var slot = prev && prev.id === pad.id
+                ? prev
+                : { deviceId: this.nextDeviceId++, id: pad.id };
+            slots[pad.index] = slot;
+            pads.push(toPadState(slot.deviceId, pad));
+        }
+        this.slots = slots;
+        this.hasPads = pads.length > 0;
+        this.cachedTime = time;
+        this.cached = pads;
+        return pads;
+    };
+    return GamepadSource;
+}());
+var gamepadSource = new GamepadSource();
+/**
+ * Per-Rive-instance gamepad bridge driving a single state machine. Tracks what that state
+ * machine has been sent and submits only the difference, so after a pause it catches up
+ * without duplicate connected events.
+ */
+var GamepadInteractions = /** @class */ (function () {
+    function GamepadInteractions(params) {
+        this.params = params;
+        this.encoder = new _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GamepadBatchEncoder();
+        // deviceId -> values last sent to `stateMachine`.
+        this.lastSentPads = new Map();
+        this.submitFailures = 0;
+        gamepadSource.subscribe(params.onPadConnected);
+    }
+    Object.defineProperty(GamepadInteractions.prototype, "isPolling", {
+        /** Whether pads need reading each frame: one is connected, or one still has to be disconnected. */
+        get: function () {
+            return (this.submitFailures < MAX_SUBMIT_FAILURES &&
+                (gamepadSource.hasConnectedPads || this.lastSentPads.size > 0));
+        },
+        enumerable: false,
+        configurable: true
+    });
+    /**
+     * Poll, diff and submit one batch. Call once per frame before advancing.
+     * @returns true when a batch was sent to the state machine
+     */
+    GamepadInteractions.prototype.handleGamepadInputs = function (time, stateMachine) {
+        if (!stateMachine) {
+            return false;
+        }
+        if (stateMachine !== this.stateMachine) {
+            // A new state machine knows no devices yet; resend connected records.
+            this.stateMachine = stateMachine;
+            this.lastSentPads.clear();
+            this.submitFailures = 0;
+        }
+        if (!this.isPolling) {
+            return false;
+        }
+        var pads = gamepadSource.read(time);
+        if (this.params.requireFocus && !this.params.isFocusWithin()) {
+            // Keep devices connected but release everything they hold.
+            pads = pads.map(restState);
+        }
+        this.encoder.begin();
+        this.encodeDiff(pads);
+        if (this.encoder.isEmpty) {
+            return false;
+        }
+        if (stateMachine.submitGamepadsFromBuffer(this.encoder.end())) {
+            this.submitFailures = 0;
+            return true;
+        }
+        // The core stops at the first bad record, so resend connected records next
+        // frame rather than updates for devices it may never have seen.
+        this.lastSentPads.clear();
+        if (++this.submitFailures >= MAX_SUBMIT_FAILURES) {
+            console.error("[Rive] Gamepad input was rejected by the state machine " +
+                "".concat(MAX_SUBMIT_FAILURES, " times in a row; gamepad input is disabled for it."));
+        }
+        return false;
+    };
+    GamepadInteractions.prototype.dispose = function () {
+        this.stateMachine = undefined;
+        this.lastSentPads.clear();
+        gamepadSource.unsubscribe(this.params.onPadConnected);
+    };
+    /** Writes records that bring `lastSentPads` up to `pads`, updating it as it goes. */
+    GamepadInteractions.prototype.encodeDiff = function (pads) {
+        var _this = this;
+        var present = {};
+        for (var i = 0; i < pads.length; i++) {
+            var pad = pads[i];
+            present[pad.deviceId] = true;
+            var prev = this.lastSentPads.get(pad.deviceId);
+            if (!prev) {
+                // Connect at rest so inputs already held fire as updates.
+                prev = restState(pad);
+                this.encoder.connected(pad.deviceId, pad.mapping, prev.buttons, prev.axes);
+                this.lastSentPads.set(pad.deviceId, prev);
+            }
+            this.encodeChanges(pad.deviceId, _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GamepadChangeKind.Button, prev.buttons, pad.buttons);
+            this.encodeChanges(pad.deviceId, _gamepadBatchEncoder__WEBPACK_IMPORTED_MODULE_0__.GamepadChangeKind.Axis, prev.axes, pad.axes);
+        }
+        this.lastSentPads.forEach(function (_, deviceId) {
+            if (!present[deviceId]) {
+                _this.encoder.disconnected(deviceId);
+                _this.lastSentPads.delete(deviceId);
+            }
+        });
+    };
+    GamepadInteractions.prototype.encodeChanges = function (deviceId, kind, prev, next) {
+        for (var i = 0; i < next.length; i++) {
+            var value = next[i];
+            if (value !== prev[i]) {
+                this.encoder.update(deviceId, kind, i, value);
+                prev[i] = value;
+            }
+        }
+    };
+    return GamepadInteractions;
+}());
+
+
+
+/***/ }),
+/* 20 */
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   GAMEPAD_BATCH_VERSION: () => (/* binding */ GAMEPAD_BATCH_VERSION),
+/* harmony export */   GAMEPAD_MAX_AXES: () => (/* binding */ GAMEPAD_MAX_AXES),
+/* harmony export */   GAMEPAD_MAX_BUTTONS: () => (/* binding */ GAMEPAD_MAX_BUTTONS),
+/* harmony export */   GamepadBatchEncoder: () => (/* binding */ GamepadBatchEncoder),
+/* harmony export */   GamepadChangeKind: () => (/* binding */ GamepadChangeKind),
+/* harmony export */   GamepadMappingKind: () => (/* binding */ GamepadMappingKind),
+/* harmony export */   GamepadRecordType: () => (/* binding */ GamepadRecordType)
+/* harmony export */ });
+/** Must match `rive::kGamepadBatchWireVersion` (runtime/include/rive/input/gamepad_batch.hpp). */
+var GAMEPAD_BATCH_VERSION = 2;
+var GAMEPAD_MAX_BUTTONS = 32;
+var GAMEPAD_MAX_AXES = 16;
+// Byte sizes of the wire fields/records.
+var VERSION_SIZE = 4; // u32
+var VALUE_SIZE = 4; // f32 button/axis value
+// type(1) + deviceId(4) + mapping(1) + nButtons(1) + nAxes(1) + padding(1); values follow
+var CONNECTED_HEADER_SIZE = 9;
+// type(1) + deviceId(4) + nChanges(1) + kind(1) + index(1) + value(4)
+// Always 12B because we send one change per event, but we could revisit to send larger updates.
+var UPDATE_RECORD_SIZE = 12;
+// type(1) + deviceId(4)
+var DISCONNECTED_RECORD_SIZE = 5;
+/** C++ `rive::GamepadRecordType`. */
+var GamepadRecordType;
+(function (GamepadRecordType) {
+    GamepadRecordType[GamepadRecordType["Connected"] = 0] = "Connected";
+    GamepadRecordType[GamepadRecordType["Update"] = 1] = "Update";
+    GamepadRecordType[GamepadRecordType["Disconnected"] = 2] = "Disconnected";
+})(GamepadRecordType || (GamepadRecordType = {}));
+/** C++ `rive::GamepadInputChangeKind`. */
+var GamepadChangeKind;
+(function (GamepadChangeKind) {
+    GamepadChangeKind[GamepadChangeKind["Button"] = 0] = "Button";
+    GamepadChangeKind[GamepadChangeKind["Axis"] = 1] = "Axis";
+})(GamepadChangeKind || (GamepadChangeKind = {}));
+/** C++ `rive::GamepadMappingKind`. */
+var GamepadMappingKind;
+(function (GamepadMappingKind) {
+    GamepadMappingKind[GamepadMappingKind["Standard"] = 0] = "Standard";
+    GamepadMappingKind[GamepadMappingKind["Unknown"] = 1] = "Unknown";
+})(GamepadMappingKind || (GamepadMappingKind = {}));
+/**
+ * Builds buffer to send to the state machine for gamepad input connection/updates/disconnect.
+ *
+ * Each `update` record carries a single change: the core
+ * applies and dispatches records in order, so N single-change records in one batch behave like
+ * N separate submits.
+ *
+ * `end()` returns a view into a reused scratch buffer, valid until the next `begin()`.
+ */
+var GamepadBatchEncoder = /** @class */ (function () {
+    function GamepadBatchEncoder(initialCapacity) {
+        if (initialCapacity === void 0) { initialCapacity = 256; }
+        this.offset = 0;
+        this.buffer = new ArrayBuffer(initialCapacity);
+        this.view = new DataView(this.buffer);
+        this.bytes = new Uint8Array(this.buffer);
+    }
+    GamepadBatchEncoder.prototype.begin = function () {
+        this.offset = 0;
+        this.ensure(VERSION_SIZE);
+        this.writeU32(GAMEPAD_BATCH_VERSION);
+    };
+    Object.defineProperty(GamepadBatchEncoder.prototype, "isEmpty", {
+        /** True when no records were written since `begin()`. */
+        get: function () {
+            return this.offset <= VERSION_SIZE;
+        },
+        enumerable: false,
+        configurable: true
+    });
+    /** Set up buffer size/initialized values for a connected device */
+    GamepadBatchEncoder.prototype.connected = function (deviceId, mapping, buttonValues, axes) {
+        var nButtons = Math.min(buttonValues.length, GAMEPAD_MAX_BUTTONS);
+        var nAxes = Math.min(axes.length, GAMEPAD_MAX_AXES);
+        this.ensure(CONNECTED_HEADER_SIZE + (nButtons + nAxes) * VALUE_SIZE);
+        this.writeU8(GamepadRecordType.Connected);
+        this.writeI32(deviceId);
+        this.writeU8(mapping);
+        this.writeU8(nButtons);
+        this.writeU8(nAxes);
+        this.writeU8(0); // padding
+        for (var i = 0; i < nButtons; i++) {
+            this.writeF32(buttonValues[i]);
+        }
+        for (var i = 0; i < nAxes; i++) {
+            this.writeF32(axes[i]);
+        }
+    };
+    /**  */
+    GamepadBatchEncoder.prototype.update = function (deviceId, kind, index, value) {
+        this.ensure(UPDATE_RECORD_SIZE);
+        this.writeU8(GamepadRecordType.Update);
+        this.writeI32(deviceId);
+        this.writeU8(1); // one change per record
+        this.writeU8(kind);
+        this.writeU8(index);
+        this.writeF32(value);
+    };
+    GamepadBatchEncoder.prototype.disconnected = function (deviceId) {
+        this.ensure(DISCONNECTED_RECORD_SIZE);
+        this.writeU8(GamepadRecordType.Disconnected);
+        this.writeI32(deviceId);
+    };
+    GamepadBatchEncoder.prototype.end = function () {
+        return this.bytes.subarray(0, this.offset);
+    };
+    /** ---------------- Helper/private methods ---------------- */
+    // The below write* methods write a value to the buffer and increment the offset position in our central buffer
+    GamepadBatchEncoder.prototype.writeU8 = function (value) {
+        this.view.setUint8(this.offset, value);
+        this.offset += 1;
+    };
+    GamepadBatchEncoder.prototype.writeU32 = function (value) {
+        this.view.setUint32(this.offset, value, true);
+        this.offset += 4;
+    };
+    GamepadBatchEncoder.prototype.writeI32 = function (value) {
+        this.view.setInt32(this.offset, value, true);
+        this.offset += 4;
+    };
+    GamepadBatchEncoder.prototype.writeF32 = function (value) {
+        this.view.setFloat32(this.offset, value, true);
+        this.offset += 4;
+    };
+    // Increase the byte buffer size if necessary
+    GamepadBatchEncoder.prototype.ensure = function (additional) {
+        var required = this.offset + additional;
+        if (required <= this.buffer.byteLength) {
+            return;
+        }
+        var capacity = this.buffer.byteLength * 2;
+        while (capacity < required) {
+            capacity *= 2;
+        }
+        var grown = new ArrayBuffer(capacity);
+        var grownBytes = new Uint8Array(grown);
+        grownBytes.set(this.bytes.subarray(0, this.offset));
+        this.buffer = grown;
+        this.view = new DataView(grown);
+        this.bytes = grownBytes;
+    };
+    return GamepadBatchEncoder;
+}());
+
+
+
+/***/ }),
+/* 21 */
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   BLANK_URL: () => (/* binding */ BLANK_URL),
@@ -4312,9 +5684,10 @@ function sanitizeUrl(url) {
 
 
 /***/ }),
-/* 18 */
+/* 22 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   AudioAssetWrapper: () => (/* binding */ AudioAssetWrapper),
@@ -4386,9 +5759,11 @@ var AssetWrapper = /** @class */ (function () {
 }());
 var ImageWrapper = /** @class */ (function (_super) {
     __extends(ImageWrapper, _super);
-    function ImageWrapper(image) {
+    function ImageWrapper(image, decoded) {
+        if (decoded === void 0) { decoded = Promise.resolve(); }
         var _this = _super.call(this) || this;
         _this._nativeImage = image;
+        _this.decoded = decoded;
         return _this;
     }
     Object.defineProperty(ImageWrapper.prototype, "nativeImage", {
@@ -4612,14 +5987,17 @@ var createFinalization = function (target, finalizable) {
 
 
 /***/ }),
-/* 19 */
+/* 23 */
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   RiveFont: () => (/* binding */ RiveFont)
 /* harmony export */ });
 /* harmony import */ var _runtimeLoader__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3);
+/* harmony import */ var _fallbackFontFetch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(24);
+
 
 // Class to manage fallback fonts for Rive.
 var RiveFont = /** @class */ (function () {
@@ -4635,51 +6013,312 @@ var RiveFont = /** @class */ (function () {
         RiveFont._fallbackFontCallback = fontCallback !== null && fontCallback !== void 0 ? fontCallback : null;
         RiveFont._wireFallbackProc();
     };
+    /**
+     * @experimental Fetch a font for text that no font in the file, and no font
+     * from the fallback font callback, can draw, as iOS and Android do with the
+     * system's fonts. Pass `true` for the defaults, `false` or `null` to stop.
+     *
+     * The fonts are Noto's, picked by the missing character and, for Chinese,
+     * Japanese and Korean, by the text's language or else the system languages
+     * (see {@link RiveFont.setSystemLanguages}). Only the slice of a font
+     * holding that character is fetched, at the weight nearest the text's.
+     * Until it arrives the text draws without those characters; a font stays
+     * loaded once fetched.
+     *
+     * Requests go to jsDelivr unless `url` names another host, so they need a
+     * network and a content security policy that allows `connect-src` there.
+     *
+     * Off by default.
+     */
+    RiveFont.setFallbackFontFetch = function (options) {
+        // Setting the callback again has every text reshape with the fonts that
+        // arrived.
+        RiveFont._fallbackFontFetch = options
+            ? new _fallbackFontFetch__WEBPACK_IMPORTED_MODULE_1__.FallbackFontFetch(options === true ? {} : options, RiveFont._wireFallbackProc)
+            : null;
+        RiveFont._wireFallbackProc();
+    };
+    /**
+     * Set the preferred languages (BCP 47 tags, most preferred first) that text
+     * without a `language` of its own shapes and falls back with, like
+     * `navigator.languages` is for a page. Pass nothing to follow
+     * `navigator.languages`, which is also what happens until this is called,
+     * including when the browser's languages change.
+     * @param languages The languages to use, or nothing for the browser's.
+     */
+    RiveFont.setSystemLanguages = function (languages) {
+        _runtimeLoader__WEBPACK_IMPORTED_MODULE_0__.RuntimeLoader.setSystemLanguages(languages !== null && languages !== void 0 ? languages : null);
+    };
     // Get the pointer value to the Embind Font object from FontWrapper
     RiveFont._fontToPtr = function (fontWrapper) {
         var _a;
         if (fontWrapper == null)
             return null;
         var embindFont = fontWrapper.nativeFont;
-        var ptr = (_a = embindFont === null || embindFont === void 0 ? void 0 : embindFont.ptr) === null || _a === void 0 ? void 0 : _a.call(embindFont);
-        return ptr !== null && ptr !== void 0 ? ptr : null;
+        // Zero is a font that did not decode, which is no font to fall back to.
+        return ((_a = embindFont === null || embindFont === void 0 ? void 0 : embindFont.ptr) === null || _a === void 0 ? void 0 : _a.call(embindFont)) || null;
     };
     RiveFont._getFallbackPtr = function (fonts, index) {
         if (index < 0 || index >= fonts.length)
             return null;
         return RiveFont._fontToPtr(fonts[index]);
     };
-    // Create the callback Rive expects to use for fallback fonts (regardless if set via a user-supplied static list, or callback)
-    // 1. Ensure WASM is ready
-    // 2. Bias for checking user callback over static list of fonts and pass it down to Rive to store as reference
-    //    - When calling the user callback, check if we have any fonts left to check, and if not, return null to indicate there are no more fallbacks to try.
-    //    - If the user callback returns an array of fonts, pass the pointer value to Rive of the font to try
-    // 3. If no callback is provided, or the callback returns null, try the static list of fonts if they set any
-    // 4. If no fallback method is set, return null.
+    // What the user's callback gives for this request, if anything.
+    RiveFont._callbackFontPtr = function (missingGlyph, fallbackFontIndex, weight, languages) {
+        var _a;
+        var fontsReturned = (_a = RiveFont._fallbackFontCallback) === null || _a === void 0 ? void 0 : _a.call(RiveFont, missingGlyph, weight, languages);
+        if (Array.isArray(fontsReturned)) {
+            return RiveFont._getFallbackPtr(fontsReturned, fallbackFontIndex);
+        }
+        // A single font is given to Rive the first time only; asked again, there
+        // are no more fallbacks of the user's to try.
+        return fallbackFontIndex === 0 ? RiveFont._fontToPtr(fontsReturned) : null;
+    };
+    // Gives Rive its fallback font callback once WASM is ready: the user's
+    // callback first, then a fetched font for what it has nothing for.
     RiveFont._wireFallbackProc = function () {
         _runtimeLoader__WEBPACK_IMPORTED_MODULE_0__.RuntimeLoader.getInstance(function (rive) {
-            var cb = RiveFont._fallbackFontCallback;
-            if (cb) {
-                rive.setFallbackFontCallback((function (missingGlyph, fallbackFontIndex, weight) {
-                    var fontsReturned = cb(missingGlyph, weight);
-                    if (fontsReturned) {
-                        if (Array.isArray(fontsReturned)) {
-                            return RiveFont._getFallbackPtr(fontsReturned, fallbackFontIndex);
-                        }
-                        // If the user callback only returns a single font, provide it to Rive the first time, otherwise if Rive
-                        // calls back a second time, return null to indicate there are no more fallbacks to try.
-                        return fallbackFontIndex === 0 ? RiveFont._fontToPtr(fontsReturned) : null;
-                    }
-                    return null;
-                }));
-            }
-            else {
+            var fetched = RiveFont._fallbackFontFetch;
+            if (!RiveFont._fallbackFontCallback && !fetched) {
                 rive.setFallbackFontCallback(null);
+                return;
             }
+            rive.setFallbackFontCallback((function (missingGlyph, fallbackFontIndex, weight, languages, cluster) {
+                var _a, _b, _c;
+                return (_c = (_a = RiveFont._callbackFontPtr(missingGlyph, fallbackFontIndex, weight, languages !== null && languages !== void 0 ? languages : [])) !== null && _a !== void 0 ? _a : (_b = fetched === null || fetched === void 0 ? void 0 : fetched.font(missingGlyph, weight, languages !== null && languages !== void 0 ? languages : [], cluster !== null && cluster !== void 0 ? cluster : [])) === null || _b === void 0 ? void 0 : _b.ptr()) !== null && _c !== void 0 ? _c : null;
+            }));
         });
     };
     RiveFont._fallbackFontCallback = null;
+    RiveFont._fallbackFontFetch = null;
     return RiveFont;
+}());
+
+
+
+/***/ }),
+/* 24 */
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   FallbackFontFetch: () => (/* binding */ FallbackFontFetch)
+/* harmony export */ });
+/* harmony import */ var _runtimeLoader__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3);
+
+var defaultUrl = "https://cdn.jsdelivr.net/npm/@rive-app/{family}@1";
+// "e01-e5b,25cc" as flat [first, last] pairs.
+function parseRanges(text) {
+    var ranges = [];
+    for (var _i = 0, _a = text.split(","); _i < _a.length; _i++) {
+        var range = _a[_i];
+        var _b = range.split("-"), first_1 = _b[0], _c = _b[1], last = _c === void 0 ? first_1 : _c;
+        ranges.push(parseInt(first_1, 16), parseInt(last, 16));
+    }
+    return ranges;
+}
+// { name: "e01-e5b,25cc" }, as fonts.json and index.json list codepoints.
+function parseNamed(named) {
+    return Object.keys(named).map(function (name) { return [name, parseRanges(named[name])]; });
+}
+function inRanges(ranges, codepoint) {
+    for (var i = 0; i < ranges.length; i += 2) {
+        if (codepoint >= ranges[i] && codepoint <= ranges[i + 1]) {
+            return true;
+        }
+    }
+    return false;
+}
+// `name`, then the rest of `families`.
+function first(name, families) {
+    return [name].concat(families.filter(function (other) { return other !== name; }));
+}
+function hasSubtags(tag, subtags) {
+    return (tag[0] === subtags[0] && subtags.every(function (subtag) { return tag.includes(subtag); }));
+}
+// One Han codepoint is drawn differently by each family, so the first
+// language that names one decides, as it does on iOS and Android.
+function hanOrder(index, languages) {
+    for (var _i = 0, languages_1 = languages; _i < languages_1.length; _i++) {
+        var language = languages_1[_i];
+        var tag = language.toLowerCase().split(/[-_]/);
+        for (var _a = 0, _b = index.hanLanguages; _a < _b.length; _a++) {
+            var _c = _b[_a], subtags = _c[0], family = _c[1];
+            if (hasSubtags(tag, subtags)) {
+                return first(family, index.han);
+            }
+        }
+    }
+    return index.han;
+}
+function candidates(index, missing, languages, cluster) {
+    var block = index.blocks.find(function (_a) {
+        var ranges = _a[1];
+        return inRanges(ranges, missing);
+    });
+    var families = !block
+        ? []
+        : block[0] === "han"
+            ? hanOrder(index, languages)
+            : block[0].split(" ");
+    var text = families.filter(function (name) { return name !== index.emojiFamily; });
+    if (cluster.includes(0xfe0e)) {
+        // Asked to draw as text, so in colour only where no text font has it.
+        return text.length < families.length
+            ? text.concat(index.emojiFamily)
+            : text;
+    }
+    return cluster.some(function (codepoint) { return inRanges(index.emoji, codepoint); })
+        ? first(index.emojiFamily, families)
+        : families;
+}
+// The subset with `missing` that has the most of its cluster: an emoji
+// sequence only joins up in a font that has every part of it.
+function subsetOf(family, missing, cluster) {
+    var key = "".concat(missing, " ").concat(cluster);
+    var index = family.found.get(key);
+    if (index === undefined) {
+        index = -1;
+        var most_1 = -1;
+        family.subsets.forEach(function (_a, at) {
+            var ranges = _a[1];
+            var count = inRanges(ranges, missing)
+                ? cluster.filter(function (codepoint) { return inRanges(ranges, codepoint); }).length
+                : -1;
+            if (count > most_1) {
+                most_1 = count;
+                index = at;
+            }
+        });
+        family.found.set(key, index);
+    }
+    return index;
+}
+// Promise chains below, as an async function or an array spread adds its ES5
+// helpers to this file, a third of its size.
+function fetchOk(url) {
+    // The font host has no need to learn which page drew the text.
+    return fetch(url, { referrerPolicy: "no-referrer" }).then(function (response) {
+        if (!response.ok) {
+            throw new Error("".concat(url, " answered ").concat(response.status));
+        }
+        return response;
+    });
+}
+function fetchJson(url) {
+    return fetchOk(url).then(function (response) { return response.json(); });
+}
+function fetchIndex(url) {
+    return fetchJson(url).then(function (json) { return ({
+        blocks: parseNamed(json.blocks),
+        han: [].concat(json.han || []),
+        hanLanguages: Object.keys(json.hanLanguages).map(function (tag) { return [tag.split("-"), json.hanLanguages[tag]]; }),
+        emojiFamily: json.emojiFamily,
+        emoji: parseRanges(json.emoji),
+    }); });
+}
+function fetchFamily(url) {
+    return fetchJson(url).then(function (_a) {
+        var weights = _a.weights, subsets = _a.subsets;
+        if (!Array.isArray(weights) || !weights.length) {
+            throw new Error("".concat(url, " lists no weights"));
+        }
+        return { weights: weights, subsets: parseNamed(subsets), found: new Map() };
+    });
+}
+function fetchFont(url) {
+    return fetchOk(url)
+        .then(function (response) { return response.arrayBuffer(); })
+        .then(function (bytes) {
+        return new Promise(function (resolve) {
+            return _runtimeLoader__WEBPACK_IMPORTED_MODULE_0__.RuntimeLoader.getInstance(function (rive) {
+                return rive.decodeFont(new Uint8Array(bytes), resolve, null);
+            });
+        });
+    })
+        .then(function (font) {
+        if (!font.ptr()) {
+            throw new Error("".concat(url, " is not a font"));
+        }
+        return font;
+    });
+}
+/**
+ * @internal Finds a font for text nothing else can draw: the Noto families
+ * the index lists for the missing codepoint, then the one slice of a family
+ * with that codepoint, each fetched on first use.
+ */
+var FallbackFontFetch = /** @class */ (function () {
+    function FallbackFontFetch(options, 
+    // Called when a fetch settles, as another font may now be given.
+    changed) {
+        this.options = options;
+        this.changed = changed;
+    }
+    // Null while a fetch is on its way, and when no family has `missing`.
+    FallbackFontFetch.prototype.font = function (missing, weight, languages, cluster) {
+        var index = this.load("".concat(this.url("index"), "/index.json"), fetchIndex);
+        if (typeof index === "string") {
+            return null;
+        }
+        for (var _i = 0, _a = candidates(index, missing, languages, cluster); _i < _a.length; _i++) {
+            var name_1 = _a[_i];
+            var url = this.url(name_1);
+            var family = this.load("".concat(url, "/fonts.json"), fetchFamily);
+            if (family === "loading") {
+                return null;
+            }
+            if (family === "failed") {
+                continue;
+            }
+            var subset = subsetOf(family, missing, cluster);
+            if (subset < 0) {
+                continue;
+            }
+            var nearest = family.weights.reduce(function (best, other) {
+                return Math.abs(other - weight) < Math.abs(best - weight) ? other : best;
+            });
+            var font = this.load("".concat(url, "/").concat(family.subsets[subset][0], "-").concat(nearest, ".ttf"), fetchFont);
+            if (font !== "failed") {
+                return font === "loading" ? null : font;
+            }
+        }
+        return null;
+    };
+    FallbackFontFetch.prototype.url = function (name) {
+        var _a;
+        return ((_a = this.options.url) !== null && _a !== void 0 ? _a : defaultUrl).replace(/\{family\}/g, "noto-".concat(name));
+    };
+    FallbackFontFetch.prototype.load = function (url, request) {
+        var _this = this;
+        var fetched = FallbackFontFetch.fetched;
+        var entry = fetched.get(url);
+        if (entry === undefined) {
+            entry = "loading";
+            fetched.set(url, entry);
+            // Called in an executor, so a fetch that throws fails like any other.
+            new Promise(function (resolve) { return resolve(request(url)); })
+                .catch(function (error) {
+                if (!FallbackFontFetch.warned) {
+                    FallbackFontFetch.warned = true;
+                    console.warn("[Rive] A fallback font could not be fetched, so some text " +
+                        "may not draw.", error);
+                }
+                return "failed";
+            })
+                .then(function (loaded) {
+                fetched.set(url, loaded);
+                _this.changed();
+            });
+        }
+        return entry;
+    };
+    FallbackFontFetch.warned = false;
+    // By URL and for the life of the page, so turning this on again fetches
+    // nothing twice.
+    FallbackFontFetch.fetched = new Map();
+    return FallbackFontFetch;
 }());
 
 
@@ -4712,6 +6351,18 @@ var RiveFont = /** @class */ (function () {
 /******/ 	}
 /******/ 	
 /************************************************************************/
+/******/ 	/* webpack/runtime/compat get default export */
+/******/ 	(() => {
+/******/ 		// getDefaultExport function for compatibility with non-harmony modules
+/******/ 		__webpack_require__.n = (module) => {
+/******/ 			var getter = module && module.__esModule ?
+/******/ 				() => (module['default']) :
+/******/ 				() => (module);
+/******/ 			__webpack_require__.d(getter, { a: getter });
+/******/ 			return getter;
+/******/ 		};
+/******/ 	})();
+/******/ 	
 /******/ 	/* webpack/runtime/define property getters */
 /******/ 	(() => {
 /******/ 		// define getter functions for harmony exports
@@ -4742,8 +6393,9 @@ var RiveFont = /** @class */ (function () {
 /******/ 	
 /************************************************************************/
 var __webpack_exports__ = {};
-// This entry needs to be wrapped in an IIFE because it needs to be isolated against other modules in the chunk.
+// This entry needs to be wrapped in an IIFE because it needs to be in strict mode.
 (() => {
+"use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Alignment: () => (/* binding */ Alignment),
@@ -4783,8 +6435,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _animation__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1);
 /* harmony import */ var _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3);
-/* harmony import */ var _semantics__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6);
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(12);
+/* harmony import */ var _semantics__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(7);
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(13);
 var __extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -5020,9 +6672,10 @@ var StateMachineInputType;
  * for how to migrate.
  */
 var StateMachineInput = /** @class */ (function () {
-    function StateMachineInput(type, runtimeInput) {
+    function StateMachineInput(type, runtimeInput, onChange) {
         this.type = type;
         this.runtimeInput = runtimeInput;
+        this.onChange = onChange;
     }
     Object.defineProperty(StateMachineInput.prototype, "name", {
         /**
@@ -5045,7 +6698,9 @@ var StateMachineInput = /** @class */ (function () {
          * Sets the value of the input
          */
         set: function (value) {
+            var _a;
             this.runtimeInput.value = value;
+            (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this);
         },
         enumerable: false,
         configurable: true
@@ -5054,8 +6709,10 @@ var StateMachineInput = /** @class */ (function () {
      * Fires a trigger; does nothing on Number or Boolean input types
      */
     StateMachineInput.prototype.fire = function () {
+        var _a;
         if (this.type === StateMachineInputType.Trigger) {
             this.runtimeInput.fire();
+            (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this);
         }
     };
     /**
@@ -5124,10 +6781,11 @@ var StateMachine = /** @class */ (function () {
      * @param stateMachine runtime state machine object
      * @param instance runtime state machine instance object
      */
-    function StateMachine(stateMachine, runtime, playing, artboard) {
+    function StateMachine(stateMachine, runtime, playing, artboard, onInputChange) {
         this.stateMachine = stateMachine;
         this.playing = playing;
         this.artboard = artboard;
+        this.onInputChange = onInputChange;
         /**
          * Caches the inputs from the runtime
          */
@@ -5176,9 +6834,10 @@ var StateMachine = /** @class */ (function () {
     /**
      * Advances the state machine instance by a given time and apply changes to artboard.
      * @param time - the time to advance the animation by in seconds
+     * @returns false once the state machine has nothing left to animate
      */
     StateMachine.prototype.advanceAndApply = function (time) {
-        this.instance.advanceAndApply(time);
+        return this.instance.advanceAndApply(time);
     };
     /**
      * Enables semantic tree tracking for this state machine instance.
@@ -5199,6 +6858,8 @@ var StateMachine = /** @class */ (function () {
      * @param actionType - 0 = tap, 1 = increase, 2 = decrease
      */
     StateMachine.prototype.fireSemanticAction = function (nodeId, actionType) {
+        var _a;
+        (_a = this.onInputChange) === null || _a === void 0 ? void 0 : _a.call(this);
         this.instance.fireSemanticAction(nodeId, actionType);
     };
     /**
@@ -5209,6 +6870,8 @@ var StateMachine = /** @class */ (function () {
      * @returns boolean - True if focus was set, false otherwise
      */
     StateMachine.prototype.focusSemanticNode = function (nodeId) {
+        var _a;
+        (_a = this.onInputChange) === null || _a === void 0 ? void 0 : _a.call(this);
         return this.instance.focusSemanticNode(nodeId);
     };
     /**
@@ -5245,13 +6908,13 @@ var StateMachine = /** @class */ (function () {
      */
     StateMachine.prototype.mapRuntimeInput = function (input, runtime) {
         if (input.type === runtime.SMIInput.bool) {
-            return new StateMachineInput(StateMachineInputType.Boolean, input.asBool());
+            return new StateMachineInput(StateMachineInputType.Boolean, input.asBool(), this.onInputChange);
         }
         else if (input.type === runtime.SMIInput.number) {
-            return new StateMachineInput(StateMachineInputType.Number, input.asNumber());
+            return new StateMachineInput(StateMachineInputType.Number, input.asNumber(), this.onInputChange);
         }
         else if (input.type === runtime.SMIInput.trigger) {
-            return new StateMachineInput(StateMachineInputType.Trigger, input.asTrigger());
+            return new StateMachineInput(StateMachineInputType.Trigger, input.asTrigger(), this.onInputChange);
         }
     };
     /**
@@ -5272,7 +6935,7 @@ var StateMachine = /** @class */ (function () {
     };
     /**
      * Get metadata about the state of focus if applicable for this state machine.
-     * @returns FocusState - { hasFocus: boolean, expectsKeyboardInput: boolean }
+     * @returns FocusState - { hasFocus: boolean, expectsKeyboardInput: boolean, expectsTextInput: boolean }
      */
     StateMachine.prototype.focusState = function () {
         return this.instance.focusState();
@@ -5281,6 +6944,8 @@ var StateMachine = /** @class */ (function () {
      * Clear focus from the Rive focus node tree.
      */
     StateMachine.prototype.clearFocus = function () {
+        var _a;
+        (_a = this.onInputChange) === null || _a === void 0 ? void 0 : _a.call(this);
         this.instance.clearFocus();
     };
     return StateMachine;
@@ -5355,7 +7020,7 @@ var Animator = /** @class */ (function () {
                         // Try to create a new state machine instance
                         var sm = this.artboard.stateMachineByName(animatables[i]);
                         if (sm) {
-                            var newStateMachine = new StateMachine(sm, this.runtime, playing, this.artboard);
+                            var newStateMachine = new StateMachine(sm, this.runtime, playing, this.artboard, this.onInputChange);
                             if (semanticsActive) {
                                 newStateMachine.enableSemantics();
                             }
@@ -5439,7 +7104,7 @@ var Animator = /** @class */ (function () {
                 // Try to create a new state machine instance
                 var sm = this.artboard.stateMachineByName(animatables[i]);
                 if (sm) {
-                    var newStateMachine = new StateMachine(sm, this.runtime, playing, this.artboard);
+                    var newStateMachine = new StateMachine(sm, this.runtime, playing, this.artboard, this.onInputChange);
                     if (semanticsActive) {
                         newStateMachine.enableSemantics();
                     }
@@ -6107,7 +7772,8 @@ var ObjectObservers = /** @class */ (function () {
          */
         this._onObservedEntry = function (entry) {
             var observed = _this._elementsMap.get(entry.target);
-            if (observed !== null) {
+            // An entry queued before remove() can still arrive after it.
+            if (observed) {
                 observed.onResize(entry.target.clientWidth == 0 || entry.target.clientHeight == 0);
             }
             else {
@@ -6140,6 +7806,13 @@ var observers = new ObjectObservers();
 // #endregion
 // #region Rive
 var nextRiveInstanceId = 0;
+// Instances whose requestAnimationFrame stopped because they settled.
+var settledInstances = new Set();
+// Live instances created with enableSettling.
+var settlingEnabledInstanceCount = 0;
+// Bumped by every asset change. The change has no owning instance to wake, so
+// draw() compares this to its frame-start value and doesn't settle if it moved.
+var assetGeneration = 0;
 /**
  * Resolves which animation/state machine names playback should start with.
  * The `stateMachine` parameter takes priority; the deprecated plural
@@ -6169,6 +7842,8 @@ var RiveFile = /** @class */ (function () {
     function RiveFile(params) {
         // Allow the runtime to automatically load assets hosted in Rive's runtime.
         this.enableRiveAssetCDN = true;
+        // Decode parts of the file on first use instead of at import.
+        this.deferDecoding = false;
         // When true, emits performance.mark/measure entries during RiveFile load.
         this.enablePerfMarks = false;
         this.referenceCount = 0;
@@ -6198,6 +7873,8 @@ var RiveFile = /** @class */ (function () {
             typeof params.enableRiveAssetCDN == "boolean"
                 ? params.enableRiveAssetCDN
                 : true;
+        this.deferDecoding = !!params.deferDecoding;
+        this.cloud = params.cloud && (0,_runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.cloudOptions)(params.cloud);
         this.enablePerfMarks = !!params.enablePerfMarks;
         if (this.enablePerfMarks)
             _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.enablePerfMarks = true;
@@ -6235,20 +7912,21 @@ var RiveFile = /** @class */ (function () {
     RiveFile.prototype.initData = function () {
         return __awaiter(this, void 0, void 0, function () {
             var _a, error_1, loader, loaderWrapper, _b, error_2, fileFinalizer;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            var _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0:
                         if (!(this.src && !this.buffer)) return [3 /*break*/, 4];
-                        _c.label = 1;
+                        _d.label = 1;
                     case 1:
-                        _c.trys.push([1, 3, , 4]);
+                        _d.trys.push([1, 3, , 4]);
                         _a = this;
                         return [4 /*yield*/, loadRiveFile(this.src)];
                     case 2:
-                        _a.buffer = _c.sent();
+                        _a.buffer = _d.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_1 = _c.sent();
+                        error_1 = _d.sent();
                         if (error_1 instanceof Error) {
                             throw error_1;
                         }
@@ -6267,16 +7945,16 @@ var RiveFile = /** @class */ (function () {
                         // Load the Rive file
                         if (this.enablePerfMarks)
                             performance.mark('rive:file-load:start');
-                        _c.label = 5;
+                        _d.label = 5;
                     case 5:
-                        _c.trys.push([5, 7, , 8]);
+                        _d.trys.push([5, 7, , 8]);
                         _b = this;
-                        return [4 /*yield*/, this.runtime.load(new Uint8Array(this.buffer), loader, this.enableRiveAssetCDN, this.session)];
+                        return [4 /*yield*/, this.runtime.load(new Uint8Array(this.buffer), loader, this.enableRiveAssetCDN, this.session, this.deferDecoding, _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.addFileCloud(this.runtime, (_c = this.cloud) !== null && _c !== void 0 ? _c : null))];
                     case 6:
-                        _b.file = _c.sent();
+                        _b.file = _d.sent();
                         return [3 /*break*/, 8];
                     case 7:
-                        error_2 = _c.sent();
+                        error_2 = _d.sent();
                         // The finalizer that would reclaim the session is only registered once
                         // the import succeeds, so a failed load has to release it here.
                         this.releaseSession();
@@ -6506,6 +8184,8 @@ var RiveFile = /** @class */ (function () {
                             buffer: this.buffer,
                             assetLoader: this.assetLoader,
                             enableRiveAssetCDN: this.enableRiveAssetCDN,
+                            deferDecoding: this.deferDecoding,
+                            cloud: this.cloud,
                             enablePerfMarks: this.enablePerfMarks,
                             enableGPUCanvas: deferred,
                         });
@@ -6595,7 +8275,7 @@ var RiveFile = /** @class */ (function () {
 var Rive = /** @class */ (function () {
     function Rive(params) {
         var _this = this;
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e, _f;
         // Tracks if a Rive file is loaded
         this.loaded = false;
         // Tracks if a Rive file is destroyed
@@ -6613,6 +8293,11 @@ var Rive = /** @class */ (function () {
         // Deferred rendering was requested for this instance. The file it renders
         // has the final say, since a file's mode is fixed at import.
         this.deferredRenderer = false;
+        // Whether a deferred instance may hand its canvas to the replay worker.
+        this.useReplayWorker = true;
+        // Decides the context attributes on every init(); cleared if the renderer can't inkbleed.
+        this._inkbleedCapable = false;
+        this._inkbleed = false;
         // Whether this instance imported the file in `riveFile` (true) or the caller
         // supplied it (false). Only a file we imported may be released without a
         // matching getInstance(): a caller's file is theirs however this init ends.
@@ -6623,13 +8308,21 @@ var Rive = /** @class */ (function () {
         this.eventCleanup = null;
         // Manages keyboard and DOM-focus interactions for the canvas.
         this._keyboardInteractions = null;
+        // Polls game controllers and forwards input to the first playing state machine.
+        this._gamepadInteractions = null;
         this.shouldDisableRiveListeners = false;
+        this.shouldDisableGamepad = false;
+        this._gamepadOptions = {
+            requireFocus: false,
+        };
         this.automaticallyHandleEvents = false;
         this.dispatchPointerExit = true;
         // Allow all pointers to be passed to the runtime
         this.enableMultiTouch = false;
         // Allow the runtime to automatically load assets hosted in Rive's runtime.
         this.enableRiveAssetCDN = true;
+        // Forwarded to the file this instance imports itself.
+        this.deferDecoding = false;
         this.semanticsMode = _semantics__WEBPACK_IMPORTED_MODULE_2__.SemanticMode.Disabled;
         this.semanticsOptions = {
             riveCanvasLabel: "Rive animation",
@@ -6644,6 +8337,8 @@ var Rive = /** @class */ (function () {
         this._artboardHeight = undefined;
         // Keep a local value of the device pixel ratio used in rendering and canvas/artboard resizing
         this._devicePixelRatioUsed = 1;
+        // The canvas size the renderer shrank the canvas to, and by how much.
+        this._sizeLimitedCanvas = null;
         // Whether the canvas element's size is 0
         this._hasZeroSize = false;
         // Whether a draw operation needs to be forced
@@ -6663,6 +8358,13 @@ var Rive = /** @class */ (function () {
         // Set by stopRendering(), cleared by startRendering(). Prevents the
         // visibilitychange handler from restarting a rendering loop the caller intentionally stopped.
         this._explicitlyStoppedRendering = false;
+        this._enableSettling = false;
+        // Bumped by every wake. draw() compares it to its frame-start value and
+        // doesn't settle if a wake happened mid-frame (e.g. from a callback), since
+        // that change wasn't advanced.
+        this._wakeGeneration = 0;
+        // Registered on bound view model instances so their writes restart this instance's loop.
+        this._wakeFromViewModel = function () { return _this.wake(); };
         this._viewModelInstance = null;
         // User-provided global view model instances, keyed by their global view
         // model's name. Globals not present here are still driven by the default
@@ -6712,6 +8414,31 @@ var Rive = /** @class */ (function () {
             }
         };
         this.isEditingHostFocused = function () { var _a, _b; return (_b = (_a = _this._keyboardInteractions) === null || _a === void 0 ? void 0 : _a.isEditingHostFocused()) !== null && _b !== void 0 ? _b : false; };
+        this.isFocusWithinCanvas = function () {
+            var _a, _b, _c;
+            if (typeof document === "undefined") {
+                return false;
+            }
+            // Inside a shadow root, document.activeElement is the shadow host.
+            var root = _this.canvas instanceof HTMLCanvasElement ? _this.canvas.getRootNode() : null;
+            var active = (_a = (typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot
+                ? root.activeElement
+                : null)) !== null && _a !== void 0 ? _a : document.activeElement;
+            if (!active) {
+                return false;
+            }
+            // Canvas, overlay and the text input proxy.
+            if (_this._keyboardInteractions) {
+                return _this._keyboardInteractions.isInFocusDomain(active);
+            }
+            if (active === _this.canvas) {
+                return true;
+            }
+            var overlay = (_c = (_b = _this._accessibilityOverlay) === null || _b === void 0 ? void 0 : _b.getSemanticOverlayContainer()) !== null && _c !== void 0 ? _c : null;
+            return !!overlay && overlay.contains(active);
+        };
+        // rAF time of the last frame; 0 makes the next frame start the clock.
+        this.lastRenderTime = 0;
         // Tracks the current animation frame request
         this.frameRequestId = null;
         /**
@@ -6735,6 +8462,8 @@ var Rive = /** @class */ (function () {
         this.riveFile = params.riveFile;
         this.layout = (_a = params.layout) !== null && _a !== void 0 ? _a : new Layout();
         this.shouldDisableRiveListeners = !!params.shouldDisableRiveListeners;
+        this.shouldDisableGamepad = !!params.shouldDisableGamepad;
+        this._gamepadOptions = (_b = params.gamepadOptions) !== null && _b !== void 0 ? _b : this._gamepadOptions;
         this.isTouchScrollEnabled = !!params.isTouchScrollEnabled;
         if (params.automaticallyHandleEvents) {
             warnOnce(DeprecationKeys.riveEvents, "The `automaticallyHandleEvents` parameter is deprecated. " +
@@ -6746,17 +8475,26 @@ var Rive = /** @class */ (function () {
                 ? params.dispatchPointerExit
                 : this.dispatchPointerExit;
         this.enableMultiTouch = !!params.enableMultiTouch;
-        this.drawOptimization = (_b = params.drawingOptions) !== null && _b !== void 0 ? _b : this.drawOptimization;
+        this.drawOptimization = (_c = params.drawingOptions) !== null && _c !== void 0 ? _c : this.drawOptimization;
+        this._enableSettling = !!params.enableSettling;
+        if (this._enableSettling) {
+            settlingEnabledInstanceCount++;
+        }
         this.enableRiveAssetCDN =
             params.enableRiveAssetCDN === undefined
                 ? true
                 : params.enableRiveAssetCDN;
+        this.deferDecoding = !!params.deferDecoding;
+        this.cloud = params.cloud && (0,_runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.cloudOptions)(params.cloud);
         this.enablePerfMarks = !!params.enablePerfMarks;
         if (this.enablePerfMarks)
             _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.enablePerfMarks = true;
-        this._focusOptions = (_c = params.focusOptions) !== null && _c !== void 0 ? _c : this._focusOptions;
-        this._tabIndex = (_d = params.tabIndex) !== null && _d !== void 0 ? _d : null;
+        this._focusOptions = (_d = params.focusOptions) !== null && _d !== void 0 ? _d : this._focusOptions;
+        this._tabIndex = (_e = params.tabIndex) !== null && _e !== void 0 ? _e : null;
         this.deferredRenderer = !!params.enableGPUCanvas;
+        this.useReplayWorker = (_f = params.useReplayWorker) !== null && _f !== void 0 ? _f : true;
+        this._inkbleedCapable = !!params.enableInkbleed;
+        this._inkbleed = this._inkbleedCapable;
         // New event management system
         this.eventManager = new EventManager();
         if (params.onLoad)
@@ -6837,6 +8575,22 @@ var Rive = /** @class */ (function () {
         enumerable: false,
         configurable: true
     });
+    Object.defineProperty(Rive.prototype, "canvasPixelRatio", {
+        // Canvas pixels per CSS pixel: the device pixel ratio, times the renderer's
+        // shrink while the canvas keeps the size it was shrunk to.
+        get: function () {
+            var _a, _b;
+            var limited = this._sizeLimitedCanvas;
+            var scale = limited &&
+                limited.width === ((_a = this.canvas) === null || _a === void 0 ? void 0 : _a.width) &&
+                limited.height === ((_b = this.canvas) === null || _b === void 0 ? void 0 : _b.height)
+                ? limited.scale
+                : 1;
+            return this._devicePixelRatioUsed * scale;
+        },
+        enumerable: false,
+        configurable: true
+    });
     Object.defineProperty(Rive.prototype, "viewModelCount", {
         get: function () {
             return this.file.viewModelCount();
@@ -6856,6 +8610,7 @@ var Rive = /** @class */ (function () {
      * default {@link SemanticMode.Disabled}.
      */
     Rive.prototype.enableSemantics = function () {
+        this.wake();
         this.semanticsMode = _semantics__WEBPACK_IMPORTED_MODULE_2__.SemanticMode.Enabled;
         this.activateSemantics();
     };
@@ -6943,32 +8698,66 @@ var Rive = /** @class */ (function () {
         // Ensure loaded is marked as false if loading new file
         this.loaded = false;
         this.readyForPlaying = false;
-        // Ensure the runtime is loaded
+        this.lastRenderTime = 0;
+        // Ensure the runtime is loaded. On WebGPU, also wait for a device, which
+        // is replaced asynchronously after the last one was lost; a failure
+        // surfaces when the renderer is made.
         _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.awaitInstance()
             .then(function (runtime) {
+            return runtime.initWebGPU
+                ? runtime.initWebGPU().then(function () { return runtime; }, function () { return runtime; })
+                : runtime;
+        })
+            .then(function (runtime) {
+            var _a, _b;
             if (_this.destroyed) {
                 return;
             }
             _this.runtime = runtime;
+            runtime.onAssetChange = Rive.wakeSettledInstances;
             _this.removeRiveListeners();
             // load() reinitializes without cleanupInstances(); drop any stale overlay
             // bound to the previous file's state machines (no-op on first construct).
             _this.cleanupSemantics();
             _this.deleteRiveRenderer();
+            // Read before making the renderer: a WebGPU canvas with no size comes
+            // back from it 1x1.
+            var unsized = !(_this.canvas.width || _this.canvas.height);
             // Get the canvas where you want to render the animation and create a renderer
             if (_this.enablePerfMarks)
                 performance.mark('rive:make-renderer:start');
             try {
                 // Always immediate at creation; a deferred file attaches its session
                 // to this renderer once the file has loaded.
-                _this.renderer = _this.runtime.makeRenderer(_this.canvas, useOffscreenRenderer);
+                _this.renderer = _this.runtime.makeRenderer(_this.canvas, useOffscreenRenderer, {
+                    inkbleed: _this._inkbleedCapable,
+                    // An immediate file would only re-import for the worker.
+                    replayWorker: _this.deferredRenderer &&
+                        ((_b = (_a = _this.riveFile) === null || _a === void 0 ? void 0 : _a.deferredRequested) !== null && _b !== void 0 ? _b : true) &&
+                        _this.useReplayWorker,
+                    onCanvasSizeLimited: function (width, height) {
+                        return _this.followRendererResize(width, height);
+                    },
+                    // Draws notice a restored context, so one has to be scheduled.
+                    onContextRestored: function () {
+                        _this.removeFromSettledInstances();
+                        if (!_this._explicitlyStoppedRendering) {
+                            _this.scheduleRendering();
+                        }
+                    },
+                });
                 if (!_this.renderer) {
                     throw new Error("Renderer is null, cannot render Rive on the canvas.");
                 }
             }
             catch (e) {
                 console.error(e);
-                throw new RiveError("Unable to create the renderer, your environment may not support WebGL. Try the @rive-app/canvas runtime as an alternative.");
+                throw new RiveError(_this.runtime.initWebGPU
+                    ? "Unable to create the renderer, your environment may not support WebGPU. Try the @rive-app/webgl2 runtime as an alternative."
+                    : "Unable to create the renderer, your environment may not support WebGL. Try the @rive-app/canvas runtime as an alternative.");
+            }
+            if (_this._inkbleedCapable) {
+                _this.applyInkbleed();
             }
             if (_this.enablePerfMarks) {
                 performance.mark('rive:make-renderer:end');
@@ -6976,7 +8765,7 @@ var Rive = /** @class */ (function () {
             }
             // Initial size adjustment based on devicePixelRatio if no width/height are
             // specified explicitly
-            if (!(_this.canvas.width || _this.canvas.height)) {
+            if (unsized) {
                 _this.resizeDrawingSurfaceToCanvas();
             }
             // Load Rive data from a source uri or a data buffer
@@ -7033,10 +8822,12 @@ var Rive = /** @class */ (function () {
                 enableMultiTouch: enableMultiTouch,
                 layoutScaleFactor: this._layout.layoutScaleFactor,
                 advanceAndDrain: this.advanceAndDrainForPointer.bind(this),
+                wake: this.wake.bind(this),
                 summonKeyboard: this.summonKeyboardForGesture.bind(this),
                 isTextProxyFocused: this.isEditingHostFocused,
             });
             this.ensureKeyboardInteractions();
+            this.ensureGamepadInteractions();
         }
     };
     Object.defineProperty(Rive.prototype, "focusStateMachine", {
@@ -7072,6 +8863,7 @@ var Rive = /** @class */ (function () {
             stateMachine: smWithFocusNodes.instance,
             hasFocusNodes: true,
             getOverlayElement: function () { var _a, _b; return (_b = (_a = _this._accessibilityOverlay) === null || _a === void 0 ? void 0 : _a.getSemanticOverlayContainer()) !== null && _b !== void 0 ? _b : null; },
+            onInput: function () { return _this.wake(); },
         });
     };
     /** Runs inside touchend/mouseup so focusing the proxy raises the mobile keyboard. */
@@ -7081,19 +8873,20 @@ var Rive = /** @class */ (function () {
         var activeSm = this.focusStateMachine;
         if (!activeSm)
             return;
-        if (this.wantsTextInputSession(activeSm.focusState().expectsKeyboardInput)) {
+        if (this.wantsTextInputSession(activeSm.focusState().expectsTextInput)) {
             this._keyboardInteractions.summonForPointer();
         }
     };
-    /** expectsKeyboardInput, and (with semantics on) the focused node is a textField. */
-    Rive.prototype.wantsTextInputSession = function (expectsKeyboardInput) {
+    /** expectsTextInput (not key listeners alone), and with semantics on a textField. */
+    Rive.prototype.wantsTextInputSession = function (expectsTextInput) {
         var _a;
-        if (!expectsKeyboardInput)
+        if (!expectsTextInput)
             return false;
         var node = (_a = this._semanticTree) === null || _a === void 0 ? void 0 : _a.focusedNode();
         return node === undefined || node.role === _semantics__WEBPACK_IMPORTED_MODULE_2__.SemanticRole.textField;
     };
     Rive.prototype.advanceAndDrainForPointer = function (elapsedTime, options) {
+        this.wake();
         if (!(options === null || options === void 0 ? void 0 : options.pointerDown)) {
             this.advanceAndReportChanges(elapsedTime);
             return;
@@ -7114,6 +8907,25 @@ var Rive = /** @class */ (function () {
         }
         this._prevWantsTextInputSession = false;
         (_a = this._accessibilityOverlay) === null || _a === void 0 ? void 0 : _a.releaseEditingHost(null, null);
+    };
+    // Survives play/pause/stop so the state machine only receives missed changes on resume.
+    Rive.prototype.ensureGamepadInteractions = function () {
+        var _this = this;
+        if (this._gamepadInteractions ||
+            this.shouldDisableGamepad ||
+            this.shouldDisableRiveListeners) {
+            return;
+        }
+        this._gamepadInteractions = new _utils__WEBPACK_IMPORTED_MODULE_3__.GamepadInteractions({
+            requireFocus: !!this._gamepadOptions.requireFocus,
+            isFocusWithin: this.isFocusWithinCanvas,
+            onPadConnected: function () { return _this.wake(); },
+        });
+    };
+    Rive.prototype.cleanupGamepadInteractions = function () {
+        var _a;
+        (_a = this._gamepadInteractions) === null || _a === void 0 ? void 0 : _a.dispose();
+        this._gamepadInteractions = null;
     };
     /**
      * Remove Rive Listeners setup on the canvas
@@ -7159,11 +8971,11 @@ var Rive = /** @class */ (function () {
     Rive.prototype.initData = function (artboardName, animationNames, stateMachineNames, autoplay, autoBind) {
         return __awaiter(this, void 0, void 0, function () {
             var riveFile, error_4, msg;
-            var _a, _b;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            var _a, _b, _c, _d, _e, _f;
+            return __generator(this, function (_g) {
+                switch (_g.label) {
                     case 0:
-                        _c.trys.push([0, 5, , 6]);
+                        _g.trys.push([0, 8, , 9]);
                         // A caller-supplied riveFile is theirs to release; one we import here is
                         // ours, which matters if a deferred fallback replaces it below.
                         this.ownsRiveFile = this.riveFile == null;
@@ -7172,6 +8984,8 @@ var Rive = /** @class */ (function () {
                             src: this.src,
                             buffer: this.buffer,
                             enableRiveAssetCDN: this.enableRiveAssetCDN,
+                            deferDecoding: this.deferDecoding,
+                            cloud: this.cloud,
                             assetLoader: this.assetLoader,
                             enablePerfMarks: this.enablePerfMarks,
                             // The instance owns this file, so its flag is the file's flag.
@@ -7180,30 +8994,41 @@ var Rive = /** @class */ (function () {
                         this.riveFile = riveFile;
                         return [4 /*yield*/, riveFile.init()];
                     case 1:
-                        _c.sent();
+                        _g.sent();
                         if (this.destroyed) {
                             // In the very unlikely scenario where the rive file created by this Rive is shared by
                             // another rive file, we only want to destroy it if this file is the only owner.
                             riveFile.destroyIfUnused();
                             return [2 /*return*/, false];
                         }
-                        _c.label = 2;
+                        _g.label = 2;
                     case 2:
-                        if (!(this.riveFile.deferredSession !== null || this.deferredRenderer)) return [3 /*break*/, 4];
-                        return [4 /*yield*/, this.resolveDeferredRendering()];
+                        if (!(this.riveFile.deferredSession !== null ||
+                            this.deferredRenderer ||
+                            ((_b = (_a = this.renderer) === null || _a === void 0 ? void 0 : _a.replaysOnWorker) === null || _b === void 0 ? void 0 : _b.call(_a)) === true)) return [3 /*break*/, 7];
+                        if (!(((_d = (_c = this.renderer) === null || _c === void 0 ? void 0 : _c.replaysOnWorker) === null || _d === void 0 ? void 0 : _d.call(_c)) === true)) return [3 /*break*/, 4];
+                        return [4 /*yield*/, _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.awaitReplayCaps()];
                     case 3:
-                        _c.sent();
+                        _g.sent();
+                        _g.label = 4;
+                    case 4:
+                        if (!!this.destroyed) return [3 /*break*/, 6];
+                        return [4 /*yield*/, this.resolveDeferredRendering()];
+                    case 5:
+                        _g.sent();
+                        _g.label = 6;
+                    case 6:
                         if (this.destroyed) {
                             // cleanup() ran during a re-import. Taking a reference now would
                             // resurrect a file this instance is never going to draw. Only ours
                             // to release — a caller-supplied file stays theirs.
                             if (this.ownsRiveFile) {
-                                (_a = this.riveFile) === null || _a === void 0 ? void 0 : _a.destroyIfUnused();
+                                (_e = this.riveFile) === null || _e === void 0 ? void 0 : _e.destroyIfUnused();
                             }
                             return [2 /*return*/, false];
                         }
-                        _c.label = 4;
-                    case 4:
+                        _g.label = 7;
+                    case 7:
                         this.file = this.riveFile.getInstance();
                         this.reportDisplayScale();
                         // Initialize and draw frame
@@ -7223,7 +9048,7 @@ var Rive = /** @class */ (function () {
                             this.loaded = true;
                             this.eventManager.fire({
                                 type: EventType.Load,
-                                data: (_b = this.src) !== null && _b !== void 0 ? _b : "buffer",
+                                data: (_f = this.src) !== null && _f !== void 0 ? _f : "buffer",
                             });
                         }
                         catch (e) {
@@ -7241,12 +9066,12 @@ var Rive = /** @class */ (function () {
                         this.taskQueue.process();
                         this.drawFrame();
                         return [2 /*return*/, true];
-                    case 5:
-                        error_4 = _c.sent();
+                    case 8:
+                        error_4 = _g.sent();
                         msg = resolveErrorMessage(error_4);
                         this.eventManager.fire({ type: EventType.LoadError, data: msg });
                         return [2 /*return*/, Promise.reject(msg)];
-                    case 6: return [2 /*return*/];
+                    case 9: return [2 /*return*/];
                 }
             });
         });
@@ -7260,35 +9085,46 @@ var Rive = /** @class */ (function () {
      */
     Rive.prototype.resolveDeferredRendering = function () {
         return __awaiter(this, void 0, void 0, function () {
-            var file, ownsFile, renderer, session, attachSession, immediate, copy, copySession, fallback;
-            var _a;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var file, ownsFile, renderer, session, deferredOnly, attached_1, attachSession, immediate, _a, copy, attached, fallback;
+            var _b, _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0:
                         file = this.riveFile;
                         ownsFile = this.ownsRiveFile;
                         renderer = this.renderer;
                         session = file.deferredSession;
-                        if (session === null) {
-                            // No second warning when the file asked for deferred and the build
-                            // could not honor it; the unsupported-build warning already fired, and
-                            // telling the user to set a flag they set would mislead.
-                            if (this.deferredRenderer && !file.deferredRequested) {
-                                console.warn("Rive: `enableGPUCanvas: true` was ignored because this RiveFile was imported without it. The mode is fixed at import: construct the RiveFile with `enableGPUCanvas: true` to opt in.");
-                            }
-                            return [2 /*return*/];
+                        deferredOnly = ((_b = renderer === null || renderer === void 0 ? void 0 : renderer.replaysOnWorker) === null || _b === void 0 ? void 0 : _b.call(renderer)) === true;
+                        if (!(session === null)) return [3 /*break*/, 3];
+                        if (!deferredOnly) return [3 /*break*/, 2];
+                        console.warn("Rive: this canvas draws on the replay worker, which only replays GPU Canvas files. Re-importing the file with `enableGPUCanvas: true` for this instance.");
+                        return [4 /*yield*/, this.attachDeferredCopy(file, renderer)];
+                    case 1:
+                        attached_1 = (_d.sent()).attached;
+                        if (attached_1 && ownsFile) {
+                            file.destroyIfUnused();
                         }
+                        return [2 /*return*/];
+                    case 2:
+                        // No second warning when the file asked for deferred and the build
+                        // could not honor it; the unsupported-build warning already fired, and
+                        // telling the user to set a flag they set would mislead.
+                        if (this.deferredRenderer && !file.deferredRequested) {
+                            console.warn("Rive: `enableGPUCanvas: true` was ignored because this RiveFile was imported without it. The mode is fixed at import: construct the RiveFile with `enableGPUCanvas: true` to opt in.");
+                        }
+                        return [2 /*return*/];
+                    case 3:
                         if (!this.deferredRenderer) {
                             console.warn("Rive: this RiveFile was imported with `enableGPUCanvas: true`, so this instance renders deferred even though `enableGPUCanvas` is false on the instance. An immediate renderer would drop the file's deferred resources and draw nothing.");
                         }
                         attachSession = renderer === null || renderer === void 0 ? void 0 : renderer.attachSession;
-                        if (!(typeof attachSession !== "function")) return [3 /*break*/, 2];
+                        if (!(typeof attachSession !== "function")) return [3 /*break*/, 5];
                         // Offscreen renderers share one context across canvases, which a session
                         // cannot record for. An immediate copy of the file still renders.
                         console.warn("Rive: this renderer cannot replay a deferred session (`useOffscreenRenderer` is not supported with deferred rendering). Re-importing the file in immediate mode for this instance.");
                         return [4 /*yield*/, file.reimport(false)];
-                    case 1:
-                        immediate = _b.sent();
+                    case 4:
+                        immediate = _d.sent();
                         if (this.destroyed) {
                             // cleanup() ran while we were importing; nothing will use this copy.
                             immediate.destroyIfUnused();
@@ -7301,7 +9137,7 @@ var Rive = /** @class */ (function () {
                             file.destroyIfUnused();
                         }
                         return [2 /*return*/];
-                    case 2:
+                    case 5:
                         // Never re-offered once claimed, even if that renderer is gone: the
                         // resources the session's stream refers to died with it.
                         if (!file.sessionClaimed && attachSession.call(renderer, session)) {
@@ -7311,20 +9147,14 @@ var Rive = /** @class */ (function () {
                         // Bound to another instance. Re-import from the retained buffer into a
                         // session of our own.
                         file.warnBoundElsewhereOnce();
-                        return [4 /*yield*/, file.reimport(true)];
-                    case 3:
-                        copy = _b.sent();
-                        if (this.destroyed) {
-                            // The renderer was deleted while we imported; attaching to it would hand
-                            // embind a deleted object.
-                            copy.destroyIfUnused();
+                        return [4 /*yield*/, this.attachDeferredCopy(file, renderer)];
+                    case 6:
+                        _a = _d.sent(), copy = _a.copy, attached = _a.attached;
+                        if (attached || this.destroyed) {
                             return [2 /*return*/];
                         }
-                        this.riveFile = copy;
-                        this.ownsRiveFile = true;
-                        copySession = copy.deferredSession;
-                        if (copySession !== null && attachSession.call(renderer, copySession)) {
-                            copy.claimSession();
+                        if (deferredOnly) {
+                            console.warn("Rive: could not attach the re-imported file's deferred session to this canvas, which draws on the replay worker and has no immediate fallback.");
                             return [2 /*return*/];
                         }
                         // The copy's session could not take this canvas either (this renderer
@@ -7333,10 +9163,10 @@ var Rive = /** @class */ (function () {
                         console.warn("Rive: could not attach the re-imported file's deferred session to this canvas; falling back to immediate rendering for this instance.");
                         // If a leftover session is why the attach failed, it would keep routing
                         // the immediate file's draws into its recorder, which drops them.
-                        (_a = renderer.detachSession) === null || _a === void 0 ? void 0 : _a.call(renderer);
+                        (_c = renderer.detachSession) === null || _c === void 0 ? void 0 : _c.call(renderer);
                         return [4 /*yield*/, file.reimport(false)];
-                    case 4:
-                        fallback = _b.sent();
+                    case 7:
+                        fallback = _d.sent();
                         // The deferred copy was only ever ours, so it always goes.
                         copy.destroyIfUnused();
                         if (this.destroyed) {
@@ -7353,8 +9183,66 @@ var Rive = /** @class */ (function () {
             });
         });
     };
+    // Reloads what this instance was playing. State the reload does not carry,
+    // such as a view model instance bound by hand, starts over.
+    Rive.prototype.reloadForRestoredContext = function () {
+        // A copy re-imported for this instance kept no source to reload from.
+        var riveFile = this.ownsRiveFile ? undefined : this.riveFile;
+        if (!this.src && !this.buffer && !riveFile) {
+            this.stopRendering();
+            if (!Rive.replayContextLostWarned) {
+                Rive.replayContextLostWarned = true;
+                console.warn("Rive: the replay worker's WebGL context was restored, but this instance has no `src` or `buffer` to reload from, so its canvas stays blank.");
+            }
+            return;
+        }
+        this.load({
+            src: this.src,
+            buffer: this.buffer,
+            riveFile: riveFile,
+            artboard: this.activeArtboard,
+            animations: this.playingAnimationNames.concat(this.pausedAnimationNames),
+            stateMachines: this.playingStateMachineNames.concat(this.pausedStateMachineNames),
+            autoplay: this.isPlaying,
+            autoBind: this._viewModelInstance !== null,
+            enableGPUCanvas: this.deferredRenderer,
+        });
+    };
+    /**
+     * Re-imports `file` deferred and attaches the copy's session to `renderer`.
+     * The copy becomes this instance's file either way, unless the instance was
+     * destroyed while it imported.
+     */
+    Rive.prototype.attachDeferredCopy = function (file, renderer) {
+        return __awaiter(this, void 0, void 0, function () {
+            var copy, copySession, attached;
+            var _a;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0: return [4 /*yield*/, file.reimport(true)];
+                    case 1:
+                        copy = _b.sent();
+                        if (this.destroyed) {
+                            // The renderer was deleted while we imported; attaching to it would hand
+                            // embind a deleted object.
+                            copy.destroyIfUnused();
+                            return [2 /*return*/, { copy: copy, attached: false }];
+                        }
+                        this.riveFile = copy;
+                        this.ownsRiveFile = true;
+                        copySession = copy.deferredSession;
+                        attached = copySession !== null && ((_a = renderer.attachSession) === null || _a === void 0 ? void 0 : _a.call(renderer, copySession)) === true;
+                        if (attached) {
+                            copy.claimSession();
+                        }
+                        return [2 /*return*/, { copy: copy, attached: attached }];
+                }
+            });
+        });
+    };
     // Initialize for playback
     Rive.prototype.initArtboard = function (artboardName, animationNames, stateMachineNames, autoplay, autoBind) {
+        var _this = this;
         if (!this.file) {
             return;
         }
@@ -7368,8 +9256,11 @@ var Rive = /** @class */ (function () {
         }
         this.artboard = rootArtboard;
         rootArtboard.volume = this._volume * audioManager.systemVolume;
+        // A new artboard has to be drawn, so a settled loop restarts.
+        this.wake();
         // Initialize the animator
         this.animator = new Animator(this.runtime, this.artboard, this.eventManager);
+        this.animator.onInputChange = function () { return _this.wake(); };
         // Initialize the animations; as loaded hasn't happened yet, we need to
         // suppress firing the play/pause events until the load event has fired. To
         // do this we tell the animator to suppress firing events, and add event
@@ -7419,14 +9310,42 @@ var Rive = /** @class */ (function () {
     // Draws the current artboard frame
     Rive.prototype.drawFrame = function () {
         var _a, _b;
+        // A settled instance resumes its loop from this frame, and a frame that
+        // called this from a callback doesn't settle.
+        this.removeFromSettledInstances();
+        this._wakeGeneration++;
         if ((_a = document === null || document === void 0 ? void 0 : document.timeline) === null || _a === void 0 ? void 0 : _a.currentTime) {
             if (this.loaded && this.artboard && !this.frameRequestId) {
-                this._boundDraw(document.timeline.currentTime);
+                this.draw(null);
                 (_b = this.runtime) === null || _b === void 0 ? void 0 : _b.resolveAnimationFrame();
             }
         }
         else {
             this.scheduleRendering();
+        }
+    };
+    // The renderer shrank the canvas from width x height because it can't draw
+    // it at that size (WebGPU, past the device's texture limit). Bounds taken
+    // from the canvas follow, so the artboard is laid out for the size drawn.
+    Rive.prototype.followRendererResize = function (width, height) {
+        // Measured against the size asked for, so repeated shrinks don't compound,
+        // and along the longer side, where the fit's rounding matters least.
+        this._sizeLimitedCanvas = {
+            width: this.canvas.width,
+            height: this.canvas.height,
+            scale: Math.max(this.canvas.width, this.canvas.height) /
+                Math.max(width, height),
+        };
+        this._overlayTransformDirty = true;
+        this.reportDisplayScale();
+        if (!this._layout) {
+            return;
+        }
+        var _a = this._layout, minX = _a.minX, minY = _a.minY, maxX = _a.maxX, maxY = _a.maxY;
+        if (minX === 0 && minY === 0 && maxX === width && maxY === height) {
+            this.resizeToCanvas();
+            this._currentCanvasWidth = this.canvas.width;
+            this._currentCanvasHeight = this.canvas.height;
         }
     };
     Rive.prototype._canvasSizeChanged = function () {
@@ -7460,8 +9379,8 @@ var Rive = /** @class */ (function () {
             this._prevWantsTextInputSession = false;
             return;
         }
-        var _a = activeSm.focusState(), hasFocus = _a.hasFocus, expectsKeyboardInput = _a.expectsKeyboardInput;
-        this.syncTextInputSession(ki, this.wantsTextInputSession(expectsKeyboardInput));
+        var _a = activeSm.focusState(), hasFocus = _a.hasFocus, expectsTextInput = _a.expectsTextInput;
+        this.syncTextInputSession(ki, this.wantsTextInputSession(expectsTextInput));
         this.syncRiveFocus(ki, this.canvas, hasFocus);
     };
     /** Begin/end the text session on wantsSession edges; decorate the proxy while it has DOM focus. */
@@ -7521,9 +9440,11 @@ var Rive = /** @class */ (function () {
      * due to state changes, view model property changes, etc.
      *
      * @param elapsedTime time to advance the state machine by
+     * @param frameTime the rAF timestamp; omitted by pointer drains, which skip gamepad polling.
+     * @returns false when only state machines are playing and none has anything left to animate
      */
-    Rive.prototype.advanceAndReportChanges = function (elapsedTime) {
-        var _a, _b;
+    Rive.prototype.advanceAndReportChanges = function (elapsedTime, frameTime) {
+        var _a, _b, _c, _d;
         // - Advance non-paused animations by the elapsed number of seconds
         // - Advance any animations that require scrubbing
         // - Advance to the first frame even when autoplay is false
@@ -7543,11 +9464,17 @@ var Rive = /** @class */ (function () {
         // - Advance non-paused state machines by the elapsed number of seconds
         // - Advance to the first frame even when autoplay is false
         var activeStateMachines = this.animator.stateMachines.filter(function (a) { return a.playing; });
+        var needsAdvance = activeAnimations.length > 0 || activeStateMachines.length === 0;
+        // Gamepad input lands before this frame's advance.
+        // Also, frameTime is not passed for other places this function is called (i.e. after pointer events)
+        if (frameTime !== undefined) {
+            (_a = this._gamepadInteractions) === null || _a === void 0 ? void 0 : _a.handleGamepadInputs(frameTime, (_b = this.gamepadStateMachine) === null || _b === void 0 ? void 0 : _b.instance);
+        }
         // Instrument the first 3 frames so the Performance timeline shows precise
         // per-call latency for advance, draw, and flush without polluting the trace.
         var _perfFrame = this.enablePerfMarks && this.frameCount < 3 ? this.frameCount : -1;
-        for (var _c = 0, activeStateMachines_1 = activeStateMachines; _c < activeStateMachines_1.length; _c++) {
-            var stateMachine = activeStateMachines_1[_c];
+        for (var _e = 0, activeStateMachines_1 = activeStateMachines; _e < activeStateMachines_1.length; _e++) {
+            var stateMachine = activeStateMachines_1[_e];
             // Check for events before the current frame's state machine advance
             var numEventsReported = stateMachine.reportedEventCount();
             if (numEventsReported) {
@@ -7562,7 +9489,7 @@ var Rive = /** @class */ (function () {
                             // Handle the event side effect if explicitly enabled
                             if (this.automaticallyHandleEvents) {
                                 var newAnchorTag = document.createElement("a");
-                                var _d = event_1, url = _d.url, target = _d.target;
+                                var _f = event_1, url = _f.url, target = _f.target;
                                 var sanitizedUrl = (0,_utils__WEBPACK_IMPORTED_MODULE_3__.sanitizeUrl)(url);
                                 url && newAnchorTag.setAttribute("href", sanitizedUrl);
                                 target && newAnchorTag.setAttribute("target", target);
@@ -7582,7 +9509,9 @@ var Rive = /** @class */ (function () {
             }
             if (_perfFrame >= 0)
                 performance.mark("rive:sm-advance:start:f".concat(_perfFrame));
-            stateMachine.advanceAndApply(elapsedTime);
+            if (stateMachine.advanceAndApply(elapsedTime) !== false) {
+                needsAdvance = true;
+            }
             if (_perfFrame >= 0) {
                 performance.mark("rive:sm-advance:end:f".concat(_perfFrame));
                 performance.measure("rive:sm-advance:f".concat(_perfFrame), "rive:sm-advance:start:f".concat(_perfFrame), "rive:sm-advance:end:f".concat(_perfFrame));
@@ -7618,11 +9547,11 @@ var Rive = /** @class */ (function () {
                         return mainSm_1.focusSemanticNode(nodeId);
                     },
                     clearFocus: function () {
-                        return mainSm_1.instance.clearFocus();
+                        return mainSm_1.clearFocus();
                     },
                 });
             }
-            var overlayChange = (_a = this._accessibilityOverlay) === null || _a === void 0 ? void 0 : _a.needsUpdate(this._semanticTree);
+            var overlayChange = (_c = this._accessibilityOverlay) === null || _c === void 0 ? void 0 : _c.needsUpdate(this._semanticTree);
             if (overlayChange || this._overlayTransformDirty) {
                 // Only recompute the artboard→canvas transform when something that
                 // affects it changed (canvas geometry or a layout/dpr input). When only
@@ -7637,10 +9566,10 @@ var Rive = /** @class */ (function () {
                         minY: this._layout.minY,
                         maxX: this._layout.maxX,
                         maxY: this._layout.maxY,
-                    }, this.artboard.bounds, this._devicePixelRatioUsed * this._layout.layoutScaleFactor);
+                    }, this.artboard.bounds, this.canvasPixelRatio * this._layout.layoutScaleFactor);
                     this._overlayTransformDirty = false;
                 }
-                this._accessibilityOverlay.update(this._semanticTree, forwardMat, this._devicePixelRatioUsed, this.artboard.bounds, overlayChange);
+                this._accessibilityOverlay.update(this._semanticTree, forwardMat, this.canvasPixelRatio, this.artboard.bounds, overlayChange);
                 forwardMat === null || forwardMat === void 0 ? void 0 : forwardMat.delete();
             }
         }
@@ -7657,20 +9586,25 @@ var Rive = /** @class */ (function () {
         this.animator.handleAdvancing(elapsedTime);
         // Poll focus state to see whether or not to blur or pull up a virtual keyboard for any change to a text input node.
         this.pollFocusState();
+        // Reattaches after reset(), which doesn't rerun setupRiveListeners. Runs after the
+        // advance so a new state machine has its initial focus before input arrives.
+        this.ensureGamepadInteractions();
         // Handle callbacks for main view model property changes
-        (_b = this._viewModelInstance) === null || _b === void 0 ? void 0 : _b.handleCallbacks();
+        (_d = this._viewModelInstance) === null || _d === void 0 ? void 0 : _d.handleCallbacks();
         // Handle callbacks for global view model property changes
         this._globalViewModelInstances.forEach(function (instance) {
             if (instance) {
                 instance.handleCallbacks();
             }
         });
+        return needsAdvance;
     };
     /**
      * Draw rendering loop; renders animation frames at the correct time interval.
-     * @param time the time at which to render a frame
+     * @param time the rAF timestamp, or null to draw now without advancing
      */
     Rive.prototype.draw = function (time, onSecond) {
+        var _a, _b, _c, _d, _e, _f;
         // Clear the frameRequestId, as we're now rendering a fresh frame
         this.frameRequestId = null;
         // load() tears the artboard down and re-inits asynchronously; a frame
@@ -7678,27 +9612,82 @@ var Rive = /** @class */ (function () {
         if (!this.artboard) {
             return;
         }
+        // While settled, a timed frame only polls gamepads; pad input or an
+        // out-of-frame draw wakes.
+        if (this.isInSettledInstances) {
+            var padInput = time !== null &&
+                !!((_a = this._gamepadInteractions) === null || _a === void 0 ? void 0 : _a.handleGamepadInputs(time, (_b = this.gamepadStateMachine) === null || _b === void 0 ? void 0 : _b.instance));
+            if (time !== null && !padInput) {
+                if (this.needsNextFrame) {
+                    this.scheduleRendering();
+                }
+                return;
+            }
+            this.removeFromSettledInstances();
+        }
+        // The replay worker's context came back empty, so everything it held has
+        // to be recorded again through a fresh renderer and session.
+        if (((_d = (_c = this.renderer) === null || _c === void 0 ? void 0 : _c.contextRestored) === null || _d === void 0 ? void 0 : _d.call(_c)) === true) {
+            this.reloadForRestoredContext();
+            return;
+        }
+        // The replay worker has yet to take the canvas or is still on earlier
+        // frames. Waiting keeps its queue bounded, and the frame that follows
+        // advances by the whole wait, so playback keeps time.
+        if (((_f = (_e = this.renderer) === null || _e === void 0 ? void 0 : _e.acceptsFrame) === null || _f === void 0 ? void 0 : _f.call(_e)) === false) {
+            this.scheduleRendering();
+            return;
+        }
         var before = performance.now();
         // Instrument the first 3 frames so the Performance timeline shows precise
         // per-call latency for advance, draw, and flush without polluting the trace.
         var _perfFrame = this.enablePerfMarks && this.frameCount < 3 ? this.frameCount : -1;
-        // On the first pass, make sure lastTime has a valid value
-        if (!this.lastRenderTime) {
+        var batch = Rive.batchStart;
+        if (time !== null && batch.time !== time) {
+            batch.time = time;
+            batch.now = before;
+        }
+        // A frame queued during a long task is stamped inside it: start at now.
+        if (!this.lastRenderTime && time !== null) {
+            this.lastRenderTime = Math.max(time, batch.now);
+        }
+        else if (time !== null && time < this.lastRenderTime) {
+            // The now-seed can lead the next stamp by a vsync; restart, don't freeze.
             this.lastRenderTime = time;
         }
+        // Out-of-frame draws keep the clock: timeline time is frozen per task.
+        var frameTime = time === null ? this.lastRenderTime : Math.max(time, this.lastRenderTime);
         // Handle the onSecond callback
-        this.renderSecondTimer += time - this.lastRenderTime;
+        this.renderSecondTimer += frameTime - this.lastRenderTime;
         if (this.renderSecondTimer > 5000) {
             this.renderSecondTimer = 0;
             onSecond === null || onSecond === void 0 ? void 0 : onSecond();
         }
         // Calculate the elapsed time between frames in seconds
-        var elapsedTime = (time - this.lastRenderTime) / 1000;
-        this.lastRenderTime = time;
-        this.advanceAndReportChanges(elapsedTime);
+        var elapsedTime = (frameTime - this.lastRenderTime) / 1000;
+        this.lastRenderTime = frameTime;
+        var wakeGenerationAtFrameStart = this._wakeGeneration;
+        var assetGenerationAtFrameStart = assetGeneration;
+        var needsAdvance = this.advanceAndReportChanges(elapsedTime, time);
         var renderer = this.renderer;
-        // Do not draw on 0 canvas size
-        if (!this._hasZeroSize) {
+        // Don't draw on a 0-size canvas; redraw once it has area. The observer
+        // flags zero size late, so also check the surface itself.
+        var hasSurface = this.canvas.width > 0 && this.canvas.height > 0;
+        // A 0-second advance always reports work, so only a timed frame can settle.
+        // A frame that can't draw, or that saw a wake during its callbacks, keeps going.
+        // Deferred work must be read before the renderer clears below.
+        var settles = this._enableSettling &&
+            time !== null &&
+            elapsedTime > 0 &&
+            hasSurface &&
+            !needsAdvance &&
+            this._wakeGeneration === wakeGenerationAtFrameStart &&
+            assetGeneration === assetGenerationAtFrameStart &&
+            !this._deferredWorkPending();
+        if (!hasSurface) {
+            this._needsRedraw = true;
+        }
+        if (!this._hasZeroSize && hasSurface) {
             // If there was no dirt on this frame, do not clear and draw. The deferred
             // term has to be read here, before `clear()` below: clearing opens the
             // session's recording window and marks its stream, so a read taken after
@@ -7707,7 +9696,8 @@ var Rive = /** @class */ (function () {
                 this.artboard.didChange() ||
                 this._deferredWorkPending() ||
                 this._needsRedraw ||
-                this._canvasSizeChanged()) {
+                this._canvasSizeChanged() ||
+                this._needsFrames()) {
                 // Canvas must be wiped to prevent artifacts
                 renderer.clear();
                 renderer.save();
@@ -7746,11 +9736,20 @@ var Rive = /** @class */ (function () {
             this.frameTimes.shift();
             this.durations.shift();
         }
+        // Frames keep coming, paused or not, until replay is done with builds.
+        var needsFrames = this._needsFrames();
         // Calling requestAnimationFrame will rerun draw() at the correct rate:
         // https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Basic_animations
         if (this.animator.isPlaying) {
-            // Request a new rendering frame
-            this.scheduleRendering();
+            if (settles && !needsFrames) {
+                this.addToSettledInstances();
+                // A wake restarts from elapsedTime 0 instead of the time spent settled.
+                this.lastRenderTime = 0;
+            }
+            if (this.needsNextFrame) {
+                // Request a new rendering frame
+                this.scheduleRendering();
+            }
         }
         else if (this.animator.isPaused) {
             // Reset the end time so on playback it starts at the correct frame
@@ -7762,6 +9761,11 @@ var Rive = /** @class */ (function () {
             // this.initArtboard();
             // this.drawFrame();
             this.lastRenderTime = 0;
+        }
+        // With no surface nothing replays, so the resize that restores it redraws.
+        var canReplay = hasSurface && !this._hasZeroSize;
+        if (needsFrames && canReplay && !this._explicitlyStoppedRendering) {
+            this.scheduleRendering();
         }
     };
     /**
@@ -7775,7 +9779,7 @@ var Rive = /** @class */ (function () {
             minY: _layout.minY,
             maxX: _layout.maxX,
             maxY: _layout.maxY,
-        }, artboard.bounds, this._devicePixelRatioUsed * _layout.layoutScaleFactor);
+        }, artboard.bounds, this.canvasPixelRatio * _layout.layoutScaleFactor);
     };
     Object.defineProperty(Rive.prototype, "fps", {
         get: function () {
@@ -7803,8 +9807,13 @@ var Rive = /** @class */ (function () {
      * Rive class
      */
     Rive.prototype.cleanup = function () {
-        var _a, _b, _c, _d, _e;
+        var _this = this;
+        var _a, _b, _c, _d;
+        if (this._enableSettling && !this.destroyed) {
+            settlingEnabledInstanceCount--;
+        }
         this.destroyed = true;
+        this.removeFromSettledInstances();
         // Stop the renderer if it hasn't already been stopped.
         this.stopRendering();
         // Make the GL context backing this renderer current before any WASM teardown
@@ -7837,9 +9846,11 @@ var Rive = /** @class */ (function () {
             document.removeEventListener('visibilitychange', this._pageVisibilityHandler);
             this._pageVisibilityHandler = null;
         }
-        (_e = this._viewModelInstance) === null || _e === void 0 ? void 0 : _e.cleanup();
+        this.releaseViewModelInstance(this._viewModelInstance);
         this._viewModelInstance = null;
-        this._globalViewModelInstances.forEach(function (instance) { return instance.cleanup(); });
+        this._globalViewModelInstances.forEach(function (instance) {
+            return _this.releaseViewModelInstance(instance);
+        });
         this._globalViewModelInstances.clear();
         this._dataEnums = null;
     };
@@ -7896,6 +9907,26 @@ var Rive = /** @class */ (function () {
         enumerable: false,
         configurable: true
     });
+    Object.defineProperty(Rive.prototype, "pendingShaderBuilds", {
+        /**
+         * @experimental This API is early and may encounter breaking behavior change without a major version bump
+         *
+         * Pipelines this content made that are still building on WebGL; 0 where
+         * builds don't run in the background or the context failed or was lost.
+         * Else above 0 until a frame needing them draws, a lane's held frame aside.
+         */
+        get: function () {
+            var _a, _b, _c;
+            return (_c = (_b = (_a = this.renderer) === null || _a === void 0 ? void 0 : _a.pendingShaderBuilds) === null || _b === void 0 ? void 0 : _b.call(_a)) !== null && _c !== void 0 ? _c : 0;
+        },
+        enumerable: false,
+        configurable: true
+    });
+    // Builds, a held frame's redraw, or GL cleanup still need frames.
+    Rive.prototype._needsFrames = function () {
+        var _a, _b, _c;
+        return (_c = (_b = (_a = this.renderer) === null || _a === void 0 ? void 0 : _a.needsFrames) === null || _b === void 0 ? void 0 : _b.call(_a)) !== null && _c !== void 0 ? _c : false;
+    };
     /**
      * Cleans up any Wasm-generated objects that need to be manually destroyed:
      * artboard instances, animation instances, state machine instances.
@@ -7909,6 +9940,7 @@ var Rive = /** @class */ (function () {
             this.eventCleanup();
         }
         this.cleanupKeyboardInteractions();
+        this.cleanupGamepadInteractions();
         // Tear down semantics before deleting state machines — the overlay's action
         // closures point at instances that stop() is about to free.
         this.cleanupSemantics();
@@ -7968,6 +10000,7 @@ var Rive = /** @class */ (function () {
      * @param textRunValue - String value to set on the text run node
      */
     Rive.prototype.setTextRunValue = function (textRunName, textRunValue) {
+        this.wake();
         warnOnce(DeprecationKeys.textRuns, textRunsDeprecationWarning);
         var textRun = this.retrieveTextRun(textRunName);
         if (textRun) {
@@ -8041,6 +10074,7 @@ var Rive = /** @class */ (function () {
         }
         this.cleanupKeyboardInteractions();
         this.animator.pause(names);
+        this.removeFromSettledInstancesIfNotPlaying();
         this.warnIfLinearAnimationNames(names, "pause");
     };
     /**
@@ -8096,6 +10130,7 @@ var Rive = /** @class */ (function () {
         }
         this.cleanupKeyboardInteractions();
         this.cleanupSemantics();
+        this.removeFromSettledInstancesIfNotPlaying();
     };
     /**
      * Resets the animation
@@ -8147,6 +10182,7 @@ var Rive = /** @class */ (function () {
         },
         // Sets a new layout
         set: function (layout) {
+            this.wake();
             this._layout = layout;
             this.reportDisplayScale();
             // Fit/alignment/bounds feed the overlay transform.
@@ -8167,6 +10203,7 @@ var Rive = /** @class */ (function () {
      * when the canvas is resized
      */
     Rive.prototype.resizeToCanvas = function () {
+        this.wake();
         this._layout = this.layout.copyWith({
             minX: 0,
             minY: 0,
@@ -8191,9 +10228,10 @@ var Rive = /** @class */ (function () {
         if (this.canvas instanceof HTMLCanvasElement && !!window) {
             var _a = this.canvas.getBoundingClientRect(), width = _a.width, height = _a.height;
             var dpr = customDevicePixelRatio || window.devicePixelRatio || 1;
-            this.devicePixelRatioUsed = dpr;
             this.canvas.width = dpr * width;
             this.canvas.height = dpr * height;
+            // After sizing, so the scale it reports reads the canvas's new size.
+            this.devicePixelRatioUsed = dpr;
             this._needsRedraw = true;
             this.resizeToCanvas();
             if (this.layout.fit === Fit.Layout && this.artboard) {
@@ -8329,6 +10367,7 @@ var Rive = /** @class */ (function () {
      * @param path the path the input is located at an artboard level
      */
     Rive.prototype.setBooleanStateAtPath = function (inputName, value, path) {
+        this.wake();
         warnOnce(DeprecationKeys.stateMachineInputs, stateMachineInputsDeprecationWarning);
         var input = this.retrieveInputAtPath(inputName, path);
         if (!input)
@@ -8351,6 +10390,7 @@ var Rive = /** @class */ (function () {
      * @param path the path the input is located at an artboard level
      */
     Rive.prototype.setNumberStateAtPath = function (inputName, value, path) {
+        this.wake();
         warnOnce(DeprecationKeys.stateMachineInputs, stateMachineInputsDeprecationWarning);
         var input = this.retrieveInputAtPath(inputName, path);
         if (!input)
@@ -8372,6 +10412,7 @@ var Rive = /** @class */ (function () {
      * @param path the path the input is located at an artboard level
      */
     Rive.prototype.fireStateAtPath = function (inputName, path) {
+        this.wake();
         warnOnce(DeprecationKeys.stateMachineInputs, stateMachineInputsDeprecationWarning);
         var input = this.retrieveInputAtPath(inputName, path);
         if (!input)
@@ -8457,6 +10498,7 @@ var Rive = /** @class */ (function () {
      * for how to migrate.
      */
     Rive.prototype.setTextRunValueAtPath = function (textName, value, path) {
+        this.wake();
         warnOnce(DeprecationKeys.textRuns, textRunsDeprecationWarning);
         var run = this.retrieveTextAtPath(textName, path);
         if (!run) {
@@ -8660,10 +10702,74 @@ var Rive = /** @class */ (function () {
         this._explicitlyStoppedRendering = false;
         this.drawFrame();
     };
+    Object.defineProperty(Rive.prototype, "isSettled", {
+        /**
+         * True while `enableSettling` has stopped the render loop because every
+         * playing state machine has nothing left to animate. Not set by `pause()`
+         * or `stopRendering()`.
+         */
+        get: function () {
+            var _a;
+            return this.isInSettledInstances && !!((_a = this.animator) === null || _a === void 0 ? void 0 : _a.isPlaying);
+        },
+        enumerable: false,
+        configurable: true
+    });
+    Object.defineProperty(Rive.prototype, "isInSettledInstances", {
+        get: function () {
+            return settledInstances.has(this);
+        },
+        enumerable: false,
+        configurable: true
+    });
+    Rive.prototype.addToSettledInstances = function () {
+        settledInstances.add(this);
+    };
+    Rive.prototype.removeFromSettledInstances = function () {
+        settledInstances.delete(this);
+    };
+    // A paused or stopped loop isn't settled: wakes leave it alone until play()
+    // starts rendering again, as they do when settling is off.
+    Rive.prototype.removeFromSettledInstancesIfNotPlaying = function () {
+        var _a;
+        if (!((_a = this.animator) === null || _a === void 0 ? void 0 : _a.isPlaying)) {
+            this.removeFromSettledInstances();
+        }
+    };
+    Object.defineProperty(Rive.prototype, "needsNextFrame", {
+        /** Whether the loop needs another frame: always, unless settled with no gamepad to poll. */
+        get: function () {
+            var _a, _b;
+            return (!this.isInSettledInstances ||
+                (!!((_a = this.animator) === null || _a === void 0 ? void 0 : _a.isPlaying) && !!((_b = this._gamepadInteractions) === null || _b === void 0 ? void 0 : _b.isPolling)));
+        },
+        enumerable: false,
+        configurable: true
+    });
+    Object.defineProperty(Rive.prototype, "gamepadStateMachine", {
+        /** The state machine that receives gamepad input. */
+        get: function () {
+            return this.animator.stateMachines.find(function (sm) { return sm.playing; });
+        },
+        enumerable: false,
+        configurable: true
+    });
+    /** Records a change, and restarts the loop if it stopped because it settled. */
+    Rive.prototype.wake = function () {
+        this._wakeGeneration++;
+        if (!this.isInSettledInstances) {
+            return;
+        }
+        this.removeFromSettledInstances();
+        if (!this._explicitlyStoppedRendering) {
+            this.scheduleRendering();
+        }
+    };
     Rive.prototype.scheduleRendering = function () {
+        var _a, _b;
         if (this.loaded && this.artboard && !this.frameRequestId) {
             if (this.runtime.requestAnimationFrame) {
-                this.frameRequestId = this.runtime.requestAnimationFrame(this._boundDraw);
+                this.frameRequestId = this.runtime.requestAnimationFrame(this._boundDraw, ((_b = (_a = this.renderer) === null || _a === void 0 ? void 0 : _a.replaysOnWorker) === null || _b === void 0 ? void 0 : _b.call(_a)) === true);
             }
             else {
                 this.frameRequestId = requestAnimationFrame(this._boundDraw);
@@ -8691,7 +10797,8 @@ var Rive = /** @class */ (function () {
             // Reset so the first resumed frame starts with elapsedTime === 0.
             this.lastRenderTime = 0;
         }
-        else if (((_b = this.animator) === null || _b === void 0 ? void 0 : _b.isPlaying) && !this._explicitlyStoppedRendering) {
+        else if (!this._explicitlyStoppedRendering &&
+            ((((_b = this.animator) === null || _b === void 0 ? void 0 : _b.isPlaying) && this.needsNextFrame) || this._needsFrames())) {
             this.scheduleRendering();
         }
     };
@@ -8791,6 +10898,7 @@ var Rive = /** @class */ (function () {
             return (_a = this._artboardWidth) !== null && _a !== void 0 ? _a : 0;
         },
         set: function (value) {
+            this.wake();
             this._artboardWidth = value;
             if (this.artboard) {
                 this.artboard.width = value;
@@ -8818,6 +10926,7 @@ var Rive = /** @class */ (function () {
             return (_a = this._artboardHeight) !== null && _a !== void 0 ? _a : 0;
         },
         set: function (value) {
+            this.wake();
             this._artboardHeight = value;
             if (this.artboard) {
                 this.artboard.height = value;
@@ -8830,6 +10939,7 @@ var Rive = /** @class */ (function () {
      * Reset the artboard size to its original values.
      */
     Rive.prototype.resetArtboardSize = function () {
+        this.wake();
         if (this.artboard) {
             this.artboard.resetArtboardSize();
             this._artboardWidth = this.artboard.width;
@@ -8852,6 +10962,7 @@ var Rive = /** @class */ (function () {
             return this._devicePixelRatioUsed;
         },
         set: function (value) {
+            this.wake();
             if (value !== this._devicePixelRatioUsed) {
                 this._overlayTransformDirty = true;
             }
@@ -8861,17 +10972,58 @@ var Rive = /** @class */ (function () {
         enumerable: false,
         configurable: true
     });
+    Object.defineProperty(Rive.prototype, "inkbleed", {
+        /**
+         * @experimental (WebGL2 and WebGPU) Whether inkbleed antialiasing is in effect. Can only be
+         * turned on if `enableInkbleed: true` was passed at construction.
+         */
+        get: function () {
+            return this._inkbleedCapable && this._inkbleed;
+        },
+        set: function (value) {
+            if (!this._inkbleedCapable) {
+                if (value && !Rive.inkbleedNotCapableWarned) {
+                    Rive.inkbleedNotCapableWarned = true;
+                    console.warn("Rive: `inkbleed` can't be enabled on this instance. It needs `enableInkbleed: true` at construction, on @rive-app/webgl2 without `useOffscreenRenderer`.");
+                }
+                return;
+            }
+            this._inkbleed = value;
+            if (this.renderer) {
+                this.applyInkbleed();
+            }
+            this._needsRedraw = true;
+            this.drawFrame();
+        },
+        enumerable: false,
+        configurable: true
+    });
+    Rive.prototype.applyInkbleed = function () {
+        var enabled = this._inkbleed;
+        var setInkbleed = this.renderer.setInkbleed;
+        var supported = typeof setInkbleed === "function"
+            ? setInkbleed.call(this.renderer, enabled)
+            : !enabled;
+        if (!supported) {
+            this._inkbleedCapable = false;
+            if (!Rive.inkbleedUnsupportedWarned) {
+                Rive.inkbleedUnsupportedWarned = true;
+                console.warn("Rive: `inkbleed` is not supported by this renderer (it needs @rive-app/webgl2 without `useOffscreenRenderer`, and a canvas context with depth and stencil). Rendering without it.");
+            }
+        }
+    };
     // Not per frame: the scale is per file, and instances sharing one would trade
     // it every frame.
     Rive.prototype.reportDisplayScale = function () {
         var _a;
-        (_a = this.file) === null || _a === void 0 ? void 0 : _a.displayScale(this._devicePixelRatioUsed * this._layout.layoutScaleFactor);
+        (_a = this.file) === null || _a === void 0 ? void 0 : _a.displayScale(this.canvasPixelRatio * this._layout.layoutScaleFactor);
     };
     /**
      * Sets the main view model instance and applies it (rebinds). Equivalent to
      * `setViewModelInstance(vmi)` followed by `bind()`.
      */
     Rive.prototype.bindViewModelInstance = function (viewModelInstance) {
+        this.wake();
         if (!viewModelInstance) {
             return;
         }
@@ -8884,7 +11036,7 @@ var Rive = /** @class */ (function () {
      * to batch multiple changes into a single rebind.
      */
     Rive.prototype.setViewModelInstance = function (viewModelInstance) {
-        var _a;
+        this.wake();
         var runtimeInstance = viewModelInstance === null || viewModelInstance === void 0 ? void 0 : viewModelInstance.runtimeInstance;
         if (!this.artboard ||
             this.destroyed ||
@@ -8892,8 +11044,7 @@ var Rive = /** @class */ (function () {
             !runtimeInstance) {
             return;
         }
-        viewModelInstance.internalIncrementReferenceCount();
-        (_a = this._viewModelInstance) === null || _a === void 0 ? void 0 : _a.cleanup();
+        this.holdViewModelInstance(viewModelInstance, this._viewModelInstance);
         this._viewModelInstance = viewModelInstance;
         if (this.animator.stateMachines.length > 0) {
             this.animator.stateMachines.forEach(function (stateMachine) {
@@ -8904,12 +11055,25 @@ var Rive = /** @class */ (function () {
             this.artboard.setViewModelInstance(runtimeInstance);
         }
     };
+    /** Takes a reference to `next` in place of `previous`; with settling on, writes to `next` wake this instance. */
+    Rive.prototype.holdViewModelInstance = function (next, previous) {
+        next.internalIncrementReferenceCount();
+        this.releaseViewModelInstance(previous);
+        if (this._enableSettling) {
+            next.internalAddWakeCallback(this._wakeFromViewModel);
+        }
+    };
+    Rive.prototype.releaseViewModelInstance = function (instance) {
+        instance === null || instance === void 0 ? void 0 : instance.internalRemoveWakeCallback(this._wakeFromViewModel);
+        instance === null || instance === void 0 ? void 0 : instance.cleanup();
+    };
     /**
      * Applies any pending `set*` view model instance changes by rebinding the
      * data binds once.
      * Implicitly creates and binds any view models that have not been set.
      */
     Rive.prototype.bind = function () {
+        this.wake();
         if (!this.artboard || this.destroyed) {
             return;
         }
@@ -8940,7 +11104,7 @@ var Rive = /** @class */ (function () {
      * global view model in the file)
      */
     Rive.prototype.setGlobalViewModelInstance = function (name, viewModelInstance) {
-        var _a;
+        this.wake();
         var runtimeInstance = viewModelInstance === null || viewModelInstance === void 0 ? void 0 : viewModelInstance.runtimeInstance;
         if (!this.artboard || this.destroyed || !runtimeInstance) {
             return false;
@@ -8957,8 +11121,7 @@ var Rive = /** @class */ (function () {
             bound = this.artboard.setGlobalViewModelInstance(name, runtimeInstance);
         }
         if (bound) {
-            viewModelInstance.internalIncrementReferenceCount();
-            (_a = this._globalViewModelInstances.get(name)) === null || _a === void 0 ? void 0 : _a.cleanup();
+            this.holdViewModelInstance(viewModelInstance, this._globalViewModelInstances.get(name));
             this._globalViewModelInstances.set(name, viewModelInstance);
         }
         return bound;
@@ -8989,7 +11152,7 @@ var Rive = /** @class */ (function () {
         }
         var viewModelInstance = new ViewModelInstance(runtimeInstance, null);
         (0,_utils__WEBPACK_IMPORTED_MODULE_3__.createFinalization)(viewModelInstance, runtimeInstance);
-        viewModelInstance.internalIncrementReferenceCount();
+        this.holdViewModelInstance(viewModelInstance, undefined);
         this._globalViewModelInstances.set(name, viewModelInstance);
         return viewModelInstance;
     };
@@ -9056,10 +11219,22 @@ var Rive = /** @class */ (function () {
         var playingStateMachines = this.animator.stateMachines.filter(function (sm) { return sm.playing && sm.hasFocusNodes; });
         playingStateMachines.forEach(function (sm) { return sm.clearFocus(); });
     };
+    Rive.inkbleedUnsupportedWarned = false;
+    Rive.replayContextLostWarned = false;
+    Rive.inkbleedNotCapableWarned = false;
     // Error message for missing source or buffer
     Rive.missingErrorMessage = "Rive source file or data buffer required";
     // Error message for removed rive file
     Rive.cleanupErrorMessage = "Attempt to use file after calling cleanup.";
+    // Asset changes have no owning instance, so they wake every settled one;
+    // a frame running now sees assetGeneration move.
+    Rive.wakeSettledInstances = function () {
+        assetGeneration++;
+        // Waking removes the instance from the set.
+        Array.from(settledInstances).forEach(function (rive) { return rive.wake(); });
+    };
+    // performance.now() at the current rAF batch's start; first frames seed from it.
+    Rive.batchStart = { time: -1, now: 0 };
     return Rive;
 }());
 
@@ -9191,6 +11366,9 @@ var ViewModelInstance = /** @class */ (function () {
         this._viewModelInstances = new Map();
         this._propertiesWithCallbacks = [];
         this._referenceCount = 0;
+        // One per Rive instance this is bound to as its main or a global instance,
+        // with how many of that instance's slots hold this.
+        this._wakeCallbacks = null;
         this.selfUnref = false;
         this._runtimeInstance = runtimeInstance;
         if (parent !== null) {
@@ -9221,6 +11399,53 @@ var ViewModelInstance = /** @class */ (function () {
             });
         }
         this._children.forEach(function (child) { return child.handleCallbacks(); });
+    };
+    /*
+     * method for internal use, it shouldn't be called externally
+     */
+    ViewModelInstance.prototype.internalAddWakeCallback = function (callback) {
+        var _a;
+        if (!this._wakeCallbacks) {
+            this._wakeCallbacks = new Map();
+        }
+        this._wakeCallbacks.set(callback, ((_a = this._wakeCallbacks.get(callback)) !== null && _a !== void 0 ? _a : 0) + 1);
+    };
+    /*
+     * method for internal use, it shouldn't be called externally
+     */
+    ViewModelInstance.prototype.internalRemoveWakeCallback = function (callback) {
+        var _a;
+        var count = (_a = this._wakeCallbacks) === null || _a === void 0 ? void 0 : _a.get(callback);
+        if (count === undefined) {
+            return;
+        }
+        if (count > 1) {
+            this._wakeCallbacks.set(callback, count - 1);
+        }
+        else {
+            this._wakeCallbacks.delete(callback);
+        }
+    };
+    /*
+     * method for internal use, it shouldn't be called externally.
+     * Wakes every Rive instance this is bound to, directly or through any parent.
+     */
+    ViewModelInstance.prototype.internalWake = function () {
+        // Only an instance with settling on has anything to wake, including one
+        // mid-frame that hasn't settled yet.
+        if (settlingEnabledInstanceCount > 0) {
+            this.wakeOwners(new Set());
+        }
+    };
+    ViewModelInstance.prototype.wakeOwners = function (visited) {
+        var _a;
+        if (visited.has(this)) {
+            return;
+        }
+        visited.add(this);
+        (_a = this._wakeCallbacks) === null || _a === void 0 ? void 0 : _a.forEach(function (_count, callback) { return callback(); });
+        // Walks the parent chain and wakes all Rive instance owners of that instance
+        this._parents.forEach(function (parent) { return parent.wakeOwners(visited); });
     };
     ViewModelInstance.prototype.addParent = function (parent) {
         if (!this._parents.includes(parent)) {
@@ -9541,6 +11766,7 @@ var ViewModelInstance = /** @class */ (function () {
      */
     ViewModelInstance.prototype.replaceViewModel = function (path, value) {
         var _a;
+        this.internalWake();
         var pathSegments = path.split("/");
         var viewModelInstance = pathSegments.length > 1
             ? this.viewModelFromPathSegments(pathSegments.slice(0, pathSegments.length - 1), 0)
@@ -9646,6 +11872,10 @@ var ViewModelInstanceValue = /** @class */ (function () {
         }
     };
     ViewModelInstanceValue.prototype.internalHandleCallback = function (callback) { };
+    /** Wakes every Rive instance the owning view model instance is bound to. */
+    ViewModelInstanceValue.prototype.wakeOwners = function () {
+        this._parentViewModel.internalWake();
+    };
     ViewModelInstanceValue.prototype.handleCallbacks = function () {
         var _this = this;
         if (this._viewModelInstanceValue.hasChanged) {
@@ -9680,6 +11910,7 @@ var ViewModelInstanceString = /** @class */ (function (_super) {
             return this._viewModelInstanceValue.value;
         },
         set: function (val) {
+            this.wakeOwners();
             this._viewModelInstanceValue.value = val;
         },
         enumerable: false,
@@ -9701,6 +11932,7 @@ var ViewModelInstanceNumber = /** @class */ (function (_super) {
             return this._viewModelInstanceValue.value;
         },
         set: function (val) {
+            this.wakeOwners();
             this._viewModelInstanceValue.value = val;
         },
         enumerable: false,
@@ -9722,6 +11954,7 @@ var ViewModelInstanceBoolean = /** @class */ (function (_super) {
             return this._viewModelInstanceValue.value;
         },
         set: function (val) {
+            this.wakeOwners();
             this._viewModelInstanceValue.value = val;
         },
         enumerable: false,
@@ -9739,6 +11972,7 @@ var ViewModelInstanceTrigger = /** @class */ (function (_super) {
         return _super.call(this, instance, parent) || this;
     }
     ViewModelInstanceTrigger.prototype.trigger = function () {
+        this.wakeOwners();
         return this._viewModelInstanceValue.trigger();
     };
     ViewModelInstanceTrigger.prototype.internalHandleCallback = function (callback) {
@@ -9757,6 +11991,7 @@ var ViewModelInstanceEnum = /** @class */ (function (_super) {
             return this._viewModelInstanceValue.value;
         },
         set: function (val) {
+            this.wakeOwners();
             this._viewModelInstanceValue.value = val;
         },
         enumerable: false,
@@ -9768,6 +12003,7 @@ var ViewModelInstanceEnum = /** @class */ (function (_super) {
                 .valueIndex;
         },
         set: function (val) {
+            this.wakeOwners();
             this._viewModelInstanceValue.valueIndex = val;
         },
         enumerable: false,
@@ -9799,12 +12035,14 @@ var ViewModelInstanceList = /** @class */ (function (_super) {
         configurable: true
     });
     ViewModelInstanceList.prototype.addInstance = function (instance) {
+        this.wakeOwners();
         if (instance.runtimeInstance != null) {
             this._viewModelInstanceValue.addInstance(instance.runtimeInstance);
             instance.addParent(this._parentViewModel);
         }
     };
     ViewModelInstanceList.prototype.addInstanceAt = function (instance, index) {
+        this.wakeOwners();
         if (instance.runtimeInstance != null) {
             if (this._viewModelInstanceValue.addInstanceAt(instance.runtimeInstance, index)) {
                 instance.addParent(this._parentViewModel);
@@ -9814,12 +12052,14 @@ var ViewModelInstanceList = /** @class */ (function (_super) {
         return false;
     };
     ViewModelInstanceList.prototype.removeInstance = function (instance) {
+        this.wakeOwners();
         if (instance.runtimeInstance != null) {
             this._viewModelInstanceValue.removeInstance(instance.runtimeInstance);
             instance.removeParent(this._parentViewModel);
         }
     };
     ViewModelInstanceList.prototype.removeInstanceAt = function (index) {
+        this.wakeOwners();
         this._viewModelInstanceValue.removeInstanceAt(index);
     };
     ViewModelInstanceList.prototype.instanceAt = function (index) {
@@ -9832,6 +12072,7 @@ var ViewModelInstanceList = /** @class */ (function (_super) {
         return null;
     };
     ViewModelInstanceList.prototype.swap = function (a, b) {
+        this.wakeOwners();
         this._viewModelInstanceValue.swap(a, b);
     };
     ViewModelInstanceList.prototype.internalHandleCallback = function (callback) {
@@ -9850,26 +12091,32 @@ var ViewModelInstanceColor = /** @class */ (function (_super) {
             return this._viewModelInstanceValue.value;
         },
         set: function (val) {
+            this.wakeOwners();
             this._viewModelInstanceValue.value = val;
         },
         enumerable: false,
         configurable: true
     });
     ViewModelInstanceColor.prototype.rgb = function (r, g, b) {
+        this.wakeOwners();
         this._viewModelInstanceValue.rgb(r, g, b);
     };
     ViewModelInstanceColor.prototype.rgba = function (r, g, b, a) {
+        this.wakeOwners();
         this._viewModelInstanceValue.argb(a, r, g, b);
     };
     ViewModelInstanceColor.prototype.argb = function (a, r, g, b) {
+        this.wakeOwners();
         this._viewModelInstanceValue.argb(a, r, g, b);
     };
     // Value 0 to 255
     ViewModelInstanceColor.prototype.alpha = function (a) {
+        this.wakeOwners();
         this._viewModelInstanceValue.alpha(a);
     };
     // Value 0 to 1
     ViewModelInstanceColor.prototype.opacity = function (o) {
+        this.wakeOwners();
         this._viewModelInstanceValue.alpha(Math.round(Math.max(0, Math.min(1, o)) * 255));
     };
     ViewModelInstanceColor.prototype.internalHandleCallback = function (callback) {
@@ -9886,6 +12133,7 @@ var ViewModelInstanceAssetImage = /** @class */ (function (_super) {
     Object.defineProperty(ViewModelInstanceAssetImage.prototype, "value", {
         set: function (image) {
             var _a;
+            this.wakeOwners();
             this._viewModelInstanceValue.value((_a = image === null || image === void 0 ? void 0 : image.nativeImage) !== null && _a !== void 0 ? _a : null);
         },
         enumerable: false,
@@ -9905,6 +12153,7 @@ var ViewModelInstanceAssetFont = /** @class */ (function (_super) {
     Object.defineProperty(ViewModelInstanceAssetFont.prototype, "value", {
         set: function (font) {
             var _a;
+            this.wakeOwners();
             this._viewModelInstanceValue.value((_a = font === null || font === void 0 ? void 0 : font.nativeFont) !== null && _a !== void 0 ? _a : null);
         },
         enumerable: false,
@@ -9924,6 +12173,7 @@ var ViewModelInstanceArtboard = /** @class */ (function (_super) {
     Object.defineProperty(ViewModelInstanceArtboard.prototype, "value", {
         set: function (artboard) {
             var _a, _b;
+            this.wakeOwners();
             var bindableArtboard;
             if (artboard.isBindableArtboard) {
                 bindableArtboard = artboard;
@@ -10017,23 +12267,38 @@ var decodeAudio = function (bytes) { return __awaiter(void 0, void 0, void 0, fu
 /**
  * Decodes bytes into an image.
  *
+ * Resolves with the image straight away, so it can be handed to an asset at
+ * once; it draws once the browser has decoded it. Await `image.decoded` to
+ * know when that happens: it resolves once the image is decoded, and rejects with
+ * an `Error` when the bytes are not an image the browser can decode.
+ *
  * Be sure to call `.unref()` on the image once it is no longer needed. This
  * allows the engine to clean it up when it is not used by any more animations.
  */
 var decodeImage = function (bytes) { return __awaiter(void 0, void 0, void 0, function () {
-    var decodedPromise, image, imageWrapper;
+    var byteLength, finish, decoded, image, imageWrapper;
     return __generator(this, function (_a) {
         switch (_a.label) {
             case 0:
-                decodedPromise = new Promise(function (resolve) {
-                    return _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.getInstance(function (rive) {
-                        rive.decodeImage(bytes, resolve, null);
-                    });
+                byteLength = bytes.length;
+                finish = function () { };
+                decoded = new Promise(function (resolve, reject) {
+                    finish = function (ok) {
+                        return ok
+                            ? resolve()
+                            : reject(new Error("[Rive] decodeImage could not decode the image (".concat(byteLength, " bytes)")));
+                    };
                 });
-                return [4 /*yield*/, decodedPromise];
+                // Awaiting `decoded` is optional, so a rejection nobody awaits stays quiet.
+                decoded.catch(function () { });
+                return [4 /*yield*/, new Promise(function (resolve) {
+                        return _runtimeLoader__WEBPACK_IMPORTED_MODULE_1__.RuntimeLoader.getInstance(function (rive) {
+                            rive.decodeImage(bytes, resolve, null, finish);
+                        });
+                    })];
             case 1:
                 image = _a.sent();
-                imageWrapper = new _utils__WEBPACK_IMPORTED_MODULE_3__.ImageWrapper(image);
+                imageWrapper = new _utils__WEBPACK_IMPORTED_MODULE_3__.ImageWrapper(image, decoded);
                 _utils__WEBPACK_IMPORTED_MODULE_3__.finalizationRegistry.register(imageWrapper, image);
                 return [2 /*return*/, imageWrapper];
         }

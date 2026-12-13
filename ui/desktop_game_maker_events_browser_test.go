@@ -56,7 +56,7 @@ GameMakerStudioApp.render(document.getElementById('app'),'fixture',{
  esc:value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:key=>key,
  api:async (path,opts)=>{
   if(path.endsWith('/jobs')) {window.jobRequests.push(JSON.parse(opts.body));return new Promise(resolve=>window.finishRetry=()=>resolve({id:'resumed',status:'queued'}));}
-  return path.endsWith('/capabilities')?{enabled:true,allow_create:true,allow_edit:true,skills_ready:true,phaser_version:'4.2.1'}:path.endsWith('/projects')?{projects:[project]}:{project,messages:[]};
+  return path.endsWith('/capabilities')?{enabled:true,allow_create:true,allow_edit:true,skills_ready:true,phaser_version:'4.3.0'}:path.endsWith('/projects')?{projects:[project]}:{project,messages:[]};
  }
 });
 </script>`)

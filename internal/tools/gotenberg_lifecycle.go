@@ -21,7 +21,7 @@ import (
 
 const (
 	gotenbergContainerName = "aurago_gotenberg"
-	gotenbergImage         = "gotenberg/gotenberg:8.38.0@sha256:c36cdd730893e3941d27a196ff8b68675e473642d067ec7ee3668b9adaa37b75"
+	gotenbergImage         = "gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996"
 	gotenbergOwnerLabel    = "aurago.managed-by"
 	gotenbergOwner         = "document-creator"
 	gotenbergProfileLabel  = "aurago.gotenberg.profile"

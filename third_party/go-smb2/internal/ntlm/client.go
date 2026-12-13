@@ -5,6 +5,7 @@ import (
 	"crypto/md5"
 	"crypto/rand"
 	"crypto/rc4"
+	"errors"
 	"hash"
 	"strings"
 	"time"
@@ -17,8 +18,8 @@ type Client struct {
 	User        string
 	Password    string
 	Hash        []byte
-	Domain      string // e.g "WORKGROUP", "MicrosoftAccount"
-	Workstation string // e.g "localhost", "HOME-PC"
+	Domain      *string // nil uses the challenge TargetName; non-nil is used verbatim.
+	Workstation string  // e.g "localhost", "HOME-PC"
 
 	TargetSPN string // SPN ::= "service/hostname[:port]"; e.g "cifs/remotehost:1020"
 
@@ -75,13 +76,12 @@ func (c *Client) Authenticate(cmsg []byte) (amsg []byte, err error) {
 
 	off := 64 + 8 + 16
 
-	domain := utf16le.EncodeStringToBytes(c.Domain)
+	domain := challengeMessage.targetName
+	if c.Domain != nil {
+		domain = utf16le.EncodeStringToBytes(*c.Domain)
+	}
 	user := utf16le.EncodeStringToBytes(c.User)
 	workstation := utf16le.EncodeStringToBytes(c.Workstation)
-
-	if domain == nil {
-		domain = challengeMessage.targetName
-	}
 
 	// LmChallengeResponseLen = 24
 	// NtChallengeResponseLen =
@@ -99,8 +99,11 @@ func (c *Client) Authenticate(cmsg []byte) (amsg []byte, err error) {
 		ntlmV2ResponseLen            = 16
 	)
 	if c.User == "" && c.Password == "" && c.Hash == nil {
-		lmChallengeResponseLen = 0
+		lmChallengeResponseLen = 1 // MS-NLMP 3.3.2: anonymous LM response is Z(1).
 		ntChallengeResponseLen = 0
+	}
+	if ntChallengeResponseLen > 0xffff {
+		return nil, errors.New("target info is too long")
 	}
 
 	amsg = make([]byte, off+len(domain)+len(user)+len(workstation)+

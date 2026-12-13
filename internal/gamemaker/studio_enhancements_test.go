@@ -79,8 +79,8 @@ func TestAddLibraryInstallsVendorFilesWithoutOverwritingSource(t *testing.T) {
 		if _, err := s.ReadJobFile(ctx, run.Job.ID, "vendor/zzfx.js"); err != nil {
 			t.Fatalf("vendor/zzfx.js not installed: %v", err)
 		}
-		if _, err := s.ReadJobFile(ctx, run.Job.ID, "vendor/phaser-4.2.1.min.js"); err != nil {
-			t.Fatalf("vendor/phaser-4.2.1.min.js not installed: %v", err)
+		if _, err := s.ReadJobFile(ctx, run.Job.ID, "vendor/phaser-4.3.0.min.js"); err != nil {
+			t.Fatalf("vendor/phaser-4.3.0.min.js not installed: %v", err)
 		}
 		if _, err := s.ReadJobFile(ctx, run.Job.ID, "vendor/three-"+ThreeVersion+".module.min.js"); err != nil {
 			t.Fatalf("three module not installed: %v", err)

@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Corpuri și găuri - Ghidul de utilizare layerling</title>
+    <meta name="description" content="Cum devin formele simple alezaje, canale și buzunare și cum poți modifica mai târziu un grup.">
+    <link rel="canonical" href="https://layerling.com/ghid/solids-and-holes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/solids-and-holes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/solids-and-holes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/solids-and-holes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/koerper-und-aussparungen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/solids-and-holes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/solids-and-holes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/solids-and-holes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/solids-and-holes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/lichamen-en-gaten.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/solids-and-holes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/solids-and-holes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/telesa-in-luknje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/solids-and-holes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/solids-and-holes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/solids-and-holes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/solids-and-holes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/solids-and-holes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/solids-and-holes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/solids-and-holes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/solids-and-holes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/solids-and-holes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/solids-and-holes.html">
+    <meta property="og:title" content="Corpuri și găuri - Ghidul de utilizare layerling">
+    <meta property="og:description" content="Cum devin formele simple alezaje, canale și buzunare și cum poți modifica mai târziu un grup.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/ghid/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Ghid de utilizare</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/ghid/search-index.json" data-nothing="Nu s-a găsit nimic." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Caută în ghid" aria-label="Caută în ghid" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Limbă">Română</summary><ul><li><a href="/api/desktop/layerling/ui/guide/solids-and-holes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/solids-and-holes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/koerper-und-aussparungen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/solids-and-holes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/solids-and-holes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/solids-and-holes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/solids-and-holes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/solids-and-holes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/solids-and-holes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html" hreflang="ro" lang="ro" aria-current="true">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/solids-and-holes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Deschide editorul</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editorul este deja deschis într-o altă filă - treci la ea.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Capitole"><h2>Capitole</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ghid/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Ghidul complet, pentru tipărit</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html">Primii pași</a></li><li><a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html">Vizualizare și plan de lucru</a></li><li><a href="/api/desktop/layerling/ui/ghid/shapes.html">Plasarea și ajustarea formelor</a></li><li><a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html">Selectarea și aranjarea</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html" aria-current="page">Corpuri și găuri</a></li><li><a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html">Teșirea muchiilor și scobirea corpurilor</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html">Schițe: de la contur la corp</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html">Text și scris curbat</a></li><li><a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html">Filete, roți dințate și alte piese</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html">Măsurare și notițe</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html">Pregătirea pentru printarea 3D</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html">Fișiere, salvare și partajare</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html">Comenzi rapide de la tastatură</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html">Construiește cu o IA (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html">Instalarea ca aplicație, lucrul offline și găzduirea proprie</a></li><li><a href="/api/desktop/layerling/ui/ghid/videos.html">Videoclipuri despre layerling</a></li><li><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html">Tabletă și atingere</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html">Întrebări frecvente</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html">Totul dintr-o privire</a></li></ol></nav>
+      <main>
+<h1>Corpuri și găuri</h1>
+<p class="lead">Cum devin formele simple alezaje, canale și buzunare și cum poți modifica mai târziu un grup.</p>
+<div class="toc"><b>Pe această pagină</b><ul><li><a href="#corp-sau-gaura">Corp sau gaură</a></li><li><a href="#gruparea">Gruparea</a></li><li><a href="#gruparea-in-pachet">Gruparea în pachet</a></li><li><a href="#intersectia">Intersecția</a></li><li><a href="#taierea-unui-corp-din-altul">Tăierea unui corp din altul</a></li><li><a href="#stantarea-unui-contur-printr-un-corp">Ștanțarea unui contur printr-un corp</a></li><li><a href="#editarea-unui-grup">Editarea unui grup</a></li><li><a href="#divizare">Divizare</a></li><li><a href="#separarea-pieselor">Separarea pieselor</a></li></ul></div>
+<p>Aceasta este cea mai importantă idee din layerling și se învață repede: <strong>Fiecare formă este fie un corp, fie o gaură.</strong> Un corp rămâne. O gaură este o unealtă care îndepărtează material.</p>
+<section class="guide-part"><h2 id="corp-sau-gaura"><span class="heading-alias" id="solid-or-hole"></span>Corp sau gaură</h2>
+<p>Selectează o formă și fă clic pe <strong class="ui">„Solid”</strong> sau pe <strong class="ui">„Gaură”</strong> în setările ei. Tastatura este mai rapidă: <kbd>H</kbd> transformă selecția în gaură, <kbd>S</kbd> o transformă din nou în corp. Ambele sunt și în meniul care se deschide cu clic dreapta pe corp. O gaură este afișată transparentă, ca să vezi unde se află. <kbd>T</kbd> face un corp transparent, de exemplu ca să privești în interiorul unei carcase; o a doua apăsare îl face din nou opac. Funcționează pe întreaga selecție: dacă vreun corp este deja transparent, toate devin opace, altfel toate devin transparente.</p>
+<p>Atât timp cât nimic nu este grupat, o gaură nu face nimic. Stă pur și simplu acolo și arată unde va dispărea ceva mai târziu.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="Cilindrul este o gaură. Iese pe partea de sus a cubului, astfel încât taie de-a lungul întregii grosimi." width="1280" height="800" loading="lazy"><figcaption>Cilindrul este o gaură. Iese pe partea de sus a cubului, astfel încât taie de-a lungul întregii grosimi.</figcaption></figure>
+<section class="guide-part"><h3 id="loc-pentru-colturile-ascutite-intr-o-gaura-de-tip-cutie"><span class="heading-alias" id="room-for-sharp-corners-in-a-box-hole"></span>Loc pentru colțurile ascuțite într-o gaură de tip cutie</h3>
+<p>O imprimantă nu poate printa colțul interior ascuțit al unei găuri dreptunghiulare: duza este rotundă, așa că fiecare colț iese puțin rotunjit, iar o piesă cu colțuri ascuțite, cum ar fi un cep pătrat sau o inserție, nu intră. Setează un <strong class="ui">„Cutie”</strong> ca gaură și activează <strong class="ui">„Degajare în colțuri”</strong>: în fiecare colț apare atunci o mică gaură rotundă, care lasă loc colțurilor piesei. <strong class="ui">„Diametrul găurii din colț”</strong> pornește de la 0.5 mm, potrivit pentru o duză de 0.4 mm; alege aproximativ dimensiunea duzei plus 0.1 mm. Diametrul se păstrează când redimensionezi cutia, iar gaura este un corp exact. O cutie solidă își păstrează colțurile ascuțite.</p>
+</section></section><section class="guide-part"><h2 id="gruparea"><span class="heading-alias" id="grouping"></span>Gruparea</h2>
+<p>Selectează corpurile și gaura (găurile) și fă clic pe <strong class="ui">„Grupează”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>). Acum găurile îndepărtează materialul din corpurile pe care le ating. Ce rămâne este o singură formă nouă.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="Rezultatul: un cub cu un alezaj." width="1280" height="800" loading="lazy"><figcaption>Rezultatul: un cub cu un alezaj.</figcaption></figure>
+<p>Așa obții:</p>
+<ul><li><strong>Alezaje:</strong> un cilindru ca gaură printr-un corp.</li><li><strong>Canale:</strong> o cutie alungită ca gaură la margine.</li><li><strong>Buzunare:</strong> o gaură care nu trece de-a lungul întregii grosimi.</li><li><strong>Filete într-o piesă:</strong> o gaură filetată ca gaură, vezi <a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html">Filete și mecanisme</a>.</li></ul>
+<p>Dacă în grup sunt mai multe corpuri, ele sunt unite. Două corpuri care se ating devin o singură piesă.</p>
+<p>La plasele mari, cum ar fi un STL importat cu sute de mii de triunghiuri, tăierea durează câteva secunde. layerling lucrează atunci în fundal și afișează „<strong class="ui">„Se calculează… poți continua să lucrezi”</strong>”; între timp poți roti vederea și folosi interfața. Dacă modifici scena în acest timp, rezultatul este aruncat și layerling te anunță. Același lucru este valabil pentru <strong class="ui">„Împarte”</strong>.</p>
+<p>Poți trata un grup ca pe o formă: îl muți, îl rotești, îl colorezi, îl grupezi din nou. <strong class="ui">„Degrupează”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) îl desface și piesele individuale revin. Când în grup sunt alte grupuri, <strong class="ui">„Desparte toate nivelurile”</strong> din meniul clic dreapta sau din căutarea de comenzi (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) le desface pe toate dintr-o dată; pachetele și grupurile blocate dinăuntru rămân întregi.</p>
+<section class="guide-part"><h3 id="transformarea-unui-grup-in-gaura"><span class="heading-alias" id="making-a-group-a-hole"></span>Transformarea unui grup în gaură</h3>
+<p>Un grup întreg poate fi, de asemenea, corp sau gaură. Se aplică o regulă simplă:</p>
+<ul><li>Dacă grupul constă doar din corpuri (sau doar din găuri), îl comuți în ansamblu, iar părțile lui merg odată cu el.</li><li>Dacă le conține pe amândouă, de exemplu un cub cu un alezaj, fiecare parte își păstrează propria stare. Întregul grup devine atunci o unealtă, dar alezajul rămâne alezaj.</li></ul>
+</section><section class="guide-part"><h3 id="redimensionarea-unui-grup-pastrarea-gaurilor-si-a-pieselor-mici"><span class="heading-alias" id="resizing-a-group-keeping-holes-and-small-parts"></span>Redimensionarea unui grup: păstrarea găurilor și a pieselor mici</h3>
+<p>Când un grup este făcut mai lung, mai lat sau mai înalt, părțile lui se întind odată cu el, ca și cum ar fi desenate pe cauciuc: găurile rotunde dintr-o placă devin ovale și se deplasează spre interior. Ca să le păstrezi așa cum sunt, alege <strong class="ui">„Păstrează găurile și piesele mici”</strong> la <strong class="ui">„La redimensionare”</strong> în setările grupului; <strong class="ui">„Întinde totul”</strong> este ceea ce face orice grup până când schimbi setarea. De atunci, de fiecare dată când grupul este redimensionat - cu mânerele, cu câmpurile de dimensiune sau cu <strong class="ui">„Scalare procentuală”</strong> - el este reconstruit din părțile sale după o singură regulă, separat pe fiecare direcție:</p>
+<ul><li>O parte care se întinde aproape pe tot grupul, nouă zecimi din el sau mai mult, crește sau se micșorează odată cu el și își păstrează distanța față de ambele laturi: placa însăși, un perete sau interiorul unei cutii, ai cărei pereți rămân la fel de groși ca înainte.</li><li>Orice altă parte își păstrează propria dimensiune și distanța față de latura cea mai apropiată. O parte aflată la mijloc rămâne la mijloc.</li></ul>
+<p>Astfel, o placă cu o gaură la 5 mm de fiecare colț și un canal la mijloc, mărită cu 40 mm în lungime, își păstrează găurile rotunde și la 5 mm de colțuri, iar canalul rămâne la mijloc. În spate nu există niciun solver și nimic de configurat parte cu parte: aceeași regulă este valabilă pentru fiecare parte, deci poți ști dinainte ce se va întâmpla. O parte rotită se ia în calcul cu cutia pe care o ocupă în grup și rămâne rotită; un grup din interiorul grupului se ia în calcul ca o singură parte. Când un astfel de grup interior se întinde, pentru că se întinde pe tot grupul, aceeași regulă este valabilă înăuntrul lui, deci și găurile grupate împreună rămân rotunde. Cât timp tragi de un mâner, grupul se întinde ca întreg; când dai drumul, este reconstruit, în același pas de anulare. Dacă este făcut mai mic decât are nevoie o parte cu distanța ei, acea parte se micșorează odată cu grupul, ca înainte, iar un mesaj te anunță. Un grup oglindit, conic sau răsucit, și unul cu rotunjiri, teșituri sau o textură proprie, își întinde întotdeauna toate părțile. Dacă setarea este aleasă pentru un grup care este deja întins, ea își reașază imediat părțile.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/group-keep-parts.webp" alt="O placă cu o gaură la 5 mm de fiecare colț și un canal la mijloc, mărită cu 40 mm în lungime cu Păstrează găurile și piesele mici: găurile sunt încă rotunde și la 5 mm de colțuri, canalul este încă la mijloc." width="1280" height="800" loading="lazy"><figcaption>O placă cu o gaură la 5 mm de fiecare colț și un canal la mijloc, mărită cu 40 mm în lungime cu Păstrează găurile și piesele mici: găurile sunt încă rotunde și la 5 mm de colțuri, canalul este încă la mijloc.</figcaption></figure>
+</section></section><section class="guide-part"><h2 id="gruparea-in-pachet"><span class="heading-alias" id="bundling"></span>Gruparea în pachet</h2>
+<p>Uneori piesele trebuie doar să rămână împreună, fără să devină una singură - de exemplu un logo alb pe o placă neagră pentru o printare multicoloră. Pentru asta există <strong class="ui">„Pachet”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span>), ca în Tinkercad. Un pachet se mută, se rotește și se redimensionează ca o formă, dar nimic nu este unit:</p>
+<ul><li>Fiecare parte își păstrează culoarea și rămâne corp sau gaură. Setările pachetului au aceleași carduri ca ale unui grup: <strong class="ui">„Solid”</strong> și <strong class="ui">„Gaură”</strong> pentru întregul pachet (care păstrează culorile pieselor), <strong class="ui">„Transparent”</strong> (<kbd>T</kbd>) și <strong class="ui">„Multicolor”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>); cu Multicolor dezactivat, pachetul se afișează și se exportă într-o singură culoare. <strong class="ui">„Separă piesele”</strong> desface pachetul, la fel ca <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>.</li><li>Găurile nu taie nimic. Când grupezi pachetul cu alte piese, găurile lui taie acele piese, dar tot nu taie corpurile proprii ale pachetului, ca în Tinkercad. Astfel, de exemplu, un cep cu gaura lui alături poate fi folosit iar și iar ca pachet.</li><li>La exportul în STL, 3MF sau OBJ, fiecare parte este un corp separat; în 3MF și OBJ, cu culoarea ei.</li></ul>
+<p><strong class="ui">„Degrupează”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) desface din nou un pachet, <kbd>E</kbd> îl deschide pentru editare ca pe un grup. Teșirea, rotunjirea și scobirea nu funcționează pe un pachet, pentru că el nu este un singur corp: grupează-l pentru asta sau lucrează pe părțile lui pe rând. Dacă o gaură din pachet trebuie să taie și corpurile proprii ale pachetului, desfă pachetul și grupează-i părțile (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>).</p>
+</section><section class="guide-part"><h2 id="intersectia"><span class="heading-alias" id="intersection"></span>Intersecția</h2>
+<p><strong class="ui">„Intersecție booleană”</strong> păstrează doar ceea ce au în comun două sau mai multe corpuri. Butonul se află în grupul <strong class="ui">„Combină”</strong> din panglică și rămâne gri până când selectezi cel puțin două forme. Așază două forme suprapuse una peste alta, selectează-le pe amândouă și fă clic pe el. Astfel, un cilindru și o cutie devin o piesă cu o latură rotundă și una dreaptă. Un grup se ia în calcul așa cum arată, inclusiv găurile. Dacă este selectată și o gaură, ce rămâne este ceea ce toate corpurile au în comun cu toate găurile. Dacă formele nu au nimic în comun, nimic nu se modifică și un mesaj te anunță. Primul clic arată partea comună înainte de a fi aplicată: formele selectate devin transparente, iar ce au ele în comun este desenat în verde. Selectează și mută fiecare formă separat, iar partea verde le urmează; un al doilea clic pe <strong class="ui">„Intersecție booleană”</strong> o aplică, <kbd>Esc</kbd> închide previzualizarea. Formele cu prea multe triunghiuri pentru previzualizare, cum ar fi plasele mari importate, sunt intersectate la primul clic.</p>
+<p><strong class="ui">„Înveliș convex”</strong> înfășoară formele selectate într-un singur corp convex, ca și cum ar fi învelite în folie termocontractibilă: cel mai mic corp fără adâncituri care le cuprinde pe toate. O jumătate de sferă pe un cilindru devine o cupolă fără treaptă, patru cilindri în colțuri devin o cutie cu colțuri rotunjite, două sfere o capsulă. Găurile din selecție sunt apoi tăiate din înveliș. Părțile rămân în el: <strong class="ui">„Editează grupul”</strong> deschide învelișul ca pe un grup, iar mutarea unei părți acolo și închiderea reconstruiesc învelișul. Învelișul este o plasă, așa că formele rotunde arată fațete, iar uneltele pentru muchii funcționează pe el ca pe orice plasă. Când sunt selectate doar găuri, învelișul este el însuși o gaură: două găuri cilindrice taie un canal. Un înveliș umple tot ce este gol în părțile sale: un tub, un cilindru scobit cu <strong class="ui">„Scobire”</strong>, o piesă grupată cu găurile ei. Activează <strong class="ui">„Păstrează găurile pieselor”</strong> la Proprietăți ca să le păstrezi deschise: învelișul umple atunci doar spațiul dintre părți, iar o adâncitură de pe latura unei piese rămâne și ea.</p>
+<p><strong class="ui">„Tăietor de biscuiți”</strong> face o tăietoare pentru biscuiți din selecție: un perete subțire în jurul conturului, înalt de 15 mm, și o margine plată de 2 mm în jurul tălpii lui, astfel încât tăietoarea stă pe margine, iar degetul mare are pe ce apăsa. Selectează un SVG importat sau un corp de schiță și se folosește propriul lui contur. Un text așezat plat dă curbele propriilor litere. Orice altă formă, una construită, o plasă importată sau mai multe piese, dă ceea ce se sprijină pe planul de lucru: conturul pe care planul de lucru îl taie prin ea, deci pune-o mai întâi pe planul de lucru. Piesele care se suprapun dau un singur contur în jurul tuturor, ca și cum ar fi grupate; piesele depărtate una de alta dau câte o tăietoare, în același pachet. Conturul este oglindit stânga-dreapta: tăietoarea se printează stând pe margine și se întoarce ca să taie, așa că un text sau un logo iese cu sensul corect în aluat. Vârful peretelui se îngustează într-un tăiș lat de 0.4 mm. Găurile din contur, interiorul unui e sau al unui a, primesc pereți proprii, deci sunt tăiate și ele din biscuit. Ele sunt un corp separat în pachet, <strong class="ui">„Pereți interiori”</strong>: dacă vrei ca un text sau un model să fie doar apăsat în aluat în loc să fie decupat, fă-le mai joase la Proprietăți. Cu un perete de 15 mm și aluat gros de 5 mm, pereții interiori de 12 mm apasă la o adâncime de 2 mm. Pereții interiori mai joși decât peretele exterior au vârful plat în loc de tăiș: ei doar apasă, iar un tăiș ar lăsa vârfuri subțiri care se rup și șanțuri în care se prinde aluatul. Dă-le un tăiș la Proprietăți dacă vrei unul. Două punți la margine, pe latura pe care apasă mâna ta, fixează fiecare perete interior de peretele din jurul lui, distribuite în jurul lui, late de 4 mm și înalte de 3 mm. Fiecare punte stă cu toată lățimea ei pe pereți, la mijlocul unei laturi care merge de-a lungul conturului, și niciodată peste o altă piesă. Piesele așezate alăturat, cum sunt literele unui nume, sunt unite și între ele, începând cu cele mai apropiate, astfel încât punțile formează o rețea prin toate și o literă din mijlocul unui cuvânt este și ea ținută. Un clic pe unealtă deschide o fereastră mică: acolo alegi o <strong class="ui">„Placă”</strong> în locul punților, care umple tot conturul pe latura pe care apeși, este mai stabilă și se lipește mai bine de platforma de printare, dar nu te mai lasă să împingi aluatul din spate. <strong class="ui">„Rotunjiri”</strong> pune mici pante de 45° acolo unde pereții se sprijină pe margine, pe punți sau pe placă, ca piesele subțiri, cum este punctul unui i, să nu se rupă; ele sunt un corp separat în pachet. Tot acolo setezi cu cât sunt mai joși pereții interiori și dacă conturul este oglindit; valorile rămân pentru următoarea tăietoare. Schimbă-le înălțimea la Proprietăți, ca pe cea a marginii. Tăietoarea înlocuiește selecția ca un pachet de corpuri de schiță, <strong class="ui">„Editează grupul”</strong> îl deschide. Peretele, pereții interiori și marginea sunt modurile de umplere ale schiței, o linie în afara siluetei: schimbă grosimea, înălțimea sau culoarea fiecăruia la Proprietăți, iar acolo și <strong class="ui">„Muchie tăioasă”</strong> al peretelui (0 pentru vârf plat). Acolo unde o curbă strânsă nu lasă loc pentru o teșitură pe ambele părți, peretele este teșit doar pe exterior, la același tăiș. Acolo unde un contur nu poate fi deloc teșit - un logo cu vârfuri ascuțite, un contur tăiat din triunghiurile unui corp - tăișul este construit în trepte fine de 0.1 mm, pe care un strat de printare de 0.2 mm nu le deosebește de pantă; un astfel de perete este o plasă de triunghiuri, nu un corp exact. Ca să păstrezi conturul așa cum a fost desenat, oglindește tăietoarea înapoi cu <strong class="ui">„Oglindește”</strong>, <strong class="ui">„stânga-dreapta”</strong>. Funcționează și o imagine PNG sau JPG: importată, este trasată într-un corp de schiță, iar tăietoarea urmează acel corp.</p>
+<p><strong class="ui">„Loft între schițe”</strong> unește două corpuri de schiță sau două SVG-uri importate într-un singur corp: conturul celui de jos la bază, conturul celui de sus la vârf, cu pereți drepți între ele. Se obține o pâlnie, o piesă de tranziție de la pătrat la rotund sau un cadru care se îngustează spre vârf. Așază cele două corpuri unul deasupra celuilalt acolo unde le este locul, deplasate și rotite dacă vrei, selectează-le pe amândouă și fă clic pe unealtă. Loft-ul se întinde de la baza corpului de jos până la vârful celui de sus.</p>
+<p>Fiecare dintre cele două are nevoie de exact un contur. Dacă are o gaură, de exemplu un inel, celălalt are nevoie de tot atâtea, iar găurile sunt și ele unite prin loft: două inele dau un perete gol. O schiță construită ca linie (o linie în exterior, în interior sau centrată, la Proprietăți) se ia în calcul ca un astfel de inel. Un SVG importat vine umplut; ca să-l faci inel, dă-i o linie la Proprietăți. Ambele corpuri trebuie să stea plat; unealta le refuză pe cele înclinate.</p>
+<p>Loft-ul este un corp CAD exact; uneltele pentru muchii și exportul STEP îl tratează ca pe unul singur. Cele două schițe rămân în el: <strong class="ui">„Editează grupul”</strong> le deschide ca pe un grup, iar mutarea sau modificarea uneia acolo, sau editarea schiței ei, și închiderea reconstruiesc loft-ul. <strong class="ui">„Degrupează”</strong> eliberează din nou cele două schițe. Pentru două dreptunghiuri, cercuri sau poligoane există printre forme și forma Loft, ale cărei capete le setezi ca numere.</p>
+<p>Când grupul, sau un grup din interiorul lui, conține găuri rotunde (cilindri ca găuri), fereastra lui arată cursorul <strong class="ui">„Diametrul găurii”</strong> pentru toate odată și comutatorul <strong class="ui">„Una câte una”</strong>, care listează fiecare gaură cu diametrul ei. Fiecare gaură își păstrează centrul și adâncimea; grupurile sunt reconstruite din interior spre exterior, la fel ca la <strong class="ui">„Editează grupul”</strong> și <strong class="ui">„Gata”</strong>, într-un singur pas de anulare. Plăcile, etichetele, codurile QR și pachetele sunt lăsate neatinse, și contează doar găurile rotunde: cele pătrate sau ovale nu se schimbă. Cursorul acționează când îi dai drumul sau când tastezi o valoare, nu la fiecare pas intermediar. Găurile de aceeași mărime, așezate uniform pe un cerc, cum sunt găurile pentru șuruburi ale unei flanșe făcute cu cercul din Model repetat, primesc și <strong class="ui">„Cercul găurilor”</strong>: el le mută spre interior sau spre exterior față de centrul cercului, astfel încât cercul are noul diametru, iar găurile își păstrează dimensiunea. O gaură din mijloc, găurile de altă mărime, colțurile unui dreptunghi alungit și grilele de găuri sunt excluse; cele patru colțuri ale unui pătrat se iau în calcul. Un arc are nevoie de cel puțin patru găuri.</p>
+</section><section class="guide-part"><h2 id="taierea-unui-corp-din-altul"><span class="heading-alias" id="cutting-one-body-out-of-another"></span>Tăierea unui corp din altul</h2>
+<p>Pentru piese care trebuie să se potrivească, un arbore într-o bucșă, un șurub într-o carcasă, faci o piesă și o tai din cealaltă. Selectează cele două corpuri și fă clic pe <strong class="ui">„Decupează”</strong> în zona <strong class="ui">„Combină”</strong> sau fă clic dreapta și alege-l de acolo. Fereastra uneltei numește piesa care rămâne și corpul care primește cavitatea; layerling o ia pe cea mai mică drept piesă, iar un clic pe <strong class="ui">„Schimbă”</strong> le inversează. <strong class="ui">„Joc”</strong> face cavitatea mai mare decât piesa cu atât pe fiecare latură: 0 se potrivește exact, 0.2 mm este un joc obișnuit pentru o potrivire printată. <strong class="ui">„Decupează”</strong> taie o copie a piesei din celălalt corp și lasă piesa însăși acolo unde este. Rezultatul este un grup: <strong class="ui">„Degrupează”</strong> desface din nou tăietura. Un joc cere ca piesa să fie un corp exact, ca și unealta <strong class="ui">„Decalare”</strong>, pe care o folosește.</p>
+<p>Cu <strong class="ui">„Păstrează ambele piese”</strong>, piesa este doar o formă de tăiere: corpul iese în două bucăți acolo unde era, cea cu cavitatea și bucata care se afla în interiorul formei de tăiere, iar forma de tăiere este ștearsă. Astfel, o secțiune iese dintr-un fuzelaj, sau un capac de pe o cutie, dintr-un singur pas. Orice corp solid poate fi forma de tăiere, și un grup sau o plasă importată, dar doar un corp exact permite un joc. Cu un joc, bucata își păstrează dimensiunea, iar cavitatea crește, astfel încât între cele două rămâne loc.</p>
+</section><section class="guide-part"><h2 id="stantarea-unui-contur-printr-un-corp"><span class="heading-alias" id="punching-an-outline-through-a-body"></span>Ștanțarea unui contur printr-un corp</h2>
+<p>Ca să tai conturul unui corp direct prin altul, selectează mai întâi ștanța și apoi corpul de ștanțat și fă clic pe <strong class="ui">„Ștanțează”</strong> în zona <strong class="ui">„Combină”</strong> sau fă clic dreapta și alege-l de acolo. Cele două nu trebuie să se atingă: ștanța poate sta oriunde în fața corpului, iar contează doar conturul ei văzut de-a lungul <strong class="ui">„Direcție”</strong>, astfel încât un ceainic ținut deasupra unei plăci lasă o deschidere în formă de ceainic. layerling pornește cu axa de-a lungul căreia ștanța stă cel mai departe de corp; X merge de la stânga la dreapta, Y din față spre spate, Z în sus. <strong class="ui">„Schimbă”</strong> inversează rolurile, iar <strong class="ui">„Joc”</strong> face deschiderea mai mare pe fiecare latură, 0.2 mm pentru o piesă printată care trebuie să treacă prin ea. <strong class="ui">„Ștanțează”</strong> grupează deschiderea cu corpul ca un corp de schiță exact setat ca gaură, astfel încât <strong class="ui">„Degrupează”</strong> o scoate din nou; ștanța rămâne unde este. Mut-o sau rotește-o și ștanțează din nou pentru o altă deschidere.</p>
+</section><section class="guide-part"><h2 id="editarea-unui-grup"><span class="heading-alias" id="editing-a-group"></span>Editarea unui grup</h2>
+<p>Dacă un alezaj a ieșit prea mic, nu trebuie să desfaci grupul și să reconstruiești. Selectează grupul și fă clic pe <strong class="ui">„Editează grupul”</strong> în setările lui, pe pictograma de dosar din lista de obiecte sau apasă <kbd>E</kbd>. În lista de obiecte poți, de asemenea, să deschizi grupul cu săgeata lui și să faci clic pe una dintre părți: grupul se deschide cu acea parte selectată. Un dublu clic pe grup face același lucru, ca în Tinkercad, și pe un pachet; dacă preferi să nu, dezactivează <strong class="ui">„Dublu clic deschide un grup sau un pachet”</strong> în setări. O parte începe să se miște abia după ce cursorul a fost tras câțiva pixeli, deci un clic sau un dublu clic nesigur nu o mișcă. Acum părțile stau separat și le modifici cu orice unealtă: faci o gaură mai mare, muți un corp, adaugi o gaură.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/open-group.webp" alt="Grupul în curs de editare: bara de jos conține Anulează și Gata, iar lista de obiecte arată părțile." width="1280" height="800" loading="lazy"><figcaption>Grupul în curs de editare: bara de jos conține Anulează și Gata, iar lista de obiecte arată părțile.</figcaption></figure>
+<p>În partea de jos a imaginii apare o bară. <strong class="ui">„Gata”</strong> reconstruiește grupul, cu numele, culoarea și starea lui de corp sau gaură. <strong class="ui">„Anulează”</strong> îl pune la loc neatins.</p>
+<p>Dacă una dintre părți este ea însăși un grup, îl poți edita în același fel, și tot așa, cât de adânc merge proiectul tău. Bara arată unde te afli, de exemplu „Suport › Ștuț de șurub”. <strong class="ui">„Gata”</strong> și <strong class="ui">„Anulează”</strong> termină întotdeauna grupul cel mai interior și te readuc cu un nivel mai afară. Cât timp ești într-un grup, pot fi editate doar grupurile dintre părțile lui; ca să editezi altul, termină mai întâi.</p>
+<p>Spre deosebire de <strong class="ui">„Degrupează”</strong>, care desface definitiv un grup, editarea păstrează grupul: numele și setările lui rămân, iar te poți întoarce oricând cu <strong class="ui">„Anulează”</strong>.</p>
+<p>O observație: rotunjirile și teșiturile pe care le-ai pus pe <strong>întregul</strong> grup se pierd la reconstruire. Bara te anunță despre asta.</p>
+</section><section class="guide-part"><h2 id="divizare"><span class="heading-alias" id="splitting"></span>Divizare</h2>
+<p><strong class="ui">„Împarte”</strong> din zona <strong class="ui">„Împărțire și formă”</strong> taie selecția în două cu un plan - de exemplu o piesă prea mare pentru platforma de printare sau una al cărei interior vrei să-l vezi. Selectează unul sau mai multe corpuri ori găuri și fă clic pe el. Un plan translucid arată exact pe unde va trece tăietura, iar o linie albă o marchează pe corpurile înseși, acolo unde planul le întâlnește; nimic nu se schimbă până nu aplici.</p>
+<ul><li><strong class="ui">„Orientarea planului”</strong>: <strong>X</strong> face o tăietură verticală între stânga și dreapta, <strong>Y</strong> între față și spate, <strong>Z</strong> o tăietură orizontală între sus și jos. Axele se numesc ca pe cardul Poziție, cu Z în sus. Planul pornește paralel cu planul de lucru, deci pe placa de bază cu Z.</li><li><strong class="ui">„Aliniază la planul de lucru”</strong>: <strong class="ui">„Paralel”</strong> așază planul paralel cu planul de lucru, <strong class="ui">„Peste X”</strong> și <strong class="ui">„Peste Y”</strong> îl așază perpendicular pe acesta, transversal pe direcția lui X sau Y. Acolo unde originea planului de lucru intersectează selecția, planul trece prin ea, altfel prin mijloc. Rândul apare doar după ce ai mutat sau rotit planul de lucru: pe placa de bază ar face exact ce fac X, Y și Z. Astfel pui planul de lucru pe o față înclinată cu <kbd>W</kbd> și tai chiar acolo, fără să răsucești cursoarele.</li><li><strong class="ui">„Poziția planului”</strong>: locul în care planul intersectează, cu cursorul sau tastat. Pornește din mijloc. Poți și să tragi vârful săgeții de pe plan; planul se mișcă de-a lungul săgeții în pași de 0,1 mm.</li><li>Tastele săgeți <kbd>←</kbd>, <kbd>→</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd> mută și ele planul cu același pas al grilei ca la mutarea unui corp (<kbd>Shift</kbd> mare, <kbd>Alt</kbd> fin), atât în <strong class="ui">„Împarte în două”</strong>, cât și în <strong class="ui">„Întinde”</strong>.</li><li><strong class="ui">„Alege fața”</strong>, butonul de sub poziție, așază planul pe o față: fă clic pe el, apoi fă clic pe față. Orientarea, ambele rotiri și poziția se potrivesc automat. Cât timp alegi, un plan albastru de sub cursor arată fața pe care o va lua. Merge și cu fața unui corp care nu e selectat, pentru a alinia tăietura cu ea, dar planul rămâne în interiorul selecției. <kbd>Esc</kbd> oprește alegerea și lasă planul unde era.</li><li>După <strong class="ui">„Alege fața”</strong> apare sub buton un câmp <strong class="ui">„De la față”</strong>, la 0: indică la ce distanță stă planul față de fața aleasă. Tastează -25 și planul se duce la 25 mm sub față, 10 și se duce la 10 mm deasupra ei, așa că o tăietură la o distanță dată de o față nu cere calcule. Poziția planului de mai sus păstrează înălțimea reală. Câmpul dispare de îndată ce planul primește altă orientare sau rotire.</li><li>Cât timp tragi săgeata planului, o etichetă de lângă cursor arată cât l-ai mutat de când l-ai apucat, de exemplu +12,50 mm; împotriva săgeții numărul are minus. Funcționează la fel sub <strong class="ui">„Întinde”</strong> și dispare când dai drumul.</li><li>Cele două cursoare de rotire de mai jos rotesc planul în jurul celorlalte două axe, până la 180° în ambele sensuri, pentru o tăietură oblică. Pot fi combinate.</li></ul>
+<p><strong class="ui">„Împarte modelul”</strong> sau <kbd>Enter</kbd> face tăietura, <kbd>Esc</kbd> anulează (în timpul alegerii unei fețe, primul <kbd>Esc</kbd> oprește doar alegerea). Fiecare obiect pe care îl intersectează planul devine două corpuri închise, numite după partea lor, de exemplu „Box (Z+)” și „Box (Z-)”; obiectele pe care planul le ratează rămân cum erau. O gaură devine două găuri, iar un corp scobit își păstrează cavitatea. Ambele jumătăți rămân unde au fost - pentru printare, așază fiecare jumătate pe fața ei de tăietură cu <strong class="ui">„Așază plat pe față”</strong>.</p>
+<p><strong class="ui">„Piese”</strong> taie în mai mult de două piese deodată, până la 10: planurile stau la distanțe egale de-a lungul direcției planului, peste toată selecția, deci 4 pe o cutie înaltă de 100 mm, tăiată pe orizontală, dau patru piese înalte de 25 mm. Aceeași lungime înseamnă aceeași distanță între plane, nu același volum. Poziția nu se mai folosește atunci, o față aleasă stabilește doar direcția, iar toate planurile sunt afișate. Fiecare tăietură primește conectorii setați mai jos, piesele sunt numite după corp și numărate de-a lungul direcției planului, „Box (1/4)” până la „Box (4/4)”, iar o singură anulare desface toată divizarea.</p>
+<p><strong class="ui">„Potrivit imprimantei”</strong>, al treilea mod, taie o piesă prea mare pentru imprimanta ta în cât mai puține bucăți, astfel încât fiecare să încapă pe placă, în X, Y și Z deodată. Placa vine de la imprimanta aleasă în setările proiectului (fără imprimantă, de la planul de lucru, fără înălțime de imprimare); <strong class="ui">„Lățimea plăcii”</strong>, <strong class="ui">„Adâncimea plăcii”</strong> și <strong class="ui">„Înălțime de imprimare (0: niciuna)”</strong> o schimbă pentru această tăietură. Fiecare bucată păstrează <strong class="ui">„Distanța față de margine”</strong> față de marginile plăcii, iar un cep, o coadă de rândunică sau o buză care iese dintr-o bucată intră în lungimea ei, așa că încape și bucata care o poartă. Panoul arată grila și cea mai mare bucată înainte de tăiere. Conectorii stau departe de tăieturile care le traversează fața, așa că niciun cep nu e tăiat în două; coada de rândunică și buza merg doar la o piesă tăiată într-o singură direcție. Tăiate într-o direcție, bucățile sunt numerotate ca mai sus; în mai multe, primesc numele locului unde stau, de exemplu „Box (X2 Y1)”. După aceea, fiecare bucată este măsurată din nou, iar bara de stare spune dacă toate încap pe placă sau le numește pe cele care nu încap. Pe o placă dreptunghiulară piesa este încercată și rotită cu 90° și se alege varianta cu mai puține bucăți; panoul spune atunci să așezi bucățile rotite pe placă.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/split-pieces.webp" alt="Panoul Divizare cu Piese setat la 4: trei plane taie o cutie înaltă în patru piese de aceeași înălțime." width="1280" height="800" loading="lazy"><figcaption>Panoul Divizare cu Piese setat la 4: trei plane taie o cutie înaltă în patru piese de aceeași înălțime.</figcaption></figure>
+<p><strong class="ui">„Conectori”</strong> aliniază din nou jumătățile, așa cum fac uneltele de tăiere din PrusaSlicer, OrcaSlicer și Bambu Studio. Cu <strong class="ui">„Niciunul”</strong>, valoarea implicită, divizarea este cea descrisă mai sus. <strong class="ui">„Dornuri”</strong> face o gaură în fiecare jumătate și știfturi libere care intră în ambele: știfturile vin ca un al treilea corp, așezat lângă jumătăți pe podeaua lor, pentru a fi printat odată cu ele - în picioare, ies rotunde în straturi ca și găurile lor, ceea ce măsoară testul de potrivire. <strong class="ui">„Cepuri”</strong> ridică cepuri rotunde pe jumătatea al cărei nume se termină cu minus, iar găurile pentru ele sunt în cealaltă jumătate. Conectorii intră perpendicular pe plan, oricum ar fi rotit acesta, fiecare cu diametrul său și cu 1,2 mm de material până la fiecare muchie a feței de tăietură, iar doi dintre ei la o distanță dublă. Fiecare bucată separată a feței de tăietură primește conectorii ei, distribuiți uniform pe ea: <strong class="ui">„Pe fiecare față de tăiere (0 = automat)”</strong> spune câți, iar 0 lasă decizia pe seama mărimii piesei, cu cel puțin doi. O piesă prea mică pentru unul nu primește niciunul, iar un conector este omis acolo unde o jumătate este mai subțire decât adâncimea găurii lui; panoul spune asta înainte de divizare, iar inele albe pe plan arată unde vor fi. Dacă nu încape niciunul, piesele se divizează fără conectori, iar bara de stare spune acest lucru.</p>
+<ul><li><strong class="ui">„Diametru”</strong> este cel al știfturilor și al cepurilor, inițial 5 mm.</li><li><strong class="ui">„Adâncime în fiecare jumătate”</strong> este cât de adânc intră fiecare gaură în jumătatea ei. Un dorn are lungimea dublă a acestei valori minus 0,6 mm, iar un cep este cu 0,3 mm mai scurt decât gaura lui, astfel încât nu se sprijină niciodată pe fundul unei găuri și jumătățile se închid complet. Știfturile și cepurile au o mică teșitură la capete, iar fiecare gaură una la gură, astfel încât un prim strat care s-a lățit să nu o îngusteze. Aceste jocuri de la capete (0,3 mm, și la inel și la canal) se micșorează odată cu toleranța sub 0,2 mm și dispar la 0.</li><li><strong class="ui">„Dornuri pe o bază detașabilă”</strong>, cu <strong class="ui">„Dornuri”</strong>, așază știfturile libere pe o placă care se prinde de platformă, pentru o imprimantă al cărei pat se mișcă și face știfturile în picioare să se clatine. Fiecare știft stă pe o mică proeminență într-un locaș al plăcii; după printare, îndoaie fiecare știft încoace și încolo pentru a-l rupe, la fel ca la știftul testului de potrivire.</li><li><strong class="ui">„Filament ca dornuri (1,75 mm)”</strong>, cu <strong class="ui">„Dornuri”</strong>, folosește bucăți de filament de 1,75 mm drept știfturi, pentru o placă prea subțire pentru un dorn printat. Găurile sunt făcute pentru filament și cer puțin loc, așa că o placă de la 3 mm le primește, iar știfturile nu se mai printează. Panoul spune cât de lungi să tai bucățile: una pentru fiecare pereche de găuri.</li><li>În previzualizare, fiecare dorn, bucată de filament și cep se vede și prin plan ca un corp transparent, ca să vezi unde se duc și cât de adânc, și pe o placă subțire, a cărei față de tăietură o privești dinspre margine. Cu <strong class="ui">„Pe fiecare față de tăiere (0 = automat)”</strong> la 0, numărul lor urmează mărimea feței de tăietură: mutat la o tăietură mai scurtă, planul poate da unul mai puțin. Setează tu numărul ca să-l păstrezi.</li><li><strong class="ui">„Joc pe fiecare parte”</strong> este spațiul dintre un știft sau un cep și gaura lui. După ce ai măsurat jocul imprimantei tale cu testul de potrivire (în capitolul despre printare), pornește de la acesta, altfel de la 0,2 mm.</li></ul>
+<p><strong><strong class="ui">„Buză”</strong></strong> este pentru piese goale, cum ar fi o țeavă lungă sau un flaut prea mare pentru platforma de printare. Un inel în jurul deschiderii stă pe jumătatea al cărei nume se termină cu minus și intră într-o adâncitură din cealaltă jumătate: împinge jumătățile una spre alta. Este făcut din partea interioară a peretelui, așa că interiorul rămâne neted, iar exteriorul își păstrează forma, rotundă sau unghiulară. <strong class="ui">„Adâncimea buzei”</strong> este cât de adâncă este adâncitura; inelul este cu 0,3 mm mai scurt, cu o treaptă la vârf care îl ghidează. <strong class="ui">„Lățimea buzei”</strong> 0 face inelul de grosimea jumătate din perete, cel mult 3 mm; tastează propria valoare dacă vrei. <strong class="ui">„Joc pe fiecare parte”</strong> este spațiul dintre inel și adâncitură. Fiecare bucată goală a feței de tăietură primește inelul ei. O față plină nu primește niciunul, la fel nici una cu mai puțin de aproximativ 1,8 mm de perete în jurul deschiderii, iar panoul spune asta înainte de divizare; linii albe pe plan arată unde va fi inelul. Acolo unde peretele exterior se îngustează în spatele feței de tăiere (ca la o sferă goală sau un con) ori cealaltă jumătate este scurtă, buza este făcută automat mai puțin adâncă până la 2 mm, astfel încât să rămână suficient perete lângă și deasupra locașului, iar panoul indică adâncimea obținută; dacă nu încap nici 2 mm, este omisă.</p>
+<p><strong class="ui">„Coadă de rândunică”</strong> ține jumătățile împreună fără adeziv, ca tăietura în coadă de rândunică din OrcaSlicer: o limbă care se lărgește în depărtare de fața de tăietură stă pe jumătatea al cărei nume se termină cu minus și o străbate drept, de la o muchie la alta, iar cealaltă jumătate primește canalul potrivit, deschis la ambele capete. Glisează jumătățile una spre alta din lateral, de-a lungul limbii; odată intrate, nu mai pot fi trase una de alta peste tăietură. Limbile merg pe lungul feței de tăietură, iar acolo unde un corp întâlnește planul în mai multe bucăți, merg în același sens pe toate, astfel încât o jumătate se glisează dintr-o singură mișcare. <strong class="ui">„Pe fiecare față de tăiere (0 = automat)”</strong> este numărul de limbi alăturate pe fiecare bucată; 0 lasă decizia pe seama lățimii piesei, câte una la fiecare șase lățimi de limbă, cel puțin una. Lângă vârful ei lat, o limbă păstrează jumătate din propria lățime și încă 1,2 mm de material până la muchia feței de tăietură, iar două limbi la o distanță dublă. O piesă prea îngustă pentru una, sau prea scurtă pe lungul ei, nu primește niciuna, iar o limbă este omisă acolo unde cealaltă jumătate este mai subțire decât adâncimea canalului. Contururi albe pe plan arată unde vor fi: fâșia plină este baza limbii, linia din jurul ei vârful ei lat.</p>
+<ul><li><strong class="ui">„Lățime la fața de tăiere”</strong> este lățimea limbii acolo unde iese din fața de tăietură, inițial 6 mm.</li><li><strong class="ui">„Adâncime în cealaltă jumătate”</strong> este cât de mult iese din fața de tăietură în cealaltă jumătate, inițial 4 mm. Canalul este cu 0,3 mm mai adânc, astfel încât jumătățile se închid complet. Aceste jocuri de la capete (0,3 mm, și la inel și la canal) se micșorează odată cu toleranța sub 0,2 mm și dispar la 0.</li><li><strong class="ui">„Unghiul flancului”</strong> este cât de mult se înclină fiecare flanc spre exterior față de perpendiculara pe fața de tăietură, de la 5° la 30°, inițial 15°. Cu cât este mai mare, cu atât vârful limbii este mai lat și ține mai ferm.</li><li><strong class="ui">„Capete teșite”</strong>, activat inițial, dă capetelor limbii și gurii canalului o mică teșitură, astfel încât să se găsească una pe alta când glisezi jumătățile. Dezactivează-l pentru o îmbinare care se termină la ras, ca o coadă de rândunică din lemn sau una tăiată cu un router CNC ori cu un tăietor cu plasmă; poți totuși teși muchii izolate după aceea cu unealta de teșire.</li><li><strong class="ui">„Direcție automată”</strong>, activat inițial, duce limbile în sus pe o față de tăietură verticală, făcute mai mici dacă e nevoie, astfel încât se printează fără suporturi (peste o față verticală ar ieși lateral); pe o față de tăietură culcată le duce pe lungime unde încap și transversal unde nu, ca pe o față îngustă. Dezactivat, <strong class="ui">„Direcție”</strong> spune în ce sens: 0 le duce pe lungime, 90 transversal, iar un unghi între ele le rotește cu atât.</li><li>Pe o placă subțire, de la 3 mm, limbile merg peste fața de tăietură, de la o parte a plăcii la cealaltă, la mărimea setată: jumătățile se glisează apoi una spre alta de sus, ca piesele de puzzle.</li><li>Cu <strong class="ui">„Pe fiecare față de tăiere (0 = automat)”</strong> la 0, o limbă prea lată sau prea adâncă pentru fața de tăietură este micșorată până încape, până la 3 mm lățime și 1,5 mm adâncime. Panoul spune apoi ce mărime a primit.</li><li>În previzualizare, fiecare limbă iese și din plan ca un corp transparent, iar săgeți la capetele ei arată sensul în care se glisează jumătățile.</li><li><strong class="ui">„Joc pe fiecare parte”</strong> este spațiul de pe fiecare parte între limbă și canalul ei, din testul tău de potrivire, ca la dornuri. Capetele limbii sunt teșite pe tot conturul, astfel încât să găsească canalul, iar canalul are o teșitură la gură. La 0 nu există joc nici la capătul limbii; de la 0,2 mm în sus canalul este cu 0,3 mm mai adânc decât lungimea limbii, ca aceasta să nu ajungă niciodată pe fundul canalului.</li><li>Panoul reține în acest browser ce schimbi în aceste setări (felul îmbinării, dimensiunile, teșiturile, jocul) și pornește de la ele data viitoare.</li></ul>
+<p>Pentru printare, așază jumătatea cu canalul pe fața ei de tăietură și printează jumătatea cu limba invers, cu fața de tăietură în sus: flancurile limbii se înclină atunci spre exterior cu cel mult unghiul lor, ceea ce se printează fără suporturi.</p>
+<p>La <strong class="ui">„Cepuri”</strong>, <strong class="ui">„Buză”</strong> și <strong class="ui">„Coadă de rândunică”</strong>, știfturile, bordura sau pana stau întotdeauna pe jumătatea din spatele săgeții planului (jumătatea minus), iar găurile, locașul sau canalul intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă <strong class="ui">„Schimbă părțile”</strong> pentru a întoarce planul pe loc și a schimba rolurile fără a muta tăietura.</p>
+<p><strong class="ui">„Magneți”</strong> pune câte un locaș pentru un magnet rotund în fiecare jumătate, față în față peste tăietură, fiecare cu un puț de adeziv mai îngust dedesubt, așa cum le face unealta <strong class="ui">„Locaș pentru magnet”</strong> (în capitolul despre selectare și aranjare). Jumătățile se țin împreună și totuși se pot desface: o figurină pentru pictat, o cutie care se deschide. <strong class="ui">„Mărimea magnetului”</strong> oferă magneți uzuali de la 2 × 1 la 12 × 3 mm, sau setează <strong class="ui">„Diametrul magnetului (mm)”</strong> și <strong class="ui">„Înălțimea magnetului (mm)”</strong>; <strong class="ui">„Joc pe fiecare parte”</strong> este spațiul din jurul magnetului. Fiecare locaș are nevoie de un perete lângă el și de o piele dedesubt în jumătatea lui, altfel locul respectiv este omis. Pune fiecare pereche de magneți împreună astfel încât să se atragă, înainte de a-i apăsa înăuntru.</p>
+<p>Găurile se divizează fără conectori.</p>
+<p><strong class="ui">„Întinde”</strong> din partea de sus a panoului, lângă <strong class="ui">„Împarte în două”</strong>, lungește selecția la plan în loc să o taie în două - de exemplu o carcasă descărcată fără fișierul ei CAD, al cărei compartiment ar trebui să fie mai lung. Așază planul ca pentru o divizare, prin partea care poate crește, și tastează <strong class="ui">„Mai lung cu (minus: mai scurt)”</strong>: partea de pe latura spre care arată săgeata se mută atât de departe, iar secțiunea prin corp la plan, trasă pe acea lungime, umple golul. Pereții și podelele drepte se lungesc; compartimentele, colțurile rotunjite și găurile de pe ambele părți își păstrează mărimea. O valoare negativă o face mai scurtă: o felie atât de groasă iese pe latura săgeții, iar restul se mută înapoi. Cât timp tastezi sau tragi lungimea, un contur întrerupt pe latura săgeții arată unde ajunge latura mutată, iar un moment mai târziu apare piesa lungită, transparentă, peste piesa așa cum este, astfel încât poți verifica lungimea înainte de <strong class="ui">„Întinde”</strong>. <strong class="ui">„Întinde”</strong> o aplică; fiecare obiect pe care îl intersectează planul rămâne un corp închis sub propriul nume, o plasă ca jumătățile unei divizări. Acolo unde planul trece printr-o piesă oblică sau rotundă, secțiunea ei este trasă drept, așa că așază-l unde corpul este drept. <strong class="ui">„Inversează direcția”</strong> întoarce săgeata: se mută atunci partea de pe cealaltă parte a planului, în sens opus, iar corpul crește de exemplu spre stânga în loc de dreapta.</p>
+<p><strong class="ui">„Umple cu”</strong> alege ce umple lungimea. <strong class="ui">„Secțiune”</strong> este secțiunea trasă descrisă mai sus. <strong class="ui">„Model”</strong> este pentru un corp cu un model care se repetă în direcția în care crește, cum ar fi un mâner tip fagure, o moletare sau nervuri: trasă, secțiunea ar transforma celulele în dungi lungi. Pune planul în model, cu cel puțin o repetare a lui în spatele planului; layerling găsește la ce distanță se repetă modelul, și acolo unde rândurile de celule sunt decalate, și îl inserează de câte ori încape în lungime, fiecare copie întinsă puțin ca lungimea să iasă exact. Dacă nu găsește niciun model, introdu <strong class="ui">„Pasul modelului (0: detectare)”</strong> manual. Ca să găsească singur distanța, layerling are nevoie de două repetări în spatele planului; cu distanța setată manual, ajunge una. <strong class="ui">„Înlocuire”</strong>, în schimb, îndepărtează o textură și lasă lungimea așa cum este: pune planul pe o parte netedă a corpului, de exemplu un inel neted sub un filet, cu săgeata spre textură, și setează <strong class="ui">„Înlocuiește pe”</strong> la lungimea părții cu textură. Acea parte este înlocuită cu secțiunea de la plan, trasă, așa că detaliile în relief sau adâncite dispar, iar peretele redevine la fel de neted ca inelul, cu același contur; nimic nu se mută. Merge acolo unde corpul este drept de-a lungul săgeții; o textură pe care o vrei apoi o poți pune din nou cu texturile de suprafață. Ambele au nevoie de o lungime peste 0.</p>
+<p>Un grup rămâne grup: părțile lui pe care le intersectează planul se lungesc, părțile de dincolo de plan se mută odată cu ele, iar cele dinaintea lui rămân cum sunt. Găurile lui rămân găuri, părțile pe care planul le ratează își păstrează setările, iar <strong class="ui">„Degrupează”</strong> îl desface și după aceea. Un grup oglindit, conic, rotunjit sau texturat este lungit tot ca un singur corp. Un obiect selectat odată cu celelalte, care se află în întregime dincolo de plan, se mută și el, așa că o gaură de la capătul unei carcase rămâne la capăt.</p>
+<p>Jumătățile sunt plase simple: setări precum laturile unui cilindru sau literele unui text dispar, așa că setează-le mai întâi. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> readuce originalul dintr-un singur pas. Obiectele blocate și ascunse nu pot fi divizate.</p>
+<p>Un grup este excepția: divizat fără conectori, devine două grupuri. O parte pe care o intersectează planul este tăiată și devine plasă, fiecare altă parte merge pe latura ei așa cum este, iar o gaură a grupului pe care o intersectează planul intră întreagă în ambele jumătăți, așa că rămâne gaura rotundă care era. <strong class="ui">„Degrupează”</strong> redă părțile fiecărei jumătăți. Cu conectori, un grup este tăiat ca un singur corp, la fel ca o anvelopă, o intersecție, un loft și un grup care este oglindit, deformat sau are rotunjiri, teșituri, o textură ori o înfășurare proprie.</p>
+<p>O plasă importată are nevoie de o suprafață închisă pentru a fi divizată, grupată sau tăiată. Dacă are deschideri, cum ar fi ochii unei figurine lăsați deschiși sau o fisură dintr-o scanare, layerling le închide mai întâi cu un capac plat și spune câte a închis. Închide deschiderile mici și pe cele plate de orice mărime; o deschidere mare al cărei contur se curbează îți este lăsată ție, iar mesajul spune asta. Închide-o în programul din care provine modelul sau cu o unealtă de reparare a plaselor și importă din nou.</p>
+</section><section class="guide-part"><h2 id="separarea-pieselor"><span class="heading-alias" id="separating-parts"></span>Separarea pieselor</h2>
+<p>Dacă o formă constă din mai multe piese separate, cum ar fi un text făcut din litere individuale, <strong class="ui">„Separă piesele”</strong> o împarte în forme independente. Opțiunea se găsește și în meniul pe care îl obții cu clic dreapta pe formă.</p>
+<aside class="tip"><p><strong>Sfat:</strong> Construiește întotdeauna găurile puțin mai lungi decât piesa prin care trebuie să treacă. Dacă gaura se termină exact la ras cu fața, uneori rămâne o piele subțire ca o foaie. Un milimetru de depășire garantează rezultatul.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html"><small>Capitolul anterior</small>Selectarea și aranjarea</a><a class="next" href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html"><small>Capitolul următor</small>Teșirea muchiilor și scobirea corpurilor</a></div>
+      </main>
+    </div>
+    <footer class="note">Acest ghid crește odată cu programul. Dacă lipsește ceva sau ceva nu este corect, spune-ne în <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discuții</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ro" rel="noopener">Donează pentru layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Discuții</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mai multe pe GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad este o marcă înregistrată a Autodesk, Inc. layerling este un proiect independent și nu este afiliat, susținut sau sponsorizat de Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Înapoi la editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Deschide editorul";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

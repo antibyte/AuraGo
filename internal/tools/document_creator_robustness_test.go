@@ -87,7 +87,7 @@ func TestDocumentCreatorMarotoDoesNotDuplicateHeaderOrPlainContent(t *testing.T)
 		t.Fatal(err)
 	}
 	var content strings.Builder
-	err = api.ExtractContent(bytes.NewReader(doc.GetBytes()), nil, func(reader io.Reader, _ int) error {
+	err = api.ExtractContent(t.Context(), bytes.NewReader(doc.GetBytes()), nil, func(reader io.Reader, _ int) error {
 		_, err := io.Copy(&content, reader)
 		return err
 	}, nil)

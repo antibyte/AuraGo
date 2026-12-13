@@ -11,6 +11,8 @@ import (
 	"github.com/hirochachacha/go-smb2/v2/x/wire"
 )
 
+var errMessageIDExhausted = errors.New("protocol: message identifier range exhausted")
+
 // The tree connection handles this before any part of a compound is sent.
 var errCompoundCredits = errors.New("compound requires sequential requests")
 
@@ -112,16 +114,34 @@ func (a *account) maxCreditCap() uint16 {
 	return cap
 }
 
-// loan requests credits for one or more packets, blocks until available, and assigns header fields.
-func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint64, totalCreditCharge uint16, err error) {
-	// Charges are accumulated in uint32 to detect overflow of the uint16 wire field.
+// requestCreditCharges calculates charges without reserving credits or IDs.
+func requestCreditCharges(reqs ...wire.Packet) (charges []uint16, totalCreditCharge uint16, err error) {
 	if len(reqs) == 0 {
 		return nil, 0, nil
 	}
+	charges = make([]uint16, len(reqs))
+	totalCreditCharge, err = calculateRequestCreditCharges(charges, reqs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	return charges, totalCreditCharge, nil
+}
 
-	charges := make([]uint16, len(reqs))
+// calculateRequestCreditCharges returns the total and optionally stores each
+// request's charge. A nil charges slice omits storage; otherwise it must have len(reqs)
+// elements. Channel selection needs only the total, while reservation and
+// sequential compound fallback retain the individual charges.
+func calculateRequestCreditCharges(charges []uint16, reqs ...wire.Packet) (totalCreditCharge uint16, err error) {
+	// Charges are accumulated in uint32 to detect overflow of the uint16 wire field.
 	var total uint32
 	for i, req := range reqs {
+		if isNilPacket(req) {
+			if charges != nil {
+				charges[i] = 1
+			}
+			total += 1
+			continue
+		}
 		var cc uint16
 		switch r := req.(type) {
 		case *DirectReadRequest:
@@ -135,7 +155,7 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 			if r.Input != nil {
 				size := r.Input.Size()
 				if size < 0 {
-					return nil, 0, errors.New("protocol: negative IOCTL input size")
+					return 0, errors.New("protocol: negative IOCTL input size")
 				}
 				inputSize = uint64(size)
 			}
@@ -151,7 +171,7 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 			if r.Input != nil {
 				size := r.Input.Size()
 				if size < 0 {
-					return nil, 0, errors.New("protocol: negative QUERY_INFO input size")
+					return 0, errors.New("protocol: negative QUERY_INFO input size")
 				}
 				inputSize = uint64(size)
 			}
@@ -168,7 +188,7 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 			if r.Input != nil {
 				size := r.Input.Size()
 				if size < 0 {
-					return nil, 0, errors.New("protocol: negative SET_INFO input size")
+					return 0, errors.New("protocol: negative SET_INFO input size")
 				}
 				inputSize = uint64(size)
 			}
@@ -182,14 +202,29 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 			cc = req.CreditCharge()
 		}
 		if err != nil {
-			return nil, 0, err
+			return 0, err
 		}
-		charges[i] = cc
+		cc = max(cc, 1) // A zero wire charge still consumes one sequence number.
+		if charges != nil {
+			charges[i] = cc
+		}
 		total += uint32(cc)
 		if total > math.MaxUint16 {
-			return nil, 0, errors.New("protocol: compound credit charge exceeds uint16")
+			return 0, errors.New("protocol: compound credit charge exceeds uint16")
 		}
 	}
+
+	return uint16(total), nil
+}
+
+// reserve waits for credit counts and sets charge/request fields without
+// consuming MessageIds. Callers must wait before acquiring send ownership.
+func (a *account) reserve(ctx context.Context, reqs ...wire.Packet) (charges []uint16, totalCreditCharge uint16, err error) {
+	charges, totalCreditCharge, err = requestCreditCharges(reqs...)
+	if err != nil || len(reqs) == 0 {
+		return charges, totalCreditCharge, err
+	}
+	total := uint32(totalCreditCharge)
 
 	a.m.Lock()
 	maxPossible := max(a.maxCreditBalance, 1)
@@ -224,8 +259,6 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 		if a.availableCredits >= totalCreditCharge {
 			a.availableCredits -= totalCreditCharge
 			a.inFlightCredits += totalCreditCharge
-			startMsgId := a.nextMessageId
-			a.nextMessageId += uint64(totalCreditCharge)
 
 			var creditRequest uint16
 			// MS-SMB2 3.2.4.1.2:
@@ -238,20 +271,14 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 
 			a.m.Unlock()
 
-			msgIds = make([]uint64, len(reqs))
-			msgId := startMsgId
 			for i, req := range reqs {
+				if isNilPacket(req) {
+					continue
+				}
 				switch req.(type) {
-				case *DirectReadRequest, *wire.ReadRequest, *wire.WriteRequest,
-					*wire.IoctlRequest, *wire.QueryDirectoryRequest, *wire.QueryInfoRequest,
-					*wire.SetInfoRequest:
+				case *DirectReadRequest, *wire.ReadRequest, *wire.WriteRequest, *wire.IoctlRequest, *wire.QueryDirectoryRequest, *wire.QueryInfoRequest, *wire.SetInfoRequest:
 					req.SetCreditCharge(charges[i])
 				}
-				msgIds[i] = msgId
-
-				req.SetMessageId(msgId)
-
-				msgId += uint64(charges[i])
 			}
 
 			// [MS-SMB2] 3.2.4.1.2 and 3.2.4.1.4 require each compound
@@ -267,10 +294,13 @@ func (a *account) loan(ctx context.Context, reqs ...wire.Packet) (msgIds []uint6
 			}
 			assigned[0] += remaining
 			for i, req := range reqs {
+				if isNilPacket(req) {
+					continue
+				}
 				req.SetCreditRequest(uint16(assigned[i]))
 			}
 
-			return msgIds, totalCreditCharge, nil
+			return charges, totalCreditCharge, nil
 		}
 		// With no requests in flight, make progress using the credits already
 		// granted rather than depending on a future unrelated operation. A
@@ -361,5 +391,40 @@ func (a *account) unloan(creditCharge uint16) {
 		a.maxCredits = a.availableCredits
 	}
 	a.notifyWaitersLocked()
+	a.m.Unlock()
+}
+
+// assignIDs consumes the reserved counts' identifiers immediately before
+// encoding. Ordinary requests call this only while holding conn.m, so no later
+// request can publish an ID before this request succeeds or rolls back.
+func (a *account) assignIDs(charges []uint16, reqs ...wire.Packet) ([]uint64, error) {
+	a.m.Lock()
+	defer a.m.Unlock()
+	var total uint64
+	for _, charge := range charges {
+		if charge == 0 {
+			return nil, errors.New("protocol: zero internal credit charge")
+		}
+		total += uint64(charge)
+	}
+	// Reserve the entire range before mutating headers. MaxUint64 is never
+	// an ordinary request MID; it denotes exhaustion once the last range is used.
+	if total > math.MaxUint64-a.nextMessageId {
+		return nil, errMessageIDExhausted
+	}
+	ids := make([]uint64, len(reqs))
+	for i, req := range reqs {
+		ids[i] = a.nextMessageId
+		req.SetMessageId(ids[i])
+		a.nextMessageId += uint64(charges[i])
+	}
+	return ids, nil
+}
+
+// rollbackIDs restores only the current unpublished suffix. conn.m must remain
+// held from assignIDs through rollback; count reservations alone consume no IDs.
+func (a *account) rollbackIDs(charge uint16) {
+	a.m.Lock()
+	a.nextMessageId -= uint64(charge)
 	a.m.Unlock()
 }

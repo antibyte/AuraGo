@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Skisser: från kontur till kropp - layerling användarhandbok</title>
+    <meta name="description" content="Rita en plan kontur, runda av eller fasa hörnen och dra ut eller rotera den till en kropp.">
+    <link rel="canonical" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/sketches.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/sketches.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/sketches.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/sketches.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/skizzen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/sketches.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/sketches.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/sketches.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/sketches.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/schetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/sketches.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/sketches.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/sketches.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/sketches.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/skice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/sketches.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/sketches.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/sketches.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/sketches.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/sketches.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/sketches.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/sketches.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/sketches.html">
+    <meta property="og:title" content="Skisser: från kontur till kropp - layerling användarhandbok">
+    <meta property="og:description" content="Rita en plan kontur, runda av eller fasa hörnen och dra ut eller rotera den till en kropp.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/sketches.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/sketches.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/skizzen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/sketches.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/sketches.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/sketches.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/sketches.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/sketches.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/sketches.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/sketches.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" aria-current="page">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Skisser: från kontur till kropp</h1>
+<p class="lead">Rita en plan kontur, runda av eller fasa hörnen och dra ut eller rotera den till en kropp.</p>
+<div class="toc"><b>På den här sidan</b><ul><li><a href="#starta-en-skiss">Starta en skiss</a></li><li><a href="#rita">Rita</a></li><li><a href="#linjer-med-siffror">Linjer med siffror</a></li><li><a href="#boeja-en-rak-sida">Böja en rak sida</a></li><li><a href="#laesa-av-och-ange-vinklar">Läsa av och ange vinklar</a></li><li><a href="#avrunda-eller-fasa-hoern">Avrunda eller fasa hörn</a></li><li><a href="#spegla">Spegla</a></li><li><a href="#konstruktionslinjer">Konstruktionslinjer</a></li><li><a href="#goera-en-kropp-av-skissen">Göra en kropp av skissen</a></li><li><a href="#svepa-laengs-en-bana">Svepa längs en bana</a></li><li><a href="#bygga-som-en-linje">Bygga som en linje</a></li><li><a href="#fyllning-och-silhuett">Fyllning och silhuett</a></li><li><a href="#lutande-vaeggar-foer-staemplar">Lutande väggar, för stämplar</a></li><li><a href="#en-bild-som-mall">En bild som mall</a></li><li><a href="#tangenter-i-skisslaeget">Tangenter i skissläget</a></li></ul></div>
+<p>Allt går inte att sätta samman av grundformer. För delar med en egen kontur – som ett fäste, en kuggprofil eller en vas – ritar du först <strong>konturen</strong> och gör sedan en kropp av den. Det är det skissläget är till för.</p>
+<section class="guide-part"><h2 id="starta-en-skiss"><span class="heading-alias" id="starting-a-sketch"></span>Starta en skiss</h2>
+<p>Växla längst upp från <strong class="ui">”3D-redigerare”</strong> till <strong class="ui">”Skiss”</strong>. I gruppen <strong class="ui">”Skapa”</strong> i verktygsfältet sitter tre knappar bredvid varandra för vad konturen ska bli:</p>
+<ul><li><strong><strong class="ui">”Extrudera skiss”</strong>:</strong> Konturen dras uppåt, som en pepparkaksform.</li><li><strong><strong class="ui">”Rotera skiss”</strong>:</strong> Konturen roteras runt en axel, som i en svarv. Det ger vaser, koppar, koner och allt som är runt.</li><li><strong><strong class="ui">”Svep skiss”</strong>:</strong> Konturen dras längs en bana: en kabelkanal som svänger runt ett hörn, ett rör eller en ring runt en form. Se Svepa längs en bana nedan.</li></ul>
+<p>Redigeraren visar då ett ark med rutnät. Det är din rityta.</p>
+<p>Skissen ligger på arbetsytan. För att rita på en yta på en kropp – exempelvis för en kontur som ska börja högre upp – lägger du först arbetsytan på den ytan med <kbd>W</kbd> (se <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a>) och startar sedan skissen.</p>
+</section><section class="guide-part"><h2 id="rita"><span class="heading-alias" id="drawing"></span>Rita</h2>
+<p>Verktygsfältet i skissläget är indelat i områden. Nedan har varje verktyg ett eget kort: vad du gör, ett steg per rad, och efter en pil vad som händer då. Tangenten till höger på ett kort väljer verktyget.</p>
+<section class="guide-part"><h3 id="ritverktyg"><span class="heading-alias" id="drawing-tools"></span>Ritverktyg</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-line.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Linje</strong></span><span class="card-keys"><kbd>1</kbd></span></div><ul class="card-steps"><li class="step">Klicka ut punkter en efter en.</li><li class="step">Håll ned <kbd>Shift</kbd> för att fästa den nya linjen i steg om 15°, inklusive vågrätt och lodrätt.</li><li class="result">Längden och vinkeln för den nya linjen visas vid pekaren.</li><li class="step">För att skriva in hur lång den ska vara, se <a href="#linjer-med-siffror">Linjer med siffror</a>.</li><li class="tip">Varje punkt du klickar hamnar på det fästrutnät som är inställt under <strong class="ui">”Fäst mot rutnät”</strong>. Med <kbd>Shift</kbd> nedtryckt går steget om 15° före: längden följer fortfarande rutnätsstegen, men ändpunkten kan hamna mellan rutnätslinjerna.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-arc.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Båge</strong></span></div><ul class="card-steps"><li class="step">Klicka ut bågens två ändpunkter.</li><li class="step">Klicka ut en tredje punkt som bågen går igenom.</li><li class="result">Fram till det tredje klicket följer en förhandsgranskning med pekaren, och statusmeddelandet anger radien.</li><li class="result">En ändpunkt som klickas på en befintlig punkt kopplas ihop med den, så en båge kan stänga en kontur.</li><li class="step"><kbd>Esc</kbd> släpper de punkter som klickats hittills och går tillbaka till <strong class="ui">”Markera”</strong>.</li><li class="tip">När bågen väl är ritad är den vanlig geometri av punkter och kurvor: flytta, dela eller radera den som vilken annan linje som helst.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-bezier-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Bézierkurva</strong></span><span class="card-keys"><kbd>2</kbd></span></div><ul class="card-steps"><li class="step">Klicka på en punkt och dra i den riktning linjen ska fortsätta, som med pennverktyget i Illustrator eller Inkscape.</li><li class="result">Ju längre du drar, desto mer böjs kurvan.</li><li class="result">Sträckan till den nya punkten böjer sig samtidigt som du drar, så du ser direkt vad du får.</li><li class="tip">Kommer du från Tinkercad och vill bara klicka ut punkter? Välj <strong class="ui">”Mjuk kurva”</strong>.</li><li class="tip">Den första sträckan böjs bara i sin startpunkt om du drar även i den första punkten. Med bara ett klick lämnar linjen den punkten rakt; för att böja den senare markerar du punkten med <strong class="ui">”Markera”</strong> och drar i dess handtag.</li><li class="tip">Med <strong class="ui">”Dela Bézier-handtag”</strong> påslagen i ritgruppen får nya dragna Bézier-punkter delade handtag direkt: medan du drar kommer båda fortfarande ut symmetriskt, sedan justeras varje sida för sig, och layerling kommer ihåg brytaren.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-smooth-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Mjuk kurva</strong></span><span class="card-keys"><kbd>3</kbd></span></div><ul class="card-steps"><li class="step">Klicka ut punkter en efter en.</li><li class="result">Den lägger en följsam bana genom punkterna du klickar ut.</li><li class="tip">Vid de två ändarna av en öppen linje siktar kurvan rakt mot nästa punkt, så den första och den sista sträckan böjs mindre än övriga. För att böja en av dem mer markerar du ändpunkten med <strong class="ui">”Markera”</strong> och drar i dess handtag. I en sluten kontur böjer sig varje punkt på samma sätt.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Stänga eller avsluta en linje</span></div><ul class="card-steps"><li class="step">För att stänga konturen klickar du på den första punkten igen på slutet.</li><li class="step">För att avsluta linjekedjan utan att stänga konturen högerklickar du utan att flytta pekaren, eller dubbelklickar på den sista punkten.</li><li class="step">Byter du till <strong class="ui">”Linje”</strong>, <strong class="ui">”Bézierkurva”</strong> eller <strong class="ui">”Mjuk kurva”</strong> mitt i en kedja fortsätter linjen från den sista punkten.</li><li class="result">En kropp skapas bara av en <strong>sluten</strong> kontur.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-freehand.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Frihand</strong></span><span class="card-keys"><kbd>5</kbd></span></div><ul class="card-steps"><li class="step">Rita med pennan, ett finger eller musen, som på papper.</li><li class="result">När du lyfter blir linjen vanliga punkter: ett hörn där den svängde skarpt och mjuka punkter däremellan, bara så många som formen kräver, så varje punkt kan dras i efteråt.</li><li class="step">Zooma in för fina detaljer: ju närmare du tittar, desto noggrannare följer linjen din hand.</li><li class="result">En linje som slutar där den började stängs till en kontur som kan bli en kropp; en öppen linje förblir en linje, för <strong class="ui">”Linje”</strong> eller som bana att svepa längs.</li><li class="step">Börja på linjer eller på en mallbild för att rita av en bild för hand.</li><li class="step">Börja eller sluta ett drag vid en öppen ände för att fortsätta den linjen, så att en form kan ritas i flera drag.</li><li class="tip">Draget håller sig inte till fästrutnätet, så att det följer din hand fritt. En punkt som du drar i efteråt fäster däremot mot rutnätet, om inte <strong class="ui">”Fäst mot rutnät”</strong> är avstängt.</li></ul></div>
+<aside class="tip"><p>Siffertangenterna väljer ett verktyg så länge ingen linje ritas; medan en linje ritas anger de i stället dess längd (se nedan). När <strong class="ui">”Markera”</strong> är aktivt och linjer eller punkter är markerade ändrar samma tangenter dem i stället: <kbd>1</kbd> gör linjer raka och punkter till hörn, <kbd>2</kbd> gör linjer till kurvor och <kbd>3</kbd> gör punkter mjuka. När inget är markerat väljer de verktyg precis som förut.</p></aside>
+<aside class="tip"><p>Medan en linje, kurva eller båge ritas flyttar piltangenterna nästa punkt ett rutnätssteg (<kbd>Shift</kbd> för ett större steg, <kbd>Alt</kbd> för ett fint steg), med förhandsvisning, längd och vinkel som vanligt; <kbd>Enter</kbd> placerar punkten där, och när du rör musen igen tar pekaren över.</p></aside>
+</section><section class="guide-part"><h3 id="former"><span class="heading-alias" id="shapes"></span>Former</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Lägg till skissform</strong></span></div><ul class="card-steps"><li class="step">Välj en färdig kontur: <strong class="ui">”Rektangel”</strong>, <strong class="ui">”Cirkel”</strong>, <strong class="ui">”Ellips”</strong>, <strong class="ui">”Halvcirkel”</strong>, <strong class="ui">”Tårtbit”</strong>, <strong class="ui">”Bultcirkel”</strong> (en skiva med hål), <strong class="ui">”Triangel”</strong>, <strong class="ui">”Sexhörning”</strong>, en <strong class="ui">”Polygon”</strong> eller en <strong class="ui">”Stjärna”</strong>.</li><li class="step">Klicka på den för att bära den med pekaren och klicka där den ska hamna (med <strong class="ui">”Placera på ytor när nya former läggs till (Cruise)”</strong> av hamnar den i skissens origo; <kbd>Esc</kbd> avbryter), eller dra den från menyn dit du vill ha den. Den nya formen förblir markerad direkt.</li><li class="step">Längst ned i menyn ställer <strong class="ui">”Sidor / spetsar”</strong> in antalet sidor på polygonen och antalet spetsar på stjärnan, och <strong class="ui">”Stjärnans inre storlek”</strong> hur djupt stjärnans dalar går in mot mitten (10 till 90 procent av ytterradien).</li><li class="result">Båda gäller för nästa form du lägger till.</li><li class="result">Liksom alla skissformer består de sedan av vanliga hörnpunkter, så du kan flytta, runda av eller fasa dem ett i taget.</li><li class="tip">Rektangeln startar med den bredd och det djup som ställts in för lådan under <strong class="ui">”Standardvärden för former”</strong> i inställningarna, cirkeln och ellipsen med cylinderns bredd där; utan egna standardvärden, och för övriga former, är de 20 mm breda.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Överlappande konturer</span></div><ul class="card-steps"><li class="step">Skjut två slutna konturer över varandra.</li><li class="result">De förblir två kroppar, som smälts samman i 3D-redigeraren; överlappningen blir inget hål.</li><li class="result">Att flytta förenar inte linjerna där de korsas, så du kan dra isär formerna igen.</li><li class="step">Ritar du i stället en linje tvärs över andra lägger layerling en punkt vid varje korsning.</li><li class="tip">Ett hål uppstår bara av en kontur som ligger helt inuti en annan.</li></ul></div>
+</section><section class="guide-part"><h3 id="markera-och-aendra"><span class="heading-alias" id="select-and-change"></span>Markera och ändra</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-select.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Markera</strong></span></div><ul class="card-steps"><li class="step">Klicka på en punkt eller en linje och dra den för att flytta den.</li><li class="step">Klicka inuti en sluten kontur för att markera hela konturen; inuti ett hål markerar det hålet.</li><li class="result">Du kan dra den eller ändra storlek på den direkt.</li><li class="step">Håll ned <kbd>Shift</kbd> och klicka för att lägga till en punkt, en linje eller en sluten kontur i markeringen eller ta bort den igen, så att du kan flytta flera tillsammans.</li><li class="step">Dra en ram över en tom yta för att markera allt inuti den; håll ned <kbd>Shift</kbd> medan du drar för att lägga till i markeringen.</li><li class="step">Dra i en linje för att flytta den med båda dess ändpunkter, eller hela markeringen om den ingår i en.</li><li class="step">Piltangenterna flyttar markeringen ett rutnätssteg i taget, tillsammans med <kbd>Shift</kbd> ett större steg.</li><li class="step">Håll ned <kbd>Shift</kbd> medan du drar för att hålla flytten längs en axel.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Ramen runt markeringen</span></div><ul class="card-steps"><li class="step">Dra i ett hörnhandtag för att ändra bredd och höjd samtidigt; håll ned <kbd>Shift</kbd> för att behålla proportionerna och <kbd>Alt</kbd> för att skala kring mitten (kan kombineras med <kbd>Shift</kbd>).</li><li class="step">Dra i ett sidohandtag för att ändra bara ena riktningen (med <kbd>Alt</kbd> symmetriskt kring mitten).</li><li class="step">Klicka på måttfältet för bredd eller höjd för att skriva in en ny storlek, även som en summa (”60+12,5”) eller i procent (”150%”).</li><li class="step">Dra i de böjda pilarna utanför hörnen för att vrida hela markeringen runt sin mitt.</li><li class="result">Siffran ovanför pekaren visar vinkeln; med <kbd>Shift</kbd> nedtryckt flyttas den i steg om 15°.</li><li class="result">Medan du vrider visas en ring: med pekaren innanför den fäster vridningen i steg om 22,5°, utanför går den i hela grader oavsett rutnätet.</li><li class="step"><kbd>R</kbd> vrider en hel sluten kontur 45° vid varje tryck.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Listen ovanför skissen</span></div><ul class="card-steps"><li class="step"><strong class="ui">”Behåll proportioner”</strong> behåller proportionerna utan <kbd>Shift</kbd>: hörnen och sidorna sträcker då båda hållen lika mycket, och en inskriven bredd eller höjd ändrar även den andra.</li><li class="result">layerling kommer ihåg omkopplaren.</li><li class="step">Fälten X och Y visar var markeringens mitt ligger, i mm från skissens origo. Skriv in ett värde för att flytta den dit, exempelvis ett hål exakt 12 mm från mitten. Y räknas uppåt, som i 3D-redigeraren.</li><li class="step">När två eller flera konturer är markerade riktar listen upp dem: vänster, centrerad eller höger samt topp, centrerad eller botten, mot ramen runt alla tillsammans.</li><li class="result">Varje kontur flyttas som en helhet och behåller sin form; centrerade åt båda hållen blir två cirklar till en ring.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Låsa en kontur</span><span class="card-keys"><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></span></div><ul class="card-steps"><li class="step">Klicka på <strong class="ui">”Lås”</strong> i listen för att låsa den markerade konturen, som en låst kropp i 3D-redigeraren.</li><li class="result">Den kan inte längre flyttas, ändras i storlek, vridas eller ändras. Dess linjer blir blekare, dess punkter grå och ramens handtag blir grå och svarar inte längre.</li><li class="result">Linjer kan fortfarande börja i dess hörn.</li><li class="result">När konturer riktas in stannar en låst kontur där den är och de andra rättar sig efter den.</li><li class="step">För att frigöra den klickar du på hänglåset i dess hörn medan den är markerad, eller klickar på <strong class="ui">”Lås upp”</strong>.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-or-remove-points.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Lägg till eller ta bort punkter</strong></span><span class="card-keys"><kbd>4</kbd></span></div><ul class="card-steps"><li class="step">Klicka på en sträcka för att lägga till en punkt.</li><li class="step">Med <strong class="ui">”Markera”</strong> lägger ett dubbelklick på en linje också till en punkt där.</li><li class="step">Klicka på en punkt för att ta bort den.</li><li class="result">layerling binder samman dess två grannar, så att konturen förblir sluten.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-erase.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Radera</strong></span></div><ul class="card-steps"><li class="step">Klicka på en punkt eller en linje för att ta bort den.</li><li class="step">Dra en ram över flera för att ta bort allt inuti den.</li><li class="step">När något är markerat raderar knappen markeringen.</li><li class="step">För att bara ta bort en del av en cirkel, exempelvis för ett rundat hörn, klickar du exakt på den biten av bågen mellan två punkter.</li><li class="result">Resten blir kvar.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Sluta ett mellanrum</span></div><ul class="card-steps"><li class="step">Dra den ena öppna änden till den andra, till exempel efter att ha raderat ena sidan av en sexhörning.</li><li class="result">Den fäster där och de två blir till en enda punkt, så att konturen är sluten igen.</li><li class="result">Vid en korsning, som där en linje skär en cirkel, förenas de sidor som fortsätter rakt fram: båge med båge, linje med linje, och cirkeln förblir rund.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-image.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Lägg till bild</strong></span></div><ul class="card-steps"><li class="step">Lägg en mallbild under skissen för att rita av den, se <a href="#en-bild-som-mall">En bild som mall</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="urklipp-och-historik"><span class="heading-alias" id="clipboard-and-history"></span>Urklipp och historik</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Kopiera, klistra in, duplicera, ta bort</span></div><ul class="card-steps"><li class="step"><strong class="ui">”Kopiera”</strong>, <strong class="ui">”Klistra in”</strong>, <strong class="ui">”Duplicera”</strong> och <strong class="ui">”Ta bort”</strong> fungerar på markerade punkter, linjer och bilder, precis som i 3D-redigeraren; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span> klipper ut.</li><li class="result">Inklistrad och duplicerad geometri hamnar bredvid originalet med 10 mm mellanrum, på en fri plats där den inte nuddar någon befintlig linje, så att den aldrig kopplas ihop med det som redan finns där.</li><li class="result">Den förblir markerad, så att du kan dra den direkt på plats.</li><li class="step"><strong class="ui">”Ångra i skiss”</strong> och <strong class="ui">”Gör om i skiss”</strong> tar ett steg bakåt respektive framåt igen.</li></ul></div>
+</section><section class="guide-part"><h3 id="anteckningar"><span class="heading-alias" id="notes"></span>Anteckningar</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Anteckning</strong></span><span class="card-keys"><kbd>N</kbd></span></div><ul class="card-steps"><li class="step">Klicka på <strong class="ui">”Anteckning”</strong> under <strong class="ui">”Vykontroller för skiss”</strong> och klicka sedan där anteckningen ska sitta: var som helst, även på en linje.</li><li class="step">Dra i nålen för att flytta den; ett klick på nålen fäller ihop kortet.</li><li class="result">Anteckningarna i en skiss hör till dess kropp: i 3D-vyn sitter de ovanpå en extruderad eller svept kropp och på den ritade profilen av en roterad kropp, och de följer med den.</li><li class="result">Öppnar du skissen igen visas alla kroppens anteckningar, även de som placerats i 3D.</li><li class="step"><strong class="ui">”Ångra i skiss”</strong> tar tillbaka en anteckning precis som en linje, och <strong class="ui">”Avbryt”</strong> kasserar det som ändrats i anteckningarna.</li><li class="tip">Mer i kapitlet <a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="vy-och-matt"><span class="heading-alias" id="view-and-dimensions"></span>Vy och mått</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Flytta vyn</span></div><ul class="card-steps"><li class="step">Panorera med mittenknappen på musen, eller med <kbd>Shift</kbd> eller <kbd>Ctrl</kbd> plus höger musknapp, precis som i 3D-redigeraren.</li><li class="step">Utan mittenknapp, till exempel på en bärbar dators styrplatta, ger <strong class="ui">”Visa rullningslister”</strong> i <strong class="ui">”Vyfält”</strong> skissen samma två rullningslister som i 3D-redigeraren: en längst ned och en längs högra kanten.</li><li class="step">När inget är markerat flyttar även <kbd>Ctrl</kbd> tillsammans med piltangenterna vyn: en tiondel av vyn per tryck, hälften med <kbd>Shift</kbd> också; skissen flyttar sig åt det håll pilarna pekar.</li><li class="step"><kbd>Home</kbd> anpassar hela skissen till vyn, <kbd>F</kbd> zoomar till markeringen (när inget är markerat, till hela skissen), och <kbd>+</kbd> och <kbd>−</kbd> zoomar in och ut, som i 3D-redigeraren.</li><li class="step">När inget är markerat dubbelklickar du på en tom plats för att skjuta den till mitten av vyn.</li><li class="tip"><strong class="ui">”Dubbelklick på arbetsytan centrerar vyn där”</strong> i inställningarna stänger av dubbelklicket.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Mått</span></div><ul class="card-steps"><li class="step">Klicka på en linje eller en punkt.</li><li class="result">Skissen visar linjens längd, eller för en punkt längderna på de linjer som möts där.</li><li class="step"><strong class="ui">”Visa mått”</strong> i skissverktygsfältet döljer och visar de här måtten när de är i vägen, till exempel medan du formar kurvor. När pekaren vilar på en punkt visar en liten etikett bredvid punktens X och Y, i mm från skissens origo, och den följer med medan punkten dras; knappen döljer även den etiketten.</li><li class="step"><strong class="ui">”Måttband”</strong> i skissverktygsfältet mäter avståndet mellan två punkter; det fortsätter fungera även när måtten är dolda.</li></ul></div>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-outline.webp" alt="En L-formad kontur. Vid det markerade hörnet uppe till vänster visas längderna på de två linjerna i millimeter och vinkeln mellan dem i grader." width="1280" height="800" loading="lazy"><figcaption>En L-formad kontur. Vid det markerade hörnet uppe till vänster visas längderna på de två linjerna i millimeter och vinkeln mellan dem i grader.</figcaption></figure>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Skriva in en längd</span></div><ul class="card-steps"><li class="step">Klicka på måttfältet på en rak linje och skriv in längden i millimeter.</li><li class="step"><kbd>Enter</kbd> verkställer, <kbd>Esc</kbd> avbryter.</li><li class="result">Linjen behåller sin riktning, dess startpunkt ligger kvar där den är och linjerna i den andra änden följer med. Om en ändpunkt är markerad flyttas den punkten.</li><li class="step"><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> förlänger i stället linjen åt båda hållen runt sin mitt.</li><li class="result">På kurvor visar måttfältet bara längden.</li></ul></div>
+</section></section><section class="guide-part"><h2 id="linjer-med-siffror"><span class="heading-alias" id="lines-by-numbers"></span>Linjer med siffror</h2>
+<p>När du har satt ut den första punkten med <strong class="ui">”Linje”</strong> eller <strong class="ui">”Mjuk kurva”</strong> skriver du bara en siffra: då öppnas två fält bredvid linjen, <strong class="ui">”Längd”</strong> i millimeter och <strong class="ui">”Vinkel”</strong> i grader. <kbd>&lt;</kbd> eller <kbd>Tab</kbd> hoppar till vinkeln, så ”50&lt;30” ger en linje som är 50 mm lång i 30°, precis som i AutoCAD. <kbd>Enter</kbd> sätter punkten och du kan direkt skriva in nästa linje; <kbd>Esc</kbd> stänger fälten utan att avsluta linjekedjan.</p>
+<p>Vinkeln räknas moturs från höger: 0° åt höger, 90° uppåt, 180° åt vänster, 270° nedåt. Lämnar du den tom följer linjen pekaren, så du anger bara längden och visar riktningen med musen. Summor som ”40+12,5” fungerar i båda fälten. Om punkten skulle hamna utanför plattan säger fältet till och väntar på ett nytt värde.</p>
+</section><section class="guide-part"><h2 id="boeja-en-rak-sida"><span class="heading-alias" id="curving-a-straight-side"></span>Böja en rak sida</h2>
+<p>Markera en rak linje och klicka på <strong class="ui">”Böj linje”</strong> i listen som dyker upp: sidan böjer sig ut till en kurva, som i Tinkercad, och visar sina två handtag. Dra i dem för att forma kurvan; ju längre ut ett handtag står, desto starkare blir böjningen. Under pekaren blir ett handtag orange, och det fångar också ett klick strax bredvid så att en mallbild under inte flyttas av misstag. <strong class="ui">”Rak linje”</strong> gör sidan rak igen. En punkt som du markerar kan göras rund med <strong class="ui">”Mjuk kurva”</strong>: den får egna handtag och linjerna intill blir kurvor. Med tre eller fler punkter markerade lägger <strong class="ui">”Kurva genom punkter”</strong> i listen en jämn kurva från den första punkten till den sista, genom varje punkt däremellan, på samma sätt som verktyget <strong class="ui">”Mjuk kurva”</strong> ritar en; linjerna utanför de två ändarna förblir som de är. I andra program kallas detta ”Fit curve” eller ”Fit point spline”. De två skiljer sig åt: <strong class="ui">”Böj linje”</strong> böjer varje markerad sida för sig och behåller hörnen mellan dem, för en båge på en sida; <strong class="ui">”Kurva genom punkter”</strong> drar en enda kurva genom punkterna utan några hörn kvar, för att jämna ut en taggig avritad kant. Klicka på ett handtag så tänds det: piltangenterna flyttar det sedan ett rutnätssteg i taget, med <kbd>Shift</kbd> ett större steg, så att du kan ställa in en kurva exakt. <strong class="ui">”Vänd kurvan”</strong> lägger bågen på en krökt sida på andra sidan om linjen mellan dess ändar, om den buktar åt fel håll. <strong class="ui">”Dela handtag”</strong> i raden delar handtagen på en vald kurvpunkt eller på flera valda punkter och linjer på en gång i ett ångrasteg utan att ändra formen; skarpa hörn utan handtag och låsta punkter lämnas orörda.</p>
+<p>En punkt visar sin sort med sin form: en <strong>cirkel</strong> är en mjuk punkt, en <strong>kvadrat</strong> är en punkt vars handtag rör sig var för sig (delade handtag), en <strong>romb</strong> är ett hörn utan handtag.</p>
+<p>Värden kan skrivas in också. En markerad punkt visar <strong class="ui">”X”</strong> och <strong class="ui">”Y”</strong> i listen: var den ligger, i mm från skissens origo, med Y räknat uppåt. Klicka på ett handtag så visar listen i stället <strong class="ui">”Handtag X”</strong> och <strong class="ui">”Handtag Y”</strong>: var handtaget ligger i förhållande till sin egen punkt. På en mjuk punkt vrider det motsatta handtaget med. Ge motsvarande handtag på andra sidan samma Y och X med omvänt tecken så blir kurvan exakt speglad; <strong class="ui">”Spegla”</strong> speglar en hel halva på en gång.</p>
+<p>För att rikta in två raka linjer mot varandra markerar du den som ska vridas, klickar på <strong class="ui">”Parallell”</strong> eller <strong class="ui">”Vinkelrät”</strong> i fältet och sedan på den andra linjen. Den markerade linjen vrids kring en av sina ändar tills den går parallellt med eller vinkelrätt mot den andra, i vilken vinkel som helst, och behåller sin längd; den andra linjen stannar där den är. På en rak sida av en sluten kontur vrids hela formen kring den änden så att formen bevaras. Möts linjerna i ett hörn vrids den kring det hörnet. Det är ett engångssteg: inget förblir länkat, så båda linjerna kan flyttas fritt efteråt.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-curve.webp" alt="Undersidan av den L-formade konturen böjd till en kurva, med sina två handtag i ändarna." width="1280" height="800" loading="lazy"><figcaption>Undersidan av den L-formade konturen böjd till en kurva, med sina två handtag i ändarna.</figcaption></figure>
+</section><section class="guide-part"><h2 id="laesa-av-och-ange-vinklar"><span class="heading-alias" id="reading-and-typing-angles"></span>Läsa av och ange vinklar</h2>
+<p>Klicka på en hörnpunkt där <strong>två raka linjer</strong> möts: bredvid längderna visar layerling <strong>vinkeln</strong> mellan dem i grader, med en liten båge. På en sluten kontur är det vinkeln inne i formen, så en inbuktning ger ett värde över 180°. Klicka på värdet och skriv in en ny vinkel. En av de två linjerna vrids då runt hörnet och behåller sin längd, medan den andra ligger kvar där den är. Linjen som vrids ritas streckad; <kbd>Tab</kbd> växlar till den andra, <kbd>Enter</kbd> verkställer och <kbd>Esc</kbd> avbryter. Det som hänger i den bortre änden av den vridna linjen följer med.</p>
+<p>En låst punkt ligger kvar där den är, och ett inskrivet värde rättar sig efter den: en längd flyttar linjens fria ände, och en vinkel vrider den linje vars bortre ände är fri. Även en enskild punkt kan låsas: markera den och tryck <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>. På så sätt kan du bygga en exakt kontur hörn för hörn: lås ett hörn, skriv in längden och vinkeln på nästa linje, lås dess ände och fortsätt.</p>
+<p>Att flytta en punkt ändrar tre vinklar: vid själva punkten och vid de två grannhörnen i de bortre ändarna av dess linjer. Därför visar layerling även de två, och var och en går att klicka på och skriva in. Så kan du exempelvis ställa in det nedre vänstra hörnet till 75,5° medan den övre vänstra punkten, som flyttas för att uppnå det, är markerad. Du kan räkna här också, till exempel ”90-14,5”.</p>
+<p>Ett hörn visar ingen vinkel där en kurva möter det, eller där fler än två linjer möts. Knappen <strong class="ui">”Visa mått”</strong> i skissverktygsfältet döljer vinkeln tillsammans med längderna.</p>
+</section><section class="guide-part"><h2 id="avrunda-eller-fasa-hoern"><span class="heading-alias" id="rounding-or-chamfering-corners"></span>Avrunda eller fasa hörn</h2>
+<p>Klicka på en hörnpunkt och välj <strong class="ui">”Avrunda hörn”</strong> eller <strong class="ui">”Fasa hörn”</strong>. Ett litet fält dyker upp för <strong class="ui">”Radie”</strong> eller <strong class="ui">”Avstånd”</strong>. Skriv in storleken och bekräfta med bocken. Det här fungerar för hörn mellan två raka linjer. Fältet börjar med det mått du använde senast, var för sig för avrundning och fasning, så nästa hörn får samma med ett klick och <kbd>Enter</kbd>.</p>
+<p>Flera hörn på en gång fungerar också: markera dem med <kbd>Shift</kbd> och ett klick på varje, eller dra en ram runt dem, och välj <strong class="ui">”Avrunda hörn”</strong> eller <strong class="ui">”Fasa hörn”</strong> i listen som visas. Alla får samma radie eller avstånd. Där två markerade hörn delar en sida tar vardera högst 45 % av den, så en rektangel som rundas av runt om blir likadan i alla hörn. Punkter som inte är ett hörn mellan två raka linjer hoppas över, och meddelandet anger hur många. En ram runt en hel form, eller ett klick inuti den, markerar både dess hörn och dess linjer, och listen erbjuder då <strong class="ui">”Böj linje”</strong> och <strong class="ui">”Rak linje”</strong> för alla markerade linjer bredvid hörnverktygen.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-fillet.webp" alt="Hörnet uppe till vänster är avrundat med 12 mm radie." width="1280" height="800" loading="lazy"><figcaption>Hörnet uppe till vänster är avrundat med 12 mm radie.</figcaption></figure>
+</section><section class="guide-part"><h2 id="spegla"><span class="heading-alias" id="mirroring"></span>Spegla</h2>
+<p>Markera punkter och linjer (klicka, <kbd>Shift</kbd> och klicka, eller dra en ram runt dem) och klicka på <strong class="ui">”Spegla”</strong> i listen. Välj sedan axel: <strong class="ui">”Vänster–höger”</strong> speglar över den lodräta axeln genom plattans mitt, <strong class="ui">”Upp–ner”</strong> över den vågräta och <strong class="ui">”Över en linje”</strong> över en rak linje i skissen som du klickar på härnäst. Kopian läggs till på andra sidan och originalet ligger kvar; inget är länkat, så du kan ändra vardera för sig. Punkter som ligger på axeln delas, så en halv kontur vars ändar sitter på axeln blir en enda sluten kontur: rita halvan av ett fäste, markera den, spegla den och gör kroppen. En konstruktionslinje är en bra axel. <kbd>Esc</kbd> avbryter.</p>
+</section><section class="guide-part"><h2 id="konstruktionslinjer"><span class="heading-alias" id="construction-lines"></span>Konstruktionslinjer</h2>
+<p>En konstruktionslinje hjälper dig att placera punkter utan att bli en del av kroppen. Den ritas streckad och räknas aldrig som kontur: du kan dra ut den så långt utanför formen du vill utan att kroppen växer.</p>
+<ul><li>Slå på <strong class="ui">”Konstruktionslinje”</strong> i gruppen <strong class="ui">”Rita”</strong>. Nya linjer, även de som skrivs in med mått, blir då konstruktionslinjer. Knappen växlar tillbaka till vanliga linjer.</li><li>En linje du redan ritat blir en konstruktionslinje när du klickar på den och väljer <strong class="ui">”Konstruktion”</strong>. <strong class="ui">”Gör till linje”</strong> gör den till en vanlig linje igen.</li><li>Nya punkter fäster där en konstruktionslinje korsar en annan linje – en blå ring visar det – och mot konstruktionslinjens ändpunkter. Så sätter du ett hörn på en mittpunkt, på ett bestämt avstånd från en kant eller i en korsning, utan att räkna.</li><li>Nya punkter fäster även mot mitten av varje rak linje i skissen, mot centrum av varje cirkel och avrundat hörn samt mot sidornas mittpunkter på en kropp som skymtar under. En punkt som dras bortser från mitten av sina egna linjer.</li><li>En markering som du drar fäster med både sin mitt och sina egna punkter: de hamnar på ändpunkter, hörn och mittpunkter hos övriga linjer, på centrum hos cirklar och andra slutna konturer, där konstruktionslinjer korsas och på hörnen hos en kropp undertill; en blå ring visar var. En form som placeras eller dras in från <strong class="ui">”Lägg till skissform”</strong> hamnar också med sin mitt på dessa punkter. Håll ned <kbd>Alt</kbd> för att bara följa rutnätet.</li><li><strong class="ui">”Linje från mitten”</strong> i gruppen <strong class="ui">”Rita”</strong> ritar en linje från dess mitt: klicka i mitten först och sedan i ändpunkten, så löper linjen lika långt åt andra hållet. Mitten blir en egen punkt. Klicka på knappen igen för att rita vanliga linjer.</li><li>En konstruktionslinje skär inte sönder konturen där den korsar den. Vid rotation får den även ligga till höger om axeln.</li></ul>
+</section><section class="guide-part"><h2 id="goera-en-kropp-av-skissen"><span class="heading-alias" id="making-a-body-from-it"></span>Göra en kropp av skissen</h2>
+<p>Klicka på <strong class="ui">”Slutför skiss”</strong>. Konturen står nu som en kropp på arbetsytan. I dess inställningar ändrar du höjd, färg och allt annat precis som på vilken annan form som helst. När du ändrar storlek på den bygger layerling upp den på nytt från skissen ett ögonblick senare, och skissen ändras med den. Den förblir alltså en exakt kropp som tar fasning och avrundning, och nästa gång du redigerar den har skissen samma storlek som kroppen har. En skiss utan något i stängs helt enkelt av <strong class="ui">”Slutför skiss”</strong>, precis som av <strong class="ui">”Avbryt”</strong>. Har du öppnat en kropps skiss och tagit bort allt i den, tar <strong class="ui">”Slutför skiss”</strong> bort kroppen; Ångra hämtar tillbaka den. Är konturen inte sluten säger meddelandet det, och de öppna ändarna är inringade i rött tills du ändrar skissen.</p>
+<p>Varje sluten kontur måste vara entydig. Möts tre eller fler linjer så att det inte framgår, till exempel två hörn i en rektangel som även förbinds en andra väg, bygger <strong class="ui">”Slutför skiss”</strong> ingenting: punkterna ringas in med rött tills du tar bort de överflödiga linjerna där. Två konturer som bara delar en punkt går bra. Linjer utanför en sluten kontur, som en ände som sticker ut, ingår inte i kroppen, och meddelandet säger hur många det var. En sida utan längd, som blir kvar när en punkt dras till sin granne, tas helt enkelt bort.</p>
+<p>Ligger arbetsytan på sidan av en kropp ritar du så som du tittar mot den sidan: uppåt i skissen är uppåt på den färdiga kroppen också. Den svaga konturen av kroppen i skissvyn visar var den står. Skär arbetsytan genom en kropp visar skissvyn i stället konturen av det snittet, så en ihålig kropp syns som en ring och du kan passa in skissen mot dess väggar. En punkt som du sätter eller drar nära ett hörn på dessa konturer fäster exakt på det; en liten blå ring visar det. På så vis hämtar du kanter från andra kroppar in i skissen, även när arbetsytan inte ligger exakt på dem. För att rita längs befintliga delar slår du på <strong class="ui">”Visa delarna som skymtar igenom: alla deras kanter på skissplanet”</strong> (lagerknappen bland vyknapparna till vänster): alla kanter på kropparna ritas då på skissplanet, tunna och svaga, som om du tittade rakt igenom dem oavsett vilken höjd de ligger på. Ett plan som står upprätt, exempelvis lagt på en framsida, visar framsidan på det här sättet. Valet sparas i webbläsaren. Knappen med lagren i vyfältet har tre lägen: delarna med alla sina kanter, bara deras bleka konturer, eller helt dolda när de bara är i vägen; dolda delar fästs det inte mot. En punkt som du ritar eller drar nära höjden eller sidan av en annan punkt i skissen linjerar med den, och en streckad blå linje visar det; <kbd>Alt</kbd> håller punkten enbart på rutnätet. Ett klick innanför en markerings ram, på ingen av dess linjer, släpper markeringen, så du behöver inte zooma ut för att hitta en tom plats.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-result.webp" alt="Konturen har blivit en kropp. Hörnet är avrundat." width="1280" height="800" loading="lazy"><figcaption>Konturen har blivit en kropp. Hörnet är avrundat.</figcaption></figure>
+<p>Med <strong class="ui">”Redigera skiss”</strong> kan du när som helst gå tillbaka till skissen och ändra den. Ett dubbelklick på kroppen gör samma sak, precis som i Tinkercad (en låst kropp förblir stängd); <strong class="ui">”Dubbelklick öppnar skissen”</strong> i inställningarna stänger av detta. Kroppen byggs då på nytt, med nya kanter. Dess fasningar och avrundningar läggs på igen på de kanter som ligger där deras låg, så länge den nya kroppen har lika många kanter som den gamla: en punkt flyttad, en sida förlängd. Med ett hörn mer eller mindre utelämnas de, och meddelandet säger hur många; en urholkning, en förskjutning eller borttagna ytor försvinner alltid. Ångra hämtar tillbaka allt. En kropp som du vridit eller flyttat i 3D-redigeraren öppnas där den står på plattan, vriden som du ser den där och på plattans rutnät; bara en lutad eller speglad kropp öppnas i sin egen ram.</p>
+<p>En skiss med flera konturer blir en enda kropp, och konturer som överlappar smälter samman i den. Vill du ha varje kontur för sig markerar du kroppen och klickar på <strong class="ui">”Separera delar”</strong>: varje yttre kontur blir då en egen kropp med de hål som ligger i den, och behåller kroppens höjd, färg och plats. Varje del får sin egen skiss att redigera, inklusive konstruktionslinjerna, så att du kan höja eller sänka delarna en i taget och sedan sätta ihop eller skära dem. Kantbearbetningar hindrar detta: då delas kroppen i stället upp som ett nät.</p>
+<p><strong>En annan sorts kropp från samma skiss:</strong> märket överst i skissen visar vad den blir, <strong class="ui">”Extrudera skiss”</strong>, <strong class="ui">”Rotationsskiss”</strong> eller <strong class="ui">”Svep skiss”</strong>. Klicka på det och välj ett annat, även medan du redigerar en befintlig kropp: en importerad SVG som kommer in extruderad blir till en vas eller en knopp när du byter den till <strong class="ui">”Rotationsskiss”</strong>. En kontur som når över axeln flyttas åt vänster tills dess högra kant ligger på axeln, så att den halva tvärsnittsprofilen från en SVG roterar runt sin raka sida; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> tar tillbaka flytten. När du slutför tar den nya kroppen den gamlas plats, namn och färg, med foten på samma höjd. Kantbearbetningar försvinner, som vid varje redigering av en skiss.</p>
+<section class="guide-part"><h3 id="rotera"><span class="heading-alias" id="revolving"></span>Rotera</h3>
+<p>När du roterar ritar du halva tvärsnittet <strong>till vänster om axeln</strong> som visas i skissen. Bredvid ser du en 3D-förhandsgranskning av rotationen. Den visar direkt hur kroppen kommer att se ut. Du kan vrida, flytta och zooma den med musen; den lilla knappen i övre högra hörnet, eller ett dubbelklick på den, återställer startvyn. Konturen måste vara sluten, eller så bygger du en öppen linje som en linje (se Bygga som en linje nedan). Klicka till sist på <strong class="ui">”Slutför rotation”</strong>. Designens övriga kroppar visas framifrån, i samma vy som profilen, med axeln i mitten: rita profilen bredvid dem eller ovanför dem. Kroppen står där du ritade den, och den vågräta linjen genom skissens mitt är golvet: en profil ritad ovanför den ger en kropp som står högre, och dess lägsta punkt är kroppens fot. För större radie flyttar du profilen längre bort från axeln, även förbi kanten på plattan om det behövs: plattan växer med skissen, dess rutnät följer med när du släpper och minusknappen zoomar ut tills allt får plats.</p>
+<p>En roterad kropp är en exakt kropp, precis som en extruderad: den tar fasning och avrundning, och du kan gröpa ur den för en kopp eller en vas. En kropp som roterats i en äldre version av layerling är ett nät; öppna <strong class="ui">”Redigera skiss”</strong> och slutför den igen för att göra den exakt. En profil som når över axeln kan inte byggas exakt och blir ett nät, som tidigare. Skalar du en roterad kropp i 3D-redigeraren, runt om eller i höjd, tar dess skiss den nya storleken: profilen skalas tvärs över axeln och i höjd från sin fot, så kroppen blir så stor som du gjorde den när du redigerar skissen igen. En skalning som profilen inte kan följa, till exempel en oval, lämnar kroppen som den är, och ett meddelande säger det.</p>
+<p><strong>Jämnare runda ytor: <strong class="ui">”Jämnhet”</strong>.</strong> En exakt roterad kropp delas upp i små plana fasetter för visning, export och utskrift, och på en stor kruka kan de synas på utskriften. Markera kroppen och ställ in <strong class="ui">”Jämnhet”</strong> i egenskapspanelen på <strong class="ui">”Fin”</strong> eller <strong class="ui">”Extra fin”</strong>: de runda ytorna delas finare, på bekostnad av fler trianglar och en långsammare design. En spiral eller en nätrotation har <strong class="ui">”Sidor”</strong> för detta i stället.</p>
+<p><strong>En enda sammanhängande sträng: <strong class="ui">”Stigning”</strong>.</strong> En rotation gör konturen till slutna ringar. Markera den roterade kroppen och ge den ett <strong class="ui">”Stigning”</strong> över 0 i egenskapspanelen – sträckan den stiger per varv – så lindas konturen upp som en spiral i stället: en enda sammanhängande sträng, som filament på en spole eller en fjäder. <strong class="ui">”Svep”</strong> blir då <strong class="ui">”Varv”</strong>, upp till 200; ett negativt tal ger en vänsterlindad spiral. Varv som ligger tätare än konturens höjd smälter samman till en enda kropp, så en massiv kärna med fin stigning fungerar också. En spiral byggs som ett nät, så avrundning, fasning och urgröpning fungerar inte på den; håll <strong class="ui">”Sidor”</strong> lågt vid många varv. En stigning på 0 ger ringar igen.</p>
+</section></section><section class="guide-part"><h2 id="svepa-laengs-en-bana"><span class="heading-alias" id="sweeping-along-a-path"></span>Svepa längs en bana</h2>
+<p><strong class="ui">”Svep skiss”</strong> drar en kontur längs en bana: en kabelkanal som svänger runt ett hörn, ett rör, ett skydd runt en rem eller en ring runt en sexhörning. Den sitter bredvid <strong class="ui">”Extrudera skiss”</strong> och <strong class="ui">”Rotera skiss”</strong> i gruppen <strong class="ui">”Skapa”</strong>.</p>
+<p>Du ritar två saker på samma ark:</p>
+<ul><li><strong>Tvärsnittet</strong> som en sluten kontur, som vanligt. Rita det så som du skulle se det om du tittade längs banan från dess start: tvärs över banan är skissens vänster och höger, uppåt är uppåt på den färdiga kroppen. Ett ihåligt tvärsnitt – en kanal eller ett rör – är en kontur med en annan inuti. Som standard centreras tvärsnittet på banan. Menyn bredvid lägesmärket längst upp låter dig i stället lägga dess vänstra eller högra kant på banan (<strong class="ui">”På banan: vänster kant”</strong>, <strong class="ui">”På banan: höger kant”</strong>, sett när du tittar längs banan), så att en skena kan sitta på ena sidan av linjen eller följa kanten på en del. Kroppen står på skissplanet med tvärsnittets lägsta punkt.</li></ul>
+<ul><li><strong>Banan</strong> som en <strong class="ui">”Konstruktionslinje”</strong>: slå på den och rita linjer eller kurvor i en enda kedja, öppen eller sluten (en sluten kedja ger en ring). Banan ligger plant i skissplanet.</li></ul>
+<p>Rita tvärsnittet nära den ände av banan där det ska börja; banan startar i den ände som ligger närmast det. Klicka sedan på <strong class="ui">”Slutför svepning”</strong>. Ett hörn av raka stycken blir geringsskarvat, en kurva förblir jämn och tvärsnittet håller sig upprätt hela vägen. Kroppen är exakt, precis som en extruderad: avrundning, fasning och STEP-export fungerar på den. Saknas en sluten kontur eller en bana, eller finns det flera åtskilda banor, säger layerling ifrån. Med <strong class="ui">”Redigera skiss”</strong> kan du gå tillbaka till skissen och ändra tvärsnittet eller banan.</p>
+<p><strong>Ett tvärsnitt som ändrar storlek: <strong class="ui">”Slutstorlek”</strong>.</strong> Fältet längst upp, bredvid menyn för kanten på banan, anger hur stort tvärsnittet är vid banans slut, i procent av starten. 30 smalnar av mot slutet, för ett horn, en krok eller en gren; 150 vidgar sig, för en tratt eller ett munstycke; 100 behåller storleken. Tvärsnittet ändras jämnt längs banan och kring sin mitt, så att ett runt rör förblir centrerat på sin bana; ligger dess vänstra eller högra kant på banan, stannar den kanten där. Väggen i ett ihåligt tvärsnitt ändras i samma proportion. Banan måste vara öppen och består antingen enbart av raka linjer, vars hörn blir geringsskarvade, eller av linjer och kurvor som möts utan skarpt hörn. Längs en cirkelbåge följer storleken exakt längden; längs andra kurvor kan den ligga något före eller efter på vägen, och vid slutet stämmer den igen.</p>
+</section><section class="guide-part"><h2 id="bygga-som-en-linje"><span class="heading-alias" id="building-as-a-stroke"></span>Bygga som en linje</h2>
+<p>Normalt blir ytan inuti en sluten kontur själva kroppen. Med <strong class="ui">”Linje”</strong> i delen <strong class="ui">”Slutför”</strong> bygger du i stället själva linjen, med en bredd som du anger. Bocka för <strong class="ui">”Bygg som linje”</strong> i linjefönstret; skissen visar direkt hur det blir. Knappen slår på linjen när den öppnar fönstret, så bocken är redan satt; ta bort den för att bygga ytan igen.</p>
+<ul><li>En <strong>sluten kontur</strong> blir en ram. <strong class="ui">”Position”</strong> styr var väggen hamnar: <strong class="ui">”Centrerad”</strong> på den ritade linjen, <strong class="ui">”Innanför”</strong> innanför den eller <strong class="ui">”Utanför”</strong> utanför den. Utanför är praktiskt för ett spelrum: rita konturen av ett hål, till exempel en laxstjärt, och ge den 0,2 mm linjebredd utanför för att få mellanrummet som utskriften kräver.</li><li>En <strong>öppen linje</strong> blir en remsa, centrerad på linjen. <strong class="ui">”Ändar”</strong> anger hur dess ändar ser ut: <strong class="ui">”Platta”</strong>, <strong class="ui">”Fyrkantiga”</strong> (längre med halva bredden) eller <strong class="ui">”Runda”</strong>.</li><li><strong class="ui">”Hörn”</strong> gäller för båda: <strong class="ui">”Skarpa”</strong>, <strong class="ui">”Runda”</strong> eller <strong class="ui">”Avfasade”</strong>.</li></ul>
+<p>Skissen behåller den ritade linjen. Öppna den igen så fortsätter du ändra både linje och linjebredd; avmarkera rutan så byggs ytan igen. Kurvor delas upp i korta raka stycken för det.</p>
+<p>I en rotationsskiss blir linjen en tunn vägg: rita väggen till en vas eller en kopp som <strong>en öppen linje</strong> till vänster om axeln, bocka för <strong class="ui">”Linje”</strong> och ställ in bredden, så roterar verktyget det bandet. Det som når förbi axeln skärs av vid den.</p>
+</section><section class="guide-part"><h2 id="fyllning-och-silhuett"><span class="heading-alias" id="fill-and-silhouette"></span>Fyllning och silhuett</h2>
+<p>Du kan ställa in linjen även utan att öppna skissen: i egenskaperna för en skisskropp väljer du <strong class="ui">”Yta”</strong>, <strong class="ui">”Linje utåt”</strong>, <strong class="ui">”Linje inåt”</strong> eller <strong class="ui">”Linje centrerad”</strong> under <strong class="ui">”Fyllning”</strong>, tillsammans med <strong class="ui">”Linjebredd”</strong> och <strong class="ui">”Hörn”</strong>. Kroppen byggs om på nytt direkt där den står. Det här motsvarar fyllningslägena i Tinkercads SVG-import: standard, yttre linje och inre linje. <strong class="ui">”Bredare”</strong> behåller ytan fylld och låter den växa med linjebredden runt om, med skarpa, runda eller avfasade hörn: ett baslager under en logotyp för en flerfärgsutskrift, där en linje utanför ensam bara skulle ge en ring. <strong class="ui">”Smalare”</strong> gör tvärtom: ytan förblir fylld och dess kant flyttas inåt med linjebredden runt om, inklusive hål (som växer). Använd båda på kopior av samma skiss för en passning: hålet i sin ritade storlek, delen som går igenom det med <strong class="ui">”Smalare”</strong> på 0,5 mm, eller en vägg inuti en form skuren från samma kontur. En bredd större än konturen tillåter lämnar ingenting kvar. I skissens linjefönster finns samma två val under <strong class="ui">”Position”</strong>. Med en linje utanför, innanför eller centrerad gör <strong class="ui">”Skäregg”</strong> väggen vass upptill: ovansidan smalnar av till den bredden med 45° fasning på båda sidor, som på en pepparkaksform. 0 lämnar toppen platt; eggen bevaras när du ändrar linjebredden.</p>
+<p><strong class="ui">”Silhuett (inga hål)”</strong> utelämnar varje kontur som ligger inuti en annan: hål och allt som ligger i dem. Bara den yttersta konturen blir kvar. Tillsammans med <strong class="ui">”Linje utåt”</strong> ger det en pepparkaksform: importera en SVG två gånger, en gång med silhuetten som yta för bottenplattan och en gång med silhuetten och 1 till 2 mm linje utanför som vägg. Omkopplaren finns även i fönstret för <strong class="ui">”Linje”</strong> i skissläget.</p>
+<p>Avrundningar och fasningar på kanterna försvinner när kroppen byggs om, precis som när skissen redigeras. <strong class="ui">”Avsmalning”</strong> och <strong class="ui">”Vridning &amp; lutning”</strong> behålls; en avsmalning växer eller krymper med konturen.</p>
+</section><section class="guide-part"><h2 id="lutande-vaeggar-foer-staemplar"><span class="heading-alias" id="slanted-walls-for-stamps"></span>Lutande väggar, för stämplar</h2>
+<p>En extruderad skiss har lodräta väggar. En stämpel, en präglingsdyna eller en stans behöver lutande väggar, utvändigt och invändigt, med samma väggtjocklek hela vägen. layerling har ingen släppningsvinkel för extrudering, men för enkla konturer tar <strong class="ui">”Avsmalning”</strong> dig dit. Ett sätt som fungerar:</p>
+<ol><li>Rita konturen med det hål som behövs och gör en kropp av den. Duplicera kroppen (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span>).</li><li>På den första kroppen slår du på <strong class="ui">”Silhuett (inga hål)”</strong> så att hålet fylls igen, och ger den bredare botten än topp med <strong class="ui">”Avsmalning”</strong>.</li><li>På kopian öppnar du skissen igen och tar bort den yttre konturen så att bara hålets kontur blir kvar. Slutför skissen, växla kroppen till <strong class="ui">”Hål”</strong> och ge den smalare botten än topp med <strong class="ui">”Avsmalning”</strong>.</li><li>Flytta in hålet i den första kroppen, där hålet låg, och gruppera de två.</li></ol>
+<p>Väggarna lutar nu både på utsidan och insidan. Avsmalning skalar hela konturen, så detta är exakt för enkla former där du kan välja måtten så att väggarna löper parallellt, och bara en uppskattning för fina detaljer som bokstäver.</p>
+</section><section class="guide-part"><h2 id="en-bild-som-mall"><span class="heading-alias" id="a-picture-as-template"></span>En bild som mall</h2>
+<p>Med <strong class="ui">”Lägg till bild”</strong> lägger du ett foto eller en ritning under skissen och ritar av den, när som helst, även före den första linjen. Du kan ställa in storlek, opacitet och position. När bilden sitter rätt låser du den med <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> så att du inte flyttar den av misstag medan du ritar. En låst bild är ur vägen: klick går rakt igenom den, så du kan markera linjer och punkter ovanpå den och dra en ram över dem. Hänglåset i dess hörn låser upp den med ett klick; <kbd>Alt</kbd>+klick markerar den utan att låsa upp den. Om bildinställningarna vid högra kanten skymmer bilden drar du bort dem i rubrikraden; ett dubbelklick på den dockar dem igen.</p>
+<p>Under <strong class="ui">”Rikta in”</strong> riktar du upp ett foto som inte tagits rakt:</p>
+<ul><li><strong><strong class="ui">”Rotation”</strong>:</strong> Vrid bilden runt sin mitt, med de böjda pilarna utanför hörnen eller som ett tal i grader. Med <kbd>Shift</kbd> fäster pilarna i steg om 15°. Innanför ringen som visas när du vrider fäster de i steg om 22,5°, utanför i hela grader.</li><li><strong><strong class="ui">”Till X = 0”</strong></strong> och <strong><strong class="ui">”Till Y = 0”</strong>:</strong> lägger bildens mitt på X = 0 eller Y = 0. Vid rotation är X = 0 axeln, så då ligger bilden symmetriskt runt den.</li><li><strong><strong class="ui">”Kalibrera”</strong>:</strong> Knappen sitter överst, strax under förhandsgranskningen. Klicka på två punkter i bilden vars avstånd du känner till – ändarna på en linjal eller en känd diameter – och skriv in det verkliga avståndet. Bilden skalas likformigt så att det avståndet stämmer; den första punkten ligger kvar där den var.</li><li><strong><strong class="ui">”Beskär”</strong>:</strong> Handtagen på ramen beskär nu bilden i stället för att skala den; det som skärs bort ligger kvar sparat och kommer tillbaka med <strong class="ui">”Visa hela bilden”</strong> eller när ett handtag dras ut igen.</li></ul>
+<p>Alla fyra påverkar bara mallen, aldrig skissen.</p>
+<p><strong><strong class="ui">”Spåra”</strong></strong>, i bildens inställningar, sätter ut punkterna åt dig: det spårar konturen av formen i bilden – en silhuett, en logotyp, ett ord – och visar den i rött ovanpå bilden, med fyrkantiga punkter för hörn och runda för mjuka punkter. <strong class="ui">”Mörk form”</strong> eller <strong class="ui">”Ljus form”</strong> väljer vilken del av bilden som är formen, <strong class="ui">”Tröskelvärde”</strong> var mörkt övergår i ljust, <strong class="ui">”Punkter”</strong> hur många punkter konturerna får tillsammans (färre ger mjukare kurvor, fler följer bilden noggrannare), <strong class="ui">”Hörn från”</strong> från vilken sväng en punkt blir ett hörn, <strong class="ui">”Hoppa över prickar upp till”</strong> hur liten en prick måste vara för att hoppas över, och <strong class="ui">”Behåll hål”</strong> behåller mitten av ett A eller ett O. <strong class="ui">”Verkställ”</strong> lägger in konturerna i skissen exakt där bilden ligger, i dess storlek, vridning och beskärning, och markerar dem: de är vanliga punkter att flytta, böja eller ta bort, och <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> tar tillbaka allt i ett steg. Det fungerar bäst med tydlig kontrast; frilägg först ett foto med en rörig bakgrund. Det som faller bort – runt konturerna, i hålen och det som skärs bort – täcks i förhandsgranskningen med plattans färg, så bara det som blir kvar av bilden syns. Konturer som ligger så tätt att glesa kurvor skulle korsa varandra får automatiskt fler punkter; kortet säger till om det. För en kant utanför eller innanför konturen ger du skisskroppen en linjebredd utanför eller innanför dess linjer, eller förskjuter den färdiga kroppen.</p>
+<p>För ett foto – exempelvis en leksak på ett vitt bord – väljer du <strong><strong class="ui">”Objekt”</strong></strong> under <strong class="ui">”Form”</strong>: bakgrunden är färgen vid bildens kant, och allt som skiljer sig från den blir en kontur, oavsett dess färger; <strong class="ui">”Tröskelvärde”</strong> styr då hur tydligt det måste skilja sig. En färgglad bild mot en jämn bakgrund börjar på det sättet. <strong class="ui">”Välj områden”</strong> spårar fler konturer: klicka på ett område i bilden, ett fönster till exempel, så spåras det jämnfärgade fältet runt stället (<strong class="ui">”Färgtolerans”</strong> styr hur likfärgat det måste vara). Hål och klickade områden listas under <strong class="ui">”Hål och områden”</strong>; pekar du på en rad visas den i förhandsgranskningen, ✕ tar bort den, och med <strong class="ui">”Skär ut”</strong> avslaget ritas den som en konstruktionslinje i stället för ett hål. Ett område som når bildens kant är bakgrunden och tas inte med. Det som inget tröskelvärde och ingen färg kan skilja åt – en skugga lika mörk som hjulen ovanför den – tar <strong class="ui">”Skär bort”</strong> bort: klicka ut hörn runt det (ett klick på det första hörnet, ett dubbelklick eller <kbd>Enter</kbd> stänger det), så följer konturen snittet; i listan står det som ”Snitt 1”.</p>
+<p>Trädet bredvid ett hus, en figur framför en rörig bakgrund – där ingen färg skiljer formen från resten fångar <strong><strong class="ui">”Magnetiskt lasso”</strong></strong> den: klicka ungefär längs dess kant, och mellan två klick följer linjen kanten av sig själv, även runt svängar; medan du rör pekaren visar förhandsgranskningen redan var den kommer att gå. Ett klick på den första punkten, ett dubbelklick eller <kbd>Enter</kbd> stänger den, <kbd>Esc</kbd> kastar bort den. Den listas som ”Lasso 1”, med valet <strong class="ui">”Ta med”</strong> (området tas med i formen) eller <strong class="ui">”Skär bort”</strong> (det skärs bort); varje snitt har samma val. Under <strong class="ui">”Form”</strong> skapar <strong><strong class="ui">”Endast lasso”</strong></strong> formen enbart av det du fångar på det här sättet – inget annat ur bilden.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house.webp" alt="Ett ritat hus spårat som objekt, med sänkt tröskelvärde för dess ljusa vägg: det magnetiska lassot har skurit bort trädet, och de åtta fönsterrutorna har valts som hål." width="1280" height="800" loading="lazy"><figcaption>Ett ritat hus spårat som objekt, med sänkt tröskelvärde för dess ljusa vägg: det magnetiska lassot har skurit bort trädet, och de åtta fönsterrutorna har valts som hål.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house-body.webp" alt="Huset som kropp: utan trädet och med fönstren utskurna rakt igenom." width="1280" height="800" loading="lazy"><figcaption>Huset som kropp: utan trädet och med fönstren utskurna rakt igenom.</figcaption></figure>
+</section><section class="guide-part"><h2 id="tangenter-i-skisslaeget"><span class="heading-alias" id="keys-in-sketch-mode"></span>Tangenter i skissläget</h2>
+<div class="table-scroll"><table><thead><tr><th>Tangent</th><th>Verkan</th></tr></thead><tbody><tr><td><kbd>Esc</kbd></td><td>lägg ifrån dig anteckningsverktyget; annars lägg ifrån dig verktyget (tillbaka till <strong class="ui">”Markera”</strong>), rensa sedan markeringen</td></tr><tr><td><kbd>Delete</kbd></td><td>ta bort det markerade elementet</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>kopiera markeringen</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>klipp ut markeringen</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>klistra in</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>duplicera markeringen</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>ångra</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>markera alla punkter och linjer</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td><strong class="ui">”Lägg till bild”</strong></td></tr><tr><td><kbd>Shift</kbd></td><td>medan du ritar: fäst linjen i steg om 15°; medan du drar: håll flytten längs en axel</td></tr><tr><td><kbd>Alt</kbd></td><td>när du sätter eller drar en punkt: bara på rutnätet, utan att fästa mot hörn och mittpunkter</td></tr><tr><td>siffra, <kbd>&lt;</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>medan du ritar: skriv in och ange längd och vinkel för nästa linje</td></tr><tr><td><kbd>R</kbd></td><td>vrid den slutna skissen 45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>lås eller lås upp den markerade konturen eller mallbilden</td></tr><tr><td><kbd>N</kbd></td><td>placera en anteckning: nästa klick sätter den i skissen</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>visa eller dölj anteckningarna</td></tr></tbody></table></div>
+<aside class="tip"><p><strong>Tips:</strong> Rita så få punkter som möjligt. En kontur med några välplacerade punkter ger en jämnare kropp än ett gytter av många.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html"><small>Föregående kapitel</small>Bryta kanter och gröpa ur kroppar</a><a class="next" href="/api/desktop/layerling/ui/handbok/text.html"><small>Nästa kapitel</small>Text och text längs en båge</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

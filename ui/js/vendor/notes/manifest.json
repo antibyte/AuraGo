@@ -2,12 +2,12 @@
   "version": 1,
   "packages": {
     "@codemirror/autocomplete": {
-      "version": "6.20.3",
+      "version": "6.20.4",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@codemirror/commands": {
-      "version": "6.11.1",
+      "version": "6.11.2",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -17,12 +17,12 @@
       "upstreamLicense": "MIT"
     },
     "@codemirror/lint": {
-      "version": "6.9.7",
+      "version": "6.9.8",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@codemirror/search": {
-      "version": "6.7.2",
+      "version": "6.7.3",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -37,7 +37,7 @@
       "upstreamLicense": "MIT"
     },
     "@codemirror/view": {
-      "version": "6.43.14",
+      "version": "6.44.3",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -57,7 +57,7 @@
       "upstreamLicense": "MIT"
     },
     "@lezer/common": {
-      "version": "1.5.3",
+      "version": "1.5.7",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -72,117 +72,117 @@
       "upstreamLicense": "MIT"
     },
     "@milkdown/components": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/core": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/crepe": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/ctx": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/exception": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/kit": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-clipboard": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-cursor": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-history": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-indent": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-listener": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-trailing": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/plugin-upload": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/preset-commonmark": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/preset-gfm": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/prose": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/transformer": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@milkdown/utils": {
-      "version": "7.22.3",
+      "version": "7.25.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@ocavue/utils": {
-      "version": "1.9.0",
+      "version": "1.13.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@vue/reactivity": {
-      "version": "3.5.44",
+      "version": "3.5.47",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@vue/runtime-core": {
-      "version": "3.5.44",
+      "version": "3.5.47",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@vue/runtime-dom": {
-      "version": "3.5.44",
+      "version": "3.5.47",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "@vue/shared": {
-      "version": "3.5.44",
+      "version": "3.5.47",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -236,13 +236,18 @@
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
+    "get-east-asian-width": {
+      "version": "1.7.0",
+      "license": "MIT",
+      "upstreamLicense": "MIT"
+    },
     "is-plain-obj": {
       "version": "4.1.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "katex": {
-      "version": "0.18.9",
+      "version": "0.19.1",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -257,7 +262,7 @@
       "upstreamLicense": "MIT"
     },
     "markdown-table": {
-      "version": "3.0.4",
+      "version": "3.1.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -267,12 +272,12 @@
       "upstreamLicense": "MIT"
     },
     "mdast-util-find-and-replace": {
-      "version": "3.0.3",
+      "version": "3.0.5",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "mdast-util-from-markdown": {
-      "version": "2.0.3",
+      "version": "2.1.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -282,7 +287,7 @@
       "upstreamLicense": "MIT"
     },
     "mdast-util-gfm-autolink-literal": {
-      "version": "2.0.1",
+      "version": "2.1.2",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -297,12 +302,12 @@
       "upstreamLicense": "MIT"
     },
     "mdast-util-gfm-table": {
-      "version": "2.0.0",
+      "version": "2.0.1",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "mdast-util-gfm-task-list-item": {
-      "version": "2.0.0",
+      "version": "2.0.1",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -312,7 +317,12 @@
       "upstreamLicense": "MIT"
     },
     "mdast-util-to-markdown": {
-      "version": "2.1.3",
+      "version": "2.2.6",
+      "license": "MIT",
+      "upstreamLicense": "MIT"
+    },
+    "mdast-util-to-markdown-cjk-friendly": {
+      "version": "1.0.2",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -328,6 +338,16 @@
     },
     "micromark-core-commonmark": {
       "version": "2.0.4",
+      "license": "MIT",
+      "upstreamLicense": "MIT"
+    },
+    "micromark-extension-cjk-friendly": {
+      "version": "2.0.2",
+      "license": "MIT",
+      "upstreamLicense": "MIT"
+    },
+    "micromark-extension-cjk-friendly-util": {
+      "version": "3.0.1",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -456,6 +476,11 @@
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
+    "micromark-util-symbol": {
+      "version": "2.0.1",
+      "license": "MIT",
+      "upstreamLicense": "MIT"
+    },
     "nanoid": {
       "version": "6.0.2",
       "license": "MIT",
@@ -463,6 +488,11 @@
     },
     "orderedmap": {
       "version": "2.1.1",
+      "license": "MIT",
+      "upstreamLicense": "MIT"
+    },
+    "prosemirror-changeset": {
+      "version": "2.4.7",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -482,12 +512,12 @@
       "upstreamLicense": "MIT"
     },
     "prosemirror-history": {
-      "version": "1.5.1",
+      "version": "1.5.3",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "prosemirror-inputrules": {
-      "version": "1.5.1",
+      "version": "1.7.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -497,17 +527,17 @@
       "upstreamLicense": "MIT"
     },
     "prosemirror-model": {
-      "version": "1.25.12",
+      "version": "1.25.13",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "prosemirror-safari-ime-span": {
-      "version": "1.0.2",
+      "version": "1.0.4",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "prosemirror-schema-list": {
-      "version": "1.5.1",
+      "version": "1.6.1",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -522,12 +552,12 @@
       "upstreamLicense": "MIT"
     },
     "prosemirror-transform": {
-      "version": "1.12.2",
+      "version": "1.13.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "prosemirror-view": {
-      "version": "1.42.6",
+      "version": "1.44.3",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -562,7 +592,7 @@
       "upstreamLicense": "MIT"
     },
     "style-mod": {
-      "version": "4.1.4",
+      "version": "4.1.5",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -587,12 +617,12 @@
       "upstreamLicense": "MIT"
     },
     "unist-util-visit": {
-      "version": "5.1.0",
+      "version": "5.2.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "unist-util-visit-parents": {
-      "version": "6.0.2",
+      "version": "6.1.0",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -602,12 +632,12 @@
       "upstreamLicense": "MIT"
     },
     "vfile-message": {
-      "version": "4.0.3",
+      "version": "4.0.4",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
     "vue": {
-      "version": "3.5.44",
+      "version": "3.5.47",
       "license": "MIT",
       "upstreamLicense": "MIT"
     },
@@ -624,16 +654,16 @@
   },
   "files": {
     "engine.js": {
-      "bytes": 1035331,
-      "sha256": "4a9188bdb3c2e1d24c0fbf4a62cc030710990516f078d34d5319455ac892f9fe"
+      "bytes": 1092039,
+      "sha256": "b96fda6a67a230bdcb15e3ee9ed3567604f3baed01181faa718564f7e4d88b6f"
     },
     "engine.css": {
-      "bytes": 1512288,
-      "sha256": "076eaabfab587983dd397c7987838154c427ad0fd077ce0e39d9c565c9ff8056"
+      "bytes": 1512277,
+      "sha256": "0f096a9c79bf639c046b6750b509f698c5840a9119756d6819328b8628e45c2e"
     },
     "LICENSES.md": {
-      "bytes": 168925,
-      "sha256": "c9a6031248b0390b43c10f3ba3300c33e43e5915cd8c9d097a276f562efcf64b"
+      "bytes": 176182,
+      "sha256": "4d9b62121091542ce64f7c152702e0c03cc066d2591129e65a5b15cd360c15de"
     }
   }
 }

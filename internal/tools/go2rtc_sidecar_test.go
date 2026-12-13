@@ -43,10 +43,10 @@ func TestGo2RTCManagedSidecarBuildIsPinned(t *testing.T) {
 			data, _ := io.ReadAll(reader)
 			files[h.Name] = string(data)
 		}
-		if !strings.Contains(files["Dockerfile"], "78aa79bcedec8f155e4060a379613979b0b3ee48ff62ee5164bafc0ac6532386") || !strings.Contains(files["lifecycle.patch"], "tr.OnClose") || !strings.Contains(files["lifecycle_test.go.txt"], "TestAuraGoSocketCloseTerminatesPeer") {
+		if !strings.Contains(files["Dockerfile"], "6b9446b8e600b8da7567a5ac03f754f83b994d83b2bb57e042d6938cc2bebb8b") || !strings.Contains(files["lifecycle.patch"], "tr.OnClose") || !strings.Contains(files["lifecycle_test.go.txt"], "TestAuraGoSocketCloseTerminatesPeer") {
 			t.Error("build omitted source pin, patch or actual upstream regression")
 		}
-		if !strings.Contains(files["Dockerfile"], "FROM golang:1.27.4-alpine@sha256:") {
+		if !strings.Contains(files["Dockerfile"], "FROM golang:1.27.5-alpine@sha256:") {
 			t.Error("managed sidecar lost the fixed, digest-pinned Go compiler")
 		}
 		if !strings.Contains(files["tuya.patch"], "DialContext") || !strings.Contains(files["tuya_api.go.txt"], "post-v1") || !strings.Contains(files["tuya_runtime.go.txt"], "BoundHTTPClient") || !strings.Contains(files["tuya_api_test.go.txt"], "TestAuraGoTuyaProbeJPEGAndCancellation") {

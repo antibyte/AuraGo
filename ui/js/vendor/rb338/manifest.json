@@ -1,6 +1,6 @@
 {
   "upstream": "https://github.com/pingw33n/OpenRB-338",
-  "rev": "0bebfcdfd544b3cdea14536f19fb28a8de314df5",
+  "rev": "40b0006df69fa5781adbf5bfe12fb424223a01d4",
   "toolchain": {
     "rust": "1.99.1",
     "target": "wasm32-unknown-unknown"
@@ -8,16 +8,16 @@
   "crate": "tools/rb338-wasm",
   "files": {
     "rb338-engine.wasm": {
-      "bytes": 265875,
-      "sha256": "3dbf3c39c319f2a943ee72c665504af6dd48b9cb80effcabef4560583a9d6205"
+      "bytes": 282178,
+      "sha256": "32f57e70e74da9d86c91abbe6d4631a3a7cf60914c5e7ebd735167c5a6a72048"
     },
     "Standard.rbm": {
       "bytes": 2572792,
       "sha256": "6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fdca4205d3cdab5fbe"
     },
     "sources.zip": {
-      "bytes": 4083022,
-      "sha256": "95d770ca4f2e4aeb724993b5c76e03c25e5091ccc09fa5d8c7b162d9e11b8bf7"
+      "bytes": 4629122,
+      "sha256": "42694cfe1c2c2cee185ce4390ae7e92d24ceb2de78a88add3319ae26eb2fbf35"
     },
     "LICENSE.txt": {
       "bytes": 34674,
@@ -25,7 +25,7 @@
     },
     "LICENSES.md": {
       "bytes": 1313,
-      "sha256": "e7655c54b1cf93f0dcd5bec5a7f7148c3b8f0e5bff9a3b3b4c5311655f2e0f44"
+      "sha256": "8e67b630d2996486587c55c01e68382746efccd0ef505dde8f1dd1ac08b4481b"
     }
   }
 }

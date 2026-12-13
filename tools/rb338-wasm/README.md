@@ -4,7 +4,7 @@ The [OpenRB-338](https://github.com/pingw33n/OpenRB-338) ReBirth RB-338 engine a
 module for AuraGo's Synth Studio. GPL-3.0-only (see `LICENSE`).
 
 - Upstream: <https://github.com/pingw33n/OpenRB-338>, commit
-  `0bebfcdfd544b3cdea14536f19fb28a8de314df5`. `orb-engine`, `rbs` and `rbm` are git dependencies
+  `40b0006df69fa5781adbf5bfe12fb424223a01d4`. `orb-engine`, `rbs` and `rbm` are git dependencies
   pinned to that rev.
 - A raw `extern "C"` ABI, no wasm-bindgen, no imports. The exports are listed in `src/abi.rs`; the
   wire messages (the original panel's) in `src/wire.rs`; the 192-byte snapshot in `src/snapshot.rs`.

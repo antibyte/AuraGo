@@ -212,7 +212,7 @@ try{
             await call('Page.navigate',{url:address+'/?preview='+encodeURIComponent(entry.id)});await wait(0);
             const png=await capture(await evaluate('fixture.previewFrame'),256,256);writeArtifact(path.join(directory,entry.id+'.png'),Buffer.from(png,'base64'));console.log('Preview '+entry.id);
         }
-        writeArtifact(path.join(directory,'manifest.json'),JSON.stringify({schema:'storymaker-previews/1',renderer:'PixiJS 8.22.0',animation:'GSAP 3.15.1',source_catalog:catalog.version},null,2)+'\n');
+        writeArtifact(path.join(directory,'manifest.json'),JSON.stringify({schema:'storymaker-previews/1',renderer:'PixiJS 8.23.0',animation:'GSAP 3.15.1',source_catalog:catalog.version},null,2)+'\n');
     }else{
         for(const code of [false,true])for(const aspect of ['16:9','9:16','1:1']){
             await call('Page.navigate',{url:address+'/?aspect='+encodeURIComponent(aspect)+(code?'&code=1':'' )});await wait(0);

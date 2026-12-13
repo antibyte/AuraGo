@@ -2,15 +2,15 @@
   "version": 1,
   "packages": {
     "@docx-editor.dev/core": {
-      "version": "2.29.0",
+      "version": "2.44.0",
       "license": "Apache-2.0"
     },
     "@docx-editor.dev/fonts": {
-      "version": "2.29.0",
-      "license": "Apache-2.0 AND OFL-1.1 AND LicenseRef-GUST-Font-License"
+      "version": "2.44.0",
+      "license": "Apache-2.0 AND OFL-1.1 AND CC-BY-4.0 AND LicenseRef-GUST-Font-License"
     },
     "@docx-editor.dev/i18n": {
-      "version": "2.29.0",
+      "version": "2.44.0",
       "license": "Apache-2.0"
     },
     "@nodable/entities": {
@@ -26,7 +26,7 @@
       "license": "MIT"
     },
     "emf-converter": {
-      "version": "2.0.2",
+      "version": "5.0.4",
       "license": "Apache-2.0"
     },
     "fast-xml-builder": {
@@ -38,7 +38,7 @@
       "license": "MIT"
     },
     "fflate": {
-      "version": "0.8.3",
+      "version": "0.8.4",
       "license": "MIT"
     },
     "is-unsafe": {
@@ -62,7 +62,7 @@
       "license": "MIT"
     },
     "prosemirror-model": {
-      "version": "1.25.12",
+      "version": "1.25.13",
       "license": "MIT"
     },
     "prosemirror-state": {
@@ -70,11 +70,11 @@
       "license": "MIT"
     },
     "prosemirror-transform": {
-      "version": "1.12.2",
+      "version": "1.13.0",
       "license": "MIT"
     },
     "prosemirror-view": {
-      "version": "1.42.6",
+      "version": "1.44.3",
       "license": "MIT"
     },
     "strnum": {
@@ -96,32 +96,32 @@
   },
   "files": {
     "engine.js": {
-      "bytes": 3841833,
-      "sha256": "215664ae7ab1daa99231e0d20f8aee800458d259d614b72364781915c85058db"
+      "bytes": 6684340,
+      "sha256": "6711cb40e870460b960bb4f883cfb9f4ee3a16a24459570640ccbe506d4b4091"
     },
     "engine.css": {
-      "bytes": 151637,
-      "sha256": "c5c45f669d3508a8e7d3fa67c4ca93d16c44b69354e20464f44010734d30cdb5"
+      "bytes": 254760,
+      "sha256": "6828b4610291ed58fbe856923586de16a032cfe05742e56f7a222ea9c5b1e036"
     },
     "harfbuzz.wasm": {
-      "bytes": 426620,
-      "sha256": "37777ced92a2ba10279c33e1dbacf08835ddcacc215b7fcb3131e558dd01ce71"
+      "bytes": 444394,
+      "sha256": "6eeed8e1bc9ad7773038e48ff8f9e07e0ad228572c594b45e5357e9c2f7a0b2e"
     },
     "assets/Caladea-Bold.ttf": {
-      "bytes": 84492,
-      "sha256": "ae3cb2dcbc925809dd29d2a44e9802211cab66be541bacbfc9c08c74b27c3742"
+      "bytes": 58892,
+      "sha256": "74eda4fc5ffba0d8dc4aa76d41499f5ab76168d9ed6141c6417064c6244db9b6"
     },
     "assets/Caladea-BoldItalic.ttf": {
-      "bytes": 83356,
-      "sha256": "ccabaa7b7e2fdf253d2b1a5fa699dd8a3df8d835a9eb285ad82631a677eb76c0"
+      "bytes": 61828,
+      "sha256": "f47a35ad6cd0efa9914d93f9d03c93e30c55da43674bccfabac73b3c0d522c01"
     },
     "assets/Caladea-Italic.ttf": {
-      "bytes": 83780,
-      "sha256": "4359a8e24f748b6447b1ff6d7a174febe70961d29f8bb8634b56dacd740a3deb"
+      "bytes": 61860,
+      "sha256": "9c968bf60ba1e851cdfea77c71e3540c57792f77482dd241acc29d1425569c4e"
     },
     "assets/Caladea-Regular.ttf": {
-      "bytes": 81600,
-      "sha256": "f1e899278b7b4491aba5b6a8253c4b04c050cc59b21865be5c37559a775153cd"
+      "bytes": 58964,
+      "sha256": "d2f6cad33f191e65b68bd74e6d4f7708080a41b32db635866109df3090265d91"
     },
     "assets/Carlito-Bold.ttf": {
       "bytes": 682468,
@@ -187,6 +187,34 @@
       "bytes": 393576,
       "sha256": "058ea80864aef09a23f45cbec2bb5400bc3dfbdea01c3f10538a21fcb497fb74"
     },
+    "assets/NotoEmoji-Regular.ttf": {
+      "bytes": 886628,
+      "sha256": "8db3470f6990515b6c3303667c133d41c94a6465797ff27b88a07595378d5f07"
+    },
+    "assets/NotoSansArabic-Regular.ttf": {
+      "bytes": 194336,
+      "sha256": "97ad7c9db540d795730cda54885e1e5741a0494ef13681d78a73f8a0fbc60b9f"
+    },
+    "assets/NotoSansMath-Regular.ttf": {
+      "bytes": 1015396,
+      "sha256": "3f495fe933c06786e4d5f6d86b8ee70b6753a68ee3b9d87528726de0f6e2c47d"
+    },
+    "assets/NotoSansSymbols2-Regular.ttf": {
+      "bytes": 1233128,
+      "sha256": "7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21"
+    },
+    "assets/Selawik-Bold.ttf": {
+      "bytes": 44068,
+      "sha256": "f0db5e174a90e0956ad7d2844bdca1d5e6da92ec65b2c04e57ba9b180668c904"
+    },
+    "assets/Selawik-Regular.ttf": {
+      "bytes": 44224,
+      "sha256": "e9d98518d8ac2817782a9a382430463a2e0793ea68350b695bb727d9a830ee1c"
+    },
+    "assets/sources.json": {
+      "bytes": 14397,
+      "sha256": "3dcd0e5c586d27f4bdf428a9b884862ab21df043d978e4543da4e57fc89fe0af"
+    },
     "assets/TeXGyreAdventor-Bold.otf": {
       "bytes": 180292,
       "sha256": "881fcd422499d3c269697e37e4d483ee91a617a28428cdb6037029924dc47129"
@@ -203,9 +231,13 @@
       "bytes": 174340,
       "sha256": "17bfc0a97d48393453f28422f109d47099d54875600ea88a8d61c5ddd2dbffc4"
     },
+    "assets/TwemojiMozilla.ttf": {
+      "bytes": 1474284,
+      "sha256": "6d90152ee0d29e82fe2a87793af5aa4b7ad13e6538360889e141e81ed299ee8e"
+    },
     "LICENSES.md": {
-      "bytes": 106251,
-      "sha256": "c576d747983e24b1c929e278dacce586c18d90b45d6c97a916e6f62e850c82bd"
+      "bytes": 167899,
+      "sha256": "64831adbde4334b1903477a8486c00e9e2f5cbb49e1aaaa71cecf1eecbb308cd"
     }
   }
 }

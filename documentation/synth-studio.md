@@ -50,7 +50,7 @@ audio/project core.
 ## Strudel live coding
 
 Switch to the **Strudel** mode to write and run patterns with the local
-Strudel 1.3.0 engine. **Run / Update** or Ctrl+Enter evaluates the current code;
+Strudel 1.4.0 engine. **Run / Update** or Ctrl+Enter evaluates the current code;
 updates preserve the running clock. Its Stop button and the main transport's
 Stop/Pause stop it immediately. Starting the arrangement stops Strudel, and
 starting Strudel stops the arrangement. Closing the window, hiding the browser

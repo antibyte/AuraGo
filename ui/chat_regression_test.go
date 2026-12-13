@@ -4028,7 +4028,7 @@ func TestChatFrontend_OceanSeaLifeStaysBehindMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 	sum := sha256.Sum256(data)
-	if bundle.Three != "0.186.1" || bundle.Bytes != len(data) || bundle.SHA256 != hex.EncodeToString(sum[:]) {
+	if bundle.Three != "0.187.0" || bundle.Bytes != len(data) || bundle.SHA256 != hex.EncodeToString(sum[:]) {
 		t.Fatal("sea life renderer bundle is stale; run node scripts/build-chat-ocean-life.js")
 	}
 }

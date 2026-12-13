@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Text och text längs en båge - layerling användarhandbok</title>
+    <meta name="description" content="Upphöjd eller graverad text i åtta typsnitt eller ditt eget, och om du vill längs en cirkelbåge – som på ett mynt, ett lock eller en ring.">
+    <link rel="canonical" href="https://layerling.com/handbok/text.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/text.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/text.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/text.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/text.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/text.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/text.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/text.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/text.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/text.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tekst.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/text.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/text.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/text.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/text.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/text.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/besedilo.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/text.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/text.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/text.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/text.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/text.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/text.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/text.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/text.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/text.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/text.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/text.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/text.html">
+    <meta property="og:title" content="Text och text längs en båge - layerling användarhandbok">
+    <meta property="og:description" content="Upphöjd eller graverad text i åtta typsnitt eller ditt eget, och om du vill längs en cirkelbåge – som på ett mynt, ett lock eller en ring.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/text.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/text.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/text.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/text.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/text.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/text.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/text.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/text.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/text.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/text.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/text.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/text.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/text.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html" aria-current="page">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Text och text längs en båge</h1>
+<p class="lead">Upphöjd eller graverad text i åtta typsnitt eller ditt eget, och om du vill längs en cirkelbåge – som på ett mynt, ett lock eller en ring.</p>
+<div class="toc"><b>På den här sidan</b><ul><li><a href="#laegga-till-text">Lägga till text</a></li><li><a href="#egna-typsnitt">Egna typsnitt</a></li><li><a href="#upphoejd-eller-graverad">Upphöjd eller graverad</a></li><li><a href="#schabloner-bryggor-foer-bokstaevers-mittdelar">Schabloner: bryggor för bokstävers mittdelar</a></li><li><a href="#kontur-siluett-och-bredare">Kontur, siluett och bredare</a></li><li><a href="#lager-och-namnskyltar">Lager och namnskyltar</a></li><li><a href="#ikonskyltar">Ikonskyltar</a></li><li><a href="#qr-koder">QR-koder</a></li><li><a href="#text-laengs-en-cirkelbage">Text längs en cirkelbåge</a></li></ul></div>
+<section class="guide-part"><h2 id="laegga-till-text"><span class="heading-alias" id="adding-text"></span>Lägga till text</h2>
+<p>Välj <strong class="ui">”Text”</strong> i formbiblioteket och placera den. I fältet <strong class="ui">”Text”</strong> till höger skriver du vad det ska stå. Inställningarna nedanför:</p>
+<ul><li><strong><strong class="ui">”Typsnitt”</strong>:</strong> Åtta typsnitt finns med från start: Multilanguage, Sans, Serif, Script, Monospace, Rounded, Stencil (bokstäver byggda av raka streck) och Japanese (Zen Maru Gothic). Ny text börjar i Sans. Tecken som å, ä, ö, ü, é och €-tecknet finns i varje typsnitt, liksom kana, de vanliga kanjitecknen och många av de ovanliga i namn som 澤, 槇 och 檜: ett japanskt namn fungerar i varje typsnitt och på en namnskylt. De japanska tecknen hämtas första gången en text behöver dem (de sällsynta kanjitecknen i en andra fil bara när texten innehåller något), så en sådan text visar frågetecken en kort stund. Därefter lagras de på datorn så att japanska även fungerar offline. Kinesiska fungerar också: förenklade och traditionella tecken som 说明书 och 說明書 kommer från Resource Han Rounded, i ytterligare filer som hämtas på samma sätt, bara de som en text behöver. Egna typsnitt läggs ovanpå, se <a href="#egna-typsnitt">Egna typsnitt</a> nedan.</li><li><strong><strong class="ui">”Bokstavsstorlek”</strong>:</strong> Hur stora bokstäverna är sedda uppifrån; <strong class="ui">”Höjd”</strong> anger hur tjocka de är.</li><li><strong><strong class="ui">”Höjd”</strong>:</strong> Hur långt texten sticker upp från ytan.</li><li><strong><strong class="ui">”Fas”</strong>:</strong> Rundar eller fasar bokstävernas kanter så att de ser mjukare ut. Med <strong class="ui">”Segment”</strong> bestämmer du i hur många steg.</li><li><strong><strong class="ui">”Bokstavskant”</strong>:</strong> rundar eller fasar ovankanten på bokstäverna, som på en namnskylt: <strong class="ui">”Ingen”</strong>, <strong class="ui">”Rundad”</strong> eller <strong class="ui">”Fasad”</strong>, med <strong class="ui">”Kantstorlek”</strong> (0,4 mm från start, högst lika högt som texten). Det når längre än <strong class="ui">”Fas”</strong>, men bara så långt som staplarna är breda: där ett streck är smalare än dubbla storleken slutar kanten i en smalare ovansida. Undersidan förblir plan så att lösa bokstäver går att limma fast. När en kant är vald ersätter den <strong class="ui">”Fas”</strong>.</li><li><strong><strong class="ui">”Kant på”</strong>:</strong> visas när en kant är vald: <strong class="ui">”Överst”</strong> (standard, undersidan plan som ovan), <strong class="ui">”Underst”</strong> eller <strong class="ui">”Båda”</strong>. Underst är för en text som du använder som hål för att skära ut infällda bokstäver ur en annan kropp: en <strong class="ui">”Fasad”</strong> lika stor som snittdjupet ger varje bokstav ett V-format spår som skrivs ut utan bryggor, även på en sidovägg. Där ett streck är smalare än dubbla storleken blir dess snitt helt enkelt grundare, som med en V-fräs; på en massiv text som står på bädden skulle ett sådant streck börja i luften, och fältet säger det. Med <strong class="ui">”Båda”</strong> är varje kant högst halva textens höjd. En rundning underst hänger ut vid bädden, så där skrivs en <strong class="ui">”Fasad”</strong> ut renare. Lagren i en namnskylt behåller sin kant överst.</li><li><strong>Längd:</strong> En text rymmer upp till 250 tecken. Bokstäverna behåller sin storlek och raden blir så lång som behövs; vill du göra den kortare minskar du bokstavsstorleken. <strong class="ui">”Bokstavskant”</strong> fungerar för texter upp till 40 tecken, eftersom längre texter skulle ta minuter att bygga.</li><li><strong>Storlek:</strong> Radens längd och bredd ställer du in som på vilken form som helst. Dra i handtagen eller skriv in måtten.</li><li><strong><strong class="ui">”Teckenavstånd (%)”</strong>:</strong> Mellanrummet mellan bokstäverna utöver det som typsnittet har, i procent av bokstavsstorleken: 0 behåller typsnittets eget, över 0 glesar ut bokstäverna och under 0 (ned till -50) drar ihop dem, vilket egna typsnitt ofta behöver. Bokstäverna behåller sin storlek och ramen följer raden, både för rak och bågformad text. Avståndet läggs inte på arabiska och hebreiska där bokstäverna binder ihop.</li><li><strong><strong class="ui">”Sträck bokstäver till ramen”</strong>:</strong> Avslagen från start: bokstäverna behåller sina proportioner och sitter mitt i ramen, så en ram som dragits bredare eller djupare än ordet kräver förblir större än bokstäverna. Slå på den så tänjs bokstäverna ut för att fylla hela ramen i båda riktningarna: en versal kan göras lägre eller smalare, som i Tinkercad. Gäller rak text; bågformad text har sin egen bokstavsstorlek.</li><li><strong><strong class="ui">”Automatisk kerning”</strong>:</strong> Flyttar bokstavspar som lämnar för mycket luft mellan sig, som AY, AV, LT eller To, närmare varandra utifrån bokstävernas verkliga former, i alla typsnitt inklusive egna. Nya texter startar med funktionen påslagen; texter skapade innan den fanns behåller den avstängd så att inget flyttar sig i en sparad design. Bokstäverna behåller sin storlek och ramen följer med. Det fungerar på rak och bågformad text, inte på lodrät text, arabiska, hebreiska eller japanska.</li><li><strong><strong class="ui">”Bokstäver uppifrån och ner”</strong>:</strong> Staplar bokstäverna uppifrån och ned, varje bokstav centrerad i en stående kolumn – för en dörrskylt eller ett namn längs en penna. Ramen ställer sig lodrätt och bokstäverna behåller sin storlek; <strong class="ui">”Teckenavstånd (%)”</strong> anger mellanrummet mellan dem. På bågformad text bildar bokstäverna en kolumn längs cirkelns vänstra sida, var och en stående rättvänd; <strong class="ui">”På högra sidan”</strong> flyttar kolumnen till höger sida.</li></ul>
+<p>Text är från början en enda kropp. Vill du hantera bokstäverna var för sig klickar du på <strong class="ui">”Separera delar”</strong>. Då blir varje bokstav en egen form.</p>
+<p><strong>Flera rader:</strong> En text innehåller en rad. För en skylt eller bricka med flera rader öppnar du kortet <strong class="ui">”Textblock”</strong> längre ned i egenskaperna: skriv raderna under <strong class="ui">”Rader”</strong>, välj <strong class="ui">”Justering”</strong> (<strong class="ui">”Vänster”</strong>, <strong class="ui">”Centrerad”</strong> eller <strong class="ui">”Höger”</strong>), <strong class="ui">”Radavstånd”</strong> och <strong class="ui">”Nästa rad (%)”</strong> – vid 80 % blir varje rad en femtedel mindre än den ovanför. Knappen gör varje rad till en egen text under den ovanför, med den här textens typsnitt, höjd och fyllning; den första tar den här textens plats. Efteråt kan varje rad få egen storlek, typsnitt eller färg.</p>
+<p>Bokstävernas kanter kan också fasas eller avrundas, både raka och bågformade, se <a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a>. Använd små mått som 0,2 till 0,5 mm eftersom bokstavsstrecken är smala.</p>
+</section><section class="guide-part"><h2 id="egna-typsnitt"><span class="heading-alias" id="your-own-fonts"></span>Egna typsnitt</h2>
+<p>Listan under <strong class="ui">”Typsnitt”</strong> ritar varje typsnitt med dess egna bokstäver och med orden ur din text, så att du ser hur det kommer att se ut innan du väljer. Detsamma gäller typsnitten i fönstret nedan; typsnitten från din dator visar sina namn i sitt eget utseende. Piltangenter och <kbd>Enter</kbd> fungerar i listan, och en bokstavstangent hoppar till nästa typsnitt som börjar på den bokstaven.</p>
+<p>Utöver de åtta inbyggda typsnitten kan du använda vilket eget typsnitt som helst: en teckensnittsfil från datorn eller, i Chrome och Edge, ett typsnitt installerat på datorn. Välj <strong class="ui">”Egna typsnitt …”</strong> längst ned i <strong class="ui">”Typsnitt”</strong>. Fönstret <strong class="ui">”Egna typsnitt”</strong> öppnas.</p>
+<ul><li><strong><strong class="ui">”Välj en typsnittsfil …”</strong></strong> tar emot en TrueType-fil (<code>.ttf</code>), en OpenType-fil (<code>.otf</code>) eller en WOFF-fil (<code>.woff</code>). Du kan också helt enkelt dra filen in i fönstret.</li><li><strong>I Windows</strong> ligger installerade typsnitt i mappen Fonts (<code>C:\Windows\Fonts</code>). Webbläsarens fildialog döljer den. Öppna den i Utforskaren i stället och dra typsnittet in i fönstret <strong class="ui">”Egna typsnitt”</strong>. Typsnitt installerade bara för dig ligger i <code>%LOCALAPPDATA%\Microsoft\Windows\Fonts</code>, som fildialogen också visar. På Mac ligger typsnitten i <code>/Library/Fonts</code> och <code>~/Library/Fonts</code>.</li><li><strong><strong class="ui">”Typsnitt från datorn …”</strong></strong> listar typsnitten installerade på din dator. Första gången frågar webbläsaren om layerling får läsa dem. Sökfältet hittar snabbt ett typsnitt, och ett klick väljer det.</li></ul>
+<p>Om en text är markerad får den det nya typsnittet direkt. Annars dyker typsnittet upp under <strong class="ui">”Typsnitt”</strong> i gruppen <strong class="ui">”Egna typsnitt”</strong>, och <strong class="ui">”Använd”</strong> i fönstret lägger det på markerade texter. Egna typsnitt fungerar likadant som inbyggda: text längs en cirkelbåge, fasningar och avrundningar på kanterna samt STEP-export fungerar alla på samma sätt. Tecken som saknas i typsnittet lånas från Sans.</p>
+<section class="guide-part"><h3 id="arabiska-och-hebreiska"><span class="heading-alias" id="arabic-and-hebrew"></span>Arabiska och hebreiska</h3>
+<p>Arabiska, persiska, urdu och hebreiska skrivs från höger till vänster: första bokstaven står längst till höger, och i en blandad text som ”Name عربي” löper bara det arabiska ordet baklänges medan siffror står kvar som vanligt. Arabiska bokstäver binds samman med sina grannar enligt skriftens regler, och lam-alef blir en ligatur. Detta kräver ett typsnitt som har de tecknen; de inbyggda har dem inte. Lägg till ett eget, som Arial, Tahoma eller Segoe UI i Windows, eller ett fritt typsnitt som Noto Naskh Arabic, Noto Sans Arabic eller Amiri. Vokaltecken hamnar på den bokstav de hör till. Text längs cirkelbåge, kontur, siluett, lager och namnskyltar fungerar likadant med dem som med all annan text.</p>
+</section><section class="guide-part"><h3 id="vad-fungerar-i-vilken-webblaesare"><span class="heading-alias" id="what-works-in-which-browser"></span>Vad fungerar i vilken webbläsare</h3>
+<div class="table-scroll"><table><thead><tr><th>Webbläsare</th><th>Välja teckensnittsfil</th><th>Typsnitt från datorn</th></tr></thead><tbody><tr><td>Chrome och Edge på dator, även installerad layerling-app</td><td>ja</td><td>ja, efter att webbläsaren frågat</td></tr><tr><td>Firefox</td><td>ja</td><td>nej</td></tr><tr><td>Safari på Mac</td><td>ja</td><td>nej</td></tr><tr><td>Surfplatta och telefon</td><td>ja, från enhetens filer</td><td>nej</td></tr></tbody></table></div>
+<p>Webbsidor får inte bara läsa installerade typsnitt hur som helst. Bara Chrome och Edge har en behörighet för det, och bara på säkra sidor över <code>https</code> som på layerling.com. När layerling körs över <code>http</code>, till exempel på en egen server eller via Docker i hemnätverket, saknas <strong class="ui">”Typsnitt från datorn …”</strong>; dra då in teckensnittsfilen från Utforskaren i stället. I andra webbläsare väljer du filen från typsnittsmappen med samma resultat. Om du nekade frågan i Chrome eller Edge tillåter du den igen i webbplatsinställningarna bakom hänglåset till vänster om adressen.</p>
+<p>layerling kan inte läsa WOFF2-filer (det finns nästan alltid en TTF- eller OTF-version), typsnittssamlingar (<code>.ttc</code>, flera typsnitt i samma fil) eller färgemoji-typsnitt. Ur mycket stora typsnitt hämtar layerling 8000 tecken, först de vanliga i det språk typsnittet är gjort för: tecknen i GB2312 ur ett typsnitt för förenklad kinesiska, tecknen i Big5 ur ett för traditionell, kanji ur ett japanskt. Ett typsnitt för båda sorternas kinesiska går efter webbläsarens språk. Ett variabelt typsnitt läses i sitt normalläge, oftast normal vikt.</p>
+<p>Vissa typsnitt, framför allt skrivstilar och variabla typsnitt, ritar en bokstav med streck som överlappar varandra. layerling slår ihop dem till en ren kontur när typsnittet läses in så att kroppen förblir utskrivbar. Sådana bokstäver byggs då av mycket korta raka bitar i stället för kurvor; det märks inte.</p>
+</section><section class="guide-part"><h3 id="var-typsnitten-sparas"><span class="heading-alias" id="where-the-fonts-are-kept"></span>Var typsnitten sparas</h3>
+<p>Ett eget typsnitt stannar <strong>i den här webbläsaren på den här datorn</strong>. En annan webbläsare eller annan dator känner inte till det förrän du lägger till det där också. Rensar du webbläsarens webbplatsdata försvinner även typsnitten. I fönstret <strong class="ui">”Egna typsnitt”</strong> tar papperskorgen bort ett typsnitt ur webbläsaren. Dina designer förlorar inget på det, vilket nästa avsnitt visar.</p>
+</section><section class="guide-part"><h3 id="skicka-vidare-designer-med-egna-typsnitt"><span class="heading-alias" id="passing-on-designs-with-a-font-of-your-own"></span>Skicka vidare designer med egna typsnitt</h3>
+<p>En design <strong>sparar inte själva teckensnittsfilen</strong>, bara konturerna av A till Z och a till z, som storlek och avstånd för dess bokstäver mäts efter, och av de övriga tecken som dess texter använder, inklusive de som finns i tidigare steg i historiken. Om en text säger ”Älg 2” följer de latinska bokstäverna, Ä och 2 med. Det gäller varje sätt att spara: i webbläsaren, på egen server, som <code>.lyl</code>-fil och i <strong class="ui">”Egna former”</strong>.</p>
+<p>Alltså:</p>
+<ul><li><strong>Designen öppnas korrekt överallt</strong>, även på en dator utan typsnittet. Texterna ser likadana ut och går att flytta, vrida, skala och avrunda.</li><li><strong>Nya bokstäver kräver typsnittet.</strong> Om någon utan typsnittet skriver in en bokstav som designen inte hade med sig ritar layerling den från Sans. Under <strong class="ui">”Typsnitt”</strong> är typsnittet då märkt <strong class="ui">”bara designens bokstäver”</strong>. Läggs teckensnittsfilen till kommer alla bokstäver tillbaka.</li><li><strong>Exporter innehåller bara geometri.</strong> STL, 3MF, OBJ, STEP och SVG rymmer kroppar och konturer, inga typsnitt.</li><li><strong>Äldre versioner av layerling</strong> känner ännu inte till egna typsnitt och ritar sådana texter med Multilanguage.</li></ul>
+<p><strong>Licenser:</strong> Typsnitt är skyddade av upphovsrätt, och deras licens avgör vad du får göra med dem. De inbäddade bokstavskonturerna motsvarar det som PDF-filer tar med sig från ett typsnitt, vilket de flesta licenser tillåter. En design tar alltid med A till Z och a till z, medan en PDF oftast bara behåller de använda bokstäverna. Vissa kommersiella typsnitt förbjuder dock att ens enstaka bokstäver skickas vidare. Kontrollera typsnittets licens innan du delar eller publicerar en design med eget typsnitt. Fria typsnitt som de från Google Fonts (oftast under SIL Open Font License) kan delas vidare utan bekymmer. För en utskriven del eller exporterad STL spelar det ingen roll: de innehåller inget typsnitt längre, bara geometri.</p>
+</section></section><section class="guide-part"><h2 id="upphoejd-eller-graverad"><span class="heading-alias" id="raised-or-engraved"></span>Upphöjd eller graverad</h2>
+<ul><li><strong>Upphöjd:</strong> Lägg texten på ytan och gruppera den med kroppen. Den växer ut som en relief.</li><li><strong>Graverad:</strong> Ställ om texten till <strong class="ui">”Hål”</strong>, låt den sticka ned en bit i ytan och gruppera den med kroppen. Då graveras bokstäverna in.</li></ul>
+<p>För text på en sidoyta lägger du först arbetsytan på den ytan, se <a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a>.</p>
+</section><section class="guide-part"><h2 id="schabloner-bryggor-foer-bokstaevers-mittdelar"><span class="heading-alias" id="stencils-bridges-for-the-middle-of-letters"></span>Schabloner: bryggor för bokstävers mittdelar</h2>
+<p>Skär du rakt igenom en platta tappar bokstäver som O, A och B sina mittdelar: de ligger löst inuti bokstaven och faller ut. <strong class="ui">”Schablonbryggor”</strong> håller fast dem vid plattan med små bryggor, som på en schablon.</p>
+<ol><li>Byt texten till <strong class="ui">”Hål”</strong>, låt den gå rakt igenom plattan och markera båda, grupperade eller inte.</li><li>Klicka på <strong class="ui">”Schablonbryggor”</strong> i gruppen <strong class="ui">”Dela &amp; forma”</strong> i verktygsfältet, högerklicka på markeringen eller sök upp det med <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>. Bryggorna syns i orange där de kommer att hamna.</li><li>Ställ in <strong class="ui">”Bryggbredd”</strong> och <strong class="ui">”Bryggor per del”</strong>. <strong class="ui">”Brygghöjd”</strong> börjar vid plattans tjocklek; lägre bryggor ligger jämns med botten, i mitten eller jämns med ovansidan av plattan enligt <strong class="ui">”Placering”</strong>. På en spraymall lämnar bryggor i ovankant fritt utrymme under för färgen.</li><li><strong class="ui">”Skapa”</strong> grupperar bryggorna med plattan.</li></ol>
+<p>Varje brygga är en vanlig låda: öppna gruppen för att flytta, ta bort eller lägga till en egen. Ändrar du texten senare markerar du gruppen och klickar på <strong class="ui">”Schablonbryggor”</strong> igen; nya bryggor ersätter de gamla. En text som bara är graverad och inte går rakt igenom får inga bryggor eftersom inget kan falla ut där. För laser eller skärplotter lägger DXF- och SVG-exporten till samma bryggor, se <a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, lagring och delning</a>.</p>
+</section><section class="guide-part"><h2 id="kontur-siluett-och-bredare"><span class="heading-alias" id="outline-silhouette-and-wider"></span>Kontur, siluett och bredare</h2>
+<p>En text behöver inte byggas som ifyllda bokstäver. <strong class="ui">”Fyllning”</strong> i egenskaperna ger samma valmöjligheter som Tinkercad:</p>
+<ul><li><strong><strong class="ui">”Fylld”</strong>:</strong> bokstäverna som de är.</li><li><strong><strong class="ui">”Kontur”</strong>:</strong> en linje längs bokstävernas kontur, hälften innanför och hälften utanför den.</li><li><strong><strong class="ui">”Ytterlinje”</strong>:</strong> en linje runt utsidan av bokstäverna.</li><li><strong><strong class="ui">”Innerlinje”</strong>:</strong> en linje på insidan av bokstäverna.</li></ul>
+<p>När en linje är vald visas två inställningar direkt under listan: <strong class="ui">”Linjebredd”</strong> anger hur tjock linjen är, och <strong class="ui">”Hörn”</strong> hur den går runt hörn (<strong class="ui">”Runda”</strong>, <strong class="ui">”Avfasade”</strong> eller <strong class="ui">”Skarpa”</strong>). De mer sällsynta valen ligger under <strong class="ui">”Mer”</strong>: <strong class="ui">”Silhuett (inga hål)”</strong> tar bort hålen i O, A eller e, och <strong class="ui">”Bredare (bas för flerfärgsutskrift)”</strong> behåller bokstäverna ifyllda men gör dem tjockare med linjebredden runtom; bokstäver som nuddar varandra växer ihop till ett stycke.</p>
+<p>Med en linje på utsidan, en centrerad linje eller ”Bredare” växer textens ytterram medan bokstäverna behåller sin storlek. <strong class="ui">”Fas”</strong> och <strong class="ui">”Segment”</strong> finns bara för ifyllda bokstäver.</p>
+</section><section class="guide-part"><h2 id="lager-och-namnskyltar"><span class="heading-alias" id="layers-and-name-tags"></span>Lager och namnskyltar</h2>
+<p>En namnskylt för flerfärgsutskrift är en text i lager: bokstäverna överst, under dem samma text något bredare i en andra färg, och längst ned en platta utan hål i en tredje färg. layerling gör den med ett klick:</p>
+<ul><li><strong>En ny namnskylt:</strong> välj <strong class="ui">”Namnskylt”</strong> i formbiblioteket och placera den. Där står ”Name” i vita bokstäver på en röd kant och en mörk platta.</li><li><strong>Från en text:</strong> markera texten och klicka på <strong class="ui">”Skapa lager”</strong> överst i dess egenskaper.</li></ul>
+<p>Alla inställningar för skylten finns i kortet <strong class="ui">”Namnskylt”</strong> överst i egenskaperna:</p>
+<ul><li><strong><strong class="ui">”Text”</strong></strong> och <strong><strong class="ui">”Typsnitt”</strong></strong>, även egna typsnitt. Skylten växer med orden.</li><li><strong><strong class="ui">”Bokstavsstorlek”</strong>:</strong> hur höga de stora bokstäverna är i mm. Alla lager följer med och förblir inriktade.</li><li><strong><strong class="ui">”Färdig bredd”</strong>:</strong> hur bred den färdiga skylten är på sitt bredaste ställe, utan nyckelringsfliken, i mm. Bokstäverna blir större eller mindre därefter; ett lagers extra bredd ändrar inte bokstäverna. Böjd, utsträckt och lodrätt satt text har inte fältet. En rad längre ned på kortet visar <strong class="ui">”Färdig storlek (B × L × H)”</strong>, med fliken.</li><li><strong><strong class="ui">”Logotyp”</strong>:</strong> en företags- eller klubblogga bredvid bokstäverna, till exempel för en namnskylt. Klicka på <strong class="ui">”Lägg till en logotyp…”</strong> och välj en SVG-, PNG- eller JPG-fil; en bild spåras som för ikonskylten. <strong class="ui">”Placering”</strong> placerar den <strong class="ui">”Vänster”</strong>, <strong class="ui">”Höger”</strong> eller <strong class="ui">”Överst”</strong> bokstäverna, <strong class="ui">”Logotypstorlek”</strong> anger dess längsta sida i mm. Loggan skrivs ut i en färg, har en egen rad under bokstäverna i <strong class="ui">”Lager”</strong> och är lika hög som de; lagren under går runt bokstäver och logga tillsammans, och den färdiga bredden räknar med loggan. Bara rak text, inte stående eller böjd.</li><li><strong><strong class="ui">”Bokstäver uppifrån och ner”</strong>:</strong> ställer skylten upprätt med bokstäverna under varandra, alla lager likadant.</li><li><strong><strong class="ui">”Lager”</strong>:</strong> en rad per lager, uppifrån och ned. Varje rad har färg (klicka på den färgade rutan), hur mycket bredare lagret är än bokstäverna, höjden samt <strong class="ui">”Inga hål”</strong> som fyller hålen i bokstäver som O och A. <strong class="ui">”Hörn”</strong> styr hur ett bredare lager rundar bokstävernas hörn: <strong class="ui">”Runda”</strong>, <strong class="ui">”Fasade”</strong> eller <strong class="ui">”Skarpa”</strong>. Översta raden är själva bokstäverna. <strong>+</strong> lägger till ett lager i botten, <strong>–</strong> tar bort det understa lagret. En skylt har två till sex lager. Den färgade rutan öppnar grundfärgerna under sin rad; <strong class="ui">”Anpassad”</strong> där är webbläsarens egen färgväljare.</li><li><strong><strong class="ui">”Nyckelringshål”</strong>:</strong> ger det understa lagret en rak öra med rundad ände och hål för en nyckelring; örat växer med hålet. Ett 3 mm hål (standard) ger ett 6,5 mm brett öra som sticker ut 6,75 mm, med hålkanten 2 mm från kanten av bottenlagret. Välj <strong class="ui">”Håldiameter”</strong> och <strong class="ui">”Sida”</strong>: <strong class="ui">”Vänster”</strong>, <strong class="ui">”Höger”</strong> eller <strong class="ui">”Ovankant”</strong>. <strong class="ui">”Fri”</strong> tar bort hålet från skylten och sätter ett eget <strong class="ui">”Nyckelringsflik”</strong> bredvid den i bottenlagrets färg och höjd: en vanlig form du flyttar och vrider med handtagen precis dit skylten behöver den. När den sitter på plats gör <strong class="ui">”Fäst på skylten”</strong> i dess egenskaper den till en del av närmaste skylt där den står: hålet går igenom varje lager det når, örat förenas med bottenlagret, och båda håller sig vid det hörnet av bokstäverna när ord eller storlek ändras. <strong class="ui">”Fri”</strong> plockar ut örat igen där det satt för att kunna flyttas på nytt. Hålet går igenom alla lager det nuddar, och örat följer med när du ändrar text, bokstavsstorlek eller typsnitt. <strong class="ui">”Position längs sidan”</strong> flyttar örat uppåt eller nedåt längs sin sida (längs överkanten: åt vänster eller höger) ända tills det skulle lämna sidan; 0 är i mitten. Använd det när mitten av sidan träffar en lucka, som bredvid ett J, och flytta örat mot den del av bokstaven som sticker ut.</li><li><strong><strong class="ui">”Bokstavskant”</strong>:</strong> rundar eller fasar ovankanten på bokstäverna i översta lagret så som en utskriven skylt känns bäst: <strong class="ui">”Ingen”</strong>, <strong class="ui">”Rundad”</strong> eller <strong class="ui">”Fasad”</strong>, med <strong class="ui">”Kantstorlek”</strong> (0,4 mm från start, högst lika högt som lagret). Det fungerar för alla typsnitt och ord. Kanten är en del av bokstävernas nät, så det vanliga kantverktyget tar en sådan text som nät vilket blir tungt för så fin text; välj kanten här i stället.</li><li><strong><strong class="ui">”Plan inläggning”</strong>:</strong> sänker bokstäverna och kanten i det understa lagret, så att alla färger slutar i en plan yta; skriv ut skylten med den sidan nedåt på plattan. Det understa lagret är bäraren: dess höjd är tjockleken på hela skylten. <strong class="ui">”Inläggningsdjup”</strong> bestämmer hur djupt lagren ovanför går, alla tillsammans, 0,8 mm till att börja med, nog för de flesta PLA; ett mer genomskinligt filament (PETG, vissa vita) behöver mer, skriv då ut ett test. Så länge den är på är höjderna på de övre lagren gråade. I en STEP-export är dessa lager nät.</li><li><strong><strong class="ui">”Framsida”</strong> | <strong class="ui">”Baksida”</strong>:</strong> växeln överst på kortet. <strong class="ui">”Baksida”</strong> lägger text på undersidan, till exempel ett telefonnummer eller en e-postadress för en borttappad nyckelknippa: Enter börjar en ny rad, raderna centreras och <strong class="ui">”Bokstavshöjd”</strong>, <strong class="ui">”Djup”</strong> och <strong class="ui">”Fyll med en färg”</strong> styr utseendet. Bokstäverna är nedsänkta i det understa lagret, spegelvända så att de går att läsa rätt när du vänder skylten i sidled; väljer du <strong class="ui">”Baksida”</strong> visas skylten vänd på sin plats, medan plattan och vyn stannar som de är. Med <strong class="ui">”Fyll med en färg”</strong> fyller en egen del i den färgen dem i jämnhöjd; i en 3MF är det en egen del med egen färg. En ensam rad stannar precis i mitten; två eller fler rader som inte får plats där flyttas uppåt eller nedåt. Räcker inte det blir bokstäverna mindre, ned till 2,5 mm, och kortet anger höjden; <strong class="ui">”Bokstavshöjd”</strong> är då det största. Bara det som inte får plats ens vid 2,5 mm skärs av 1 mm innanför kanten, och kortet säger det. Under <strong class="ui">”Teckensnitt på baksidan”</strong> kan baksidan få ett eget typsnitt; på en namnskylt har baksidan skyltens typsnitt tills du väljer ett annat (<strong class="ui">”Samma som framsidan”</strong> är det första valet). Ett enkelt typsnitt på baksidan hjälper när en skrivstil gör en e-postadress för bred. Böjd text har ingen baksida.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-back.webp" alt="En namnskylt sedd bakifrån: kortets sida Baksida med ett telefonnummer och en e-postadress, texten är nedsänkt i undersidan." width="1280" height="800" loading="lazy"><figcaption>En namnskylt sedd bakifrån: kortets sida Baksida med ett telefonnummer och en e-postadress, texten är nedsänkt i undersidan.</figcaption></figure>
+<p>Varje ändring syns direkt. Skylten är en bunt: den flyttas som en helhet, och varje lager förblir en egen kropp i sin egen färg precis som slicern behöver för flerfärgsutskrift. Vill du avrunda eller fasa kanterna på ett enskilt lager klickar du på <strong class="ui">”Redigera bunt”</strong> och väljer lagret, se <a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a>.</p>
+<section class="guide-part"><h3 id="flera-namnskyltar-pa-en-gang"><span class="heading-alias" id="many-name-tags-at-once"></span>Flera namnskyltar på en gång</h3>
+<p>Skriv namnen i <strong class="ui">”Namnlista”</strong>, ett per rad, upp till hundra stycken. Knappen nedanför visar hur många skyltar som skapas, till exempel ”Skapa 12 namnskyltar”. Varje skylt får samma lager, bokstavsstorlek och nyckelringshål och blir ett eget objekt; de läggs ut i rader nedanför den första med 5 mm mellanrum. Även en vanlig text har namnlistan längre ned i sina egenskaper.</p>
+</section></section><section class="guide-part"><h2 id="ikonskyltar"><span class="heading-alias" id="icon-tags"></span>Ikonskyltar</h2>
+<p>En ikonskylt är samma typ av skylt fast med en SVG-ikon i stället för bokstäver: ett hjärta, ett moln eller ett föreningsmärke. Ikonen överst, under den samma kontur en aning bredare i en andra färg, och längst ned en platta utan hål.</p>
+<ul><li><strong>En ny ikonskylt:</strong> välj <strong class="ui">”Ikonskylt”</strong> i formbiblioteket. Ett litet fönster öppnas: klicka på <strong class="ui">”Bläddra…”</strong>, välj en SVG-, PNG- eller JPG-fil, kontrollera bilden, ange <strong class="ui">”Färdig bredd (mm)”</strong> på skylten (på det bredaste stället, utan flik: ikonen räknas fram ur den) och klicka på <strong class="ui">”OK”</strong>. Skylten hamnar mitt på plattan med samma lager som en ny namnskylt.</li><li><strong>Från en skisskropp:</strong> en importerad SVG, eller en skiss du själv ritat, har <strong class="ui">”Skapa lager”</strong> överst i sina egenskaper.</li></ul>
+<p>Kortet <strong class="ui">”Ikonskylt”</strong> överst i egenskaperna innehåller:</p>
+<ul><li><strong><strong class="ui">”Annan fil…”</strong>:</strong> sätter ikonen från en annan fil (SVG, PNG eller JPG) på skylten; lagren och bredden behålls som de är.</li><li><strong><strong class="ui">”Färdig bredd”</strong>:</strong> hur bred den färdiga brickan är på sitt bredaste ställe, utan fliken för nyckelringen, i mm. Ikonen och lagren ovanför det understa följer med och ligger kvar i linje; ett bredare lager gör ikonen mindre, inte brickan bredare.</li><li><strong><strong class="ui">”Lager”</strong>:</strong> samma rader som på en namnskylt – färg, hur mycket bredare, <strong class="ui">”Hörn”</strong>, höjd samt <strong class="ui">”Inga hål”</strong>, <strong>+</strong> och <strong>–</strong>, två till sex lager. Översta raden är själva ikonen.</li><li><strong><strong class="ui">”Plan inläggning”</strong></strong> och <strong><strong class="ui">”Inläggningsdjup”</strong>:</strong> som på en namnskylt: ikonen och kanten sänks i det understa lagret, och alla färger slutar i en plan yta.</li><li><strong><strong class="ui">”Framsida”</strong> | <strong class="ui">”Baksida”</strong>:</strong> som på en namnskylt: text på undersidan, till exempel ett telefonnummer.</li><li><strong><strong class="ui">”Nyckelringshål”</strong>:</strong> precis som på namnskylten: ett nyckelringshål genom alla lager med ett rundat öra på bottenlagret utanför ikonen. <strong class="ui">”Håldiameter”</strong> och <strong class="ui">”Sida”</strong> bestämmer storlek och placering; <strong class="ui">”Fri”</strong> ger ett eget öra precis som på namnskylten. Örat görs efter ikonens kontur, så på en mycket ojämn ikon bör du kontrollera var det möter plattan. <strong class="ui">”Position längs sidan”</strong> flyttar örat längs sin sida som på namnskylten.</li><li><strong><strong class="ui">”Antal”</strong>:</strong> hur många skyltar du vill ha, 1 till 100. <strong class="ui">”Så många som får plats”</strong> räknar ut hur många som ryms på plattan för den skrivare du valt i inställningarna – för små märken en hel full platta. Knappen nedanför skapar dem med 5 mm mellanrum mitt på plattan; den första är själva originalskylten.</li></ul>
+<p>SVG-filen måste ha slutna konturer; en ritning med enbart öppna streck kan inte bli en skylt. En skisskropp vars fyllning är en linje behåller den: den linjens yta blir ikonen.</p>
+<p><strong>En bild (PNG eller JPG)</strong> spåras till en kontur, och förhandsvisningen visar konturen. Under <strong class="ui">”Spårad från”</strong> väljer du om <strong class="ui">”Mörk del”</strong> eller <strong class="ui">”Ljus del”</strong> ska bli ikonen; från start tas det som inte är bakgrunden. Genomskinliga pixlar hör aldrig till ikonen. En SVG som bara innehåller en inbäddad rasterbild (som när Inkscape sparar en importerad bild) spåras på samma sätt. Konturen följer pixlarna, så en liten bild ger taggig kant: bilder på några hundra pixlar eller mer fungerar bäst. <strong class="ui">”Annan fil…”</strong> tar också den del av bilden som inte är bakgrunden.</p>
+</section><section class="guide-part"><h2 id="qr-koder"><span class="heading-alias" id="qr-codes"></span>QR-koder</h2>
+<p>En QR-kod förvandlar en text eller webbadress till ett mönster som en mobilkamera läser: en länk till din butik på en skylt, wifi-namnet på ett glasunderlägg eller ett telefonnummer på en nyckelbricka.</p>
+<p>Välj <strong class="ui">”QR-kod”</strong> i formbiblioteket. Ett fönster öppnas med markören redan i textfältet:</p>
+<ul><li><strong><strong class="ui">”Text eller adress”</strong>:</strong> vad koden innehåller. Enter skapar koden, Skift+Enter börjar på en ny rad. Under fältet ser du hur mycket av utrymmet som används; å, ä, ö och andra specialtecken tar två byte. När texten är för lång säger fältet till.</li><li><strong><strong class="ui">”Felkorrigering”</strong>:</strong> L, M, Q eller H. En högre nivå kan fortfarande läsas av när en del av koden blivit smutsig eller repad (L cirka 7 %, M 15 %, Q 25 %, H 30 %), men kräver fler moduler för samma text så att varje modul blir mindre. M är valt från start.</li><li><strong><strong class="ui">”Bygg som”</strong>:</strong> <strong class="ui">”Endast kod”</strong> skapar enbart koden, 4 mm hög. <strong class="ui">”Upphöjd på en platta”</strong> sätter den 1 mm högt på en vit 3 mm tjock platta som en bunt i två färger, så att en flerfärgsutskrift skriver koden mörk och plattan ljus. <strong class="ui">”Graverad”</strong> skär ned koden 1 mm djupt i plattan.</li><li><strong><strong class="ui">”Storlek efter”</strong>:</strong> ange <strong class="ui">”Bredd”</strong> för hela koden (40 mm från start) eller storleken på en modul; det andra måttet visas under. Moduler under 0,8 mm ger en varning. Det är en tumregel för ett 0,4 mm munstycke, ingen garanti: skrivare, material, färger och mobil spelar alla roll.</li><li><strong><strong class="ui">”Fri zon (4 moduler)”</strong>:</strong> skannrar behöver en tom marginal på fyra moduler runt koden. På en platta ingår marginalen i plattan; stäng bara av den om plattan ska stå på en större ljus yta. Själva koden ensam har ingen egen marginal: lämna då utrymmet fritt runtomkring.</li><li><strong>Höjder:</strong> höjden på koden, eller på en platta kodens höjd respektive gravyrdjup och plattans tjocklek.</li></ul>
+<p>För en Wi-Fi-kod som låter gäster ansluta till nätverket med en skanning skriver du nätverket i <strong class="ui">”Text eller adress”</strong> så här: <code>WIFI:T:WPA;S:name;P:password;;</code>, med nätverkets namn efter S: och lösenordet efter P:. WPA gäller även WPA2 och WPA3; för ett öppet nätverk skriver du <code>T:nopass</code> och utelämnar P:-delen. Innehåller namnet eller lösenordet <code>\</code>, <code>;</code>, <code>,</code>, <code>:</code> eller <code>&quot;</code>, sätter du ett omvänt snedstreck framför tecknet.</p>
+<p>Förhandsvisningen visar koden precis som den byggs. <strong class="ui">”OK”</strong> placerar den mitt på plattan.</p>
+<p>Koden är en kropp som vilken annan: flytta, vrid, skala (behåll samma bredd och djup så koden inte tänjs), gruppera, eller gör den till ett hål och gruppera den i en egen del för att gravera in den där. Skalar du den skalas hela koden så att varje modul förblir kvadratisk.</p>
+<p>Kortet <strong class="ui">”QR-kod”</strong> överst i egenskaperna lagrar texten. Ändra den och klicka på <strong class="ui">”Skapa igen”</strong>: koden byggs om där den står i nuvarande bredd. Felrättning, tyst zon och utförande behålls som valts; för andra val gör du en ny kod från biblioteket.</p>
+<p>Skanna koden med telefonen innan du skriver ut den, och en gång till efter utskrift. Mörkt på ljust läses säkrast; en ljus kod på en mörk platta läses inte av alla telefoner.</p>
+</section><section class="guide-part"><h2 id="text-laengs-en-cirkelbage"><span class="heading-alias" id="text-on-a-circular-arc"></span>Text längs en cirkelbåge</h2>
+<p>Ska texten inte löpa rakt utan följa kanten på ett mynt, ett lock eller en ring? För det finns inställningen <strong class="ui">”På båge”</strong>.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/curved-text.webp" alt="Text följer en cirkel. Alla bokstäver står på en gemensam baslinje." width="1280" height="800" loading="lazy"><figcaption>Text följer en cirkel. Alla bokstäver står på en gemensam baslinje.</figcaption></figure>
+<p>När du slår på den följer texten cirkeln. Alla bokstäver står på samma baslinje, lika jämnt som vid rak text. Det finns fem inställningar:</p>
+<ul><li><strong><strong class="ui">”Bågradie”</strong></strong> (5 till 500 mm): Radien för cirkeln som bokstävernas baslinje följer. Bokstäverna behåller sin storlek; bara böjningen ändras.</li><li><strong><strong class="ui">”Teckenbredd (%)”</strong></strong> (25 till 400 %): Hur bred varje bokstav ritas, i procent av sin egen bredd. Under 100 blir bokstäverna smalare, över 100 bredare; höjden består och båglängden växer eller krymper med dem. Praktiskt till exempel för hög, smal text på ett mynt. På rak text gör <strong class="ui">”Sträck bokstäver till ramen”</strong> samma sak med ramen.</li><li><strong><strong class="ui">”Hela varvet runt”</strong>:</strong> Sluter cirkeln: tecknen fördelas jämnt hela varvet runt, så att avståndet mellan det sista och det första tecknet är detsamma som mellan de andra. Till exempel för en datumring (&quot;1 2 3 … 31&quot;), en urtavla eller en skala. Har texten mellanslag ligger det ett mellanslag även i skarven. Skarven ligger mitt emot textens mitt; vrid texten för att flytta den. Tecknen behåller sin storlek, bara en text som är för lång för cirkeln blir mindre. Utan inställningen tar en text högst 84 % av cirkeln. Inte för <strong class="ui">”Bokstäver uppifrån och ner”</strong>.</li><li><strong><strong class="ui">”Bokstavsstorlek”</strong>:</strong> Hur höga bokstäverna är. Det styrs inte längre av formens bredd.</li><li><strong><strong class="ui">”Längs nederkanten”</strong>:</strong> Flyttar texten från cirkelns ovankant till dess nederkant. Bokstäverna pekar då med toppen inåt mot centrum.</li><li><strong><strong class="ui">”Upp och ner”</strong>:</strong> Vänder enbart på bokstäverna så att de går att läsa från andra hållet. Texten stannar kvar på sin plats längs cirkeln.</li></ul>
+<p>Så länge texten är markerad visar en tunn blå cirkel den cirkel som baslinjen går längs, med ett litet kors i mitten. Det hjälper till att centrera texten på ett runt föremål och hitta en radie som passar. Den följer radien och är bara en hjälp för ögat, aldrig en del av modellen.</p>
+<p><strong>Ramen sluter om bokstäverna.</strong> Dess storlek och mitt är textens, så mått, handtag, justering och kontrollen mot skrivarens byggvolym gäller det som skrivs ut. En text som sluter sin cirkel (<strong class="ui">”Hela varvet runt”</strong>) behåller cirkelns centrum som sin mitt: centrerad mot en cylinder eller ring sitter den koncentriskt på den. När du drar i ett handtag växer radie och bokstavsstorlek tillsammans, så att texten inte förvrängs. Böjd text från tidigare sparade designer öppnas med den här ramen; bokstäverna stannar där de var. All annan böjd text löper runt en skiva eller ring med <strong class="ui">”Centrera på den runda kroppen”</strong> i dess inställningar: lägg texten på kroppen, klicka, så flyttas texten så att dess cirkel är centrerad på kroppen.</p>
+<aside class="tip"><p><strong>Tips:</strong> Längs cirkelns överkant står bokstäverna utanför baslinjen; med <strong class="ui">”Längs nederkanten”</strong> står de innanför med toppen inåt mot centrum. För att texten ska rymmas på en bricka bör radien plus bokstavsstorleken vara mindre än brickans radie.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/sketches.html"><small>Föregående kapitel</small>Skisser: från kontur till kropp</a><a class="next" href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html"><small>Nästa kapitel</small>Gängor, kugghjul och andra delar</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -87,7 +87,7 @@ func TestPresentationScrollingBrowser(t *testing.T) {
 
 const presentationScrollingFixture = `<!doctype html><style>body{margin:0}</style>
 <script>window.errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))</script>
-<script src="/phaser-4.2.1.min.js"></script><script type="module">
+<script src="/phaser-4.3.0.min.js"></script><script type="module">
 import {createPhaserAdapter} from '/aurago-effects-2d-1.js';
 new Phaser.Game({type:Phaser.WEBGL,width:640,height:360,backgroundColor:'#102030',scene:{
  create(){window.fixture=this;this.frames=0;this.keys=this.input.keyboard.addKeys('W,S');

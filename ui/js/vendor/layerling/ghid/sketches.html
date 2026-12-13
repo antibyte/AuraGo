@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Schițe: de la contur la corp - Ghidul de utilizare layerling</title>
+    <meta name="description" content="Desenează un contur plat, rotunjește-i sau teșește-i colțurile și trage-l sau rotește-l până devine un corp.">
+    <link rel="canonical" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/sketches.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/sketches.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/sketches.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/sketches.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/skizzen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/sketches.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/sketches.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/sketches.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/sketches.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/schetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/sketches.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/sketches.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/sketches.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/sketches.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/skice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/sketches.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/sketches.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/sketches.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/sketches.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/sketches.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/sketches.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/sketches.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/sketches.html">
+    <meta property="og:title" content="Schițe: de la contur la corp - Ghidul de utilizare layerling">
+    <meta property="og:description" content="Desenează un contur plat, rotunjește-i sau teșește-i colțurile și trage-l sau rotește-l până devine un corp.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/ghid/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Ghid de utilizare</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/ghid/search-index.json" data-nothing="Nu s-a găsit nimic." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Caută în ghid" aria-label="Caută în ghid" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Limbă">Română</summary><ul><li><a href="/api/desktop/layerling/ui/guide/sketches.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/sketches.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/skizzen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/sketches.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/sketches.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/sketches.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/sketches.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/sketches.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/sketches.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" hreflang="ro" lang="ro" aria-current="true">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/sketches.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Deschide editorul</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editorul este deja deschis într-o altă filă - treci la ea.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Capitole"><h2>Capitole</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ghid/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Ghidul complet, pentru tipărit</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html">Primii pași</a></li><li><a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html">Vizualizare și plan de lucru</a></li><li><a href="/api/desktop/layerling/ui/ghid/shapes.html">Plasarea și ajustarea formelor</a></li><li><a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html">Selectarea și aranjarea</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html">Corpuri și găuri</a></li><li><a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html">Teșirea muchiilor și scobirea corpurilor</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" aria-current="page">Schițe: de la contur la corp</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html">Text și scris curbat</a></li><li><a href="/api/desktop/layerling/ui/ghid/threads-and-mechanics.html">Filete, roți dințate și alte piese</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html">Măsurare și notițe</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html">Pregătirea pentru printarea 3D</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html">Fișiere, salvare și partajare</a></li><li><a href="/api/desktop/layerling/ui/ghid/shortcuts.html">Comenzi rapide de la tastatură</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html">Construiește cu o IA (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html">Instalarea ca aplicație, lucrul offline și găzduirea proprie</a></li><li><a href="/api/desktop/layerling/ui/ghid/videos.html">Videoclipuri despre layerling</a></li><li><a href="/api/desktop/layerling/ui/ghid/tablet-and-touch.html">Tabletă și atingere</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html">Întrebări frecvente</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html">Totul dintr-o privire</a></li></ol></nav>
+      <main>
+<h1>Schițe: de la contur la corp</h1>
+<p class="lead">Desenează un contur plat, rotunjește-i sau teșește-i colțurile și trage-l sau rotește-l până devine un corp.</p>
+<div class="toc"><b>Pe această pagină</b><ul><li><a href="#pornirea-unei-schite">Pornirea unei schițe</a></li><li><a href="#desenarea">Desenarea</a></li><li><a href="#linii-prin-numere">Linii prin numere</a></li><li><a href="#curbarea-unei-laturi-drepte">Curbarea unei laturi drepte</a></li><li><a href="#citirea-si-tastarea-unghiurilor">Citirea și tastarea unghiurilor</a></li><li><a href="#rotunjirea-sau-tesirea-colturilor">Rotunjirea sau teșirea colțurilor</a></li><li><a href="#oglindire">Oglindire</a></li><li><a href="#linii-de-constructie">Linii de construcție</a></li><li><a href="#crearea-unui-corp-din-ea">Crearea unui corp din ea</a></li><li><a href="#baleiere-de-a-lungul-unui-traseu">Baleiere de-a lungul unui traseu</a></li><li><a href="#construire-ca-linie-groasa">Construire ca linie groasă</a></li><li><a href="#umplere-si-silueta">Umplere și siluetă</a></li><li><a href="#pereti-inclinati-pentru-stampile">Pereți înclinați, pentru ștampile</a></li><li><a href="#o-imagine-ca-sablon">O imagine ca șablon</a></li><li><a href="#taste-in-modul-schita">Taste în modul schiță</a></li></ul></div>
+<p>Nu orice se poate construi din forme de bază. Pentru piese cu un contur propriu, cum ar fi un suport, un profil de dinte sau o vază, desenezi mai întâi <strong>conturul</strong> și apoi creezi din el un corp. Pentru asta există modul schiță.</p>
+<section class="guide-part"><h2 id="pornirea-unei-schite"><span class="heading-alias" id="starting-a-sketch"></span>Pornirea unei schițe</h2>
+<p>Sus, comută de la <strong class="ui">„Editor 3D”</strong> la <strong class="ui">„Schiță”</strong>. În grupul <strong class="ui">„Creează”</strong> al benzii de unelte, trei butoane stau unul lângă altul, după ce ar trebui să devină conturul:</p>
+<ul><li><strong><strong class="ui">„Extrudează schița”</strong>:</strong> Conturul este tras în sus, ca o tăietoare de biscuiți.</li><li><strong><strong class="ui">„Rotește schița”</strong>:</strong> Conturul este rotit în jurul unei axe, ca pe un strung. Rezultă vaze, căni, conuri și tot ce este rotund.</li><li><strong><strong class="ui">„Schiță de baleiere”</strong>:</strong> Conturul este tras de-a lungul unui traseu: un canal de cabluri care face un colț, o conductă, un inel în jurul unei forme. Vezi mai jos Baleierea de-a lungul unui traseu.</li></ul>
+<p>Editorul afișează apoi o coală cu o grilă. Aceasta este suprafața ta de desen.</p>
+<p>Schița se află pe planul de lucru. Ca să desenezi pe o față a unui corp, de exemplu pentru un contur care trebuie să înceapă mai sus, așază mai întâi planul de lucru pe acea față cu <kbd>W</kbd> (vezi <a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html">Vizualizare și plan de lucru</a>), apoi pornește schița.</p>
+</section><section class="guide-part"><h2 id="desenarea"><span class="heading-alias" id="drawing"></span>Desenarea</h2>
+<p>Banda de unelte din modul schiță este împărțită în zone. Mai jos, fiecare unealtă are o fișă proprie: ce faci, un pas pe rând, și după o săgeată ce se întâmplă apoi. Tasta din dreapta fișei alege unealta.</p>
+<section class="guide-part"><h3 id="unelte-de-desen"><span class="heading-alias" id="drawing-tools"></span>Unelte de desen</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-line.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Linie</strong></span><span class="card-keys"><kbd>1</kbd></span></div><ul class="card-steps"><li class="step">Fă clic pe puncte unul după altul.</li><li class="step">Ține apăsat <kbd>Shift</kbd> ca să fixezi noua linie în pași de 15°, inclusiv orizontal și vertical.</li><li class="result">Lungimea și unghiul noii linii apar lângă cursor.</li><li class="step">Pentru a tasta cât de lungă să fie, vezi <a href="#lines-by-numbers">Linii prin numere</a>.</li><li class="tip">Fiecare punct pe care faci clic ajunge pe grila de fixare setată la <strong class="ui">„Grilă de fixare”</strong>. Cu <kbd>Shift</kbd> apăsat, pasul de 15° are prioritate: lungimea merge tot în pași de grilă, dar capătul poate cădea între liniile grilei.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-arc.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Arc</strong></span></div><ul class="card-steps"><li class="step">Fă clic pe cele două capete ale arcului.</li><li class="step">Fă clic pe un al treilea punct prin care trece arcul.</li><li class="result">Până la al treilea clic, o previzualizare urmărește cursorul, iar mesajul indică raza.</li><li class="result">Un capăt pe care faci clic peste un punct existent se unește cu el, deci un arc poate închide un contur.</li><li class="step"><kbd>Esc</kbd> renunță la punctele pe care ai făcut clic până acum și revine la <strong class="ui">„Selectează”</strong>.</li><li class="tip">Odată desenat, arcul este geometrie obișnuită, alcătuită din puncte și curbe: mută-l, taie-l sau șterge-l ca pe orice altă linie.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-bezier-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Curbă Bézier</strong></span><span class="card-keys"><kbd>2</kbd></span></div><ul class="card-steps"><li class="step">Fă clic pe un punct și trage în direcția în care linia să continue, ca la unealta stilou din Illustrator sau Inkscape.</li><li class="result">Cu cât tragi mai departe, cu atât se curbează mai mult.</li><li class="result">Porțiunea până la noul punct se curbează odată cu tragerea, așa că vezi ce obții.</li><li class="result">După ce dai drumul, linia punctată spre cursor se curbează și ea: arată următoarea porțiune așa cum ar desena-o un clic.</li><li class="tip">Vii din Tinkercad și vrei doar să faci clic pe puncte? Folosește <strong class="ui">„Curbă netedă”</strong>.</li><li class="tip">Prima porțiune se curbează la început doar dacă tragi și la primul punct. Dacă faci doar clic, linia pleacă dreaptă din acel punct; ca s-o curbezi mai târziu, selectează punctul cu <strong class="ui">„Selectează”</strong> și trage de mânerul lui.</li><li class="tip">Un punct pe care faci doar clic nu trage nimic: între două puncte cu clic, linia rămâne dreaptă, ca în Tinkercad. Mânerele lui sunt totuși afișate, așa că o poți curba mai târziu.</li><li class="tip">Cu <strong class="ui">„Separă mânerele Bézier”</strong> pornit în grupul de desen, punctele Bézier noi trase primesc din start mânere separate: în timp ce tragi ambele ies simetric ca de obicei, apoi fiecare parte se reglează separat, iar layerling reține comutatorul.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-smooth-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Curbă netedă</strong></span><span class="card-keys"><kbd>3</kbd></span></div><ul class="card-steps"><li class="step">Fă clic pe puncte unul după altul.</li><li class="result">Trasează un traseu fluent prin punctele pe care faci clic.</li><li class="tip">La cele două capete ale unei linii deschise, curba merge direct spre punctul următor, așa că prima și ultima porțiune se curbează mai puțin decât celelalte. Ca s-o curbezi mai mult, selectează punctul ei final cu <strong class="ui">„Selectează”</strong> și trage de mânerul lui. Într-un contur închis, toate punctele se curbează la fel.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Închiderea sau încheierea unei linii</span></div><ul class="card-steps"><li class="step">Ca să închizi conturul, fă clic din nou pe primul punct la sfârșit.</li><li class="step">Ca să încheii lanțul de linii fără a închide conturul, fă clic dreapta fără a mișca cursorul sau fă dublu clic pe ultimul punct.</li><li class="step">Dacă treci la <strong class="ui">„Linie”</strong>, <strong class="ui">„Curbă Bézier”</strong> sau <strong class="ui">„Curbă netedă”</strong> în mijlocul unui lanț, linia continuă din ultimul ei punct.</li><li class="result">Un corp rezultă doar dintr-un contur <strong>închis</strong>.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-freehand.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Mână liberă</strong></span><span class="card-keys"><kbd>5</kbd></span></div><ul class="card-steps"><li class="step">Desenează cu stiloul, cu degetul sau cu mouse-ul, ca pe hârtie.</li><li class="result">Când îl ridici, linia devine puncte obișnuite: un colț acolo unde a virat brusc, puncte netede între ele, doar cât are nevoie forma, astfel încât fiecare să poată fi trasă ulterior.</li><li class="step">Mărește pentru detalii fine: cu cât te uiți mai de aproape, cu atât linia urmează mai fidel mâna ta.</li><li class="result">O linie care se termină unde a început se închide într-un contur care poate deveni un corp; una deschisă rămâne o linie, pentru <strong class="ui">„Trasare”</strong> sau ca traseu de-a lungul căruia să baleiezi.</li><li class="step">Începe pe linii sau pe o imagine șablon ca să copiezi o imagine de mână.</li><li class="step">Începe sau termină un traseu la un capăt deschis ca să continui acea linie, astfel încât o formă să poată fi desenată din mai multe trasee.</li><li class="tip">Traseul nu respectă grila de fixare, ca să urmeze mâna ta. Un punct pe care îl tragi apoi se fixează totuși pe ea, dacă <strong class="ui">„Grilă de fixare”</strong> nu este dezactivat.</li></ul></div>
+<aside class="tip"><p>Cifrele aleg o unealtă cât timp nu se desenează nicio linie; când se desenează una, ele reprezintă lungimea ei (vezi mai jos). Cu <strong class="ui">„Selectează”</strong> și linii sau puncte selectate, aceleași taste le modifică pe acestea: <kbd>1</kbd> face liniile drepte și punctele colțuri, <kbd>2</kbd> transformă liniile în curbe, iar <kbd>3</kbd> face punctele netede. Fără nimic selectat, ele aleg unealta ca înainte.</p></aside>
+<aside class="tip"><p>În timp ce o linie, o curbă sau un arc este în curs de desenare, tastele săgeți mută următorul punct cu un pas de grilă (<kbd>Shift</kbd> pentru un pas mai mare, <kbd>Alt</kbd> pentru un pas fin), afișând previzualizarea, lungimea și unghiul ca de obicei; <kbd>Enter</kbd> plasează punctul acolo, iar mișcarea mouse-ului redă controlul indicatorului.</p></aside>
+</section><section class="guide-part"><h3 id="forme"><span class="heading-alias" id="shapes"></span>Forme</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Adaugă formă de schiță</strong></span></div><ul class="card-steps"><li class="step">Alege un contur gata făcut: <strong class="ui">„Dreptunghi”</strong>, <strong class="ui">„Cerc”</strong>, <strong class="ui">„Elipsă”</strong>, <strong class="ui">„Semicerc”</strong>, <strong class="ui">„Sector de cerc”</strong>, <strong class="ui">„Cerc de șuruburi”</strong> (un disc cu găuri), <strong class="ui">„Triunghi”</strong>, <strong class="ui">„Hexagon”</strong>, un <strong class="ui">„Poligon”</strong> sau o <strong class="ui">„Stea”</strong>.</li><li class="step">Fă clic pe el ca să-l porți cu indicatorul și fă clic unde vrei să-l așezi (cu <strong class="ui">„Croazieră la adăugarea formelor noi”</strong> oprit, ajunge în originea schiței; <kbd>Esc</kbd> anulează), sau trage-l din meniu unde vrei. Forma nouă rămâne selectată imediat.</li><li class="step">În partea de jos a meniului, <strong class="ui">„Laturi / vârfuri”</strong> stabilește numărul de laturi ale poligonului și de vârfuri ale stelei, iar <strong class="ui">„Mărimea interioară a stelei”</strong> cât de adânc ajung văile stelei spre mijloc (10 până la 90 la sută din raza exterioară).</li><li class="result">Ambele se aplică următoarei forme pe care o adaugi.</li><li class="result">Ca orice formă de schiță, ele sunt apoi puncte de colț obișnuite, așa că le poți muta, rotunji sau teși una câte una.</li><li class="tip">Dreptunghiul pornește cu lățimea și adâncimea setate pentru cutie la <strong class="ui">„Valori implicite ale formelor”</strong> în setări, cercul și elipsa cu lățimea cilindrului de acolo; fără o valoare implicită proprie, și pentru celelalte forme, pornesc cu 20 mm în diametru.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Contururi suprapuse</span></div><ul class="card-steps"><li class="step">Împinge două contururi închise unul peste altul.</li><li class="result">Rămân două corpuri, care se îmbină în editorul 3D; suprapunerea nu este o gaură.</li><li class="result">Mutarea nu unește liniile acolo unde se încrucișează, așa că poți depărta din nou formele.</li><li class="step">Desenează în schimb o linie peste altele, iar layerling pune un punct la fiecare intersecție.</li><li class="tip">O gaură rezultă doar dintr-un contur aflat în întregime în interiorul altuia.</li></ul></div>
+</section><section class="guide-part"><h3 id="selectare-si-modificare"><span class="heading-alias" id="select-and-change"></span>Selectare și modificare</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-select.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Selectează</strong></span></div><ul class="card-steps"><li class="step">Fă clic pe un punct sau pe o linie și trage-l ca să-l muți.</li><li class="step">Fă clic în interiorul unui contur închis ca să selectezi întregul contur; în interiorul unei găuri, alege gaura.</li><li class="result">Îl poți trage sau redimensiona imediat.</li><li class="step">Ține apăsat <kbd>Shift</kbd> și fă clic ca să adaugi un punct, o linie sau un contur închis la selecție sau să-l scoți din nou, astfel încât să poți muta mai multe împreună.</li><li class="step">Trage un chenar peste spațiul gol ca să selectezi tot ce se află în el; ține apăsat <kbd>Shift</kbd> în timp ce tragi ca să adaugi la selecție.</li><li class="step">Trage o linie ca să o muți de cele două capete ale ei sau, dacă face parte dintr-o selecție, de toată selecția.</li><li class="step">Tastele săgeată mută selecția cu un pas de grilă, iar <kbd>Shift</kbd> împreună cu ele cu un pas mai mare.</li><li class="step">Ține apăsat <kbd>Shift</kbd> în timp ce tragi ca să menții mutarea pe o singură axă.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Cadrul din jurul selecției</span></div><ul class="card-steps"><li class="step">Trage de un mâner de colț ca să modifici lățimea și înălțimea împreună; ține apăsat <kbd>Shift</kbd> ca să păstrezi proporțiile și <kbd>Alt</kbd> ca să redimensionezi în jurul centrului (combinabil cu <kbd>Shift</kbd>).</li><li class="step">Trage de un mâner lateral ca să modifici o singură direcție (cu <kbd>Alt</kbd>, simetric în jurul centrului).</li><li class="step">Fă clic pe pastila de lățime sau de înălțime ca să tastezi o nouă dimensiune, și ca sumă („60+12.5”) sau în procente („150%”).</li><li class="step">Trage săgețile curbe din afara colțurilor ca să rotești întreaga selecție în jurul mijlocului ei.</li><li class="result">Numărul de deasupra cursorului arată unghiul; cu <kbd>Shift</kbd> apăsat, se mișcă în pași de 15°.</li><li class="result">În timp ce rotești, apare un inel: cu cursorul în interiorul lui, rotirea se fixează la 22,5°, în afara lui merge în grade întregi, indiferent de grilă.</li><li class="step"><kbd>R</kbd> rotește un contur închis întreg cu 45° la fiecare apăsare.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Bara de deasupra schiței</span></div><ul class="card-steps"><li class="step"><strong class="ui">„Păstrează proporțiile”</strong> păstrează proporțiile fără <kbd>Shift</kbd>: colțurile și laturile se întind apoi în ambele direcții la fel, iar o lățime sau o înălțime tastată modifică și cealaltă dimensiune.</li><li class="result">layerling reține comutatorul.</li><li class="step">Câmpurile X și Y arată unde se află mijlocul selecției, în mm față de originea schiței. Tastează o valoare ca să-l muți acolo, de exemplu pentru o gaură aflată exact la 12 mm de mijloc. Y crește în sus, ca în editorul 3D.</li><li class="step">Cu două sau mai multe contururi selectate, bara le aliniază: stânga, centru sau dreapta, și sus, centru sau jos, pe cadrul din jurul tuturor.</li><li class="result">Fiecare contur se mută ca întreg și își păstrează forma; centrate pe ambele direcții, două cercuri devin un inel.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Blocarea unui contur</span><span class="card-keys"><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></span></div><ul class="card-steps"><li class="step">Fă clic pe <strong class="ui">„Blochează”</strong> în bară ca să blochezi conturul selectat, ca un corp blocat din editorul 3D.</li><li class="result">Nu mai poate fi mutat, redimensionat, rotit sau modificat. Liniile lui devin mai palide, punctele gri, iar mânerele cadrului devin gri și nu mai răspund.</li><li class="result">Liniile pot începe în continuare din colțurile lui.</li><li class="result">Când conturile sunt aliniate, cel blocat rămâne pe loc, iar celelalte se aliniază după el.</li><li class="step">Ca să-l deblochezi, fă clic pe lăcătul din colțul lui cât timp este selectat sau fă clic pe <strong class="ui">„Deblochează”</strong>.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-or-remove-points.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Adaugă sau elimină puncte</strong></span><span class="card-keys"><kbd>4</kbd></span></div><ul class="card-steps"><li class="step">Fă clic pe o porțiune ca să adaugi un punct.</li><li class="step">Cu <strong class="ui">„Selectează”</strong>, un dublu clic pe o linie adaugă și el un punct acolo.</li><li class="step">Fă clic pe un punct ca să-l elimini.</li><li class="result">layerling unește cei doi vecini ai lui, așa că conturul rămâne închis.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-erase.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Șterge</strong></span></div><ul class="card-steps"><li class="step">Fă clic pe un punct sau pe o linie ca să o elimini.</li><li class="step">Trage o fereastră peste mai multe ca să elimini tot ce se află în ea.</li><li class="step">Cu ceva selectat, butonul șterge selecția.</li><li class="step">Ca să scapi doar de o bucată dintr-un cerc, de exemplu pentru un colț rotunjit, fă clic exact pe acea bucată de arc dintre două puncte.</li><li class="result">Restul rămâne.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Închiderea unui gol</span></div><ul class="card-steps"><li class="step">Trage un capăt deschis peste celălalt, de exemplu după ce ai șters o latură a unui hexagon.</li><li class="result">Se fixează acolo și cele două devin un singur punct, deci conturul este din nou închis.</li><li class="result">La o intersecție, cum ar fi acolo unde o linie taie un cerc, laturile care merg drept mai departe sunt unite: arc cu arc, linie cu linie, iar cercul rămâne rotund.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-image.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Adaugă imagine</strong></span></div><ul class="card-steps"><li class="step">Pune o imagine șablon sub schiță ca s-o copiezi, vezi <a href="#a-picture-as-template">O imagine ca șablon</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="clipboard-si-istoric"><span class="heading-alias" id="clipboard-and-history"></span>Clipboard și istoric</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Copiere, lipire, duplicare, ștergere</span></div><ul class="card-steps"><li class="step"><strong class="ui">„Copiază”</strong>, <strong class="ui">„Lipește”</strong>, <strong class="ui">„Duplică”</strong> și <strong class="ui">„Șterge”</strong> lucrează cu punctele, liniile și imaginile selectate, ca în editorul 3D; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span> taie.</li><li class="result">Geometria lipită și cea duplicată ajunge lângă original, la 10 mm distanță, într-un loc liber unde nu atinge nicio linie existentă, așa că nu se unește niciodată cu ce se află deja acolo.</li><li class="result">Rămâne selectată, așa că o poți trage direct la locul ei.</li><li class="step"><strong class="ui">„Anulează în schiță”</strong> și <strong class="ui">„Refă în schiță”</strong> fac un pas înapoi și din nou înainte.</li></ul></div>
+</section><section class="guide-part"><h3 id="note"><span class="heading-alias" id="notes"></span>Note</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Notă</strong></span><span class="card-keys"><kbd>N</kbd></span></div><ul class="card-steps"><li class="step">Fă clic pe <strong class="ui">„Notă”</strong> sub <strong class="ui">„Comenzi pentru vederea schiței”</strong>, apoi fă clic unde să fie nota: oriunde, și pe o linie.</li><li class="step">Trage acul ca să muți nota; un clic pe ac strânge fișa.</li><li class="result">Notele unei schițe aparțin corpului ei: în vizualizarea 3D ele stau deasupra unui corp extrudat sau baleiat și pe profilul desenat al unuia rotit, și se mută odată cu el.</li><li class="result">Deschiderea din nou a schiței arată toate notele corpului, și pe cele plasate în 3D.</li><li class="step"><strong class="ui">„Anulează în schiță”</strong> anulează o notă ca pe o linie, iar <strong class="ui">„Anulează”</strong> renunță la ce s-a modificat în note.</li><li class="tip">Mai multe în capitolul <a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html">Măsurare și note</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="vizualizare-si-cote"><span class="heading-alias" id="view-and-dimensions"></span>Vizualizare și cote</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Mutarea vizualizării</span></div><ul class="card-steps"><li class="step">Deplasează cu butonul din mijloc al mouse-ului sau cu <kbd>Shift</kbd> ori <kbd>Ctrl</kbd> plus butonul drept al mouse-ului, ca în editorul 3D.</li><li class="step">Fără buton de mijloc la mouse, de exemplu pe touchpad-ul unui laptop, <strong class="ui">„Arată barele de derulare”</strong> din <strong class="ui">„Bara de vizualizare”</strong> dă schiței aceleași două bare de derulare ca editorul 3D: una pe margine jos, una pe marginea din dreapta.</li><li class="step">Fără nimic selectat, <kbd>Ctrl</kbd> și tastele săgeată o glisează și ele: o zecime din vizualizare la o apăsare, jumătate cu <kbd>Shift</kbd> în plus; schița se mișcă în direcția în care arată ele.</li><li class="step"><kbd>Home</kbd> încadrează întreaga schiță în vizualizare, <kbd>F</kbd> mărește la selecție (fără nimic selectat, la întreaga schiță), iar <kbd>+</kbd> și <kbd>−</kbd> măresc și micșorează, ca în editorul 3D.</li><li class="step">Fără nimic selectat, fă dublu clic pe un loc gol ca să-l glisezi în mijlocul vizualizării.</li><li class="tip"><strong class="ui">„Dublu clic pe planul de lucru centrează vederea acolo”</strong> din setări dezactivează dublul clic.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Cote</span></div><ul class="card-steps"><li class="step">Fă clic pe o linie sau pe un punct.</li><li class="result">Schița arată lungimea liniei sau, pentru un punct, lungimile liniilor care se întâlnesc acolo.</li><li class="step"><strong class="ui">„Arată măsurătorile”</strong> din bara de unelte a schiței ascunde și arată aceste cote când te încurcă, de exemplu în timp ce modelezi curbe. Cu cursorul oprit pe un punct, o mică etichetă de lângă el arată X și Y ale punctului, în mm față de originea schiței, și îl urmează cât timp este tras; butonul ascunde și această etichetă.</li><li class="step"><strong class="ui">„Ruletă”</strong> din bara de unelte a schiței măsoară distanța dintre două puncte; funcționează în continuare cu cotele ascunse.</li></ul></div>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-outline.webp" alt="Un contur în formă de L. La punctul de colț selectat, sus în stânga, sunt afișate în milimetri lungimile celor două linii și, în grade, unghiul dintre ele." width="1280" height="800" loading="lazy"><figcaption>Un contur în formă de L. La punctul de colț selectat, sus în stânga, sunt afișate în milimetri lungimile celor două linii și, în grade, unghiul dintre ele.</figcaption></figure>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Tastarea unei lungimi</span></div><ul class="card-steps"><li class="step">Fă clic pe pastila de cotă a unei linii drepte și tastează lungimea în milimetri.</li><li class="step"><kbd>Enter</kbd> o aplică, <kbd>Esc</kbd> o anulează.</li><li class="result">Linia își păstrează direcția, punctul ei de început rămâne unde este, iar liniile de la celălalt capăt o urmează. Cu un punct final selectat, se mută acela.</li><li class="step"><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> prelungește în schimb linia în ambele părți în jurul mijlocului ei.</li><li class="result">La curbe, pastila arată doar lungimea.</li></ul></div>
+</section></section><section class="guide-part"><h2 id="linii-prin-numere"><span class="heading-alias" id="lines-by-numbers"></span>Linii prin numere</h2>
+<p>După ce ai stabilit primul punct cu <strong class="ui">„Linie”</strong> sau <strong class="ui">„Curbă netedă”</strong>, tastează pur și simplu un număr: se deschid două câmpuri lângă linie, <strong class="ui">„Lungime”</strong> în milimetri și <strong class="ui">„Unghi”</strong> în grade. <kbd>&lt;</kbd> sau <kbd>Tab</kbd> trece la unghi, așa că „50&lt;30” dă o linie de 50 mm lungime la 30°, ca în AutoCAD. <kbd>Enter</kbd> stabilește punctul și poți tasta imediat următoarea linie; <kbd>Esc</kbd> închide câmpurile fără a încheia lanțul de linii.</p>
+<p>Unghiul se măsoară în sens trigonometric (invers acelor de ceasornic) de la dreapta: 0° spre dreapta, 90° în sus, 180° spre stânga, 270° în jos. Lasă-l gol și linia urmează cursorul, așa că dai doar lungimea și arăți direcția cu mouse-ul. Sume ca „40+12.5” merg în ambele câmpuri. Dacă punctul ar ajunge în afara plăcii, câmpul spune asta și așteaptă o altă valoare.</p>
+</section><section class="guide-part"><h2 id="curbarea-unei-laturi-drepte"><span class="heading-alias" id="curving-a-straight-side"></span>Curbarea unei laturi drepte</h2>
+<p>Selectează o linie dreaptă și fă clic pe <strong class="ui">„Curbează linia”</strong> în bara care apare: latura se bombează într-o curbă, ca în Tinkercad, și își arată cele două mânere. Trage de ele ca să modelezi curba; cu cât mânerul stă mai departe, cu atât curbura este mai puternică. Sub cursor, un mâner devine portocaliu și prinde și un clic chiar lângă el, așa că o imagine șablon aflată dedesubt nu se mută din greșeală. <strong class="ui">„Linie dreaptă”</strong> face latura din nou dreaptă. Un punct selectat poate fi rotunjit cu <strong class="ui">„Curbă netedă”</strong>: primește mânere proprii, iar liniile de lângă el devin curbe. Cu trei sau mai multe puncte selectate, <strong class="ui">„Curbă prin puncte”</strong> din bară trasează o singură curbă fluentă de la primul la ultimul, prin fiecare punct dintre ele, așa cum o desenează unealta <strong class="ui">„Curbă netedă”</strong>; liniile de dincolo de cele două capete rămân neschimbate. Alte programe numesc asta „Fit curve” sau „Fit point spline”. Cele două diferă: <strong class="ui">„Curbează linia”</strong> curbează fiecare latură selectată separat și păstrează colțurile dintre ele, pentru un arc pe o latură; <strong class="ui">„Curbă prin puncte”</strong> trece o singură curbă prin puncte, fără colțuri rămase, pentru netezirea unei muchii zimțate copiate. Fă clic pe un mâner și se luminează: tastele săgeată îl mută apoi cu un pas de grilă, cu <kbd>Shift</kbd> cu un pas mai mare, așa că poți stabili o curbă cu precizie. <strong class="ui">„Inversează curba”</strong> mută bombarea unei laturi curbe pe cealaltă parte a dreptei dintre capetele ei, când se bombează în direcția greșită. <strong class="ui">„Separă mânerele”</strong> din bară separă mânerele unui punct curb selectat sau ale mai multor puncte și linii selectate odată, într-un singur pas de anulare, fără a schimba forma; colțurile ascuțite fără mânere și punctele blocate rămân neschimbate.</p>
+<p>Un punct își arată felul prin formă: un <strong>cerc</strong> este un punct neted, un <strong>pătrat</strong> este un punct ale cărui mânere se mișcă separat (mânere divizate), un <strong>romb</strong> este un colț fără mânere.</p>
+<p>Valorile pot fi și tastate. Un punct selectat arată <strong class="ui">„X”</strong> și <strong class="ui">„Y”</strong> în bară: unde se află, în mm față de originea schiței, cu Y crescând în sus. Fă clic pe un mâner și bara arată în schimb <strong class="ui">„Mâner X”</strong> și <strong class="ui">„Mâner Y”</strong>: unde se află mânerul față de propriul lui punct. Pe un punct neted, mânerul opus se rotește odată cu el. Dă mânerului corespunzător de pe cealaltă parte același Y și X cu semn opus, iar curba iese exact oglindită; <strong class="ui">„Oglindește”</strong> oglindește o jumătate întreagă dintr-odată.</p>
+<p>Ca să aliniezi două linii drepte, selectează-o pe cea care trebuie să se rotească și fă clic pe <strong class="ui">„Paralel”</strong> sau <strong class="ui">„Unghi drept”</strong> în bară, apoi fă clic pe cealaltă linie. Linia selectată se rotește în jurul unuia dintre capetele ei până devine paralelă sau perpendiculară pe cealaltă, oricare ar fi unghiul, și își păstrează lungimea; cealaltă linie rămâne unde este. Pe o latură dreaptă a unui contur închis, întreaga formă se rotește în jurul acelui capăt, păstrându-și forma. Unde cele două linii se întâlnesc într-un colț, se rotește în jurul acelui colț. Este un pas unic: nimic nu rămâne legat, așa că oricare dintre linii poate fi mutată ulterior.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-curve.webp" alt="Latura de jos a conturului în formă de L, curbată, cu cele două mânere la capete." width="1280" height="800" loading="lazy"><figcaption>Latura de jos a conturului în formă de L, curbată, cu cele două mânere la capete.</figcaption></figure>
+</section><section class="guide-part"><h2 id="citirea-si-tastarea-unghiurilor"><span class="heading-alias" id="reading-and-typing-angles"></span>Citirea și tastarea unghiurilor</h2>
+<p>Fă clic pe un punct de colț unde se întâlnesc <strong>două linii drepte</strong>: lângă lungimi, layerling arată <strong>unghiul</strong> dintre ele în grade, cu un mic arc. Pe un contur închis este unghiul din interiorul formei, deci o adâncitură se citește peste 180°. Fă clic pe valoare și tastează un unghi nou. Una dintre cele două linii se rotește atunci în jurul colțului și își păstrează lungimea, iar cealaltă rămâne unde este. Linia care se rotește este desenată punctat; <kbd>Tab</kbd> trece la cealaltă, <kbd>Enter</kbd> aplică și <kbd>Esc</kbd> anulează. Ce atârnă la capătul îndepărtat al liniei rotite merge odată cu ea.</p>
+<p>Un punct blocat rămâne unde este, iar o valoare tastată lucrează în jurul lui: o lungime mută capătul liber al liniei, iar un unghi rotește linia al cărei capăt îndepărtat este liber. Și un singur punct poate fi blocat: selectează-l și apasă <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>. Astfel poți face un contur exact, colț după colț: blochezi un colț, tastezi lungimea și unghiul următoarei linii, blochezi capătul ei și continui.</p>
+<p>Mutarea unui punct modifică trei unghiuri: la punctul însuși și la cele două colțuri vecine de la capetele îndepărtate ale liniilor lui. De aceea layerling le arată și pe aceste două, iar fiecare poate fi apăsat și tastat. Astfel poți seta, de exemplu, colțul din stânga jos la 75,5° în timp ce punctul din stânga sus, care se mută pentru el, este selectat. Poți calcula și aici, de exemplu „90-14.5”.</p>
+<p>Un colț nu arată unghi acolo unde se întâlnește cu o curbă sau unde se întâlnesc mai mult de două linii. Butonul <strong class="ui">„Arată măsurătorile”</strong> din bara de unelte a schiței ascunde unghiul împreună cu lungimile.</p>
+</section><section class="guide-part"><h2 id="rotunjirea-sau-tesirea-colturilor"><span class="heading-alias" id="rounding-or-chamfering-corners"></span>Rotunjirea sau teșirea colțurilor</h2>
+<p>Fă clic pe un punct de colț și alege <strong class="ui">„Rotunjește colțul”</strong> sau <strong class="ui">„Teșește colțul”</strong>. Apare un mic câmp pentru <strong class="ui">„Rază”</strong> sau <strong class="ui">„Distanță”</strong>. Introdu dimensiunea și confirmă cu bifa. Funcționează pentru colțuri dintre două linii drepte. Câmpul pornește cu ultima mărime folosită, separat pentru rotunjire și teșire, așa că următorul colț primește la fel cu un clic și <kbd>Enter</kbd>.</p>
+<p>Merg și mai multe colțuri deodată: selectează-le cu <kbd>Shift</kbd> și un clic pe fiecare sau trage un chenar în jurul lor, apoi alege <strong class="ui">„Rotunjește colțul”</strong> sau <strong class="ui">„Teșește colțul”</strong> din bara care apare. Toate primesc aceeași rază sau distanță. Unde două colțuri selectate au o latură comună, fiecare ia cel mult 45 % din ea, așa că un dreptunghi rotunjit peste tot iese la fel în fiecare colț. Punctele care nu sunt un colț între două linii drepte sunt lăsate deoparte, iar mesajul spune câte. Un chenar în jurul unei forme întregi sau un clic în interiorul ei îi selectează colțurile și liniile împreună, iar bara oferă atunci <strong class="ui">„Curbează linia”</strong> și <strong class="ui">„Linie dreaptă”</strong> pentru toate liniile selectate, alături de uneltele pentru colțuri.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-fillet.webp" alt="Colțul din stânga sus este rotunjit cu o rază de 12 mm." width="1280" height="800" loading="lazy"><figcaption>Colțul din stânga sus este rotunjit cu o rază de 12 mm.</figcaption></figure>
+</section><section class="guide-part"><h2 id="oglindire"><span class="heading-alias" id="mirroring"></span>Oglindire</h2>
+<p>Selectează puncte și linii (clic, <kbd>Shift</kbd> și clic sau un chenar în jurul lor) și fă clic pe <strong class="ui">„Oglindește”</strong> în bară. Apoi alege axa: <strong class="ui">„Stânga-dreapta”</strong> oglindește față de axa verticală prin mijlocul plăcii, <strong class="ui">„Sus-jos”</strong> față de cea orizontală, iar <strong class="ui">„Față de o linie”</strong> față de o linie dreaptă a schiței pe care faci clic apoi. Copia este adăugată pe cealaltă parte, iar originalul rămâne; nimic nu este legat, așa că poți modifica oricare separat. Punctele aflate pe axă sunt comune, așa că un contur pe jumătate, ale cărui capete stau pe axă, devine un singur contur închis: desenează jumătate dintr-un suport, selectează-o, oglindește-o și creează corpul. O linie de construcție face o axă bună. <kbd>Esc</kbd> anulează.</p>
+</section><section class="guide-part"><h2 id="linii-de-constructie"><span class="heading-alias" id="construction-lines"></span>Linii de construcție</h2>
+<p>O linie de construcție te ajută să plasezi puncte fără a deveni parte din corp. Este desenată punctat și nu contează niciodată ca contur: o poți trage oricât de departe dincolo de formă și corpul nu crește.</p>
+<ul><li>Activează <strong class="ui">„Linie de construcție”</strong> în grupul <strong class="ui">„Desenează”</strong>. Liniile noi, și cele tastate prin măsurare, sunt atunci linii de construcție. Butonul revine la liniile normale.</li><li>O linie pe care ai desenat-o deja devine linie de construcție când faci clic pe ea și alegi <strong class="ui">„Construcție”</strong>. <strong class="ui">„Fă o linie”</strong> o face din nou linie normală.</li><li>Punctele noi se fixează acolo unde o linie de construcție se încrucișează cu altă linie, un inel albastru arată asta, și la capetele liniei de construcție. Așa pui un colț la mijloc, la o distanță fixă de o muchie sau la o intersecție, fără calcule.</li><li>Punctele noi se fixează și la mijlocul fiecărei linii drepte a schiței, la centrul fiecărui cerc și colț rotunjit și la mijloacele laturilor unui corp afișat dedesubt. Un punct care este tras ignoră mijlocul propriilor linii.</li><li>O selecție pe care o tragi se fixează cu mijlocul ei și cu propriile puncte: ajung pe capetele, colțurile și mijloacele celorlalte linii, pe centrele cercurilor și ale altor contururi închise, unde se încrucișează liniile de construcție și pe colțurile unui corp aflat dedesubt; un inel albastru arată unde. O formă așezată sau trasă din <strong class="ui">„Adaugă formă de schiță”</strong> ajunge cu mijlocul ei și pe aceste puncte. Ține apăsat <kbd>Alt</kbd> ca să rămâi doar pe grilă.</li><li><strong class="ui">„Linie din mijloc”</strong> din grupul <strong class="ui">„Desenează”</strong> desenează o linie din mijlocul ei: fă clic mai întâi pe mijloc, apoi pe capăt, iar linia merge la aceeași lungime spre cealaltă parte. Mijlocul devine un punct de sine stătător. Fă clic din nou pe buton ca să desenezi linii normale.</li><li>O linie de construcție nu taie conturul în bucăți acolo unde îl intersectează. La rotire, poate sta și în dreapta axei.</li></ul>
+</section><section class="guide-part"><h2 id="crearea-unui-corp-din-ea"><span class="heading-alias" id="making-a-body-from-it"></span>Crearea unui corp din ea</h2>
+<p>Fă clic pe <strong class="ui">„Termină schița”</strong>. Conturul stă ca un corp pe planul de lucru. În setările lui modifici înălțimea, culoarea și tot restul ca la orice altă formă. Când îl redimensionezi, layerling îl construiește din nou din schiță un moment mai târziu, iar schița crește odată cu el. Așadar rămâne un corp exact care acceptă teșituri și rotunjiri, iar data viitoare când îl editezi, schița are dimensiunea pe care o are corpul. O schiță fără nimic în ea este pur și simplu închisă de <strong class="ui">„Termină schița”</strong>, ca de <strong class="ui">„Anulează”</strong>. Dacă ai deschis schița unui corp și ai șters tot din ea, <strong class="ui">„Termină schița”</strong> elimină corpul; Anulare îl readuce. Dacă conturul nu este închis, mesajul spune asta, iar capetele deschise sunt încercuite în roșu până modifici schița.</p>
+<p>Fiecare contur închis trebuie să fie clar de văzut. Unde trei sau mai multe linii se întâlnesc astfel încât asta nu mai este valabil, de exemplu două colțuri ale unui dreptunghi unite printr-un al doilea drum ocolitor, <strong class="ui">„Termină schița”</strong> nu construiește nimic: acele puncte sunt încercuite în roșu până ștergi liniile de care nu ai nevoie acolo. Două contururi care au în comun un singur punct sunt în regulă. Liniile care nu fac parte din niciun contur închis, cum ar fi un capăt care iese în afară, nu sunt parte din corp, iar mesajul spune câte au fost. O latură fără lungime, rămasă prin tragerea unui punct peste vecinul lui, este eliminată.</p>
+<p>Dacă planul de lucru se află pe latura unui corp, desenezi așa cum privești acea latură: sus în schiță este sus și pe corpul finalizat. Conturul slab al corpului din vizualizarea schiței arată unde stă. Dacă planul de lucru taie un corp, vizualizarea schiței arată în schimb conturul acelei tăieturi, așa că un corp scobit apare ca un inel și poți alinia schița cu pereții lui. Un punct pe care îl pui sau îl tragi aproape de un colț al acestor contururi se fixează exact pe el; un mic inel albastru arată asta. Astfel preiei în schiță muchii ale altor corpuri, chiar dacă planul de lucru nu se află exact pe ele. Ca să copiezi în jurul lucrărilor existente, activează <strong class="ui">„Arată piesele văzute prin transparență: toate muchiile lor pe planul schiței”</strong> (butonul cu straturi din butoanele de vizualizare din stânga): toate muchiile corpurilor sunt atunci desenate pe planul schiței, subțiri și șterse, ca și cum te-ai uita prin ele, indiferent la ce înălțime se află. Un plan în picioare, așezat de exemplu pe o față frontală, arată astfel vederea din față. Alegerea este păstrată în browser. Butonul cu straturile din bara de vizualizare are trei stări: piesele cu toate muchiile lor, doar conturele lor palide sau lăsate complet deoparte, când doar te încurcă; pe piesele lăsate deoparte nu se face fixare. Un punct pe care îl desenezi sau îl tragi aproape de înălțimea sau de latura unui alt punct al schiței se aliniază cu el, iar o linie albastră punctată arată asta; <kbd>Alt</kbd> ține punctul doar pe grilă. Un clic în interiorul cadrului unei selecții, pe niciuna dintre liniile ei, eliberează selecția, așa că nu trebuie să micșorezi vizualizarea ca să găsești un loc gol.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-result.webp" alt="Conturul a devenit un corp. Colțul este rotunjit." width="1280" height="800" loading="lazy"><figcaption>Conturul a devenit un corp. Colțul este rotunjit.</figcaption></figure>
+<p>Cu <strong class="ui">„Editează schița”</strong> poți reveni oricând la schiță ca s-o modifici. Un dublu clic pe corp face același lucru, ca în Tinkercad (un corp blocat rămâne închis); <strong class="ui">„Dublu clic deschide schița”</strong> din setări dezactivează asta. Corpul este construit din nou, cu muchii noi. Rotunjirile și teșiturile lui sunt puse din nou pe muchiile aflate acolo unde se aflau ale lor, atât timp cât noul corp are tot atâtea muchii ca vechiul: un punct mutat, o latură făcută mai lungă. Cu un colț în plus sau în minus, sunt omise, iar mesajul spune câte; o scobire, o decalare sau fețe șterse dispar întotdeauna. Anularea readuce totul. Un corp pe care l-ai rotit sau mutat în editorul 3D se deschide unde stă pe placă, rotit așa cum îl vezi acolo și pe grila plăcii; doar un corp înclinat sau oglindit se deschide în propriul cadru.</p>
+<p>O schiță cu mai multe contururi creează un singur corp, iar contururile care se suprapun se îmbină în el. Ca să ai fiecare contur separat, selectează corpul și fă clic pe <strong class="ui">„Separă piesele”</strong>: fiecare contur exterior devine un corp de sine stătător, cu găurile care se află în el, și păstrează înălțimea, culoarea și locul corpului. Fiecare piesă are propria schiță de editat, cu liniile de construcție, așa că poți ridica sau coborî piesele una câte una și le poți uni sau tăia ulterior. Tratamentele de muchii blochează asta: corpul este atunci desfăcut ca plasă.</p>
+<p><strong>Alt fel de corp din aceeași schiță:</strong> insigna din partea de sus a schiței spune ce devine, <strong class="ui">„Schiță de extrudare”</strong>, <strong class="ui">„Schiță de revoluție”</strong> sau <strong class="ui">„Schiță de baleiere”</strong>. Fă clic pe ea și alege alta, și în timp ce editezi un corp existent: un SVG importat, care vine extrudat, devine o vază sau un buton când îl comuți la <strong class="ui">„Schiță de revoluție”</strong>. Un contur care trece peste axă se mută la stânga până când marginea lui din dreapta se află pe axă, așa că jumătatea de secțiune transversală a unui SVG se rotește în jurul laturii ei drepte; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> anulează mutarea. Când termini, noul corp preia locul, numele și culoarea celui vechi, cu baza la aceeași înălțime. Tratamentele de muchii dispar, ca la orice editare a unei schițe.</p>
+<section class="guide-part"><h3 id="rotirea"><span class="heading-alias" id="revolving"></span>Rotirea</h3>
+<p>La rotire, desenezi jumătate din secțiunea transversală <strong>în stânga axei</strong> afișate în schiță. Lângă ea vezi o previzualizare 3D a rotirii. Arată imediat cum va arăta corpul. O poți roti, deplasa și mări cu mouse-ul; butonul mic din colțul ei din dreapta sus sau un dublu clic pe ea readuce vizualizarea inițială. Conturul trebuie să fie închis, sau construiești o linie deschisă ca traseu, vezi mai jos. La sfârșit fă clic pe <strong class="ui">„Termină rotirea”</strong>. Celelalte corpuri ale proiectului sunt afișate din față, în aceeași vizualizare ca profilul, cu axa în mijloc: desenează profilul lângă ele sau deasupra lor. Corpul stă unde l-ai desenat, iar linia orizontală prin mijlocul schiței este solul: un profil desenat deasupra ei dă un corp care stă mai sus, iar punctul lui cel mai de jos este baza corpului. Pentru o rază mai mare, mută profilul mai departe de axă, dincolo de marginea plăcii dacă e nevoie: placa crește odată cu schița, grila ei o urmează când dai drumul, iar butonul minus micșorează până încape totul.</p>
+<p>Un corp rotit este un corp exact, ca unul extrudat: acceptă teșituri și rotunjiri și îl poți scobi, pentru o cană sau o vază. Un corp rotit cu un layerling mai vechi este o plasă; deschide <strong class="ui">„Editează schița”</strong> și termină-l din nou ca să-l faci exact. Un profil care trece peste axă nu poate fi construit exact și devine o plasă, ca înainte. Dacă scalezi un corp rotit în editorul 3D, de jur împrejur sau pe înălțime, schița lui preia noua mărime: profilul este scalat transversal pe axă și pe înălțime de la baza lui, astfel corpul rămâne atât de mare cât l-ai făcut când editezi din nou schița. O scalare pe care profilul nu o poate urma, de exemplu una ovală, lasă corpul așa cum este, iar un mesaj spune asta.</p>
+<p><strong>Fețe rotunde mai netede: <strong class="ui">„Netezime”</strong>.</strong> Un corp rotit exact este tăiat în mici fațete plate pentru vizualizare, export și printare, iar pe un ghiveci mare ele pot apărea pe piesa printată. Selectează corpul și setează <strong class="ui">„Netezime”</strong> în panoul de proprietăți la <strong class="ui">„Fină”</strong> sau <strong class="ui">„Extra fină”</strong>: fețele rotunde sunt tăiate mai fin, cu prețul unui număr mai mare de triunghiuri și al unui proiect mai lent. O spirală sau o rotire de tip plasă are în schimb <strong class="ui">„Laturi”</strong> pentru asta.</p>
+<p><strong>Un singur fir continuu: <strong class="ui">„Pas”</strong>.</strong> O rotire transformă conturul în inele închise. Selectează corpul rotit și dă-i un <strong class="ui">„Pas”</strong> peste 0 în panoul de proprietăți, distanța pe care o urcă la fiecare tură, iar conturul se înfășoară în schimb ca o spirală: un singur fir continuu, ca filamentul pe o bobină sau ca o bobină de sârmă. <strong class="ui">„Deschidere”</strong> devine atunci <strong class="ui">„Spire”</strong>, până la 200; un număr negativ înfășoară spre stânga. Turele mai apropiate decât înălțimea conturului se topesc într-un singur corp, deci funcționează și un miez plin cu un pas fin. O spirală este construită ca plasă, așa că rotunjirea, teșirea și scobirea nu funcționează; ține <strong class="ui">„Laturi”</strong> mic la multe ture. Un pas de 0 produce din nou inele.</p>
+</section></section><section class="guide-part"><h2 id="baleiere-de-a-lungul-unui-traseu"><span class="heading-alias" id="sweeping-along-a-path"></span>Baleiere de-a lungul unui traseu</h2>
+<p><strong class="ui">„Schiță de baleiere”</strong> trage un contur de-a lungul unui traseu: un canal de cablu care face colț, o conductă, o apărătoare în jurul unei curele, un inel în jurul unui hexagon. Se află lângă <strong class="ui">„Extrudează schița”</strong> și <strong class="ui">„Rotește schița”</strong> în grupul <strong class="ui">„Creează”</strong>.</p>
+<p>Desenezi două lucruri pe aceeași foaie:</p>
+<ul><li><strong>Secțiunea transversală</strong> ca un contur închis, ca de obicei. Desenează-o așa cum ai vedea-o privind de-a lungul traseului, de la începutul lui: perpendicular pe traseu sunt stânga și dreapta schiței, iar sus este sus pe corpul finit. O secțiune goală, un canal sau un tub, este un contur cu un altul în interior. Implicit, secțiunea este centrată pe traseu. Meniul de lângă insigna modului, din partea de sus, îți permite să pui în schimb muchia ei stângă sau dreaptă pe traseu (<strong class="ui">„Pe traiectorie: muchia stângă”</strong>, <strong class="ui">„Pe traiectorie: muchia dreaptă”</strong>, văzute privind de-a lungul traseului), astfel încât o șină să poată sta pe o parte a liniei sau să urmeze muchia unei piese. Corpul stă pe planul schiței cu punctul cel mai de jos al secțiunii.</li></ul>
+<ul><li><strong>Traseul</strong> ca <strong class="ui">„Linie de construcție”</strong>: pornește-l și desenează linii sau curbe, un singur lanț, deschis sau închis (un lanț închis dă un inel). Traseul se află plat în planul schiței.</li></ul>
+<p>Desenează secțiunea lângă capătul traseului de unde trebuie să înceapă; traseul începe de la capătul cel mai apropiat de ea. Apoi fă clic pe <strong class="ui">„Termină baleierea”</strong>. Un colț format din bucăți drepte devine o îmbinare în unghi, o curbă rămâne netedă, iar secțiunea rămâne dreaptă pe tot parcursul. Corpul este exact, ca unul extrudat: rotunjirea, teșitura și exportul STEP funcționează pe el. Dacă lipsește un contur închis sau un traseu, sau dacă există mai multe trasee separate, layerling spune acest lucru. Cu <strong class="ui">„Editează schița”</strong> poți reveni la schiță și poți schimba secțiunea sau traseul.</p>
+<p><strong>O secțiune care își schimbă dimensiunea: <strong class="ui">„Mărimea la capăt”</strong>.</strong> Câmpul de sus, lângă meniul pentru muchia de pe traseu, spune cât de mare este secțiunea la capătul traseului, în procente din cea de la început. 30 se subțiază spre capăt, pentru un corn, un cârlig sau o ramură; 150 se lărgește, pentru o pâlnie sau o duză; 100 își păstrează dimensiunea. Secțiunea se schimbă uniform de-a lungul traseului și în jurul mijlocului ei, astfel încât un tub rotund rămâne centrat pe traseul lui; dacă muchia ei stângă sau dreaptă este pe traseu, acea muchie rămâne acolo. Peretele unei secțiuni goale se schimbă în aceeași proporție. Traseul trebuie să fie deschis și fie format numai din linii drepte, ale căror colțuri devin îmbinări în unghi, fie din linii și curbe care se unesc fără colț ascuțit. Pe un arc, dimensiunea merge exact după lungime; pe orice altă curbă poate fi puțin înainte sau în urmă pe parcurs, iar la capăt este din nou corectă.</p>
+</section><section class="guide-part"><h2 id="construire-ca-linie-groasa"><span class="heading-alias" id="building-as-a-stroke"></span>Construire ca linie groasă</h2>
+<p>În mod normal, suprafața din interiorul unui contur închis devine corpul. Cu <strong class="ui">„Trasare”</strong> din secțiunea <strong class="ui">„Termină”</strong> construiești în schimb linia însăși, cu o lățime pe care o setezi tu. Bifează <strong class="ui">„Construiește ca trasare”</strong> în fereastra liniei groase; schița arată imediat ce rezultă. Butonul pornește linia groasă în momentul în care deschide fereastra, deci bifa este deja pusă; debifează-o pentru a construi din nou suprafața.</p>
+<ul><li>Un <strong>contur închis</strong> devine un cadru. <strong class="ui">„Poziție”</strong> spune unde se află peretele: <strong class="ui">„Centrat”</strong> pe linia desenată, <strong class="ui">„În interior”</strong> în interiorul ei sau <strong class="ui">„În exterior”</strong> în exteriorul ei. Exterior este util pentru o toleranță: desenează conturul unei găuri, de exemplu o coadă de rândunică, și dă-i o linie groasă de 0,2 mm în exterior ca să obții jocul de care are nevoie printarea.</li><li>O <strong>linie deschisă</strong> devine o fâșie, centrată pe linie. <strong class="ui">„Capete”</strong> stabilește cum arată capetele ei: <strong class="ui">„Plate”</strong>, <strong class="ui">„Pătrate”</strong> (mai lungă cu jumătate din lățime) sau <strong class="ui">„Rotunde”</strong>.</li><li><strong class="ui">„Colțuri”</strong> se aplică ambelor: <strong class="ui">„Ascuțite”</strong>, <strong class="ui">„Rotunde”</strong> sau <strong class="ui">„Teșite”</strong>.</li></ul>
+<p>Schița păstrează linia desenată. Deschide-o din nou și poți continua să schimbi linia și grosimea; debifează căsuța și suprafața este construită din nou. Curbele sunt descompuse în bucăți drepte scurte pentru aceasta.</p>
+<p>La o revoluție, linia groasă este un perete subțire: desenează peretele unei vaze sau al unei căni ca <strong>o singură linie deschisă</strong> în stânga axei, bifează <strong class="ui">„Trasare”</strong> și setează lățimea, iar revoluția rotește acea bandă. Ce trece dincolo de axă este tăiat la axă.</p>
+</section><section class="guide-part"><h2 id="umplere-si-silueta"><span class="heading-alias" id="fill-and-silhouette"></span>Umplere și siluetă</h2>
+<p>Poți seta linia groasă și fără a deschide schița: în proprietățile unui corp din schiță, alege <strong class="ui">„Suprafață”</strong>, <strong class="ui">„Contur în exterior”</strong>, <strong class="ui">„Contur în interior”</strong> sau <strong class="ui">„Contur centrat”</strong> la <strong class="ui">„Umplere”</strong>, împreună cu <strong class="ui">„Grosimea liniei”</strong> și <strong class="ui">„Colțuri”</strong>. Corpul este construit din nou imediat, acolo unde se află. Acestea corespund modurilor de umplere ale importului SVG din Tinkercad: implicit, linie exterioară și linie interioară. <strong class="ui">„Mai lat”</strong> păstrează suprafața umplută și o mărește cu lățimea liniei peste tot în jur, cu colțuri ascuțite, rotunde sau teșite: un strat de bază sub un logo pentru o printare multicoloră, pe care linia groasă numai în exterior ar da-o doar ca inel. <strong class="ui">„Mai îngust”</strong> face invers: suprafața rămâne umplută, iar marginea ei se mută spre interior cu lățimea liniei peste tot în jur, inclusiv la găuri (care se măresc). Folosește-le pe amândouă pe copii ale aceleiași schițe pentru o potrivire: gaura la dimensiunea desenată, piesa care trece prin ea <strong class="ui">„Mai îngust”</strong> cu 0,5 mm, sau un perete în interiorul unei forme tăiate din același contur. O lățime mai mare decât permite conturul nu lasă nimic. În fereastra liniei groase din schiță, aceleași două opțiuni se găsesc la <strong class="ui">„Poziție”</strong>. Cu o linie în exterior, în interior sau centrată, <strong class="ui">„Muchie tăioasă”</strong> face peretele ascuțit în partea de sus: partea de sus se îngustează până la acea lățime cu o teșitură de 45° pe ambele părți, ca la o tăietoare de fursecuri. 0 lasă partea de sus plată; muchia rămâne când schimbi lățimea liniei.</p>
+<p><strong class="ui">„Siluetă (fără găuri)”</strong> omite orice contur aflat în interiorul altuia: găurile și tot ce se află în ele. Rămâne doar conturul exterior. Împreună cu <strong class="ui">„Contur în exterior”</strong> formează o tăietoare de fursecuri: importă un SVG de două ori, o dată cu silueta ca suprafață pentru bază și o dată cu silueta și 1 până la 2 mm de linie groasă în exterior ca perete. Comutatorul se află și în fereastra <strong class="ui">„Trasare”</strong> din modul schiță.</p>
+<p>Rotunjirile și teșiturile de pe muchii dispar când corpul este construit din nou, ca atunci când se editează schița. <strong class="ui">„Îngustare”</strong> și <strong class="ui">„Răsucire și înclinare”</strong> rămân; o conicitate crește sau se micșorează odată cu conturul.</p>
+</section><section class="guide-part"><h2 id="pereti-inclinati-pentru-stampile"><span class="heading-alias" id="slanted-walls-for-stamps"></span>Pereți înclinați, pentru ștampile</h2>
+<p>O schiță extrudată are pereți verticali. O ștampilă, o matriță de ambosare sau un poanson cer pereți înclinați, în exterior și în interior, cu aceeași grosime a peretelui pe toată lungimea. Layerling nu are unghi de înclinare pentru o extrudare, dar pentru contururi simple <strong class="ui">„Îngustare”</strong> te duce acolo. O metodă care funcționează:</p>
+<ol><li>Desenează conturul cu gaura de care are nevoie și fă din el un corp. Duplică corpul (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span>).</li><li>La primul corp, pornește <strong class="ui">„Siluetă (fără găuri)”</strong>, astfel încât gaura să fie umplută, și dă-i cu <strong class="ui">„Îngustare”</strong> o bază mai lată decât partea de sus.</li><li>La copie, deschide din nou schița ei și șterge conturul exterior, astfel încât să rămână doar conturul găurii. Termină schița, comută corpul pe <strong class="ui">„Gaură”</strong> și dă-i cu <strong class="ui">„Îngustare”</strong> o bază mai îngustă decât partea de sus.</li><li>Mută gaura în primul corp, unde era gaura, și grupează-le pe cele două.</li></ol>
+<p>Pereții sunt acum înclinați în exterior și în interior. Conicitatea scalează întregul contur, deci este exactă pentru forme simple, unde poți alege dimensiunile astfel încât pereții să fie paraleli, și doar o aproximare pentru detalii fine, precum literele.</p>
+</section><section class="guide-part"><h2 id="o-imagine-ca-sablon"><span class="heading-alias" id="a-picture-as-template"></span>O imagine ca șablon</h2>
+<p>Cu <strong class="ui">„Adaugă imagine”</strong> pui o fotografie sau un desen sub schiță și îl urmărești, oricând, chiar și înainte de prima linie. Îi poți seta dimensiunea, opacitatea și poziția. Când imaginea stă bine, blochează-o cu <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> ca să nu o muți din greșeală în timp ce desenezi. O imagine blocată nu stă în cale: clicurile trec prin ea, deci poți alege linii și puncte deasupra ei și poți trage un cadru peste ele. Lacătul din colțul ei o deblochează cu un singur clic; <kbd>Alt</kbd>+clic o selectează fără a o debloca. Dacă setările ei de la marginea din dreapta acoperă imaginea, trage-le de lângă ea de bara de titlu; un dublu clic pe ea le fixează la loc.</p>
+<p>La <strong class="ui">„Aliniază”</strong> aliniezi o fotografie care nu a fost făcută drept:</p>
+<ul><li><strong><strong class="ui">„Rotație”</strong>:</strong> Rotește imaginea în jurul centrului ei, cu săgețile curbe de dincolo de colțurile ei sau ca un număr în grade. Cu <kbd>Shift</kbd> săgețile se fixează în pași de 15°. În interiorul inelului care apare în timpul rotirii se fixează la 22,5°, în exteriorul lui la grade întregi.</li><li><strong><strong class="ui">„La X = 0”</strong></strong> și <strong><strong class="ui">„La Y = 0”</strong>:</strong> pun centrul imaginii pe X = 0 sau Y = 0. Pentru o revoluție, X = 0 este axa, deci imaginea stă atunci simetric față de ea.</li><li><strong><strong class="ui">„Calibrează”</strong>:</strong> Butonul ei se află sus, chiar sub previzualizare. Fă clic pe două puncte din imagine a căror distanță o cunoști, capetele unei rigle sau un diametru cunoscut, și tastează distanța reală. Imaginea este scalată uniform astfel încât acea distanță să fie corectă; primul punct rămâne unde era.</li><li><strong><strong class="ui">„Decupează”</strong>:</strong> Mânerele de pe cadru acum decupează imaginea în loc să o scaleze; ce este tăiat rămâne memorat și revine cu <strong class="ui">„Arată imaginea întreagă”</strong> sau când un mâner este tras din nou spre exterior.</li></ul>
+<p>Toate patru ating doar referința, niciodată schița.</p>
+<p><strong><strong class="ui">„Trasează”</strong></strong>, în setările imaginii, setează punctele în locul tău: urmărește conturul formei din imagine – o siluetă, un logo, un cuvânt – și îl arată în roșu peste imagine, cu puncte pătrate pentru colțuri și rotunde pentru punctele netede. <strong class="ui">„Formă închisă”</strong> sau <strong class="ui">„Formă deschisă”</strong> alege care parte a imaginii este forma, <strong class="ui">„Prag”</strong> unde întunecatul devine luminos, <strong class="ui">„Puncte”</strong> câte puncte primesc contururile în total (mai puține dau curbe mai netede, mai multe urmăresc mai îndeaproape imaginea), <strong class="ui">„Colț de la”</strong> de la ce cotitură un punct este colț, <strong class="ui">„Omite petele de până la”</strong> cât de mică trebuie să fie o pată ca să fie lăsată deoparte, iar <strong class="ui">„Păstrează găurile”</strong> păstrează mijlocul unui A sau al unui O. <strong class="ui">„Aplică”</strong> pune contururile în schiță exact acolo unde se află imaginea, la dimensiunea, rotirea și decupajul ei, și le selectează: sunt puncte obișnuite pe care le poți muta, curba sau elimina, iar <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> le anulează dintr-un singur pas. Funcționează cel mai bine cu un contrast clar; decupează mai întâi o fotografie cu fundal aglomerat. Ce cade – în jurul contururilor, în găuri, ce este decupat – previzualizarea acoperă cu culoarea platformei, astfel încât din imagine se vede doar ce rămâne. Contururile aflate atât de aproape încât curbele libere s-ar încrucișa primesc singure mai multe puncte; cardul spune acest lucru. Pentru o bordură în exteriorul sau în interiorul conturului, dă corpului schiței o linie groasă în exteriorul sau în interiorul liniilor lui, sau decalează corpul finit.</p>
+<p>Pentru o fotografie – de pildă o jucărie pe o masă albă – alege <strong><strong class="ui">„Obiect”</strong></strong> la <strong class="ui">„Formă”</strong>: fundalul este culoarea de la marginea imaginii, iar tot ce iese în evidență față de ea devine un singur contur, indiferent de culori; <strong class="ui">„Prag”</strong> stabilește apoi cât de clar trebuie să iasă în evidență. O imagine colorată pe un fundal uniform începe astfel. <strong class="ui">„Alege zone”</strong> conturează mai mult: fă clic pe o zonă din imagine, de pildă o fereastră, iar petecul de culoare asemănătoare din jurul punctului este conturat (<strong class="ui">„Toleranță de culoare”</strong> stabilește cât de asemănătoare). Găurile și zonele pe care ai făcut clic sunt listate la <strong class="ui">„Găuri și zone”</strong>; dacă îndrepți cursorul spre una, ea apare în previzualizare, ✕ o scoate, iar cu <strong class="ui">„Decupează”</strong> oprit este desenată în schimb ca linie de construcție, nu ca gaură. O zonă care ajunge la marginea imaginii este fundalul și nu este luată. Ceea ce niciun prag și nicio culoare nu pot deosebi – o umbră la fel de întunecată ca roțile de deasupra ei – <strong class="ui">„Taie”</strong> îndepărtează: fă clic pe colțuri în jurul ei (un clic pe primul colț, un dublu clic sau <kbd>Enter</kbd> o închide), iar conturul merge de-a lungul tăieturii; este listată ca „Tăiere 1”.</p>
+<p>Copacul de lângă o casă, o siluetă în fața unui fundal aglomerat – acolo unde nicio culoare nu deosebește forma de rest, <strong><strong class="ui">„Lasou magnetic”</strong></strong> o prinde: fă clic aproximativ de-a lungul marginii ei, iar între două clicuri linia urmează singură marginea, inclusiv curbele ei; în timp ce muți cursorul, previzualizarea arată deja pe unde va merge. Un clic pe primul punct, un dublu clic sau <kbd>Enter</kbd> o închide, <kbd>Esc</kbd> o aruncă. Este listată ca „Lasou 1”, cu alegerea <strong class="ui">„Include”</strong> (zona se alătură formei) sau <strong class="ui">„Taie”</strong> (este îndepărtată); fiecare tăietură are aceeași alegere. La <strong class="ui">„Formă”</strong>, <strong><strong class="ui">„Doar lasou”</strong></strong> face forma numai din ce prinzi în acest fel – nimic altceva din imagine.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house.webp" alt="O casă desenată, urmărită ca obiect, cu pragul coborât pentru peretele ei deschis la culoare: lasoul magnetic a tăiat copacul, iar cele opt geamuri sunt alese ca găuri." width="1280" height="800" loading="lazy"><figcaption>O casă desenată, urmărită ca obiect, cu pragul coborât pentru peretele ei deschis la culoare: lasoul magnetic a tăiat copacul, iar cele opt geamuri sunt alese ca găuri.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house-body.webp" alt="Casa ca corp: fără copac, cu ferestrele tăiate de-a lungul." width="1280" height="800" loading="lazy"><figcaption>Casa ca corp: fără copac, cu ferestrele tăiate de-a lungul.</figcaption></figure>
+</section><section class="guide-part"><h2 id="taste-in-modul-schita"><span class="heading-alias" id="keys-in-sketch-mode"></span>Taste în modul schiță</h2>
+<div class="table-scroll"><table><thead><tr><th>Tastă</th><th>Efect</th></tr></thead><tbody><tr><td><kbd>Esc</kbd></td><td>lasă jos instrumentul de notițe; altfel lasă jos instrumentul (înapoi la <strong class="ui">„Selectează”</strong>), apoi golește selecția</td></tr><tr><td><kbd>Delete</kbd></td><td>șterge elementul selectat</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>copiază selecția</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>taie selecția</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>lipește</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>duplică selecția</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>anulare</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>selectează fiecare punct și fiecare linie</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td><strong class="ui">„Adaugă imagine”</strong></td></tr><tr><td><kbd>Shift</kbd></td><td>la desenare: fixează linia în pași de 15°; la tragere: păstrează mișcarea pe o singură axă</td></tr><tr><td><kbd>Alt</kbd></td><td>la setarea sau tragerea unui punct: doar pe grilă, fără fixare pe colțuri și mijloace</td></tr><tr><td>digit, <kbd>&lt;</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>la desenare: tastează și setează lungimea și unghiul următoarei linii</td></tr><tr><td><kbd>R</kbd></td><td>rotește schița închisă cu 45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>blochează sau deblochează conturul selectat sau imaginea-șablon</td></tr><tr><td><kbd>N</kbd></td><td>plasează o notiță: următorul clic o pune pe schiță</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>arată sau ascunde notițele</td></tr></tbody></table></div>
+<aside class="tip"><p><strong>Tip:</strong> Desenează cât mai puține puncte necesare. Un contur cu câteva puncte bine plasate dă un corp mai neted decât o încâlceală de multe.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/ghid/edges-and-hollowing.html"><small>Capitolul anterior</small>Teșirea muchiilor și scobirea corpurilor</a><a class="next" href="/api/desktop/layerling/ui/ghid/text.html"><small>Capitolul următor</small>Text și scris curbat</a></div>
+      </main>
+    </div>
+    <footer class="note">Acest ghid crește odată cu programul. Dacă lipsește ceva sau ceva nu este corect, spune-ne în <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">discuții</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ro" rel="noopener">Donează pentru layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Discuții</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mai multe pe GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad este o marcă înregistrată a Autodesk, Inc. layerling este un proiect independent și nu este afiliat, susținut sau sponsorizat de Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Înapoi la editor";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Deschide editorul";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

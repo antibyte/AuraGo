@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Kiinteät ja reiät - layerlingin käyttöopas</title>
+    <meta name="description" content="Miten yksinkertaisista muodoista tulee porauksia, uria ja taskuja – ja miten voit muuttaa ryhmää vielä myöhemmin.">
+    <link rel="canonical" href="https://layerling.com/opas/solids-and-holes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/solids-and-holes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/solids-and-holes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/solids-and-holes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/koerper-und-aussparungen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/solids-and-holes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/solids-and-holes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/solids-and-holes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/solids-and-holes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/lichamen-en-gaten.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/solids-and-holes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/solids-and-holes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/telesa-in-luknje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/solids-and-holes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/solids-and-holes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/solids-and-holes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/solids-and-holes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/solids-and-holes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/solids-and-holes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/solids-and-holes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/solids-and-holes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/solids-and-holes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/solids-and-holes.html">
+    <meta property="og:title" content="Kiinteät ja reiät - layerlingin käyttöopas">
+    <meta property="og:description" content="Miten yksinkertaisista muodoista tulee porauksia, uria ja taskuja – ja miten voit muuttaa ryhmää vielä myöhemmin.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/opas/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Käyttöopas</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/opas/search-index.json" data-nothing="Mitään ei löytynyt." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Hae oppaasta" aria-label="Hae oppaasta" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Kieli">Suomi</summary><ul><li><a href="/api/desktop/layerling/ui/guide/solids-and-holes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/solids-and-holes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/koerper-und-aussparungen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/solids-and-holes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/solids-and-holes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/solids-and-holes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/solids-and-holes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/solids-and-holes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/solids-and-holes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html" hreflang="fi" lang="fi" aria-current="true">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/solids-and-holes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Avaa editori</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editori on jo auki toisessa välilehdessä - siirry vain sinne.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Luvut"><h2>Luvut</h2><p class="print-link"><a href="/api/desktop/layerling/ui/opas/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Koko opas tulostettavaksi</span></a></p><ol><li><a href="/api/desktop/layerling/ui/opas/getting-started.html">Aloitus</a></li><li><a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a></li><li><a href="/api/desktop/layerling/ui/opas/shapes.html">Muotojen asettaminen ja säätäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valitseminen ja järjestäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html" aria-current="page">Kiinteät ja reiät</a></li><li><a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien pyöristäminen ja viistäminen sekä kovertaminen ontoksi</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html">Luonnokset: ääriviivasta kappaleeksi</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html">Teksti ja kaareva teksti</a></li><li><a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html">Kierteet, hammaspyörät ja muut osat</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html">Mittaus ja muistiinpanot</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html">Valmistautuminen 3D-tulostukseen</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html">Pikanäppäimet</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html">Rakentaminen tekoälyn kanssa (MCP)</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html">Asentaminen sovellukseksi, työskentely ilman verkkoyhteyttä ja oma isännöinti</a></li><li><a href="/api/desktop/layerling/ui/opas/videos.html">Videoita layerlingistä</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html">Tabletti ja kosketus</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html">Usein kysytyt kysymykset</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html">Kaikki yhdellä silmäyksellä</a></li></ol></nav>
+      <main>
+<h1>Kiinteät ja reiät</h1>
+<p class="lead">Miten yksinkertaisista muodoista tulee porauksia, uria ja taskuja – ja miten voit muuttaa ryhmää vielä myöhemmin.</p>
+<div class="toc"><b>Tällä sivulla</b><ul><li><a href="#kiinteae-tai-reikae">Kiinteä tai reikä</a></li><li><a href="#ryhmittely">Ryhmittely</a></li><li><a href="#niputtaminen">Niputtaminen</a></li><li><a href="#leikkaus">Leikkaus</a></li><li><a href="#kappaleen-leikkaaminen-pois-toisesta">Kappaleen leikkaaminen pois toisesta</a></li><li><a href="#aeaeriviivan-laevistaeminen-kappaleen-laepi">Ääriviivan lävistäminen kappaleen läpi</a></li><li><a href="#ryhmaen-muokkaaminen">Ryhmän muokkaaminen</a></li><li><a href="#jakaminen">Jakaminen</a></li><li><a href="#osien-erottaminen">Osien erottaminen</a></li></ul></div>
+<p>Tämä on layerling-ohjelman tärkein perusajatus, ja sen oppii nopeasti: <strong>Jokainen muoto on joko kiinteä tai reikä.</strong> Kiinteä kappale jää jäljelle. Reikä on työkalu, joka poistaa materiaalia.</p>
+<section class="guide-part"><h2 id="kiinteae-tai-reikae"><span class="heading-alias" id="solid-or-hole"></span>Kiinteä tai reikä</h2>
+<p>Valitse muoto ja napsauta sen asetuksissa painiketta <strong class="ui">”Kiinteä”</strong> tai <strong class="ui">”Reikä”</strong>. Näppäimistöllä pääset nopeammin: <kbd>H</kbd> muuttaa valinnan reiäksi ja <kbd>S</kbd> takaisin kiinteäksi. Molemmat löytyvät myös valikosta, joka avautuu napsauttamalla kappaletta hiiren oikealla painikkeella. Reikä näkyy läpinäkyvänä, jotta näet, missä se sijaitsee. Näppäin <kbd>T</kbd> tekee kappaleesta läpinäkyvän esimerkiksi kotelon sisään katsomista varten; toinen painallus tekee siitä taas peittävän. Toiminto koskee koko valintaa: jos yksikin valituista kappaleista on jo läpinäkyvä, kaikista tulee peittäviä – muussa tapauksessa kaikista tulee läpinäkyviä.</p>
+<p>Niin kauan kuin mitään ei ole ryhmitetty, reiälle ei tapahdu mitään. Se vain on paikallaan ja näyttää, mistä materiaalia poistetaan myöhemmin.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="Sylinteri on asetettu reiäksi. Se työntyy kuution yläpuolelle, jotta se leikkaa kappaleen läpi asti." width="1280" height="800" loading="lazy"><figcaption>Sylinteri on asetettu reiäksi. Se työntyy kuution yläpuolelle, jotta se leikkaa kappaleen läpi asti.</figcaption></figure>
+<section class="guide-part"><h3 id="tilaa-teraeville-kulmille-laatikon-muotoisessa-reiaessae"><span class="heading-alias" id="room-for-sharp-corners-in-a-box-hole"></span>Tilaa teräville kulmille laatikon muotoisessa reiässä</h3>
+<p>Tulostin ei pysty tulostamaan suorakulmaisen reiän terävää sisäkulmaa: suutin on pyöreä, joten jokainen kulma pyöristyy hieman, eikä teräväkulmainen osa – kuten nelikulmainen tappi tai insertti – mahdu sisään. Aseta muoto <strong class="ui">”Laatikko”</strong> reiäksi ja kytke päälle asetus <strong class="ui">”Kulmakevennys”</strong>: tällöin jokaiseen kulmaan tulee pieni pyöreä reikä, joka antaa osan kulmille tilaa. Asetus <strong class="ui">”Kulmareiän halkaisija”</strong> alkaa arvosta 0.5 mm, mikä sopii 0.4 mm suuttimelle; hyvä nyrkkisääntö on suuttimen koko plus 0.1 mm. Halkaisija pysyy samana, kun muutat laatikon kokoa, ja reikä on tarkka kappale. Kiinteä laatikko säilyttää terävät kulmansa.</p>
+</section></section><section class="guide-part"><h2 id="ryhmittely"><span class="heading-alias" id="grouping"></span>Ryhmittely</h2>
+<p>Valitse kiinteät kappaleet ja reikä tai reiät ja napsauta työkalua <strong class="ui">”Ryhmitä”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>). Nyt reiät poistavat materiaalin koskettamistaan kiinteistä kappaleista. Jäljelle jää yksi uusi muoto.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="Lopputulos: kuutio, jossa on poraus." width="1280" height="800" loading="lazy"><figcaption>Lopputulos: kuutio, jossa on poraus.</figcaption></figure>
+<p>Näin syntyvät:</p>
+<ul><li><strong>Poraukset:</strong> sylinteri reikänä kappaleen läpi.</li><li><strong>Urat:</strong> pitkulainen laatikko reikänä reunassa.</li><li><strong>Taskut:</strong> reikä, joka ei ulotu kappaleen läpi.</li><li><strong>Kierteet osaan:</strong> kierteitetty reikä asetettuna reiäksi, katso luku <a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html">Kierteet ja mekaniikka</a>.</li></ul>
+<p>Jos ryhmässä on useita kiinteitä kappaleita, ne yhdistetään. Kaksi toisiaan koskettavaa kiinteää kappaletta muuttuu yhdeksi osaksi.</p>
+<p>Suurilla verkoilla, kuten satojatuhansia kolmioita sisältävällä tuodulla STL-mallilla, leikkaus kestää muutaman sekunnin. Tällöin layerling työskentelee taustalla ja näyttää ilmoituksen <strong class="ui">”Lasketaan… voit jatkaa työskentelyä”</strong>; sillä välin voit kääntää näkymää ja käyttää käyttöliittymää normaalisti. Jos muutat suunnitelmaa sinä aikana, tulos hylätään ja layerling ilmoittaa siitä. Sama koskee työkalua <strong class="ui">”Jaa”</strong>.</p>
+<p>Voit käsitellä ryhmää kuin tavallista muotoa: siirtää, kiertää, värittää ja ryhmittää sen uudelleen. Toiminto <strong class="ui">”Pura ryhmä”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) purkaa ryhmän ja palauttaa yksittäiset osat. Jos ryhmän sisällä on muita ryhmiä, hiiren oikean painikkeen valikosta tai komentohausta (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) löytyvä <strong class="ui">”Pura kaikki tasot”</strong> purkaa ne kaikki kerralla; sisällä olevat niput ja lukitut ryhmät pysyvät kuitenkin kokonaisina.</p>
+<section class="guide-part"><h3 id="ryhmaen-muuttaminen-reiaeksi"><span class="heading-alias" id="making-a-group-a-hole"></span>Ryhmän muuttaminen reiäksi</h3>
+<p>Myös koko ryhmä voi olla kiinteä tai reikä. Tähän pätee yksinkertainen sääntö:</p>
+<ul><li>Jos ryhmä koostuu pelkästään kiinteistä kappaleista (tai pelkästään rei’istä), voit vaihtaa sen tilaa kokonaisuutena, ja kaikki sen osat vaihtuvat mukana.</li><li>Jos ryhmässä on molempia, kuten kuutio ja siinä oleva poraus, jokainen osa säilyttää oman tilansa. Koko ryhmästä tulee silloin materiaalia poistava työkalu, mutta poraus pysyy porauksena.</li></ul>
+</section><section class="guide-part"><h3 id="ryhmaen-koon-muuttaminen-reikien-ja-pienten-osien-saeilyttaeminen"><span class="heading-alias" id="resizing-a-group-keeping-holes-and-small-parts"></span>Ryhmän koon muuttaminen: reikien ja pienten osien säilyttäminen</h3>
+<p>Kun ryhmästä tehdään pidempi, leveämpi tai korkeampi, sen osat venyvät mukana kuin kuminauhalle piirrettyinä: levyn pyöreät reiät muuttuvat soikeiksi ja siirtyvät sisäänpäin. Jotta ne pysyisivät ennallaan, valitse ryhmän asetuksissa kohdasta <strong class="ui">”Kokoa muutettaessa”</strong> vaihtoehto <strong class="ui">”Säilytä reiät ja pienet osat”</strong>; ennen asetuksen muuttamista jokainen ryhmä käyttää oletuksena vaihtoehtoa <strong class="ui">”Venytä kaikkea”</strong>. Tästä eteenpäin aina kun muutat ryhmän kokoa – kahvoista vetämällä, mittakentistä tai työkalulla <strong class="ui">”Skaalaa prosenteilla”</strong> – ryhmä rakennetaan osistaan uudelleen yhden säännön mukaan, erikseen kussakin suunnassa:</p>
+<ul><li>Osa, joka ulottuu lähes koko ryhmän läpi, vähintään yhdeksän kymmenesosaa siitä, kasvaa tai kutistuu ryhmän mukana ja säilyttää etäisyytensä molempiin reunoihin: esimerkiksi itse levy, seinämä tai laatikon sisätila, jonka seinämät pysyvät yhtä paksuina kuin ennenkin.</li><li>Jokainen muu osa säilyttää oman kokonsa ja etäisyytensä lähempään reunaan. Keskellä oleva osa pysyy keskellä.</li></ul>
+<p>Kun siis levystä, jossa on reikä 5 mm päässä jokaisesta kulmasta ja ura keskellä, tehdään 40 mm pidempi, reiät pysyvät pyöreinä ja 5 mm päässä kulmista, ja ura pysyy keskellä. Taustalla ei ole monimutkaista ratkaisijaa eikä mitään osakohtaisia asetuksia: sama sääntö koskee kaikkia osia, joten tiedät etukäteen, mitä tapahtuu. Käännetyn osan kohdalla lasketaan sen ryhmässä viemä suorakaide, ja osa pysyy käännettynä; ryhmän sisällä oleva ryhmä lasketaan yhdeksi osaksi. Kun tällainen sisempi ryhmä venyy, koska se ulottuu koko matkan läpi, sama sääntö pätee myös sen sisällä, joten yhdessä ryhmitetyt reiätkin pysyvät pyöreinä. Kun vedät kahvasta, ryhmä venyy kokonaisuutena; kun päästät irti, se rakennetaan uudelleen samassa kumousaskeleessa. Jos ryhmää pienennetään pienemmäksi kuin osa etäisyyksineen vaatisi, kyseinen osa kutistuu ryhmän mukana kuten ennenkin, ja tästä näytetään ilmoitus. Peilattu, kavennettu tai kierretty ryhmä sekä ryhmä, jolla on omat pyöristykset, viisteet tai pintakuviointi, venyttää aina kaikkea. Jos valitset asetuksen jo venytetylle ryhmälle, sen osat asetellaan heti uudelleen.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/group-keep-parts.webp" alt="Levy, jossa on reikä 5 mm päässä jokaisesta kulmasta ja ura keskellä, pidennettynä 40 mm asetuksella ”Säilytä reiät ja pienet osat”: reiät ovat yhä pyöreitä ja 5 mm päässä kulmista, ja ura on edelleen keskellä." width="1280" height="800" loading="lazy"><figcaption>Levy, jossa on reikä 5 mm päässä jokaisesta kulmasta ja ura keskellä, pidennettynä 40 mm asetuksella ”Säilytä reiät ja pienet osat”: reiät ovat yhä pyöreitä ja 5 mm päässä kulmista, ja ura on edelleen keskellä.</figcaption></figure>
+</section></section><section class="guide-part"><h2 id="niputtaminen"><span class="heading-alias" id="bundling"></span>Niputtaminen</h2>
+<p>Joskus osien pitää vain pysyä yhdessä muuttumatta yhdeksi kappaleeksi – esimerkiksi valkoinen logo mustan levyn päällä moniväritulostusta varten. Siihen on tarkoitettu työkalu <strong class="ui">”Niputa”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span>), aivan kuten Tinkercadissa. Nippua voi siirtää, kääntää ja muuttaa kooltaan kuin tavallista muotoa, mutta mitään ei yhdistetä toisiinsa:</p>
+<ul><li>Jokainen osa säilyttää värinsä ja pysyy kiinteänä tai reikänä. Nipun asetuksissa on samat kortit kuin ryhmällä: <strong class="ui">”Kiinteä”</strong> ja <strong class="ui">”Reikä”</strong> koko nipulle (osien värit säilyttäen), <strong class="ui">”Läpinäkyvä”</strong> (<kbd>T</kbd>) ja <strong class="ui">”Monivärinen”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>); kun ”Monivärinen” on pois päältä, nippu näkyy ja viedään yksivärisenä. Painike <strong class="ui">”Erota osat”</strong> purkaa nipun osiin samoin kuin <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>.</li><li>Reiät eivät leikkaa mitään. Kun ryhmität nipun muiden osien kanssa, nipun reiät leikkaavat niitä muita osia, mutta eivät edelleenkään nipun omia kiinteitä kappaleita – aivan kuten Tinkercadissa. Näin esimerkiksi tappia ja sen vieressä olevaa reikää voi käyttää uudelleen ja uudelleen nippuna.</li><li>STL-, 3MF- tai OBJ-viennissä jokainen osa on oma kappaleensa; 3MF- ja OBJ-tiedostoissa myös väreineen.</li></ul>
+<p>Toiminto <strong class="ui">”Pura ryhmä”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) purkaa nipun takaisin osiksi, ja <kbd>E</kbd> avaa sen muokattavaksi ryhmän tavoin. Viiste, pyöristys ja ontoksi tekeminen eivät toimi nipulle, koska se ei ole yksi kappale: ryhmitä se sitä varten tai muokkaa sen osia yksi kerrallaan. Jos haluat nipussa olevan reiän leikkaavan myös nipun omia kiinteitä kappaleita, pura nippu ja ryhmitä sen osat (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>).</p>
+</section><section class="guide-part"><h2 id="leikkaus"><span class="heading-alias" id="intersection"></span>Leikkaus</h2>
+<p>Työkalu <strong class="ui">”Leikkaus”</strong> säilyttää vain sen osan, joka on yhteinen kahdelle tai useammalle kappaleelle. Painike on nauhan ryhmässä <strong class="ui">”Yhdistä”</strong>, ja se pysyy harmaana, kunnes vähintään kaksi muotoa on valittu. Aseta kaksi muotoa päällekkäin, valitse molemmat ja napsauta työkalua. Näin sylinteristä ja laatikosta syntyy pala, jossa on yksi pyöreä ja yksi suora sivu. Ryhmä lasketaan sellaisena kuin se näkyy, reikinensä päivineen. Jos valinnassa on mukana myös reikä, jäljelle jää kaikkien kiinteiden kappaleiden ja kaikkien reikien yhteinen osa. Jos muodoilla ei ole yhteistä aluetta, mitään ei muuteta ja asiasta näytetään ilmoitus. Ensimmäinen napsautus esikatselee yhteisen osan ennen sen luomista: valitut muodot muuttuvat läpinäkyviksi ja niiden yhteinen osa piirretään vihreänä. Voit valita ja siirtää kumpaakin muotoa erikseen, ja vihreä osa seuraa mukana; toinen napsautus työkalulla <strong class="ui">”Leikkaus”</strong> vahvistaa leikkauksen, ja <kbd>Esc</kbd> sulkee esikatselun. Jos muodoissa on liikaa kolmioita esikatseluun – kuten suurissa tuoduissa verkoissa – leikkaus tehdään heti ensimmäisellä napsautuksella.</p>
+<p>Työkalu <strong class="ui">”Kupera verho”</strong> kietoo valitut muodot yhdeksi kuperaksi kappaleeksi kuin kutistemuovilla: tuloksena on pienin mahdollinen koloton kappale, jonka sisään ne kaikki mahtuvat. Puolipallo sylinterin päällä muuttuu portaattomaksi kuvuksi, neljä kulmasylinteriä pyöreäkulmaiseksi laatikoksi ja kaksi palloa kapseliksi. Valinnassa olevat reiät leikataan pois kuperasta verhosta jälkikäteen. Alkuperäiset osat säilyvät sen sisällä: <strong class="ui">”Muokkaa ryhmää”</strong> avaa kuperan verhon ryhmän tavoin, ja kun siirrät siellä osaa ja suljet muokkauksen, kupera verho rakennetaan uudelleen. Kupera verho on kolmioverkko, joten pyöreissä muodoissa näkyy tahkoja, ja särmätyökalut toimivat siihen kuten mihin tahansa verkkoon. Jos valittuna on vain reikiä, itse kupera verhokin on reikä: kaksi sylinterireikää leikkaa silloin uran. Kupera verho täyttää osien mahdolliset ontelot: putken, työkalulla <strong class="ui">”Ontoksi”</strong> ontoksi tehdyn sylinterin tai reikiensä kanssa ryhmitetyn kappaleen. Kytke Ominaisuudet-kohdassa päälle asetus <strong class="ui">”Säilytä osien reiät”</strong>, jos haluat pitää ne avoimina: silloin kupera verho täyttää vain osien välisen tilan, ja myös osan sivussa oleva syvennys säilyy.</p>
+<p>Työkalu <strong class="ui">”Piparkakkumuotti”</strong> tekee valinnasta piparkakkumuotin: ääriviivan ympärille tulee ohut, 15 mm korkea seinämä ja sen juureen 2 mm litteä reunus, jotta muotti seisoo reunuksen varassa ja peukalolla on kohta, josta painaa. Valitse yksi tuotu SVG-tiedosto tai yksi luonnoskappale, niin sen omaa ääriviivaa käytetään. Vaakatasossa makaavasta tekstistä saadaan sen kirjainten omat kaaret. Mikä tahansa muu muoto – layerling-ohjelmassa rakennettu kappale, tuotu verkko tai useampi osa yhdessä – antaa sen muodon, jolla se seisoo: ääriviivan, josta työtaso leikkaa sen läpi, joten aseta kappale ensin työtasolle. Päällekkäiset osat antavat yhden yhteisen ääriviivan aivan kuin ne olisi ryhmitetty; toisistaan erilliset osat antavat kukin oman muottinsa samassa nipussa. Ääriviiva peilataan vasen–oikea-suunnassa: muotti tulostetaan reunuksensa varassa seisten ja käännetään ympäri leikkaamista varten, jotta teksti tai logo tulee taikinaan oikein päin. Seinämän yläreuna kapenee 0.4 mm leveäksi leikkuureunaksi. Ääriviivan sisällä olevat reiät, kuten e- tai a-kirjaimen sisäosa, saavat omat seinämänsä, joten myös ne leikataan piparkakusta pois. Ne ovat nipussa omana kappaleenaan nimellä <strong class="ui">”Sisäseinämät”</strong>: jos haluat, että teksti tai kuvio vain painetaan taikinaan leikkaamisen sijaan, tee niistä matalammat Ominaisuudet-kohdassa. Kun seinämän korkeus on 15 mm ja taikina 5 mm paksua, 12 mm korkeat sisäseinämät painavat kuvion 2 mm syvyyteen. Ulkoseinämää matalammissa sisäseinämissä on leikkuureunan sijaan tasainen yläpinta: ne vain painavat, ja terävä reuna jättäisi ohuita katkeilevia kärkiä ja uria, joihin taikina jää kiinni. Halutessasi voit silti antaa niille leikkuureunan Ominaisuudet-kohdassa. Kaksi reunuksen kohdalla – painettavalla puolella – olevaa siltaa kiinnittää jokaisen sisäseinämän ympäröivään seinämään tasaisesti sijoitettuina; sillat ovat 4 mm leveitä ja 3 mm korkeita. Jokainen silta nojaa koko leveydeltään seinämiin keskellä ääriviivaa myötäilevää sivua, ei koskaan toisen osan poikki. Vierekkäiset osat, kuten nimen kirjaimet, liitetään myös toisiinsa – lähimmät ensin – jotta sillat kulkevat verkostona kaikkien läpi ja myös keskellä sanaa oleva kirjain pysyy paikallaan. Työkalun napsauttaminen avaa pienen ikkunan: siinä voit valita siltojen sijaan vaihtoehdon <strong class="ui">”Levy”</strong>, joka täyttää koko ääriviivan painettavalta puolelta, on vakaampi ja tarttuu paremmin tulostusalustaan, mutta ei enää anna työntää taikinaa ulos takaa. Asetus <strong class="ui">”Pyöristykset”</strong> lisää pienet 45° viisteet kohtiin, joissa seinämät liittyvät reunukseen, siltoihin tai levyyn, jotta ohuet osat – kuten i-kirjaimen piste – eivät katkea; ne ovat nipussa omana kappaleenaan. Samassa ikkunassa asetat myös, kuinka paljon matalampia sisäseinämät ovat ja peilataanko ääriviiva; arvot jäävät talteen seuraavaa muottia varten. Siltojen korkeutta voit muuttaa Ominaisuudet-kohdassa samoin kuin reunuksenkin. Muotti korvaa valinnan luonnoskappaleiden nippuna, jonka <strong class="ui">”Muokkaa ryhmää”</strong> avaa. Seinämä, sisäseinämät ja reunus käyttävät luonnoksen Täyttö-asetusta, siluetin ulkopuolella kulkevaa viivaa: voit muuttaa kunkin paksuutta, korkeutta tai väriä Ominaisuudet-kohdassa, ja siellä on myös seinämän asetus <strong class="ui">”Leikkuureuna”</strong> (0 tekee yläpinnasta tasaisen). Jos tiukka kaarre ei jätä tilaa viisteelle molemmille puolille, seinämä viistetään vain ulkopuolelta samaan leikkuureunaan asti. Jos ääriviivaa ei voi viistää lainkaan – esimerkiksi teräväkärkinen logo tai kappaleen kolmioista leikattu ääriviiva – reuna rakennetaan sen sijaan ohuina 0.1 mm askelmina, joita 0.2 mm tulostuskerros ei erota viistosta pinnasta; tällainen seinämä on tarkan kappaleen sijaan kolmioverkko. Jos haluat pitää ääriviivan sellaisena kuin se on piirretty, peilaa muotti takaisin työkalulla <strong class="ui">”Peilaa”</strong> ja asetuksella <strong class="ui">”vasen–oikea”</strong>. Myös PNG- tai JPG-kuva toimii: kun kuva tuodaan, siitä jäljitetään luonnoskappale, ja muotti seuraa sitä.</p>
+<p>Työkalu <strong class="ui">”Loft luonnoksista”</strong> yhdistää kaksi luonnoskappaletta tai tuotua SVG-kuvaa yhdeksi kappaleeksi: alhaalla on alemman ääriviiva, ylhäällä ylemmän ääriviiva ja niiden välissä suorat seinämät. Näin syntyy suppilo, kulmikkaasta pyöreään muuntuva sovitekappale tai ylöspäin kapeneva kehys. Aseta kaksi kappaletta päällekkäin haluamiisi kohtiin – tarvittaessa sivussa toisistaan ja käännettyinä – valitse molemmat ja napsauta työkalua. Loft ulottuu alemman kappaleen alapinnasta ylemmän kappaleen yläpintaan.</p>
+<p>Kummassakin kappaleessa saa olla tasan yksi ulkoääriviiva. Jos toisessa on reikä, esimerkiksi renkaassa, toisessa täytyy olla yhtä monta reikää, ja myös reiät yhdistetään: kahdesta renkaasta muodostuu ontto seinämä. Viivaksi rakennettu luonnos (Ominaisuudet-kohdassa ”Viiva ulkopuolella”, ”Viiva sisäpuolella” tai ”Viiva keskellä”) lasketaan tällaiseksi renkaaksi. Tuotu SVG tulee oletuksena täytettynä; jos haluat siitä renkaan, vaihda sille viivatäyttö Ominaisuudet-kohdassa. Molempien kappaleiden on maattava vaakatasossa; työkalu ei hyväksy kallistettuja luonnoksia.</p>
+<p>Loft on tarkka CAD-kappale, joten särmätyökalut ja STEP-vienti käsittelevät sitä sellaisena. Kaksi luonnosta säilyvät sen sisällä: <strong class="ui">”Muokkaa ryhmää”</strong> avaa ne ryhmän tavoin, ja kun siirrät tai muutat toista siellä tai muokkaat sen luonnosta ja suljet muokkauksen, loft rakennetaan uudelleen. Toiminto <strong class="ui">”Pura ryhmä”</strong> vapauttaa molemmat luonnokset takaisin erillisiksi. Kahdelle suorakulmiolle, ympyrälle tai monikulmiolle on lisäksi muotojen joukossa Loft-muoto, jonka molemmat päät määrität numeroilla.</p>
+<p>Kun ryhmässä – tai sen sisällä olevassa ryhmässä – on pyöreitä reikiä (reikinä toimivia sylintereitä), sen ikkunassa näkyy liukusäädin <strong class="ui">”Reiän halkaisija”</strong> kaikille rei’ille kerralla sekä kytkin <strong class="ui">”Yksitellen”</strong>, joka listaa jokaisen reiän omalla halkaisijallaan. Jokainen reikä säilyttää keskipisteensä ja syvyytensä; ryhmät rakennetaan uudelleen sisältä ulospäin samalla tavalla kuin komennoilla <strong class="ui">”Muokkaa ryhmää”</strong> ja <strong class="ui">”Valmis”</strong>, yhdessä kumousaskeleessa. Piirilevyt, kyltit, QR-koodit ja niput jätetään rauhaan, ja vain pyöreät reiät lasketaan mukaan: kulmikkaat tai soikeat reiät eivät muutu. Liukusäädin vaikuttaa vasta, kun päästät siitä irti tai kirjoitat arvon, ei jokaisella välivaiheella. Samankokoiset, tasavälein samalle ympyrälle sijoitetut reiät – kuten Kuvio-työkalun ympyräasettelulla tehdyt laipan pultinreiät – saavat lisäksi asetuksen <strong class="ui">”Reikäkehä”</strong>: se siirtää reikiä ympyrän keskustasta sisään- tai ulospäin, jolloin kehä saa uuden halkaisijan ja reiät säilyttävät oman kokonsa. Keskellä oleva reikä, erikokoiset reiät, pitkänomaisen suorakulmion kulmat ja reikäruudukot jäävät tämän ulkopuolelle; neliön neljä kulmaa kuitenkin lasketaan mukaan. Kaarella täytyy olla vähintään neljä reikää.</p>
+</section><section class="guide-part"><h2 id="kappaleen-leikkaaminen-pois-toisesta"><span class="heading-alias" id="cutting-one-body-out-of-another"></span>Kappaleen leikkaaminen pois toisesta</h2>
+<p>Kun osien täytyy sopia yhteen – kuten akseli holkkiin tai pultti koteloon – mallinna toinen osa ja leikkaa se pois toisesta. Valitse kaksi kappaletta ja napsauta työkalua <strong class="ui">”Leikkaa pois”</strong> alueella <strong class="ui">”Yhdistä”</strong>, tai napsauta hiiren oikealla painikkeella ja valitse se valikosta. Työkalun ikkuna nimeää osan, joka jää ennalleen, sekä kappaleen, johon tulee syvennys; layerling valitsee pienemmän osaksi, ja painikkeen <strong class="ui">”Vaihda”</strong> napsautus vaihtaa ne päinvastoin. Asetus <strong class="ui">”Välys”</strong> tekee syvennyksestä joka puolelta tämän verran osaa suuremman: 0 tekee tarkan sovitteen, ja 0.2 mm on tavanomainen välys tulostettaville osille. Painike <strong class="ui">”Leikkaa pois”</strong> leikkaa osan kopion pois toisesta kappaleesta ja jättää itse osan paikalleen. Tuloksena on ryhmä: <strong class="ui">”Pura ryhmä”</strong> purkaa leikkauksen taas osiin. Välyksen käyttäminen edellyttää, että osa on tarkka kappale, samoin kuin työkalu <strong class="ui">”Siirtymä (offset)”</strong>, jota toiminto hyödyntää.</p>
+<p>Kun <strong class="ui">”Säilytä molemmat palat”</strong> on päällä, osa toimii vain leikkausmuotona: leikattava kappale jakautuu paikallaan kahdeksi palaksi – toiseksi, jossa on syvennys, ja toiseksi, joka jäi leikkausmuodon sisään – ja leikkausmuoto poistetaan. Näin esimerkiksi osa rungosta saadaan leikattua irti tai kansi irrotettua rasiasta yhdellä kertaa. Mikä tahansa kiinteä kappale voi toimia leikkausmuotona, myös ryhmä tai tuotu verkko, mutta välystä voi käyttää vain tarkan kappaleen kanssa. Välyksen kanssa irtoava pala säilyttää kokonsa ja syvennys kasvaa, joten näiden kahden väliin jää rako.</p>
+</section><section class="guide-part"><h2 id="aeaeriviivan-laevistaeminen-kappaleen-laepi"><span class="heading-alias" id="punching-an-outline-through-a-body"></span>Ääriviivan lävistäminen kappaleen läpi</h2>
+<p>Jos haluat leikata yhden kappaleen ääriviivan suoraan toisen kappaleen läpi, valitse ensin lävistin ja sitten lävistettävä kappale, ja napsauta työkalua <strong class="ui">”Lävistä”</strong> alueella <strong class="ui">”Yhdistä”</strong>, tai napsauta hiiren oikealla painikkeella ja valitse se sieltä. Kappaleiden ei tarvitse koskettaa toisiaan: lävistin voi olla missä tahansa lävistettävän kappaleen edessä, ja vain sen ääriviiva asetuksen <strong class="ui">”Suunta”</strong> suunnassa merkitsee – joten levyn yläpuolella pidetty teekannu jättää levyyn teekannun muotoisen aukon. layerling valitsee aluksi sen akselin, jota pitkin lävistin on kauimpana kappaleesta; X kulkee vasemmalta oikealle, Y edestä taakse ja Z ylös. Painike <strong class="ui">”Vaihda”</strong> vaihtaa roolit päinvastoin, ja asetus <strong class="ui">”Välys”</strong> suurentaa aukkoa joka puolelta – esimerkiksi 0.2 mm tulostetulle osalle, jonka täytyy mahtua läpi. Painike <strong class="ui">”Lävistä”</strong> ryhmittää aukon kappaleen kanssa reiäksi asetettuna tarkkana luonnoskappaleena, joten <strong class="ui">”Pura ryhmä”</strong> tuo sen taas ulos; lävistin pysyy paikallaan. Voit siirtää tai kääntää lävistintä ja lävistää uudelleen tehdäksesi uuden aukon.</p>
+</section><section class="guide-part"><h2 id="ryhmaen-muokkaaminen"><span class="heading-alias" id="editing-a-group"></span>Ryhmän muokkaaminen</h2>
+<p>Jos poraus jäi liian pieneksi, sinun ei tarvitse purkaa ryhmää ja rakentaa sitä uudelleen. Valitse ryhmä ja napsauta sen asetuksissa painiketta <strong class="ui">”Muokkaa ryhmää”</strong>, kohdeluettelon kansiokuvaketta tai paina <kbd>E</kbd>. Kohdeluettelossa voit myös avata ryhmän sen nuolesta ja napsauttaa yhtä sen osista: silloin ryhmä avautuu kyseinen osa valittuna. Kaksoisnapsautus ryhmästä tekee saman – kuten Tinkercadissa – myös nipulle; jos et halua tätä, poista asetuksista käytöstä valinta <strong class="ui">”Kaksoisnapsautus avaa ryhmän tai nipun”</strong>. Osa alkaa liikkua vasta, kun osoitinta on vedetty muutama pikseli, joten epävakaa napsautus tai kaksoisnapsautus ei nytkäytä sitä pois paikaltaan. Osat ovat nyt erillään, ja voit muokata niitä kaikilla työkaluilla: suurentaa reikää, siirtää kappaletta tai lisätä uuden reiän.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/open-group.webp" alt="Ryhmää muokataan: alareunan palkissa ovat painikkeet ”Peruuta” ja ”Valmis”, ja kohdeluettelo näyttää osat." width="1280" height="800" loading="lazy"><figcaption>Ryhmää muokataan: alareunan palkissa ovat painikkeet ”Peruuta” ja ”Valmis”, ja kohdeluettelo näyttää osat.</figcaption></figure>
+<p>Näkymän alareunaan ilmestyy palkki. Painike <strong class="ui">”Valmis”</strong> rakentaa ryhmän uudelleen säilyttäen sen nimen, värin ja tilan kiinteänä tai reikänä. Painike <strong class="ui">”Peruuta”</strong> palauttaa sen muuttumattomana.</p>
+<p>Jos jokin osista on itse ryhmä, voit muokata sitä samalla tavalla ja edetä niin syvälle kuin suunnitelmassasi on tasoja. Palkki näyttää sijaintisi, esimerkiksi ”Kiinnike › Ruuvitappi”. Painikkeet <strong class="ui">”Valmis”</strong> ja <strong class="ui">”Peruuta”</strong> päättävät aina sisimmän ryhmän muokkauksen ja vievät yhden tason ulospäin. Kun olet ryhmän sisällä, vain sen osina olevia ryhmiä voi avata muokattavaksi; jos haluat muokata jotain muuta ryhmää, lopeta nykyinen muokkaus ensin.</p>
+<p>Toisin kuin toiminto <strong class="ui">”Pura ryhmä”</strong>, joka purkaa ryhmän pysyvästi, muokkaaminen säilyttää ryhmän: sen nimi ja asetukset pysyvät tallella, ja voit aina palata takaisin painikkeella <strong class="ui">”Peruuta”</strong>.</p>
+<p>Huomaa: <strong>koko</strong> ryhmään lisäämäsi pyöristykset ja viisteet katoavat uudelleenrakennuksessa. Palkki muistuttaa sinua tästä.</p>
+</section><section class="guide-part"><h2 id="jakaminen"><span class="heading-alias" id="splitting"></span>Jakaminen</h2>
+<p>Työkalu <strong class="ui">”Jaa”</strong> alueella <strong class="ui">”Jaa ja muotoile”</strong> katkaisee valinnan kahtia tason avulla – kätevää esimerkiksi tulostusalustalle liian suurelle osalle tai kun haluat nähdä kappaleen sisään. Valitse yksi tai useampi kiinteä kappale tai reikä ja napsauta työkalua. Läpikuultava taso näyttää tarkalleen, mistä leikkaus kulkee, ja valkoinen viiva merkitsee kohdan kappaleiden pintaan; mitään ei muuteta ennen kuin vahvistat jaon.</p>
+<ul><li><strong class="ui">”Tason suunta”</strong>: <strong>X</strong> tekee pystysuoran leikkauksen vasemman ja oikean puolen välille, <strong>Y</strong> etu- ja takapuolen välille ja <strong>Z</strong> vaakasuoran leikkauksen ylä- ja alapuolen välille. Akselit on nimetty kuten Sijainti-kortissa, eli Z osoittaa ylös. Taso on aluksi työtason suuntainen, eli tulostusalustalla Z-suuntainen.</li><li><strong class="ui">”Kohdista työtasoon”</strong>: vaihtoehto <strong class="ui">”Samansuuntainen”</strong> asettaa tason työtason suuntaiseksi, kun taas <strong class="ui">”Poikki X-suunnassa”</strong> ja <strong class="ui">”Poikki Y-suunnassa”</strong> nostavat sen kohtisuoraan työtasoon nähden, poikki sen X- tai Y-suunnan. Jos työtason origo osuu valinnan kohdalle, taso kulkee sen kautta, muuten valinnan keskeltä. Rivi näkyy vain, kun olet siirtänyt tai kääntänyt työtasoa: tulostusalustalla se tekisi vain saman kuin X, Y ja Z. Voit siis asettaa työtason näppäimellä <kbd>W</kbd> kaltevalle pinnalle ja leikata suoraan siitä ilman liukusäätimien kääntelyä.</li><li><strong class="ui">”Tason sijainti”</strong>: mistä kohdasta taso leikkaa, joko liukusäätimellä tai lukuna syöttämällä. Se alkaa keskeltä. Voit myös vetää tasossa olevasta nuolenpäästä; taso liikkuu nuolen suuntaan 0.1 mm askelin.</li><li>Nuolinäppäimet <kbd>←</kbd>, <kbd>→</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd> siirtävät tasoa myös samalla tartuntaruudukon askeleella kuin kappaletta (<kbd>Shift</kbd> karkea, <kbd>Alt</kbd> hieno), sekä tilassa <strong class="ui">”Jaa kahtia”</strong> että <strong class="ui">”Venytä”</strong>.</li><li><strong class="ui">”Valitse pinta”</strong>, joka on sijaintiasetuksen alla oleva painike, asettaa tason halutulle pinnalle: napsauta ensin painiketta ja sitten pintaa. Suunta, molemmat kierrot ja sijainti säätyvät vastaamaan pintaa. Valinnan aikana osoittimen alla näkyvä sininen taso näyttää pinnan, jonka se ottaa. Myös valitsemattoman kappaleen pinta kelpaa leikkauksen kohdistamiseen, mutta itse jakotaso pysyy valinnan sisällä. <kbd>Esc</kbd> lopettaa pinnan valinnan ja jättää tason paikoilleen.</li><li>Painikkeen <strong class="ui">”Valitse pinta”</strong> käytön jälkeen sen alle ilmestyy kenttä <strong class="ui">”Pinnasta”</strong>, aluksi arvolla 0: se kertoo, kuinka kaukana taso on valitsemastasi pinnasta. Kirjoita -25, niin taso siirtyy 25 mm pinnan alapuolelle, tai 10, niin se nousee 10 mm sen yläpuolelle – näin leikkaus tietyllä etäisyydellä pinnasta onnistuu ilman päässälaskua. Yllä oleva tason sijainti säilyttää todellisen korkeuden. Kenttä katoaa heti, kun tasolle annetaan toinen suunta tai kierto.</li><li>Kun vedät tason nuolta, osoittimen vieressä oleva teksti näyttää, kuinka paljon olet siirtänyt sitä otteen ottamisen jälkeen, esimerkiksi +12.50 mm; nuolta vastaan vedettäessä luvussa on miinusmerkki. Sama toimii tilassa <strong class="ui">”Venytä”</strong>, ja merkintä katoaa, kun päästät irti.</li><li>Alla olevat kaksi kierron liukusäädintä kääntävät tasoa kahden muun akselin ympäri enintään 180° kumpaankin suuntaan vinoleikkausta varten. Niitä voi käyttää myös yhdessä.</li></ul>
+<p>Painike <strong class="ui">”Jaa malli”</strong> tai <kbd>Enter</kbd> tekee leikkauksen, ja <kbd>Esc</kbd> peruuttaa sen (pintaa valittaessa ensimmäinen <kbd>Esc</kbd> vain lopettaa pinnan poiminnan). Jokaisesta tason leikkaamasta kohteesta tulee kaksi suljettua kappaletta, jotka nimetään puolensa mukaan, esimerkiksi ”Laatikko (Z+)” ja ”Laatikko (Z-)”; kohteet, joihin taso ei osu, pysyvät ennallaan. Reiästä tulee kaksi reikää, ja onttona tehty kappale säilyttää ontelonsa. Molemmat puoliskot jäävät paikoilleen – tulostamista varten aseta kumpikin leikkauspinnalleen työkalulla <strong class="ui">”Aseta pinnalleen”</strong>.</p>
+<p>Asetus <strong class="ui">”Palat”</strong> jakaa kerralla useampaan kuin kahteen osaan, enintään 10 palaan: tasot asettuvat tasavälein tason suuntaisesti koko valinnan läpi, joten arvo 4 vaakatasossa leikatulle 100 mm korkealle laatikolle tuottaa neljä 25 mm korkeaa palaa. Samanpituisuus tarkoittaa samaa etäisyyttä tasojen välillä, ei samaa tilavuutta. Tason sijaintia ei silloin käytetä, valittu pinta määrittää vain suunnan, ja kaikki tasot näytetään. Jokaiseen leikkaukseen lisätään alla määritellyt liittimet, palat nimetään kappaleen mukaan ja numeroidaan tason suunnassa (”Laatikko (1/4)” – ”Laatikko (4/4)”), ja yksi Kumoa-askel peruu koko jaon.</p>
+<p><strong class="ui">”Tulostimeen sopivaksi”</strong>, kolmas tila, leikkaa tulostimellesi liian suuren kappaleen mahdollisimman vähiin osiin, joista jokainen mahtuu alustalle, X-, Y- ja Z-suunnassa yhtä aikaa. Alusta otetaan mallin asetuksissa valitusta tulostimesta (ilman tulostinta työtasosta, ilman tulostuskorkeutta); <strong class="ui">”Alustan leveys”</strong>, <strong class="ui">”Alustan syvyys”</strong> ja <strong class="ui">”Tulostuskorkeus (0: ei mitään)”</strong> muuttavat sitä tätä leikkausta varten. Jokainen osa pitää <strong class="ui">”Reunavara”</strong> alustan reunoista, ja osasta työntyvä tulppa, lastanpää tai huullos lasketaan osan pituuteen, joten myös sen kantava osa mahtuu. Paneeli näyttää ruudukon ja suurimman osan ennen leikkausta. Liitokset pysyvät erossa leikkauksista, jotka risteävät niiden pinnan, joten mitään tulppaa ei leikata kahtia; lastanpää ja huullos sopivat vain kappaleelle, joka leikataan yhteen suuntaan. Yhteen suuntaan leikatut osat numeroidaan kuten yllä, useampaan suuntaan leikatut nimetään sijaintinsa mukaan, esimerkiksi &quot;Box (X2 Y1)&quot;. Lopuksi jokainen osa mitataan uudelleen, ja tilarivi kertoo, mahtuvatko kaikki alustalle, tai nimeää ne, jotka eivät mahdu. Suorakaiteen muotoisella alustalla kappaletta kokeillaan myös 90° käännettynä, ja valitaan tapa, joka vaatii vähemmän osia; paneeli kertoo silloin, että osat asetetaan alustalle käännettyinä.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/split-pieces.webp" alt="Jaa-paneeli, jossa Palat-arvoksi on asetettu 4: kolme tasoa leikkaa korkean laatikon neljään samankorkuiseen palaan." width="1280" height="800" loading="lazy"><figcaption>Jaa-paneeli, jossa Palat-arvoksi on asetettu 4: kolme tasoa leikkaa korkean laatikon neljään samankorkuiseen palaan.</figcaption></figure>
+<p>Asetus <strong class="ui">”Liittimet”</strong> kohdistaa puoliskot takaisin paikoilleen samalla tavalla kuin PrusaSlicerin, OrcaSlicerin ja Bambu Studion leikkaustyökalut. Oletusasetuksella <strong class="ui">”Ei mitään”</strong> jako toimii edellä kuvatulla tavalla. Vaihtoehto <strong class="ui">”Tapit”</strong> tekee kumpaankin puoliskoon reiän sekä irtonaiset tapit, jotka sopivat molempiin: tapit luodaan kolmantena kappaleena seisomaan puoliskojen viereen pohjatasolle, jotta ne tulostuvat samalla – pystyssä tulostettuina niistä tulee kerroksissa pyöreitä aivan kuten rei’istäänkin, mitä sovitustesti juuri mittaa. Vaihtoehto <strong class="ui">”Tulpat”</strong> tekee pyöreät tulpat sille puoliskolle, jonka nimi päättyy miinukseen, ja niitä vastaavat reiät toiseen puoliskoon. Liittimet asettuvat kohtisuoraan tasoa vasten riippumatta siitä, miten tasoa on käännetty; jokaiselle jää oma halkaisijansa ja 1.2 mm materiaalia leikkauspinnan jokaiseen reunaan, ja kahden liittimen väliin jää kaksinkertainen etäisyys. Jokainen erillinen leikkauspinnan osa saa omat liittimensä tasaisesti jaettuna: asetus <strong class="ui">”Leikkauspintaa kohden (0 = automaattinen)”</strong> kertoo niiden määrän, ja arvo 0 päättää sen osan koon mukaan, vähintään kaksi. Liian pieni osa ei saa yhtäkään liitintä, ja liitin jätetään pois kohdista, joissa puolisko on reikänsä syvyyttä ohuempi; paneeli kertoo tästä ennen jakamista, ja valkoiset renkaat tasossa näyttävät, mihin liittimet tulevat. Jos yksikään liitin ei mahdu, osat jaetaan ilman niitä, ja tilarivi ilmoittaa asiasta.</p>
+<ul><li><strong class="ui">”Halkaisija”</strong> määrittää tappien ja tulppien halkaisijan, aluksi 5 mm.</li><li><strong class="ui">”Syvyys kumpaankin puoliskoon”</strong> määrittää, kuinka syvälle kumpaankin puoliskoon reikä ulottuu. Irrotettava tappi on pituudeltaan kaksinkertainen tähän syvyyteen nähden miinus 0.6 mm, ja kiinteä tulppa on 0.3 mm reikäänsä lyhyempi, jotta ne eivät koskaan pohjaa ja puoliskot sulkeutuvat tiiviisti. Tappien ja tulppien päissä on pieni viiste, ja jokaisen reiän suulla on oma viisteensä, jottei levinnyt ensimmäinen kerros ahtauta reikää. Nämä päiden välykset (0,3 mm, myös renkaan ja uran) pienenevät toleranssin mukana alle 0,2 mm:ssä ja häviävät arvolla 0.</li><li>Valinta <strong class="ui">”Tapit taittoalustalla”</strong> asetuksen <strong class="ui">”Tapit”</strong> kanssa asettaa irtonaiset tapit yhdelle levylle, joka pysyy tukevasti tulostusalustalla – hyödyllinen tulostimelle, jonka alusta liikkuu ja saattaa heiluttaa pystyssä olevat tapit irti. Jokainen tappi lepää pienen kannaksen päällä alustan kolossa; tulostuksen jälkeen taivuta kutakin edestakaisin ja napsauta se irti, aivan kuten sovitustestin tapinkin.</li><li>Valinta <strong class="ui">”Filamentti tappeina (1.75 mm)”</strong> asetuksen <strong class="ui">”Tapit”</strong> kanssa käyttää tappeina 1.75 mm filamentin pätkiä levyissä, jotka ovat liian ohuita tulostetuille tapeille. Filamentille mitoitetut reiät vievät vähän tilaa, joten ne mahtuvat jo 3 mm paksuun levyyn, eikä tappeja tulosteta lainkaan. Paneeli kertoo, kuinka pitkiksi pätkät leikataan: yksi pätkä jokaista reikäparia kohden.</li><li>Esikatselussa jokainen tappi, filamentinpätkä ja tulppa kulkee myös läpinäkyvänä kappaleena tason läpi, joten näet niiden paikan ja syvyyden myös ohuessa levyssä, jonka leikkauspintaa katsot reunasta päin. Kun asetus <strong class="ui">”Leikkauspintaa kohden (0 = automaattinen)”</strong> on 0, niiden määrä mukautuu leikkauspinnan kokoon: lyhyemmässä leikkauskohdassa liittimiä saattaa mahtua yksi vähemmän. Aseta määrä itse, jos haluat pitää sen vakiona.</li><li><strong class="ui">”Väljyys sivua kohden”</strong> on tapin tai tulpan ja sen reiän väliin jäävä tila. Jos olet jo mitannut tulostimesi välyksen sovitustestillä (tulostamista käsittelevässä luvussa), arvo alkaa siitä, muussa tapauksessa arvosta 0.2 mm.</li></ul>
+<p><strong><strong class="ui">”Huullos”</strong></strong> on tarkoitettu ontoille osille, kuten tulostusalustalle liian suurelle pitkälle putkelle tai huilulle. Aukkoa kiertävä rengas seisoo miinukseen päättyvän puoliskon päällä ja menee toisen puoliskon syvennykseen: paina puoliskot yhteen. Rengas muodostetaan seinämän sisäosasta, joten sisäpinta pysyy sileänä ja ulkopinta säilyttää pyöreän tai kulmikkaan muotonsa. <strong class="ui">”Huulloksen syvyys”</strong> määrittää syvennyksen syvyyden; rengas on 0.3 mm lyhyempi, ja sen kärjessä on sisään ohjaava porras. Kun <strong class="ui">”Huulloksen leveys”</strong> on 0, renkaasta tulee puolet seinämän paksuudesta, enintään 3 mm; voit halutessasi kirjoittaa myös oman arvon. <strong class="ui">”Väljyys sivua kohden”</strong> on renkaan ja syvennyksen väliin jäävä tila. Jokainen leikkauspinnan ontto osa saa oman renkaansa. Umpinainen pinta ei saa rengasta, ei myöskään pinta, jossa seinämää on aukon ympärillä alle noin 1.8 mm; paneeli kertoo tästä ennen jakamista, ja valkoiset viivat tasossa näyttävät, mihin rengas asettuu. Jos ulkoseinämä kapenee leikkauspinnan takana (kuten ontossa pallossa tai kartiossa) tai toinen puolisko on lyhyt, huullos madaltuu automaattisesti 2 mm:iin asti niin, että syvennyksen viereen ja pohjan päälle jää tarpeeksi seinämää, ja paneeli ilmoittaa käytetyn syvyyden; jos 2 mm:kään ei mahdu, huullos jätetään pois.</p>
+<p>Liitin <strong class="ui">”Lastanpää”</strong> pitää puoliskot yhdessä ilman liimaa, kuten OrcaSlicerin lastanpääleikkaus: leikkauspinnasta poispäin levenevä kieleke seisoo miinukseen päättyvän puoliskon pinnalla ja kulkee suoraan sen poikki reunasta reunaan, ja toiseen puoliskoon tulee sitä vastaava, molemmista päistä avoin ura. Liu’uta puoliskot yhteen sivulta kielekkeen suuntaisesti; kun ne ovat paikoillaan, niitä ei voi vetää erilleen poikittain leikkausta vasten. Kielekkeet kulkevat leikkauspinnan pituussuunnassa, ja jos kappale kohtaa tason useana osana, ne kulkevat kaikissa samaan suuntaan, jotta puolisko liukuu paikalleen yhdellä liikkeellä. Asetus <strong class="ui">”Leikkauspintaa kohden (0 = automaattinen)”</strong> kertoo rinnakkaisten kielekkeiden määrän kussakin osassa; arvo 0 jättää määrän osan leveyden päätettäväksi – yksi kieleke jokaista kuutta kielekkeen leveyttä kohden, kuitenkin vähintään yksi. Leveän yläosansa vieressä kieleke säilyttää puolet omasta leveydestään ja lisäksi 1.2 mm materiaalia leikkauspinnan reunaan, ja kahden kielekkeen väliin jää kaksinkertainen etäisyys. Jos osa on kielekkeelle liian kapea tai sen suunnassa liian lyhyt, se ei saa yhtäkään, ja kieleke jätetään pois myös kohdista, joissa toinen puolisko on uran syvyyttä ohuempi. Tasossa olevat valkoiset ääriviivat näyttävät, mihin kielekkeet tulevat: täytetty kaistale on kielekkeen juuri, ja sitä ympäröivä viiva on sen leveä yläosa.</p>
+<ul><li><strong class="ui">”Leveys leikkauspinnalla”</strong> on kielekkeen leveys kohdassa, jossa se nousee leikkauspinnasta, aluksi 6 mm.</li><li><strong class="ui">”Syvyys toiseen puoliskoon”</strong> kertoo, kuinka pitkälle kieleke ulottuu leikkauspinnasta toiseen puoliskoon, aluksi 4 mm. Ura on 0.3 mm syvempi, jotta puoliskot sulkeutuvat täysin. Nämä päiden välykset (0,3 mm, myös renkaan ja uran) pienenevät toleranssin mukana alle 0,2 mm:ssä ja häviävät arvolla 0.</li><li><strong class="ui">”Kylkikulma”</strong> kertoo, kuinka paljon kumpikin kylki kallistuu ulospäin leikkauspinnan kohtisuorasta, välillä 5°–30°, aluksi 15°. Mitä suurempi kulma on, sitä leveämpi on kielekkeen yläosa ja sitä lujemmin se pitää.</li><li><strong class="ui">”Viistetyt päät”</strong>, joka on aluksi päällä, antaa kielekkeen päille ja uran suulle pienen viisteen, jotta ne ohjautuvat toisiinsa puoliskoja yhteen liu’utettaessa. Kytke se pois päältä, jos haluat liitoksen päättyvän tasan, kuten puutyön lohenpyrstöliitoksen tai CNC-jyrsimellä tai plasmaleikkurilla leikatun liitoksen; voit silti viistää yksittäisiä särmiä jälkikäteen viistetyökalulla.</li><li><strong class="ui">”Automaattinen suunta”</strong>, joka on aluksi päällä, ohjaa kielekkeet kulkemaan pystyssä olevaa leikkauspintaa ylöspäin – tarvittaessa pienennettyinä – jotta ne tulostuvat ilman tukia (pystyssä olevan pinnan poikki ne työntyisivät sivulle); vaakatasossa makaavalla leikkauspinnalla ne kulkevat pituussuunnassa silloin kun mahtuvat, ja poikittain silloin kun eivät mahdu, kuten kapealla pinnalla. Kun asetus on pois päältä, <strong class="ui">”Suunta”</strong> määrittää suunnan: 0 asettaa ne pituussuuntaan, 90 poikittain, ja väliarvo kääntää niitä vastaavan kulman verran.</li><li>Ohuella levyllä, 3 mm paksuudesta alkaen, kielekkeet kulkevat leikkauspinnan poikki levyn puolelta toiselle asetetussa koossa: silloin puoliskot liu’utetaan yhteen ylhäältä päin palapelin palojen tapaan.</li><li>Kun asetus <strong class="ui">”Leikkauspintaa kohden (0 = automaattinen)”</strong> on 0, leikkauspinnalle liian leveää tai syvää kielekettä pienennetään kunnes se mahtuu, aina 3 mm leveyteen ja 1.5 mm syvyyteen asti. Paneeli ilmoittaa sen jälkeen kielekkeen saaman koon.</li><li>Esikatselussa jokainen kieleke myös kohoaa tasosta läpinäkyvänä kappaleena, ja sen päissä olevat nuolet näyttävät suunnan, johon puoliskot liu’utetaan yhteen.</li><li><strong class="ui">”Väljyys sivua kohden”</strong> on kielekkeen ja uran välissä kummallakin puolella oleva tila, joka otetaan sovitustestistä samoin kuin tapeille. Kielekkeen päät on viistetty joka puolelta, jotta se löytää uraan, ja uran suulla on viiste. Arvolla 0 ei jää väljyyttä myöskään kielen päähän; 0,2 mm:stä ylöspäin ura on 0,3 mm syvempi kuin kieli on pitkä, jotta kieli ei koskaan osu uran pohjaan.</li><li>Paneeli muistaa tässä selaimessa, mitä muutat näissä asetuksissa (liitoksen tyypin, mitat, viistot, välyksen) ja aloittaa niillä seuraavalla kerralla.</li></ul>
+<p>Tulostamista varten aseta urallinen puolisko leikkauspinnalleen ja tulosta kielekkeellinen puolisko toisin päin, leikkauspinta ylöspäin: silloin kielekkeen kyljet kallistuvat ulospäin enintään oman kulmansa verran, mikä tulostuu ilman tukia.</p>
+<p>Liittimillä <strong class="ui">”Tulpat”</strong>, <strong class="ui">”Huullos”</strong> ja <strong class="ui">”Lastanpää”</strong> tapit, huullos tai kieleke tulevat aina tason nuolen takana olevalle puoliskolle (miinuspuoliskolle) ja reiät, syvennys tai ura puoliskolle, johon nuoli osoittaa (pluspuoliskolle). Napsauta <strong class="ui">”Vaihda puolet”</strong> kääntääksesi tason ympäri paikallaan, jolloin puoliskot vaihtavat rooleja leikkauksen siirtymättä.</p>
+<p>Liitin <strong class="ui">”Magneetit”</strong> tekee kumpaankin puoliskoon taskun pyöreälle magneetille täsmälleen vastakkain leikkauksen yli, ja kummankin alle kapeamman liimasyvennyksen samaan tapaan kuin työkalu <strong class="ui">”Magneettitasku”</strong> (valintaa ja järjestämistä käsittelevässä luvussa). Puoliskot pysyvät yhdessä mutta irtoavat silti toisistaan: kätevää esimerkiksi maalattavalle figuurille tai avattavalle rasialle. <strong class="ui">”Magneetin koko”</strong> tarjoaa yleisimmät magneettikoot (2 × 1 – 12 × 3 mm), tai voit asettaa mitat itse kenttiin <strong class="ui">”Magneetin halkaisija (mm)”</strong> ja <strong class="ui">”Magneetin korkeus (mm)”</strong>; <strong class="ui">”Väljyys sivua kohden”</strong> määrittää magneetin ympärille jäävän tilan. Jokainen tasku vaatii puoliskossaan seinämän vierelleen ja ohuen pohjan alleen, tai kyseinen kohta jätetään pois. Laita kukin magneettipari ensin yhteen niin, että ne vetävät toisiaan puoleensa, ennen kuin painat ne paikoilleen.</p>
+<p>Reiät jaetaan ilman liittimiä.</p>
+<p>Tila <strong class="ui">”Venytä”</strong> paneelin yläreunassa vaihtoehdon <strong class="ui">”Jaa kahtia”</strong> vieressä pidentää valintaa tason kohdalta sen sijaan, että se leikkaisi sen kahtia – kätevää vaikkapa ilman CAD-tiedostoa ladatulle kotelolle, jonka lokerosta halutaan pidempi. Aseta taso samoin kuin jakaessa, sen osan läpi, joka saa kasvaa, ja syötä arvo kenttään <strong class="ui">”Pidempi (miinus: lyhyempi)”</strong>: nuolen osoittamalla puolella oleva osa siirtyy sen verran kauemmas, ja tason kohdalla oleva kappaleen leikkauspinta venytettynä tuon matkan pituudelta täyttää välin. Suorat seinämät ja pohjat pitenevät; kummallakin puolella olevat lokerot, pyöristetyt kulmat ja reiät säilyttävät kokonsa. Miinusarvo lyhentää kappaletta: nuolen puolelta poistetaan sen paksuinen viipale, ja loput siirtyy takaisinpäin. Kun kirjoitat pituuden tai vedät sitä, nuolen puolella näkyvä katkoviivaääriviiva näyttää, mihin siirretty puoli päätyy, ja hetken kuluttua venytetty osa ilmestyy läpinäkyvänä nykyisen kappaleen päälle, jotta voit tarkistaa pituuden ennen painikkeen <strong class="ui">”Venytä”</strong> napsauttamista. Painike <strong class="ui">”Venytä”</strong> toteuttaa venytyksen; jokainen tason leikkaama kohde pysyy yhtenä suljettuna kappaleena omalla nimellään, eli samanlaisena verkkona kuin jaetut puoliskot. Jos taso kulkee viiston tai pyöreän kohdan läpi, sen leikkaus venyy suoraan eteenpäin, joten aseta taso kohtaan, jossa kappale kulkee suoraan. <strong class="ui">”Käännä suunta”</strong> kääntää nuolen: silloin tason toisella puolella oleva osa siirtyy vastakkaiseen suuntaan, ja kappale pitenee esimerkiksi vasemmalle oikean sijaan.</p>
+<p><strong class="ui">”Täyttö”</strong> valitsee, mikä täyttää pituuden. <strong class="ui">”Leikkaus”</strong> on edellä kuvattu venytetty leikkauspinta. <strong class="ui">”Kuvio”</strong> on kappaleelle, jossa on toistuva kuvio siihen suuntaan, johon se kasvaa, esimerkiksi kennokuvioinen kahva, rihlaus tai rivat: venytettynä leikkauspinta muuttaisi kennot pitkiksi raidoiksi. Aseta taso kuvioon niin, että sen takana on vähintään yksi kuvion toisto; layerling tunnistaa, millä jaksolla kuvio toistuu, myös silloin kun kennorivit ovat lomittain, ja lisää sen niin monta kertaa kuin pituuteen mahtuu, jokaista kopiota hieman venyttäen, jotta pituus täsmää. Jos kuviota ei löydy, syötä <strong class="ui">”Kuvion jakso (0: tunnista automaattisesti)”</strong> käsin. Löytääkseen välin itse layerling tarvitsee tason taakse kaksi toistoa; käsin annetulla välillä yksi riittää. <strong class="ui">”Korvaa”</strong> puolestaan poistaa pintakuvion ja säilyttää pituuden: aseta taso kappaleen sileään kohtaan, esimerkiksi kierteen alla olevaan sileään renkaaseen, nuoli pintakuviota kohti, ja aseta <strong class="ui">”Korvattava pituus”</strong> kuvioidun osan pituiseksi. Tuo osa korvataan tason kohdan leikkauspinnalla venytettynä, joten kohoavat tai upotetut yksityiskohdat häviävät ja seinämä on taas yhtä sileä kuin rengas, samalla ääriviivalla; mikään ei siirry. Tämä toimii, kun kappale kulkee suoraan nuolen suunnassa; haluamasi pintakuvion voit lisätä takaisin pintatekstuureilla. Molemmat vaativat pituuden, joka on yli 0.</p>
+<p>Ryhmä pysyy ryhmänä: sen osat, joiden läpi taso kulkee, pitenevät, tason toisella puolella olevat osat siirtyvät mukana, ja tason tällä puolella olevat pysyvät ennallaan. Sen reiät pysyvät reikinä, osat joihin taso ei osu säilyttävät asetuksensa, ja <strong class="ui">”Pura ryhmä”</strong> purkaa ryhmän edelleen osiin jälkikäteen. Peilattu, kavennettu, pyöristetty tai pintakuvioitu ryhmä venytetään kuitenkin yhtenä kappaleena. Myös muiden mukana valittu kohde, joka on kokonaan tason tuolla puolen, siirtyy mukana, joten kotelon päädyssä oleva reikä pysyy päädyssä.</p>
+<p>Puoliskot ovat tavallisia verkkoja: asetukset, kuten sylinterin tahkomäärä tai tekstin kirjaimet, katoavat, joten säädä ne ensin valmiiksi. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> palauttaa alkuperäisen yhdellä askeleella. Lukittuja ja piilotettuja kohteita ei voi jakaa.</p>
+<p>Ryhmä on poikkeus: ilman liittimiä jaettuna siitä tulee kaksi ryhmää. Osa, jonka läpi taso kulkee, leikataan ja siitä tulee verkko, kaikki muut osat siirtyvät omalle puolelleen sellaisinaan, ja ryhmän reikä, jonka läpi taso kulkee, menee kokonaisena molempiin puoliskoihin, joten se pysyy entisenä pyöreänä reikänään. <strong class="ui">”Pura ryhmä”</strong> palauttaa kummankin puoliskon osat. Liittimien kanssa ryhmä leikataan yhtenä kappaleena, ja samoin tehdään kuperalle verholle, leikkaukselle, loftille sekä ryhmälle, joka on peilattu, muovattu tai jolla on omat pyöristykset, viisteet tai pintakuviointi, tai joka on kierretty sylinterin ympärille.</p>
+<p>Tuotu verkko tarvitsee suljetun pinnan, jotta sen voi jakaa, ryhmitellä tai leikata. Jos siinä on aukkoja – kuten hahmon auki jääneet silmät tai skannauksen halkeama – layerling sulkee ne ensin tasaisella kannella ja kertoo, kuinka monta se sulki. Se sulkee pienet aukot ja kaikenkokoiset tasaiset aukot; suuri aukko, jonka reuna kaareutuu, jää sinun hoidettavaksesi, ja ilmoitus kertoo sen. Sulje se ohjelmassa, josta malli on peräisin, tai verkkojen korjaustyökalulla ja tuo malli uudelleen.</p>
+</section><section class="guide-part"><h2 id="osien-erottaminen"><span class="heading-alias" id="separating-parts"></span>Osien erottaminen</h2>
+<p>Jos muoto koostuu useista erillisistä paloista, kuten yksittäisistä kirjaimista muodostuvasta tekstistä, <strong class="ui">”Erota osat”</strong> jakaa sen itsenäisiksi muodoiksi. Toiminto löytyy myös valikosta, jonka saat napsauttamalla muotoa hiiren oikealla painikkeella.</p>
+<aside class="tip"><p><strong>Vinkki:</strong> Tee reiät aina hieman pidemmiksi kuin osa, jonka läpi niiden on tarkoitus kulkea. Jos reikä päättyy täsmälleen tasan pinnan kanssa, siihen jää joskus paperinohut kalvo. Yhden millimetrin ylitys varmistaa siistin läpileikkauksen.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html"><small>Edellinen luku</small>Valitseminen ja järjestäminen</a><a class="next" href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html"><small>Seuraava luku</small>Särmien pyöristäminen ja viistäminen sekä kovertaminen ontoksi</a></div>
+      </main>
+    </div>
+    <footer class="note">Tämä opas kasvaa ohjelman mukana. Jos jotain puuttuu tai on väärin, kerro siitä <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">keskusteluissa</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=fi" rel="noopener">Tue layerling-projektia</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Keskustelut</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Lisää GitHubissa</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad on Autodesk, Inc:n tavaramerkki. layerling on itsenäinen projekti, eikä se ole sidoksissa Autodeskiin eikä Autodeskin tukema tai sponsoroima.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Takaisin editoriin";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Avaa editori";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

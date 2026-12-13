@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Solider och hål - layerling användarhandbok</title>
+    <meta name="description" content="Hur enkla former blir borrhål, spår och fickor, och hur du ändrar en grupp senare.">
+    <link rel="canonical" href="https://layerling.com/handbok/solids-and-holes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/solids-and-holes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/solids-and-holes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/solids-and-holes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/koerper-und-aussparungen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/solids-and-holes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/solids-and-holes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/solids-and-holes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/solids-and-holes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/lichamen-en-gaten.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/solids-and-holes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/solids-and-holes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/telesa-in-luknje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/solids-and-holes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/solids-and-holes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/solids-and-holes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/solids-and-holes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/solids-and-holes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/solids-and-holes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/solids-and-holes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/solids-and-holes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/solids-and-holes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/solids-and-holes.html">
+    <meta property="og:title" content="Solider och hål - layerling användarhandbok">
+    <meta property="og:description" content="Hur enkla former blir borrhål, spår och fickor, och hur du ändrar en grupp senare.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/handbok/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Användarhandbok</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/handbok/search-index.json" data-nothing="Inget hittades." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Sök i handboken" aria-label="Sök i handboken" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Språk">Svenska</summary><ul><li><a href="/api/desktop/layerling/ui/guide/solids-and-holes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/solids-and-holes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/koerper-und-aussparungen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/solids-and-holes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/solids-and-holes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/solids-and-holes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/solids-and-holes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/solids-and-holes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/solids-and-holes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/solids-and-holes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Öppna redigeraren</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Redigeraren är redan öppen i en annan flik – byt bara till den.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Kapitel"><h2>Kapitel</h2><p class="print-link"><a href="/api/desktop/layerling/ui/handbok/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Hela handboken, för utskrift</span></a></p><ol><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html">Komma igång</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html">Vy och arbetsyta</a></li><li><a href="/api/desktop/layerling/ui/handbok/shapes.html">Placera och anpassa former</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html">Markera och ordna</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html" aria-current="page">Solider och hål</a></li><li><a href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html">Bryta kanter och gröpa ur kroppar</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html">Skisser: från kontur till kropp</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html">Text och text längs en båge</a></li><li><a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor, kugghjul och andra delar</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html">Mäta och anteckningar</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html">Förbereda för 3D-utskrift</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html">Filer, spara och dela</a></li><li><a href="/api/desktop/layerling/ui/handbok/shortcuts.html">Kortkommandon</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html">Bygga med en AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html">Installera som app, arbeta offline och driva själv</a></li><li><a href="/api/desktop/layerling/ui/handbok/videos.html">Videor om layerling</a></li><li><a href="/api/desktop/layerling/ui/handbok/tablet-and-touch.html">Surfplatta och pekskärm</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html">Vanliga frågor</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html">Allt i en överblick</a></li></ol></nav>
+      <main>
+<h1>Solider och hål</h1>
+<p class="lead">Hur enkla former blir borrhål, spår och fickor, och hur du ändrar en grupp senare.</p>
+<div class="toc"><b>På den här sidan</b><ul><li><a href="#solid-eller-hal">Solid eller hål</a></li><li><a href="#gruppera">Gruppera</a></li><li><a href="#bunta">Bunta</a></li><li><a href="#snitt">Snitt</a></li><li><a href="#skaera-ut-en-kropp-ur-en-annan">Skära ut en kropp ur en annan</a></li><li><a href="#stansa-en-kontur-genom-en-kropp">Stansa en kontur genom en kropp</a></li><li><a href="#redigera-en-grupp">Redigera en grupp</a></li><li><a href="#dela">Dela</a></li><li><a href="#dela-upp-delar">Dela upp delar</a></li></ul></div>
+<p>Det här är den viktigaste idén i layerling, och den är lätt att lära sig: <strong>Varje form är antingen en solid eller ett hål.</strong> En solid blir kvar. Ett hål är ett verktyg som tar bort material.</p>
+<section class="guide-part"><h2 id="solid-eller-hal"><span class="heading-alias" id="solid-or-hole"></span>Solid eller hål</h2>
+<p>Markera en form och klicka på <strong class="ui">”Solid”</strong> eller <strong class="ui">”Hål”</strong> i dess egenskaper. Med tangentbordet går det snabbare: <kbd>H</kbd> gör markeringen till ett hål och <kbd>S</kbd> gör den till en solid igen. Båda finns även i menyn när du högerklickar på kroppen. Ett hål visas halvgenomskinligt så att du ser var det sitter. <kbd>T</kbd> gör en kropp halvgenomskinlig, till exempel för att se in i ett hölje; ett andra tryck gör den täckande igen. Det gäller hela markeringen: om någon kropp redan är halvgenomskinlig blir alla täckande, annars blir alla halvgenomskinliga.</p>
+<p>Så länge inget är grupperat händer ingenting med ett hål. Det bara ligger där och visar var material kommer att försvinna senare.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="Cylindern är ett hål. Den sticker ut ur kubens ovansida så att den går rakt igenom." width="1280" height="800" loading="lazy"><figcaption>Cylindern är ett hål. Den sticker ut ur kubens ovansida så att den går rakt igenom.</figcaption></figure>
+<section class="guide-part"><h3 id="plats-foer-skarpa-hoern-i-ett-boxhal"><span class="heading-alias" id="room-for-sharp-corners-in-a-box-hole"></span>Plats för skarpa hörn i ett boxhål</h3>
+<p>En skrivare kan inte skriva ut det skarpa inre hörnet i ett rektangulärt hål: munstycket är runt, så varje hörn blir lite avrundat, och en del med skarpa hörn, som en fyrkantig tapp eller en insats, går inte in. Gör en <strong class="ui">”Box”</strong> till ett hål och slå på <strong class="ui">”Hörnavlastning”</strong>: då sitter ett litet runt hål på varje hörn och ger delens hörn plats. <strong class="ui">”Diameter på hörnhålen”</strong> börjar på 0,5 mm, lagom för ett munstycke på 0,4 mm; ta ungefär munstyckets storlek plus 0,1 mm. Diametern ändras inte när du ändrar boxens storlek, och hålet är en exakt kropp. En massiv box behåller sina skarpa hörn.</p>
+</section></section><section class="guide-part"><h2 id="gruppera"><span class="heading-alias" id="grouping"></span>Gruppera</h2>
+<p>Markera solider och hål och klicka på <strong class="ui">”Gruppera”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>). Nu tar hålen bort material från de solider de nuddar. Resultatet blir en enda ny form.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="Resultatet: en kub med ett borrhål." width="1280" height="800" loading="lazy"><figcaption>Resultatet: en kub med ett borrhål.</figcaption></figure>
+<p>Så skapar du:</p>
+<ul><li><strong>Borrhål:</strong> en cylinder som hål rakt genom en kropp.</li><li><strong>Spår:</strong> en avlång låda som hål vid kanten.</li><li><strong>Fickor:</strong> ett hål som inte går ända igenom.</li><li><strong>Gängor i en del:</strong> ett gängat hål inställt som hål, se <a href="/api/desktop/layerling/ui/handbok/threads-and-mechanics.html">Gängor och mekanik</a>.</li></ul>
+<p>Ingår flera solider i gruppen slås de ihop. Två solider som nuddar varandra blir ett enda stycke.</p>
+<p>Vid stora nät, exempelvis en importerad STL med hundratusentals trianglar, tar utskärningen några sekunder. layerling arbetar då i bakgrunden och visar ”<strong class="ui">”Beräknar… du kan fortsätta arbeta”</strong>”; under tiden kan du vrida vyn och använda gränssnittet. Om du ändrar scenen under beräkningen kastas resultatet och layerling säger till. Detsamma gäller <strong class="ui">”Dela”</strong>.</p>
+<p>Du kan hantera en grupp precis som vilken form som helst: flytta, rotera, färglägga och gruppera vidare. <strong class="ui">”Dela upp grupp”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) löser upp gruppen så att de enskilda delarna kommer tillbaka. Finns det grupper i gruppen löser <strong class="ui">”Dela upp alla nivåer”</strong> i högerklicksmenyn eller kommandosökningen (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) upp alla i ett steg; buntar och låsta grupper förblir hela.</p>
+<section class="guide-part"><h3 id="goera-en-grupp-till-ett-hal"><span class="heading-alias" id="making-a-group-a-hole"></span>Göra en grupp till ett hål</h3>
+<p>En hel grupp kan också vara en solid eller ett hål. En enkel regel gäller:</p>
+<ul><li>Om gruppen bara består av solider (eller bara av hål) växlar du hela gruppen och alla delar följer med.</li><li>Om den innehåller båda delarna – exempelvis en kub med ett borrhål – behåller varje del sitt eget tillstånd. Hela gruppen blir då ett verktyg, men borrhålet förblir ett hål inuti den.</li></ul>
+</section><section class="guide-part"><h3 id="aendra-storlek-pa-en-grupp-behalla-hal-och-sma-delar"><span class="heading-alias" id="resizing-a-group-keeping-holes-and-small-parts"></span>Ändra storlek på en grupp: behålla hål och små delar</h3>
+<p>När en grupp dras ut längre, bredare eller högre töjs delarna med den som om de vore ritade på gummi: runda hål i en platta blir ovala och flyttas inåt. För att de ska behålla sin form väljer du <strong class="ui">”Behåll hål och smådelar”</strong> under <strong class="ui">”Vid storleksändring”</strong> i gruppens egenskaper; <strong class="ui">”Sträck allt”</strong> är vad varje grupp gör tills du ändrar det. Därefter byggs gruppen om från sina delar enligt en regel längs varje axel var för sig varje gång du ändrar storlek med handtagen, måttfälten eller <strong class="ui">”Skala i procent”</strong>:</p>
+<ul><li>En del som sträcker sig över nästan hela gruppen – nio tiondelar eller mer – växer eller krymper med gruppen och behåller sitt avstånd till båda sidor: själva plattan, en vägg eller insidan av en låda, vars väggar alltså behåller sin tjocklek.</li><li>Varje annan del behåller sin egen storlek och sitt avstånd till den närmare sidan. En del i mitten stannar i mitten.</li></ul>
+<p>En platta med ett hål 5 mm innanför varje hörn och ett spår i mitten som görs 40 mm längre behåller alltså sina hål runda och 5 mm från hörnen, och spåret kvar i mitten. Det finns ingen dold lösare och inget som behöver ställas in del för del: samma regel gäller alla delar så att du vet i förväg vad som händer. En vriden del räknas efter lådan den tar upp i gruppen och förblir vriden; en grupp inuti gruppen räknas som en del. När en sådan inre grupp sträcks för att den når tvärs över gäller samma regel inuti den, så att även hål som grupperats ihop förblir runda. Medan du drar i ett handtag töjs hela gruppen som vanligt; när du släpper byggs den om i samma ångra-steg. Görs gruppen mindre än en del plus sitt avstånd kräver krymper den delen med gruppen som förr, och ett meddelande talar om det. En speglad, avsmalnande eller vriden grupp, samt en med fasningar, avrundningar eller egen ytstruktur, töjer alltid allt. Slår du på valet på en grupp som redan har töjts ut ordnar den om sina delar direkt.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/group-keep-parts.webp" alt="En platta med ett hål 5 mm innanför varje hörn och ett spår i mitten, förlängd med 40 mm med Behåll hål och små delar: hålen är fortfarande runda och 5 mm från hörnen, spåret är fortfarande i mitten." width="1280" height="800" loading="lazy"><figcaption>En platta med ett hål 5 mm innanför varje hörn och ett spår i mitten, förlängd med 40 mm med Behåll hål och små delar: hålen är fortfarande runda och 5 mm från hörnen, spåret är fortfarande i mitten.</figcaption></figure>
+</section></section><section class="guide-part"><h2 id="bunta"><span class="heading-alias" id="bundling"></span>Bunta</h2>
+<p>Ibland vill du bara hålla ihop delar utan att smälta samman dem – exempelvis en vit logga på en svart platta för flerfärgsutskrift. Till det finns <strong class="ui">”Bunta ihop”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span>), precis som i Tinkercad. En bunt flyttas, vrids och skalas som en enda form, men inget slås ihop:</p>
+<ul><li>Varje del behåller sin färg och förblir solid eller hål. Buntens egenskaper har samma kort som en grupp: <strong class="ui">”Solid”</strong> och <strong class="ui">”Hål”</strong> för hela bunten (vilket behåller delarnas färger), <strong class="ui">”Transparent”</strong> (<kbd>T</kbd>) och <strong class="ui">”Flerfärg”</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>); med flerfärg avstängt visas och exporteras bunten i en färg. <strong class="ui">”Separera delar”</strong> tar isär bunten, precis som <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>.</li><li>Hål skär inte ut något inuti bunten. Grupperar du bunten med andra delar skär dess hål i de andra delarna men fortfarande inte i buntens egna solider, som i Tinkercad. En tapp med sitt passande hål bredvid kan alltså återanvändas hur många gånger som helst som en bunt.</li><li>Vid export till STL, 3MF eller OBJ förblir varje del en egen kropp; i 3MF och OBJ dessutom med sin färg.</li></ul>
+<p><strong class="ui">”Dela upp grupp”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) delar upp en bunt igen, och <kbd>E</kbd> öppnar den för redigering som en grupp. Fasa, avrunda och gröp ur fungerar inte på en bunt eftersom den inte är en enda kropp: gruppera den för det, eller bearbeta delarna var för sig. Ska ett hål i bunten även skära i buntens egna solider löser du upp bunten och grupperar delarna (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>).</p>
+</section><section class="guide-part"><h2 id="snitt"><span class="heading-alias" id="intersection"></span>Snitt</h2>
+<p><strong class="ui">”Booleskt snitt”</strong> behåller bara det som två eller flera kroppar har gemensamt. Knappen finns i gruppen <strong class="ui">”Kombinera”</strong> i menyfliksområdet och är grå tills minst två former är markerade. Lägg två överlappande former ovanpå varandra, markera båda och klicka på verktyget. Så blir en cylinder och en låda till en del med en rund och en rak sida. En grupp räknas som den ser ut, inklusive hål. Är även ett hål markerat återstår det som alla solider delar med alla hål. Har formerna inget gemensamt ändras inget och ett meddelande säger så. Första klicket visar den gemensamma delen i förväg: de markerade formerna blir genomskinliga och det de delar ritas i grönt. Markera och flytta varje form för sig så följer den gröna delen efter; ett andra klick på <strong class="ui">”Booleskt snitt”</strong> verkställer, och <kbd>Esc</kbd> stänger förhandsvisningen. Former med för många trianglar för förhandsvisning, som stora importerade nät, skärs redan på första klicket.</p>
+<p><strong class="ui">”Hölje”</strong> sveper in de markerade formerna i en enda konvex kropp, som med krympplast: den minsta kropp utan inbuktningar som omsluter alla delar. En halvsfär på en cylinder blir en kupol utan skarv, fyra cylindrar i hörnen blir en låda med rundade hörn, två sfärer en kapsel. Hål i markeringen skärs ut ur höljet efteråt. Delarna finns kvar inuti: <strong class="ui">”Redigera grupp”</strong> öppnar höljet som en grupp, och flyttar du en del där och stänger byggs höljet om på nytt. Höljet är ett nät så runda former får fasetter, och kantverktygen fungerar på det som på andra nät. När bara hål är markerade blir höljet själv ett hål: två cylinderhål skär ett avlångt spår. Ett hölje fyller igen allt som är ihåligt i delarna: ett rör, en cylinder urgröpt med <strong class="ui">”Gröp ur”</strong> eller en del grupperad med hål. Slå på <strong class="ui">”Behåll delarnas hål”</strong> under Egenskaper för att hålla dem öppna: då fyller höljet bara utrymmet mellan delarna, och en urtagning i sidan av en del finns också kvar.</p>
+<p><strong class="ui">”Pepparkaksform”</strong> gör en pepparkaksform av markeringen: en tunn vägg längs konturen, 15 mm hög, och en platt kant på 2 mm runt foten så att formen står på sin kant och tummen har något att trycka på. Markera en importerad SVG eller en skisskropp så används dess egen kontur. En text som ligger plant ger bokstävernas egna kurvor. Varje annan form – en byggd form, ett importerat nät eller flera delar – ger det den står på: den kontur arbetsytan skär genom den, så ställ den på arbetsytan först. Delar som överlappar ger en gemensam kontur runt alla, som om de vore grupperade; delar isär ger varsin pepparkaksform i samma bunt. Konturen spegelvänds i sidled: formen skrivs ut stående på kanten och vänds upp och ned vid bakning så att text och logotyp kommer rättvända i degen. Väggens topp smalnar av till en 0,4 mm bred skäregg. Hål inuti konturen, som insidan av ett e eller ett a, får egna väggar så att de också stansas ut. De är en egen kropp i bunten, <strong class="ui">”Innerväggar”</strong>: vill du bara prägla in text eller mönster i degen i stället för att skära igenom gör du dem lägre under Egenskaper. Med 15 mm vägg och 5 mm tjock deg trycker 12 mm innerväggar ned 2 mm i degen. Innerväggar lägre än ytterväggen har plan ovankant i stället för skäregg: de ska bara trycka, och en egg skulle lämna vassa spetsar som bryts av och spår där deg fastnar. Ge dem en egg under Egenskaper om du ändå vill ha det. Två bryggor vid kanten på sidan du trycker mot håller varje innervägg fäst vid ytterväggen runtom, 4 mm breda och 3 mm höga. Varje brygga står med hela sin bredd mot väggarna mitt på en sida längs konturen och aldrig tvärs över en annan del. Delar bredvid varandra, som bokstäverna i ett namn, kopplas också ihop med närmaste granne först så att bryggorna löper som ett nät och även en bokstav mitt i ordet hålls kvar. Ett klick på verktyget öppnar ett litet fönster: där väljer du en <strong class="ui">”Platta”</strong> i stället för bryggorna, vilket fyller hela konturen på trycksidan och ger större stadga och fäste på byggplattan, men hindrar dig från att trycka ut degen bakifrån. <strong class="ui">”Avrundningar”</strong> sätter små 45°-lutningar där väggarna står på kanten, bryggorna eller plattan så att tunna detaljer som pricken över ett i inte bryts loss; de blir en egen kropp i bunten. Där ställer du också in hur mycket lägre innerväggarna är och om konturen speglas; värdena sparas till nästa form. Höjden ändrar du annars under Egenskaper som för kanten. Formen ersätter markeringen som en bunt av skisskroppar, och <strong class="ui">”Redigera grupp”</strong> öppnar den. Vägg, innerväggar och kant använder skissens fyllnadslägen som linje utanför siluetten: ändra tjocklek, höjd eller färg för varje del under Egenskaper, liksom väggens <strong class="ui">”Skäregg”</strong> (0 för plan topp). Där en snäv böj inte rymmer en fas på båda sidor fasas väggen bara på utsidan fram till samma egg. Där en kontur inte går att fasa alls – en logotyp med vassa spetsar eller en kontur hämtad ur en kropps trianglar – byggs eggen i fina steg om 0,1 mm som ett 0,2 mm utskriftslager inte skiljer från en lutning; en sådan vägg blir ett triangelnät i stället för en exakt kropp. Vill du behålla konturen rättvänd som den ritades speglar du tillbaka formen med <strong class="ui">”Spegla”</strong>, <strong class="ui">”vänster-höger”</strong>. En PNG- eller JPG-bild fungerar också: vid import spåras den till en skisskropp som pepparkaksformen sedan följer.</p>
+<p><strong class="ui">”Lofta skisser”</strong> förenar två skisskroppar eller importerade SVG:er till en enda kropp: konturen hos den undre längst ned, konturen hos den övre längst upp, med raka väggar däremellan. Det ger en tratt, ett övergångsstycke från kvadratiskt till runt eller en ram som smalnar av uppåt. Lägg de två kropparna ovanför varandra där de ska sitta, förskjutna eller vridna om du vill, markera båda och klicka på verktyget. Övergången sträcker sig från undersidan av den undre kroppen till ovansidan av den övre.</p>
+<p>Var och en av de två behöver exakt en kontur. Har den ena ett hål – en ring – behöver den andra lika många hål, och då övergår hålen också: två ringar ger en ihålig vägg. En skiss byggd som linje (utsida, insida eller centrerad under Egenskaper) räknas som en sådan ring. En importerad SVG kommer in fylld; för att göra den till en ring väljer du en linjebredd under Egenskaper. Båda kropparna måste ligga plant; verktyget nekar lutande kroppar.</p>
+<p>Övergången är en exakt CAD-kropp; kantverktygen och STEP-exporten hanterar den som sådan. De två skisserna finns kvar inuti: <strong class="ui">”Redigera grupp”</strong> öppnar dem som en grupp, och flyttar eller ändrar du en del där – eller redigerar dess skiss – och stänger gruppen byggs övergången om på nytt. <strong class="ui">”Dela upp grupp”</strong> frigör de två skisserna igen. För två rektanglar, cirklar eller polygoner finns dessutom formen Loft i formbiblioteket, där du ställer in ändarna med siffror.</p>
+<p>När gruppen, eller en grupp inuti den, innehåller runda hål (cylindrar som hål) visar dess fönster reglaget <strong class="ui">”Håldiameter”</strong> för alla på en gång och omkopplaren <strong class="ui">”Ett i taget”</strong>, som listar varje hål med sin egen diameter. Varje hål behåller sin mittpunkt och sitt djup; grupperna byggs om inifrån och ut, på samma sätt som <strong class="ui">”Redigera grupp”</strong> och <strong class="ui">”Klar”</strong> gör det, i ett enda ångrasteg. Kretskort, skyltar, QR-koder och buntar lämnas orörda, och bara runda hål räknas: fyrkantiga eller ovala hål ändras inte. Reglaget verkar när du släpper det eller skriver in ett värde, inte vid varje mellansteg. Hål av samma storlek, jämnt fördelade på en cirkel, som skruvhålen i en fläns gjorda med cirkelmönstret, får också <strong class="ui">”Hålcirkel”</strong>: den flyttar dem in mot eller ut från cirkelns mitt, så att cirkeln får den nya diametern och hålen behåller sin storlek. Ett hål i mitten, hål av en annan storlek, hörnen på en avlång rektangel och hål i ett rutnät räknas inte med; de fyra hörnen i en kvadrat räknas. En båge kräver minst fyra hål.</p>
+</section><section class="guide-part"><h2 id="skaera-ut-en-kropp-ur-en-annan"><span class="heading-alias" id="cutting-one-body-out-of-another"></span>Skära ut en kropp ur en annan</h2>
+<p>För delar som ska passa ihop – en axel i en hylsa eller en bult i ett hus – gör du den ena delen och skär ut den ur den andra. Markera de två kropparna och klicka på <strong class="ui">”Skär ut”</strong> i området <strong class="ui">”Kombinera”</strong>, eller högerklicka och välj det där. Verktygsfönstret anger delen som stannar kvar och kroppen som får håligheten; layerling tar den mindre som del, och ett klick på <strong class="ui">”Växla”</strong> vänder på rollerna. <strong class="ui">”Spelrum”</strong> gör håligheten så mycket större än delen åt alla håll: 0 passar exakt, 0,2 mm är ett vanligt spelrum för utskrift. <strong class="ui">”Skär ut”</strong> skär ut en kopia av delen ur den andra kroppen och lämnar själva delen orörd där den står. Resultatet är en grupp: <strong class="ui">”Dela upp grupp”</strong> delar upp utskärningen igen. Spelrum kräver att delen är en exakt kropp, precis som verktyget <strong class="ui">”Förskjut”</strong> som används under huven.</p>
+<p>Med <strong class="ui">”Behåll båda delarna”</strong> är delen bara en skärform: kroppen kommer ut i två delar på sin plats, den med urtaget och biten som låg inuti skärformen, och skärformen tas bort. Så kommer en sektion ur en flygkropp, eller ett lock av en låda, i ett steg. Vilken kropp som helst kan vara skärform, även en grupp eller ett importerat nät, men bara en exakt kropp tillåter spelrum. Med spelrum behåller biten sin storlek och urtaget växer, så att det blir plats mellan de två.</p>
+</section><section class="guide-part"><h2 id="stansa-en-kontur-genom-en-kropp"><span class="heading-alias" id="punching-an-outline-through-a-body"></span>Stansa en kontur genom en kropp</h2>
+<p>För att skära konturen av en kropp rakt genom en annan markerar du först stansen och sedan kroppen som ska stansas, och klickar på <strong class="ui">”Stansa”</strong> i området <strong class="ui">”Kombinera”</strong> eller väljer det i högerklicksmenyn. De två behöver inte röra vid varandra: stansen kan stå var som helst framför kroppen och bara dess kontur sedd längs <strong class="ui">”Riktning”</strong> räknas, så en tekanna hållen över en bricka lämnar en tekannformad öppning. layerling börjar med den axel längs vilken stansen står längst från kroppen; X går vänster–höger, Y fram–bak, Z uppåt. <strong class="ui">”Växla”</strong> byter roller, och <strong class="ui">”Spelrum”</strong> vidgar öppningen åt alla håll – 0,2 mm för en utskriven del som ska kunna skjutas igenom. <strong class="ui">”Stansa”</strong> grupperar öppningen med kroppen som en exakt skisskropp satt till hål, så <strong class="ui">”Dela upp grupp”</strong> frigör den igen; stansen ligger kvar där den står. Flytta eller vrid den och stansa igen för fler öppningar.</p>
+</section><section class="guide-part"><h2 id="redigera-en-grupp"><span class="heading-alias" id="editing-a-group"></span>Redigera en grupp</h2>
+<p>Om ett borrhål blev för litet behöver du inte lösa upp gruppen och bygga om. Markera gruppen och klicka på <strong class="ui">”Redigera grupp”</strong> i egenskaperna, mappikonen i objektlistan eller tryck <kbd>E</kbd>. I objektlistan kan du också fälla ut gruppen med pilen och klicka direkt på en del: då öppnas gruppen med just den delen markerad. Ett dubbelklick på gruppen gör samma sak, liksom i Tinkercad, även på en bunt; vill du inte det kan du stänga av <strong class="ui">”Dubbelklick öppnar en grupp eller bunt”</strong> i inställningarna. En del börjar inte flyttas förrän pekaren dragits några pixlar, så ett darrigt klick eller dubbelklick rubbar den inte. Delarna ligger nu löst så att du kan ändra dem med alla verktyg: göra ett hål större, flytta en kropp eller lägga till ett hål.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/open-group.webp" alt="Gruppen under redigering: listen längst ned har Avbryt och Klar, och objektlistan visar delarna." width="1280" height="800" loading="lazy"><figcaption>Gruppen under redigering: listen längst ned har Avbryt och Klar, och objektlistan visar delarna.</figcaption></figure>
+<p>En list syns längst ned i bild. <strong class="ui">”Klar”</strong> bygger om gruppen med dess namn, färg och status som solid eller hål. <strong class="ui">”Avbryt”</strong> ställer tillbaka den orörd.</p>
+<p>Om en av delarna i sin tur själv är en grupp kan du redigera den på samma sätt, och så vidare så djupt din design går. Listen visar var du befinner dig, till exempel ”Fäste › Skruvpelare”. <strong class="ui">”Klar”</strong> och <strong class="ui">”Avbryt”</strong> avslutar alltid den innersta gruppen och tar dig ett steg tillbaka ut. Medan du är inne i en grupp kan bara grupperna bland dess delar öppnas; för att redigera en annan avslutar du först.</p>
+<p>Till skillnad från <strong class="ui">”Dela upp grupp”</strong>, som tar isär gruppen helt, behåller redigeringen gruppen: dess namn och inställningar består, och du kan alltid gå tillbaka med <strong class="ui">”Avbryt”</strong>.</p>
+<p>Obs: avrundningar och fasningar som du hade lagt på <strong>hela</strong> gruppen går förlorade vid ombyggnad. Listen varnar om det.</p>
+</section><section class="guide-part"><h2 id="dela"><span class="heading-alias" id="splitting"></span>Dela</h2>
+<p><strong class="ui">”Dela”</strong> i området <strong class="ui">”Dela &amp; forma”</strong> skär markeringen i två delar med ett plan – exempelvis en del som är för stor för byggplattan eller där du vill se insidan. Markera en eller flera solider eller hål och klicka på verktyget. Ett halvgenomskinligt plan visar exakt var snittet hamnar, och en vit linje markerar det direkt på kropparna där planet skär dem; inget ändras förrän du verkställer.</p>
+<ul><li><strong class="ui">”Planets orientering”</strong>: <strong>X</strong> lägger ett lodrätt snitt mellan vänster och höger, <strong>Y</strong> mellan fram och bak, <strong>Z</strong> ett vågrätt snitt mellan topp och botten. Axlarna benämns som på Positionskortet, med Z uppåt. Planet startar parallellt med arbetsytan, alltså med Z på grundplattan.</li><li><strong class="ui">”Justera efter arbetsytan”</strong>: <strong class="ui">”Parallellt”</strong> lägger planet parallellt med arbetsytan, <strong class="ui">”Tvärs över X”</strong> och <strong class="ui">”Tvärs över Y”</strong> ställer det vinkelrätt mot den, tvärs över X eller Y. Där arbetsytans origo korsar markeringen går planet igenom det, annars genom mitten. Raden visas bara när du har flyttat eller vridit arbetsplanet: på grundplattan skulle den bara göra samma sak som X, Y och Z. På så sätt kan du lägga arbetsytan på en lutande yta med <kbd>W</kbd> och skära rakt där utan att vrida några vinkelreglage.</li><li><strong class="ui">”Planets position”</strong>: var planet korsar, via skjutreglaget eller inskrivet mått. Det börjar i mitten. Du kan också dra i pilspetsen på planet; då flyttas planet längs pilen i steg om 0,1 mm.</li><li>Piltangenterna <kbd>←</kbd>, <kbd>→</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd> flyttar också planet i samma fästrutschsteg som en kropp (<kbd>Shift</kbd> grovt, <kbd>Alt</kbd> fint), i både <strong class="ui">”Dela i två”</strong> och <strong class="ui">”Sträck ut”</strong>.</li><li><strong class="ui">”Välj yta”</strong>, knappen under positionen, lägger planet på en kroppsyta: klicka på knappen och klicka sedan på ytan. Riktning, båda rotationerna och position ställs in automatiskt. Medan du pekar visar ett blått plan under muspekaren vilken yta som väljs. Även en yta på en kropp som inte är markerad fungerar för att linjera snittet med den, medan planet stannar inom markeringen. <kbd>Esc</kbd> avslutar ytvalet och lämnar planet där det står.</li><li>Efter <strong class="ui">”Välj yta”</strong> visas ett fält <strong class="ui">”Från ytan”</strong> under knappen, på 0: det säger hur långt planet står från ytan du valde. Skriv -25 så hamnar planet 25 mm under ytan, 10 så hamnar det 10 mm ovanför, så ett snitt på ett bestämt avstånd från en yta kräver ingen räkning. Planets position ovanför visar fortfarande den verkliga höjden. Fältet försvinner så snart planet får en annan riktning eller vridning.</li><li>Medan du drar i planets pil visar en etikett vid pekaren hur långt du flyttat det sedan du tog tag, till exempel +12,50 mm; mot pilens riktning har talet ett minus. Det fungerar likadant under <strong class="ui">”Sträck ut”</strong>, och etiketten försvinner när du släpper.</li><li>De två vridreglagen nedanför vrider planet kring de andra två axlarna, upp till 180° åt varje håll, för sneda snitt. De kan kombineras.</li></ul>
+<p><strong class="ui">”Dela modell”</strong> eller <kbd>Enter</kbd> gör snittet, <kbd>Esc</kbd> avbryter (under ytvalet avslutar första <kbd>Esc</kbd> bara ytvalet). Varje objekt som planet korsar blir två slutna kroppar namngivna efter sin sida, till exempel ”Box (Z+)” och ”Box (Z-)”; objekt som planet missar stannar som de var. Ett hål blir två hål, och en urgröpt kropp behåller sitt hålrum. Båda halvorna ligger kvar där de stod – för utskrift lägger du varje halva på sin snittyta med <strong class="ui">”Lägg plant på yta”</strong>.</p>
+<p><strong class="ui">”Bitar”</strong> delar i fler än två bitar på en gång, upp till 10: planen står med lika avstånd i planets riktning över hela markeringen, så 4 på en låda 100 mm hög, delad vågrätt, ger fyra bitar på 25 mm. Lika lång betyder samma avstånd mellan planen, inte samma volym. Läget används då inte, en vald yta anger bara riktningen, och alla plan visas. Varje snitt får kopplingarna som är inställda nedan, bitarna får kroppens namn och räknas i planets riktning, ”Box (1/4)” till ”Box (4/4)”, och en ångra tar tillbaka hela delningen.</p>
+<p><strong class="ui">”Anpassa till skrivaren”</strong>, det tredje läget, skär en del som är för stor för din skrivare i så få bitar att var och en får plats på plattan, i X, Y och Z på en gång. Plattan kommer från skrivaren som är vald i designens inställningar (utan skrivare från arbetsplanet, utan byggnadshöjd); <strong class="ui">”Plattans bredd”</strong>, <strong class="ui">”Plattans djup”</strong> och <strong class="ui">”Byggnadshöjd (0: ingen)”</strong> ändrar den för det här snittet. Varje bit håller <strong class="ui">”Avstånd till kanten”</strong> till plattans kanter, och en tapp, laxstjärt eller muff som sticker ut ur en bit räknas in i dess längd, så att biten som bär den fortfarande får plats. Panelen visar rutnätet och den största biten innan du skär. Kopplingarna håller avstånd till snitten som korsar deras yta, så ingen tapp skärs itu; en laxstjärt och en muff passar bara en del som skärs i en riktning. Skurna i en riktning räknas bitarna som ovan; i flera får de namn efter var de ligger, till exempel ”Box (X2 Y1)”. Efteråt mäts varje bit igen, och statusraden säger om alla får plats på plattan eller nämner dem som inte gör det. På en rektangulär platta provas delen också vriden 90°, och det sätt som kräver färre bitar väljs; panelen säger då att bitarna ska läggas vridna på plattan.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/split-pieces.webp" alt="Panelen Dela med 4 delar: tre plan skär en hög låda i fyra lika höga delar." width="1280" height="800" loading="lazy"><figcaption>Panelen Dela med 4 delar: tre plan skär en hög låda i fyra lika höga delar.</figcaption></figure>
+<p><strong class="ui">”Kopplingar”</strong> linjerar upp halvorna mot varandra igen, precis som skärverktygen i PrusaSlicer, OrcaSlicer och Bambu Studio. Med <strong class="ui">”Inga”</strong> (standard) sker delningen som ovan. <strong class="ui">”Dymlingar”</strong> gör ett hål i vardera halvan samt lösa styrstift som passar i båda: stiften läggs ut som en tredje kropp stående bredvid halvorna på golvet så att de skrivs ut tillsammans – stående blir stiften runda i utskriftslagren precis som sina hål, vilket är det passningstestet mäter. <strong class="ui">”Tappar”</strong> sätter fasta tappar på den halva vars namn slutar med minus, med motsvarande hål i den andra halvan. Kopplingarna sitter vinkelrätt mot planet oavsett hur det är vridet, med sin diameter plus 1,2 mm gods till varje kant av snittytan och det dubbla mellan två kopplingar. Varje separat yta av snittet får sina egna kopplingar jämnt fördelade: <strong class="ui">”Per snittyta (0 = automatiskt)”</strong> anger hur många, och 0 anpassar antalet efter ytans storlek med minst två. En yta som är för liten för en koppling får ingen, och en koppling hoppas över där en halva är tunnare än hålet är djupt; panelen talar om det innan du delar, och vita ringar på planet visar var de hamnar. Får ingen plats alls delas delarna utan kopplingar, och statusraden meddelar det.</p>
+<ul><li><strong class="ui">”Diameter”</strong> är diametern för styrstift och tappar, 5 mm från början.</li><li><strong class="ui">”Djup in i varje halva”</strong> är hur långt varje hål går in i halvan. Ett löst stift blir dubbelt så långt minus 0,6 mm och en fast tapp 0,3 mm kortare än sitt hål, så de bottnar aldrig och halvorna stänger helt dikt an. Stift och tappar har en liten fas i ändarna, och varje hål en fas i mynningen så att inte ett brett första lager stryper hålet. Dessa spel i ändarna (0,3 mm, även vid ringen och spåret) blir mindre med toleransen under 0,2 mm och är borta vid 0.</li><li><strong class="ui">”Dymlingar på en avbrytbar bas”</strong>, ihop med <strong class="ui">”Dymlingar”</strong>, ställer de lösa stiften på en gemensam platta som fäster mot byggbädden, för skrivare där bädden rör sig och får stående stift att vicka loss. Varje stift vilar på en liten knopp i ett fäste på plattan; efter utskrift vickar du varje stift fram och tillbaka så snäpper det loss, på samma sätt som tappen i passningstestet.</li><li><strong class="ui">”Filament som dymlingar (1,75 mm)”</strong>, med <strong class="ui">”Dymlingar”</strong>, tar bitar av 1,75 mm filament som stift, för en platta som är för tunn för en utskriven dymling. Hålen görs för filament och behöver lite plats, så redan en platta på 3 mm får dem, och inga stift skrivs ut. Panelen säger hur långa bitarna ska klippas: en för varje par hål.</li><li>I förhandsvisningen ligger varje dymling, filamentbit och tapp dessutom genom planet som en genomskinlig kropp. Då ser du var de hamnar och hur djupt de går, även på en tunn platta där snittytan syns från kanten. Med <strong class="ui">”Per snittyta (0 = automatiskt)”</strong> på 0 följer antalet snittytans storlek: vid ett kortare snitt kan det bli en färre. Ställ in antalet själv om du vill behålla det.</li><li><strong class="ui">”Spelrum per sida”</strong> är spelrummet mellan ett stift eller tapp och dess hål. Har du mätt upp din skrivares spel med passningstestet (i kapitlet om utskrift) utgår verktyget från det, annars från 0,2 mm.</li></ul>
+<p><strong><strong class="ui">”Muff”</strong></strong> är för ihåliga delar, till exempel ett långt rör eller en flöjt som inte får plats på byggplattan. En ring runt öppningen står på den halva vars namn slutar på ett minus och går in i en försänkning i den andra: tryck ihop halvorna. Den görs av väggens inre del, så insidan förblir slät och utsidan behåller sin form, rund eller kantig. <strong class="ui">”Muffens djup”</strong> är hur djup försänkningen är; ringen är 0,3 mm kortare och har ett steg i spetsen som styr in den. Med <strong class="ui">”Muffens bredd”</strong> 0 blir ringen hälften så tjock som väggen, högst 3 mm; du kan också skriva ett eget värde. <strong class="ui">”Spelrum per sida”</strong> är spelet mellan ring och försänkning. Varje ihålig del av snittytan får sin ring. En massiv yta får ingen, inte heller en med mindre än ungefär 1,8 mm vägg runt öppningen; panelen säger det innan du delar, och vita linjer på planet visar var ringen hamnar. Där ytterväggen smalnar bakom snittytan (som på en ihålig sfär eller kon) eller den andra halvan är kort görs muffen automatiskt grundare ned till 2 mm så att tillräckligt med vägg blir kvar bredvid och ovanför spåret, och panelen visar djupet den fick; får inte ens 2 mm plats utelämnas den.</p>
+<p><strong class="ui">”Laxstjärt”</strong> håller ihop halvorna utan lim, som laxstjärtssnittet i OrcaSlicer: en kilformad tunga som breddar sig ut från snittytan sitter på den halva vars namn slutar med minus och löper rakt tvärs över ytan från kant till kant, medan den andra halvan får det matchande spåret öppet i båda ändar. Skjut ihop halvorna från sidan längs tungan; väl på plats går de inte att dra isär tvärs över snittet. Tungorna löper i snittytans längdriktning, och där en kropp möter planet i flera delar löper de likadant på alla så att en halva glider på i ett drag. <strong class="ui">”Per snittyta (0 = automatiskt)”</strong> anger antalet tungor bredvid varandra på varje del; 0 väljer efter delens bredd, en per sex tungbredder, minst en. Bredvid sin breda ovankant lämnar en tunga halva sin egen bredd plus ytterligare 1,2 mm gods till snittytans kant, och dubbla avståndet mellan två tungor. En del som är för smal för en tunga eller för kort längs den får ingen, och en tunga hoppas över där den andra halvan är tunnare än spåret är djupt. Vita konturer på planet visar var de hamnar: det fyllda bandet är tungans fot, linjen utanför är dess breda topp.</p>
+<ul><li><strong class="ui">”Bredd vid snittytan”</strong> är tungans bredd där den lämnar snittytan, 6 mm från början.</li><li><strong class="ui">”Djup in i den andra halvan”</strong> är hur långt den sticker ut ur snittytan in i den andra halvan, 4 mm från början. Spåret görs 0,3 mm djupare så att halvorna sluter tätt. Dessa spel i ändarna (0,3 mm, även vid ringen och spåret) blir mindre med toleransen under 0,2 mm och är borta vid 0.</li><li><strong class="ui">”Flankvinkel”</strong> är hur mycket varje sida lutar utåt från vinkelrätt mot snittytan, från 5° till 30°, 15° från start. Ju större vinkel, desto bredare blir tungans topp och desto stadigare håller den.</li><li><strong class="ui">”Fasade ändar”</strong>, påslaget från början, ger tungans ändar och spårets mynning en liten fas, så att de hittar varandra när du skjuter ihop halvorna. Stäng av det för en fog som slutar i liv, som en laxstjärt i trä eller en skuren med CNC-fräs eller plasmaskärare; enstaka kanter kan du fortfarande fasa efteråt med fasverktyget.</li><li><strong class="ui">”Automatisk riktning”</strong>, på från början, låter tungorna gå uppför en stående snittyta, mindre vid behov, så att de kan skrivas ut utan stöd (tvärs över en stående yta skulle de sticka ut åt sidan); på en liggande snittyta lägger den dem längs med ytan där de får plats, och tvärs över där de inte gör det, som på en smal yta. Avstängd gäller <strong class="ui">”Riktning”</strong>: 0 lägger dem längs med ytan, 90 tvärs över, och vinklar däremellan vrider dem så mycket.</li><li>På en tunn platta, från 3 mm, går tungorna tvärs över snittytan, från plattans ena sida till den andra, i inställd storlek: halvorna skjuts då ihop ovanifrån, som pusselbitar.</li><li>Står <strong class="ui">”Per snittyta (0 = automatiskt)”</strong> på 0 görs en tunga som är för bred eller för djup för snittytan mindre tills den får plats, ned till 3 mm bred och 1,5 mm djup. Panelen säger då vilken storlek den fick.</li><li>I förhandsvisningen sticker varje tunga dessutom ut ur planet som en genomskinlig kropp, och pilar vid dess ändar visar åt vilket håll halvorna skjuts ihop.</li><li><strong class="ui">”Spelrum per sida”</strong> är utrymmet på vardera sidan mellan tunga och spår, hämtat från ditt passningstest på samma sätt som för styrstiften. Tungans ändar fasas runtom så att den lätt hittar in i spåret, och spåret får en fas vid mynningen. Vid 0 finns inte heller något spel i tungans ände; från 0,2 mm är spåret 0,3 mm djupare än tungan är lång, så att tungan aldrig sätter sig på botten.</li><li>Panelen minns i den här webbläsaren vad du ändrar i de här inställningarna (typen av fog, dess mått, fasningarna, spelet) och börjar med det nästa gång.</li></ul>
+<p>För utskrift lägger du halvan med spåret på sin snittyta, och skriver ut halvan med tungan upp och ned med snittytan uppåt: då lutar tungans sidor bara med sin egen vinkel och kan skrivas ut utan stöd.</p>
+<p>Med <strong class="ui">”Tappar”</strong>, <strong class="ui">”Muff”</strong> och <strong class="ui">”Laxstjärt”</strong> sitter tapparna, kanten eller fjädern alltid på halvan bakom planets pil (minushalvan), medan hålen, urtaget eller spåret hamnar i halvan som pilen pekar mot (plushalvan). Klicka på <strong class="ui">”Byt sidor”</strong> för att vända planet på plats så att halvorna byter roller utan att snittet flyttas.</p>
+<p><strong class="ui">”Magneter”</strong> sätter en ficka för en rund magnet i varje halva, mittemot varandra över snittet, var och en med en smalare limgrop under, som verktyget <strong class="ui">”Magnetficka”</strong> gör dem. Halvorna håller ihop och går ändå isär. <strong class="ui">”Magnetstorlek”</strong> erbjuder vanliga magneter från 2 × 1 till 12 × 3 mm, eller ställ in <strong class="ui">”Magnetens diameter (mm)”</strong> och <strong class="ui">”Magnetens höjd (mm)”</strong>; <strong class="ui">”Spelrum per sida”</strong> är spelet runt magneten. En plats utan tillräcklig vägg eller tjocklek hoppas över. Håll ihop varje par så att det drar innan du trycker i det.</p>
+<p>Hål delas utan kopplingar.</p>
+<p><strong class="ui">”Sträck ut”</strong> överst i panelen, bredvid <strong class="ui">”Dela i två”</strong>, förlänger markeringen vid planet i stället för att dela den i två – till exempel en nedladdad låda utan CAD-fil vars fack behöver bli längre. Placera planet som vid delning, rakt genom den del som får växa, och skriv in <strong class="ui">”Längre med (minus: kortare)”</strong>: delen på sidan som pilen pekar åt flyttar så långt bort, och snittet genom kroppen vid planet dras ut över den sträckan och fyller glappet. Raka väggar och bottnar blir längre; fack, rundade hörn och hål på båda sidor behåller sin storlek. Ett minustal gör kroppen kortare: en skiva med den tjockleken tas bort på pilens sida och resten flyttar ihop. Medan du skriver in eller drar längden visar en streckad kontur på pilens sida var den flyttade sidan hamnar, och en stund senare visas den förlängda delen genomskinlig över delen som den är nu, så att du kan kontrollera längden innan du klickar på <strong class="ui">”Sträck ut”</strong>. <strong class="ui">”Sträck ut”</strong> verkställer; varje objekt som planet korsar förblir en enda sluten kropp under sitt eget namn, som ett nät likt halvorna vid en delning. Där planet går genom ett lutande eller runt parti dras snittet ut rakt, så placera planet där kroppen är rak. <strong class="ui">”Vänd riktning”</strong> vänder pilen: då flyttas delen på andra sidan planet åt andra hållet, så att kroppen till exempel växer åt vänster i stället för åt höger.</p>
+<p><strong class="ui">”Fyll med”</strong> väljer vad som fyller längden. <strong class="ui">”Snitt”</strong> är det utdragna snittet som beskrivs ovan. <strong class="ui">”Mönster”</strong> är till för en kropp med ett mönster som upprepas i den riktning den växer, till exempel ett bikakegrepp, en räffling eller ribbor: utdraget skulle snittet göra cellerna till långa ränder. Lägg planet i mönstret, med minst en upprepning bakom planet; layerling tar reda på med vilket avstånd mönstret upprepas, även där rader av celler är förskjutna, och lägger in det så många gånger som ryms i längden, varje kopia utdragen lite så att längden går jämnt upp. Hittar det inget mönster anger du <strong class="ui">”Mönsteravstånd (0: hitta själv)”</strong> för hand. För att hitta avståndet själv behöver layerling två upprepningar bakom planet; med avståndet satt för hand räcker en. <strong class="ui">”Ersätt”</strong> tar i stället bort en struktur och låter längden vara som den är: lägg planet på en slät del av kroppen, till exempel en slät ring under en gänga, med pilen mot strukturen, och ställ in <strong class="ui">”Ersätt över”</strong> på längden av den strukturerade delen. Den delen ersätts av snittet vid planet, utdraget, så att upphöjda eller nedsänkta detaljer försvinner och väggen blir lika slät som ringen, med samma kontur; inget flyttas. Det fungerar där kroppen går rakt längs pilen; en struktur som du sedan vill ha kan du lägga på igen med ytstrukturerna. Båda behöver en längd över 0.</p>
+<p>En grupp förblir en grupp: delarna som planet skär blir längre, delarna bortom planet flyttas med och de före det stannar som de är. Hålen förblir hål, delar som planet inte träffar behåller sina inställningar, och <strong class="ui">”Dela upp grupp”</strong> delar fortfarande upp gruppen efteråt. En speglad, avsmalnad, rundad eller texturerad grupp sträcks fortfarande som en enda kropp. Ett objekt som är markerat tillsammans med de andra och ligger helt bortom planet flyttas också med, så ett hål i änden av en låda stannar i änden.</p>
+<p>Halvorna blir vanliga nät: formegenskaper som sidantalet på en cylinder eller redigerbar text går förlorade, så ställ in sådant först. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> tar tillbaka originalet i ett steg. Låsta och dolda objekt kan inte delas.</p>
+<p>En grupp är undantaget: delad utan skarvförband blir den två grupper. En del som planet skär kapas och blir ett nät, alla andra delar går oförändrade till sin sida, och ett hål i gruppen som planet skär följer helt med till båda halvorna, så att det förblir det runda hål det var. <strong class="ui">”Dela upp grupp”</strong> ger tillbaka delarna i varje halva. Med skarvförband skärs en grupp som en enda kropp, liksom ett hölje, ett snitt, en övergång och en grupp som är speglad eller deformerad eller har egna avrundningar, fasningar, textur eller lindning.</p>
+<p>Ett importerat nät behöver en sluten yta för att kunna delas, grupperas eller skäras. Har det öppningar – som ögonen på en figur som lämnats öppna eller en spricka i en skanning – sluter layerling dem först med ett plant lock och berättar hur många som slöts. Små öppningar och plana öppningar av valfri storlek sluts automatiskt; en stor öppning vars kant kröker sig lämnas till dig, och meddelandet säger så. Stäng den i programmet modellen kommer ifrån, eller med ett nätreparationsverktyg, och importera sedan igen.</p>
+</section><section class="guide-part"><h2 id="dela-upp-delar"><span class="heading-alias" id="separating-parts"></span>Dela upp delar</h2>
+<p>Om en form består av flera åtskilda bitar, som text gjord av enskilda bokstäver, delar <strong class="ui">”Separera delar”</strong> upp den i självständiga former. Posten finns även i menyn som öppnas när du högerklickar på formen.</p>
+<aside class="tip"><p><strong>Tips:</strong> Gör alltid hål en aning längre än delen de ska gå igenom. Slutar hålet exakt kant i kant med ytan blir ibland en lövtunn hinna kvar. En millimeter extra säkrar resultatet.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html"><small>Föregående kapitel</small>Markera och ordna</a><a class="next" href="/api/desktop/layerling/ui/handbok/edges-and-hollowing.html"><small>Nästa kapitel</small>Bryta kanter och gröpa ur kroppar</a></div>
+      </main>
+    </div>
+    <footer class="note">Den här handboken växer tillsammans med programmet. Om något saknas eller är fel, berätta det i <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">diskussionerna</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sv" rel="noopener">Donera till layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Diskussioner</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Mer på GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad är ett varumärke som tillhör Autodesk, Inc. layerling är ett fristående projekt och har ingen koppling till, rekommenderas inte av och sponsras inte av Autodesk.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Tillbaka till redigeraren";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Öppna redigeraren";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

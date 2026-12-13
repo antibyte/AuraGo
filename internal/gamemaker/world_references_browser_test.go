@@ -46,7 +46,7 @@ func TestWorldMaritimeReferences(t *testing.T) {
 						t.Fatal(err)
 					}
 					if source == "reference.html" && dimension == "3d" {
-						b = []byte(strings.ReplaceAll(string(b), `<script src="vendor/phaser-4.2.1.min.js"></script>`, ""))
+						b = []byte(strings.ReplaceAll(string(b), `<script src="vendor/phaser-4.3.0.min.js"></script>`, ""))
 					}
 					write(target, b)
 				}

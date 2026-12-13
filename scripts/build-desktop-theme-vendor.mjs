@@ -22,7 +22,7 @@ const requireFromDependencies = createRequire(path.join(dependencyRoot, 'package
 const { build } = requireFromDependencies('esbuild');
 
 const packages = [
-    { name: 'Three.js', version: '0.186.1', license: 'MIT', path: 'three/LICENSE' },
+    { name: 'Three.js', version: '0.187.0', license: 'MIT', path: 'three/LICENSE' },
     { name: 'Rapier3D Compat', version: '0.21.0', license: 'Apache-2.0', path: '@dimforge/rapier3d-compat/LICENSE' }
 ];
 

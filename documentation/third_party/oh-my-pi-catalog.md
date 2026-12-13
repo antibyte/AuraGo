@@ -5,7 +5,7 @@ AuraGo vendors a normalized snapshot of model and provider metadata from the npm
 - Upstream project: https://github.com/can1357/oh-my-pi
 - Package: https://www.npmjs.com/package/@oh-my-pi/pi-catalog
 - License: MIT
-- Copyright: Can Boluk and oh-my-pi contributors
+- Copyright: Stencil Labs, Inc. and oh-my-pi contributors (19.6.0). Earlier snapshots credit Can Boluk and oh-my-pi contributors.
 
 The vendored files live under `internal/llm/catalog/`:
 

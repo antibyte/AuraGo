@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Vse na prvi pogled - layerling navodila</title>
+    <meta name="description" content="Vsa orodja in možnosti programa layerling na enem seznamu, da poiščeš, kaj zmore in kje začeti.">
+    <link rel="canonical" href="https://layerling.com/navodila/vse-na-prvi-pogled.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/features.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/features.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/features.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/features.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/alles-auf-einen-blick.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/features.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/features.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/features.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/features.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/alles-in-een-oogopslag.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/features.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/features.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/features.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/features.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/features.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/vse-na-prvi-pogled.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/features.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/features.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/features.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/features.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/features.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/features.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/features.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/features.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/features.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/features.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/features.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/features.html">
+    <meta property="og:title" content="Vse na prvi pogled - layerling navodila">
+    <meta property="og:description" content="Vsa orodja in možnosti programa layerling na enem seznamu, da poiščeš, kaj zmore in kje začeti.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/navodila/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Navodila</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/navodila/search-index.json" data-nothing="Nič ni najdeno." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Išči po navodilih" aria-label="Išči po navodilih" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Jezik">Slovenščina</summary><ul><li><a href="/api/desktop/layerling/ui/guide/features.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/features.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/features.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/features.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/alles-auf-einen-blick.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/features.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/features.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/features.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/features.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/alles-in-een-oogopslag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/features.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/features.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/features.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/features.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/features.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html" hreflang="sl" lang="sl" aria-current="true">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/features.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/features.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/features.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/features.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/features.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">V urejevalnik</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Urejevalnik je že odprt v drugem zavihku – preprosto preklopi nanj.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Poglavja"><h2>Poglavja</h2><p class="print-link"><a href="/api/desktop/layerling/ui/navodila/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Celotna navodila za tiskanje</span></a></p><ol><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html">Prvi koraki</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html">Pogled in delovna ravnina</a></li><li><a href="/api/desktop/layerling/ui/navodila/oblike.html">Postavljanje in nastavljanje oblik</a></li><li><a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html">Izbiranje in razporejanje</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html">Telesa in luknje</a></li><li><a href="/api/desktop/layerling/ui/navodila/robovi-in-izdolbljenje.html">Posnetje robov in izdolbljenje teles</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html">Skice: od obrisa do telesa</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html">Besedilo in ukrivljen napis</a></li><li><a href="/api/desktop/layerling/ui/navodila/navoji-in-mehanika.html">Navoji, zobniki in drugi sestavni deli</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html">Merjenje in opombe</a></li><li><a href="/api/desktop/layerling/ui/navodila/tiskanje.html">Priprava za 3D-tisk</a></li><li><a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html">Datoteke, shranjevanje in deljenje</a></li><li><a href="/api/desktop/layerling/ui/navodila/bliznjice.html">Bližnjice na tipkovnici</a></li><li><a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html">Gradnja z umetno inteligenco (MCP)</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html">Namestitev kot aplikacije, delo brez interneta in lastno gostovanje</a></li><li><a href="/api/desktop/layerling/ui/navodila/videi.html">Videoposnetki o programu layerling</a></li><li><a href="/api/desktop/layerling/ui/navodila/tablica-in-dotik.html">Tablica in dotik</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html">Pogosta vprašanja</a></li><li><a href="/api/desktop/layerling/ui/navodila/vse-na-prvi-pogled.html" aria-current="page">Vse na prvi pogled</a></li></ol></nav>
+      <main>
+<h1>Vse na prvi pogled</h1>
+<p class="lead">Vsa orodja in možnosti programa layerling na enem seznamu, da poiščeš, kaj zmore in kje začeti.</p>
+<div class="toc"><b>Na tej strani</b><ul><li><a href="#gradnja">Gradnja</a></li><li><a href="#dodelava">Dodelava</a></li><li><a href="#datoteke">Datoteke</a></li><li><a href="#pogled">Pogled</a></li></ul></div>
+<p>To je dolgi seznam: vse, kar layerling zmore, v enem ali nekaj stavkih. Prejšnja poglavja razložijo vsako orodje korak za korakom; iskalno polje na vrhu najde besedo tudi na tem seznamu.</p>
+<section class="guide-part"><h2 id="gradnja"><span class="heading-alias" id="building"></span>Gradnja</h2>
+<ul><li><strong>Prava tiskalna plošča</strong> – mreža, pripenjanje, ročice za premikanje, spreminjanje velikosti in vrtenje ter plošča z natančnimi vrednostmi, ko jih potrebuješ.</li><li><strong>Vpiši položaj</strong> – kartica Položaj postavi telo natančno na X, Y in Z, merjeno od njegove sredine ali od levega in sprednjega roba, dele pa lahko odložiš poleg plošče, kot v Tinkercadu.</li><li><strong>Puščice osi</strong> – rdeča, zelena in modra puščica v levem sprednjem kotu plošče kažejo X, Y in Z tako, kot jih štejejo vrednosti, kot v Bambu Studiu in OrcaSlicerju; v nastavitvah jih lahko izklopiš.</li><li><strong>Vrtišče, ki ostane</strong> – nastavi vrtišče za eno telo in ostane pri tem telesu: premika, vrti in povečuje se z njim, shrani se in ga lahko vpišeš kot X, Y in Z ali povlečeš z miško, s pripenjanjem na oglišča in sredine robov, ali s Shift na središče ploskve (os zatiča, konico stožca, celo skozi prosojna telesa) - za tečaje in zgibe.</li><li><strong>Svetloba in sence po okusu</strong> – kontrast senčenja, moč in mehkoba senc ter smer in višina svetlobe, vse do naravnost od zgoraj kot v Tinkercadu, vse v nastavitvah. Gumb »videz Tinkercad« nastavi barve, mrežo in svetlobo kot tam v enem koraku, temnejše črte mreže pa lahko pridejo na vsak centimeter v svoji barvi.</li><li><strong>Hitri način</strong> – za počasnejše računalnike: eno stikalo v nastavitvah izklopi sence, črte robov in vztrajnost kamere ter riše pogled v ločljivosti zaslona; vztrajnost kamere lahko izklopiš tudi posebej, da se pogled ustavi v trenutku, ko spustiš.</li><li><strong>Poravnaj ploskve in poglej kote</strong> – orodje Poravnaj ploskve prisloni ploskev enega dela ob ploskev drugega, v stiku ali v isti ravnini, z neobvezno režo, postavi luknjo ali zatič na os druge luknje, ali premakne del naravnost, da oglišče ali referenčna točka pride na točko drugega dela, vzdolž X, Y in Z ali le nekaterih od njih, z drugim in tretjim parom točk pa ga zavrti na mesto, kot poravnava po treh točkah; zavrteno telo pod izbiro pokaže svoje kote okoli X, Y in Z, kartica Vrtenje v njegovih nastavitvah pa jih sprejme kot števila. Njune sredine lahko v istem koraku centriraš drugo na drugo.</li><li><strong>Pripenjanje na druge oblike</strong> – med premikanjem oblika pripne svoje robove ali središče na robove in središča oblik okoli sebe, z vodilno črto, tako da deli sedijo poravnano brez vpisovanja števil. Šteje tudi središče delovne ravnine, da postaviš del na sredino plošče. Alt med vlečenjem to začasno ustavi; Shift drži premik na eni osi, Alt, pridržan od začetka, pa vleče kopijo, kot v Tinkercadu. Pripenja se tudi spreminjanje velikosti: stranska ročica se ustavi ob robovih drugih oblik in ob steni, v katero zadene, vključno z notranjo steno škatle, tako da del zapolni ohišje od stene do stene. Tudi premaknjeni del se pripne na steno, v katero zadene, tako da gre poravnano v kot ohišja. Kotna ročica pripne obe svoji strani hkrati.</li><li><strong>Odlaganje na ploskve</strong> – kot Cruise v Tinkercadu: nova oblika se uleže na ploskev pod kazalcem, tudi na nagnjeno, C pa dvigne izbiro in jo na enak način odloži na drugo ploskev. Pridrži Shift med postavljanjem ali nošenjem in se namesto tega pogrezne, pokončno, z vrhom poravnanim s ploskvijo - za stožčasto ali valjasto grezilo.</li><li><strong>Referenčne točke</strong> – z desnim klikom na telo označiš njegovo središče, oglišča ali sredine robov s točkami, ki se nikoli ne natisnejo in na katere se pripenjajo vlečene oblike; povleci točko ali vpiši njene koordinate, oznake pa se shranijo z modelom. Merilni trak lahko označi sredino meritve - na primer središče okrogle luknje.</li><li><strong>Kotomer</strong> – kotomer v vrstici pogleda izmeri kot v oglišču s tremi kliki, med dvema ravnima ploskvama (posnetje 45° pokaže 45° · 135°) ali črte glede na X, Y in Z; pripenja se na oglišča in robove kot merilni trak in sledi telesom.</li><li><strong>Merilna vrstica</strong> – merilni trak, kotnik, kotomer in prerez lahko stojijo v svoji vrstici, ki se premika in zlaga posebej, vrstico pogleda pa lahko izpustiš.</li><li><strong>Pripete mere</strong> – majhen žebljiček ob meri jo obdrži na zaslonu, tudi ko telo ni izbrano, in se shrani z osnutkom; to deluje tudi za luknjo v skupini, za notranji premer cevi ali obroča in za skupno velikost več izbranih teles.</li><li><strong>Patties, plošča z vzorcem</strong> – šablona, žig ali plošča za kalup z enim od štirinajstih vzorcev, med njimi perforirana plošča, z okroglim, pravokotnim, pahljačastim, mnogokotnim ali zvezdastim obrisom, z nagnjenimi odprtinami in posnetjem za tisk.</li><li><strong>Sestavljanka GridFlock</strong> – osnovna plošča Gridfinity, razdeljena, da gre v tiskalnik, se lahko stisne skupaj z majhnimi jezički kot pri sestavljanki namesto ločenih ključev ali sponk.</li><li><strong>Opombe, ki jih UI lahko prebere</strong> – na opombi označi <em>Za UI</em> in agent UI na mostu MCP jo prevzame kot zahtevo: prebere opombo, opravi delo in odgovori pod tvojim besedilom. Na model lahko postavi tudi svoje opombe, da kaj vpraša ali sporoči na določenem mestu. Prosi ga, naj spremlja tvoje opombe, in jih bo čakal (<code>layerling_wait_for_notes</code>): vsako zahtevo prevzame takoj, ko označiš polje, brez vračanja v okno agenta.</li><li><strong>Interaktivna pomoč</strong> – pritisni Shift+F1 ali vprašaj v skupini Pomoč, nato klikni kateri koli gumb, polje ali okno: majhno okno pokaže del navodil za uporabo o njem in ga na zahtevo odpre.</li><li><strong>Iskanje ukazov</strong> – pritisni Ctrl+K in vpiši orodje, obliko ali ukaz (»fillet«, »mirror«, »cylinder«), da skočiš naravnost tja; razume angleške in nemške besede ter ob vsakem vnosu pokaže bližnjice na tipkovnici.</li><li><strong>Iskanje v nastavitvah</strong> – vpiši »zoom« ali »dark mode« nad področji okna z nastavitvami in ujemajoče se nastavitve iz vseh področij se izpišejo, pripravljene za spreminjanje.</li><li><strong>Tvoje tipke</strong> – v oknu bližnjic na tipkovnici postavi kateri koli ukaz iz iskanja ukazov na tipko po izbiri: Centriraj na delovni ravnini, plošča oblik ali tvoja najljubša oblika so potem oddaljeni le eno tipko.</li><li><strong>Tvoja orodna vrstica</strong> – skupine in gumbe, ki jih nikoli ne uporabljaš, odstrani iz orodne vrstice v nastavitvah (Orodna vrstica); iskanje ukazov in tipke jih še vedno zaženejo, vrstni red orodne vrstice pa ostane enak.</li><li><strong>Priljubljeni</strong> – z desnim klikom na kateri koli gumb orodne vrstice ali obliko iz knjižnice jo daš v skupino priljubljenih poleg Datoteka; povleci to skupino v pogled in tam lebdi kot vrstica, ki jo lahko zložiš, premikaš in raztegneš od enega stolpca do ene vrstice.</li><li><strong>Način osredotočenja</strong> – na majhnem zaslonu prenosnika skrij naslovno vrstico in nogo urejevalnika z enim gumbom ali s Ctrl+Shift+F; majhna vrstica nad pogledom obdrži zavihke, Domov, ime modela, iskanje ukazov in nastavitve. Vklopi se tudi sam, ko je brskalnik v celozaslonskem načinu (F11).</li><li><strong>Raven podrobnosti</strong> – drsnik v vrstici pogleda korak za korakom skrije pripomočke okoli modela, od opomb in oznak do razdalj, kot, puščic osi in mreže; pridrži V, da za trenutek vidiš vse. Urejevalnik in skica imata vsak svojega, spremeni se le pogled.</li><li><strong>Izklop namigov ob prehodu</strong> – izklopi majhne oznake, ki se pojavijo pod miško, povsod ali samo nad 3D-pogledom.</li><li><strong>Pogled zgodovine</strong> – z drsnikom poglej nazaj na katero koli prejšnje stanje projekta, ne da bi kar koli spremenil; izvozi to stanje ali iz njega začni nov projekt. Razveljavi in Uveljavi v svojem namigu poimenujeta korak, ki ga vzameta nazaj, z njegovo mero (»Rounded the edges of Box (5 mm)«), seznam v pogledu zgodovine pa poimenuje vsak korak, da z enim klikom skočiš na katerega koli.</li><li><strong>Milimetri ali palci</strong> – z imperialnimi enotami je vsaka mera prikazana v palcih, kot ulomki kot v Tinkercadu (1 5/8) ali kot decimalna števila, mreža za pripenjanje gre v korakih od 1/64 do 1 palca, mreža plošče pa je narisana v palcih.</li><li><strong>Plošča tvojega tiskalnika</strong> – izberi enega od več kot 230 običajnih tiskalnikov in plošča prevzame njegovo velikost - okroglo za delta tiskalnik, kot je FLSun. Njegovo ime in prostornina tiska se pokažeta v kotu delovne ravnine (stikalo v nastavitvah skrije to in ime modela), ko telo seže čez rob, pa se pojavi opozorilo.</li><li><strong>Več tiskalnih plošč</strong> – model, ki vsebuje več, kot lahko natisne ena plošča, dobi plošče eno ob drugi, velike kot delovna ravnina: telo pripada plošči, na kateri stoji, »Razporedi po ploščah« razporedi dele vrsto za vrsto in po potrebi doda plošče, vsaka plošča se posebej preveri glede na tiskalnik, izvoz pa zapiše eno ploščo, vse ali po eno datoteko na ploščo v ZIP, da jih natisneš eno za drugo; vrstica plošč z enim klikom izbere vsa telesa na plošči, da celotno ploščo kopiraš ali premakneš v drug model, z enim klikom zapiše aktivno ploščo kot 3MF in nastavi, koliko plošč stoji v eni vrsti.</li><li><strong>Previsi in filament</strong> – »Pokaži previse« šrafira vsako ploskev, strmejšo od 45° (ali lastnega kota tvojega tiskalnika), ki bi potrebovala podpore, okno za izvoz pa pokaže prostornino, težo in metre filamenta, preden slicaš.</li><li><strong>Preverjanje tiska in analiza tiska</strong> – Preveri tisk v enem oknu pove, kaj bi šlo pri tisku narobe: stene, pretanke za šobo, lebdeči deli, del, ki stoji na premalo, previsi in odprte mreže. Analiza tiska razreže dele na sloje z višino sloja tvojega slicerja in navede svoje ugotovitve od spodaj navzgor, vsaka pove, kaj pomaga; klik na eno odpre pogled slojev na tem sloju, z obarvanim mestom. To ni predogled slicerja.</li><li><strong>Podporno rebro</strong> – natisni del, nagnjen na en rob, brez podpor slicerja: klikni njegovo spodnjo ploskev in pod njim se na majhni razdalji postavi tanko rebro na ovalni nogi, z mostički, visokimi natanko en sloj in širokimi eno linijo, ki držijo del in se nato odlomijo; šoba in sloji kot v tvojem slicerju.</li><li><strong>Mostički šablone</strong> – natisni šablono z besedilom, izrezanim skozi njo: sredina črk, kot so o, a in b, dobi majhne mostičke do plošče, tako široke in visoke, kot nastaviš (poravnane z dnom, na sredini ali na vrhu), združene s ploščo kot običajne škatle, ki jih lahko premakneš ali izbrišeš. Po spremembi besedila ga zaženi znova in mostički se naredijo na novo.</li><li><strong>Knjižnica oblik</strong> – škatle, valji, kapsule (po potrebi z enim koncem manjšim, na primer za ščitnik jermena), krogle, stožci, ukrivljeni stožci (razširjeni kot trobenta ali izbočeni kot kupola), piramide, klini, žlebovi (letev z vbočeno stranjo za notranji kot), besedilo, strehe, polkrogle, paraboloidi, torusi, cevi, prehodi od enega obrisa do drugega (na primer od kvadrata do kroga, polni ali s steno, ravni ali gladko razširjeni, zasukani ali z nagnjenim vrhom, ali skozi do dvanajst vmesnih prerezov), mnogokotne prizme s tremi do štiriindvajsetimi stranicami, vijačne vzmeti in ploščate vzmeti (okrogli, cikcakasti ali pravokotni valovi, z očesom ali jezičkom na vsakem koncu) in spiralne vzmeti kot v uri, tečaj, natisnjen na mestu (z luknjami za vijake ali kot prstni tečaj), vijačni nastavki za toplotne vložke ali samorezne vijake (M2 do M5, #2-56 do 1/4-20), zaskočne kljuke z zaskokom, rebra in ojačitve, zapah s sponko kot na pokrovu baterije fotoaparata (dva zatiča in sponka čez oba, sponka, ki ustreza zapahom orodja Pokrov), škatle Gridfinity (vsak predal je mogoče še razdeliti, prečno in v globino) in osnovne plošče, narebričeni ročaji (ravni, križni ali okrogli), odprtine za priključke USB-C, Micro-USB, USB-A, HDMI (tudi Mini in Micro), DisplayPort in vtičnice RJ45, vtiči XT30, XT60, MT60 in MPX modelarskih baterij, bloki Anderson Powerpole z 1 do 4 poli in serijska vrata D-Sub 9 z luknjo za vijak, po potrebi z dodatno zračnostjo, v steni škatle, ploščice SBC v pravi velikosti, okoli katerih zgradiš ohišje (Raspberry Pi 5, 4, 3 B+ in Zero 2 W, BIGTREETECH Pi; združene kot luknja izrežejo odprtine za svoje priključke), radialni puhali in aksialni ventilatorji v pravi velikosti, katerih odprtine segajo skozi steno, in še več. Plošča z vzorcem naredi šablone, žige in kalupe iz štirinajstih vzorcev ali iz lastne figure. Pladenj Gridfinity z možnostjo <strong>Zložljiv na kup</strong> se zloži na pladnje in škatle svoje velikosti. Objemka za cev objame cev ali palico in se zategne z vijakom in matico, iz enega kosa ali iz dveh polovic, z luknjo, poglobitvijo in žepom za matico od M3 do M8.</li><li><strong>Vaze, lonci in senčniki</strong> – lastna oblika Vaza: oblika telesa, prerez (tudi narisan) z drugim, v katerega prehaja, zasuk, vzorci, odtočne luknje, noga, podstavek in pokrov, polna za način vaze v slicerju ali votla. Pokrov čajnika prevzame vrh vaze, tako da se žlebovi in zasuk nadaljujejo čez stik.</li><li><strong>Okvirji za slike</strong> – okvir za sliko velikosti, ki jo vpišeš, pravokoten, z zaobljenimi vogali, z lokom zgoraj ali ovalen, z devetimi profili od ravnega do ogee, robom iz valov, lokov, biserov ali cikcaka in utorom, dovolj globokim za sponke, hrbtišče, fotografijo, paspartu in steklo.</li><li><strong>Gradbeni deli za makete hiš</strong> – vrata, okna, izložbe, frčade, dimniki, bruhalniki in viseči izveski za modelno železnico ali hišico za punčke: 60 delov v devetih slogih pod Hiše in gradbeni deli v knjižnici, vsak zgrajen iz svojih nastavitev. Ob njih so okenski okvir s toliko odprtinami, kolikor jih nastaviš, lestev z varovalnim košem za silose in rezervoarje ter vhodne stopnice s podestom in ograjo, viseči izvesek pa lahko nosi besedilo na obeh straneh.</li><li><strong>Plošča VESA</strong> – ravna plošča s štirimi luknjami nosilca VESA za zaslonom, 75 ali 100 mm narazen, za vijake M4; širino, dolžino, debelino, premer lukenj in polmer vogalov nastaviš sam.</li><li><strong>Zložljiv ročaj</strong> – ročaj za nošenje, ki se zloži plosko in se natisne na mestu v enem kosu, nameščen na ploskev ali ugreznjen v vdolbino; en pritisk ga sprosti.</li><li><strong>Vložek za orodje</strong> – vložek za škatlo z orodjem ali predal, ali blok Gridfinity, z ležiščem, izrezanim po obrisu vsakega orodja: položi orodja na list papirja in jih fotografiraj od zgoraj, ali uporabi risbo SVG; vdolbine za prijem in posnetje na robovih ležišč olajšajo jemanje orodja ven.</li><li><strong>Wall-System</strong> – deli za luknjaste plošče: Nordic Hook za plošče z režami 5 × 15 mm, kot je IKEA Skådis, tudi kot držalo za slušalke, orodje ali ključe ali kot majhna polica, Nordic Box in Cup z držalom za nalepko in zarezami za prste, sama plošča Nordic Board v poljubni velikosti (po potrebi razdeljena za tiskalno podlago), Slot Back in Slot Peg za stene z mrežo 25 mm, plošče in zaskočke openGrid ter Nordic T-Clip s sedežem, ki drži del na plošči brez kavljev in se sprosti s četrt obrata.</li><li><strong>Odprt okvir škatle</strong> – škatla ali zaobljena škatla v enem koraku postane odprt okvir iz palic vzdolž njenih dvanajstih robov, z lastno odprtino v vsaki smeri (0 pusti eno zaprto, za kvadratno cev) in zaobljenimi vogali znotraj in zunaj; ostane natančno telo za zaokrožitve in STEP.</li><li><strong>Navoji, ki se prilegajo</strong> – navojne palice, vijaki z imbus glavo, ugreznjeno, šestrobo, štirirobo ali prirobnično glavo, krilato glavo ali zvezdastim gumbom, ter s šestrobim, Torx, Phillips, ravnim ali Robertson (štirirobim) pogonom (premer glave, velikost in globina pogona po tvoji meri ter po želji ovratnik med glavo in navojem ali na vrhu matice), šestrobe, štirirobe, prirobnične in krilate matice ter matice z zvezdastim gumbom, podložke po ISO 7089, rozete za ugreznjene vijake in luknje z navojem. Valjasta in stožčasta grezila vzamejo steblo in glavo iz velikosti vijaka (ISO 273, DIN 974-1, ISO 15065), slepa luknja se lahko konča s konico svedra (118° ali lasten kot, globina merjena do ramena kot na risbi), šesterokotnik pa postane ležišče za matico ISO 4032. M2 do M12, UNC/UNF od #4 do enega palca in Whitworthovi cevni navoji G1/16 do G4 (ISO 228-1) so oddaljeni eno izbiro, prav tako stožčasti cevni navoji NPT 1/16&quot; do 4&quot; (ASME B1.20.1), ali nastavi lasten premer in korak, tudi levi, in do osem vhodov za vodilni vijak, kot je T8x8; velikost v palcih ali G zahteva navoje na palec namesto milimetrov. Konci dobijo posnetje, luknja z navojem pa je rezilo: spusti jo v del, združi, in luknja pride ven z navojem.</li><li><strong>Zobniki, ki se ujemajo</strong> – čelni, poševni, puščičasti in stožčasti zobniki (tudi s spiralnimi zobmi), notranji zobniki in zobate letve z evolventnimi zobmi, nastavljeni z modulom in številom zob kot v generatorju zobnikov, s kotom ubiranja in zračnostjo za tisk - ali z okroglimi zobmi, prizanesljivimi pri majhnih natisnjenih zobnikih in prijetnimi za prijem na gumbih. Izberi dva zobnika in plošča poda osno razdaljo, pri kateri se ujemata.</li><li><strong>Hirthove sklopke</strong> – disk z zobmi v obliki črke V, ki tečejo od središča navzven: obrnjena kopija se vanj zaskoči pri vsakem večkratniku enega zoba in se sama centrira, za nastavljive tečaje, glave stativov in indeksirne gumbe. Nastavi število zob, njihovo višino (po želji vse do dna) in izvrtino ter izberi simetrične zobe ali žagaste zobe kot pri zaskočki, s strmim bokom do 90° na kateri koli strani; je natančno telo za orodja za robove in STEP.</li><li><strong>Jermenice GT2</strong> – jermenica za 2 mm zobati jermen GT2, s pravim profilom zob GT2 iz lokov. Nastavi število zob (katero koli število od 10 do 200, ne le velikosti, ki jih lahko kupiš), širino jermena, prirobnice, pesto in izvrtino; premer sledi iz zob. Je natančno telo za orodja za robove in STEP.</li><li><strong>Izvrtine za gredi motorjev</strong> – zobnik, Hirthova sklopka ali jermenica GT2 dobi izvrtino D ali dvojni D za gred z ploščinami: izberi NEMA 17, 14, 11, NEMA 23 ali 28BYJ-48, ali vpiši širino čez ploščino iz podatkovnega lista, z zračnostjo na vsaki strani.</li><li><strong>Polna telesa in luknje</strong> – spremeni oblike v rezila in jih združi v končno geometrijo. Uredi skupino (<strong>E</strong>) razloži dele skupine, da jih spremeniš, in jo s Končano zgradi znova – tudi skupino v skupini, tako globoko, kot gre model. Škatla, nastavljena kot luknja, lahko v vsak vogal postavi majhno okroglo luknjo (Sprostitev vogalov), da ima kvadratni čep z ostrimi vogali prostor.</li><li><strong>Večbarvne skupine</strong> – skupina lahko pokaže vsak del v svoji barvi, tudi potem ko so bile vanjo izrezane luknje, izvoz 3MF ali OBJ pa te barve ohrani, da jih slicer lahko dodeli filamentom.</li><li><strong>Barvanje</strong> – barvaj dele telesa kar v modelu, kot v slicerjih: zapolni ploskev, nanesi okroglo zaplato, slikaj s čopičem, katerega širina sledi pritisku pisala, naslikaj vodoraven pas okoli telesa na določeni višini, obkroži območje z lasom, ali pusti magnetnemu lasu, da najde rob vzdolž pregiba površine, obrisa ali že nanesene barve. Zapolni vrzeli da majhnim zatavanim zaplatam barvo okolice; izvoz 3MF ohrani barvo za OrcaSlicer, Bambu Studio in PrusaSlicer.</li><li><strong>Videz materiala</strong> – telo je lahko videti mat, sijoče, kot kovina, brušena kovina, les ali kamen, ali pa dobi pripravljen material, kot so jeklo, medenina, hrast ali marmor. To je samo za oko: telo in vsak izvoz ostaneta, kakršna sta.</li><li><strong>Sveženj</strong> – Ctrl+B drži dele skupaj kot sveženj v Tinkercadu: premikajo, vrtijo in povečujejo se kot eno, a obdržijo svoje barve in ostanejo ločena telesa v izvozu – priročno za večbarvne tiske.</li><li><strong>Mape na seznamu predmetov</strong> – uredite veliko predmetov, ne da bi jih združili: celo mapo izberete, skrijete ali zaklenete naenkrat.</li><li><strong>Presek</strong> – obdrži le tisto, kar imata dve ali več izbranih polnih teles skupnega, ali kjer se polna telesa in luknje prekrivajo.</li><li><strong>Ovojnica</strong> – zavij izbrane oblike v njihovo konveksno ovojnico, najmanjše telo brez vdolbin okoli vseh: polkrogla na valju postane kupola, štirje stebrički škatla z zaobljenimi vogali. Luknje v izbiri se izrežejo naknadno.</li><li><strong>Modelček</strong> – stena in raven rob okoli obrisa skice ali SVG, ali tistega, na čemer stoji oblika, iz majhnega okna; notranjost črke e ali a dobi svojo steno, ki jo držijo mostički ob robu ali plošča čez celoten obris, z majhnimi zaokrožitvami, da se tanki deli ne odlomijo, in nižje narejen samo vtisne besedilo v testo, namesto da bi ga izrezal. Obris je zrcaljen, tako da besedilo in logotipi pridejo iz testa pravilno obrnjeni, stena pa se dviga do tankega rezila. Debelina stene, rezilo, višina in rob so načini polnjenja skice, zato lahko vsakega pozneje spremeniš.</li><li><strong>Flexi zgibi</strong> – razreži ravno telo, ki si ga narisal sam, ribo, kačo ali zmaja, na člene z zgibom, natisnjenim na mestu ob vsakem rezu: pokončen členek s stožci 45°, ki ga drži ležišče naslednjega člena, tako da se figura po tisku premika, brez podpor ali sestavljanja. Število zgibov, zračnost, odklon in velikost zgiba je mogoče nastaviti. Ali pa se členi namesto tega zgibajo gor in dol, kot flexi obesek za ključe: vsak rez postane ploščat tečaj iz členkov s stožci, prečno čez telo na polovici njegove višine.</li><li><strong>Prehod med skicama</strong> – dve skici ali uvožena SVG postaneta eno natančno telo, obris spodnje na dnu in zgornje na vrhu, z ravnimi stenami vmes: lijak, prehod od kvadrata do kroga, ali iz dveh obročev zožen okvir. Uredi skupino znova odpre obe skici.</li><li><strong>Razdeli</strong> – razreži polna telesa ali luknje na dva dela z ravnino; izdolbeno telo obdrži svojo votlino. Zavrti ravnino za poševen rez, povleci njeno puščico ali jo položi na katero koli ploskev z »Izberi ploskev«. <strong>Kosi</strong> naenkrat razreže na do deset enako dolgih kosov, vsak rez s povezovalniki, ki jih nastaviš. <strong>Raztezanje</strong> namesto tega telo na ravnini podaljša ali skrajša: del za njo se premakne, prerez telesa pa zapolni vrzel, tako da preneseno ohišje zraste skozi svoje ravne stene, medtem ko predali in zaobljeni vogali obdržijo svojo velikost. Pod <strong>Zapolni z</strong> možnost <strong>Vzorec</strong> satovje, narebričenje ali rebra za ravnino ponavlja, namesto da bi jih raztegnil (razmik se najde sam ali nastavi ročno), <strong>Zamenjaj</strong> pa ohrani dolžino in na mesto teksture postavi gladek prerez. Skupina, razdeljena brez povezovalnikov, postane dve skupini, ki obdržita svoje dele. Za votel del, kot je dolga cev, polovici poveže ustnica: obroč okoli odprtine, ki gre v drugo polovico in pusti notranjost gladko. <strong>Za tiskalnik</strong> razreže del, ki je prevelik za tiskalnik, na čim manj kosov, da vsak pride na podlogo, hkrati v X, Y in Z, nato pa preveri vsak kos.</li><li><strong>Vzorci in ovijanje</strong> – ponovi obliko v vrsti, v mreži stolpcev in vrstic, v krogu ali spirali, ali ovij vzorec ali besedilo okoli valja.</li><li><strong>Povečaj ali pomanjšaj v odstotkih</strong> – enega ali več delov povečaj ali pomanjšaj za odstotek - skupaj, da razporeditev raste z njimi, ali vsakega na svojem mestu. Ali pa jih spravi v modelarsko merilo, kot je 1:87 za H0, po želji iz prave velikosti izvirnika (16 m visoko drevo postane 184 mm). Ko je izbranih več delov iste vrste, na primer veliko lukenj za vijake, gre velikost, vpisana v lastnosti, vsakemu od njih, vsak pa ostane, kjer stoji.</li><li><strong>Zaščitna območja</strong> – škatla, valj, krogla ali stožec, preklopljen v zaščitno območje, drži del telesa, v katerega sega, natančno v njegovi velikosti, medtem ko se preostanek poveča ali pomanjša v odstotkih ali raztegne: luknja za vijak, navoj ali napis ostane, kakršen je bil, ohišje okoli njega pa raste.</li><li><strong>Ujemanje velikosti</strong> – pridrži Alt na poravnalni točki in deli se raztegnejo, namesto da bi se premaknili: do stranice drugega dela, ali na njegovo širino, dolžino ali višino - na primer da zamenjaš škatlo z valjem enake velikosti.</li><li><strong>Enaki razmiki</strong> – razporedi dele različnih velikosti tako, da je prostor med njimi povsod enak - med zunanjima dvema, na deski z enakim razmikom ob robovih, ali vrsto za vrsto, kot pri sestavljanki s čepi; ali vpiši razmik.</li></ul>
+</section><section class="guide-part"><h2 id="dodelava"><span class="heading-alias" id="refining"></span>Dodelava</h2>
+<ul><li><strong>Posnetje in zaokrožitev</strong> – posnemi ali zaokroži kateri koli rob polnega telesa, ali izdolbi raven rob kot vbočeno zaokrožitev, kot zarezane vogale škatle, in obdelavo pozneje odstrani ali spremeni, pri čemer se novejše zaokrožitve in posnetja nad spremenjeno naredijo znova; ko je velikost prevelika za rob, en klik najde največjo, ki se prilega.</li><li><strong>Skice</strong> – riši obrise s črtami, krivuljami in pripravljenimi oblikami, riši prostoročno s pisalom, prstom ali miško (črta postane nekaj točk, ki jih lahko urejaš), med risanjem nastavljaj črte po dolžini in kotu (»50&lt;30«, Shift pripenja v korakih po 15°), vpiši dolžine, kote, velikosti in položaj izbranega obrisa, točke ali ročice krivulje (vsote, kot je »60+12.5«, delujejo v vsakem številskem polju), zaobli ali posnemi vogale, postavi črto vzporedno ali pravokotno na drugo, pripni se na obrise drugih teles, nariši pomožne črte za pripenjanje, in jih izvleci, zavrti ali povleci vzdolž poti v natančna telesa, po želji s prerezom, ki se proti koncu veča ali manjša. Vrtenje s korakom navije obris kot en sam neprekinjen vijačni pramen namesto obročev, kot filament na tuljavi. Skico je mogoče zgraditi tudi kot potezo: zaprt obris postane okvir, znotraj, zunaj ali centriran na črti, odprta črta pa trak z ravnimi, kvadratnimi ali okroglimi konci. Risba ali fotografija, položena pod skico, se z enim klikom prerise v črte skice, njen temni ali svetli del, pri pragu, ki ga nastaviš.</li><li><strong>Obrni krivuljo</strong> – ukrivljeno črto v skici, ki se boči na napačno stran, z enim klikom na Obrni krivuljo prestaviš na drugo stran.</li><li><strong>Izdolbenje</strong> – spremeni telo v stene enake debeline, odprto na katerih koli straneh izbereš (zgoraj, spodaj, spredaj, zadaj, levo, desno, v kateri koli kombinaciji) ali zaprto – za škatle, skodelice in ohišja. Škatla, odprta zgoraj, lahko dobi dno Gridfinity, z luknjami za magnete ali ugreznjenimi luknjami za vijake v podnožjih. Brez pregrad lahko naredi preprost ohlapen pladenj za dviganje ven; v škatli, odprti spredaj in zgoraj, je ta pladenj predal, z okroglim gumbom ali ročajem, za katerega ga potegneš ven. V škatlo, odprto spredaj, gredo tudi police, kot pri knjižni omari.</li><li><strong>Nagib in zožitev po dolžini</strong> – spusti vrh škatle, valja, mnogokotnika, cevi, klina ali okrogle strehe proti enemu koncu, ali stranice vseh razen cevi proti enemu koncu, ravno ali ukrivljeno, s številom ali s točko na koncu: streha, nagnjena po dolžini, klančina, poševno odrezan konec cevi, premec čolna. Nagib ostane natančen za posnetja, zaokrožitve in STEP, prav tako zožena škatla, klin ali okrogla streha.</li><li><strong>Pokrovi</strong> – pokrov za škatlo, lonec ali pladenj, odprt zgoraj, po njegovem lastnem obrisu, okrogel ali oglat: potisnjen v odprtino, poveznjen čez zunanjost, ki objame steno z obeh strani kot posoda za hrano ali leži ravno na njej, s tesnim, običajnim ali ohlapnim ujemom (0,1, 0,2 ali 0,3 mm na stran) ali lastno zračnostjo, debelino pokrova ter globino in steno roba. Pride ven poleg telesa, obrnjen s ploščo navzdol, pripravljen za tisk brez podpor. Pokrov sledi svoji škatli, ko se spremenijo predali ali velikost, lahko ima napis za vsak predal, pregrade pa so lahko ohlapen vložek. Zaprt ga lahko držijo sponke ali zapahi, natisnjeni na škatli, med njimi vzvodni zapahi kot na kovčku za orodje in vrtljivi zapahi kot na vratih omare. Pokrov in škatlo lahko poveže tečaj, tudi tak, ki se zaskoči brez ločenega zatiča; magneti ali vijaki v kotih, drsni pokrov, uvit pokrov (če je odprt skozi, je navojni obroč, ki spaja cevi) ter vdolbine za prst na eni, dveh ali štirih straneh so še drugi načini, kako ga zapreti in odpreti.</li><li><strong>Kalup in matrica</strong> – spremeni telo v kalup, da ga uliješ: dve natisnjeni polovici s ključi, livnim kanalom in odzračniki, okvir za vlivanje silikona okoli modela, ali odprt pladenj. Smer odpiranja je predlagana (ali nastavi katero koli), spodrezi so pobarvani rdeče, material za ulivanje pa določi krčenje. Ali naredi žig in matrico za stiskanje usnja, kartona ali folije, z načinom reliefa, ki relief kovanca ali logotipa prenese v žig. Tudi tanek silikonski kožni kalup, kalup z jedrom za lončke in skodelice, ohišja za polovice kalupa in opomba, kaj zmešati.</li><li><strong>Odmik in izrez</strong> – povečaj ali zmanjšaj natančno telo vzdolž vseh ploskev za 0,01 do 10 mm, ali le bočno, da obdrži višino, za zračnost tesnega ujema ali zaskočnega spoja, ali v enem koraku izreži en del iz drugega z režo naokoli, pri čemer del ostane, kjer je. Z <strong>Obdrži oba kosa</strong> je del le rezalna oblika: telo pride ven kot dva kosa na mestu, tisti z votlino in kos, ki je ležal v njej.</li><li><strong>Izsekaj</strong> – izreži obris enega telesa naravnost skozi drugo, vzdolž X, Y ali Z, kjer koli stoji pečat pred njim: silhueta čajnika skozi tablo, logotip skozi pokrov. Pečat ostane, da ga premakneš in uporabiš znova, zračnost omogoči natisnjenemu delu, da gre skozi, odprtina pa je natančno telo skice.</li><li><strong>Preveri zračnost</strong> – preden natisneš dele, ki naj se premikajo, tečaj, natisnjen na mestu, flexi igračo, pokrov v njegovi škatli, preveri izbiro ali vsak viden predmet par za parom: prekrivanje, stik, pretesno ali v redu glede na najmanjšo režo, ki jo nastaviš, med sloji ali drug ob drugem; klik na par pokaže mesto.</li><li><strong>Površinska tekstura</strong> – nanesi relief na katero koli telo, za oprijem ali za videz: žlebovi, narebričenje, satovje, izbokline, Voronojeve celice, plastnice ali terase zemljevida, opeke, lesene obloge, strešne kritine (skodle, cepljene skodle, skrilavec, strešniki, kovinska streha), pletenje, vrv, košarasto pletivo, ogljikova vlakna, gubasti lak, drevesno lubje, lesna struktura, razpoke, slika kot višinski zemljevid, ponavljajoča se ali vtisnjena enkrat, ali besedilo, okoli okroglih teles ali ravno vzdolž osi. Do šest vzorcev gre na eno telo, vsak na svoje ploskve: opeke okoli sten in narebričenje na vrhu. Za tisk v dveh barvah lahko vzorec postane tudi samostojen del, v svoji barvi. Na krogli in drugih telesih, okroglih na vse strani, je mogoče satovje, izbokline in celice tudi enakomerno razporediti po sami površini, zgoraj enako velike kot na sredini.</li><li><strong>Kopiranje teksture</strong> – <strong>Alt+C</strong> kopira teksturo izbranega telesa, <strong>Alt+V</strong> pa jo položi na vsako drugo izbrano telo, ne da bi odprl kartico teksture; <strong>Alt+X</strong> teksturo spet odstrani.</li><li><strong>Izbriši ploskev</strong> – klikni ploskve zaokrožitve, luknje ali nastavka in jih izbriši: okoliške ploskve zrastejo, da zaprejo vrzel, telo pa ostane natančno za nove zaokrožitve in izvoz STEP.</li><li><strong>Oblike po meri</strong> – telesa, ki jih potrebuješ vedno znova, imej na vrhu knjižnice oblik in jih vstavi v kateri koli model s klikom ali z vlečenjem; v brskalniku ali s skupno shrambo na strežniku za vsako napravo. »Prenesi vse« jih vzame s seboj.</li><li><strong>Nov načrt iz izbora</strong> – Ustvari nov načrt, ki vsebuje samo izbrane predmete.</li><li><strong>Polje lukenj</strong> – preluknjaj ravno ploskev telesa ali okroglo steno valja, cevi ali izvrtine (vsaka luknja kaže proti osi, vrste gredo vse naokoli): izberi ploskev, izberi okrogle, kvadratne, pravokotne, šesterokotne, podolgovate ali kapljaste luknje (okrogle s konico zgoraj, da se luknja v pokončni steni natisne brez podpor), nastavi velikost, razmik, mrežo, zamaknjeno, naključno (število lukenj in seme) ali obroč vzdolž roba (po razmiku ali številu, luknja v vsakem vogalu, po želji še ena na sredini ploskve), navadne luknje, valjasta ali stožčasta grezila (z metričnimi velikostmi vijakov) ali lastno obliko iz scene (kovice, rebrasta pločevina, dvignjena ali vrezana), odmik od roba in globino (skozi celoten del ali nastavljeno globino), in si oglej luknje kot predogled, preden jih ustvariš. Ostanejo običajne luknje, združene s telesom, zato jih razdružitev znova sprosti.</li><li><strong>Navojna vložka</strong> – luknja za toplotni vložek: izberi velikost, klikni mesto na ravni ploskvi ali okrogli steni valja ali cevi, in obroč pokaže, ali ima del ob luknji steno in za njo globino, ki ju vložek potrebuje. Luknja nastane kot natančen valj, združen s telesom.</li><li><strong>Ležišče za magnet</strong> – ležišče za okrogel magnet z ožjo jamico za lepilo pod njim: klikni mesto na ravni ploskvi ali okrogli steni in obroč zeleno ali rdeče pokaže, ali sta stena ob njem in globina za njim dovolj. Izreže tudi ujemajoče se ležišče v delu, ki se ga dotika, Razdeli pa ponuja magnete kot povezovalnike.</li><li><strong>Kabelski kanal</strong> – tunel skozi telo za kabel ali vodnik LED, okrogel, kvadraten ali kot ploska reža za ploščati kabel ali trak: klikni, kje vstopi in kje izstopi, in layerling najde pot skozi sredino telesa, s steno in najmanjšim polmerom krivljenja, ki ju nastaviš.</li><li><strong>Ploskev</strong> – potisni ravno ploskev telesa navzven ali vanjo izreži žep, ali več ploskev hkrati: izberi jih, izberi Ven ali Noter, nastavi odmik od roba, polmer vogala in globino, in si oglej rezultat kot predogled. Deluje tudi na uvoženih STL, kar doda, pa ostane običajno telo skice, združeno s telesom.</li><li><strong>Ovij okoli valja</strong> – položi vzorec SVG, logotip ali napis na steno skodelice ali cevi, dvignjeno ali vgravirano, in ga centriraj na valju.</li><li><strong>Prava geometrija spodaj</strong> – layerling hrani natančne oblike CAD, ne le mreže, tako da zaobljen rob ostane zaobljen rob – vse do datoteke STEP za polni program CAD.</li></ul>
+</section><section class="guide-part"><h2 id="datoteke"><span class="heading-alias" id="files"></span>Datoteke</h2>
+<ul><li><strong>Lastne pisave</strong> – za besedilo uporabi katero koli pisavo TrueType, OpenType ali WOFF, v Chromu in Edgeu pa tudi pisavo, nameščeno na računalniku. Model hrani le obrise črk od A do Z, od a do z in drugih črk, ki jih uporablja, zato se odpre kjer koli. Arabščina in hebrejščina tečeta od desne proti levi, arabske črke se povezujejo.</li><li><strong>Prinesi svoje modele</strong> – uvozi STL, OBJ, 3MF, STEP, SVG ali DXF in gradi okoli njih. Obris dela DXF, kakršnega pošlje delavnica za lasersko rezanje ali dobavitelj, pride kot telo z luknjami kot lastnimi luknjami, loki in krogi pa ostanejo natančni. SVG pride kot telo skice: ploskev, poteza zunaj ali znotraj njegovih črt, silhueta brez lukenj, ali risba, razširjena naokoli - skupaj modelček iz ene datoteke ali sloji večbarvnega logotipa. Oblika Besedilo ima enake načine polnjenja, lahko zaobli ali posname svoje črke na vrhu, na dnu (žleb v obliki črke V, ko besedilo reže) ali na obeh koncih, lahko zloži črke od zgoraj navzdol, na loku jih riše ožje ali širše in postane blok besedila z več vrsticami, poravnan levo, sredinsko ali desno; knjižnica oblik ima napis z imenom: besedilo v barvnih slojih za večbarvni tisk, z neobvezno luknjo za obesek, zaobljenim ali posnetim robom črk in ravnim vložkom, ki vsako barvo pogrezne v eno samo ravno ploskev, natisnjeno z licem navzdol, ter simbolno oznako: ikono iz SVG, PNG ali JPG v enakih barvnih slojih, s številom in »kolikor jih gre« za zapolnitev plošče. Barvni OBJ – iz programa layerling ali iz Tinkercada kot ZIP z njegovim <code>.mtl</code> – ali barvni 3MF, vključno s projekti slicerjev, pride kot eno telo na barvo, 3MF z več predmeti pa kot eno telo na predmet. Stikalo v oknu za uvoz pusti vsak STL, OBJ ali 3MF tam, kamor ga postavi njegova datoteka, tako da se deli modela, izvoženi kot ločene datoteke, prilegajo. Datoteka STEP z več polnimi telesi pride kot po eno telo, z njegovim imenom in v njegovi barvi. PNG ali JPG z ločljivostjo skeniranja se ob prazni širini uvozi tako širok, kot je na papirju, datoteke pa lahko z računalnika povlečeš naravnost na 3D pogled.</li><li><strong>Oznake s hrbtom, iz katere koli slike</strong> – napisi z imenom in simbolne oznake dobijo besedilo na spodnji strani, telefonsko številko za izgubljen obesek za ključe, pogreznjeno ali zapolnjeno v ravnini z barvo. Simbolna oznaka nastane iz SVG, PNG ali JPG, ti pa podaš širino končne oznake.</li><li><strong>Zavrteni deli</strong> – pridrži <strong>J</strong> in puščične tipke, vlečenje in ročice premikajo zavrten ali nagnjen del vzdolž njegovih lastnih osi namesto osi mreže. Kartica Vrtenje z enim klikom postavi vse kote nazaj na 0, ali vzame trenutni položaj uvožene mreže kot njeno novo ničlo. Z nastavitvijo <strong>Puščice za vrtenje po plošči</strong> (sprva izklopljena) ukrivljene puščice vrtijo okoli osi plošče ali postavljene delovne ravnine namesto okoli osi dela.</li><li><strong>Mreže, narejene natančne</strong> – STL, OBJ ali 3MF s Printables ali Thingiverse je le trikotniki; Naredi natančno najde njegove ravnine, valje, stožce, krogle in toruse ter ga zgradi znova kot natančno telo CAD, tako da je izvrtina en sam pravi valj: zaokrožitve in posnetja sledijo čistim robovom, ploskve je mogoče izbrisati, STEP pa nosi prave ploskve. Poenostavi mrežo natančno ohrani ostre robove in robove lukenj, medtem ko redči ravne ploskve.</li><li><strong>Izvozi, kar želi tvoj slicer</strong> – STL, 3MF z imeni in barvami ali OBJ z barvami, za izbiro ali celotno sceno (skriti deli ostanejo zunaj), poleg tega STEP, če naj model potuje naprej v polni program CAD, in pogled od zgoraj kot SVG ali kot DXF s pravimi loki in krogi za laserski rezalnik, z neobveznimi mostički šablone, ki držijo sredino črke o ali b na mestu. PNG shrani čisto sliko pogleda, po želji v dvojni ločljivosti in s prosojnim ozadjem; SVG nariše tudi pogled, ki ga gledaš, kot črte, s skritimi robovi črtkano ali samo obris, za ilustracijo ali risalnik s peresom. Aplikacija, ki prikazuje urejevalnik v sebi, kot je vtičnik slicerja, lahko datoteko prevzame neposredno. Potrditveno polje <strong>Prekrivajoča se telesa pusti nespremenjena</strong> zapiše vsako telo celo v STL, 3MF ali OBJ, brez združevanja in medsebojnega izrezovanja, za nadaljnje delo v drugem programu.</li><li><strong>Izvoz risbe</strong> – izberi del ali počisti izbiro za celoten viden model, nato izberi <strong>Izvozi → Risba → PDF ali SVG</strong>. Ustvari sprednji, zgornji in desni stranski pogled v evropski projekciji na tehničnem listu z okvirjem, številkami con in glavo spodaj desno, s skupnimi merami, skritimi robovi in tabelami premerov/položajev za okrogle izvrtine, vzporedne z osmi. <strong>Dodaj kote…</strong> doda lastne dolžine med oglišči in izvrtinami ter premere izvrtin, izbrane s kliki v oknu in shranjene z modelom (tudi v njegovi datoteki <code>.lyl</code>), narisane v PDF in SVG. Pogledi so 1:1 v milimetrih; list uporabi najmanjši ustrezen ležeči format ISO (ali večji format po meri). PDF gre na strani A4, A3, US Letter ali US Tabloid tvojega tiskalnika, večja risba na več njih, še vedno 1:1. Natisni pri <strong>100 % / dejanski velikosti</strong> in prisloni pravi del k listu: hitro preverjanje velikosti pred 3D-tiskom. Položaji so merjeni od spodnjega levega skupnega vogala vsakega pogleda. Tabele lukenj uporabljajo nazivno geometrijo mreže in ne kotirajo samodejno poševnih/neokroglih lukenj, navojev, globin ali toleranc. Projekcijski pogon je prirejen po delu za risbe v <a href="https://github.com/WC3D/Cadverix-3D" rel="noopener">Cadverix-3D</a>.</li><li><strong>Obvestilo o posodobitvi</strong> – v objavljenem programu odprta stran sama opazi novo različico in ponudi, da shrani in znova naloži, s seznamom novosti.</li><li><strong>Izbriši več modelov hkrati</strong> – <strong>Izberi</strong> na začetni strani izbere modele s klikom na njihove kartice (ali vse), eno samo vprašanje pa izbriše celotno izbiro; deluje tudi v mapi na strežniku.</li><li><strong>Mape za tvoje modele</strong> – razvrsti modele na začetni strani v mape (in mape v mape) z vlečenjem ali z »Premakni v …«; iskanje pregleda vse in tudi opise, kjer besede delujejo kot oznake, modeli se razvrščajo po Nedavni, Ime ali Ustvarjeno, »Prenesi vse« pa jih ohrani. Obnovitev varnostne kopije, ki vsebuje novejše različice modelov, ki jih že imaš, enkrat vpraša: jih zamenjaj, obdrži oboje ali jih pusti. Začni ime mape z emodžijem (<code>💡 Ideas</code>) in mapa ga pokaže kot svojo sliko. <strong>Opis</strong> v meniju kartice hrani nekaj vrstic o modelu, kot so velikost, material ali ali je že natisnjen; ko miška počiva na kartici, se pokažejo ob njej, oblikovane (Markdown deluje).</li><li><strong>Projekti kot datoteke</strong> – shrani celoten projekt, vključno z zgodovino, skicami in skupinami, kot datoteko <code>.lyl</code> in nadaljuj drugje. V Chromu in Edgeu mapo izbereš sam in Ctrl+S znova shrani v isto datoteko; drugi brskalniki jo prenesejo. Starejše datoteke <code>.skf</code> iz prejšnjih različic se še vedno odprejo; shranjevanje nato poleg njih zapiše <code>.lyl</code>.</li><li><strong>Prejšnje različice</strong> – preden Shrani prepiše datoteko <code>.lyl</code>, layerling obdrži datoteko, kakršna je bila, med delom pa vsakih nekaj minut stanje modela; vsako se znova odpre kot nov model. Koliko jih ostane, nastaviš v Nastavitve → Varnostne kopije, v Chromu in Edgeu pa lahko gredo tudi v lastno mapo. Obvestilo na začetni strani in v urejevalniku te opominja, da vse modele varnostno kopiraš v datoteko in jo hraniš na drugem mestu: tvoji modeli, tvoja varnostna kopija. V Chromu in Edgeu Shrani najprej vpraša, če je bila datoteka od odprtja spremenjena drugje, na primer na drugem računalniku prek sinhronizirane mape.</li><li><strong>Poročilo o napaki</strong> – ena povezava v nogi shrani ZIP z modelom kot <code>.lyl</code> in besedilom z različico, brskalnikom in zadnjimi sporočili, pripravljen za priložitev na forumu ali na GitHubu, ki zavrneta golo <code>.lyl</code>.</li><li><strong>Modeli, ki jih prepoznaš</strong> – vsak model s sličico, v tvojem brskalniku ali v mapi na strežniku.</li><li><strong>Priloge</strong> – shrani zapiske, fotografijo natisnjenega dela ali podatkovni list v model: datoteke <code>.md</code> in <code>.txt</code>, slike <code>.png</code>, <code>.jpg</code> in <code>.webp</code> ter datoteke PDF potujejo z datoteko <code>.lyl</code>. Oko odpre besedilo ali sliko v oknu; PDF se prenese. SVG ni sprejet, ker lahko vsebuje skripte.</li></ul>
+</section><section class="guide-part"><h2 id="pogled"><span class="heading-alias" id="viewing"></span>Pogled</h2>
+<ul><li><strong>Perspektiva ali naravnost</strong> – preklapljaj med običajnim pogledom in ravnim, ortografskim z gumbom kocke poleg kontrolnikov za povečavo ali s pritiskom na <strong>O</strong>. Smer gledanja in kadriranje se ohranita.</li><li><strong>Vrti pogled ob kocki</strong> – vlečenje kocke za usmerjanje vrti pogled kot desni gumb miške, na tabličnem računalniku z enim prstom; klik še vedno skoči na to stran, klik na oglišče ali rob pa pogleda od tam. Skačejo tudi tipke <strong>1</strong>–<strong>6</strong>, <strong>Shift+1</strong>–<strong>6</strong> pa še povečajo na izbiro.</li><li><strong>Štirje shranjeni pogledi na model</strong> – <strong>Shift+7</strong>, <strong>8</strong>, <strong>9</strong> ali <strong>0</strong> shrani pogled natanko takšen, kot je (kot, zamik, povečava), sama tipka pa ga prikliče nazaj. Vsak model ima svoje, shranjena datoteka <code>.lyl</code> pa jih nosi s seboj. Tudi izbire lahko shraniš pod imenom na seznamu predmetov, nastavitve delovnega prostora pa kot do dvanajst profilov, na primer enega za vsak tiskalnik.</li><li><strong>Poglej naravnost na delovno ravnino</strong> – <strong>P</strong> ali gumb poleg Postavi delovno ravnino v vrstici pogleda obrne pogled pravokotno na delovno ravnino, tudi na nagnjeni ploskvi, z njenim izhodiščem na sredini.</li><li><strong>Kocka za usmerjanje v katerem koli kotu</strong> – Nastavitve &gt; Videz &gt; <strong>Položaj kocke za usmerjanje</strong> postavi kocko levo zgoraj, desno zgoraj, levo spodaj ali desno spodaj; v vsakem kotu razen levo zgoraj se vrstica pogleda premakne gor na njeno mesto.</li><li><strong>V tvojem jeziku</strong> – program in njegova navodila za uporabo so na voljo v angleščini, nemščini in še 25 jezikih; seznam jezikov je čisto zgoraj desno.</li><li><strong>Poglej od spodaj</strong> – oko nad mrežo v vrstici pogleda skrije ploščo, tako da je spodnjo stran modela mogoče videti, ne da bi bila v napoto.</li><li><strong>Drugi pogled v lastnem oknu</strong> – gumb v vrstici pogleda odpre drugo okno, ki pokaže isti model skozi lastno kamero, z lastno kocko in vrstico pogleda, in sledi vsaki spremembi. Odpre se tam, kjer si ga nazadnje pustil.</li><li><strong>Plošče, kjer jih želiš</strong> – seznam predmetov, nastavitve, prerez, merilni trak in plošče orodij za robove, izdolbenje in vzorce se premikajo za naslovno vrstico in se tam znova odprejo; dvojni klik jih zasidra.</li><li><strong>Meni desnega klika</strong> – kratek desni klik na telo prikliče najpogosteje uporabljene ukaze: podvoji, luknja ali polno, združi, posnetje, zaokrožitev in izdolbenje za eno telo, zrcali in povečaj ali pomanjšaj v odstotkih, skrij, zakleni, zakleni obliko (še vedno se premika, vrti in združuje, a obdrži svojo velikost in nastavitve), spusti na delovno ravnino, izbriši. Vlečenje z desnim gumbom še vedno vrti pogled.</li><li><strong>Skrij druge in obrni izbiro</strong> – za delo na nekaj delih globoko v modelu jih izberi in v enem koraku skrij vse drugo (meni desnega klika ali meni Vidnost; Ctrl+Z ali Ctrl+Shift+H vrne vse nazaj), ali obrni izbiro, tako da so izbrani vsi drugi vidni deli.</li><li><strong>Prerez</strong> – prereži pogled vzdolž ravnine prečno na X, Y ali Z, da pogledaš stene, votline in dele, ki se prilegajo drug v drugega, z grobim in finim drsnikom. Prerezan je le pogled: model in vsak izvoz ostaneta cela. Rez je šrafiran kot na risbi, telo znotraj drugega v nasprotno smer; lahko je tudi enobarvno zapolnjen ali ostane odprt. »Prerez kot SVG« shrani sam rez v merilu 1:1, za laser ali šablono, »Izmeri« odčita debelino sten in reže neposredno na rezu, s pripenjanjem pravokotno na steno, »Skica iz prereza« pa začne skico neposredno na rezu z njegovimi obrisi v njej (luknje kot pravi krogi), za pokrov, vložek ali tesnilo, ki se prilega. »Skica iz ploskve« poleg gumba delovne ravnine naredi isto z enim klikom na ravno ploskev dela, brez prereza, za ploščo, ki se mora ujemati z luknjami za vijake drugega dela. <strong>Skica iz obrisa</strong> poleg njega vzame celotne izbrane predmete: njihov obris, gledan naravnost na delovno ravnino, postane skica, od zgoraj z delovno ravnino na plošči, od strani z njo na stranski ploskvi.</li><li><strong>Delovna ravnina na kateri koli ploskvi</strong> – pritisni W in klikni ploskev, da gradiš na njej; klik blizu oglišča jo postavi natanko na oglišče, blizu roba na rob z mrežo vzdolž njega, na prazni plošči pa tja, kamor klikneš. Oko skrije ravnino za jasen pogled, medtem ko še naprej velja. Tudi UI jo lahko postavi na ploskev.</li><li><strong>Gumbi miške kot v tvojem slicerju in 3D-miška</strong> – v nastavitvah lahko gumbi miške delujejo kot v Bambu Studiu in OrcaSlicerju: vlečenje z levim gumbom na praznem prostoru vrti pogled, desni gumb ga premika, Shift z vlečenjem z levim gumbom pa nariše okvir izbire. SpaceMouse ali druga 3D-miška vrti, premika in povečuje pogled v Chromu in Edgeu, ko je tam povezana.</li><li><strong>Na tabličnem računalniku</strong> – en prst dela z modelom, natanko kot levi gumb miške: tapni za izbiro, povleci za premik, povleci na praznem prostoru za okvir izbire. <strong>Dva prsta pripadata pogledu</strong>: razširi ali stisni ju za povečavo, premikaj ju skupaj za premik delovne ravnine. Ko položiš drugi prst, se razveljavi, kar je prvi začel, tako da stisk nikoli ne premakne dela. Vrtenje pogleda nima svoje kretnje; vrstica pogleda ima zanj stikalo, prikazano le na zaslonu na dotik, in dokler je vklopljeno, en prst kroži namesto izbiranja. Številska polja ti ob tapu dajo celotno vrednost, pripravljeno za prepis – številska tipkovnica nima puščičnih tipk za premikanje kazalke. Prst seže do točk skice, črt, ročic, merilnih točk in robov malo dlje kot miška, a <strong>pisalo je na tabličnem računalniku boljše orodje</strong>: natančnejše, in ne zakrije tistega, kar ciljaš.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html"><small>Prejšnje poglavje</small>Pogosta vprašanja</a></div>
+      </main>
+    </div>
+    <footer class="note">Ta navodila rastejo skupaj s programom. Če kaj manjka ali ne drži, sporoči v <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">razpravah</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=sl" rel="noopener">Doniraj layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Razprave</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Več na GitHubu</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad je blagovna znamka podjetja Autodesk, Inc. layerling je neodvisen projekt in ni povezan z Autodeskom, ga ne podpira in ga ne sponzorira.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Nazaj v urejevalnik";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="V urejevalnik";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

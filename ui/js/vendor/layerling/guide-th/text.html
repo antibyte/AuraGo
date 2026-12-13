@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ข้อความและตัวอักษรโค้ง - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="ตัวอักษรแบบนูนหรือสลักลึกในแปดแบบอักษรหรือแบบอักษรของคุณเอง และจัดวางตามแนวโค้งวงกลมได้ตามต้องการ เช่น บนเหรียญ ฝา หรือแหวน">
+    <link rel="canonical" href="https://layerling.com/guide-th/text.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/text.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/text.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/text.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/text.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/text.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/text.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/text.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/text.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/text.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tekst.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/text.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/text.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/text.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/text.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/text.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/besedilo.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/text.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/text.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/text.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/text.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/text.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/text.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/text.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/text.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/text.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/text.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/text.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/text.html">
+    <meta property="og:title" content="ข้อความและตัวอักษรโค้ง - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="ตัวอักษรแบบนูนหรือสลักลึกในแปดแบบอักษรหรือแบบอักษรของคุณเอง และจัดวางตามแนวโค้งวงกลมได้ตามต้องการ เช่น บนเหรียญ ฝา หรือแหวน">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/text.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/text.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/text.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/text.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/text.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/text.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/text.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/text.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/text.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/text.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/text.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/text.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/text.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html" aria-current="page">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>ข้อความและตัวอักษรโค้ง</h1>
+<p class="lead">ตัวอักษรแบบนูนหรือสลักลึกในแปดแบบอักษรหรือแบบอักษรของคุณเอง และจัดวางตามแนวโค้งวงกลมได้ตามต้องการ เช่น บนเหรียญ ฝา หรือแหวน</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#adding-text">การเพิ่มข้อความ</a></li><li><a href="#your-own-fonts">แบบอักษรของคุณเอง</a></li><li><a href="#raised-or-engraved">แบบนูนหรือสลักลึก</a></li><li><a href="#stencils-bridges-for-the-middle-of-letters">ลายฉลุ: จุดเชื่อมสำหรับส่วนกลางของตัวอักษร</a></li><li><a href="#outline-silhouette-and-wider">เส้นขอบ เงาทึบ และความหนาพิเศษ</a></li><li><a href="#layers-and-name-tags">ชั้นสีและป้ายชื่อ</a></li><li><a href="#icon-tags">ป้ายไอคอน</a></li><li><a href="#qr-codes">คิวอาร์โค้ด</a></li><li><a href="#text-on-a-circular-arc">ข้อความบนส่วนโค้งวงกลม</a></li></ul></div>
+<section class="guide-part"><h2 id="adding-text">การเพิ่มข้อความ</h2>
+<p>เลือก <strong class="ui">“ข้อความ”</strong> ในคลังรูปทรงแล้วนำมาวาง จากนั้นพิมพ์ข้อความที่ต้องการในช่อง <strong class="ui">“ข้อความ”</strong> ทางด้านขวา การตั้งค่าด้านล่างมีดังนี้:</p>
+<ul><li><strong><strong class="ui">“ฟอนต์”</strong>:</strong> มีแบบอักษรให้เลือกแปดแบบ ได้แก่ Multilanguage, Sans, Serif, Script, Monospace, Rounded, Stencil (ตัวอักษรที่ประกอบด้วยเส้นตรง) และ Japanese (Zen Maru Gothic) ข้อความใหม่จะเริ่มต้นด้วย Sans ตัวอักษรที่มีเครื่องหมายกำกับเสียง เช่น ä, ö, ü, é และสัญลักษณ์ € มีอยู่ในทุกแบบอักษร เช่นเดียวกับอักษรคานะ ตัวคันจิทั่วไป และคันจิที่พบไม่บ่อยในชื่อคน เช่น 澤, 槇 และ 檜 ดังนั้นชื่อภาษาญี่ปุ่นจึงใช้งานได้ในทุกแบบอักษรและบนป้ายชื่อ ระบบจะดึงตัวอักษรภาษาญี่ปุ่นมาเก็บไว้ในครั้งแรกที่ข้อความจำเป็นต้องใช้ (ตัวคันจิที่พบไม่บ่อยจะอยู่ในไฟล์ที่สองซึ่งจะโหลดเมื่อข้อความมีตัวอักษรนั้นเท่านั้น) ข้อความดังกล่าวจึงอาจแสดงเครื่องหมายคำถามชั่วครู่ หลังจากนั้นข้อมูลจะถูกเก็บไว้บนคอมพิวเตอร์ ทำให้ภาษาญี่ปุ่นใช้งานแบบออฟไลน์ได้ตลอดไป ภาษาจีนก็ใช้งานได้เช่นกัน ทั้งอักษรจีนตัวย่อและตัวเต็ม เช่น 说明书 และ 說明書 มาจากแบบอักษร Resource Han Rounded ในไฟล์เพิ่มเติมที่จะถูกดึงมาแบบเดียวกัน เฉพาะตัวอักษรที่ข้อความต้องใช้ สำหรับแบบอักษรของคุณเองสามารถเพิ่มเข้าไปใช้งานร่วมกันได้ ดู <a href="#your-own-fonts">แบบอักษรของคุณเอง</a> ด้านล่าง</li><li><strong><strong class="ui">“ขนาดตัวอักษร”</strong>:</strong> ขนาดของตัวอักษรเมื่อมองจากด้านบน ส่วน <strong class="ui">“สูง”</strong> ใช้กำหนดความหนาของตัวอักษร</li><li><strong><strong class="ui">“สูง”</strong>:</strong> ระยะที่ตัวอักษรยื่นนูนขึ้นมาจากพื้นผิว</li><li><strong><strong class="ui">“ลบมุมเฉียง”</strong>:</strong> ลบขอบตัวอักษรให้โค้งมนเพื่อความนุ่มนวล โดย <strong class="ui">“จำนวนส่วน”</strong> ใช้กำหนดจำนวนขั้นของความละเอียด</li><li><strong><strong class="ui">“ขอบตัวอักษร”</strong>:</strong> ทำให้ขอบด้านบนของตัวอักษรโค้งมนหรือปาดเฉียง เหมือนบนป้ายชื่อ โดยมีให้เลือกคือ <strong class="ui">“ไม่มี”</strong>, <strong class="ui">“โค้งมน”</strong> หรือ <strong class="ui">“ลบมุมเฉียง”</strong> พร้อมกำหนด <strong class="ui">“ขนาดขอบ”</strong> (เริ่มต้นที่ 0.4 mm และสูงได้ไม่เกินความสูงของข้อความ) ค่านี้ทำมุมได้ลึกกว่า <strong class="ui">“ลบมุมเฉียง”</strong> แต่ไม่เกินความกว้างของเส้นตัวอักษร ในจุดที่เส้นบางกว่าสองเท่าของขนาดขอบ ขอบจะจบลงที่ส่วนบนที่แคบกว่า ด้านล่างยังคงแบนราบเพื่อให้สามารถติดกาวตัวอักษรทีละตัวในภายหลังได้ เมื่อเลือกใช้ขอบแบบนี้ ระบบจะใช้แทนที่ <strong class="ui">“ลบมุมเฉียง”</strong></li><li><strong><strong class="ui">“ขอบที่”</strong>:</strong> จะแสดงขึ้นเมื่อเลือกขอบแล้ว ได้แก่ <strong class="ui">“ด้านบน”</strong> (ค่าเริ่มต้น โดยด้านล่างจะแบนราบตามข้างต้น), <strong class="ui">“ด้านล่าง”</strong> หรือ <strong class="ui">“ทั้งสองด้าน”</strong> ด้านล่างเหมาะสำหรับข้อความที่ใช้เป็นรูเจาะเพื่อตัดตัวอักษรฝังลงในชิ้นงานอื่น การใช้ <strong class="ui">“ลบมุมเฉียง”</strong> ที่มีขนาดเท่ากับความลึกของการตัดจะทำให้ตัวอักษรแต่ละตัวเป็นร่องรูปตัว V ซึ่งพิมพ์ได้โดยไม่ต้องมีส่วนค้ำยันแม้จะอยู่บนผนังด้านข้าง ในจุดที่เส้นบางกว่าสองเท่าของขนาดขอบ รอยตัดจะตื้นลงตามไปด้วย คล้ายกับหัวกัดรูปตัว V แต่หากเป็นข้อความทึบที่วางตั้งอยู่บนฐานพิมพ์ เส้นดังกล่าวจะเริ่มลอยกลางอากาศ และในช่องตั้งค่าจะแจ้งเตือนไว้ เมื่อเลือก <strong class="ui">“ทั้งสองด้าน”</strong> ขอบแต่ละด้านจะสูงได้ไม่เกินครึ่งหนึ่งของความสูงข้อความ การลบมุมโค้งที่ด้านล่างจะยื่นล้ำออกมาที่ฐานพิมพ์ ดังนั้น <strong class="ui">“ลบมุมเฉียง”</strong> จึงพิมพ์ในจุดนั้นได้เรียบร้อยกว่า ส่วนชั้นของป้ายชื่อจะยังคงขอบไว้ที่ด้านบน</li><li><strong>ความยาว:</strong> ข้อความหนึ่งใส่ได้สูงสุด 250 ตัวอักษร ตัวอักษรจะคงขนาดเดิมและบรรทัดจะยาวออกตามต้องการ หากต้องการให้สั้นลง ให้ลดขนาดตัวอักษรลง ทั้งนี้ <strong class="ui">“ขอบตัวอักษร”</strong> ใช้งานได้กับข้อความไม่เกิน 40 ตัวอักษร เพราะหากยาวกว่านั้นจะใช้เวลาสร้างนานหลายนาที</li><li><strong>ขนาด:</strong> คุณกำหนดความยาวและความกว้างของบรรทัดได้เช่นเดียวกับรูปทรงอื่นๆ โดยลากที่จุดจับหรือพิมพ์ขนาดลงไป</li><li><strong><strong class="ui">“ระยะห่างตัวอักษร (%)”</strong>:</strong> ระยะห่างระหว่างตัวอักษรเพิ่มเติมจากค่าที่แบบอักษรกำหนดไว้ มีหน่วยเป็นเปอร์เซ็นต์ของขนาดตัวอักษร ค่า 0 จะคงระยะห่างตามแบบอักษร ค่าที่มากกว่า 0 จะทำให้ตัวอักษรห่างกันมากขึ้น ค่าที่น้อยกว่า 0 (ต่ำสุดถึง -50) จะทำให้ชิดกันมากขึ้น ซึ่งแบบอักษรที่คุณนำเข้ามาเองมักต้องปรับค่านี้ ตัวอักษรจะคงขนาดเดิมและกรอบจะปรับตามความยาวบรรทัด ทั้งในข้อความแนวตรงและแนวโค้ง การปรับระยะห่างนี้จะไม่ใช้กับภาษาอาหรับและภาษาฮีบรู เนื่องจากตัวอักษรต้องเชื่อมติดกัน</li><li><strong><strong class="ui">“ยืดตัวอักษรให้เต็มกรอบ”</strong>:</strong> ปิดไว้เป็นค่าเริ่มต้น ตัวอักษรจะคงสัดส่วนเดิมและวางอยู่ตรงกลางกรอบ ดังนั้นหากดึงกรอบให้กว้างหรือลึกเกินความยาวคำ กรอบก็จะใหญ่กว่าตัวอักษร เมื่อเปิดใช้งาน ตัวอักษรจะถูกยืดให้เต็มกรอบทั้งสองทิศทาง สามารถทำให้ตัวพิมพ์ใหญ่เตี้ยลงหรือแคบลงได้เหมือนใน Tinkercad ตัวเลือกนี้ใช้สำหรับข้อความแนวตรง ส่วนข้อความแนวโค้งจะมีขนาดตัวอักษรแยกต่างหาก</li><li><strong><strong class="ui">“เคิร์นนิงอัตโนมัติ”</strong>:</strong> ขยับคู่ตัวอักษรที่มีช่องว่างระหว่างกันมากเกินไป เช่น AY, AV, LT หรือ To ให้เข้ามาชิดกันมากขึ้น โดยวัดจากรูปทรงของตัวอักษรในทุกแบบอักษร รวมถึงแบบอักษรของคุณเองด้วย ข้อความที่สร้างใหม่จะเปิดค่านี้ไว้ ส่วนข้อความที่สร้างก่อนหน้าที่จะมีฟีเจอร์นี้จะปิดไว้ เพื่อไม่ให้ตำแหน่งในงานออกแบบที่บันทึกไว้ขยับเปลี่ยน ตัวอักษรจะคงขนาดเดิมและกรอบจะปรับตาม ใช้ได้กับข้อความแนวตรงและแนวโค้ง แต่ไม่ใช้กับข้อความแนวตั้ง ภาษาอาหรับ ภาษาฮีบรู หรือภาษาญี่ปุ่น</li><li><strong><strong class="ui">“ตัวอักษรเรียงจากบนลงล่าง”</strong>:</strong> เรียงตัวอักษรจากบนลงล่าง โดยแต่ละตัวอยู่ตรงกลางของแถวตั้งเดียว เหมาะสำหรับป้ายติดกรอบประตูหรือชื่อตามแนวปากกา กรอบข้อความจะหมุนเป็นแนวตั้งและตัวอักษรยังคงขนาดเดิม โดย <strong class="ui">“ระยะห่างตัวอักษร (%)”</strong> ใช้กำหนดช่องว่างระหว่างตัวอักษร ในข้อความแนวโค้ง ตัวอักษรจะเรียงเป็นคอลัมน์ตามด้านซ้ายของวงกลมโดยแต่ละตัวตั้งตรง และ <strong class="ui">“ที่ด้านขวา”</strong> จะย้ายคอลัมน์ไปไว้ทางด้านขวา</li></ul>
+<p>ในตอนแรกข้อความจะเป็นชิ้นงานเดียวกันทั้งหมด หากต้องการจัดการตัวอักษรแยกทีละตัว ให้คลิก <strong class="ui">“แยกชิ้นส่วน”</strong> ตัวอักษรแต่ละตัวจะกลายเป็นรูปทรงแยกจากกัน</p>
+<p><strong>หลายบรรทัด:</strong> ข้อความหนึ่งชิ้นเก็บได้หนึ่งบรรทัด สำหรับป้ายหรือแผ่นป้ายที่มีหลายบรรทัด ให้เปิดการ์ด <strong class="ui">“บล็อกข้อความ”</strong> ด้านล่างการตั้งค่า พิมพ์บรรทัดต่างๆ ในช่อง <strong class="ui">“บรรทัด”</strong> เลือก <strong class="ui">“จัดแนว”</strong> (<strong class="ui">“ซ้าย”</strong>, <strong class="ui">“กึ่งกลาง”</strong> หรือ <strong class="ui">“ขวา”</strong>) ตั้งค่า <strong class="ui">“ระยะห่างบรรทัด”</strong> และ <strong class="ui">“บรรทัดถัดไป (%)”</strong> - ที่ 80 % แต่ละบรรทัดจะมีขนาดเล็กลงหนึ่งในห้าจากบรรทัดด้านบน ปุ่มนี้จะสร้างข้อความแต่ละบรรทัดแยกเป็นชิ้นของตัวเองเรียงต่อจากบรรทัดด้านบน โดยใช้แบบอักษร ความสูง และรูปแบบการเติมสีเดียวกับข้อความนี้ และบรรทัดแรกจะแทนที่ตำแหน่งของข้อความเดิม หลังจากนั้นคุณสามารถกำหนดขนาด แบบอักษร หรือสีให้แต่ละบรรทัดแยกกันได้</p>
+<p>ขอบของข้อความทั้งแนวตรงและแนวโค้งสามารถปาดเฉียงหรือลบมุมโค้งได้เช่นกัน ดู <a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบมุมขอบและการทำชิ้นงานให้กลวง</a> ควรใช้ขนาดเล็กๆ เช่น 0.2 ถึง 0.5 mm เพราะเส้นของตัวอักษรมีความแคบ</p>
+</section><section class="guide-part"><h2 id="your-own-fonts">แบบอักษรของคุณเอง</h2>
+<p>รายการใต้ <strong class="ui">“ฟอนต์”</strong> จะแสดงแบบอักษรทุกตัวด้วยตัวอักษรของแบบอักษรนั้นๆ พร้อมคำจากข้อความของคุณ เพื่อให้คุณเห็นหน้าตาก่อนเลือก เช่นเดียวกับแบบอักษรในหน้าต่างด้านล่าง แบบอักษรที่แสดงจากคอมพิวเตอร์ของคุณจะแสดงชื่อด้วยตัวอักษรของตัวเอง คุณสามารถใช้ปุ่มลูกศรและ <kbd>Enter</kbd> ในรายการได้ และเมื่อพิมพ์ตัวอักษร ระบบจะกระโดดไปยังแบบอักษรถัดไปที่ขึ้นต้นด้วยตัวอักษรนั้น</p>
+<p>นอกจากแบบอักษรในตัวทั้งแปดแบบแล้ว คุณยังใช้แบบอักษรใดก็ได้ของคุณเอง ไม่ว่าจะเป็นไฟล์แบบอักษรจากคอมพิวเตอร์ หรือใน Chrome และ Edge สามารถเลือกจากแบบอักษรที่ติดตั้งไว้ในคอมพิวเตอร์ได้โดยตรง เลือก <strong class="ui">“ฟอนต์ของคุณเอง …”</strong> ที่ด้านล่างของ <strong class="ui">“ฟอนต์”</strong> เพื่อเปิดหน้าต่าง <strong class="ui">“ฟอนต์ของคุณเอง”</strong></p>
+<ul><li><strong><strong class="ui">“เลือกไฟล์ฟอนต์ …”</strong></strong> รองรับไฟล์ TrueType (<code>.ttf</code>), OpenType (<code>.otf</code>) หรือ WOFF (<code>.woff</code>) คุณยังสามารถลากไฟล์มาวางในหน้าต่างได้โดยตรงอีกด้วย</li><li><strong>บน Windows</strong> แบบอักษรที่ติดตั้งไว้จะอยู่ในโฟลเดอร์ Fonts (<code>C:\Windows\Fonts</code>) ซึ่งกล่องโต้ตอบเลือกไฟล์ของเบราว์เซอร์จะซ่อนไว้ ให้เปิดโฟลเดอร์นั้นใน Explorer แล้วลากแบบอักษรมาวางในหน้าต่าง <strong class="ui">“ฟอนต์ของคุณเอง”</strong> แทน ส่วนแบบอักษรที่ติดตั้งเฉพาะสำหรับผู้ใช้คนเดียวจะอยู่ใน <code>%LOCALAPPDATA%\Microsoft\Windows\Fonts</code> ซึ่งกล่องโต้ตอบเลือกไฟล์จะมองเห็นได้ สำหรับบน Mac แบบอักษรจะอยู่ใน <code>/Library/Fonts</code> และ <code>~/Library/Fonts</code></li><li><strong><strong class="ui">“ฟอนต์จากคอมพิวเตอร์ …”</strong></strong> จะแสดงรายการแบบอักษรที่ติดตั้งอยู่บนคอมพิวเตอร์ของคุณ ในครั้งแรก เบราว์เซอร์จะถามว่าอนุญาตให้ layerling อ่านรายการหรือไม่ ช่องค้นหาช่วยให้หาแบบอักษรได้อย่างรวดเร็ว และคลิกเพื่อเลือกใช้งานได้ทันที</li></ul>
+<p>หากมีข้อความที่เลือกอยู่ ข้อความนั้นจะเปลี่ยนเป็นแบบอักษรใหม่ทันที มิฉะนั้นแบบอักษรจะปรากฏใต้ <strong class="ui">“ฟอนต์”</strong> ในกลุ่ม <strong class="ui">“ฟอนต์ของคุณเอง”</strong> และปุ่ม <strong class="ui">“ใช้”</strong> ในหน้าต่างจะนำแบบอักษรไปใช้กับข้อความที่เลือกอยู่ แบบอักษรของคุณเองทำงานได้เหมือนแบบอักษรในตัวทุกประการ ไม่ว่าจะเป็นข้อความตามแนวโค้งวงกลม การปาดเฉียงและลบมุมโค้งที่ขอบ รวมถึงการส่งออกไฟล์ STEP ตัวอักษรที่แบบอักษรนั้นไม่มีจะถูกดึงมาจาก Sans มาใช้แทน</p>
+<section class="guide-part"><h3 id="arabic-and-hebrew">ภาษาอาหรับและภาษาฮีบรู</h3>
+<p>ภาษาอาหรับ เปอร์เซีย อูรดู และฮีบรู เขียนจากขวาไปซ้าย โดยตัวอักษรตัวแรกจะอยู่ทางขวา และในข้อความผสม เช่น &quot;Name عربي&quot; เฉพาะคำภาษาอาหรับเท่านั้นที่เรียงย้อนกลับ ส่วนตัวเลขยังคงเรียงตามปกติ ตัวอักษรอาหรับจะเชื่อมเข้ากับตัวข้างเคียงตามหลักของภาษา และชุดตัวอักษร lam-alef จะรวมกันเป็นอักขระประสม (ligature) การใช้งานนี้ต้องใช้แบบอักษรที่มีตัวอักษรเหล่านี้ ซึ่งแบบอักษรในตัวยังไม่มี ให้เพิ่มแบบอักษรของคุณเอง เช่น Arial, Tahoma หรือ Segoe UI บน Windows หรือแบบอักษรฟรี เช่น Noto Naskh Arabic, Noto Sans Arabic หรือ Amiri เครื่องหมายสระจะวางอยู่บนตัวอักษรที่สังกัดอย่างถูกต้อง ข้อความแนวโค้งวงกลม เส้นขอบ เงาทึบ เลเยอร์ และป้ายชื่อ ล้วนใช้งานร่วมกับภาษาเหล่านี้ได้เหมือนข้อความทั่วไป</p>
+</section><section class="guide-part"><h3 id="what-works-in-which-browser">ความสามารถที่รองรับในแต่ละเบราว์เซอร์</h3>
+<div class="table-scroll"><table><thead><tr><th>เบราว์เซอร์</th><th>เลือกไฟล์แบบอักษร</th><th>แบบอักษรจากคอมพิวเตอร์</th></tr></thead><tbody><tr><td>Chrome และ Edge บนคอมพิวเตอร์ รวมถึงแอป layerling ที่ติดตั้งไว้</td><td>ได้</td><td>ได้ หลังจากเบราว์เซอร์ถามอนุญาต</td></tr><tr><td>Firefox</td><td>ได้</td><td>ไม่ได้</td></tr><tr><td>Safari บน Mac</td><td>ได้</td><td>ไม่ได้</td></tr><tr><td>แท็บเล็ตและโทรศัพท์</td><td>ได้ จากไฟล์ในอุปกรณ์</td><td>ไม่ได้</td></tr></tbody></table></div>
+<p>หน้าเว็บทั่วไปไม่ได้รับอนุญาตให้อ่านแบบอักษรที่ติดตั้งไว้ในเครื่องโดยตรง มีเพียง Chrome และ Edge เท่านั้นที่มีสิทธิ์นี้ และใช้ได้เฉพาะบนหน้าเว็บที่ปลอดภัยผ่าน <code>https</code> เช่น บน layerling.com เมื่อ layerling ทำงานผ่าน <code>http</code> เช่น บนเซิร์ฟเวอร์ของคุณเองหรือติดตั้งผ่าน Docker ในเครือข่ายภายในบ้าน ปุ่ม <strong class="ui">“ฟอนต์จากคอมพิวเตอร์ …”</strong> จะไม่ปรากฏ ให้ใช้วิธีลากแบบอักษรมาจาก Explorer แทน ส่วนในเบราว์เซอร์อื่นให้เลือกไฟล์แบบอักษรจากโฟลเดอร์แบบอักษรซึ่งให้ผลลัพธ์เหมือนกัน หากคุณเคยปฏิเสธคำถามใน Chrome หรือ Edge สามารถกลับไปอนุญาตใหม่ได้ในการตั้งค่าเว็บไซต์ ตรงไอคอนแม่กุญแจด้านซ้ายของแถบที่อยู่</p>
+<p>layerling ไม่สามารถอ่านไฟล์ WOFF2 (ซึ่งเกือบทั้งหมดมักมีไฟล์เวอร์ชัน TTF หรือ OTF ให้ใช้), ชุดรวมแบบอักษร (<code>.ttc</code> ที่มีหลายแบบอักษรในไฟล์เดียว) หรือแบบอักษรอิโมจิสีได้ สำหรับแบบอักษรที่มีขนาดใหญ่มาก layerling จะดึงมา 8000 ตัวอักษร โดยเรียงจากตัวอักษรที่ใช้บ่อยของภาษานั้นก่อน เช่น ตัวอักษรของ GB2312 จากแบบอักษรภาษาจีนตัวย่อ, Big5 จากแบบอักษรภาษาจีนตัวเต็ม และตัวคันจิจากแบบอักษรภาษาญี่ปุ่น แบบอักษรที่รองรับภาษาจีนทั้งสองแบบจะอ้างอิงตามภาษาของเบราว์เซอร์ ส่วน variable font จะถูกอ่านตามค่าเริ่มต้น ซึ่งโดยปกติคือน้ำหนักตัวอักษรปกติ (regular)</p>
+<p>แบบอักษรบางประเภท โดยเฉพาะแบบอักษรลายมือ (script) และ variable font มักวาดตัวอักษรจากเส้นที่ซ้อนทับกัน layerling จะรวมเส้นเหล่านั้นให้เป็นเส้นรอบรูปเดียวที่สะอาดเมื่ออ่านแบบอักษร เพื่อให้งานยังคงพิมพ์ออกมาได้ ตัวอักษรลักษณะนี้จึงประกอบขึ้นจากเส้นตรงสั้นๆ มากแทนที่จะเป็นเส้นโค้ง แต่ในการใช้งานจริงจะมองไม่เห็นความแตกต่าง</p>
+</section><section class="guide-part"><h3 id="where-the-fonts-are-kept">แหล่งจัดเก็บแบบอักษร</h3>
+<p>แบบอักษรที่คุณเพิ่มเองจะถูกเก็บไว้ <strong>ในเบราว์เซอร์นี้บนคอมพิวเตอร์เครื่องนี้เท่านั้น</strong> เบราว์เซอร์อื่นหรือคอมพิวเตอร์เครื่องอื่นจะยังไม่รู้จักจนกว่าคุณจะเพิ่มเข้าไปในเครื่องนั้นด้วย การล้างข้อมูลเว็บไซต์ของเบราว์เซอร์จะลบแบบอักษรเหล่านี้ออกไปด้วย ในหน้าต่าง <strong class="ui">“ฟอนต์ของคุณเอง”</strong> ปุ่มรูปถังขยะใช้ลบแบบอักษรออกจากเบราว์เซอร์ งานออกแบบของคุณจะไม่สูญหายจากการลบนี้ ดังที่อธิบายไว้ในหัวข้อถัดไป</p>
+</section><section class="guide-part"><h3 id="passing-on-designs-with-a-font-of-your-own">การส่งต่องานออกแบบที่ใช้แบบอักษรของคุณเอง</h3>
+<p>งานออกแบบ <strong>ไม่ได้จัดเก็บไฟล์แบบอักษรไว้ภายใน</strong> แต่จะเก็บเฉพาะเส้นรอบรูปของตัวอักษร A ถึง Z และ a ถึง z ที่ใช้เป็นเกณฑ์กำหนดขนาดและระยะห่าง รวมถึงตัวอักษรอื่นๆ ที่ข้อความในงานใช้อยู่ รวมทั้งตัวอักษรที่อยู่ในขั้นตอนก่อนหน้าของประวัติการทำงานด้วย หากข้อความเขียนว่า &quot;Café 2&quot; ตัวอักษรละติน, é และเลข 2 จะถูกพ่วงไปกับงานด้วย หลักการนี้ใช้กับการบันทึกงานออกแบบทุกวิธี ไม่ว่าจะบันทึกในเบราว์เซอร์ บนเซิร์ฟเวอร์ของคุณเอง เป็นไฟล์ <code>.lyl</code> หรือใน <strong class="ui">“รูปทรงของฉัน”</strong></p>
+<p>ดังนั้น:</p>
+<ul><li><strong>งานออกแบบเปิดได้อย่างถูกต้องทุกที่</strong> แม้บนคอมพิวเตอร์ที่ไม่มีแบบอักษรนั้น ข้อความจะดูเหมือนเดิม และสามารถย้าย หมุน ปรับขนาด และลบมุมโค้งได้ตามปกติ</li><li><strong>ตัวอักษรใหม่ต้องใช้แบบอักษรเดิม</strong> หากผู้ที่ไม่มีแบบอักษรนั้นพิมพ์ตัวอักษรที่ไม่ได้ติดมากับงานออกแบบ layerling จะวาดตัวนั้นด้วยแบบอักษร Sans และใต้ <strong class="ui">“ฟอนต์”</strong> แบบอักษรจะถูกระบุว่า <strong class="ui">“เฉพาะตัวอักษรของดีไซน์”</strong> การเพิ่มไฟล์แบบอักษรเข้าไปจะทำให้ตัวอักษรทั้งหมดกลับมาครบถ้วน</li><li><strong>ไฟล์ส่งออกมีเฉพาะเรขาคณิตเท่านั้น</strong> ไฟล์ STL, 3MF, OBJ, STEP และ SVG จะเก็บเฉพาะชิ้นงานและเส้นรอบรูป ไม่มีข้อมูลแบบอักษร</li><li><strong>layerling เวอร์ชันเก่า</strong> ยังไม่รู้จักแบบอักษรที่ผู้ใช้เพิ่มเอง และจะวาดข้อความเหล่านั้นด้วย Multilanguage แทน</li></ul>
+<p><strong>สัญญาอนุญาต:</strong> แบบอักษรได้รับความคุ้มครองตามลิขสิทธิ์ และสัญญาอนุญาตของแบบอักษรจะระบุว่าคุณนำแบบอักษรไปทำอะไรได้บ้าง เส้นรอบรูปตัวอักษรที่ฝังไว้ในงานมีลักษณะเหมือนสิ่งที่ไฟล์ PDF นำติดตัวไปจากแบบอักษร ซึ่งสัญญาอนุญาตส่วนใหญ่ยินยอมให้ทำได้ แต่งานออกแบบจะพกตัวอักษร A ถึง Z และ a ถึง z ไปด้วยเสมอ ขณะที่ PDF มักเก็บเฉพาะตัวอักษรที่ใช้จริง อย่างไรก็ตาม แบบอักษรเชิงพาณิชย์บางตัวห้ามการส่งต่อแม้เพียงตัวอักษรเดียว ก่อนส่งต่อหรือเผยแพร่งานออกแบบที่ใช้แบบอักษรของคุณเอง ควรตรวจสอบสัญญาอนุญาตของแบบอักษรก่อน สำหรับแบบอักษรฟรี เช่น จาก Google Fonts (ส่วนใหญ่อยู่ภายใต้ SIL Open Font License) สามารถส่งต่อได้อย่างไร้กังวล ส่วนชิ้นงานที่พิมพ์ออกมาแล้วหรือไฟล์ STL ที่ส่งออกไปแล้วไม่มีข้อจำกัดนี้ เพราะภายในไม่มีแบบอักษรหลงเหลืออยู่ มีเพียงรูปทรงเรขาคณิตเท่านั้น</p>
+</section></section><section class="guide-part"><h2 id="raised-or-engraved">แบบนูนหรือสลักลึก</h2>
+<ul><li><strong>แบบนูน:</strong> วางข้อความลงบนพื้นผิวแล้วจัดกลุ่มเข้ากับตัวชิ้นงาน ข้อความจะนูนขึ้นมาเป็นภาพนูนต่ำ</li><li><strong>สลักลึก:</strong> เปลี่ยนข้อความเป็น <strong class="ui">“รู”</strong> ให้ข้อความจมลงไปในพื้นผิวเล็กน้อยแล้วจัดกลุ่มเข้ากับตัวชิ้นงาน ตัวอักษรจะถูกสลักลึกลงไป</li></ul>
+<p>หากต้องการทำตัวอักษรบนด้านข้างของชิ้นงาน ให้วางระนาบการทำงานลงบนหน้านั้นก่อน ดู <a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบการทำงาน</a></p>
+</section><section class="guide-part"><h2 id="stencils-bridges-for-the-middle-of-letters">ลายฉลุ: จุดเชื่อมสำหรับส่วนกลางของตัวอักษร</h2>
+<p>เมื่อเจาะทะลุแผ่นงาน ตัวอักษรอย่าง O, A และ B จะสูญเสียส่วนกลางไป เพราะส่วนกลางจะหลุดลอยอยู่ข้างในและร่วงออกมา <strong class="ui">“สะพานสเตนซิล”</strong> ช่วยยึดส่วนกลางนั้นไว้กับแผ่นงานด้วยสะพานเชื่อมเล็กๆ เหมือนบนแผ่นลายฉลุ</p>
+<ol><li>เปลี่ยนข้อความเป็น <strong class="ui">“รู”</strong> ให้เจาะทะลุผ่านแผ่นงาน แล้วเลือกทั้งคู่ (จะจัดกลุ่มไว้หรือไม่ก็ได้)</li><li>คลิก <strong class="ui">“สะพานสเตนซิล”</strong> ในกลุ่ม <strong class="ui">“แบ่งและขึ้นรูป”</strong> บนแถบเครื่องมือ คลิกขวาที่สิ่งที่เลือก หรือค้นหาด้วย <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> สะพานเชื่อมจะแสดงเป็นสีส้มในตำแหน่งที่จะสร้าง</li><li>กำหนด <strong class="ui">“ความกว้างสะพาน”</strong> และ <strong class="ui">“สะพานต่อส่วน”</strong> โดย <strong class="ui">“ความสูงสะพาน”</strong> จะเริ่มต้นเท่ากับความหนาของแผ่นงาน สะพานเชื่อมที่เตี้ยกว่าจะวางเสมอกับด้านล่าง อยู่ตรงกลาง หรือเสมอกับด้านบนของแผ่นงาน ตามที่กำหนดใน <strong class="ui">“ตำแหน่ง”</strong> สำหรับลายฉลุพ่นสี สะพานเชื่อมที่อยู่ด้านบนจะเหลือช่องว่างด้านล่างไว้สำหรับสีพ่น</li><li>กด <strong class="ui">“สร้าง”</strong> เพื่อจัดกลุ่มสะพานเชื่อมเข้ากับแผ่นงาน</li></ol>
+<p>สะพานเชื่อมแต่ละอันเป็นกล่องธรรมดา คุณสามารถเปิดกลุ่มเข้าไปเพื่อย้าย ลบ หรือเพิ่มอันใหม่เองได้ หากแก้ไขข้อความในภายหลัง ให้เลือกกลุ่มแล้วคลิก <strong class="ui">“สะพานสเตนซิล”</strong> อีกครั้ง สะพานเชื่อมชุดใหม่จะเข้ามาแทนที่ชุดเดิม ข้อความที่สลักลึกแต่ไม่ได้เจาะทะลุจะไม่มีสะพานเชื่อม เพราะไม่มีส่วนใดร่วงหลุดออกมา สำหรับเครื่องเลเซอร์หรือเครื่องพล็อตเตอร์ การส่งออกเป็น DXF และ SVG จะเพิ่มสะพานเชื่อมแบบเดียวกันให้ด้วย ดู <a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></p>
+</section><section class="guide-part"><h2 id="outline-silhouette-and-wider">เส้นขอบ เงาทึบ และความหนาพิเศษ</h2>
+<p>ข้อความไม่จำเป็นต้องสร้างเป็นตัวอักษรทึบเสมอไป ช่อง <strong class="ui">“การเติม”</strong> ในคุณสมบัติมีตัวเลือกให้ใช้เช่นเดียวกับ Tinkercad:</p>
+<ul><li><strong><strong class="ui">“เติมเต็ม”</strong>:</strong> ตัวอักษรแบบทึบตามปกติ</li><li><strong><strong class="ui">“เส้นขอบ”</strong>:</strong> เส้นที่ลากตามแนวขอบของตัวอักษร โดยอยู่ด้านในครึ่งหนึ่งและด้านนอกครึ่งหนึ่ง</li><li><strong><strong class="ui">“เส้นด้านนอก”</strong>:</strong> เส้นที่ลากอ้อมด้านนอกของตัวอักษร</li><li><strong><strong class="ui">“เส้นด้านใน”</strong>:</strong> เส้นที่อยู่ด้านในของตัวอักษร</li></ul>
+<p>เมื่อเลือกรูปแบบเส้น การตั้งค่าสองอย่างจะปรากฏขึ้นใต้รายการทันที โดย <strong class="ui">“ความกว้างของเส้น”</strong> กำหนดความหนาของเส้น และ <strong class="ui">“มุม”</strong> กำหนดลักษณะการเข้ามุม (<strong class="ui">“มน”</strong>, <strong class="ui">“ตัดเฉียง”</strong> หรือ <strong class="ui">“แหลม”</strong>) ส่วนการตั้งค่าที่ใช้ไม่บ่อยจะอยู่ใต้ <strong class="ui">“เพิ่มเติม”</strong> ได้แก่ <strong class="ui">“เงาทึบ (ไม่มีรู)”</strong> ซึ่งจะตัดรูด้านในตัวอักษรอย่าง O, A หรือ e ออกไป และ <strong class="ui">“กว้างขึ้น (ฐานสำหรับงานพิมพ์หลายสี)”</strong> ที่ยังคงตัวอักษรแบบทึบไว้แต่ขยายให้หนาขึ้นโดยรอบตามความกว้างของเส้น ตัวอักษรที่สัมผัสกันจะเชื่อมรวมเป็นชิ้นเดียวกัน</p>
+<p>เมื่อใช้เส้นด้านนอก เส้นกึ่งกลาง หรือแบบ &quot;หนาขึ้น&quot; กรอบของข้อความจะใหญ่ขึ้นขณะที่ตัวอักษรยังคงขนาดเดิม ทั้งนี้ <strong class="ui">“ลบมุมเฉียง”</strong> และ <strong class="ui">“จำนวนส่วน”</strong> จะมีให้ใช้เฉพาะกับตัวอักษรแบบทึบเท่านั้น</p>
+</section><section class="guide-part"><h2 id="layers-and-name-tags">ชั้นสีและป้ายชื่อ</h2>
+<p>ป้ายชื่อสำหรับการพิมพ์หลายสีคือข้อความที่เรียงซ้อนกันเป็นชั้น: ตัวอักษรอยู่ด้านบน ใต้ตัวอักษรเป็นข้อความเดียวกันที่กว้างขึ้นเล็กน้อยในสีที่สอง และด้านล่างสุดเป็นแผ่นฐานแบบไม่มีรูในสีที่สาม layerling สร้างให้ได้ในคลิกเดียว:</p>
+<ul><li><strong>ป้ายชื่อใหม่:</strong> เลือก <strong class="ui">“ป้ายชื่อ”</strong> ในคลังรูปทรงแล้ววางลงไป ป้ายจะเขียนว่า &quot;Name&quot; ด้วยตัวอักษรสีขาวบนขอบสีแดงและแผ่นฐานสีเข้ม</li><li><strong>จากข้อความ:</strong> เลือกข้อความแล้วคลิก <strong class="ui">“สร้างชั้น”</strong> ที่ด้านบนของการตั้งค่า</li></ul>
+<p>การตั้งค่าทั้งหมดของป้ายชื่ออยู่ในบัตร <strong class="ui">“ป้ายชื่อ”</strong> ที่ด้านบนของการตั้งค่า:</p>
+<ul><li><strong><strong class="ui">“ข้อความ”</strong></strong> และ <strong><strong class="ui">“ฟอนต์”</strong></strong> รวมถึงฟอนต์ของคุณเองด้วย ป้ายจะขยายขนาดตามความยาวคำ</li><li><strong><strong class="ui">“ขนาดตัวอักษร”</strong>:</strong> ความสูงของตัวอักษรพิมพ์ใหญ่ ในหน่วย mm ทุกชั้นจะปรับตามและเรียงตรงกันอยู่เสมอ</li><li><strong><strong class="ui">“ความกว้างที่เสร็จแล้ว”</strong>:</strong> ความกว้างของป้ายที่เสร็จสมบูรณ์ตรงจุดที่กว้างที่สุด ไม่รวมแท็บพวงกุญแจ ในหน่วย mm ตัวอักษรจะใหญ่ขึ้นหรือเล็กลงเพื่อให้พอดีกัน ส่วนความกว้างเพิ่มเติมของแต่ละชั้นจะไม่เปลี่ยนขนาดตัวอักษร ข้อความแบบโค้ง แบบยืด และแบบเรียงจากบนลงล่างจะไม่มีช่องนี้ บรรทัดถัดลงมาในบัตรจะแสดง <strong class="ui">“ขนาดที่เสร็จแล้ว (กว้าง × ยาว × สูง)”</strong> ซึ่งรวมแท็บด้วย</li><li><strong><strong class="ui">“โลโก้”</strong>:</strong> โลโก้บริษัทหรือชมรมที่วางข้างตัวอักษร เช่นสำหรับป้ายชื่อ คลิก <strong class="ui">“เพิ่มโลโก้…”</strong> แล้วเลือกไฟล์ SVG, PNG หรือ JPG รูปภาพจะถูกลอกเส้นเหมือนป้ายไอคอน <strong class="ui">“ตำแหน่ง”</strong> วางโลโก้ไว้ <strong class="ui">“ซ้าย”</strong> <strong class="ui">“ขวา”</strong> หรือ <strong class="ui">“บน”</strong> ของตัวอักษร และ <strong class="ui">“ขนาดโลโก้”</strong> กำหนดด้านที่ยาวกว่าเป็นมม. โลโก้พิมพ์สีเดียว มีแถวของตัวเองใต้ตัวอักษรใน <strong class="ui">“ชั้น”</strong> และสูงเท่าตัวอักษร ชั้นด้านล่างวนรอบตัวอักษรและโลโก้ด้วยกัน และความกว้างสำเร็จรูปนับรวมโลโก้ ใช้ได้กับข้อความตรงเท่านั้น ไม่ใช้กับข้อความตั้งหรือโค้ง</li><li><strong><strong class="ui">“ตัวอักษรเรียงจากบนลงล่าง”</strong>:</strong> ตั้งป้ายในแนวตั้งโดยเรียงตัวอักษรต่อกันลงมา ทุกชั้นจะเรียงตามไปด้วย</li><li><strong><strong class="ui">“ชั้น”</strong>:</strong> หนึ่งแถวต่อหนึ่งชั้น เรียงจากบนลงล่าง แต่ละแถวมีสี (คลิกที่สี่เหลี่ยมสี) ระยะที่ชั้นนั้นกว้างกว่าตัวอักษร ความสูงของชั้น และ <strong class="ui">“ไม่มีรู”</strong> ซึ่งช่วยอุดช่องว่างในตัวอักษรอย่าง O และ A ส่วน <strong class="ui">“มุม”</strong> กำหนดวิธีที่ชั้นที่กว้างกว่าจะตีโค้งรอบมุมของตัวอักษร ได้แก่ <strong class="ui">“โค้งมน”</strong>, <strong class="ui">“เฉียง”</strong> หรือ <strong class="ui">“แหลม”</strong> แถวบนสุดคือตัวอักษรเอง ปุ่ม <strong>+</strong> เพิ่มชั้นที่ด้านล่างสุด ปุ่ม <strong>–</strong> ลบชั้นล่างสุดออก ป้ายหนึ่งอันมีได้สองถึงหกชั้น สี่เหลี่ยมสีจะเปิดชุดสีพื้นฐานใต้แถวของมัน ส่วน <strong class="ui">“กำหนดเอง”</strong> ในนั้นคือตัวเลือกสีของเบราว์เซอร์เอง</li><li><strong><strong class="ui">“รูพวงกุญแจ”</strong>:</strong> เพิ่มแท็บตรงปลายมนพร้อมรูสำหรับพวงกุญแจให้กับชั้นล่างสุด โดยแท็บจะขยายขนาดตามขนาดรู รูขนาด 3 mm ซึ่งเป็นค่าเริ่มต้น จะสร้างแท็บกว้าง 6.5 mm ที่ยื่นออกไป 6.75 mm โดยขอบรูอยู่ห่างจากขอบของชั้นล่างสุด 2 mm เลือก <strong class="ui">“เส้นผ่านศูนย์กลางรู”</strong> และ <strong class="ui">“ด้าน”</strong>: <strong class="ui">“ซ้าย”</strong>, <strong class="ui">“ขวา”</strong> หรือ <strong class="ui">“บน”</strong> ตัวเลือก <strong class="ui">“อิสระ”</strong> จะนำรูออกจากป้ายและวาง <strong class="ui">“หูพวงกุญแจ”</strong> แยกต่างหากไว้ข้างๆ ด้วยสีและความสูงเดียวกับชั้นล่างสุด เป็นรูปทรงทั่วไปที่คุณใช้จุดจับเลื่อนและหมุนไปยังตำแหน่งที่ป้ายต้องการได้ เมื่อจัดวางเข้าที่แล้ว <strong class="ui">“ยึดเข้ากับป้าย”</strong> ในคุณสมบัติของแท็บจะรวมแท็บให้เป็นส่วนหนึ่งของป้ายที่ใกล้ที่สุด ณ ตำแหน่งนั้นทันที: รูจะเจาะทะลุทุกชั้นที่ไปถึง หูแท็บจะเชื่อมเข้ากับชั้นล่างสุด และทั้งคู่จะยึดติดกับมุมนั้นของตัวอักษรเมื่อเปลี่ยนคำหรือขนาด ส่วน <strong class="ui">“อิสระ”</strong> จะแยกแท็บออกมาตรงจุดเดิมอีกครั้งเพื่อขยับใหม่อีกรอบ รูจะเจาะทะลุทุกชั้นที่สัมผัส และแท็บจะขยับตามเมื่อคุณเปลี่ยนคำ ขนาดตัวอักษร หรือฟอนต์ <strong class="ui">“ตำแหน่งตามแนวด้าน”</strong> ใช้เลื่อนแท็บขึ้นหรือลงตามด้านของมัน (หากอยู่ด้านบน: เลื่อนซ้ายหรือขวา) ไปจนสุดขอบด้านนั้น โดยค่า 0 คือตรงกลาง ใช้ตัวเลือกนี้เมื่อกึ่งกลางด้านตรงกับช่องว่าง เช่น ข้างตัว J แล้วเลื่อนแท็บไปยังส่วนของตัวอักษรที่ยื่นออกมา</li><li><strong><strong class="ui">“ขอบตัวอักษร”</strong>:</strong> ลบมุมมนหรือลบเหลี่ยมที่ขอบด้านบนของตัวอักษรในชั้นบนสุด แบบเดียวกับการเก็บงานป้ายที่พิมพ์เสร็จ: <strong class="ui">“ไม่มี”</strong>, <strong class="ui">“โค้งมน”</strong> หรือ <strong class="ui">“ลบมุมเฉียง”</strong> พร้อม <strong class="ui">“ขนาดขอบ”</strong> (เริ่มต้นที่ 0.4 mm สูงได้ไม่เกินความสูงของชั้น) ใช้ได้กับทุกฟอนต์และทุกคำ ขอบนี้เป็นส่วนหนึ่งของเมชตัวอักษร ดังนั้นเครื่องมือลบขอบจะมองข้อความลักษณะนี้เป็นเมช ซึ่งสำหรับข้อความที่ละเอียดขนาดนี้จะหนักเครื่อง จึงควรเลือกใช้ขอบจากตรงนี้แทน</li><li><strong><strong class="ui">“ฝังเรียบเสมอกัน”</strong>:</strong> ฝังตัวอักษรและขอบให้จมลงในชั้นล่างสุด เพื่อให้ทุกสีจบลงบนระนาบเรียบเดียวกัน ให้พิมพ์ป้ายโดยคว่ำหน้าลงบนแผ่นฐานพิมพ์ ชั้นล่างสุดจะทำหน้าที่เป็นตัวรับน้ำหนัก: ความสูงของมันคือความหนาของป้ายทั้งอัน <strong class="ui">“ความลึกของการฝัง”</strong> กำหนดความลึกที่ชั้นด้านบนทั้งหมดฝังลงไปรวมกัน เริ่มต้นที่ 0.8 mm ซึ่งเพียงพอสำหรับ PLA ส่วนใหญ่ ฟิลาเมนต์ที่โปร่งแสงกว่า (PETG หรือสีขาวบางยี่ห้อ) อาจต้องใช้ลึกกว่านี้ จึงควรลองพิมพ์ทดสอบ ขณะเปิดใช้งาน ความสูงของชั้นด้านบนจะกลายเป็นสีเทา ในการส่งออกเป็น STEP ชั้นเหล่านี้จะถูกส่งออกเป็นเมช</li><li><strong><strong class="ui">“ด้านหน้า”</strong> | <strong class="ui">“ด้านหลัง”</strong>:</strong> สวิตช์ที่ด้านบนของบัตร <strong class="ui">“ด้านหลัง”</strong> ใช้ใส่ข้อความที่ด้านใต้ป้าย เช่น เบอร์โทรศัพท์หรืออีเมลสำหรับพวงกุญแจที่อาจทำหล่นหาย: กด Enter เพื่อขึ้นบรรทัดใหม่ ข้อความแต่ละบรรทัดจะจัดกึ่งกลาง และตั้งค่าหน้าตาได้ด้วย <strong class="ui">“ความสูงตัวอักษร”</strong>, <strong class="ui">“ความลึก”</strong> และ <strong class="ui">“เติมด้วยสี”</strong> ตัวอักษรจะถูกฝังลงในชั้นล่างสุดโดยกลับด้านซ้ายขวาเพื่อให้อ่านได้ถูกต้องเมื่อพลิกป้ายกลับด้านข้าง และเมื่อเลือก <strong class="ui">“ด้านหลัง”</strong> ป้ายจะแสดงผลแบบพลิกกลับด้านในตำแหน่งเดิม ขณะที่แผ่นฐานพิมพ์และมุมมองยังคงอยู่ตามเดิม เมื่อเปิด <strong class="ui">“เติมด้วยสี”</strong> จะมีการสร้างชิ้นส่วนแยกในสีนั้นเติมลงไปให้เรียบเสมอผิว ในไฟล์ 3MF ชิ้นส่วนนี้จะเป็นพาร์ตและสีแยกต่างหาก ข้อความบรรทัดเดียวจะอยู่ตรงกลางพอดี หากมีสองบรรทัดขึ้นไปที่ไม่พอดีตรงกลาง ระบบจะขยับขึ้นหรือลงให้ ถ้ายังไม่พอดีอีก ตัวอักษรจะถูกย่อขนาดลงได้ถึง 2.5 mm และบัตรจะแสดงความสูงที่ใช้จริง โดย <strong class="ui">“ความสูงตัวอักษร”</strong> จะเป็นขนาดสูงสุดที่กำหนดไว้ เฉพาะส่วนที่ไม่พอดีแม้ในขนาด 2.5 mm เท่านั้นที่จะถูกตัดออกโดยเว้นห่างจากขอบเข้ามา 1 mm และบัตรจะแจ้งให้ทราบ ภายใต้ <strong class="ui">“ฟอนต์ด้านหลัง”</strong> ด้านหลังสามารถใช้ฟอนต์ของตัวเองได้ โดยปกติป้ายชื่อจะใช้ฟอนต์เดียวกับด้านหน้าเว้นแต่คุณจะเลือกใหม่ (<strong class="ui">“เหมือนด้านหน้า”</strong> เป็นตัวเลือกแรก) การใช้ฟอนต์แบบเรียบที่ด้านหลังมีประโยชน์เมื่อฟอนต์แบบลายมือทำให้อีเมลกว้างเกินไป ข้อความแบบโค้งจะไม่มีด้านหลัง</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-back.webp" alt="ป้ายชื่อที่พลิกด้านหลัง: หน้า Back ของบัตรพร้อมเบอร์โทรศัพท์และอีเมล และข้อความที่ฝังลงในด้านใต้ป้าย" width="1280" height="800" loading="lazy"><figcaption>ป้ายชื่อที่พลิกด้านหลัง: หน้า Back ของบัตรพร้อมเบอร์โทรศัพท์และอีเมล และข้อความที่ฝังลงในด้านใต้ป้าย</figcaption></figure>
+<p>ทุกการเปลี่ยนแปลงจะแสดงผลทันที ป้ายชื่อจะรวมเป็นชุดรวม (bundle): เคลื่อนย้ายไปพร้อมกันเป็นชิ้นเดียว และแต่ละชั้นยังคงเป็นชิ้นส่วนแยกของตัวเองในสีของตัวเอง ตามแบบที่สไลเซอร์ต้องการสำหรับการพิมพ์หลายสี หากต้องการลบมุมมนหรือลบมุมเอียงให้ขอบของชั้นใดชั้นหนึ่ง ให้คลิก <strong class="ui">“แก้ไขมัด”</strong> แล้วเลือกชั้นนั้น ดูเพิ่มเติมที่ <a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการทำชิ้นงานกลวง</a></p>
+<section class="guide-part"><h3 id="many-name-tags-at-once">สร้างป้ายชื่อจำนวนมากในครั้งเดียว</h3>
+<p>พิมพ์รายชื่อลงใน <strong class="ui">“รายชื่อ”</strong> บรรทัดละหนึ่งชื่อ สูงสุดหนึ่งร้อยชื่อ ปุ่มด้านล่างจะบอกว่ากำลังจะสร้างป้ายกี่อัน เช่น &quot;สร้างป้ายชื่อ 12 อัน&quot; ป้ายทุกอันจะได้ชุดชั้นสี ขนาดตัวอักษร และรูพวงกุญแจเหมือนกัน และแยกเป็นวัตถุอิสระของตัวเอง โดยจะเรียงเป็นแถวถัดลงมาจากอันแรก ห่างกันอันละ 5 mm ข้อความธรรมดาก็มีรายการชื่อนี้เช่นกัน โดยอยู่ถัดลงไปในการตั้งค่า</p>
+</section></section><section class="guide-part"><h2 id="icon-tags">ป้ายไอคอน</h2>
+<p>ป้ายไอคอนคือป้ายแบบเดียวกันที่ใช้ไอคอน SVG แทนตัวอักษร เช่น รูปหัวใจ ก้อนเมฆ หรือโลโก้สโมสร ไอคอนอยู่ด้านบน ใต้ไอคอนเป็นโครงร่างเดียวกันที่กว้างขึ้นเล็กน้อยในสีที่สอง และด้านล่างสุดเป็นแผ่นฐานแบบไม่มีรู</p>
+<ul><li><strong>ป้ายไอคอนใหม่:</strong> เลือก <strong class="ui">“ป้ายไอคอน”</strong> ในคลังรูปทรง หน้าต่างเล็กๆ จะเปิดขึ้น: คลิก <strong class="ui">“เลือกไฟล์…”</strong> เลือกไฟล์ SVG, PNG หรือ JPG ตรวจสอบรูปภาพ พิมพ์ <strong class="ui">“ความกว้างที่เสร็จแล้ว (mm)”</strong> ของป้าย (ตรงจุดที่กว้างที่สุด ไม่รวมแท็บพวงกุญแจ: ระบบจะคำนวณขนาดไอคอนจากค่านี้) แล้วคลิก <strong class="ui">“ตกลง”</strong> ป้ายจะวางอยู่กลางแผ่นฐานพิมพ์ โดยใช้ชั้นสีแบบเดียวกับป้ายชื่อใหม่</li><li><strong>จากชิ้นงานสเกตช์:</strong> ไฟล์ SVG ที่นำเข้า หรือสเกตช์ที่คุณวาดขึ้น จะมีปุ่ม <strong class="ui">“สร้างชั้น”</strong> อยู่ที่ด้านบนของการตั้งค่า</li></ul>
+<p>บัตร <strong class="ui">“ป้ายไอคอน”</strong> ที่ด้านบนของการตั้งค่าประกอบด้วย:</p>
+<ul><li><strong><strong class="ui">“ไฟล์อื่น…”</strong>:</strong> นำไอคอนจากไฟล์อื่น (SVG, PNG หรือ JPG) มาใส่แทนบนป้าย โดยคงชั้นสีและความกว้างไว้ตามเดิม</li><li><strong><strong class="ui">“ความกว้างที่เสร็จแล้ว”</strong>:</strong> ความกว้างของป้ายที่เสร็จสมบูรณ์ตรงจุดที่กว้างที่สุด ไม่รวมแท็บพวงกุญแจ ในหน่วย mm ไอคอนและชั้นที่อยู่เหนือชั้นล่างสุดจะปรับตามและเรียงตรงกันเสมอ การขยายชั้นให้กว้างขึ้นจะทำให้ไอคอนเล็กลง ไม่ใช่ทำให้ป้ายกว้างขึ้น</li><li><strong><strong class="ui">“ชั้น”</strong>:</strong> แถวต่างๆ เหมือนในป้ายชื่อ ทั้งสี ความกว้างที่เพิ่มขึ้น <strong class="ui">“มุม”</strong> ความสูง และ <strong class="ui">“ไม่มีรู”</strong> รวมถึงปุ่ม <strong>+</strong> และ <strong>–</strong> โดยใส่ได้สองถึงหกชั้น แถวบนสุดคือตัวไอคอนเอง</li><li><strong><strong class="ui">“ฝังเรียบเสมอกัน”</strong></strong> และ <strong><strong class="ui">“ความลึกของการฝัง”</strong>:</strong> เหมือนในป้ายชื่อ: ไอคอนและขอบจะฝังลงในชั้นล่างสุด และทุกสีจะจบลงบนระนาบเรียบเดียวกัน</li><li><strong><strong class="ui">“ด้านหน้า”</strong> | <strong class="ui">“ด้านหลัง”</strong>:</strong> เหมือนในป้ายชื่อ: ใส่ข้อความที่ด้านใต้ป้าย เช่น เบอร์โทรศัพท์</li><li><strong><strong class="ui">“รูพวงกุญแจ”</strong>:</strong> เหมือนในป้ายชื่อ: รูสำหรับพวงกุญแจที่เจาะทะลุทุกชั้น พร้อมแท็บปลายมนบนชั้นล่างสุดที่ยื่นออกไปพ้นตัวไอคอน <strong class="ui">“เส้นผ่านศูนย์กลางรู”</strong> และ <strong class="ui">“ด้าน”</strong> ใช้เลือกขนาดและตำแหน่งที่จะวาง ส่วน <strong class="ui">“อิสระ”</strong> จะแยกแท็บออกมาต่างหากเหมือนในป้ายชื่อ แท็บจะถูกสร้างให้เข้ากับโครงร่างของไอคอน ดังนั้นหากไอคอนมีขอบหยักมาก ให้ตรวจดูจุดที่แท็บเชื่อมต่อกับแผ่นฐานด้วย <strong class="ui">“ตำแหน่งตามแนวด้าน”</strong> ใช้เลื่อนแท็บไปตามด้านของมัน เหมือนในป้ายชื่อ</li><li><strong><strong class="ui">“จำนวน”</strong>:</strong> จำนวนป้ายที่ต้องการ ตั้งแต่ 1 ถึง 100 ปุ่ม <strong class="ui">“ให้ได้มากที่สุดเท่าที่ใส่ได้”</strong> จะคำนวณจำนวนจากขนาดแผ่นฐานพิมพ์ของเครื่องพิมพ์ที่เลือกไว้ในการตั้งค่า เพื่อให้ได้เต็มถาดสำหรับโลโก้ขนาดเล็ก ปุ่มด้านล่างจะสร้างป้ายทั้งหมด ห่างกันอันละ 5 mm จัดเรียงไว้กลางแผ่นฐานพิมพ์ โดยอันแรกคือป้ายต้นฉบับเอง</li></ul>
+<p>ไฟล์ SVG ต้องมีเส้นขอบแบบปิด ภาพวาดที่มีแต่เส้นเปิดไม่สามารถนำมาทำป้ายได้ ชิ้นงานสเกตช์ที่มีการเติมเส้นจะยังคงเส้นนั้นไว้: พื้นที่ของเส้นนั้นจะกลายเป็นไอคอน</p>
+<p><strong>รูปภาพ (PNG หรือ JPG)</strong> จะถูกแปลงเส้นเป็นโครงร่าง และหน้าต่างตัวอย่างจะแสดงโครงร่างนั้นให้เห็น ภายใต้ <strong class="ui">“แปลงเส้นขอบจาก”</strong> คุณสามารถเลือกว่าจะให้ส่วน <strong class="ui">“ส่วนสีเข้ม”</strong> หรือ <strong class="ui">“ส่วนสีอ่อน”</strong> กลายเป็นไอคอน โดยค่าเริ่มต้นระบบจะเลือกส่วนที่ไม่ใช่พื้นหลัง พิกเซลที่โปร่งใสจะไม่ถูกนับเป็นส่วนของไอคอน ไฟล์ SVG ที่มีเพียงรูปภาพเดียวอยู่ข้างใน เช่น เวลาที่ Inkscape บันทึกภาพบิตแมปที่นำเข้า ก็จะถูกแปลงเส้นด้วยวิธีเดียวกัน โครงร่างจะเดินตามขอบพิกเซล ดังนั้นรูปขนาดเล็กจะได้ขอบที่หยัก รูปภาพขนาดตั้งแต่ไม่กี่ร้อยพิกเซลขึ้นไปจะให้ผลลัพธ์ดีที่สุด <strong class="ui">“ไฟล์อื่น…”</strong> จะเลือกใช้ส่วนของรูปภาพที่ไม่ใช่พื้นหลัง</p>
+</section><section class="guide-part"><h2 id="qr-codes">คิวอาร์โค้ด</h2>
+<p>คิวอาร์โค้ดเปลี่ยนข้อความหรือที่อยู่เว็บไซต์ให้เป็นลวดลายที่กล้องโทรศัพท์อ่านได้: เช่น ลิงก์ไปยังร้านค้าของคุณบนป้ายหน้าร้าน ชื่อ Wi-Fi บนที่รองแก้ว หรือเบอร์โทรศัพท์บนพวงกุญแจ</p>
+<p>เลือก <strong class="ui">“คิวอาร์โค้ด”</strong> ในคลังรูปทรง หน้าต่างจะเปิดขึ้นโดยเคอร์เซอร์จะอยู่ในช่องข้อความพร้อมพิมพ์ทันที:</p>
+<ul><li><strong><strong class="ui">“ข้อความหรือที่อยู่”</strong>:</strong> ข้อความที่ต้องการใส่ในโค้ด กด Enter เพื่อสร้างโค้ด กด Shift+Enter เพื่อขึ้นบรรทัดใหม่ ใต้ช่องข้อความจะแสดงปริมาณพื้นที่ที่ถูกใช้ไป อักขระพิเศษอย่างตัวอักษรที่มีเครื่องหมายกำกับ (เช่น umlauts) จะใช้พื้นที่สองไบต์ หากข้อความยาวเกินไป ช่องข้อความจะแจ้งให้ทราบ</li><li><strong><strong class="ui">“การแก้ไขข้อผิดพลาด”</strong>:</strong> L, M, Q หรือ H ระดับที่สูงขึ้นจะยังสแกนอ่านได้แม้บางส่วนของโค้ดจะเปื้อนหรือเป็นรอยขีดข่วน (L ประมาณ 7 %, M 15 %, Q 25 %, H 30 %) แต่ต้องใช้ช่องโมดูลมากขึ้นสำหรับข้อความเดียวกัน ทำให้แต่ละช่องมีขนาดเล็กลง ค่าเริ่มต้นที่เลือกไว้คือ M</li><li><strong><strong class="ui">“สร้างเป็น”</strong>:</strong> <strong class="ui">“เฉพาะโค้ด”</strong> สร้างเฉพาะตัวโค้ดล้วนๆ สูง 4 mm <strong class="ui">“นูนบนแผ่น”</strong> วางตัวโค้ดนูนสูง 1 mm บนแผ่นฐานสีขาวหนา 3 mm ในรูปแบบชุดรวมสองสี เพื่อให้การพิมพ์หลายสีพิมพ์ตัวโค้ดเป็นสีเข้มและแผ่นฐานเป็นสีอ่อน <strong class="ui">“แกะลึก”</strong> แกะร่องตัวโค้ดลึกลงไปในแผ่นฐาน 1 mm</li><li><strong><strong class="ui">“กำหนดขนาดด้วย”</strong>:</strong> พิมพ์ค่า <strong class="ui">“ความกว้าง”</strong> ของโค้ดทั้งหมด (เริ่มต้น 40 mm) หรือขนาดของโมดูลหนึ่งช่อง ตัวเลขอีกค่าจะแสดงอยู่ด้านล่าง โมดูลที่เล็กกว่า 0.8 mm จะมีคำเตือนขึ้น นี่เป็นเกณฑ์คร่าวๆ สำหรับหัวฉีด 0.4 mm ไม่ใช่การรับประกัน: เครื่องพิมพ์ วัสดุ สี และโทรศัพท์ที่ใช้สแกนล้วนมีผลทั้งหมด</li><li><strong><strong class="ui">“พื้นที่ว่างรอบโค้ด (4 โมดูล)”</strong>:</strong> ตัวสแกนต้องการขอบว่างกว้างสี่โมดูลล้อมรอบตัวโค้ด บนแผ่นฐาน ขอบนี้จะเป็นส่วนหนึ่งของแผ่นฐาน ให้ปิดตัวเลือกนี้เฉพาะเมื่อแผ่นฐานวางอยู่บนพื้นผิวสีอ่อนที่ใหญ่กว่าเท่านั้น ส่วนตัวโค้ดเดี่ยวๆ จะไม่มีขอบในตัว: ให้เว้นพื้นที่รอบข้างให้ว่างไว้</li><li><strong>ความสูง:</strong> ความสูงของตัวโค้ด หรือเมื่ออยู่บนแผ่นฐาน จะเป็นความสูงของตัวโค้ดหรือความลึกของการแกะร่อง และความหนาของแผ่นฐาน</li></ul>
+<p>สำหรับโค้ด Wi-Fi ที่ให้แขกเข้าร่วมเครือข่ายได้ด้วยการสแกน ให้พิมพ์เครือข่ายลงใน <strong class="ui">“ข้อความหรือที่อยู่”</strong> แบบนี้: <code>WIFI:T:WPA;S:name;P:password;;</code> โดยใส่ชื่อเครือข่ายหลัง S: และรหัสผ่านหลัง P: WPA ใช้ได้กับ WPA2 และ WPA3 ด้วย สำหรับเครือข่ายแบบเปิดให้เขียน <code>T:nopass</code> และไม่ต้องใส่ส่วน P: หากชื่อหรือรหัสผ่านมี <code>\</code>, <code>;</code>, <code>,</code>, <code>:</code> หรือ <code>&quot;</code> ให้ใส่แบ็กสแลชไว้หน้าอักขระนั้น</p>
+<p>หน้าต่างตัวอย่างจะแสดงโค้ดตามลักษณะที่จะถูกสร้างจริง <strong class="ui">“ตกลง”</strong> จะวางโค้ดไว้กลางแผ่นฐานพิมพ์</p>
+<p>ตัวโค้ดเป็นชิ้นส่วนเหมือนชิ้นงานอื่นๆ: เลื่อน หมุน ปรับขนาด (ให้ปรับความกว้างและความลึกเท่ากัน ไม่เช่นนั้นโค้ดจะยืดเบี้ยว) จัดกลุ่ม หรือเปลี่ยนเป็นรูเจาะแล้วจัดกลุ่มรวมเข้ากับชิ้นงานของคุณเองเพื่อแกะร่องลงไปบนนั้น การปรับขนาดจะย่อขยายทั้งโค้ดพร้อมกัน แต่ละโมดูลจะยังคงเป็นสี่เหลี่ยมจัตุรัส</p>
+<p>บัตร <strong class="ui">“คิวอาร์โค้ด”</strong> ที่ด้านบนของการตั้งค่าจะเก็บข้อความไว้ เปลี่ยนข้อความแล้วคลิก <strong class="ui">“สร้างอีกครั้ง”</strong>: โค้ดจะถูกสร้างขึ้นใหม่ตรงตำแหน่งเดิมและกว้างเท่าขนาดเดิม การตั้งค่าระดับแก้ไขข้อผิดพลาด ขอบว่างรอบโค้ด และรูปแบบการสร้างจะยังคงตามที่เลือกไว้ หากต้องการเปลี่ยนตัวเลือกเหล่านั้น ให้สร้างโค้ดใหม่จากคลังรูปทรง</p>
+<p>ลองสแกนโค้ดด้วยโทรศัพท์ของคุณก่อนสั่งพิมพ์ และสแกนซ้ำอีกครั้งหลังพิมพ์เสร็จ สีเข้มบนพื้นสว่างจะอ่านง่ายที่สุด โค้ดสีอ่อนบนแผ่นฐานสีเข้มอาจไม่สามารถอ่านได้ในโทรศัพท์บางเครื่อง</p>
+</section><section class="guide-part"><h2 id="text-on-a-circular-arc">ข้อความบนส่วนโค้งวงกลม</h2>
+<p>หากต้องการให้ตัวหนังสือไม่วิ่งเป็นเส้นตรง แต่โค้งตามขอบเหรียญ ฝาปิด หรือแหวน ให้ใช้การตั้งค่า <strong class="ui">“บนส่วนโค้ง”</strong></p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/curved-text.webp" alt="ข้อความวิ่งตามแนววงกลม ตัวอักษรทั้งหมดตั้งอยู่บนเส้นแนวเดียวกัน" width="1280" height="800" loading="lazy"><figcaption>ข้อความวิ่งตามแนววงกลม ตัวอักษรทั้งหมดตั้งอยู่บนเส้นแนวเดียวกัน</figcaption></figure>
+<p>เมื่อเปิดใช้งาน ข้อความจะเรียงตัวไปตามวงกลม ตัวอักษรทุกตัวจะตั้งอยู่บนเส้นฐานเดียวกันอย่างสม่ำเสมอเหมือนข้อความปกติ มีการตั้งค่าอยู่ห้าอย่าง:</p>
+<ul><li><strong><strong class="ui">“รัศมีส่วนโค้ง”</strong></strong> (5 ถึง 500 mm): รัศมีของวงกลมที่เส้นฐานของตัวอักษรวางอยู่ ตัวอักษรจะยังคงอยู่ที่เดิม เปลี่ยนเพียงความโค้งเท่านั้น</li><li><strong><strong class="ui">“ความกว้างตัวอักษร (%)”</strong></strong> (25 ถึง 400 %): ความกว้างของตัวอักษรแต่ละตัวที่วาดออกมา คิดเป็นเปอร์เซ็นต์ของความกว้างปกติ ถ้าน้อยกว่า 100 ตัวอักษรจะแคบลง ถ้ามากกว่าจะกว้างขึ้น ความสูงจะคงเดิม และความยาวส่วนโค้งที่ข้อความใช้จะเพิ่มขึ้นหรือลดลงตาม เหมาะสำหรับตัวอักษรทรงสูงแคบบนเหรียญ เป็นต้น สำหรับข้อความเส้นตรง <strong class="ui">“ยืดตัวอักษรให้เต็มกรอบ”</strong> จะทำหน้าที่นี้ร่วมกับกรอบข้อความ</li><li><strong><strong class="ui">“รอบวงกลมเต็ม”</strong>:</strong> ปิดวงกลมให้ครบรอบ: ตัวอักษรจะถูกกระจายให้ห่างเท่าๆ กันรอบวง ทำให้ช่องไฟระหว่างตัวอักษรตัวสุดท้ายกับตัวแรกเท่ากับช่องไฟระหว่างตัวอื่นๆ เหมาะสำหรับวงแหวนวันที่ (&quot;1 2 3 … 31&quot;) หน้าปัด หรือสเกล หากข้อความมีการเว้นวรรค ที่รอยต่อก็จะมีช่องว่างเช่นเดียวกัน รอยต่อจะอยู่ตรงข้ามกับกึ่งกลางของข้อความ ให้หมุนข้อความเพื่อย้ายตำแหน่งรอยต่อ ตัวอักษรจะคงขนาดเดิม มีเพียงข้อความที่ยาวเกินวงกลมเท่านั้นที่จะถูกย่อขนาดลง หากไม่เปิดใช้งาน ข้อความจะใช้ความยาวได้สูงสุด 84 % ของวงกลม ใช้ไม่ได้กับ <strong class="ui">“ตัวอักษรเรียงจากบนลงล่าง”</strong></li><li><strong><strong class="ui">“ขนาดตัวอักษร”</strong>:</strong> ความสูงของตัวอักษร โดยจะไม่ขึ้นอยู่กับความกว้างของรูปทรงอีกต่อไป</li><li><strong><strong class="ui">“ตามด้านล่าง”</strong>:</strong> ย้ายข้อความจากด้านบนของวงกลมลงไปด้านล่าง ตัวอักษรจะหันหัวเข้าหาจุดศูนย์กลาง</li><li><strong><strong class="ui">“กลับหัว”</strong>:</strong> พลิกกลับเฉพาะตัวอักษรเพื่อให้อ่านจากอีกด้านได้ โดยข้อความยังคงอยู่ในตำแหน่งเดิมบนวงกลม</li></ul>
+<p>ขณะที่เลือกข้อความอยู่ วงกลมสีน้ำเงินบางจะแสดงวงกลมที่เส้นฐานวิ่งตาม โดยมีกากบาทเล็ก ๆ อยู่ตรงกลาง ช่วยให้จัดข้อความให้อยู่กึ่งกลางบนวัตถุกลมและหารัศมีที่พอดีได้ มันเคลื่อนตามรัศมี เป็นเพียงตัวช่วยให้เห็นภาพ และไม่เคยเป็นส่วนหนึ่งของโมเดล</p>
+<p><strong>กรอบข้อความพอดีกับตัวอักษร</strong> ขนาดและจุดกึ่งกลางของกรอบจะเป็นขนาดและจุดกึ่งกลางของตัวหนังสือ ดังนั้นค่าขนาด จุดจับ การจัดแนว และการตรวจสอบกับพื้นที่พิมพ์ของเครื่องพิมพ์ทั้งหมดจะอ้างอิงจากสิ่งที่จะพิมพ์จริง ข้อความที่ปิดครบรอบวงกลม (<strong class="ui">“รอบวงกลมเต็ม”</strong>) จะใช้จุดศูนย์กลางของวงกลมเป็นจุดกึ่งกลางของกรอบ: เมื่อจัดกึ่งกลางร่วมกับทรงกระบอกหรือวงแหวน มันจะวางซ้อนร่วมศูนย์กลางกันพอดี เมื่อคุณดึงจุดจับ รัศมีและขนาดตัวอักษรจะขยายขึ้นพร้อมกันเพื่อไม่ให้ตัวอักษรบิดเบี้ยว ข้อความโค้งจากงานออกแบบที่บันทึกไว้ก่อนหน้าจะเปิดขึ้นพร้อมกรอบแบบนี้ โดยตัวอักษรจะยังคงอยู่ที่เดิม ส่วนข้อความโค้งอื่นๆ สามารถวางรอบแผ่นกลมหรือวงแหวนได้ด้วย <strong class="ui">“จัดกึ่งกลางบนชิ้นงานกลม”</strong> ในการตั้งค่า: วางข้อความลงบนชิ้นงานแล้วคลิกปุ่มนี้ ข้อความจะเลื่อนไปให้วงกลมของมันมีจุดศูนย์กลางตรงกับชิ้นงานนั้น</p>
+<aside class="tip"><p><strong>เคล็ดลับ:</strong> ที่ด้านบนของวงกลม ตัวอักษรจะตั้งอยู่ด้านนอกเส้นฐาน ส่วนเมื่อเปิด <strong class="ui">“ตามด้านล่าง”</strong> ตัวอักษรจะอยู่ด้านในโดยหันหัวเข้าหาจุดศูนย์กลาง เพื่อให้ตัวหนังสือวางบนแผ่นกลมได้พอดี ค่าของรัศมีบวกกับขนาดตัวอักษรควรน้อยกว่ารัศมีของแผ่นกลม</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/sketches.html"><small>บทก่อนหน้า</small>สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a><a class="next" href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html"><small>บทถัดไป</small>เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

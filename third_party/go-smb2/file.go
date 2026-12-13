@@ -10,7 +10,6 @@ import (
 	"os"
 	"runtime"
 	"slices"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -24,6 +23,15 @@ import (
 // FileDescriptor is the server's identifier for an open file on a share.
 type FileDescriptor = wire.FileId
 
+// File is an open file on a share. A File must not be copied.
+//
+// Concurrent ReadAt calls are supported. WriteAt calls may run concurrently
+// with ReadAt or WriteAt on non-overlapping byte ranges; results and ordering
+// are unspecified when a write overlaps another operation. Callers must
+// serialize all other operations on this File, including Close, against other
+// operations. Copies require exclusive use of both files. Context adapters
+// share these restrictions. Operations on separate File objects may run
+// concurrently.
 type File struct {
 	fs          *Share
 	fd          wire.FileId
@@ -42,8 +50,6 @@ type File struct {
 	appendMode bool
 
 	offset int64
-
-	m sync.Mutex
 
 	closed atomic.Bool
 }
@@ -71,9 +77,15 @@ func (f *File) Close(ctx context.Context) error {
 
 	err := f.fs.closeFile(ctx, f.fd)
 	if err != nil {
-		f.closed.Store(false)
+		if errors.Is(err, os.ErrClosed) {
+			f.dirents = nil
+			runtime.SetFinalizer(f, nil)
+		} else {
+			f.closed.Store(false)
+		}
 		return &os.PathError{Op: "close", Path: f.name, Err: err}
 	}
+	f.dirents = nil
 	runtime.SetFinalizer(f, nil)
 	return nil
 }
@@ -146,8 +158,6 @@ func (f *File) Read(ctx context.Context, b []byte) (n int, err error) {
 	if err := f.checkValid("read"); err != nil {
 		return 0, err
 	}
-	f.m.Lock()
-	defer f.m.Unlock()
 	if !validFileRange(f.offset, len(b)) {
 		return 0, os.ErrInvalid
 	}
@@ -157,7 +167,7 @@ func (f *File) Read(ctx context.Context, b []byte) (n int, err error) {
 	n, err = f.fs.read(ctx, f.fd, b, f.offset)
 	f.offset += int64(n)
 	if err != nil {
-		if errors.Is(err, io.EOF) || errors.Is(err, erref.STATUS_END_OF_FILE) {
+		if err == io.EOF || errors.Is(err, erref.STATUS_END_OF_FILE) {
 			return n, io.EOF
 		}
 		return n, &os.PathError{Op: "read", Path: f.name, Err: err}
@@ -181,7 +191,7 @@ func (f *File) ReadAt(ctx context.Context, b []byte, off int64) (n int, err erro
 		return n, io.EOF
 	}
 	if err != nil {
-		if errors.Is(err, io.EOF) || errors.Is(err, erref.STATUS_END_OF_FILE) {
+		if err == io.EOF || errors.Is(err, erref.STATUS_END_OF_FILE) {
 			return n, io.EOF
 		}
 		return n, &os.PathError{Op: "read", Path: f.name, Err: err}
@@ -199,8 +209,6 @@ func (f *File) Write(ctx context.Context, b []byte) (n int, err error) {
 	if err := f.checkValid("write"); err != nil {
 		return 0, err
 	}
-	f.m.Lock()
-	defer f.m.Unlock()
 	if f.appendMode && len(b) > 0 {
 		end, err := f.endOfFile(ctx)
 		if err != nil {
@@ -261,8 +269,6 @@ func (f *File) Seek(ctx context.Context, offset int64, whence int) (ret int64, e
 	if err := f.checkValid("seek"); err != nil {
 		return 0, err
 	}
-	f.m.Lock()
-	defer f.m.Unlock()
 
 	var newOffset int64
 	switch whence {
@@ -282,6 +288,20 @@ func (f *File) Seek(ctx context.Context, offset int64, whence int) (ret int64, e
 
 	if newOffset < 0 {
 		return 0, os.ErrInvalid
+	}
+
+	if f.isDir && whence == io.SeekStart && offset == 0 {
+		// A failed restart may still move the server cursor. Discard the old
+		// scan before sending so later reads cannot mix the two scans.
+		f.dirents = nil
+		f.noMoreFiles = false
+		entries, err := f.fs.readdir(ctx, f.fd, "*", true)
+		ended := errors.Is(err, erref.STATUS_NO_MORE_FILES) || errors.Is(err, erref.STATUS_NO_SUCH_FILE)
+		if err != nil && !ended {
+			return 0, &os.PathError{Op: "seek", Path: f.name, Err: err}
+		}
+		f.dirents = entries
+		f.noMoreFiles = ended || len(entries) == 0
 	}
 
 	f.offset = newOffset
@@ -572,15 +592,13 @@ func (f *File) Readdir(ctx context.Context, n int) (fi []os.FileInfo, err error)
 	if err := f.checkValid("readdir"); err != nil {
 		return nil, err
 	}
-	f.m.Lock()
-	defer f.m.Unlock()
 
 	if !f.noMoreFiles {
 		if f.dirents == nil {
 			f.dirents = []os.FileInfo{}
 		}
 		for n <= 0 || n > len(f.dirents) {
-			dirents, err := f.fs.readdir(ctx, f.fd, "*")
+			dirents, err := f.fs.readdir(ctx, f.fd, "*", false)
 			if len(dirents) > 0 {
 				f.dirents = append(f.dirents, dirents...)
 			}
@@ -593,7 +611,9 @@ func (f *File) Readdir(ctx context.Context, n int) (fi []os.FileInfo, err error)
 					f.noMoreFiles = true
 					break
 				}
-				return nil, &os.PathError{Op: "readdir", Path: f.name, Err: err}
+				fi = f.dirents
+				f.dirents = []os.FileInfo{}
+				return fi, &os.PathError{Op: "readdir", Path: f.name, Err: err}
 			}
 			if len(dirents) == 0 {
 				f.noMoreFiles = true
@@ -628,14 +648,14 @@ func (f *File) ReadDir(ctx context.Context, n int) (dirents []iofs.DirEntry, err
 		panic("nil context")
 	}
 	infos, err := f.Readdir(ctx, n)
-	if err != nil {
+	if err != nil && len(infos) == 0 {
 		return nil, err
 	}
 	dirents = make([]iofs.DirEntry, len(infos))
 	for i, info := range infos {
 		dirents[i] = iofs.FileInfoToDirEntry(info)
 	}
-	return dirents, nil
+	return dirents, err
 }
 
 func (f *File) Readdirnames(ctx context.Context, n int) (names []string, err error) {
@@ -643,7 +663,7 @@ func (f *File) Readdirnames(ctx context.Context, n int) (names []string, err err
 		panic("nil context")
 	}
 	fi, err := f.Readdir(ctx, n)
-	if err != nil {
+	if err != nil && len(fi) == 0 {
 		return nil, err
 	}
 
@@ -653,7 +673,7 @@ func (f *File) Readdirnames(ctx context.Context, n int) (names []string, err err
 		names[i] = st.Name()
 	}
 
-	return names, nil
+	return names, err
 }
 
 func (f *File) readdirAll(ctx context.Context, queryRes *protocol.QueryDirectoryResponse) ([]os.FileInfo, error) {
@@ -663,18 +683,13 @@ func (f *File) readdirAll(ctx context.Context, queryRes *protocol.QueryDirectory
 	}
 	fis := parseDirectoryEntries(entries)
 
-	f.m.Lock()
 	f.dirents = fis
-	f.m.Unlock()
 
 	moreFis, err := f.Readdir(ctx, -1)
-	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, err
-	}
 
 	slices.SortFunc(moreFis, func(a, b os.FileInfo) int { return cmp.Compare(a.Name(), b.Name()) })
 
-	return moreFis, nil
+	return moreFis, err
 }
 
 func isDotOrDotDot(info wire.FileIdBothDirectoryInformationDecoder) bool {
@@ -711,23 +726,9 @@ func (f *File) WithContext(ctx context.Context) interface {
 	return &boundFile{file: f, ctx: ctx}
 }
 
-var filePairLock sync.Mutex
-
-func lockFilePair(first, second *File) func() {
-	filePairLock.Lock()
-	first.m.Lock()
-	second.m.Lock()
-	filePairLock.Unlock()
-
-	return func() {
-		second.m.Unlock()
-		first.m.Unlock()
-	}
-}
-
 // ReadFrom implements io.ReadFrom.
 // A source bound File on the same share uses server-side copy when both file
-// offsets match. Copies between different offsets use ordinary reads and writes.
+// offsets match. Other copies use ordinary reads and writes.
 func (f *File) ReadFrom(ctx context.Context, r io.Reader) (n int64, err error) {
 	if ctx == nil {
 		panic("nil context")
@@ -747,30 +748,32 @@ func (f *File) ReadFrom(ctx context.Context, r io.Reader) (n int64, err error) {
 		return 0, err
 	}
 	if ok && rf != nil && rf.fs != nil && f.fs != nil && rf.fs.treeConn == f.fs.treeConn && !f.appendMode {
-		unlock := lockFilePair(rf, f)
+		if err := rf.checkValid("read"); err != nil {
+			return 0, err
+		}
+		copyCtx, cancel := joinCopyContext(ctx, rw.ctx)
 
-		supported, n, err := f.fs.copyFile(ctx, rf.fd, f.fd, rf.name, f.name, rf.offset, f.offset, f.readAccess)
+		supported, n, err := f.fs.copyFile(copyCtx, rf.fd, f.fd, rf.name, f.name, rf.offset, f.offset, f.readAccess)
+		cancel()
 		if supported {
 			if n > 0 {
 				rf.offset += n
 				f.offset += n
 			}
-			unlock()
 			return n, err
 		}
-		unlock()
 
-		maxBufferSize := min(f.fs.maxReadSize(0), f.fs.maxWriteSize(0))
+		maxBufferSize := f.fs.copyBufferSize(min(f.fs.maxReadSize(0), f.fs.maxWriteSize(0)))
 
-		return copyBuffer(r, &contextWriter{ctx: ctx, file: f}, make([]byte, maxBufferSize))
+		return copyBuffer(rf.copyReader(rw.ctx), &contextWriter{ctx: ctx, file: f}, make([]byte, maxBufferSize))
 	}
 
-	return copyBuffer(r, &contextWriter{ctx: ctx, file: f}, make([]byte, f.fs.maxWriteSize(0)))
+	return copyBuffer(r, &contextWriter{ctx: ctx, file: f}, make([]byte, f.fs.copyBufferSize(f.fs.maxWriteSize(0))))
 }
 
 // WriteTo implements io.WriteTo.
 // A destination bound File on the same share uses server-side copy when both
-// file offsets match. Copies between different offsets use ordinary reads and writes.
+// file offsets match. Other copies use ordinary reads and writes.
 func (f *File) WriteTo(ctx context.Context, w io.Writer) (n int64, err error) {
 	if ctx == nil {
 		panic("nil context")
@@ -790,26 +793,100 @@ func (f *File) WriteTo(ctx context.Context, w io.Writer) (n int64, err error) {
 		return 0, err
 	}
 	if ok && wf != nil && wf.fs != nil && f.fs != nil && wf.fs.treeConn == f.fs.treeConn && !wf.appendMode {
-		unlock := lockFilePair(f, wf)
+		if err := wf.checkValid("write"); err != nil {
+			return 0, err
+		}
+		copyCtx, cancel := joinCopyContext(ctx, ww.ctx)
 
-		supported, n, err := f.fs.copyFile(ctx, f.fd, wf.fd, f.name, wf.name, f.offset, wf.offset, wf.readAccess)
+		supported, n, err := f.fs.copyFile(copyCtx, f.fd, wf.fd, f.name, wf.name, f.offset, wf.offset, wf.readAccess)
+		cancel()
 		if supported {
 			if n > 0 {
 				f.offset += n
 				wf.offset += n
 			}
-			unlock()
 			return n, err
 		}
-		unlock()
 
-		maxBufferSize := min(f.fs.maxReadSize(0), f.fs.maxWriteSize(0))
+		maxBufferSize := f.fs.copyBufferSize(min(f.fs.maxReadSize(0), f.fs.maxWriteSize(0)))
 
-		return copyBuffer(&contextReader{ctx: ctx, file: f}, w, make([]byte, maxBufferSize))
+		return copyBuffer(f.copyReader(ctx), w, make([]byte, maxBufferSize))
 	}
 
-	return copyBuffer(&contextReader{ctx: ctx, file: f}, w, make([]byte, f.fs.maxReadSize(0)))
+	return copyBuffer(f.copyReader(ctx), w, make([]byte, f.fs.copyBufferSize(f.fs.maxReadSize(0))))
 }
+
+// copyReader returns the source of a buffered copy. Where Share.readAt
+// pipelines, each Read fills the buffer with up to IOPipelineDepth requests in
+// flight; elsewhere, such as on a named pipe, a Read issues a single READ so
+// it never waits for data beyond what is available.
+func (f *File) copyReader(ctx context.Context) io.Reader {
+	if f.fs.pipelinesIO() {
+		return &pipelinedReader{ctx: ctx, file: f}
+	}
+	return &contextReader{ctx: ctx, file: f}
+}
+
+type pipelinedReader struct {
+	ctx  context.Context
+	file *File
+}
+
+func (r *pipelinedReader) Read(b []byte) (n int, err error) {
+	f := r.file
+	if err := f.checkValid("read"); err != nil {
+		return 0, err
+	}
+	if !validFileRange(f.offset, len(b)) {
+		return 0, os.ErrInvalid
+	}
+	n, err = f.fs.readAt(r.ctx, f.fd, b, f.offset)
+	f.offset += int64(n)
+	if err != nil {
+		if err == io.EOF || errors.Is(err, erref.STATUS_END_OF_FILE) {
+			return n, io.EOF
+		}
+		return n, &os.PathError{Op: "read", Path: f.name, Err: err}
+	}
+	return n, nil
+}
+
+// joinCopyContext scopes peer cancellation to the server-side copy request.
+// Cleanup unregisters the callback and releases the derived context.
+func joinCopyContext(ctx, peer context.Context) (context.Context, context.CancelFunc) {
+	if peer.Done() == nil {
+		return ctx, func() {}
+	}
+	// Pass Err, rather than Cause, so caller-defined cancellation causes do not
+	// replace context.Canceled or context.DeadlineExceeded in filesystem errors.
+	joined, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
+	stop := context.AfterFunc(ctx, func() { cancel(ctx.Err()) })
+	stopPeer := context.AfterFunc(peer, func() { cancel(peer.Err()) })
+	if err := ctx.Err(); err != nil {
+		cancel(err)
+	}
+	if err := peer.Err(); err != nil {
+		cancel(err)
+	}
+	deadline, hasDeadline := ctx.Deadline()
+	if other, ok := peer.Deadline(); ok && (!hasDeadline || other.Before(deadline)) {
+		deadline, hasDeadline = other, true
+	}
+	return copyContext{Context: joined, deadline: deadline, hasDeadline: hasDeadline}, func() {
+		stop()
+		stopPeer()
+		cancel(context.Canceled)
+	}
+}
+
+type copyContext struct {
+	context.Context
+	deadline    time.Time
+	hasDeadline bool
+}
+
+func (ctx copyContext) Err() error                  { return context.Cause(ctx.Context) }
+func (ctx copyContext) Deadline() (time.Time, bool) { return ctx.deadline, ctx.hasDeadline }
 
 func copyBuffer(r io.Reader, w io.Writer, buf []byte) (n int64, err error) {
 	for {
@@ -829,7 +906,7 @@ func copyBuffer(r io.Reader, w io.Writer, buf []byte) (n int64, err error) {
 			}
 		}
 		if er != nil {
-			if !errors.Is(er, io.EOF) {
+			if er != io.EOF {
 				err = er
 			}
 			break
@@ -966,7 +1043,9 @@ const changeFilterMask = notify.FileName | notify.DirName |
 // the open and ignores them in later requests ([MS-SMB2] 3.3.1.3); use another
 // Open for a different monitor. A canceled call can consume a notification, and
 // the server does not provide a complete change history, so callers must issue
-// another call when they want to continue monitoring.
+// another call when they want to continue monitoring. Invalid filters return
+// os.ErrInvalid. The server validates whether the open supports notifications;
+// server errors are returned in an os.PathError with the operation and file path.
 func (f *File) WaitForChange(ctx context.Context, filter notify.Filter, recursive bool) (notify.Result, error) {
 	if ctx == nil {
 		panic("nil context")
@@ -976,7 +1055,7 @@ func (f *File) WaitForChange(ctx context.Context, filter notify.Filter, recursiv
 	if err := f.checkValid("waitforchange"); err != nil {
 		return result, err
 	}
-	if !f.isDir || filter == 0 || filter&^changeFilterMask != 0 {
+	if filter == 0 || filter&^changeFilterMask != 0 {
 		return result, os.ErrInvalid
 	}
 

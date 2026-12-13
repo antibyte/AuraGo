@@ -2,7 +2,7 @@
 name: aurago-phaser4-gameplay
 description: Build responsive 2D gameplay with the pinned Phaser 4 runtime.
 license: MIT
-compatibility: Phaser 4.2.1
+compatibility: Phaser 4.3.0
 metadata:
   managed_by: aurago
   source: phaserjs/phaser skills

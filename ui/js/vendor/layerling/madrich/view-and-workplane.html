@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>תצוגה ומישור עבודה - מדריך המשתמש של layerling</title>
+    <meta name="description" content="תנועה בסצנה, מבט ישר על הגוף, והנחת צורות חדשות על כל משטח שתרצו.">
+    <link rel="canonical" href="https://layerling.com/madrich/view-and-workplane.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/view-and-workplane.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/view-and-workplane.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/view-and-workplane.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/view-and-workplane.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/ansicht-und-arbeitsebene.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/view-and-workplane.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/view-and-workplane.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/view-and-workplane.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/view-and-workplane.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/weergave-en-werkvlak.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/view-and-workplane.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/view-and-workplane.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/view-and-workplane.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/view-and-workplane.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/view-and-workplane.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogled-in-delovna-ravnina.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/view-and-workplane.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/view-and-workplane.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/view-and-workplane.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/view-and-workplane.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/view-and-workplane.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/view-and-workplane.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/view-and-workplane.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/view-and-workplane.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/view-and-workplane.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/view-and-workplane.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/view-and-workplane.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/view-and-workplane.html">
+    <meta property="og:title" content="תצוגה ומישור עבודה - מדריך המשתמש של layerling">
+    <meta property="og:description" content="תנועה בסצנה, מבט ישר על הגוף, והנחת צורות חדשות על כל משטח שתרצו.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/madrich/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">מדריך למשתמש</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/madrich/search-index.json" data-nothing="לא נמצא דבר." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="חיפוש במדריך" aria-label="חיפוש במדריך" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="שפה">עברית</summary><ul><li><a href="/api/desktop/layerling/ui/guide/view-and-workplane.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/view-and-workplane.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/view-and-workplane.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/view-and-workplane.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/ansicht-und-arbeitsebene.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/view-and-workplane.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/view-and-workplane.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/view-and-workplane.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/view-and-workplane.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/weergave-en-werkvlak.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/view-and-workplane.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/view-and-workplane.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/view-and-workplane.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/view-and-workplane.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/view-and-workplane.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogled-in-delovna-ravnina.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/view-and-workplane.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/view-and-workplane.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/view-and-workplane.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html" hreflang="he" lang="he" aria-current="true">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/view-and-workplane.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/view-and-workplane.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/view-and-workplane.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">פתיחת העורך</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>העורך כבר פתוח בכרטיסייה אחרת - פשוט לעבור אליה.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="פרקים"><h2>פרקים</h2><p class="print-link"><a href="/api/desktop/layerling/ui/madrich/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>המדריך המלא להדפסה</span></a></p><ol><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html">תחילת העבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html" aria-current="page">תצוגה ומישור עבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/shapes.html">הוספה והתאמה של צורות</a></li><li><a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html">בחירה וסידור</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html">גופים וחורים</a></li><li><a href="/api/desktop/layerling/ui/madrich/edges-and-hollowing.html">שיפוע קצוות וחילול גופים</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html">סקיצות: מקו מתאר לגוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html">טקסט ואותיות מעוגלות</a></li><li><a href="/api/desktop/layerling/ui/madrich/threads-and-mechanics.html">הברגות, גלגלי שיניים וחלקים נוספים</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html">הכנה להדפסה בתלת-ממד</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html">קבצים, שמירה ושיתוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html">קיצורי מקלדת</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בנייה עם בינה מלאכותית (MCP)</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html">התקנה כאפליקציה, עבודה ללא רשת והרצה עצמית</a></li><li><a href="/api/desktop/layerling/ui/madrich/videos.html">סרטונים על layerling</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html">טאבלט ומגע</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html">שאלות נפוצות</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html">הכול במבט אחד</a></li></ol></nav>
+      <main>
+<h1>תצוגה ומישור עבודה</h1>
+<p class="lead">תנועה בסצנה, מבט ישר על הגוף, והנחת צורות חדשות על כל משטח שתרצו.</p>
+<div class="toc"><b>בעמוד זה</b><ul><li><a href="#moving-around">תנועה בסצנה</a></li><li><a href="#looking-inside-the-section-view">מבט פנימה: תצוגת החתך</a></li><li><a href="#the-workplane">מישור העבודה</a></li><li><a href="#build-plates">משטחי הדפסה</a></li><li><a href="#grid-and-snapping">רשת והצמדה</a></li><li><a href="#layerling">כש-layerling מרגיש איטי</a></li></ul></div>
+<section class="guide-part"><h2 id="moving-around">תנועה בסצנה</h2>
+<p>עם העכבר:</p>
+<div class="table-scroll"><table><thead><tr><th>מה עושים</th><th>מה קורה</th></tr></thead><tbody><tr><td>גרירה עם הכפתור הימני</td><td>סיבוב התצוגה</td></tr><tr><td>לחיצה על הכפתור הימני</td><td>על גוף: תפריט עם הפקודות הנפוצות ביותר: שכפול, חור או גוף מלא, קבוצה, הסתרה, נעילה, מחיקה ועוד; על מקום ריק: הדבקה ובחירת הכול</td></tr><tr><td>גרירה עם הכפתור האמצעי</td><td>הזזת התצוגה</td></tr><tr><td>גלגלת העכבר</td><td>התקרבות והתרחקות</td></tr><tr><td>החזקת <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> וגרירה עם הכפתור השמאלי</td><td>מזיזה גם היא את התצוגה (במשטח מגע של MacBook: להחזיק <kbd>Cmd</kbd>, ללחוץ ולגרור); ב-Mac, החזקת Control במקום זאת מסובבת את התצוגה, כי Control-click הוא הלחיצה הימנית של ה-Mac</td></tr><tr><td>לחיצה כפולה על מישור עבודה ריק או ליד המשטח</td><td>מזיזה את התצוגה כך שהנקודה מגיעה למרכז; התצוגה מסתובבת אחר כך סביבה</td></tr><tr><td>לחיצה ימנית ואז <strong class="ui">«מירכוז התצוגה כאן»</strong></td><td>מזיזה את התצוגה כך שהנקודה שמתחת למצביע, על גוף או על מישור העבודה, מגיעה למרכז; התצוגה מסתובבת אחר כך סביבה</td></tr></tbody></table></div>
+<p>מהירות הזום של הגלגלת נקבעת באמצעות <strong class="ui">«מהירות הגדלה»</strong> בהגדרות, תחת <strong class="ui">«שליטה»</strong>: מחוון מ-1 עד 14, ובתחילה 5. היא משפיעה רק על הגלגלת ועל משטח המגע: הכפתורים והמקשים <kbd>+</kbd> ו-<kbd>−</kbd> תמיד מקרבים באותם צעדים קטנים. תנועת גלגלת אחת מקרבת באותה מידה בכל דפדפן, ומשטח מגע מקרב לפי אורך ההחלקה. <strong class="ui">«מהירות הזזה»</strong> שמתחתיה קובעת באיזו מהירות התצוגה עוקבת אחר העכבר כשמזיזים אותה, מחוון מ-1 עד 9: ב-5, ערך ברירת המחדל, הנקודה שתפסתם נשארת מתחת למצביע.</p>
+<p><strong>כפתורי עכבר כמו בסלייסר שלכם.</strong> אם אתם רגילים ל-Bambu Studio או ל-OrcaSlicer, הגדירו את <strong class="ui">«כפתורי העכבר»</strong> בהגדרות, תחת <strong class="ui">«שליטה»</strong>, לערך <strong class="ui">«כמו Bambu Studio ו-OrcaSlicer»</strong>. גרירה שמאלית על מקום ריק תסובב אז את התצוגה, הכפתור הימני יזיז אותה כמו הכפתור האמצעי, ו-Shift עם גרירה שמאלית מצייר את מסגרת הבחירה. גרירה על גוף עדיין מזיזה אותו, ולחיצה ימנית קצרה עדיין פותחת את התפריט. בסקיצה הכפתור הימני מזיז גם הוא את התצוגה.</p>
+<p><strong>עכבר תלת-ממדי.</strong> SpaceMouse או עכבר תלת-ממדי אחר מסובב, מזיז ומקרב את התצוגה התלת-ממדית: דוחפים את הכובע הרחק מכם כדי להתקרב, מחליקים אותו כדי להזיז את התצוגה, מטים אותו כדי להטות את התצוגה ומסובבים אותו כדי לסובב את התצוגה. בהגדרות, תחת <strong class="ui">«שליטה»</strong>, לחצו על <strong class="ui">«חיבור עכבר תלת-ממד»</strong> ובחרו את ההתקן בחלון שהדפדפן פותח; הדפדפן זוכר את הבחירה, ולכן זה נדרש פעם אחת בלבד. זה עובד ב-Chrome וב-Edge, שיכולים להגיע להתקנים כאלה; ב-Firefox וב-Safari לא. אם כיוון מרגיש הפוך, סמנו אותו מתחת לכפתור: הזזה הצידה, הזזה למעלה ולמטה, זום, הטיה או סיבוב. דפדפנים מזהים כמה עכברים תלת-ממדיים גם כבקר משחק; layerling מאמץ אז עכבר כזה מעצמו ברגע שמזיזים את הכובע, בלי לחיצה על <strong class="ui">«חיבור עכבר תלת-ממד»</strong> אחרי הפעלה מחדש. עכבר שאומץ כבקר משחק שומר את הכיוונים המסומנים שלו בנפרד מאלה שאחרי <strong class="ui">«חיבור עכבר תלת-ממד»</strong>, כי חלק מההתקנים פועלים שם בכיוון ההפוך; שורה מתחת לתיבות מציינת שהעכבר נקרא כך. המהירות שבה הוא מזיז את התצוגה נקבעת עם המחוון <strong class="ui">«מהירות עכבר תלת-ממד»</strong> שמתחת לתיבות; <strong class="ui">«מהירות הגדלה»</strong> ו-<strong class="ui">«מהירות הזזה»</strong> מיועדות לעכבר הרגיל בלבד.</p>
+<p>בטאבלט או בטלפון, שתי אצבעות מקרבות (פיסוק וצביטה) ומזיזות את התצוגה (החלקה ביחד). אצבע אחת על מקום ריק מסובבת את התצוגה, ונגיעה שם מבטלת את הבחירה; על צורה או על ידית היא פועלת על העיצוב, בדיוק כמו הכפתור השמאלי של העכבר. כדי לסובב את התצוגה גם באצבע שמתחילה על צורה, הפעילו את <strong class="ui">«סיבוב התצוגה באצבע אחת»</strong> בסרגל התצוגה. המתג הזה מופיע במכשירים עם מסך מגע.</p>
+<p>לוח ציור עם עט מתנהג כמו עכבר: הקצה הוא הכפתור השמאלי, והכפתור שעל גוף העט הוא הימני, לסיבוב התצוגה ולתפריט. את מקשי הקיצור של הלוח אפשר להגדיר בדרייבר שלו ל<a href="/api/desktop/layerling/ui/madrich/shortcuts.html">קיצורי המקלדת</a> של layerling.</p>
+<p><strong>בטאבלט, עבדו עם עט אם אפשר.</strong> הקצה שלו דק בהרבה מקצה אצבע ואינו מסתיר את מה שמכוונים אליו, ולכן נקודות קטנות, קווים דקים וידיות בסקיצה, נקודות מדידה וקצוות נפגעים במדויק, ועבודה ממושכת פחות מעייפת. layerling כבר מאפשר לאצבע להגיע מעט רחוק יותר אל נקודות, קווים, ידיות וקצוות מאשר למצביע עכבר, אבל עט נשאר הדרך המדויקת יותר. זה נכון לעט שהטאבלט מכיר כעט (S Pen, Apple Pencil וכדומה). עט פשוט עם קצה גומי נחשב למסך כאצבע ואינו דק יותר ממנה. עט כזה תופס את הידיות שליד הבחירה רק במקום שבו הן נמצאות, כמו עכבר, ולא ממרחק של אצבע. באצבע או בעט, מחוון זז רק כשתופסים את הכפתור שלו וגוררים אותו הצידה: החלקה שמתחילה במקום אחר בסרגל גוללת את החלונית ומשאירה את הערך כמות שהוא.</p>
+<p>אין כפתור ימני בטאבלט: החזיקו אצבע במקום על צורה או על מקום ריק למשך חצי שנייה, והתפריט שנפתח בלחיצה ימנית ייפתח, עם <strong>Select all</strong> על מקום ריק. <strong>Select multiple</strong> באותו תפריט מחליף את Shift בטאבלט: כל נגיעה בגוף מוסיפה אותו לבחירה או מוציאה אותו ממנה, עד שנוגעים במקום ריק או לוחצים על <kbd>Esc</kbd>; אצבע על מקום ריק עדיין מסובבת את התצוגה. את הידיות שסביב צורה נבחרת אפשר לתפוס באצבע מעט מהצד שלהן.</p>
+<section class="guide-part"><h3 id="the-view-cube">קוביית התצוגה</h3>
+<p>הקובייה בפינה השמאלית העליונה מראה לאן אתם מסתכלים. לחיצה על אחת מצלעותיה קופצת למבט ישר מלמעלה, מלמטה, מלפנים, מאחור, משמאל או מימין. לחיצה על פינה של הקובייה מסתכלת על הדגם באלכסון מאותה פינה, ולחיצה ליד קצה מסתכלת מאותו קצה, בין שתי צלעות; הנקודה מוארת כשהמצביע עליה. גם מקשי המספרים <kbd>1</kbd> עד <kbd>6</kbd> נותנים את המבטים הישרים. החזיקו <kbd>Shift</kbd> איתם והתצוגה גם מתקרבת לבחירה, כמו <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span>.</p>
+<p>גררו את הקובייה כדי לסובב את התצוגה, בדיוק כמו גרירה עם הכפתור הימני של העכבר. כשלא נבחר דבר, גם מקשי החצים מסובבים את התצוגה: 15° בכל לחיצה, 90° עם <kbd>Shift</kbd>. הם מסובבים את הדגם לכיוון שהם מצביעים עליו - <kbd>→</kbd> מסובב את חזית הדגם ימינה, <kbd>↑</kbd> מטה את חזיתו כלפי מעלה. כש-<kbd>Ctrl</kbd> לחוץ, החצים מחליקים את התצוגה על פני המסך במקום זאת: עשירית מהתמונה בכל לחיצה, וחציה עם <kbd>Shift</kbd> נוסף. הדגם נע לכיוון שהחצים מצביעים עליו. אם משהו נבחר, החצים מזיזים אותו; לחצו קודם על מקום ריק כדי לסובב את התצוגה. במסך מגע זה עובד באצבע אחת, בלי להפעיל את <strong class="ui">«סיבוב התצוגה באצבע אחת»</strong>.</p>
+</section><section class="guide-part"><h3 id="the-view-bar">סרגל התצוגה</h3>
+<p>בקצה השמאלי יש סרגל צר. כל כפתור, מלמעלה למטה, במבט אחד; הכפתור שמעל הטבלה מדפיס את הטבלה על דף אחד כדי להחזיק אותה ליד המחשב, או שומר אותה כ-PDF:</p>
+<div class="print-sheet"><p class="print-sheet-actions"><button type="button" class="print-sheet-button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>הדפסה או שמירה כ-PDF</span></button></p><div class="table-scroll"><table><thead><tr><th></th><th>כפתור</th><th>מה הוא עושה</th><th>מקש</th></tr></thead><tbody><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg></span></td><td><strong class="ui">תצוגת בית</strong></td><td>כל הסצנה בתצוגה</td><td><kbd>Home</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10" /><line x1="22" x2="18" y1="12" y2="12" /><line x1="6" x2="2" y1="12" y2="12" /><line x1="12" x2="12" y1="6" y2="2" /><line x1="12" x2="12" y1="22" y2="18" /></svg></span></td><td><strong class="ui">מירכוז התצוגה על הבחירה</strong></td><td>מתקרב לבחירה; כשלא נבחר דבר, לכל הסצנה</td><td><kbd>F</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M5 12h14" /><path d="M12 5v14" /></svg></span></td><td><strong class="ui">הגדלה</strong></td><td>מתקרב צעד אחד</td><td><kbd>+</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M5 12h14" /></svg></span></td><td><strong class="ui">הקטנה</strong></td><td>מתרחק צעד אחד</td><td><kbd>−</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2" /><path d="m15.194 13.707 3.814 1.86-1.86 3.814" /><path d="M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4" /></svg></span></td><td><strong class="ui">סיבוב התצוגה באצבע אחת</strong></td><td>אצבע אחת מסובבת את התצוגה, גם על צורה (במסכי מגע בלבד)</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M22 14a8 8 0 0 1-8 8" /><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2" /><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" /><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10" /><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg></span></td><td><strong class="ui">אצבע: כל הידיות</strong></td><td>אילו ידיות האצבע מגיעה אליהן: הכול, הזזה, גודל, סיבוב או אף אחת (במסכי מגע בלבד)</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="m21.12 6.4-6.05-4.06a2 2 0 0 0-2.17-.05L2.95 8.41a2 2 0 0 0-.95 1.7v5.82a2 2 0 0 0 .88 1.66l6.05 4.07a2 2 0 0 0 2.17.05l9.95-6.12a2 2 0 0 0 .95-1.7V8.06a2 2 0 0 0-.88-1.66Z" /><path d="M10 22v-8L2.25 9.15" /><path d="m10 14 11.77-6.87" /></svg></span></td><td><strong class="ui">תצוגה אורתוגרפית</strong></td><td>תצוגה שטוחה בלי פרספקטיבה, או חזרה</td><td><kbd>O</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" /><rect width="10" height="7" x="12" y="13" rx="2" /></svg></span></td><td><strong class="ui">פתיחת תצוגה שנייה</strong></td><td>תצוגה שנייה בחלון משלה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M16 3v13H3" stroke-width="1.5" /><path d="M18.5 6v5M6 18.5h6" /></svg></span></td><td><strong class="ui">הצגת פסי גלילה</strong></td><td>פסי גלילה שמחליקים את התצוגה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M12 14 22 18 12 22 2 18Z" /><path d="M7 16 17 20M17 16 7 20" stroke-width="1.5" /><path d="M4 7.5a10 10 0 0 1 16 0a10 10 0 0 1-16 0" /><circle cx="12" cy="7.5" r="2" /></svg></span></td><td><strong class="ui">הסתרת מישור העבודה</strong></td><td>מסתיר את המשטח ואת הרשת שלו, כדי להסתכל מלמטה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><line x1="4" x2="4" y1="21" y2="14" /><line x1="4" x2="4" y1="10" y2="3" /><line x1="12" x2="12" y1="21" y2="12" /><line x1="12" x2="12" y1="8" y2="3" /><line x1="20" x2="20" y1="21" y2="16" /><line x1="20" x2="20" y1="12" y2="3" /><line x1="2" x2="6" y1="14" y2="14" /><line x1="10" x2="14" y1="8" y2="8" /><line x1="18" x2="22" y1="16" y2="16" /></svg></span></td><td><strong class="ui">רמת פירוט</strong></td><td>כמה מצויר סביב הדגם: הערות, מידות, רשת ועוד</td><td><kbd>V</kbd> לחוץ מציג הכול</td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></svg></span></td><td><strong class="ui">הצבת מישור עבודה</strong></td><td>מניח את מישור העבודה על פאה</td><td><kbd>W</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z" /><path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M5 21a2 2 0 0 1-2-2" /><path d="M9 3h1" /><path d="M9 21h2" /><path d="M14 3h1" /><path d="M3 9v1" /><path d="M21 9v2" /><path d="M3 14v1" /></svg></span></td><td><strong class="ui">סקיצה מפאה</strong></td><td>סקיצה מקו המתאר של פאה שלוחצים עליה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg></span></td><td><strong class="ui">סקיצה מקו מתאר</strong></td><td>סקיצה מקו המתאר של הבחירה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="1" /><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0" /></svg></span></td><td><strong class="ui">מבט ישר על מישור העבודה</strong></td><td>מסובב את התצוגה ישר אל מישור העבודה</td><td><kbd>P</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg></span></td><td><strong class="ui">הסתרת מישור העבודה על הפאה</strong></td><td>מסתיר את מישור העבודה שעל פאה (רק כשהוא מונח על פאה)</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M12 17V3" /><path d="m6 11 6 6 6-6" /><path d="M19 21H5" /></svg></span></td><td><strong class="ui">מישור העבודה חזרה למשטח הבסיס</strong></td><td>מחזיר את מישור העבודה אל משטח ההדפסה (רק כשהוא מונח על פאה)</td><td><span dir="ltr"><kbd>Alt</kbd>+<kbd>W</kbd></span></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M11 16.586V19a1 1 0 0 1-1 1H2L18.37 3.63a1 1 0 1 1 3 3l-9.663 9.663a1 1 0 0 1-1.414 0L8 14" /></svg></span></td><td><strong class="ui">תצוגת חתך</strong></td><td>פותח את התצוגה בחתך כדי להסתכל פנימה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M12 15v-3.014" /><path d="M16 15v-3.014" /><path d="M20 6H4" /><path d="M20 8V4" /><path d="M4 8V4" /><path d="M8 15v-3.014" /><rect x="3" y="12" width="18" height="7" rx="1" /></svg></span></td><td><strong class="ui">סרט מדידה</strong></td><td>מודד בין נקודות וקצוות</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M3 2h8v12h10v8H3Z" /><path d="M11 6H7.5" /><path d="M11 10H8.5" /><path d="M15 14v3.5" /><path d="M18.5 14v2" /></svg></span></td><td><strong class="ui">הצבת זווית נגרים</strong></td><td>מניח משולש זווית עם סרגל בפינה</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M4 19h17" /><path d="M4 19 14.28 6.74" /><path d="M12 19a8 8 0 0 0-2.86-6.13" /></svg></span></td><td><strong class="ui">מד זווית</strong></td><td>מודד זווית בין נקודות או פאות, או של קו מול הצירים</td><td></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 48 48" stroke-width="2.6"><path d="M11 10h17l9 9v19a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3Z" fill="currentColor" opacity="0.14" stroke="none" /><path d="M11 10h17l9 9v19a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3Z" /><path d="M28 10v9h9" /><path d="M15 27h15M15 33h10" /></svg></span></td><td><strong class="ui">הערה</strong></td><td>מניח הערה על העיצוב</td><td><kbd>N</kbd></td></tr><tr><td><span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg></span></td><td><strong class="ui">הצגת הערות ונקודות</strong></td><td>מציג או מסתיר את ההערות ונקודות הייחוס</td><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td></tr></tbody></table></div></div>
+<p>חלק מהכפתורים מופיעים רק במקום שבו אפשר להשתמש בהם: שני הכפתורים לאצבעות במסך מגע, התצוגה השנייה במחשב, והעין והחץ של מישור העבודה כשהוא מונח על פאה. כש-<strong class="ui">«כלי מדידה בסרגל משלהם»</strong> פועל, מד הסרט, משולש הזווית, מד הזווית ותצוגת החתך עומדים במקום זאת בסרגל משלהם.</p>
+<p>בפירוט נוסף:</p>
+<ul><li><strong class="ui">«תצוגת בית»</strong> מחזיר את כל הסצנה לתצוגה. המקש הוא <kbd>Home</kbd>; גם <kbd>F</kbd> עושה זאת כשלא נבחר דבר.</li><li><strong class="ui">«מירכוז התצוגה על הבחירה»</strong> מתקרב לבחירה (<kbd>F</kbd> או <span dir="ltr"><kbd>Shift</kbd>+<kbd>F</kbd></span>); כשלא נבחר דבר הוא מחזיר את כל הסצנה לתצוגה, כמו <kbd>F</kbd>.</li><li><strong class="ui">«הגדלה»</strong> ו-<strong class="ui">«הקטנה»</strong> מקרבים ומרחיקים צעד אחר צעד, וכך גם המקשים <kbd>+</kbd> ו-<kbd>−</kbd>.</li><li><strong class="ui">«תצוגה אורתוגרפית»</strong> עובר לתצוגה שטוחה שבה קצוות מקבילים נשארים מקבילים. למדידה וליישור קצוות היא נוחה לרוב יותר מתצוגת הפרספקטיבה. <kbd>O</kbd> מחליף הלוך וחזור, ולחיצה שנייה מחזירה.</li><li><strong class="ui">«פתיחת תצוגה שנייה»</strong> פותח תצוגה שנייה של העיצוב בחלון משלה, כמתואר בהמשך. לחיצה שנייה סוגרת אותה.</li><li><strong class="ui">«הצגת פסי גלילה»</strong> מציב פס גלילה לאורך תחתית התצוגה ופס נוסף לאורך קצה הימין שלה. גררו פס כדי להחליק את התצוגה בעדינות, לחצו על חץ בקצהו כדי להזיז אותה מעט (החזיקו כדי להמשיך), או לחצו ליד הפס כדי להזיז את רוב התצוגה. דבר אינו מסתובב, ובניגוד למקשי החצים הפסים עובדים גם כשחלק נבחר - שימושי בקירוב לפרטים קטנים. לחיצה שנייה מסתירה אותם; <strong class="ui">«פתיחת העורך עם פסי גלילה»</strong> בהגדרות קובע אם עיצוב נפתח איתם. הדפדפן הזה גם זוכר את המתג.</li><li><strong class="ui">«הסתרת מישור העבודה»</strong> (העין מעל רשת) מסתיר את המשטח עם הרשת שלו, כך שאפשר להסתכל על תחתית העיצוב מלמטה. רק התצוגה משתנה: צורות חדשות עדיין נוחתות על מישור העבודה. לחיצה שנייה מציגה אותו שוב. כשמישור העבודה על פאה הכפתור נקרא <strong class="ui">«הסתרת משטח ההדפסה»</strong> ומסתיר רק את משטח ההדפסה: מישור העבודה שעל הפאה נשאר, ולו עין משלו, <strong class="ui">«הסתרת מישור העבודה על הפאה»</strong>. זו גם פקודה בחיפוש הפקודות, ולכן מקש משלך יכול להחליף אותה.</li><li><strong class="ui">«הצבת מישור עבודה»</strong>, מד הסרט ומשולש הזווית הם כלים בפני עצמם, שמכוסים בהמשך וב<a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a>.</li></ul>
+<p>החץ הקטן בראש הסרגל מסתיר אותו אם הוא מפריע. אותו כפתור, כשגוררים אותו, מזיז את הסרגל לכל מקום בעורך, גם בסקיצה; לחיצה כפולה מחזירה אותו. התצוגה המקדימה התלת-ממדית של סקיצה מסובבת מוזזת באותו אופן לפי הכותרת שלה.</p>
+<p>כשהתצוגה אינה גבוהה מספיק לסרגל בעמודה אחת, הסרגל עומד בשתי עמודות, כך שאף כפתור לא נשאר מתחת לקצה התחתון. בקרים גדולים יותר (<strong class="ui">«גודל הפקדים»</strong>) דורשים יותר גובה; כש-<strong class="ui">«כלי מדידה בסרגל משלהם»</strong> פועל, הסרגל קצר בשלושה כפתורים ונשאר בעמודה אחת גם בתצוגה נמוכה יותר.</p>
+<p>עיצוב נפתח כפי שהשארתם אותו: הזווית, הזום והמיקום של התצוגה נשמרים איתו בדפדפן הזה, כך שממשיכים מהמקום שעצרתם בו, גם אחרי חזרה ל-Home או סגירת הדף. קובץ שמור (‎.lyl) נושא את התצוגה איתו, ולכן הוא נפתח בה גם במקום אחר. התצוגה אינה חלק מהיסטוריית הביטולים.</p>
+<p>אפשר גם לשמור ארבע תצוגות משלכם בכל עיצוב. <span dir="ltr"><kbd>Shift</kbd>+<kbd>7</kbd></span>, <span dir="ltr"><kbd>Shift</kbd>+<kbd>8</kbd></span>, <span dir="ltr"><kbd>Shift</kbd>+<kbd>9</kbd></span> או <span dir="ltr"><kbd>Shift</kbd>+<kbd>0</kbd></span> שומרים את התצוגה בדיוק כפי שהיא - זווית, מיקום, זום, ושטוחה או בפרספקטיבה - תחת אותו מקש, והמקש לבדו (<kbd>7</kbd>, <kbd>8</kbd>, <kbd>9</kbd> או <kbd>0</kbd>) מחזיר אותה. הודעה בתחתית מאשרת את השמירה; שמירה חוזרת תחת אותו מקש מחליפה את התצוגה. כמו התצוגה שלמעלה, התצוגות השמורות נשארות עם העיצוב בדפדפן הזה ונוסעות בקובץ שמור (‎.lyl), ואינן חלק מהיסטוריית הביטולים.</p>
+</section><section class="guide-part"><h3 id="detail-level">רמת פירוט</h3>
+<p><strong class="ui">«רמת פירוט»</strong> בסרגל התצוגה פותח מחוון לכמות הדברים המצוירים סביב הדגם שלכם, מ-<strong class="ui">«הכול»</strong> עד <strong class="ui">«רק המודל»</strong>. <strong class="ui">«רגיל»</strong> משמיט את ההערות ואת תוויות המשטח, <strong class="ui">«שקט»</strong> משמיט גם את נקודות הייחוס ואת המרחקים בזמן הזזה ועד נקודת המוצא, <strong class="ui">«מינימלי»</strong> משמיט גם את המידות ליד הבחירה, את קווי ההכוונה של ההצמדה ואת חצי הצירים, ו-<strong class="ui">«רק המודל»</strong> משמיט גם את הרשת.</p>
+<p>מתחת למחוון לכל אחד מאלה יש מתג משלו; משנים אחד, והרמה נקראת <strong class="ui">«מותאם אישית»</strong>. <strong class="ui">«ידיות»</strong>, הריבועים והחצים ליד הבחירה, נשארים בכל רמה עד שמכבים אותם כאן. מה שכיביתם בהגדרות נשאר כבוי בכל רמה. החזקת <kbd>V</kbd> מציגה הכול לרגע, גם את מה ש-<kbd>Q</kbd> ו-<span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> הסתירו. שדה שלוחצים עליו בינתיים נשאר פתוח אחרי שעוזבים. רק התצוגה משתנה: ההצמדה והמדידה ממשיכות לעבוד, מדידה של מד הסרט תמיד נשארת, ולא העיצוב ולא ייצוא משתנים. לסקיצה יש מחוון משלה, להערות, לקצוות של חלקים אחרים, למידות ולרשת, והדפדפן הזה זוכר את שניהם.</p>
+</section><section class="guide-part"><h3 id="a-second-view-in-its-own-window">תצוגה שנייה בחלון משלה</h3>
+<p><strong class="ui">«פתיחת תצוגה שנייה»</strong> פותח חלון שמראה את אותו עיצוב דרך מצלמה משלו, כך שאפשר לראות אותו משני צדדים בבת אחת - למשל מלפנים, בזמן שעובדים מלמעלה. כל שינוי שאתם עושים בעורך מופיע שם מיד; העיצוב משתנה רק בחלון הראשי, והידיות נשארות גם הן שם. בחלון השני העכבר וקוביית התצוגה מסובבים את התצוגה שלו כמו כאן, וכך גם המקשים: <kbd>1</kbd> עד <kbd>6</kbd>, <kbd>F</kbd>, <kbd>Home</kbd>, <kbd>O</kbd>, <kbd>+</kbd> ו-<kbd>−</kbd>, מקשי החצים לסיבוב ו-<kbd>Ctrl</kbd> עם החצים להחלקה. <kbd>F</kbd> שם מתקרב למה שנבחר בעורך. גם ארבע התצוגות השמורות של העיצוב עובדות שם: <kbd>7</kbd>, <kbd>8</kbd>, <kbd>9</kbd> ו-<kbd>0</kbd> מחזירים אותן, ו-<kbd>Shift</kbd> עם אחד המקשים האלה שומר את התצוגה של אותו חלון תחתיו - בשני החלונות. בסרגל התצוגה שלו יש <strong class="ui">«תצוגת בית»</strong>, <strong class="ui">«מירכוז התצוגה על הבחירה»</strong>, <strong class="ui">«הגדלה»</strong>, <strong class="ui">«הקטנה»</strong>, <strong class="ui">«תצוגה אורתוגרפית»</strong> ו-<strong class="ui">«הסתרת מישור העבודה»</strong>, והם פועלים על אותו חלון בלבד. החלון נפתח במקום שהשארתם אותו, באותו גודל, ונסגר עם העורך. בטלפונים ובטאבלטים הכפתור אינו מוצג.</p>
+</section></section><section class="guide-part"><h2 id="looking-inside-the-section-view">מבט פנימה: תצוגת החתך</h2>
+<p><strong class="ui">«תצוגת חתך»</strong>, כלי החיתוך שמתחת לכפתורי מישור העבודה, פותח את התצוגה בחתך לאורך מישור כדי לבדוק דפנות, חללים וחלקים שמתאימים זה לזה. שום דבר לא נחתך באמת: העיצוב, הקבצים שלו וכל ייצוא נשארים שלמים. במקום שבו המישור עובר דרך גוף מלא, החתך מתמלא בצבע הגוף כהה מעט, וחור בתוכו נשאר ריק, כך שאפשר להבדיל בין מלא לחלול; הפאה המלאה מופיעה רגע אחרי שהמישור מפסיק לזוז. תחת <strong class="ui">«פאת חתך»</strong> בוחרים איך החתך נראה: <strong class="ui">«מקווקו»</strong>, ברירת המחדל, מקווקו אותו כמו שרטוט, וגוף שנמצא בתוך גוף אחר מקווקו בכיוון ההפוך, כך ששניהם בולטים בנפרד; <strong class="ui">«ממולא»</strong> ממלא אותו בצבע אחיד; <strong class="ui">«פתוח»</strong> משאיר אותו פתוח, ואתם מסתכלים אל עור הגוף. הבחירה חלה על כל עיצוב.</p>
+<ul><li>בחרו את הציר שהמישור עומד לרוחבו: X (רוחב), Y (עומק) או Z (גובה), כמו בשדות המיקום. המישור מתחיל באמצע העיצוב שלכם.</li><li><strong class="ui">«צירים לפי»</strong> קובע אחרי מה הצירים האלה עוקבים. <strong class="ui">«עיצוב»</strong> לוקח את צירי העיצוב. <strong class="ui">«מישור עבודה»</strong> לוקח את אלה של מישור העבודה: Z חותך אז במקביל אליו, X ו-Y בניצב אליו, והמיקום נספר מנקודת המוצא שלו. כשמישור העבודה על פאה משופעת חותכים במקביל לפאה הזאת, והחתך זז יחד כשמזיזים את מישור העבודה. <strong class="ui">«תצוגה»</strong> מסובב את המישור אל המסך: הוא מסיר את מה שנמצא לפניו, והמחוון דוחף אותו עמוק יותר לתוך העיצוב לאורך קו הראייה שלכם, למשל כדי להגיע לחלק קבור וללחוץ עליו. כשמסובבים את התצוגה, החתך מסתובב איתה; זום והזזת התצוגה משאירים אותו במקומו. כבו את <strong class="ui">«להסתובב עם התצוגה»</strong> כדי להחזיק את החתך במקום ולהסתכל על פאת החתך מהצד.</li><li><strong class="ui">«גס»</strong> מזיז את המישור לאורך כל העיצוב, <strong class="ui">«עדין»</strong> מזיז אותו מעט לשני הצדדים ממקומו, לעשיריות מילימטר. אפשר גם להקליד את המיקום.</li><li><strong class="ui">«למעלה»</strong> ו-<strong class="ui">«למטה»</strong> שליד המיקום מניחים את המישור ממש בתוך החלק העליון או התחתון של מה שנבחר, או של כל העיצוב אם לא נבחר דבר, למשל כדי למדוד ממש בשפה. ב-X וב-Y, ועם צירי התצוגה, הם נקראים <strong class="ui">«מרבי»</strong> ו-<strong class="ui">«מזערי»</strong>.</li><li>הכפתור שליד הצירים מראה את הצד השני של החתך, <strong class="ui">«מירכוז»</strong> מחזיר את המישור לאמצע, ו-<strong class="ui">«הצגת מישור החיתוך»</strong> מסתיר את המישור הכחול.</li><li>אפשר ללחוץ ולבחור את מה שהחתך חושף, כולל דפנות פנימיות.</li><li><strong class="ui">«מישור עבודה כאן»</strong> מניח את מישור העבודה על החתך. הוא שוכב על מישור החתך ופונה החוצה מהגוף שנשאר, כמו הפאה שחיתוך משאיר. אם תעברו אחר כך לסקיצה, היא תתחיל בדיוק שם, והמתאר הדהוי מראה את החתך, אפשר לצייר לאורכו ולהצמיד אליו. כך מציירים, למשל, מכסה שמתאים לחלל שפתחתם בחתך. הכפתור שליד הצירים בוחר איזה צד נשאר, ויחד איתו לאן פונה מישור העבודה. מחזירים את מישור העבודה אל משטח ההדפסה כרגיל.</li><li><strong class="ui">«סקיצה מהחתך»</strong> פותח סקיצה חדשה ממש על החתך, כשקווי המתאר של החתך כבר בתוכה כקווים: חור נכנס כעיגול אמיתי, פינה מעוגלת כקשת. שנו אותם, מחקו מה שלא צריך, ציירו עוד, וסיימו: הגוף צומח מהחתך לעבר הצד שנחתך, כך שחלק שצריך להתאים לאחר, כמו מכסה, תוספת או אטם, מתחיל ממתאר החלק הזה עצמו. הכפתור שליד הצירים בוחר את הצד הזה. לגבי ה-SVG, רק גופים גלויים נספרים וחורים כבר הורדו.</li><li><strong class="ui">«סקיצה מפאה»</strong>, הכפתור שליד <strong class="ui">«הצבת מישור עבודה»</strong>, עושה את אותו דבר בלחיצה אחת, בלי תצוגת החתך: לחצו עליו ואז לחצו על פאה שטוחה של חלק. סקיצה חדשה מתחילה על הפאה הזאת עם קו המתאר שלה וכל חור בה, החורים כעיגולים אמיתיים; רק החלק שלחצתם עליו נספר. סיימו אותה והגוף צומח מהפאה, כך שלוח או מכסה שצריכים להתיישר עם חורי הברגים של חלק אחר מתחילים מהחורים האלה. <kbd>Esc</kbd> או לחיצה שנייה על הכפתור מבטלים. הפאה היא מה שמחובר יחד מעל קצוות: מה שנמצא עוד באותו מישור, כמו פאה שנייה שנוגעת בה רק בפינה, או חיתוך שהמישור היה עושה עמוק יותר בחלק, נשאר בחוץ.</li><li><strong class="ui">«סקיצה מקו מתאר»</strong>, לידו, לוקח גופים שלמים במקום פאה אחת: בחרו אחד או יותר ולחצו עליו. קו המתאר שלהם, כפי שהוא נראה ישר אל מישור העבודה, הופך לסקיצה חדשה השוכבת על מישור העבודה, עם החורים שעוברים עד הסוף. כשמישור העבודה על משטח ההדפסה זהו קו המתאר מלמעלה; הניחו קודם את מישור העבודה על פאה צדדית לקבלת המבט מאותו צד. גופים מוסתרים נשארים בחוץ, וחור שנבחר חותך את האחרים כמו בייצוא.</li><li><strong class="ui">«מדידה»</strong> מודד ישר על החתך: קו המתאר מופיע בכחול, ושתי לחיצות עליו נותנות את המרחק, ואת חלקיו לאורך שני צירי המישור. שתי הנקודות מוצמדות לקו המתאר, פינות קודם. כשהלחיצה השנייה נוחתת בכל מקום על הדופן שממול, היא מוצמדת בניצב לנקודה הראשונה - כך קוראים עובי דופן, רווחים ומרווחים בלי לכוון במדויק. לחיצה שלישית מתחילה את המדידה הבאה, <kbd>Esc</kbd> מסיים את המדידה. זה מנקה גם את הנקודות, כך שהן לא חוזרות בפעם הבאה; הכפתור עם הפח שליד המספר מנקה אותן בלי לסיים את המדידה. הזזת המישור מנקה את המדידה. על קו מתאר עגול, כמו החתך דרך גליל או חור, צלב קטן מסמן את המרכז והמרכז מוצמד גם הוא. לחצו על נקודה במעגל ואז התקרבו לנקודה שממול: הלחיצה השנייה נוחתת בדיוק מעבר למרכז, והמספר מוצג כ-Ø, הקוטר. ממרכז לנקודה על המעגל מקבלים R, הרדיוס. אחרי נקודה ראשונה על מעגל, טבעת מקווקווה מסמנת את הנקודה שממול, והיא תופסת את המצביע ממרחק גדול יותר.</li><li><strong class="ui">«חתך כ-SVG»</strong> שומר את קווי המתאר שעל מישור החיתוך כ-SVG ב-1:1, ללייזר, לפלוטר, לתבנית או לאטם. חתך X נראה מימין, חתך Y מלפנים, חתך Z מלמעלה. כמו בייצוא, רק גופים גלויים נכנסים, חורים כבר הורדו, וגופים באותו צבע מאוחדים לקו מתאר אחד. כל צבע נשאר נתיב משלו בלי מילוי, כך שתוכנת הלייזר שומרת אותם נפרדים כשכבות.</li></ul>
+<p>חלון הכלי תלוי על הכפתור שלו. אם הוא מכסה משהו, גררו אותו בכותרת שלו לכל מקום על מישור העבודה; בפעם הבאה הוא ייפתח שם. לחיצה כפולה על הכותרת או שחרור שלו ליד הכפתור מחזירים אותו.</p>
+<p>ה-X ו-<kbd>Esc</kbd> סוגרים את חלון הכלי; כשמדידה פועלת, <kbd>Esc</kbd> מסיים אותה קודם. החתך נשאר עד שמכבים אותו עם <strong class="ui">«החתך פעיל»</strong>, לוחצים על הכפתור שלו בסרגל כשהחלון פתוח, או חוזרים לסקירת העיצוב. כל עוד הוא פועל, הכפתור שלו נשאר מודגש. כל מה שמניחים בצד שנחתך מוצג רק אחרי שמכבים את החתך. בטאבלט אין <kbd>Esc</kbd>, ולכן שם יש לחלון הכלי שני כפתורים נוספים: <strong class="ui">«חזרה»</strong> מסיים את המדידה אם היא פועלת, ובאחרת סוגר את חלון הכלי, ו-<strong class="ui">«סגירה»</strong> סוגר את חלון הכלי בצעד אחד. מחשב אינו מציג אותם.</p>
+</section><section class="guide-part"><h2 id="the-workplane">מישור העבודה</h2>
+<p>צורות חדשות מתיישרות עם מישור העבודה. בהתחלה זהו משטח ההדפסה עם הרשת. אבל אפשר להניח אותו על כל משטח, כדי למקם משהו על צד או על פאה משופעת.</p>
+<ol><li>לחצו על <kbd>W</kbd> או על <strong class="ui">«הצבת מישור עבודה»</strong>.</li><li>העבירו את העכבר מעל פאה של גוף. היא מוארת.</li><li>לחיצה מניחה את מישור העבודה שם. כל מה שתוסיפו עכשיו יושב על הפאה הזאת.</li></ol>
+<p>לחצו במקום זאת על המשטח הריק, ומישור העבודה שוכב שטוח במקום שלחצתם, על רשת ההצמדה. צורות חדשות וסקיצה גמורה, גם מסובבת, מופיעות אז שם ולא באמצע המשטח. כל עוד מישור העבודה שוכב כך שטוח על המשטח, המשטח מראה רק את קו המתאר שלו: שתי רשתות באותו מישור יוצרות דגם מהבהב.</p>
+<p>על פאה, נקודת המוצא של מישור העבודה מוצמדת אחרת לרשת. לחצו קרוב לפינה של הפאה והיא יושבת בדיוק על הפינה. קרוב לקצה היא שוכבת על הקצה, והרשת מתיישרת איתו; כך בוחרים את זווית הרשת בכוונה. בלי פינה או קצה, הרשת על פאה שוכבת רצה במקביל לגוף, ולכן על קופסה מסובבת היא מסובבת איתה.</p>
+<p>לחיצה ליד המשטח או <kbd>Esc</kbd> מחזירים את מישור העבודה אל משטח ההדפסה. מהיר עוד יותר הוא <strong class="ui">«מישור העבודה חזרה למשטח הבסיס»</strong>: הכפתור עם החץ כלפי מטה נמצא בסרגל התצוגה מתחת לעין כל עוד מישור העבודה שוכב על פאה. <span dir="ltr"><kbd>Shift</kbd>+<kbd>W</kbd></span> מניח אותו ישירות על הפאה הנבחרת כעת. <span dir="ltr"><kbd>Alt</kbd>+<kbd>W</kbd></span> מחזיר אותו אל משטח ההדפסה בכל עת, בין אם משהו נבחר ובין אם לא. אם מחזיקים <kbd>Shift</kbd> בזמן הלחיצה, המישור פונה לכיוון ההפוך.</p>
+<p>כשמישור עבודה יושב על פאה, מופיעה עין ליד <strong class="ui">«הצבת מישור עבודה»</strong>. היא מסתירה את מישור העבודה בלי לוותר עליו, למבט נקי על העיצוב: צורות חדשות עדיין נוחתות על הפאה הזאת, וסיבוב עדיין מסתובב סביבה. לחיצה על העין מציגה אותו שוב, וכך גם הנחת מישור עבודה חדש. ידיות הגודל של קופסה עוקבות גם הן אחר מישור עבודה שעומד על אחד מצדדיה: ידיות הפינה והקצה שוכבות על הפאה הזאת, וכל אחת משנה את הרוחב, האורך או הגובה של הקופסה שרצים לאורכה. הידית שבאמצע הפאה משנה את הגודל לרוחבה.</p>
+<p>כדי להסתכל ישר אל מישור העבודה, לחצו על <kbd>P</kbd> או על <strong class="ui">«מבט ישר על מישור העבודה»</strong> שליד <strong class="ui">«הצבת מישור עבודה»</strong> בסרגל התצוגה. התצוגה מסתובבת עד שאתם רואים את מישור העבודה ישר, מהצד שאליו צורות חדשות גדלות, כשנקודת המוצא שלו באמצע. על משטח ההדפסה זהו המבט מלמעלה.</p>
+</section><section class="guide-part"><h2 id="build-plates">משטחי הדפסה</h2>
+<p>כשעיצוב כולל יותר ממה שמשטח אחד יכול להדפיס, למשל קופסה עם המכסה והתוספות שלה, אפשר להגדיר לו כמה משטחי הדפסה. לחצו על <strong class="ui">«משטחי הדפסה»</strong> בקבוצה <strong class="ui">«סידור»</strong>, או בחרו <strong class="ui">«אל משטח…»</strong> בתפריט של לחיצה ימנית על גוף. בתחתית התצוגה מופיע סרגל עם כפתור אחד לכל משטח; המספר שעליו מראה כמה גופים עומדים על המשטח.</p>
+<ul><li>כל משטח גדול כמו מישור העבודה, והמשטחים מונחים זה לצד זה מימין למשטח הראשון, במרחק של 20 mm זה מזה. גוף שייך למשטח שאמצע טביעת הרגל שלו עומד עליו, ולכן גרירה שלו מעבר לגבול מעבירה אותו למשטח האחר. עיצוב יכול להכיל עד 12 משטחים.</li><li>לחיצה על משטח בסרגל מציגה אותו, וצורות חדשות, קבצים מיובאים וחלקים מודבקים נוחתים עליו. <strong class="ui">«הצגת כל המשטחים»</strong> מציג את כולם. לחיצה כפולה על משטח, או <strong class="ui">«שינוי שם המשטח»</strong>, נותנת לו שם כמו «מכסה», והשם נכתב על המשטח.</li><li><strong class="ui">«בחירת הגופים של המשטח»</strong>, הכפתור שליד חצי המשטחים, בוחר כל גוף גלוי במשטח הפעיל. כך מעבירים משטח שלם לעיצוב אחר: בוחרים אותו, לוחצים <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span> כדי להעתיק או <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span> כדי להוציא אותו, פותחים את העיצוב השני, לוחצים על המשטח שעליו הוא אמור לעלות ולוחצים <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>. החלקים נוחתים על אותו משטח כשהם מסודרים כפי שהיו. <kbd>Delete</kbd> מרוקן את המשטח במקום זאת.</li><li>גם סקיצה חדשה על המשטח מתחילה על המשטח הפעיל: אזור הסקיצה מציג את אותו משטח עם הגופים שעליו, והגוף המוגמר עומד שם.</li><li><strong class="ui">«הזזת המשטח שמאלה»</strong> ו-<strong class="ui">«הזזת המשטח ימינה»</strong> משנים את הסדר, והגופים זזים עם המשטח שלהם. <strong class="ui">«הסרת המשטח (הגופים שלו עוברים למשטח הראשון)»</strong> מסיר את המשטח הפעיל; הגופים שלו עוברים למשטח הראשון באותו מקום.</li><li><strong class="ui">«סידור על המשטחים»</strong> מסדר את הגופים שנבחרו, או את כולם, שורה אחר שורה על המשטחים, הגדול ביותר קודם, במרחק של 5 mm זה מזה, ומוסיף משטחים כל עוד הם נדרשים. גוף שגדול ממשטח נשאר במקומו. בחירה מתחילה על המשטח שעליו היא עומדת, או על המשטח הפעיל כשהיא פרוסה על כמה משטחים, וממשיכה למשטחים הבאים, אף פעם לא חוזרת לקודמים; מה שלא מוצא שם מקום נשאר במקומו.</li><li><strong class="ui">«משטחים בשורה»</strong>, הרשימה שלידו, קובעת כמה משטחים עומדים בשורה: שמונה משטחים יכולים לעמוד בשתי שורות של ארבעה. השורה הבאה נמצאת מלפנים, והגופים זזים עם המשטחים שלהם. ביטול פעולה מחזיר רק את תנועת הגופים ולא את השורות, ולכן את השורות משנים בחזרה ברשימה.</li><li><strong class="ui">«ייצוא המשטח»</strong> כותב את המשטח הפעיל כקובץ 3MF בלחיצה אחת, בשם המשטח ובהתאם למה שנבחר. <kbd>Shift</kbd> ולחיצה פותחים את חלון הייצוא כשהמשטח הזה נבחר, לפורמט אחר.</li><li>כשנבחרת מדפסת, כל גוף נבדק מול המשטח שלו, וגובה ההדפסה נספר מהגוף הנמוך ביותר במשטח הזה. משטח עם גוף שלא נכנס מציג את מספרו באדום.</li><li>בתכונות, X נספר מאמצע המשטח של הגוף עצמו.</li></ul>
+<p>חלון הייצוא מציע אז את <strong class="ui">«משטחים»</strong>: כל המשטחים בקובץ אחד, זה לצד זה כמו בעיצוב; קובץ אחד לכל משטח, ארוזים ב-ZIP (STL, 3MF ו-OBJ); או משטח בודד, כשהמקום שבו נמצא המשטח הראשון קובע את מיקומו. סלייסר פותח כל קובץ כמשטח אחד, ולכן כדי להדפיס את המשטחים בזה אחר זה יש לקחת את הקבצים לפי משטח. ב-OrcaSlicer, הפקודה «Arrange» בקובץ 3MF של כל המשטחים מניחה גופים שאינם נכנסים יחד על משטח אחד כל אחד על משטח משלו. העברת גופים בין משטחים וסידורם ניתנים לביטול; הוספה, מתן שמות, סידור והסרה של משטחים נשמרים עם העיצוב אך אינם ניתנים לביטול.</p>
+</section><section class="guide-part"><h2 id="grid-and-snapping">רשת והצמדה</h2>
+<p>הרשת מראה את גודל המשטח. בפינה הימנית התחתונה נמצא <strong>צעד ההצמדה</strong>: הזזה ושינוי גודל מתבצעים בצעדים בגודל הזה, למשל 1 מ&quot;מ. כדאי להקטין אותו לעבודה עדינה ולהגדיל אותו לסידור גס. <strong class="ui">«הצמדה לרשת»</strong> בסרט הכלים מזיז לאחר מכן את הצורות הנבחרות אל נקודת החיתוך הקרובה ביותר ברשת. בזמן ההזזה הצורות מצטמדות גם לצורות אחרות, ראו <a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html">בחירה וסידור</a>. בלי עכבר: <span dir="ltr"><kbd>Alt</kbd>+<kbd>1</kbd></span> עד <span dir="ltr"><kbd>Alt</kbd>+<kbd>0</kbd></span> בוחרים את הפריט המתאים בתפריט (<span dir="ltr"><kbd>Alt</kbd>+<kbd>1</kbd></span> מכבה את ההצמדה), ו-<kbd>,</kbd> ו-<kbd>.</kbd> מקטינים או מגדילים את הצעד בדרגה אחת. זה עובד גם בסקיצה. לחיצה קצרה על לחצן העכבר האמצעי, בלי להזיז את העכבר, פותחת את תפריט צעד ההצמדה ממש ליד המצביע, גם בסקיצה; החזקת הלחצן האמצעי וגרירה עדיין מזיזות את התצוגה. בעורך התלת-ממדי יש בשורת הכותרת של התפריט גם מתג mm / in, כך שאפשר לעבור בין מילימטרים לאינצ'ים בלי שהתפריט ייסגר.</p>
+<aside class="tip"><p><strong>טיפ:</strong> הפסיקו לסובב את התצוגה כשמתאימים חלקים זה לזה במדויק. השתמשו במקשי המספרים כדי לעבור לתצוגה ישרה מלמעלה או מלפנים, ולחצו על <kbd>O</kbd> לתצוגה שטוחה. כך רואים מיד אם שני קצוות באמת ישרים זה מול זה.</p></aside>
+<section class="guide-part"><h3 id="the-settings-window">חלון ההגדרות</h3>
+<p>גלגל השיניים בשורת הכותרת (<strong class="ui">«הגדרות סביבת העבודה»</strong>) פותח את ההגדרות. מימין ברשימה יש תשעה תחומים: <strong class="ui">«מראה»</strong>, <strong class="ui">«שליטה»</strong>, <strong class="ui">«שמירה וייצוא»</strong>, <strong class="ui">«סרגל כלים»</strong>, <strong class="ui">«מדידה»</strong>, <strong class="ui">«מישור עבודה»</strong>, <strong class="ui">«ברירות מחדל לצורות»</strong>, <strong class="ui">«היסטוריה»</strong> ו-<strong class="ui">«גיבויים»</strong>. שינוי נכנס לתוקף מיד. <strong class="ui">«קביעה כברירת מחדל לעיצובים חדשים»</strong> בתחתית שומר את ההגדרות הנוכחיות כברירת מחדל, כך שעיצוב חדש יתחיל איתן. קובץ שפותחים מביא איתו הגדרות משלו; <strong class="ui">«שימוש בברירת המחדל שלי»</strong> לידו מחיל על העיצוב הפתוח את הצבעים, הרשת, הדיוק, רשת ההצמדה ושאר ההגדרות ששמרתם, תוך שמירה על היחידות וקנה המידה שלו (הדיוק ורשת ההצמדה עוברים כשהיחידות זהות). אם בברירת המחדל שלכם יש מדפסת, היא מגיעה יחד עם גודל המשטח שלה; בלי מדפסת העיצוב שומר על המשטח ועל המדפסת שלו. <strong class="ui">«סגירת ההגדרות»</strong> בפינה הימנית העליונה סוגר את החלון. החלק הזה עובר על ההגדרות אחת אחת. בדף הפתיחה, <strong class="ui">«הגדרות»</strong> למעלה פותח את אותו חלון בלי עיצוב: שם כל שינוי נכנס ישירות לברירת המחדל שלכם לעיצובים חדשים, והכפתורים שמעבירים הגדרות בין עיצוב לברירת המחדל לא מופיעים. האזורים ששייכים לדפדפן הזה, כמו <strong class="ui">«גיבויים»</strong>, זהים בשניהם.</p>
+<p><strong class="ui">«פרופילים»</strong> שמעליו שומרים כמה ערכות הגדרות, למשל אחת לכל מדפסת. <strong class="ui">«שמירה כפרופיל…»</strong> שומר את הגדרות החלון בשם, עד שתים עשרה בדפדפן הזה; <strong class="ui">«שימוש בפרופיל»</strong> מחיל אותן על העיצוב הפתוח כמו <strong class="ui">«שימוש בברירת המחדל שלי»</strong>, כולל המדפסת עם המשטח שלה וצעד ההצמדה. קובץ ההגדרות נושא אותן איתו.</p>
+<p><strong class="ui">«ייצוא הגדרות»</strong> לידו שומר את הגדרות החלון בקובץ (layerling-settings-&lt;date&gt;.json): הצבעים, הרשת, הצללים, המצלמה וברירות המחדל של הצורות, יחד עם ערכת הנושא, גודל סרגל הכלים, פינת קוביית התצוגה, צבעי הצורות והמרווח של כל מדפסת. במחשב אחר, או אחרי שהדפדפן איבד את הנתונים שלו, <strong class="ui">«ייבוא הגדרות»</strong> קורא את הקובץ שוב: הוא הופך לברירת המחדל שלכם לעיצובים חדשים ומוחל על העיצוב הפתוח כמו <strong class="ui">«שימוש בברירת המחדל שלי»</strong>. גם המקשים שהגדרתם בקיצורי המקלדת עוברים איתו.</p>
+<p><strong class="ui">«חיפוש בהגדרות»</strong> שמעל התחומים מוצא הגדרה בלי לדעת באיזה תחום היא. הקלידו <strong>zoom</strong>, וההגדרות הקשורות אליו יופיעו מימין, מכל התחומים אחת מתחת לשנייה, וניתן לשנות אותן שם מיד. מחפשים בתוויות, ברמזים ובאפשרויות של התפריטים, וגם מילים נפוצות אחרות מוצאות הגדרה (גלגלת העכבר, מצב כהה). המספר ליד תחום אומר כמה הגדרות שלו נמצאו; לחיצה על התחום פותחת אותו כולו עם ההגדרות האלה מסומנות. <kbd>Esc</kbd> או הצלב מרוקנים את החיפוש.</p>
+</section><section class="guide-part"><h3 id="appearance-theme-and-view-cube"><span class="heading-alias" id="appearance-theme-toolbar-and-view-cube"></span>מראה: ערכת נושא וקוביית תצוגה</h3>
+<p><strong class="ui">«ערכת נושא»</strong> קובע את ערכת הצבעים של כל התוכנה: <strong class="ui">«מערכת»</strong> עוקב אחרי המחשב שלכם, והאחרות הן <strong class="ui">«בהירה»</strong>, <strong class="ui">«כהה»</strong> ו-<strong class="ui">«גרפיט (כהה ניטרלי)»</strong>. אפשר לשנות אותה גם בפינה הימנית העליונה של העורך.</p>
+<p><strong class="ui">«צורות בצבע»</strong> מציב בתמונות של ספריית הצורות את הצבע שבו מתחילה צורה חדשה (הצבע של סוגה, או הצבע ששמרתם עם <strong class="ui">«שמירה כברירת מחדל»</strong>). כבו אותו אם אתם מעדיפים תמונות אפורות; הדפדפן זוכר את הבחירה.</p>
+<p><strong class="ui">«מיקום קוביית התצוגה»</strong> מציב את קוביית התצוגה בפינה אחרת של מישור העבודה: <strong class="ui">«למעלה משמאל»</strong> (כמו שהיה תמיד), <strong class="ui">«למעלה מימין»</strong>, <strong class="ui">«למטה משמאל»</strong> או <strong class="ui">«למטה מימין»</strong>. בכל פינה מלבד השמאלית העליונה, סרגל התצוגה עולה למקום שהקוביה פינתה. בפינה הימנית התחתונה הקוביה עומדת ממש מעל הפקד <strong class="ui">«רשת הצמדה»</strong>. כשמאפייני צורה פתוחים מימין, קוביה שבצד ימין זזה שמאלה מהם. הפינה נשמרת בדפדפן הזה וחלה על כל עיצוב. בחלון צר, כמו בטלפון, ההגדרה מוסתרת והקוביה נשארת בפינה השמאלית העליונה.</p>
+</section><section class="guide-part"><h3 id="ribbon-size-and-buttons"><span class="heading-alias" id="appearance-buttons-in-the-ribbon"></span>סרט הכלים: גודל וכפתורים</h3>
+<p><strong class="ui">«גודל הפקדים»</strong> מקטין או מגדיל את הכפתורים של סרט הכלים העליון, של תפריט הצורות שלו, של סרגל התצוגה בצד שמאל ושל לוח המאפיינים בצד ימין: <strong class="ui">«קטן»</strong>, <strong class="ui">«בינוני»</strong> (כמו שהיה תמיד) או <strong class="ui">«גדול»</strong>. קטן משאיר יותר מקום למישור העבודה במחשב נייד; גדול קל יותר ללחיצה במסך גדול או באצבע. עם כפתורים גדולים קבוצות סרט הכלים עוברות לשורה שנייה כשהחלון צר מדי בשבילן. הגודל נמצא בלשונית <strong class="ui">«סרגל כלים»</strong> של ההגדרות, נשמר בדפדפן הזה וחל על כל עיצוב.</p>
+<p><strong class="ui">«כפתורים בסרגל הכלים»</strong> מוציא מסרט הכלים את הקבוצות והכפתורים שאינכם משתמשים בהם לעולם. לחצו על קבוצה כדי לפתוח את הרשימה שלה: <strong class="ui">«הצגת הקבוצה הזו»</strong> מוציא את הקבוצה כולה, והסימון ליד כפתור מוציא רק אותו. <strong class="ui">«הצגת הכול»</strong> מחזיר הכול. קבוצה שלא נשאר בה אף כפתור נעלמת והאחרות עולות במקומה, כך שיותר מסרט הכלים נכנס בשורה אחת.</p>
+<p>מה שמוציאים רק עוזב את סרט הכלים: חיפוש הפקודות (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) עדיין מוצא אותו, והמקש שלו עדיין מפעיל אותו. החצים ליד קבוצה מזיזים אותה למעלה או למטה ברשימה, וכך לאורך סרט הכלים; <strong class="ui">«איפוס הסדר»</strong> מחזיר את הסדר שבו הגיע. החצים לצד כפתור מזיזים אותו באותה דרך בתוך הקבוצה שלו. עזרה תמיד נשארת. קבוצת הצורות זזה וניתן להוציא אותה כמו כל קבוצה אחרת; הלוח שלה עדיין נפתח מחיפוש הפקודות. הבחירה נשמרת בדפדפן הזה ונכנסת לקובץ של <strong class="ui">«ייצוא הגדרות»</strong>. היא חלה על העורך התלת-ממדי; לסקיצה יש סרגל משלה. שם <strong class="ui">«לוח העתקה»</strong> ו-<strong class="ui">«היסטוריה»</strong> עומדות בתחילתו, כל עוד הן עומדות לפני <strong class="ui">«צורות»</strong> בסרט התלת-ממדי; אם הועברו אחרי <strong class="ui">«צורות»</strong>, הן נשארות אחרי <strong class="ui">«בחירה»</strong>.</p>
+<p><strong class="ui">«קיפול»</strong>, מתחת ל-<strong class="ui">«הצגת הקבוצה הזו»</strong> ברשימה של קבוצה, קובע מה הקבוצה עושה כשבחלון אין מקום לכולן. <strong class="ui">«כשאין מקום»</strong> הוא ברירת המחדל: הקבוצות שבשימוש הכי פחות מתקפלות ראשונות. <strong class="ui">«תמיד מקופל»</strong> משאיר את הקבוצה מקופלת לכפתור אחד שלה גם בחלון רחב, כך שתופסת מעט מקום ועדיין בהישג יד. <strong class="ui">«תמיד פתוח»</strong> נותן לה להתקפל רק אחרי כל האחרות. <strong class="ui">«איפוס הסדר»</strong> מחזיר גם את הבחירה הזאת. <strong class="ui">«שיקוף ומערך»</strong>, <strong class="ui">«פיצול ועיצוב»</strong>, <strong class="ui">«קצוות ודפנות»</strong> ו-<strong class="ui">«משטח»</strong> הן ארבע קבוצות נפרדות: כל אחת זזה, מתקפלת וניתנת להוצאה בנפרד. <strong class="ui">«לקפל הכול»</strong> בראש הרשימה מקפל את כל הקבוצות בבת אחת, כך שסרגל הכלים נשאר קצר וכל קבוצה נפתחת מתחת לעכבר; <strong class="ui">«לפרוש הכול»</strong> מבטל זאת.</p>
+<p><strong class="ui">«מועדפים»</strong> אוסף במקום אחד את הכלים שבהם אתם משתמשים הכי הרבה, מכל קבוצה. לחצו לחיצה ימנית על כפתור בסרט הכלים או על צורה בספרייה ובחרו <strong class="ui">«הוספה למועדפים»</strong>; בטאבלט החזיקו אותם לרגע במקום זה. הכוכב ליד כפתור ברשימה שלמעלה עושה את אותו הדבר. המועדפים עומדים כקבוצה נפרדת לצד <strong class="ui">«קובץ»</strong>. גררו את שמה למטה אל התצוגה והם יצפו מעליה כסרגל, כמו סרגל המדידה: הכפתור הראשון שלו מקפל אותו, גרירה של הכפתור הזה מזיזה אותו, ואם משחררים מעל סרט הכלים הוא חוזר לשם. הידית בפינתו הימנית התחתונה קובעת כמה כפתורים עומדים זה לצד זה, מעמודה אחת ועד שורה אחת. גררו מועדף על אחר כדי לשנות את הסדר (בטאבלט החזיקו אותו לרגע ואז הזיזו), או לחצו עליו לחיצה ימנית. מועדף נשאר גם אם מוציאים את הכפתור שלו מהקבוצה שלו. הכול נשמר בדפדפן הזה ונכנס לקובץ של <strong class="ui">«ייצוא הגדרות»</strong>.</p>
+</section><section class="guide-part"><h3 id="appearance-fast-mode">מראה: מצב מהיר</h3>
+<p><strong class="ui">«מצב מהיר»</strong> מיועד למחשבים איטיים. הוא מכבה צללים, קווי קצה על כל הגופים ואת האינרציה של המצלמה, ומצייר את התצוגה ברזולוציית המסך בלבד. ההגדרות שלכם נשמרות להמשך, והמתגים שהוא עוקף אומרים <strong class="ui">«כבוי במצב מהיר»</strong> כל עוד הוא פועל. עוד על מה שעוזר במחשב איטי ראו «כש-layerling מרגיש איטי» בהמשך.</p>
+</section><section class="guide-part"><h3 id="appearance-colours-of-the-work-area-and-the-sketch">מראה: צבעי אזור העבודה והסקיצה</h3>
+<p>צבעי אזור העבודה נקבעים תחת <strong class="ui">«מראה»</strong>: <strong class="ui">«רקע החלון (ערכה בהירה)»</strong> ו-<strong class="ui">«מישור העבודה מתחת לרשת (ערכה בהירה)»</strong> לערכת הנושא הבהירה (הכהות שומרות על שלהן), ולצדם צבע הרשת תחת <strong class="ui">«מישור עבודה»</strong>. כל צבע הוא כפתור שמראה את הצבע. לחיצה פותחת חלון קטן עם שדה הצבע, שורת צבעים מוכנים, שדה לערך הקסדצימלי וחץ שמחזיר את הצבע למה ש-layerling התחיל איתו. <kbd>Enter</kbd> מקבל ערך הקסדצימלי שהוקלד, וכך גם לחיצה מחוץ לחלון.</p>
+<p>לתצוגת הסקיצה יש צבעים משלה: <strong class="ui">«סקיצה: רקע החלון (ערכה בהירה)»</strong> לחלון סביב הדף, <strong class="ui">«סקיצה: האזור מתחת לרשת (ערכה בהירה)»</strong> לדף שמתחת לרשת, ו-<strong class="ui">«סקיצה: צבע הרשת (ערכה בהירה)»</strong>, כולם לערכת הנושא הבהירה. <strong class="ui">«סקיצה: צבע הקווים הכהים יותר (ערכה בהירה)»</strong> נותן לקווי הרשת הכהים יותר של הסקיצה צבע משלהם; בלעדיו הם נצבעים מצבע הרשת. <strong class="ui">«סקיצה כמו אזור העבודה»</strong> מאמץ את צבעי אזור העבודה בלחיצה אחת, גם של הקווים הכהים יותר. חלון ההגדרות נפתח גם בזמן שמציירים סקיצה, ושם רואים את הצבעים החדשים מיד.</p>
+<p><strong class="ui">«מראה קלאסי»</strong> מכין את אזור העבודה כפי ש-Tinkercad מציג אותו: רצפה לבנה, רשת מילימטרים בכחול בהיר עם קו כהה יותר בכל סנטימטר, קווי קצה שחורים, אור מלמעלה עם צללים רכים. אפשר עדיין לשנות כל ערך בנפרד אחר כך. כולם מתחילים כפי ש-layerling נראה תמיד, ומה שמתאים לכם תלוי במסך שלכם.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/settings-appearance.webp" alt="ההגדרות תחת מראה: צבעי הרקע ומישור העבודה לערכת הנושא הבהירה, והמתג לקווי קצה על כל הגופים." width="1280" height="800" loading="lazy"><figcaption>ההגדרות תחת מראה: צבעי הרקע ומישור העבודה לערכת הנושא הבהירה, והמתג לקווי קצה על כל הגופים.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/editor-dark.webp" alt="העורך בערכת הצבעים הכהה. ערכת הצבעים נקבעת בפינה הימנית העליונה: מערכת, בהירה, כהה או גרפיט." width="1280" height="800" loading="lazy"><figcaption>העורך בערכת הצבעים הכהה. ערכת הצבעים נקבעת בפינה הימנית העליונה: מערכת, בהירה, כהה או גרפיט.</figcaption></figure>
+</section><section class="guide-part"><h3 id="appearance-axis-arrows-and-edge-lines">מראה: חיצי צירים וקווי קצה</h3>
+<p><strong class="ui">«חיצי צירים»</strong> (פעיל כברירת מחדל) מצייר שלושה חצים בפינה האחורית השמאלית של המשטח: <strong>X</strong> באדום ימינה, <strong>Y</strong> בירוק אחורה ו-<strong>Z</strong> בכחול למעלה, כפי ששדות המיקום סופרים. זה כלל יד ימין שבו משתמשים גם Tinkercad, תוכנות CAD והסלייסרים. כשמישור העבודה על פאה, החיצים עוקבים אחריו. כבו אותם כאן אם הם מפריעים. כל עוד החיצים פועלים, גם הצלב המרכזי של הרשת לובש את צבעיהם: הקו לאורך X באדום, הקו לאורך Y בירוק, כך שבחלק קטן רואים מיד לאן כל ציר פונה. בסקיצה, גם שני קווי האפס לובשים את הצבעים האלה.</p>
+<p><strong class="ui">«קווי קצה על כל הגופים»</strong> מצייר קו מתאר על כל גוף, בצבע של <strong class="ui">«צבע קווי הקצה»</strong> (בהתחלה שחור, כמו ב-Tinkercad): זה עוזר כשצבעים כהים מתמזגים זה בזה. כברירת מחדל הוא כבוי, ורשתות גדולות מאוד שיובאו מושמטות.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/edge-lines.webp" alt="שלושה גופים כהים עם קווי קצה פעילים: קווי המתאר מפרידים ביניהם." width="1280" height="800" loading="lazy"><figcaption>שלושה גופים כהים עם קווי קצה פעילים: קווי המתאר מפרידים ביניהם.</figcaption></figure>
+<p><strong class="ui">«הצגת חורים בבירור רב יותר»</strong> מצייר חורים באפור כהה יותר, פחות שקוף ועם קו כהה סביבם. זה עוזר כשקשה למצוא חור בין גופים שקופים. בניגוד לקווי הקצה, הוא נשאר פעיל גם במצב מהיר.</p>
+<p><strong class="ui">«אטימות חורים»</strong> מתחתיו קובע עד כמה מוצקים החורים מצוירים, מ-10 עד 90 אחוז. ערך נמוך יותר מאפשר לראות טוב יותר איפה חור פוגש גוף. בהתחלה הוא אוטומטי: 52 אחוז, או 72 עם <strong class="ui">«הצגת חורים בבירור רב יותר»</strong>; לחיצה כפולה על המחוון חוזרת לזה.</p>
+</section><section class="guide-part"><h3 id="appearance-light-and-shadows">מראה: אור וצללים</h3>
+<p><strong class="ui">«הצגת צללים»</strong> מפעיל ומכבה את הצללים הנופלים. שני מחוונים קובעים איך הגופים מוארים. <strong class="ui">«עוצמת צל»</strong> קובע עד כמה כהים הצללים הנופלים, ו-<strong class="ui">«ניגודיות הצללה»</strong> מעביר אור מהאור הסביבתי השווה אל האור הראשי: לכיוון «punchy» הצדדים המוצללים נעשים כהים יותר והצללים בולטים יותר, לכיוון «soft» הכול נעשה שטוח יותר. בקצה העליון הניגוד נעשה חזק מאוד, כך שצדדים מוצללים וצללים נעשים כהים באמת. <strong class="ui">«רכות צל»</strong> הופך את קצוות הצללים לרכים במקום חדים. <strong class="ui">«כיוון האור»</strong> מסובב את האור הראשי סביב המשטח (0° מלפנים, 90° מימין), ו-<strong class="ui">«גובה האור»</strong> מגביה אותו; ב-90° הוא עומד ישר מעל המשטח כמו ב-Tinkercad, והצללים נופלים ממש מתחת לגופים. <strong class="ui">«אור רך»</strong> מביא את רוב האור מהמקום שבו אתם מסתכלים, והוא מסתובב עם התצוגה: אף פאה לא נשארת כהה, ופאה בצבע כהה שפונה למעלה כבר לא נשרפת ללבן. האור הראשי נשאר מעט בשביל הצללים, והמחוון של הניגוד עדיין עובד. אם בכל זאת נראה השתקפות בהירה כשהאור מוגדר נמוך, הגביהו את <strong class="ui">«גובה האור»</strong> ל-90°: אז זה נראה כמו ב-Tinkercad. <strong class="ui">«איפוס אור וצללים»</strong> מחזיר הכול.</p>
+</section><section class="guide-part"><h3 id="appearance-measures-on-the-workplane">מראה: מידות על מישור העבודה</h3>
+<p><strong class="ui">«הצגת מידות הזזה»</strong> מראה בכמה מזיזים בזמן גרירה או עם מקשי החצים, <strong class="ui">«הצגת מרחקים מנקודת האפס»</strong> את המרחקים של הבחירה אל נקודת המוצא של המשטח, גם כשכמה גופים נבחרים. עם <strong class="ui">«מידות תמיד גלויות»</strong> המידות האלה נשארות גלויות תמיד, ולא רק בזמן גרירה. כשגוף מסובב נבחר, הזוויות שלו מופיעות מתחתיו על מישור העבודה; <strong class="ui">«הצגת הזוויות של גופים מסובבים»</strong> מכבה זאת. עוד ב-<a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a>.</p>
+</section><section class="guide-part"><h3 id="controls-selecting-and-moving"><span class="heading-alias" id="appearance-selecting-and-moving"></span>בקרה: בחירה והזזה</h3>
+<p><strong class="ui">«בחירה לפני הזזה»</strong>: גוף צריך אז להיבחר קודם, ורק הגרירה הבאה מזיזה אותו. זה עוזר כשילדים או ידיים ממהרות נוגעים בגופים, ובמסך מגע.</p>
+<p><strong class="ui">«כיוון המסגרת קובע»</strong>: מסגרת שנגררת ימינה בוחרת רק את מה שנמצא כולו בתוכה, מסגרת שנגררת שמאלה בוחרת כל מה שהיא נוגעת בו (מצוירת בקו מקווקו), כמו ב-SketchUp.</p>
+<p><strong class="ui">«לחיצה כפולה פותחת את הסקיצה»</strong> קובע אם לחיצה כפולה על סקיצה ששלפו פותחת את הסקיצה מחדש, כמו ב-Tinkercad, ו-<strong class="ui">«לחיצה כפולה פותחת קבוצה או איגוד»</strong> קובע אם לחיצה כפולה על קבוצה או על חבילה פותחת אותה לעריכה. <strong class="ui">«לחיצה כפולה על מישור העבודה ממרכזת שם את התצוגה»</strong> קובע אם לחיצה כפולה על מישור עבודה ריק מזיזה את התצוגה למקום הזה.</p>
+<p><strong class="ui">«הצמדה לצורות אחרות בזמן הזזה ושינוי גודל»</strong> נותן לקצוות ולמרכז של צורה להצטמד לצורות אחרות בזמן שגוררים אותה; בתפריט הרשת בפינה הימנית התחתונה יש את אותו מתג. <strong class="ui">«שיוט בהוספת צורות חדשות»</strong> גורם לצורה חדשה להיתלות על מצביע העכבר ולנחות על הפאה שמתחתיו, כמו Cruise ב-Tinkercad; כשהוא כבוי, צורה חדשה מופיעה באמצע המשטח. עוד ב-<a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html">בחירה וסידור</a>.</p>
+</section><section class="guide-part"><h3 id="controls-mouse-and-camera">בקרה: עכבר ומצלמה</h3>
+<p><strong class="ui">«מהירות הגדלה»</strong> הוא מחוון מאיטי למהיר: כמה מהר הגלגלת והמשטח המגע מבצעים זום; כפתורי הזום והמקשים שומרים על הצעדים הקטנים שלהם. <strong class="ui">«מהירות הזזה»</strong> הוא גם מחוון מאיטי למהיר: כמה מהר התצוגה עוקבת אחרי העכבר כשמזיזים אותה; באמצע הנקודה שאוחזים בה נשארת מתחת לסמן. <strong class="ui">«המצלמה ממשיכה להסתובב»</strong>: אחרי שמשחררים את העכבר התצוגה ממשיכה להסתובב או לזוז לרגע ומאטה בעדינות. כשהיא כבויה, היא נעצרת מיד, כמו ב-Tinkercad וב-Fusion 360.</p>
+</section><section class="guide-part"><h3 id="appearance-the-view">מראה: התצוגה</h3>
+<p><strong class="ui">«פתיחת העורך בתצוגת פרספקטיבה»</strong>: העורך נפתח אז בתצוגת פרספקטיבה, לא בתצוגה השטוחה.</p>
+<p><strong class="ui">«פתיחת העורך עם פסי גלילה»</strong>: עיצוב נפתח אז כשפסי הגלילה של התצוגה מוצגים. זה נשמר עם העיצוב ועם <strong class="ui">«קביעה כברירת מחדל לעיצובים חדשים»</strong>.</p>
+<p><strong class="ui">«הצגת סרגל התצוגה»</strong>: כשהוא כבוי, סרגל התצוגה מושמט מהעורך התלת-ממדי; לסקיצה נשאר סרגל משלה. כלי המדידה הולכים איתו, אלא אם <strong class="ui">«כלי מדידה בסרגל משלהם»</strong> פעיל: אז מד הסרט, זווית הנגרים, המד-זווית ותצוגת החתך עומדים בסרגל משלהם, שמזיזים בגרירת החץ שלו ומקפלים בלחיצה עליו. שניהם נשמרים בדפדפן הזה, לא בעיצוב.</p>
+<p><strong class="ui">«פתיחת סרגל התצוגה במעבר עכבר»</strong>: סרגל תצוגה מקופל נפתח כל עוד העכבר מעל החץ שלו ומתקפל שוב זמן קצר אחרי שהעכבר עזב אותו, אלא אם אחד מכליו בשימוש. לחיצה על החץ בזמן שהוא פתוח כך משאירה אותו פתוח. זה עובד עם עכבר בלבד; במסך מגע נגיעה פותחת את הסרגל כמקודם.</p>
+<p><strong class="ui">«הצגת הודעה אחרי כל שלב»</strong>: אחרי צעד כמו איחוד, הודעה קצרה ליד קוביית התצוגה אומרת מה נעשה ומציעה <strong class="ui">«ביטול פעולה»</strong>. כשהן כבויות, ההודעות האלה נעדרות; הודעות שרוצות ממכם משהו או מדווחות על בעיה עדיין מופיעות, ו-<strong class="ui">«ביטול פעולה»</strong> בסרט הכלים עדיין נותן את שם הצעד כשמצביעים עליו.</p>
+<p><strong class="ui">«רמזים בריחוף»</strong>: התוויות הקטנות שמופיעות כשהעכבר נח על כפתור, ידית או חץ. כשהן כבויות הן לא מופיעות בשום מקום; סימני השאלה וחיפוש הפקודות (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) ממשיכים להסביר את הכלים. כשהם כבויים, <strong class="ui">«כבויים רק על משטח העבודה»</strong> שמתחתיו משאיר את הרמזים בסרגל הכלים, בסרגל התצוגה ובחלונות ומסיר אותם רק מעל התצוגה התלת־ממדית והסקיצה.</p>
+<p><strong class="ui">«עליון ותחתון שומרים על סיבוב התצוגה»</strong>: לחיצה על עליון או תחתון בקוביית התצוגה, או המקשים 5 ו-6, מסתכלת ישר למטה או למעלה ושומרת את התצוגה מסובבת כפי שהיא, מעוגלת לרבע סיבוב הקרוב. אם הסתכלתם על המשטח מימין, הצד הימני נשאר למטה. כשהיא כבויה, כפי שהיא מתחילה, הצד הקדמי תמיד למטה.</p>
+<p><strong class="ui">«תצוגת פתיחה»</strong> קובע את הזווית שבה עיצוב חדש נפתח ושאליה <strong class="ui">«תצוגת בית»</strong> חוזר. סובבו והגדילו את התצוגה כרצונכם, ואז לחצו על <strong class="ui">«שימוש בתצוגה הנוכחית»</strong>; <strong class="ui">«רגילה»</strong> מחזיר את התצוגה הרגילה מלפנים מימין. זה חל על כל עיצוב בדפדפן הזה. עיצוב שפותחים שוב עדיין נפתח כפי שעזבתם אותו.</p>
+<p><strong class="ui">«סימון תליות מ-{angle}°»</strong> היא הזווית שממנה פאה נחשבת לתליה כשמפעילים את הצגת התליות בתפריט הנראות: הפאות האלה מקווקווות באדום ולבן. 30° זהיר, 70° מסתמך על קירור טוב של ההדפסה; 45° היא ההתחלה הרגילה. כל עוד הן מוצגות, שורה מתחת לתצוגה אומרת מהי התליה התלולה ביותר וכמה סמ&quot;ר זקוקים לתמיכות.</p>
+<p><strong class="ui">«חיתוך רשתות מיובאות עד»</strong> מגביל כמה משולשים רשאית להכיל רשת מיובאת כשחותכים, ממזגים או חותכים אותה, כי החישוב נעשה בדפדפן שלכם. רשת שמעל הגבול אינה מעובדת; פשטו את הרשת קודם, או הגדילו את הגבול אם המחשב שלכם עומד בכך. גבול גבוה יותר עלול להקפיא את העורך לכמה שניות.</p>
+</section><section class="guide-part"><h3 id="measurement-units-scale-and-snap-steps">מדידה: יחידות, קנה מידה וצעדי הצמדה</h3>
+<p>תחת <strong class="ui">«מדידה»</strong> קובעים את <strong class="ui">«יחידות»</strong>, היחידה שבה מוצגות המידות (<strong class="ui">«קנה מידה»</strong>: מילימטרים, סנטימטרים או מטרים במטרי, אינצ'ים או רגלים באימפריאלי), כמה ספרות אחרי הנקודה מציג מספר (<strong class="ui">«דיוק»</strong>), את <strong class="ui">«רשת הצמדה»</strong> שאליו מצטמדים הזזה ושינוי גודל ואת צעדי ההצמדה שלכם תחת <strong class="ui">«רשתות הצמדה מותאמות»</strong>.</p>
+<p>תחת <strong class="ui">«מדידה»</strong> בהגדרות קובעים את <strong class="ui">«יחידות»</strong>. עם <strong class="ui">«אימפריאלי»</strong>, layerling מציג כל מידה באינצ'ים, על הצורה, בלוח המאפיינים, במד הסרט ובסרגל. רשת ההצמדה מציעה אז צעדים מ-1/64 עד אינץ' אחד, והרשת על המשטח מצוירת באינצ'ים (1/8 עד אינץ' אחד, 1/4 אינץ' כברירת מחדל) עם קו חזק יותר בכל אינץ' שלם. תחת <strong class="ui">«הצגת אינצ׳ים כ-»</strong> בוחרים אם אינצ'ים יופיעו כשברים כמו ב-Tinkercad (1 5/8, מעוגל ל-1/64 אינץ') או כעשרוניים (1.625) עם מספר הספרות אחרי הנקודה שנקבע תחת <strong class="ui">«דיוק»</strong>. אפשר להקליד כל אחד מהם, כולל &quot;1 5/8&quot;. דרך מהירה לעבור בין מילימטרים לאינצ'ים היא המתג הקטן <strong>mm | in</strong> ליד <strong class="ui">«רשת הצמדה»</strong> בתחתית חלון המאפיינים: הוא משנה את היחידה, את רשת המשטח ואת צעד ההצמדה כמו ההגדרות, לעיצוב הזה.</p>
+<p>תחת <strong class="ui">«רשתות הצמדה מותאמות»</strong> באותו מקום מוסיפים צעדי הצמדה משלכם: שם וגודל במילימטרים, למשל «Pin pitch 2.54 mm» למרווח של שבבי DIP, מחברי פינים וחורי לוח מעגלים, או «MX Key Unit» עם 19.05 מ&quot;מ למרווח בין מקשי מקלדת. תפריט צעד ההצמדה מציע אז את המידה הזאת שלמה, חצויה ומרובעת (‏1 ×, ‏½ × ו-¼ ×), כך שאפשר להזיז צורות בצעד מרווח אחד, חצי מרווח או רבע מרווח. אם רוצים רק את המידה עצמה, בטלו את הסימון של <strong class="ui">«גם חצי ורבע»</strong> לידה; בתפריט יהיה אז רק הצעד האחד. צעדים מותאמים נשמרים עם העיצוב ועוברים עם <strong class="ui">«קביעה כברירת מחדל לעיצובים חדשים»</strong>. התפריט מפרט אותם אחרי הצעדים הרגילים, בסדר הרשימה: גררו אחד בידית שלפניו, הזיזו אותו בחצים שלצד הידית, או סדרו את כולם מקטן לגדול בבת אחת עם <strong class="ui">«מיון לפי גודל»</strong>.</p>
+<p><strong class="ui">«פתיחת עיצובים חדשים עם זווית נגרים בנקודת האפס»</strong>: כל עיצוב חדש בדפדפן הזה מתחיל אז עם זווית נגרים בנקודת המוצא, ראו <a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a>. עיצובים שכבר יש לכם נשארים כמו שהם, וזווית שהסרתם מעיצוב נשארת מוסרת. מתחתיו, <strong class="ui">«היכן להציב»</strong> מציע <strong class="ui">«בראשית הצירים»</strong> או <strong class="ui">«הפינה הקדמית השמאלית של משטח ההדפסה, הזרועות באורך המשטח»</strong>: הזווית פורשת אז את משטח המדפסת שנבחרה בהגדרות, כשהפינה שלה בצד הקדמי השמאלי.</p>
+</section><section class="guide-part"><h3 id="workplane-plate-and-printer">מישור עבודה: משטח ומדפסת</h3>
+<p><strong class="ui">«מדפסת»</strong> מתאים את מישור העבודה למשטח ההדפסה של המדפסת שלכם ומסמן גופים שחורגים ממנו, ראו <a href="/api/desktop/layerling/ui/madrich/printing.html">הדפסה</a>. <strong class="ui">«תוויות משטח»</strong> כותב על המשטח את שם העיצוב, ואת שם המדפסת ונפח ההדפסה שלה כשנבחרה מדפסת.</p>
+<p><strong class="ui">«חופש המדפסת»</strong> הוא המקום לכל צד שסיכה מודפסת צריכה כדי להסתובב בחור מודפס במדפסת שלכם. <strong class="ui">«יצירת בדיקת התאמה»</strong> מניח על המשטח את מבחן ההתאמה שמודד אותו, ומכסים חדשים, זנבות סנונית, חיבורי הצמדה, אומים ובדיקת המרווח מתחילים אז ממנו, ראו <a href="/api/desktop/layerling/ui/madrich/printing.html">הדפסה</a>. הוא נשמר בדפדפן הזה, לא בעיצוב.</p>
+<p><strong class="ui">«גודל מישור העבודה»</strong> נותן למשטח גודל משלכם, עם <strong class="ui">«רוחב»</strong> ו-<strong class="ui">«אורך»</strong> במילימטרים או ביחידה שבחרתם. הרשת עוברת תמיד דרך נקודת המוצא, כך שהקווים החזקים יותר שוכבים על הצירים ויהיו מידות המשטח אשר יהיו.</p>
+</section><section class="guide-part"><h3 id="workplane-grid">מישור עבודה: רשת</h3>
+<p><strong class="ui">«הצגת רשת»</strong> מציג או מסתיר את הרשת על המשטח. <strong class="ui">«גודל בלוק רשת»</strong> קובע את המרווח בין קוויה, ו-<strong class="ui">«קו רשת כהה יותר כל»</strong> אם הקו הכהה בא בכל 5 או בכל 10 צעדי רשת; <strong class="ui">«צבע הקו הכהה»</strong> נותן לקו הזה צבע משלו, והצלב המרכזי וגבול המשטח לובשים אותו גם הם. <strong class="ui">«צבע הרשת»</strong> הוא הצבע של הקווים הרגילים.</p>
+<p>כל קו ברשת מתרחב כשמגדילים, כמו ב-Tinkercad, ונשאר גלוי כשמקטינים. אם זה יותר מדי בשבילכם, כבו את <strong class="ui">«קווי הרשת גדלים בהגדלה»</strong> והקווים יישארו ברוחב פיקסל אחד בכל זום, כמו בסקיצה.</p>
+<p>אם הרשת נעלמה, למשל כי צבע הוגדר כצבע המשטח, <strong class="ui">«איפוס הרשת»</strong> בסוף תחום <strong class="ui">«מישור עבודה»</strong> מחזיר את הנראות, הצבעים, המרווח ועובי הקו שלה לרגיל, כאן ובברירת המחדל ששמרתם עם <strong class="ui">«קביעה כברירת מחדל לעיצובים חדשים»</strong>.</p>
+</section><section class="guide-part"><h3 id="shape-defaults">ברירות מחדל של צורות</h3>
+<p>תחת <strong class="ui">«ברירות מחדל לצורות»</strong> בוחרים צורה עם <strong class="ui">«צורה»</strong> וקובעים איך היא מתחילה כשמוסיפים אותה: הצבע, הרוחב, האורך והגובה שלה. הצבע הוא אותו צבע ש-<strong class="ui">«שמירה כברירת מחדל»</strong> במאפייני הצורה שומר. <strong class="ui">«שימוש בברירות המחדל של האפליקציה»</strong> מחזיר את הצורה למה שהיישום מתחיל איתו. לצורות עם הגדרות משלהן הן מוצגות תחת <strong class="ui">«פרטי הצורה»</strong>. הערכים חלים על צורות חדשות, לא על אלה שכבר על המשטח. <strong class="ui">«מגבלת גודל מותאמת»</strong> קובע תקרה משלכם לכמה גדולים הידיות והמאפיינים רשאים להפוך את הצורה הזאת; כשהוא נשאר ריק, הגבולות הרגילים נשארים.</p>
+</section><section class="guide-part"><h3 id="saved-history">היסטוריה שמורה</h3>
+<p>תחת <strong class="ui">«היסטוריה»</strong> המחוון <strong class="ui">«היסטוריה שמורה»</strong> קובע כמה פעולות שהושלמו נשארות זמינות לביטול פעולה אחרי ששומרים או פותחים עיצוב מחדש. ברירת המחדל היא 100 פעולות בעיצוב. גבול נמוך יותר מוחק לצמיתות את צעדי הביטול הישנים יותר של העיצוב.</p>
+</section></section><section class="guide-part"><h2 id="layerling"><span class="heading-alias" id="when-layerling-feels-slow"></span>כש-layerling מרגיש איטי</h2>
+<p>layerling מחשב ומצייר הכול בדפדפן שלכם. במחשב ישן, עם כרטיס מסך חלש או על כמה מסכים גדולים, התצוגה עלולה אפוא להרגיש איטית. הדברים הבאים עוזרים:</p>
+<ul><li><strong><strong class="ui">«מצב מהיר»</strong></strong> תחת <strong class="ui">«מראה»</strong> מכבה בבת אחת כל מה שעולה לתצוגה הרבה: צללים, קווי קצה בכל הגופים ואינרציה של המצלמה. הוא גם מצייר את התצוגה ברזולוציה המקורית של המסך בלבד, ובמסכים ברזולוציה גבוהה זה עד פי ארבעה פחות פיקסלים. ההגדרות שלכם נשמרות וחלות שוב ברגע שמכבים אותו.</li><li><strong>המצלמה ממשיכה להסתובב:</strong> כשמרפים מהעכבר אחרי סיבוב, התצוגה ממשיכה להסתובב לרגע ומאטה בעדינות. זה בכוונה, לא קפיצה. אם אתם רגילים ל-Tinkercad או ל-Fusion 360, כבו את <strong class="ui">«המצלמה ממשיכה להסתובב»</strong> תחת <strong class="ui">«שליטה»</strong>, והתצוגה תיעצר מיד.</li><li><strong>מתגים בודדים:</strong> גם בלי מצב מהיר אפשר לכבות רק את <strong class="ui">«הצגת צללים»</strong> או את <strong class="ui">«קווי קצה על כל הגופים»</strong>.</li><li><strong>שימוש בכרטיס המסך:</strong> ב-Chrome פתחו <code>chrome://gpu</code> (ב-Edge <code>edge://gpu</code>). ליד «WebGL» אמור להופיע «Hardware accelerated». אם כתוב «Software only», האצת החומרה כבויה בהגדרות הדפדפן. ב-Windows אפשר גם לבחור «High performance» עבור הדפדפן תחת Settings → System → Display → Graphics, כדי שישתמש בכרטיס המסך האמיתי ולא בחלש שבמעבד.</li><li><strong>פישוט רשתות משולשים מיובאות גדולות:</strong> דגם של כמה מאות אלפי משולשים מאט כל תצוגה. איך מדללים אותו מוסבר בפרק על קבצים, תחת «Simplifying an imported mesh».</li><li><strong>סגירת לשוניות אחרות:</strong> כל לשונית layerling פתוחה וכל דף תלת-ממדי אחר חולקים את אותו כרטיס מסך.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/madrich/getting-started.html"><small>הפרק הקודם</small>תחילת העבודה</a><a class="next" href="/api/desktop/layerling/ui/madrich/shapes.html"><small>הפרק הבא</small>הוספה והתאמה של צורות</a></div>
+      </main>
+    </div>
+    <footer class="note">המדריך גדל יחד עם התוכנה. אם משהו חסר או שגוי, ספרו לנו ב <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=he" rel="noopener">תרומה ל-layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">עוד ב-GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad הוא סימן מסחרי של Autodesk, Inc. layerling הוא פרויקט עצמאי ואינו קשור ל-Autodesk, נתמך או ממומן על ידה.</p></footer>
+    <script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".print-sheet-button");if(!b)return;var s=b.closest(".print-sheet");var h=s;while(h&&!/^H[23]$/.test(h.tagName))h=h.previousElementSibling;h=h||document.querySelector("main h1");var c=document.createElement("div");c.className="print-sheet-copy";if(h){var t=document.createElement("h2");t.textContent=h.textContent;c.appendChild(t);}c.appendChild(s.querySelector(".table-scroll").cloneNode(true));document.body.appendChild(c);document.documentElement.classList.add("printing-sheet");var done=function(){document.documentElement.classList.remove("printing-sheet");c.remove();window.removeEventListener("afterprint",done);};window.addEventListener("afterprint",done);window.print();});</script>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="חזרה לעורך";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="פתיחת העורך";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

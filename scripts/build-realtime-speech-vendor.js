@@ -11,17 +11,17 @@ const artifacts = [
     {
         source: path.join(root, 'node_modules', 'onnxruntime-web', 'dist', 'ort.wasm.min.js'),
         target: 'ort.wasm.min.js',
-        sha256: 'faece07e84faa9001f5104bbe4e5c70861d06cb2376a0dea1fa0ad33a67adc81'
+        sha256: 'b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443'
     },
     {
         source: path.join(root, 'node_modules', 'onnxruntime-web', 'dist', 'ort-wasm-simd-threaded.mjs'),
         target: 'ort-wasm-simd-threaded.mjs',
-        sha256: 'e13f7f94fc51b4ca72b12faeb1ee95f4ace6dfbc8939bc718aabdc0a27c4299b'
+        sha256: '30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3'
     },
     {
         source: path.join(root, 'node_modules', 'onnxruntime-web', 'dist', 'ort-wasm-simd-threaded.wasm'),
         target: 'ort-wasm-simd-threaded.wasm',
-        sha256: '3398c10d07d229bd91b364548e130e0e51a8e5704b88c7c083ebbeb78842dee2'
+        sha256: '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d'
     }
 ];
 

@@ -79,7 +79,7 @@ window.addEventListener('message', e => {
 window.fixtureStartCalls=[];
 window.fixtureProject={id:'pool',name:'pool 3d',description:'Pool',dimension:'3d',status:'ready',current_revision:1,project_key:'Games/pool',provider_id:'main',model:'m',updated_at:new Date().toISOString()};
 window.fixtureCapabilities={enabled:true,readonly:false,allow_create:true,allow_edit:true,allow_delete:true,allow_media_generation:true,skills_ready:true,code_studio:false,
- phaser_version:'4.2.1',three_version:'0.186.1',voxel_version:1,default_provider_id:'main',default_model:'m',providers:[{id:'main',name:'Main',model:'m'}],active_job:null,skills:[]};
+ phaser_version:'4.3.0',three_version:'0.187.0',voxel_version:1,default_provider_id:'main',default_model:'m',providers:[{id:'main',name:'Main',model:'m'}],active_job:null,skills:[]};
 fetch('/lang/desktop/de.json').then(r=>r.json()).then(lang=>{window.fixtureLang=lang;GameMakerStudioApp.render(document.getElementById('app'),'diag-fix',{
  esc:value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
  t:(key,args)=>{let value=lang[key]||key;for(const [k,v] of Object.entries(args||{}))value=value.replaceAll('{{'+k+'}}',v).replaceAll('{'+k+'}',v);return value},

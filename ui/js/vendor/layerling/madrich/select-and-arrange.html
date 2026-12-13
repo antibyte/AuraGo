@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>בחירה וסידור - מדריך המשתמש של layerling</title>
+    <meta name="description" content="בחירת צורות, איתורן ברשימת הגופים, יישור, שיקוף, סיבוב, הנחה שטוחה על פאה והכפלה בדגמים חוזרים.">
+    <link rel="canonical" href="https://layerling.com/madrich/select-and-arrange.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/select-and-arrange.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/select-and-arrange.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/select-and-arrange.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/select-and-arrange.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/auswaehlen-und-anordnen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/select-and-arrange.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/select-and-arrange.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/select-and-arrange.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/select-and-arrange.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/selecteren-en-schikken.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/select-and-arrange.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/select-and-arrange.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/select-and-arrange.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/select-and-arrange.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/select-and-arrange.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/izbiranje-in-razporejanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/select-and-arrange.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/select-and-arrange.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/select-and-arrange.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/select-and-arrange.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/select-and-arrange.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/select-and-arrange.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/select-and-arrange.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/select-and-arrange.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/select-and-arrange.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/select-and-arrange.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/select-and-arrange.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/select-and-arrange.html">
+    <meta property="og:title" content="בחירה וסידור - מדריך המשתמש של layerling">
+    <meta property="og:description" content="בחירת צורות, איתורן ברשימת הגופים, יישור, שיקוף, סיבוב, הנחה שטוחה על פאה והכפלה בדגמים חוזרים.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/madrich/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">מדריך למשתמש</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/madrich/search-index.json" data-nothing="לא נמצא דבר." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="חיפוש במדריך" aria-label="חיפוש במדריך" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="שפה">עברית</summary><ul><li><a href="/api/desktop/layerling/ui/guide/select-and-arrange.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/select-and-arrange.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/select-and-arrange.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/select-and-arrange.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/auswaehlen-und-anordnen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/select-and-arrange.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/select-and-arrange.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/select-and-arrange.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/select-and-arrange.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/selecteren-en-schikken.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/select-and-arrange.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/select-and-arrange.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/select-and-arrange.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/select-and-arrange.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/select-and-arrange.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/izbiranje-in-razporejanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/select-and-arrange.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/select-and-arrange.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html" hreflang="he" lang="he" aria-current="true">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/select-and-arrange.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/select-and-arrange.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/select-and-arrange.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">פתיחת העורך</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>העורך כבר פתוח בכרטיסייה אחרת - פשוט לעבור אליה.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="פרקים"><h2>פרקים</h2><p class="print-link"><a href="/api/desktop/layerling/ui/madrich/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>המדריך המלא להדפסה</span></a></p><ol><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html">תחילת העבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/view-and-workplane.html">תצוגה ומישור עבודה</a></li><li><a href="/api/desktop/layerling/ui/madrich/shapes.html">הוספה והתאמה של צורות</a></li><li><a href="/api/desktop/layerling/ui/madrich/select-and-arrange.html" aria-current="page">בחירה וסידור</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html">גופים וחורים</a></li><li><a href="/api/desktop/layerling/ui/madrich/edges-and-hollowing.html">שיפוע קצוות וחילול גופים</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html">סקיצות: מקו מתאר לגוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html">טקסט ואותיות מעוגלות</a></li><li><a href="/api/desktop/layerling/ui/madrich/threads-and-mechanics.html">הברגות, גלגלי שיניים וחלקים נוספים</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html">מדידה והערות</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html">הכנה להדפסה בתלת-ממד</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html">קבצים, שמירה ושיתוף</a></li><li><a href="/api/desktop/layerling/ui/madrich/shortcuts.html">קיצורי מקלדת</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בנייה עם בינה מלאכותית (MCP)</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html">התקנה כאפליקציה, עבודה ללא רשת והרצה עצמית</a></li><li><a href="/api/desktop/layerling/ui/madrich/videos.html">סרטונים על layerling</a></li><li><a href="/api/desktop/layerling/ui/madrich/tablet-and-touch.html">טאבלט ומגע</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html">שאלות נפוצות</a></li><li><a href="/api/desktop/layerling/ui/madrich/features.html">הכול במבט אחד</a></li></ol></nav>
+      <main>
+<h1>בחירה וסידור</h1>
+<p class="lead">בחירת צורות, איתורן ברשימת הגופים, יישור, שיקוף, סיבוב, הנחה שטוחה על פאה והכפלה בדגמים חוזרים.</p>
+<div class="toc"><b>בעמוד זה</b><ul><li><a href="#selecting">בחירה</a></li><li><a href="#the-object-list">רשימת הגופים</a></li><li><a href="#typing-a-position">הקלדת מיקום</a></li><li><a href="#parking-parts-beside-the-plate">חניית חלקים לצד המשטח</a></li><li><a href="#snapping-while-moving">הצמדה בזמן הזזה</a></li><li><a href="#aligning">יישור</a></li><li><a href="#mirroring">שיקוף</a></li><li><a href="#rotating-and-setting-the-pivot">סיבוב וקביעת ציר הסיבוב</a></li><li><a href="#laying-flat-on-a-face">הנחה שטוחה על פאה</a></li><li><a href="#patterns-row-and-circle">דגמים חוזרים: שורה ומעגל</a></li><li><a href="#hole-pattern-on-a-face">דגם חורים על פאה</a></li><li><a href="#hole-for-a-thread-insert">חור לתוספת הברגה</a></li><li><a href="#magnet-pocket">כיס מגנט</a></li><li><a href="#pushing-a-face-out-or-in">דחיפת פאה החוצה או פנימה</a></li><li><a href="#changing-several-parts-at-once">שינוי כמה חלקים בבת אחת</a></li><li><a href="#scaling-by-percent">שינוי גודל באחוזים</a></li><li><a href="#undoing">ביטול פעולות</a></li><li><a href="#looking-back-the-history-view">מבט לאחור: תצוגת ההיסטוריה</a></li></ul></div>
+<section class="guide-part"><h2 id="selecting">בחירה</h2>
+<p>לחיצה על צורה בוחרת אותה. עם <kbd>Shift</kbd> מוסיפים עוד צורות או מסירים אותן שוב. כל עוד <kbd>Shift</kbd> לחוץ ונבחרו שתי צורות או יותר, מספר קטן מתחת למצביע העכבר סופר אותן. לחיצה על מקום ריק מנקה את הבחירה, וכך גם <kbd>Esc</kbd>. גררו מסגרת על מישור העבודה הריק כדי לבחור כל מה שהיא נוגעת בו; כש-<kbd>Shift</kbd> לחוץ, המסגרת מוסיפה את מה שלא נבחר ומסירה את מה שנבחר. אם אתם מעדיפים לבחור חלק אחד מתוך צביר, הפעילו את <strong class="ui">«כיוון המסגרת קובע»</strong> בהגדרות (אזור <strong class="ui">«שליטה»</strong>): מסגרת שנגררת ימינה בוחרת אז רק את מה שנמצא כולו בתוכה, מסגרת שנגררת שמאלה בוחרת עדיין כל מה שהיא נוגעת בו, והקו שלה מקווקו. החזיקו <kbd>Alt</kbd> בזמן הגרירה כדי להפוך את כיוון המסגרת לגרירה אחת בלבד, למשל כדי לבחור גופים שלמים מהצד שבו הכיוון לא היה מאפשר זאת. ו-<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span> בוחר את כל הגופים הגלויים. בזמן גרירת גוף או ידית של המסגרת, <kbd>Esc</kbd> מבטל כל עוד לחצן העכבר עדיין לחוץ: הכול חוזר למצבו הקודם, ושום דבר לא נוסף להיסטוריה.</p>
+<p>צורה שנמצאת מאחורי צורה אחרת, כמו חור בתוך גוף, אפשר להגיע אליה בלי לסובב את התצוגה: לחצו לחיצה ימנית על המקום ובחרו <strong class="ui">«בחירת אחר…»</strong>. התפריט מציג אז כל צורה שנמצאת מתחת למצביע, מהקדמית אל האחורית. זו שהמצביע שלכם נמצא עליה מסומנת במתאר בתצוגה, גם דרך הצורות שלפניה; לחיצה בוחרת אותה, ועם <kbd>Shift</kbd> היא מתווספת לבחירה. הפריט מופיע בכל פעם שיותר מצורה אחת נמצאת מתחת למצביע; בטאבלט, לחיצה ארוכה פותחת את אותו תפריט. כל שורה אומרת אם הצורה היא גוף מלא או חור, ולחור יש במקום הצבע שלו את הנקודה המפוספסת של רשימת הגופים.</p>
+<p>מה שמפריע לכם מסתירים (<strong class="ui">«הסתרת הנבחרים»</strong>, <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>H</kbd></span>). צורות מוסתרות נשארות בעיצוב, הן רק לא נראות ולא נכללות בייצוא; חלון הייצוא אומר מראש כמה כאלה יש. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></span> מחזיר את כולן. מה שצריך להישאר במקומו נועלים בעזרת המנעול בראש ההגדרות או עם <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>. צורה נעולה לא ניתן להזיז, לשנות את גודלה, לסובב, לצבוע מחדש או למחוק: הידיות שלה הופכות לאפורות, מנעול מופיע לצד החץ בראשה, והכלים שהיו משנים אותה מוצגים באפור. ריחוף מעל ידית עדיין מציג את המידות שלה, ומקש שהיה משנה אותה מציג «Object locked». כל עוד צורה נעולה אחת נמצאת בבחירה, שום דבר לא משתנה גם עבור האחרות. הסתרה, שינוי שם, העתקה ושכפול עדיין עובדים. כדי לשמור חלק כפי שהוא ובכל זאת לבנות איתו, נעלו רק את הצורה שלו: המגן לצד המנעול, <strong class="ui">«נעילת צורה»</strong> בתפריט הלחיצה הימנית, או <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span>. אפשר עדיין להזיז אותו, לסובב, להרים, ליישר, להעתיק ולקבץ עם אחרים, אבל הגודל שלו, ההגדרות שלו והשם שלו נשארים כפי שהם: הידיות ששינו את גודלו נעלמו, השדות שלהן מוצגים באפור, ושינוי גודל, שיקוף, פירוק קבוצה, כלי הקצוות ומחיקה נדחים. עותק שומר על הנעילה, וכך גם חלק בתוך קבוצה, שאפשר אז להזיז ולפרק שוב אבל לא לשנות את גודלו. גם ברשימת הגופים יש מגן, לצד המנעול: חלק שהצורה שלו נעולה מציגה אותו תמיד, האחרים מציגים אותו בשורה הנבחרת ומתחת לעכבר, ולחיצה עליו נועלת או משחררת את הצורה.</p>
+<p>כאשר קבוצה מכילה חלק שצורתו נעולה, המגן של הקבוצה נדלק בחלונית המאפיינים וברשימת הגופים, והחלק הנעול מציג מגן כאשר מרחיבים את הקבוצה. לחיצה על <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span>, בחירה ב-<strong class="ui">«ביטול נעילת צורה»</strong> או לחיצה על המגן מבטלת בבת אחת את נעילת הקבוצה ואת נעילת כל החלקים שבתוכה.</p>
+<p>כדי לעבוד על כמה חלקים עמוק בתוך עיצוב, בחרו אותם ובחרו <strong class="ui">«הסתרת האחרים»</strong> בתפריט הלחיצה הימנית או תחת <strong class="ui">«אפשרויות נראות»</strong>: כל השאר מוסתר בבת אחת, ולכן <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> או <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></span> מחזירים אותו. <strong class="ui">«היפוך הבחירה»</strong> בתפריט הלחיצה הימנית בוחר כל צורה גלויה שלא נבחרה ומשחרר את אלה שנבחרו. שניהם נמצאים גם בחיפוש הפקודות (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>), שבו אפשר גם להקצות להם מקש משלכם.</p>
+<p>מספר על הלחצן של הקבוצה <strong class="ui">«נראות»</strong> אומר כמה צורות מוסתרות, ולחיצה עליו מציגה את כולן שוב. עיצוב שנפתח עם צורות מוסתרות אומר זאת פעם אחת, עם לחצן להצגתן. חלק שהסתרתם בזמן שקבוצה פתוחה נשאר מוסתר כשסוגרים אותה עם <strong class="ui">«סיום»</strong>: הקבוצה שומרת על גודלה והחלקים שנותרו נשארים כפי שהם, החלק המוסתר עדיין נחשב כשהקבוצה מיושרת, והצגת כל הצורות המוסתרות לא נוגעת בו. פתחו את הקבוצה שוב כדי להציג אותו.</p>
+</section><section class="guide-part"><h2 id="the-object-list">רשימת הגופים</h2>
+<p>עם הרבה חלקים קל לאבד אוריינטציה בתצוגה. רשימת הגופים (<strong class="ui">«הצגת רשימת הגופים»</strong> או <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>) מציגה את כל הצורות כרשימה. היא נשארת פתוחה או סגורה כפי שהשארתם אותה, לכל העיצובים, עד שתסגרו אותה; הבחירה נשמרת בדפדפן.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/object-list.webp" alt="רשימת הגופים: הקבוצה «Group» עם שני חלקים וכדור לצדה. סמל תיקייה פותח את הקבוצה." width="1280" height="800" loading="lazy"><figcaption>רשימת הגופים: הקבוצה «Group» עם שני חלקים וכדור לצדה. סמל תיקייה פותח את הקבוצה.</figcaption></figure>
+<ul><li>לחיצה על פריט בוחרת את הצורה, כולל חלקים בתוך קבוצה. כמו במנהל קבצים, <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> ב-Mac) מוסיף פריט או מסיר אותו שוב, ו-<kbd>Shift</kbd> בוחר כל פריט מהפריט שנלחץ אחרון עד לפריט הזה, לפי הסדר שהרשימה מציגה; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd></span> מוסיף אותם למה שנבחר. בתצוגה, <kbd>Shift</kbd> מוסיף ומסיר במקום זאת. החצים פותחים וסוגרים קבוצות.</li><li>האות שאחרי השם אומרת אם חלק הוא <strong class="ui">«מלא»</strong> או <strong class="ui">«חור»</strong>: זו האות הראשונה של המילה, והמילה מופיעה כשמחזיקים את העכבר מעליה.</li><li>מתחת לשם מופיע סוג הצורה. גוף שכבר אינו צורה פשוטה (מעוגל, חלול או מיובא) מציג <strong class="ui">«גוף מדויק»</strong> כשייצוא STEP כותב אותו במדויק, ו-<strong class="ui">«רשת»</strong> כשהוא רק משולשים ויוצא כ-STL. הטיה, נטייה או פיתול שנקבעו אחרי עיגול או חילול של גוף מעקמים רק את הרשת שלו, ולכן הוא מציג אז <strong class="ui">«רשת»</strong>.</li><li>מנעול ועין נועלים ומסתירים חלקים בודדים.</li><li>הנקודה הצבעונית לפני השם בוחרת כל צורה גלויה בצבע הזה; הנקודה המקווקווה של חור בוחרת כל חור. עם <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> ב-Mac) או <kbd>Shift</kbd> הן מתווספות למה שנבחר. <strong class="ui">«בחירת אותו צבע»</strong> בתפריט הלחיצה הימנית ובחיפוש הפקודות (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) עושה את אותו הדבר עבור הצבעים של הצורות הנבחרות. צורות מוסתרות נשארות בחוץ, כמו ב-<strong class="ui">«בחירת הכול»</strong>.</li><li><strong class="ui">«שמירת הבחירה»</strong> בראש הרשימה (גם בתפריט הלחיצה הימנית ובחיפוש הפקודות) שומר את הגופים שנבחרו תחת שם, העיפרון משנה את שמו והפח שוכח אותו. לחיצה על השם בוחרת אותם שוב, ועם <kbd>Ctrl</kbd> או <kbd>Shift</kbd> הם מתווספים. כך מוצאים שוב את החלקים של קבוצה אחרי שפירקתם אותה ושיניתם אותם. גופים שנמצאים באותו רגע בתוך קבוצה לא נספרים. הבחירות בעלות השם נשמרות עם העיצוב, גם בקובץ ‏.lyl, וביטול פעולה לא נוגע בהן.</li><li><strong>תיקיות</strong> שומרות על רשימה ארוכה מסודרת. בחרו את העצמים ולחצו על כפתור התיקייה בשורת הכותרת (<strong class="ui">«תיקייה חדשה מהבחירה»</strong>, גם בתפריט הלחיצה הימנית ובחיפוש הפקודות). תיקייה רק מסדרת את הרשימה: שום דבר לא מתאחד, וכל עצם בה נבחר ונערך כמו קודם. לחיצה על התיקייה בוחרת את כל מה שבה, כך שמחיקה, העתקה או הזזה חלות על כולם, והעין והמנעול שלה מסתירים או נועלים אותם יחד. גררו עצמים בידית שלהם אל תיקייה או החוצה ממנה, ואת התיקייה הזיזו בידית שלה. העיפרון משנה את שמה (שם שכבר יש לתיקייה אחרת מאחד את השתיים), והתיקייה עם ה־× מסירה אותה והעצמים נשארים. עותקים וחלקים של קבוצה שפורקה נשארים באותה תיקייה. התיקיות נשמרות עם העיצוב, גם בקובץ ‎.lyl. תיקייה לא יכולה להכיל תיקייה אחרת. כשהרשימה מציגה רק תוצאות חיפוש או רק את המשטח הפעיל, לחיצה על התיקייה בוחרת רק את האובייקטים המוצגים.</li><li><strong class="ui">«שינוי שם»</strong> נותן לחלק שם משלו; העיפרון לצד השם בראש ההגדרות עושה את אותו הדבר עבור הצורה הנבחרת. שמות הגיוניים עוזרים מאוד בעיצובים גדולים יותר. כשמקבצים צורות או אורזים אותן בחבילה ובדיוק אחת מהן נושאת שם משלה, הקבוצה מקבלת את השם הזה; עם אף אחת או עם כמה, היא נקראת <strong class="ui">«קבוצה»</strong> או <strong class="ui">«איגוד»</strong>, והחלקים שומרים על שמותיהם בתוכה.</li><li>הלחצן A–Z בשורת הכותרת (<strong class="ui">«מיון צורות עם שם א–ת»</strong>) ממיין לפי האלפבית את הצורות שנתתם להן שם, כשמספרים נספרים כמספרים (Part 2 לפני Part 10). צורות שעדיין נושאות את שם ברירת המחדל נשארות למטה לפי סדר ההוספה, החדשה ביותר אחרונה, וחלקים בתוך קבוצות ממוינים באותו אופן. רק הרשימה משתנה, לעולם לא העיצוב. לחיצה שנייה מציגה שוב הכול לפי סדר ההוספה, והדפדפן זוכר את הבחירה.</li><li>בעיצוב עם כמה משטחי הדפסה, לחצן הרשת בשורת הכותרת (<strong class="ui">«הצגת הגופים שעל משטח זה בלבד»</strong>) מציג רק את הגופים שעל המשטח הפעיל. לחצו על משטח אחר והרשימה עוקבת; החיפוש פועל מעל זה. לחיצה שנייה מציגה שוב את כל המשטחים, והדפדפן זוכר את הבחירה.</li><li>הידית בצד שמאל של שורה (שש נקודות) מזיזה צורה ברשימה: גררו אותה למעלה או למטה, או התמקדו בה ולחצו <kbd>↑</kbd> או <kbd>↓</kbd>. זה משנה את הסדר של העיצוב עצמו, זה שאליו הרשימה חוזרת כשמיון A–Z כבוי, וביטול פעולה מחזיר אותו. כשמיון A–Z או חיפוש פעילים, הידיות מוסתרות.</li><li>כדי להכניס צורה לקבוצה, פתחו את הקבוצה בעזרת החץ שלה וגררו את הצורה בידית שלה אל החלקים של הקבוצה; הקבוצה מקבלת מסגרת כתומה. הצורה נשארת במקומה ושומרת על שמה, וכך גם הקבוצה: קבוצה ממוזגת שוב איתה, וחבילה פשוט קולטת אותה. לחלקים של קבוצה פתוחה יש ידית משלהם: גררו אחד מהם אל מחוץ לקבוצה והוא שוב חופשי, במקום ברשימה שבו שחררתם אותו, או שחררו אותו על קבוצה פתוחה אחרת כדי להעביר אותו לשם. קבוצה שנותר בה חלק אחד נעלמת ומשאירה את החלק הזה. ביטול פעולה מחזיר כל אחד מאלה בצעד אחד. בזמן שאתם עורכים קבוצה, האפשרות הזו כבויה.</li><li>שדה החיפוש מוצא צורות לפי שם ולפי סוג, כך שגם «cylinder» או «hole». הוא מחפש גם בתוך קבוצות, לא משנה כמה עמוק הן מקוננות: קבוצה שמכילה התאמה נשארת ברשימה ונפתחת כדי להציג את החלקים המתאימים ואת הקבוצות שמובילות אליהם. קבוצה שנמצאה לפי שמה שלה מציגה את כל החלקים שלה כשפותחים אותה.</li><li>החץ בקצה השמאלי של שורת הכותרת מקפל את הרשימה עד שורת הכותרת שלה ומחזיר אותה.</li></ul>
+<p>הרשימה מעוגנת מימין לקובייה התצוגה. גררו אותה בשורת הכותרת כדי להציב אותה בכל מקום במישור העבודה; היא עוברת מתחת לקובייה התצוגה ולשורת התצוגה. החזירו אותה לצד קובייה התצוגה, או לחצו פעמיים על שורת הכותרת, והיא מתעגנת שוב. המקום שבו הייתה והאם הייתה מקופלת נשמרים בדפדפן הזה. כדי להרחיב או לצמצם את הרשימה, גררו את הפינה הימנית התחתונה שלה, מ-240 עד 600 פיקסלים; גם הרוחב נשמר בדפדפן הזה.</p>
+</section><section class="guide-part"><h2 id="typing-a-position">הקלדת מיקום</h2>
+<p>הכרטיס <strong class="ui">«מיקום»</strong> בחלונית המאפיינים מראה היכן הגוף הנבחר עומד, ואפשר להקליד אותו: <strong class="ui">«X»</strong> ו-<strong class="ui">«Y»</strong> הם אמצע התיבה שלו על המשטח, עם אותם סימנים כמו המרחקים המוצגים על מישור העבודה, ו-<strong class="ui">«Z (גובה)»</strong> הוא הגובה של התחתית שלו. עם <strong class="ui">«נמדד מ-»</strong> בראש הכרטיס עוברים ל-<strong class="ui">«קצה»</strong>: X ו-Y מציגים אז את הקצה השמאלי והקדמי של הגוף, וכך מניחים קצה בדיוק על מידה. ההגדרה נשארת עד שתחזרו ל-<strong class="ui">«מרכז»</strong>. X סופר ימינה, Y לכיוון האחורי ו-Z למעלה, לפי כלל יד ימין כמו ב-Tinkercad ובתוכנות CAD; חצי הצירים על המשטח מראים את הכיוונים. הערכים מוזנים ביחידה שקבעתם, והמחוונים מגיעים עד לאן שהגרירה מגיעה.</p>
+</section><section class="guide-part"><h2 id="parking-parts-beside-the-plate">חניית חלקים לצד המשטח</h2>
+<p>אפשר לגרור צורה מעבר לקצה המשטח ולהשאיר אותה שם, כרוחב משטח אחד מעבר לכל צד בערך, כדי לשמור אותה לאחר כך. מקשי החצים מזיזים אותה כמה שתרצו. חלק חונה עדיין שייך לעיצוב ונכלל בייצוא יחד עם כל השאר. כדי להשאיר אותו בחוץ, הסתירו אותו או ייצאו רק את הבחירה. אם בחרתם מדפסת, layerling מזהירה בעת הייצוא כשמשהו נמצא מחוץ למשטח שלה.</p>
+</section><section class="guide-part"><h2 id="snapping-while-moving">הצמדה בזמן הזזה</h2>
+<p>כשגוררים צורה על מישור העבודה, היא נצמדת לצורות אחרות: הקצה השמאלי, הימני, הקדמי או האחורי שלה או המרכז שלה נוחתים בדיוק על קצה או מרכז של צורה אחרת. קו מנחה ורוד מראה במה היא אוחזת. כך שני חלקים יושבים צמודים זה לזה בצד או ממורכזים זה מאחורי זה בלי להקליד מספרים. זה עובד גם כשהרשת כבויה. גם מרכז מישור העבודה נחשב: הקווים הוורודים מראים מתי הצורה נמצאת באמצע המשטח לאורך X, לאורך Y או בשניהם. צורה שעומדת זקופה עם הצדדים שלה לאורך X ו-Y נצמדת גם לדופן שהיא נתקלת בה, כולל הדופן הפנימית של קופסה, של גוף חלול או של מארז מיובא, כך שחלק נכנס צמוד לפינה של מארז.</p>
+<p>גם שינוי גודל מצמיד: כשגוררים ידית צד, הצד הזה נעצר בקצוות ובמרכזים של צורות אחרות ובדופן שהוא נתקל בה, כולל הדופן הפנימית של קופסה, של גוף חלול או של מארז מיובא, והקו הוורוד מראה היכן. הגודל הזה נשמר במדויק, מחוץ לרשת. כך חלק ממלא מארז מדופן לדופן: הניחו אותו על דופן אחת וגררו את הצד האחר שלו אל הדופן הנגדית. עם <kbd>Alt</kbd> הצורה גדלה מהאמצע שלה והצד הנגרר נצמד באותו אופן; עם <kbd>Shift</kbd> היא שומרת על היחסים שלה ולא נצמדת. זה עובד על מישור העבודה השטוח, עבור צורות שעומדות זקופות עם הצדדים שלהן לאורך X ו-Y, ו-<strong class="ui">«הצמדה לצורות אחרות בזמן הזזה ושינוי גודל»</strong> מכבה זאת יחד עם ההצמדה בזמן הזזה. ידית פינה מצמידה את שני הצדדים שלה באותו אופן, כך שחלק ממלא את הפינה של מארז בגרירה אחת; כשנבחרים לבד, גוף עגול, הברגה, מגירת Gridfinity, לוח בסיס של Gridfinity בלי מתאר, או טקסט מעוגל או שלא נמתח למסגרת שלו לא נצמדים בפינה שלהם: הם שומרים על קוטר אחד, על יחידות שלמות או על מסגרת סביב האותיות.</p>
+<p>החזיקו <kbd>Shift</kbd> בזמן הגרירה כדי לשמור על ההזזה בציר אחד: הצורה עוקבת אחרי הכיוון, X או Y, שגררתם בו רחוק יותר, ומשאירה את האחר. כדאי ללחוץ על <kbd>Shift</kbd> רק כשכבר גוררים; על צורה שעדיין לא נבחרה, לחיצה עם <kbd>Shift</kbd> רק מוסיפה אותה לבחירה.</p>
+<p>או משכו את החץ האדום או הירוק שמעל הבחירה: הוא מזיז לאורך X או לאורך Y בלבד, והצורה עוקבת אחרי העכבר לאורך הקו הזה גם בתצוגה נמוכה, שבה גרירה חופשית בורחת רחוק. החצים מצמידים כמו גרירה, <kbd>Alt</kbd> משחרר, ולאחר מכן אפשר ללחוץ על המרחק שהוזז ולהקליד את הערך המדויק.</p>
+<p>כש-<kbd>Alt</kbd> כבר לחוץ כשהגרירה מתחילה, גוררים עותק, כמו ב-Tinkercad: הצורה נשארת במקומה והעותק נוחת היכן ששחררתם. לחיצה על <kbd>Alt</kbd> רק בדרך משהה את ההצמדה; הצורה עוקבת אז רק אחרי הרשת. גם עותק נצמד רק אחרי ששחררתם את <kbd>Alt</kbd> בדרך. כדי לכבות את ההצמדה לצמיתות, השתמשו בתפריט הרשת בפינה הימנית התחתונה (<strong class="ui">«הצמדה לצורות»</strong>) או בהגדרות. על מישור העבודה הרגיל, הזזה וידיות הצדדים והפינות מצמידות; הרמה והידית שעל הפאה העליונה לא.</p>
+</section><section class="guide-part"><h2 id="aligning">יישור</h2>
+<p>שתי צורות נבחרות או יותר מיושרות עם <strong class="ui">«יישור»</strong> (<kbd>L</kbd>, או לחיצה ימנית על הבחירה ובחירה בו): נקודות מופיעות סביב הבחירה עבור שמאל, מרכז וימין, קדימה, מרכז ואחורה, ועליון, מרכז ותחתון. לחיצה על נקודה מזיזה לשם את כל הצורות. אם תלחצו קודם על אחת מהצורות הנבחרות, היא נשארת במקומה והאחרות מתיישרות לפיה. צורה נעולה בבחירה היא בעצמה הצורה הקבועה. שמאל, ימין, קדימה, אחורה, למעלה ולמטה נקבעים לפי התיבה סביב צורה; המרכז של משולש, מחומש או כוכב הוא האמצע שלהם עצמם, ולכן חור שמרוכז על אחד מהם יושב באמצע הצורה ולא באמצע התיבה שלה.</p>
+<p>לצורה שמסובבת בזווית, נניח 45°, יש תיבה סביבה ליישור, ולא הקצוות שלה עצמה. כדי ליישר לפי הקצוות, קבעו קודם מישור עבודה על פאה של הצורה (<strong class="ui">«הצבת מישור עבודה»</strong>, ואז לחצו על הפאה): הנקודות עומדות אז על הצירים של המישור הזה, והצורות נמדדות ומוזזות לאורכם, כמו ב-Tinkercad. אפסו את מישור העבודה כדי ליישר שוב לאורך המשטח.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/align.webp" alt="יישור מציג את היעדים האפשריים כנקודות סביב הבחירה." width="1280" height="800" loading="lazy"><figcaption>יישור מציג את היעדים האפשריים כנקודות סביב הבחירה.</figcaption></figure>
+<p>המקש הוא <kbd>L</kbd>. <kbd>Esc</kbd> מבטל.</p>
+<section class="guide-part"><h3 id="matching-sizes">התאמת גדלים</h3>
+<p>החזיקו <kbd>Alt</kbd> בזמן היישור והנקודות הופכות לריבועים: לחיצה כבר לא מזיזה את הצורות אלא משנה את גודלן. נקודה בצד מותחת כל צורה אל הצד הזה, כשהצד האחר שלה נשאר במקומו, כאילו גררתם לשם את הידית שלה. הנקודה באמצע משאירה כל צורה במקומה ונותנת לה את הרוחב, האורך או הגובה בכיוון הזה. כך מחליפים קופסה בגליל של אותו גודל, למשל, או מחליפים חלק שבור של רשת משולשים בצורה נקייה. עברו עם העכבר על נקודה כש-<kbd>Alt</kbd> לחוץ ותראו מראש עד כמה הצורות הופכות גדולות.</p>
+<p>ההתייחסות היא הצורה שלחצתם עליה ראשונה; רק האחרות משתנות. בלי כזו, נקודות הצד מותחות את כל הצורות אל הצד הרחוק ביותר, והנקודה האמצעית נותנת לכולן את הגודל של הגדולה ביותר. גליל נשאר עגול, ולכן הוא גדל גם בכיוון האחר. צורה שמסובבת בזווית נשארת כפי שהיא; צורות שמסובבות ב-90° עובדות.</p>
+</section><section class="guide-part"><h3 id="equal-gaps">רווחים שווים</h3>
+<p>לצד נקודת האמצע של כל קו עומדת נקודה רחבה יותר עם פס בכל צד. היא פורסת שלוש צורות או יותר בכיוון הזה כך שהמרווח בין קצוות שכנים זהה בכל מקום, לא משנה מה גודל כל צורה. הצורה הראשונה והאחרונה נשארות במקומן, והצורות שביניהן זזות. שורה של חורים בגדלים שונים מקבלת למשל את אותו דופן ביניהם. עברו עם העכבר על הנקודה ותראו מראש לאן הצורות הולכות; שורת המצב אומרת אז מהו הרווח. כשאין די מקום בין הצורות החיצוניות, הרווח הופך לשלילי והצורות חופפות באופן אחיד, כמו כוסות מוערמות.</p>
+<p>אם בין הצורות הנבחרות יש לוח (בסיס שהאחרות עומדות עליו, כמו קופסה שטוחה, לא לוח SBC) שארוך בכיוון הזה מכל האחרות, הצורות נפרסות עליו: הרווח בקצוות שלו גדול כמו זה שביניהן, וצורה בודדת מגיעה לאמצעו. צורות בכמה שורות, כמו החיות של פאזל יתדות, נפרסות שורה אחר שורה; צורות שהתיבות שלהן חופפות לרוחב הכיוון יוצרות שורה אחת. במקום שהצורות לא עומדות בעמודות נקיות, כמו החיות מקדימה לאחורה, הצורות שעומדות זו לצד זו זזות כשורה שלמה במקום זאת. הפאזל כולו דורש אז לחיצה אחת משמאל לימין ולחיצה אחת מקדימה לאחורה.</p>
+<p>בלי לוח, החזיקו <kbd>Shift</kbd> ולחצו קודם על מקום ריק במשטח: המשטח הוא אז הצורה הקבועה, רווחים שווים פורסים את הצורות על כל המשטח עם אותו רווח מהקצוות שלו, והנקודות האחרות מיישרות אותן לקצוות שלו או לאמצעו. לחיצה נוספת עם <kbd>Shift</kbd> על המשטח הריק משחררת אותו. לחיצה על מקום ריק בלי <kbd>Shift</kbd> מסיימת את היישור, כמו <kbd>L</kbd> ו-<kbd>Esc</kbd>.</p>
+<p>החזיקו <kbd>Alt</kbd> ולחצו על הנקודה כדי להקליד בעצמכם את הרווח, נניח 5 mm: הצורות מתיישרות במרחק הזה זו מזו, החל מהצורה הראשונה או מזו שלחצתם עליה ראשונה; על לוח השורה מגיעה לאמצעו. צורה נעולה נשארת במקומה, ולכן אחת שבין הצורות החיצוניות עוצרת את הרווחים השווים. בטאבלט, שאין בו מקש Alt, המתג <strong class="ui">«מצב גודל»</strong> לצד הנקודות עושה את אותו הדבר: הפעילו אותו והנקודות נשארות ריבועים והנקודה של הרווח פותחת את השדה שלה, עד שתכבו אותו.</p>
+</section></section><section class="guide-part"><h2 id="mirroring">שיקוף</h2>
+<p><strong class="ui">«שיקוף»</strong> (<kbd>M</kbd>, או לחיצה ימנית על הבחירה ובחירה בו) הופך את הבחירה על פני מישור: <strong class="ui">«שמאל-ימין»</strong>, <strong class="ui">«קדימה-אחורה»</strong> או <strong class="ui">«למעלה-למטה»</strong>. לחצו על חץ הציר המתאים. זה שימושי לחלקים סימטריים: בנו חצי אחד, העתיקו אותו ושקפו את העותק.</p>
+</section><section class="guide-part"><h2 id="rotating-and-setting-the-pivot">סיבוב וקביעת ציר הסיבוב</h2>
+<p>מסובבים עם החצים המעוקלים על הצורה, עם המספרים בהגדרות או עם <kbd>R</kbd> בצעדים של 45°. כשגוררים על מעגל הסיבוב, הסיבוב נצמד לכל סימון, כלומר כל 22.5°; החזיקו <kbd>Shift</kbd> לצעדים עדינים יותר, וסימונים נוספים מופיעים כל 11.25°. גררו מחוץ למעגל כדי לסובב בחופשיות בצעדים של 1°, או בצעדים של 45° עם <kbd>Shift</kbd>. בדרך כלל הבחירה מסתובבת סביב מרכזה. לפעמים זה לא רצוי, למשל כשצינור מוטה אמור להמשיך להסתובב בקצה שלו. בשביל זה יש את <strong class="ui">«קביעת ציר סיבוב»</strong>: לאחר מכן לחצו על פאה. פאה שטוחה מספקת את מרכזה, למשל את הציר של קצה צינור. לחצו על דופן של חור עגול, או על החלק החיצוני של סיכה, ותקבלו את הציר שלהם, כך שנקודת הציר יושבת בדיוק באמצע החור. בקבוצה או בחבילה הפאה נמשכת על פני חלקים שנפגשים, כמו בגוף אחד, ונקודת הציר עוברת לאמצע הפאה כולה כשהחלקים מאוחדים, חוץ מקבוצה או חבילה עם טקסט בתוכה, או חבילה עם חור בין החלקים שלה. הבחירה מסתובבת עכשיו סביב הנקודה הזו. לחיצה שנייה על הכלי מסירה אותה שוב.</p>
+<p>בדרך כלל החיצים המעוקלים מסתובבים עם הצורה: בצורה נטויה הם עומדים על הצירים שלה. אם למעלה צריך להישאר תמיד למעלה, הפעל בהגדרות את <strong class="ui">«חיצי הסיבוב נשארים עם המשטח»</strong>. אז החיצים מסובבים סביב צירי המשטח (או מישור עבודה שהוצב), מספר שמוקלד ליד חץ מסובב את הצורה במספר המעלות הזה, וידיות הגודל נשארות עם הצורה.</p>
+<p>הזוויות נשארות עם הגוף. בהגדרות שלו, <strong class="ui">«סיבוב»</strong> מציג אותן כ-<strong class="ui">«סביב X»</strong>, <strong class="ui">«סביב Y»</strong> ו-<strong class="ui">«סביב Z (גובה)»</strong>, בשמות כמו של המיקום: Y עובר לרוחב המשטח, Z הוא למעלה. הקלידו שם זווית והגוף מסתובב אליה - סביב מרכזו, או סביב ציר הסיבוב שלו אם יש לו. כשגוף מסובב נבחר, הזוויות שלו מוצגות גם מתחתיו על מישור העבודה; <strong class="ui">«הצגת הזוויות של גופים מסובבים»</strong> בהגדרות מכבה זאת. <strong class="ui">«איפוס ל-0»</strong> קובע את שלוש הזוויות ל-0, המצב שבו הגוף נוצר. <strong class="ui">«קבלה כאפס»</strong> עושה את ההפך עבור רשת משולשים, כמו STL מיובא: הגוף נשאר כפי שסובב, הזוויות שלו הן 0 מכאן והלאה, והמסגרת והידיות שלו עוקבות שוב אחרי המשטח. גם קבוצה עושה זאת: היא מקובצת שוב במקום שבו היא עומדת, כך שהחלקים שלה שומרים על המידות שלהם והמסגרת שלה מונחת לאורך המשטח. לצורות אחרות עם מידות משלהן, גופים מדויקים (STEP), קבוצות נעולות, חבילות וגופים עם צבע, מרקם או עיבוד קצוות אין את הלחצן הזה. <strong class="ui">«יישר מסגרת לפאה»</strong> פועל בכיוון ההפוך כאשר רשת או קבוצה רגילה יושבת עקום בתוך המסגרת שלה (למשל לאחר פיצול חלק נטוי): לחץ על פאה שטוחה והגוף לא יזוז, בעוד המסגרת, ידיות המידה והזוויות יתיישרו לפי אותה פאה — גם כשהזוויות הן 0.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/rotation-card.webp" alt="גוף שמסובב סביב שני צירים: הזוויות שלו מופיעות מתחתיו, והכרטיס «סיבוב» בהגדרות שלו מקבל אותן כמספרים." width="1280" height="800" loading="lazy"><figcaption>גוף שמסובב סביב שני צירים: הזוויות שלו מופיעות מתחתיו, והכרטיס «סיבוב» בהגדרות שלו מקבל אותן כמספרים.</figcaption></figure>
+<p>כשנבחר <strong>גוף אחד</strong>, ציר הסיבוב שייך לגוף הזה: בחרו חלקים אחרים וחזרו, והוא עדיין שם. הוא זז, מסתובב ומשנה גודל עם הגוף, נשמר בפרויקט וחוזר עם ביטול פעולה. תחת <strong class="ui">«מיקום»</strong> יש לציר הסיבוב X, Y ו-Z משלו, שאפשר להקליד או להזיז בקצת, ו-<strong class="ui">«הסרה»</strong> מסיר אותו. אפשר גם לגרור את הסמן האדום של ציר הסיבוב בעכבר: הוא מחליק על פני השטח של הגופים ונצמד לפינות, לאמצעי קצוות ולקצוות, כך שסיכת ציר נוחתת בדיוק על פינה. כשכמה גופים נבחרים, ציר הסיבוב מיועד רק לבחירה הזו, ובחירה חדשה מסירה אותו. קיבוץ או אריזה בחבילה שלהם שומרים עליו: הקבוצה לוקחת את ציר הסיבוב כשלה, עם X, Y ו-Z תחת <strong class="ui">«מיקום»</strong>. החזיקו Shift בזמן גרירת הסמן האדום והוא נצמד במקום זאת למרכז הפאה שמתחת למצביע - הציר של פאה עגולה, האמצע של פאה שטוחה או הקצה של חרוט - תוך הבטה דרך גופים שקופים. גם נקודות ייחוס גלויות תופסות אותו, בין אם גוררים את הסמן ובין אם לוחצים לצד אחת מהן עם הכלי.</p>
+</section><section class="guide-part"><h2 id="laying-flat-on-a-face">הנחה שטוחה על פאה</h2>
+<p>רוצים שחלק ישכב על הצד הטוב ביותר שלו להדפסה? בחרו בו, לחצו על <strong class="ui">«השכבה על פאה»</strong> ואז על הפאה שצריכה להיות למטה. כשמזיזים את המצביע מעל החלק, הפאה שמתחתיו מוארת, כך שרואים איזו פאה עומדים לבחור; סובבו את התצוגה כדי לבדוק את הצדדים האחרים. החלק מסתובב כך שהפאה הזו נשענת על מישור העבודה.</p>
+<p>שני חלקים צריכים להיפגש פאה מול פאה, או להתיישר באותו מישור? בחרו בחלק שצריך לזוז, לחצו על <strong class="ui">«יישור פאות»</strong>, ואז לחצו על הפאה שלו ואחריה על הפאה של החלק השני. בחלון הכלי, <strong class="ui">«פאה מול פאה»</strong> מצמיד את הפאות זו מול זו (גב אל גב, במגע), <strong class="ui">«באותו מישור»</strong> מניח אותן באותו מישור זו לצד זו; <strong class="ui">«מרווח»</strong> משאיר ביניהן רווח, למשל עבור מרווח. <strong class="ui">«יישור»</strong> מזיז את החלק: הוא מסתובב בדרך הקצרה ביותר עד שהפאות מקבילות - בכלל לא אם הן כבר מקבילות - ואז גולש רק לכיוון הפאה השנייה, כך שהוא שומר על מקומו לצדדים. החלק השני נשאר במקומו, וביטול פעולה אחד מחזיר הכול. עד שתלחצו על <strong class="ui">«יישור»</strong>, הפאות שנבחרו נשארות מסומנות: זו של החלק שזז בכתום, והאחרת בירוק. הפעילו את <strong class="ui">«מרכוז הפאות»</strong> והחלק גולש גם לצדדים עד שאמצעי שתי הפאות נמצאים זה מעל זה, כך שהפאות נפגשות במרכז; החלקים שומרים על הסיבוב שלהם זה ביחס לזה. האמצע הוא זה של קו המתאר סביב הפאה, ולכן חורים בה אינם מזיזים אותו.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/mate-faces.webp" alt="חלון הכלי «יישור פאות»: החלק שזז נבחר, אחריו באה פאה של החלק השני, ואז פאה מול פאה או באותו מישור, ורווח לא חובה." width="1280" height="800" loading="lazy"><figcaption>חלון הכלי «יישור פאות»: החלק שזז נבחר, אחריו באה פאה של החלק השני, ואז פאה מול פאה או באותו מישור, ורווח לא חובה.</figcaption></figure>
+<p><strong>חורים על ציר אחד:</strong> <strong class="ui">«אותו ציר»</strong> מיישר פאות עגולות במקום זאת: חור מעל חור, סיכה בתוך חור, בורג בחור המרווח שלו. בחרו בו לפני שלוחצים על הפאות. אחר כך לחצו על החלק העגול הפנימי של חור (או על החלק החיצוני של סיכה) בחלק שזז, ועל פאה עגולה של החלק השני; כל הפאה העגולה מוארת בזמן שמצביעים עליה. <strong class="ui">«יישור»</strong> מסובב את החלק בדרך הקצרה ביותר עד ששני הצירים מקבילים ומחליק אותו ישר אל הציר השני. לאורך הציר הוא נשאר במקום שבו היה, כך שסיכה שומרת על הגובה שלה; דחפו אותה פנימה אחר כך. זה עובד גם על רשתות משולשים מיובאות, כל עוד החור בנוי ממשולשים סביב ציר אחד. גם הקצה המעוגל של קפסולה ופינה מעוגלת נחשבים לפאות עגולות, כך שקצה של קפסולה אחת מונח על קצה של אחרת, גם אם היא מסובבת.</p>
+<p><strong>נקודה על נקודה:</strong> <strong class="ui">«נקודה לנקודה»</strong> מזיז את החלק בקו ישר, בלי לסובב אותו, כך שאחת הנקודות שלו נוחתת על נקודה של חלק אחר. לחצו על פינה, על מקום בקצה, על מרכז של קצה עגול או על נקודת ייחוס בחלק שזז, ואז על הנקודה שבה הוא צריך לנחות; נקודה קטנה מראה איזו נקודה המצביע היה לוקח. תחת <strong class="ui">«הזזה לאורך»</strong> כבו את הצירים שהחלק לא צריך לזוז לאורכם: כשרק X ו-Y פעילים, הנקודה נמצאת ישר מעל הנקודה השנייה או מתחתיה; כשרק Z פעיל, באותו גובה. ביטול פעולה אחד מחזיר הכול. גם מרכז של קטע עגול בקצה מוצע, למשל מרכז קצה של קפסולה או של פינה מעוגלת: הצבע בקרבתו והנקודה תציג אותו.</p>
+<p><strong>סיבוב לפי זוג שני ושלישי:</strong> אחרי <strong class="ui">«יישור»</strong> החלונית נשארת פתוחה לזוג נקודות שני. הנקודה הראשונה נשארת במקום שבו נחתה, מסומנת בכחול, ו-<strong class="ui">«סיבוב»</strong> מסובב את החלק סביבה עד שהקו שעובר דרך הנקודה השנייה שלו עובר דרך הנקודה שבחרתם בחלק השני - כך שני קצוות מגיעים לשכב על קו אחד, גם כשהחלקים אינם באותו אורך. זוג שלישי מסובב את החלק סביב הקו שעובר דרך שתי הנקודות הכחולות עד שהנקודה השלישית שלו פונה אל הנקודה השלישית שבחרתם, כך שגם הפאות מתיישרות - כמו יישור לפי שלוש נקודות בתוכנות CAD אחרות. <strong class="ui">«סיום»</strong> מסיים בכל שלב; כל שלב הוא ביטול פעולה אחד.</p>
+<p><strong>זווית מדויקת בין שתי פאות:</strong> <strong class="ui">«יישור פאות»</strong> משאיר את הפאות מקבילות; אין כלי נפרד לזווית ביניהן, אבל כך אפשר להגיע לזה. תחילה קרבו את הפאות זו לזו עם <strong class="ui">«יישור פאות»</strong>, כך שיהיו מקבילות. אחר כך קבעו את נקודת הציר על הקצה שבו הן נפגשות (<strong class="ui">«קביעת ציר סיבוב»</strong>, לחצו על הקצה או על פינה) והקלידו את הזווית, 15 או 30 למשל, בכרטיס <strong class="ui">«סיבוב»</strong> של החלק. הוא מסתובב סביב נקודת הציר הזו. הצירים של הכרטיס הם צירי המשטח, ולכן זה עובד כשהקצה עובר לאורך X, Y או Z.</p>
+<p>פשוטים באותה מידה הם <strong class="ui">«הורדה למישור העבודה»</strong> (<kbd>D</kbd>), שמוריד את הבחירה אל מישור העבודה, ו-<strong class="ui">«מירכוז במישור העבודה»</strong>. כשמישור העבודה על פאה, הוא ממרכז על הנקודה שבחרתם עם <kbd>W</kbd> ומזיז את הבחירה רק לאורך הפאה הזו, כך שמה שעומד עליה נשאר עליה.</p>
+<p><span dir="ltr"><kbd>Alt</kbd>+<kbd>D</kbd></span> מוריד כמה חלקים כיחידה אחת: כולם יורדים באותו מרחק ולכן שומרים על הגבהים ביניהם, ואילו <kbd>D</kbd> מוריד כל חלק לבדו.</p>
+<p><kbd>C</kbd> מרים את הבחירה, כמו Cruise ב-Tinkercad: היא עוקבת אחרי מצביע העכבר ונשכבת על הפאה של גוף אחר שאתם מעליו, גם על פאות משופעות. לחיצה מניחה אותה שם, <kbd>Esc</kbd> משאיר אותה במקום שבו הייתה. אז החלק התחתון שלה נשען על הפאה, מיושר לקצוות הפאה כמו שצורה חדשה הייתה מיושרת; הוא שומר על הסיבוב שלו סביב ציר הגובה שלו. כמה חלקים נעים יחד ושומרים על המרווחים ביניהם. מעל המשטח הריק, <kbd>C</kbd> מעמיד חלק נטוי זקוף שוב על מישור העבודה. חלק שהפכת בכוונה, כמו מכסה שמודפס על הצד העליון שלו, נשאר הפוך: הצד העליון שלו מונח על הפאה. החזקת <kbd>Shift</kbd> בזמן הנשיאה שוקעת את החלק אל תוך הפאה במקום זאת: הוא נשאר זקוף, החלק העליון שלו בגובה הפאה והגוף מתחתיו, וכך נכנס שקע חרוט או שקע ישר לתוך גוף; צורה חדשה מהספרייה מונחת באותו אופן כשמחזיקים <kbd>Shift</kbd>. <span dir="ltr"><kbd>Shift</kbd>+<kbd>D</kbd></span> מוריד את הבחירה כשהחלק העליון שלה על מישור העבודה במקום הבסיס. בלי מקלדת, בתפריט של לחיצה ארוכה יש <strong class="ui">«הנחה על פאה»</strong> לאותה מטרה.</p>
+</section><section class="guide-part"><h2 id="patterns-row-and-circle">דגמים חוזרים: שורה ומעגל</h2>
+<p>לרשתות של חורים, למעגלי ברגים ולטבעות של שיניים יש את <strong class="ui">«מערך»</strong>. בחרו את הצורות שצריך להכפיל ולחצו עליו בסרט הכלים.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/pattern-tool.webp" alt="הדגם החוזר במצב «מעגל»: ההעתקים מופיעים תחילה כתצוגה מקדימה." width="1280" height="800" loading="lazy"><figcaption>הדגם החוזר במצב «מעגל»: ההעתקים מופיעים תחילה כתצוגה מקדימה.</figcaption></figure>
+<ul><li><strong><strong class="ui">«שורה»</strong>:</strong> הבחירה חוזרת במרווחים שווים. השורה מתקדמת לאורך שלושת הצירים בבת אחת, עם <strong class="ui">«מרווח X»</strong>, <strong class="ui">«מרווח Y»</strong> ו-<strong class="ui">«מרווח Z (גובה)»</strong>: אחד מהם נותן שורה ישרה, שניים או שלושה שורה אלכסונית או מדרגות. מרווח שלילי מניח את השורה לכיוון ההפוך.</li><li><strong><strong class="ui">«פיזור על גוף»</strong>:</strong> לחורים לאורך לוח, לתלייה למפתחות או למתלה למעילים. הניחו את החלק הראשון על הגוף או בתוכו, בחרו <strong class="ui">«לאורך X»</strong> או <strong class="ui">«לאורך Y»</strong> וקבעו את <strong class="ui">«רווח עד הקצה»</strong>: המקור זז כל כך פנימה מהקצה הקרוב (מהקצה ועד צד החלק), וההעתק האחרון שומר על אותו רווח מהקצה הרחוק. המרווח נקבע אז לפי <strong class="ui">«כמות (עם המקור)»</strong>: חמישה חורים או תשעה, הם תמיד ממלאים את הלוח באופן אחיד.</li><li><strong><strong class="ui">«רשת»</strong>:</strong> לחורים של לוח מחורר או לשדה של חלקים זהים. <strong class="ui">«עמודות לאורך X (עם המקור)»</strong> ו-<strong class="ui">«מרווח X»</strong> מניחים את העמודות זו ליד זו, <strong class="ui">«שורות לאורך Y (עם המקור)»</strong> ו-<strong class="ui">«מרווח Y»</strong> את השורות מהחזית אל האחור. עמודה אחת או שורה אחת נותנות קו בודד. ברשת יש לכל היותר 100 חלקים; מעבר לזה השורות נחתכות, והחלון אומר זאת.</li><li><strong><strong class="ui">«מעגל»</strong>:</strong> הבחירה מתפזרת סביב מרכז. כמה העתקים יהיו קובעים תחת <strong class="ui">«כמות (עם המקור)»</strong>, ו-<strong class="ui">«זווית כוללת»</strong> הוא 360° למעגל מלא. בחרו אם ההעתקים מסתובבים יחד. <strong class="ui">«עלייה לכל עותק»</strong> מרים כל העתק מעט יותר מקודמו (בורג או ספירלה עולה), ו-<strong class="ui">«שינוי רדיוס לכל עותק»</strong> מרחיק אותו מהמרכז או מקרב אותו אליו (ספירלה שטוחה); יחד הם נותנים ספירלה חרוטית. ספירלה מתפתלת סביב פעם אחת לכל היותר: זווית מעל 360° נחשבת למעגל מלא, ויש לכל היותר 100 העתקים.</li></ul>
+<p>טיפ: קבעו תחילה את נקודת הציר על פאה עם <strong class="ui">«קביעת ציר סיבוב»</strong>, ואז מרכז המעגל נמצא בדיוק שם. ללא ציר סיבוב המרכז הוא אמצע הלוח (<strong class="ui">«מרכז X»</strong> ו-<strong class="ui">«מרכז Y»</strong> על 0), ולכן חלק שרחוק ממנו יקבל מעגל רחב; קבעו את שני השדות למיקום החלק עצמו כדי לקבל טבעת צפופה.</p>
+<p>אחר כך החלקים שומרים את מרכז המעגל כנקודת הציר שלהם, גם לאחר קיבוץ. שם שייך חלק נוסף, למשל כדור באמצע שלוש רגליים: אמצע התיבה של החלקים אינו המרכז, כי שלוש רגליים ממלאות תיבה רחבה יותר בכיוון אחד מאשר בשני. לחצו לחיצה ימנית על החלקים ובחרו <strong class="ui">«סימון ציר הסיבוב»</strong>, והמרכז של החלק שאתם גוררים מצטמד אליו.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/pattern-spiral.webp" alt="הדגם החוזר במצב «מעגל» עם עלייה ושינוי רדיוס לכל העתק: ההעתקים מטפסים ומתרחבים כמו ספירלה." width="1280" height="800" loading="lazy"><figcaption>הדגם החוזר במצב «מעגל» עם עלייה ושינוי רדיוס לכל העתק: ההעתקים מטפסים ומתרחבים כמו ספירלה.</figcaption></figure>
+<p>ההעתקים מופיעים תחילה כתצוגה מקדימה. רק <strong class="ui">«יצירה»</strong> יוצר אותם. אם ההעתקים הם חורים, קבצו אותם אחר כך עם הגוף שהם צריכים לחתוך.</p>
+<p>כשהתיבה <strong class="ui">«קיבוץ העותקים»</strong> מסומנת, <strong class="ui">«יצירה»</strong> מקבץ את המקור ואת כל ההעתקים לאובייקט אחד באותו שלב, כמו שהיה עושה <strong class="ui">«קיבוץ»</strong>: טבעת של 36 חלקים היא אז חלק אחד שאפשר להזיז, לצבוע או לחתוך איתו. מעל 5 חלקים התיבה מסומנת מעצמה; ברגע שסימנתם או ביטלתם אותה בעצמכם, היא נשארת כפי שקבעתם. <strong class="ui">«פירוק קבוצה»</strong> מחזיר את החלקים. אם הקיבוץ לא מצליח, הדגם עדיין נכנס כחלקים נפרדים וההודעה אומרת מדוע.</p>
+</section><section class="guide-part"><h2 id="hole-pattern-on-a-face">דגם חורים על פאה</h2>
+<p>לפתחי אוורור, לרשתות רמקולים, לסלים ולמארזים, <strong class="ui">«דוגמת חורים»</strong> פורס חורים בצורה אחידה על פאה שטוחה או סביב דופן של גליל. אין עוד צורך ליצור חור אחד, לשכפל אותו ולהניח אותו על הדופן. בחרו גוף אחד בלבד ולחצו על <strong class="ui">«דוגמת חורים»</strong> בקבוצה <strong class="ui">«שיקוף ומערך»</strong> בסרט הכלים, ליד הדגם החוזר. אפשר גם ללחוץ לחיצה ימנית על הגוף, או למצוא אותו עם <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>.</p>
+<ol><li>לחצו על פאה שטוחה של הגוף. כל הפאה השטוחה סביב הלחיצה נחשבת, לא רק המשולש שמתחת למצביע. הדופן העגולה של גליל, של צינור או של קדח עובדת גם היא, ראו בהמשך; כל פאה מעוקלת אחרת לא: תקבלו רמז ותלחצו על פאה שטוחה במקום זאת. בקבוצה או בחבילה פאה נמשכת על פני חלקים שנפגשים, כמו בגוף אחד; בחבילה רק כשאין בהם חור. החלקים מחוברים זמן קצר אחרי פתיחת הכלי; עד אז רק הפאה של חלק אחד מוארת מתחת למצביע, ולחיצה ממתינה לחיבור. בקבוצה או בחבילה שיש בה טקסט, רק הפאה של חלק אחד מוארת, והלחיצה מחברת את החלקים.</li><li>בחלון, קבעו איך החורים נראים ואיך הם מונחים:</li></ol>
+<ul><li><strong><strong class="ui">«צורת החור»</strong>:</strong> <strong class="ui">«עגול»</strong>, <strong class="ui">«ריבוע»</strong>, <strong class="ui">«מלבן»</strong>, <strong class="ui">«משושה»</strong>, <strong class="ui">«טיפה»</strong> או <strong class="ui">«חריץ»</strong>. <strong class="ui">«טיפה»</strong> הוא חור עגול עם חוד למעלה, כך שחורים בדופן עומדת מודפסים בלי תמיכה: הגודל הוא הקוטר של החלק העגול, והחוד מגיע לכ-1.21 פעמים הקוטר הזה. הוא תמיד מצביע למעלה ואי אפשר לסובב או להטות אותו. בדופן עגולה הוא דורש דופן שעומדת זקופה; בפאה אופקית, שבה &quot;למעלה&quot; לא משנה, כולם מצביעים לאותו כיוון.</li><li><strong>גודל:</strong> <strong class="ui">«קוטר (Ø)»</strong> של חור עגול, <strong class="ui">«אורך צלע»</strong> של חור מרובע, <strong class="ui">«רוחב»</strong> ו-<strong class="ui">«גובה»</strong> למלבן ולחריץ. בשביל המשושה הגודל הוא <strong class="ui">«קוטר בין הפינות (Ø)»</strong>.</li><li><strong><strong class="ui">«זווית החורים»</strong>:</strong> <strong class="ui">«ריבוע»</strong>, <strong class="ui">«מלבן»</strong>, <strong class="ui">«משושה»</strong>, <strong class="ui">«חריץ»</strong> (ריבוע ב-45 הוא מעוין): מסובב כל חור בפאה במספר המעלות הזה, נגד כיוון השעון כשמסתכלים על הפאה, מ--90 עד 90. השורות נשארות ישרות; אם חורים מסובבים היו מתקרבים יותר מדי, גם באלכסון, layerling מרחיב את המרווח ואת מרווח השורות כך שדופן נשארת ביניהם.</li><li><strong><strong class="ui">«שיפוע דרך הדופן»</strong>:</strong> פאות שטוחות בלבד, לא עם שקע ישר, שקע חרוט או צורה משלכם: משפע כל חור דרך הדופן, מ--60 עד 60 מעלות. בדופן עומדת, שיפוע חיובי מעלה את הקצה הפנימי, כך שהגשם זורם החוצה. הגודל נשאר הגודל של החור עצמו, ולכן הוא נראה מעט ארוך יותר על הפאה; שני קצות כל חור שומרים על השוליים. שיפוע מסתיר את הפנים רק כשעובי הדופן כפול sin(הזווית) הוא לפחות גובה החור, לכן השתמשו בחריצים נמוכים או בדופן עבה יותר לשם כך.</li><li><strong><strong class="ui">«צורה משלך»</strong>:</strong> חוזר על צורה מהסצנה במקום חור: מסמרת, בליטה או מרקם של לוח מעוין. בחרו אותה תחת <strong class="ui">«צורה מהסצנה»</strong>. הרוחב והעומק שלה הם המקום שהיא תופסת; היא עומדת זקופה על הפאה כפי שנוצרה, בלי סיבוב משלה. גוף מונח על הפאה ומתחבר אליה, חור נחתך פנימה לעומק שהוא גובהו. הצורה עצמה נשארת במקומה.</li><li><strong><strong class="ui">«סוג החור»</strong>:</strong> חורים עגולים בלבד. <strong class="ui">«רגיל»</strong> הוא חור ישר, <strong class="ui">«שקיעה»</strong> מוסיף כיס לראש של בורג, <strong class="ui">«שקיעה קונית»</strong> חרוט של 90° לבורג שקוע. הגודל הוא אז <strong class="ui">«קוטר הגוף»</strong>; <strong class="ui">«קוטר הראש»</strong> ובשקע הישר גם <strong class="ui">«עומק הראש»</strong> קובעים את הראש. <strong class="ui">«גודל הבורג»</strong> ממלא את כולם בשביל בורג מטרי. בשקע חרוט הוא מציע גם את המידות באינץ' #2 עד #14, שהחרוט שלהן הוא 82°.</li><li><strong><strong class="ui">«מרווח ממרכז למרכז»</strong>:</strong> המרחק מאמצע חור אחד לאמצע הבא. אם הוא קטן ממה שהחורים מאפשרים, layerling מעלה אותו לערך הקטן ביותר האפשרי כך שדופן נשארת בין החורים. במלבנים ובחריצים הוא נמדד לאורך השורה, משמאל לימין.</li><li><strong><strong class="ui">«שורות ממרכז למרכז»</strong>:</strong> מלבנים וחריצים בלבד: המרחק משורה אחת לבאה. כך חורים צרים וגבוהים עומדים קרוב זה לזה כשהשורות נשארות רחוקות. חור ברוחב 2 מ&quot;מ ובגובה 14 מ&quot;מ צריך 4 מ&quot;מ לאורך השורה ו-16 מ&quot;מ משורה לשורה עם דופן של 2 מ&quot;מ.</li><li><strong><strong class="ui">«דופן בין החורים»</strong>:</strong> אותו מרחק, בניסוח אחר: הדופן שנשארת בין שני חורים שכנים, שהיא עובי הדופן בהדפסה. קבעו אותה והמרווח מאמצע לאמצע נקבע בהתאם (במלבנים ובחריצים גם מרווח השורות), ולהפך. במשושים, במלבנים ובחריצים layerling מודד את המרחק הקטן ביותר בין הקצוות שלהם.</li><li><strong><strong class="ui">«סידור»</strong>:</strong> <strong class="ui">«רשת»</strong> מניח את החורים בשורות ובעמודות. <strong class="ui">«מדורג»</strong> מזיז כל שורה שנייה בחצי מרווח ומקרב את השורות, כך שלכל חור יש שכנים באותו מרחק - במשושים זה יוצר חלת דבש.</li><li><strong><strong class="ui">«לאורך הקצה»</strong>:</strong> טבעת של חורים לאורך הקצה החיצוני של הפאה במקום זאת, <strong class="ui">«שוליים עד קצה הפאה»</strong> פנימה ממנו - חורי ברגים סביב מכסה או לוח. <strong class="ui">«פיזור לפי»</strong> <strong class="ui">«מרווח»</strong> שומר בערך על המרווח, <strong class="ui">«מספר»</strong> קובע את <strong class="ui">«מספר חורים»</strong>; בכל מקרה המרווח מוחלק כך שהטבעת נסגרת בלי פער. <strong class="ui">«חור בכל פינה»</strong> (מופעל בהתחלה) מניח חור בכל פינה ומחלק כל צד בצורה אחידה ביניהן. בפאה עגולה, או כשהתיבה לא מסומנת, החורים הולכים בצורה אחידה סביב מלמעלה, ו-<strong class="ui">«התחלה לאורך הקצה»</strong> מזיז את כל הטבעת לאורך הקצה.</li><li><strong><strong class="ui">«אקראי»</strong>:</strong> פוזר כמה חורים ש-<strong class="ui">«מספר חורים»</strong> אומר על הפאה או על הדופן העגולה. <strong class="ui">«מרווח ממרכז למרכז»</strong> הוא אז המרחק הקטן ביותר בין כל שניים מהם, ובדופן עגולה נמדד בדרך הקצרה סביב. הוא מוגדל במקום הצורך, כך שהחורים אף פעם לא נתקלים זה בזה על הפאה, בכל כיוון שהם מסובבים. <strong class="ui">«זרע»</strong> קובע היכן הם נמצאים: אותו מספר עם אותן הגדרות נותן שוב אותם חורים, והקובייה לידו (<strong class="ui">«פריסה אקראית חדשה»</strong>) בוחרת מספר אחר. אם אין מקום לכל כך הרבה, נוצרים פחות והחלון אומר כמה.</li><li><strong><strong class="ui">«חור באמצע»</strong>:</strong> עם <strong class="ui">«לאורך הקצה»</strong> ובלשונית <strong class="ui">«חורי הרכבה»</strong> (לא למתלה של 19 אינץ'). סמנו אותו לקבלת חור נוסף באמצע הפאה, כמו האחרים - חורי הניקוז בתחתית עציץ, למשל. הוא אינו נספר במספר החורים. בחורים עגולים, מרובעים ומשושים רגילים, <strong class="ui">«גודל משלו לחור שבאמצע»</strong> מאפשר לקבוע את <strong class="ui">«גודל החור שבאמצע»</strong>. כשאמצע הפאה פתוח, או שהחור היה מתקרב יותר מדי לאחרים, הוא מושמט ושורה אחת אומרת זאת.</li><li><strong><strong class="ui">«שוליים עד קצה הפאה»</strong>:</strong> המרחק הפנוי בין החורים לקצה הפאה. רק חורים שנמצאים כולם בתוך הפאה פחות השוליים האלה נוצרים; כל מה שהיה חורג מעבר לכך מושמט. השוליים נשמרים גם סביב פתחים בפאה. ב-0, חורים רגילים דרך כל העובי בדגם רשת או מוסט נחתכים בקצה במקום להיות מושמטים, כך שרשת אוורור או חלת דבש מגיעות עד הקצה (חור שהיה רק שורט את הקצה מושמט; שקעים ישרים, שקעים חרוטים, חורים עיוורים, צורות משלכם והדופן העגולה נשארים בתוך הפאה). שורה מתחת לשדה אומרת זאת.</li><li><strong><strong class="ui">«מסגרת לאורך הקצה»</strong>:</strong> מוצג רק בשוליים 0, מ-0 עד 10 מ&quot;מ. מעל 0 נשאר מסגרת מלאה ברוחב הזה לאורך הקצה וסביב הפתחים של הפאה, והחורים נחתכים במקום שבו היא מתחילה, כך שהקצה חלק. המסגרת היא גוף בפני עצמו («מסגרת»), בעובי הגוף שמאחורי הפאה, מקובצת עם הגוף המחורר. מבין דרכי הנחת הסריג, זו שמשאירה הכי מעט פסים דקים מהדפנות שבין החורים מנצחת; שורה סופרת את אלה שנשארו, וגודל או מרווח שונים מעט מזיזים אותם.</li><li><strong><strong class="ui">«שכבה עליונה בצבע שני»</strong>:</strong> לפאות שטוחות ולחורים רגילים. סמנו אותו וקבעו <strong class="ui">«עובי השכבה העליונה»</strong> (מילימטר אחד בהתחלה) ו-<strong class="ui">«צבע השכבה העליונה»</strong>: החורים עוברים דרך השכבה הזו בלבד. ביצירה הגוף הופך לחבילה של שני גופים, הרשת בצבע שנבחר (עם המסגרת, אם יש) והגוף פחות הרשת בצבע שלו, מלא למטה וממלא את חורי הרשת עד הפאה. כך הפאה שטוחה, ובהדפסה עם הפאה למטה שני הצבעים מתחילים בשכבות הראשונות, בלי גשרים ובלי תמיכות בתאים. קובץ ה-3MF מכיל את השניים כגופים נפרדים בצבעיהם.</li><li><strong><strong class="ui">«עומק»</strong>:</strong> <strong class="ui">«דרך כל הגוף»</strong> (ברירת המחדל) חותך דרך כל הדופן. עם <strong class="ui">«עומק מותאם»</strong> קובעים את העומק במילימטרים, לשקעים, למשל. בשקע חרוט או ישר דרך הדופן, <strong class="ui">«שקיעה קונית בצד השני»</strong> או <strong class="ui">«שקיעה בצד השני»</strong> מניחים את הראש בצד הפנימי של הדופן במקום זאת, למארז שמבריגים מבפנים: החורים נשארים במקומם ועוברים רק דרך הדופן הזו.</li></ul>
+<ol><li>החורים מופיעים מיד כתצוגה מקדימה על הפאה ועוקבים אחרי כל ערך. החלון אומר כמה חורים נכנסים. <strong class="ui">«פאה אחרת»</strong> בוחר פאה אחרת, <kbd>Esc</kbd> סוגר את הכלי, וכמו חלונות הכלים האחרים הוא זז לפי שורת הכותרת שלו.</li><li>רק <strong class="ui">«יצירה»</strong> יוצר את החורים.</li></ol>
+<p>החורים הם חורים רגילים מקובצים עם הגוף, בדיוק כמו אחרי <strong class="ui">«קיבוץ»</strong>: דבר לא נאפה פנימה. <strong class="ui">«פירוק קבוצה»</strong> מפרק את הקבוצה שוב ומשחרר כל חור, ואז אפשר להזיז, לשנות או למחוק אותם אחד אחד. הכול הוא שלב אחד עבור <strong class="ui">«ביטול פעולה»</strong>. הכלי אינו יוצר יותר מ-400 חורים בבת אחת; הגדילו אז את החורים או הרחיבו את המרווח.</p>
+<p>הדופן העגולה של גליל, של צינור או של קדח מקבלת חורים גם היא: מחזיק עטים, אהיל למנורה, צינור עם פתחי אוורור. לחצו על הדופן במקום על פאה שטוחה; כל הדופן מוארת מתחת למצביע. כל חור מצביע אז ישר אל הציר, והשורות הולכות סביב הדופן. בדופן שהולכת כל הדרך סביב, בכל שורה מספר שלם של חורים, מוחלק כך שהטבעת נסגרת בלי פער ואף פעם לא קרובה מהמרווח; החלון אומר כמה חורים הולכים סביב ובאיזה מרחק זה מזה. השוליים נשמרים מול הקצוות למעלה ולמטה ומול פתחים בדופן, ובחלק של דופן (קצה מעוגל, למשל) גם מול צדדיה. <strong class="ui">«דרך הדופן»</strong> חותך דרך הדופן האחת שלחצתם ומשאיר את הצד הרחוק של צינור שלם; בגליל מלא החורים נכנסים עד האמצע שלו. כשלוחצים בתוך קדח, החורים הולכים החוצה דרך הדופן שלו. <strong class="ui">«לאורך הקצה»</strong> מיועד לפאות שטוחות ואינו מוצע על דופן.</p>
+<p>בינה מלאכותית יכולה לעשות את אותו הדבר דרך גשר ה-MCP עם <code>layerling_perforate_face</code> (ראו את הפרק <a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בינה מלאכותית עם MCP</a>).</p>
+<p>בלוח או במכסה עם חריצים בצדדים, <strong class="ui">«לאורך הקצה»</strong> פורס את החורים בצורה לא אחידה. לשם כך ל-<strong class="ui">«דוגמת חורים»</strong> יש לשונית שנייה ליד <strong class="ui">«דוגמה»</strong>, <strong class="ui">«חורי הרכבה»</strong>: היא מניחה את החורים בפינות המלבן הקטן ביותר סביב הפאה שנבחרה, באותו מרחק מצדדיו, גם בלוח מסובב או עם חריצים. <strong class="ui">«מרחק מהצדדים»</strong> נמדד עד קצה החור, כולל ראש הבורג, או עם <strong class="ui">«נמדד עד מרכז החור»</strong> עד אמצעו. עם <strong class="ui">«מספר חורים»</strong>, ארבעה הולכים בפינות והשאר בזוגות, במרווחים אחידים לאורך הצדדים, למשל למכסה אטום למים. בפאה עגולה, כמו המכסה של קופסה עגולה, הם הולכים בצורה אחידה סביב מעגל, שלושה או יותר. סוג החור והגדלים זהים לאלה של הדגם: רגיל, שקע ישר או שקע חרוט, דרך כל העובי או לעומק מסוים. הם נוצרים כצורות חור רגילות מקובצות עם הגוף, ולכן גם <strong class="ui">«קוטר החור»</strong> של הקבוצה פועל עליהם.</p>
+<p>בלשונית <strong class="ui">«חורי הרכבה»</strong>, <strong class="ui">«חורים עבור»</strong> מציע <strong class="ui">«ברגים»</strong> (כמו למעלה) או <strong class="ui">«ארון תקשורת 19 אינץ׳»</strong>, ללוח קדמי שנכנס למתלה של 19 אינץ'. ארבעה חריצים של 10.3 × 6.8 מ&quot;מ הולכים בפינות, שוכבים לאורך הצד הארוך של הלוח, במרחק 465.1 מ&quot;מ זה מזה לרוחב, כך שהם פוגשים את המסילות של המתלה; סוג החור, הגדלים והמרחק אינם חלים אז. <strong class="ui">«גובה הפאנל»</strong> הוא בהתחלה <strong class="ui">«מותאם לפאנל הזה»</strong>: הלוח לוקח את מספר יחידות המתלה השלמות הקטן ביותר שהוא נכנס בו וממוקם באמצען, כך שהחורים העליונים והתחתונים באותו מרחק מקצות הלוח ופוגשים את חורי המסילה בכל יחידה. או בחרו לוח סטנדרטי מ-1U עד 6U, עם החורים שלו כפי ש-IEC 60297-3-100 קובע; הערה אומרת כשהפאה אינה בגובה הזה. שורה מתחת לבחירה מספרת היכן יצאו החורים, ובפאה צרה מדי או נמוכה מדי, מדוע אין חורים.</p>
+</section><section class="guide-part"><h2 id="hole-for-a-thread-insert">חור לתוספת הברגה</h2>
+<p>תוספת הברגה לחום נלחצת לתוך חלק פלסטיק עם מלחם ונותנת לברגים הברגה שאינה נשחקת. <strong class="ui">«תותבת הברגה»</strong> יוצר את החור שלה במקום שבו לוחצים ואומר לכם תחילה אם בחלק יש מספיק חומר שם. בחרו גוף אחד בלבד, פתחו את ספריית הצורות ולחצו על <strong class="ui">«תותבת הברגה»</strong> תחת <strong class="ui">«חורים ופתחים»</strong>. אפשר גם למצוא אותו עם <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>. בניגוד לצורות האחרות אי אפשר לגרור אותו אל העיצוב, כי הוא פועל על הגוף שבחרתם.</p>
+<ol><li>בחרו בחלון את <strong class="ui">«גודל התותבת»</strong>: M2 עד M8, M3, M4 ו-M5 הקצרים, או 1/4-20. עם <strong class="ui">«גודל משלך»</strong> מקלידים את קוטר החור ואת אורך התוספת; הדופן שצריכה להישאר סביב החור נגזרת מהקוטר. החלון מראה את הקוטר והעומק של החור ואת הדופן הזו.</li><li>לחצו על המקום בחלק. פאה שטוחה מתאימה, וכך גם הדופן החיצונית של גליל או צינור; כל עקמומיות אחרת נדחית עם רמז. טבעת מראה את החור: ירוקה כשבחלק יש את הדופן שלצד החור ואת העומק שמאחוריו שהתוספת צריכה, אדומה כשאחד מהם חסר. האדום אומר איזה מהם ובכמה, ועד כמה החלק צריך להיות רחב סביב החור.</li><li>הזיזו את הטבעת בגרירה מעל החלק, או הקלידו את המרחק מהקצה השמאלי והתחתון של פאה שטוחה תחת <strong class="ui">«מקום על הפאה»</strong>. <strong class="ui">«הזזה למרכז הפאה»</strong> מניח אותה באמצע הפאה, שם הסימן הסגול מראה אותה. כל הזזה נמדדת מחדש. <strong class="ui">«מדידה מהפינה»</strong> בוחר את הפינה שממנה סופרים את המרחקים, ו<strong class="ui">«אחד בכל אחת מארבע הפינות»</strong> יוצר אחד בכל אחת מארבע הפינות במרחקים האלה. גם בחלון <strong class="ui">«כיס מגנט»</strong> יש את שניהם; שם החלק שנוגע בפאה אינו מקבל כיס כשיוצרים את כל הארבעה.</li><li><strong class="ui">«בחירת מקום אחר»</strong> בוחר מקום אחר, ו-<kbd>Esc</kbd> סוגר את הכלי. רק <strong class="ui">«יצירת חור»</strong> יוצר את החור, ורק במקום שהטבעת ירוקה. אחר כך הכלי נשאר פתוח על החלק, והלחיצה הבאה מתחילה את החור הבא; <strong class="ui">«סיום»</strong> סוגר אותו. אם לא נבחר דבר, הכלי ממתין שתלחצו על החלק.</li></ol>
+<p>החור הוא צורת חור רגילה מקובצת עם הגוף, כמו החורים של דגם החורים, ונתח ה-CAD חותך אותו כגליל אמיתי, כך שהקדח מדויק. <strong class="ui">«פירוק קבוצה»</strong> משחרר את החור שוב. הוא עמוק כמו אורך התוספת ובולט מעט מהפאה כדי שייפתח בצורה נקייה. בינה מלאכותית יכולה לעשות את אותו הדבר דרך גשר ה-MCP עם <code>layerling_thread_insert</code> (ראו את הפרק <a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בינה מלאכותית עם MCP</a>).</p>
+</section><section class="guide-part"><h2 id="magnet-pocket">כיס מגנט</h2>
+<p>צבעי פסלונים מכניסים מגנטים עגולים קטנים לחיבורים של דמות מרובת חלקים במקום להדביק אותה, כך שאפשר לפרק אותה לצביעה ולמשלוח; גם קופסאות ומכסים מוחזקים כך. הכלי <strong class="ui">«כיס מגנט»</strong> חותך כיס למגנט: עמוק כמו המגנט ועוד 0.2 מ&quot;מ, כך שהמגנט יושב מעט מתחת לפאה, ומתחתיו באר דבק צרה יותר, כדי שיהיה מקום לדבק והמגנט יונח על מדף ולא יחליק פנימה אל תוך הדפסה חלולה. כשהכיס והבאר נחתכים מהחלק, הם יוצרים צורה של כובע צילינדר הפוך. בחרו גוף אחד בדיוק, פתחו את ספריית הצורות ולחצו על <strong class="ui">«כיס מגנט»</strong> תחת <strong class="ui">«חורים ופתחים»</strong>, או חפשו אותו באמצעות <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>.</p>
+<ol><li>בחרו את <strong class="ui">«גודל המגנט»</strong>, מ-2 × 1 עד 12 × 3 מ&quot;מ, או הקלידו את הקוטר והגובה של המגנט. <strong class="ui">«מרווח סביב המגנט (מ״מ לכל צד)»</strong> הוא המרווח סביב המגנט מכל צד, 0.1 מ&quot;מ בהתחלה. <strong class="ui">«בור דבק מתחת לכיס»</strong> מופעל בהתחלה. החלון מציג את מידות הכיס.</li><li>לחצו על המקום בחלק, פאה שטוחה או הדופן החיצונית של גליל או צינור, כמו בתוספת ההברגה. טבעת מציגה את הכיס: ירוקה היכן שיש בחלק דופן של 1 מ&quot;מ לידו ועומק מאחוריו, אדומה היכן שאין, עם הסיבה. גררו אותה על החלק, הקלידו את מקומה, או העבירו אותה לאמצע הפאה.</li><li><strong class="ui">«אותו כיס בחלק שפוגש אותו»</strong> (מופעל בהתחלה) מחפש את החלק שנפגש עם הפאה במקום הזה, במרחק של 1 מ&quot;מ לכל היותר: החצי השני של החיבור, העומד במקום שבו הוא מתאים, כפי שחלקי דמות מגיעים מהפסל. החלק הזה מקבל את אותו כיס הפונה אל החלק הזה, כך שהמגנטים נפגשים; טבעת שנייה מציגה אותו. שורה בחלון מציינת את שם החלק, או מסבירה מדוע הוא לא מקבל כיס (אין חלק במקום, פאה מעוקלת, אין מספיק חומר). כדי להגיע לפאה שהחלק האחר מכסה, הסתירו את החלק הזה: הוא עדיין מקבל את הכיס שלו. הוא נשאר מוסתר עד שתציגו אותו שוב.</li><li>רק <strong class="ui">«יצירת כיס»</strong> חותך את הכיסים. <strong class="ui">«בחירת מקום אחר»</strong> בוחר מקום אחר. אחר כך הכלי נשאר פתוח על החלק לכיס הבא, באותו גודל או בגודל אחר, כך שכל המגנטים של חלק נכנסים בפעם אחת; כל כיס הוא צעד נפרד לביטול. <strong class="ui">«סיום»</strong> או <kbd>Esc</kbd> סוגרים אותו. אם לא נבחר דבר, הכלי ממתין שתלחצו על החלק.</li></ol>
+<p>כל כיס הוא חור רגיל המקובץ עם החלק שלו, כמו החור של תוספת ההברגה, ו-<strong class="ui">«פירוק קבוצה»</strong> משחרר אותו שוב. לפני שלוחצים את המגנטים פנימה, חברו כל זוג כך שימשכו זה את זה וסמנו את הצד הפונה החוצה, אחרת מגנט אחד ייכנס הפוך. כדי לתת מגנטים מיד לשני חצאי חלק שפיצלתם, כלי הפיצול מציע אותם כמחבר (ראו הפרק על גופים וחורים). בינה מלאכותית יכולה לעשות את אותו הדבר דרך גשר ה-MCP באמצעות <code>layerling_magnet_pocket</code> (ראו הפרק <a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בינה מלאכותית עם MCP</a>).</p>
+</section><section class="guide-part"><h2 id="pushing-a-face-out-or-in">דחיפת פאה החוצה או פנימה</h2>
+<p>לדופן עבה יותר, לרפידה בולטת על פאה או לכיס החתוך לתוכה, הכלי <strong class="ui">«פאה»</strong> פועל על פאה שטוחה אחת, או על כמה פאות של גוף אחד בבת אחת. הוא פועל גם על STL מיובא, שבו אין סקיצה לשינוי. בחרו גוף אחד בדיוק ולחצו על <strong class="ui">«פאה»</strong> בקבוצה <strong class="ui">«שיקוף ומערך»</strong> של הסרט, ליד דגם החורים. אפשר גם ללחוץ לחיצה ימנית על הגוף, או לחפש אותו באמצעות <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>.</p>
+<ol><li>לחצו על פאה שטוחה של הגוף. כמו בדגם החורים, כל הפאה השטוחה סביב הלחיצה נחשבת; פאה מעוקלת לא מתאימה כאן, וגם לא דופן עגולה. בקבוצה או בחבילה הפאה נמשכת על פני חלקים הנפגשים, כמו בדגם החורים. הבחירה נשארת פתוחה: לחיצה על פאה אחרת של הגוף מוסיפה אותה, ולחיצה על פאה שנבחרה, או על החלק המוצג יוצא ממנה, מסירה אותה שוב. פאה אחת מספיקה.</li><li>בחלון, לכל הפאות שנבחרו בבת אחת:</li></ol>
+<ul><li><strong><strong class="ui">«כיוון»</strong>:</strong> בחרו <strong class="ui">«החוצה: הוספת חומר»</strong> לחומר העומד על הפאה או <strong class="ui">«פנימה: חיתוך כיס»</strong> לכיס החתוך לתוכה. כיס לא יהיה עמוק יותר מהגוף שמאחורי הפאה; בגוף חלול הוא עדיין יכול להגיע לחלל. עם כמה פאות, כל הכיסים באותו עומק, ולכן הפאה שמאחוריה יש הכי פחות גוף קובעת את הגבול.</li><li><strong><strong class="ui">«היסט פנימה מקצה הפאה»</strong>:</strong> כמה רחוק הקו החדש נשאר בתוך קצה הפאה. כשיוצאים החוצה, 0 לוקח את כל הפאה, מה שמעבה דופן. פתחים בפאה גדלים באותו מידה.</li><li><strong><strong class="ui">«רדיוס פינה»</strong>:</strong> מעגל כל פינה של הקו, גם הפנימיות, כך שקצה חד מסתיים בקשת. חריץ צר מפעמיים הרדיוס נסגר, וחלק בפאה הצר מפעמיים ההיסט והרדיוס יחד מושמט.</li><li><strong><strong class="ui">«עומק»</strong>:</strong> כמה רחוק החלק החדש בולט מהפאה, או כמה עמוק הכיס.</li><li><strong><strong class="ui">«כגוף נפרד (לא מקובץ)»</strong>:</strong> כשהמתג מופעל, החלק החדש (או החור של כיס) הוא גוף נפרד לצד הגוף ולא קבוצה איתו, כך שאפשר לשנות את גודלו, להזיז אותו או להשתמש בו לחיתוך מיד.</li></ul>
+<ol><li>התוצאה מוצגת מיד כתצוגה מקדימה על כל פאה שנבחרה ועוקבת אחרי כל ערך. אם ההיסט והרדיוס לא משאירים דבר מאחת הפאות, החלון אומר זאת ו-<strong class="ui">«יצירה»</strong> ממתין: הקטינו אותם, או הסירו את הפאה ללא תצוגה מקדימה. <strong class="ui">«פאה אחרת»</strong>, ועם כמה פאות <strong class="ui">«ניקוי»</strong>, מתחיל את הבחירה מחדש, <kbd>Esc</kbd> סוגר את הכלי.</li><li>רק <strong class="ui">«יצירה»</strong> יוצר אותו. כל פאה מקבלת חלק משלה, ישר החוצה ממנה או פנימה אליה. היכן ששתי פאות הנדחפות החוצה ללא היסט נפגשות בקצה, נשאר חריץ לאורך הקצה הזה.</li></ol>
+<p>מה שהכלי מוסיף הוא גוף סקיצה רגיל, מקובץ עם הגוף אלא אם <strong class="ui">«כגוף נפרד (לא מקובץ)»</strong> מופעל (אז אין ל-<strong class="ui">«עריכת קבוצה»</strong> מה לפתוח, והחלק חופשי): שום דבר לא נאפה. <strong class="ui">«עריכת קבוצה»</strong> פותח את הקבוצה, ו-<strong class="ui">«עריכת סקיצה»</strong> על החלק החדש מציג את הקו שהוא עוקב אחריו. בחלק העליון או התחתון של גוף סקיצה פשוט - שטח אחד, לא מקובץ, משוקף, מתחדד, מפותל או נוטה, וללא קו מתאר, טבעת מפתחות, עיגול פינה או שיפוע - זהו הקו החיצוני של הגוף עצמו, מוזז פנימה בעת הבנייה, כך שהקווים והקשתות שלו נשארים מדויקים בכל מקום שליבת ה-CAD יכולה להזיז אותם פנימה, עבור כלי הקצוות וייצוא STEP. אם משנים את הגודל מאוחר יותר, החלק שומר על ההיסט שלו. בכל פאה אחרת, ובכל פאה של רשת מיובאת, הקו עוקב אחרי המשולשים של הפאה, ועקומה מורכבת מקטעים ישרים קצרים. הכול, גם עם כמה פאות, הוא צעד אחד עבור <strong class="ui">«ביטול פעולה»</strong>. כדי לשנות את ההיסט או הרדיוס מאוחר יותר, בטלו והפעילו את הכלי שוב. כדי לעגל אחר כך את הקצה העליון, השתמשו ב-<strong class="ui">«עיגול פינה»</strong> עם <strong class="ui">«קצוות עליונים»</strong> על הקבוצה כצעד אחרון: כמו כל טיפול בקצוות בקבוצה, הוא מאחד את הקבוצה לגוף אחד.</p>
+<p>בינה מלאכותית יכולה לעשות את אותו הדבר דרך גשר ה-MCP באמצעות <code>layerling_push_face</code> (ראו הפרק <a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html">בינה מלאכותית עם MCP</a>).</p>
+</section><section class="guide-part"><h2 id="changing-several-parts-at-once">שינוי כמה חלקים בבת אחת</h2>
+<p>כשכמה חלקים נבחרים, לוח המאפיינים בצד ימין מציג כמה הם ומציע את מה שחל על כולם יחד: <strong class="ui">«מלא»</strong> או <strong class="ui">«חור»</strong>, צבע אחד לכולם (לחיצה על <strong class="ui">«מלא»</strong> פותחת את הצבעים) והנעילה. בבחירה מעורבת, לחיצה אחת הופכת את כולם לגופים מלאים או לחורים. אם אחד החלקים נעול, אפשר להשתמש רק בנעילה. גדלים משנים בעזרת הידיות, באמצעות <strong class="ui">«שינוי קנה מידה באחוזים»</strong> או בהקלדת מספר בתווית גודל. עם כמה חלקים המספר הוא גודל הבחירה כולה: כל חלק גדל איתה, וגם המרווחים ביניהם, כמו בגרירת ידית. גוף מלא וחור פועלים גם בלחיצה ימנית או במקשים <kbd>S</kbd> ו-<kbd>H</kbd>.</p>
+<p>כשכל החלקים שנבחרו הם מאותו סוג, כמו כמה גלילים או כמה חורי ברגים, הלוח מציג גם את הגדלים שלהם, למשל <strong class="ui">«קוטר»</strong> או <strong class="ui">«גודל הבורג»</strong>. ערך שנקבע שם עובר לכל חלק, וכל אחד נשאר במקומו, כאילו שינית אותו לבדו, כך שחורי ברגים רבים מקבלים גודל חדש בבת אחת, בצעד ביטול אחד. היכן שהחלקים שונים, השדה מציג <strong class="ui">«שונים»</strong>; בשדה של רוחב, אורך, גובה או קוטר אפשר אז להקליד «120%», וכל חלק מקבל 120% מהגודל שלו עצמו. כמו בחלק יחיד, <strong class="ui">«שמירת פרופורציות»</strong> ו-<span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span> לוקחים איתם את שאר הגדלים, כל חלק שומר על הקצה התחתון שלו, ו-<span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> גורם לו לגדול סביב האמצע שלו במקום זאת, מה שמתאים לחור השוכב על צדו. שום דבר לא מקשר בין החלקים אחר כך. גודל שמתפרש בכיוון אחר באחד החלקים בגלל שהוא מסובב מושמט. קבוצות לא מוצעות: לחורים העגולים של קבוצה יש מחוון <strong class="ui">«קוטר החור»</strong> משלהם (<a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html">גופים וחורים</a>).</p>
+</section><section class="guide-part"><h2 id="scaling-by-percent">שינוי גודל באחוזים</h2>
+<p>כדי להגדיל או להקטין חלק אחד או כמה חלקים באותו שיעור, נניח את כל החלקים בקובץ הדפסה ב-20%, השתמשו ב-<strong class="ui">«שינוי קנה מידה באחוזים»</strong>. בחרו את החלקים, לחצו עליהם לחיצה ימנית ובחרו <strong class="ui">«שינוי קנה מידה באחוזים»</strong>, או חפשו אותו באמצעות <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>.</p>
+<p>תחת <strong class="ui">«גודל חדש»</strong> מקלידים את הגודל החדש כאחוז מהגודל הנוכחי: 120% הוא גדול יותר בחמישית, 50% הוא חצי מהגודל. הרוחב, העומק והגובה משתנים באותה מידה, כך שהיחסים נשמרים. התחתית נשארת במקומה, כך ששום דבר לא שוקע לתוך המשטח.</p>
+<p>לבניית דגמים בחרו <strong class="ui">«קנה מידה של דגם»</strong> במקום <strong class="ui">«אחוזים»</strong> בראש החלון. <strong class="ui">«מידה»</strong> מציע את המידות הנפוצות מ-Z (1:220) עד 16mm (1:19.05), ובשדה <strong class="ui">«קנה מידה 1:»</strong> מקלידים כל קנה מידה אחר, כמו 35 עבור 1:35. אם הדגם נבנה בגודל האמיתי של המקור, השאירו את <strong class="ui">«בגודל מלא»</strong> נבחר: 1:87 הופך אותו לקטן פי 87. אם בניתם אותו בגודל אחר, בחרו <strong class="ui">«בגודל אחר»</strong>, בחרו <strong class="ui">«גובה»</strong> או <strong class="ui">«אורך»</strong> (הצד הארוך ביותר על פני המשטח) והקלידו ב-<strong class="ui">«גודל אמיתי»</strong> מה הגודל האמיתי של המקור, במטרים (ברגל ביחידות אימפריאליות). עץ שגובהו 16 מטר במציאות הופך אז ל-16,000 מ&quot;מ / 87 = 184 מ&quot;מ גובה ב-H0, לא משנה באיזה גודל היה קודם. הגודל החדש מוצג מתחת לשדות לפני שלוחצים על <strong class="ui">«שינוי קנה מידה»</strong>. קנה המידה נשאר מוגדר כל עוד העורך פתוח.</p>
+<p>עם כמה חלקים בוחרים כיצד הם גדלים:</p>
+<ul><li><strong><strong class="ui">«יחד»</strong>:</strong> החלקים גדלים סביב המרכז המשותף שלהם, והמרווחים גדלים איתם. השלם הופך לגדול יותר כאילו היה חלק אחד.</li><li><strong><strong class="ui">«כל אחד במקומו»</strong>:</strong> כל חלק גדל במקומו, והמרווחים ביניהם נשארים זהים.</li></ul>
+<p>כדי לשמור מקום אחד בחלק בדיוק כפי שהוא - צוואר הבקבוק והתבריג שלו, כדי שהפקק עדיין יתאים, חור לבורג, פתח לשקע, כיתוב - הניחו עליו תיבה, גליל או כדור וסמנו <strong class="ui">«אזור מוגן»</strong> במאפיינים שלו. הוא נעשה שקוף. בשינוי גודל, מה שבתוך האזור שומר על גודלו וצורתו ורק זז למקום שאליו שינוי הגודל מעביר את מרכז החלק שלו בגוף: צוואר הבקבוק נשאר על הכתף שגדלה. רחוק מהאזור החלק משנה גודל כרגיל, כך שבקבוק עגול נשאר עגול, ופס צר סביב האזור, ברוחב שליש ממנו, מגשר בהדרגה; השאירו מעט מקום בין אזור לבין קצה שצריך להישאר ישר. אזור שבולט מהחלק משני הצדדים בכיוון מסוים, כמו דרך לוח, עוקב אחרי החלק בכיוון הזה: חור עובר שומר על רוחבו ועובר דרך הלוח העבה יותר. החלון מציין את האזורים המשתתפים, החלק הופך לרשת והאזורים זזים איתו. אזור נחשב גם כשהוא מוסתר; זהו גוף עזר, לכן הסתירו או מחקו אותו לפני ההדפסה. האזור פועל עם <strong class="ui">«שינוי קנה מידה באחוזים»</strong>, עם מתיחה ועם <strong class="ui">«החלה סביב אזורים מוגנים»</strong> להצרה, לפיתול או להטיה; אם גוררים ידית או מקלידים גודל, קנה המידה של החלק כולו משתנה והאזור מתעלמים ממנו.</p>
+<p>אזורים פועלים גם במתיחה ובעיוות. מתיחה ב-<strong class="ui">«מתיחה»</strong> שהמישור שלה עובר דרך אזור נעשית ממש לצד האזור, בצד הקרוב, כך שהחלק שבאזור רק זז; שורת המצב מציינת זאת. ב-<strong class="ui">«התחדדות»</strong> וב-<strong class="ui">«פיתול והטיה»</strong> הגדירו הצרה, פיתול או הטיה כרגיל, ואז לחצו <strong class="ui">«החלה סביב אזורים מוגנים»</strong> באותו כרטיס: מה שבאזור שומר על גודלו וצורתו ורק זז ומסתובב עם הגוף, ופס צר סביב האזור עובר בהדרגה לשאר המעוות. האזורים נחשבים היכן שהגוף היה בלי הצרה ופיתול. הגוף הופך לרשת.</p>
+<p>שדה האחוזים מקבל את המיקוד כשהחלון נפתח, ולכן מהמקלדת זה <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>, האחוזים, <kbd>Enter</kbd>; <kbd>Esc</kbd> סוגר את החלון. רק <strong class="ui">«שינוי קנה מידה»</strong> (או <kbd>Enter</kbd> בשדה) משנה את העיצוב, וצעד אחד אחורה מבטל אותו. כשיש חלק נעול בבחירה, הוא לא נפתח.</p>
+<p>כדי לשנות רק מימד אחד, הרוחב או האורך, ולהשאיר את האמצע במקומו, לחצו על המספר ליד הצורה, הקלידו למשל «20/2» וסיימו ב-<span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span>. עם <kbd>Enter</kbd> בלבד הצורה גדלה או קטנה מהקצה הנגדי. עוד על כך תחת «עבודה עם הידיות» ב-<a href="/api/desktop/layerling/ui/madrich/shapes.html">צורות</a>.</p>
+</section><section class="guide-part"><h2 id="undoing">ביטול פעולות</h2>
+<p><strong class="ui">«ביטול פעולה»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>) ו-<strong class="ui">«ביצוע חוזר»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span> או <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Y</kbd></span>) עוברים על ההיסטוריה שלכם. כמה צעדים נשמרים עם העיצוב השמור קובעים בהגדרות תחת <strong class="ui">«היסטוריה»</strong>. הצביעו על אחד הכפתורים והעצה הצפה שלו מציינת את הצעד שהוא יבטל או יחזיר, עם המידה היכן שיש לצעד כזו, כמו «עיגול קצוות של Box (5 מ&quot;מ)» או «הוזזו 3 עצמים (12 מ&quot;מ)»; ההודעה שאחרי הצעד אומרת אותו דבר. כדי לחזור כמה צעדים בבת אחת, השתמשו בתצוגת ההיסטוריה שלהלן. הודעה המדווחת על צעד שנעשה זה עתה, כמו «3 צורות נמחקו», כוללת כפתור ביטול שמחזיר בדיוק את הצעד הזה.</p>
+</section><section class="guide-part"><h2 id="looking-back-the-history-view">מבט לאחור: תצוגת ההיסטוריה</h2>
+<p><strong class="ui">«היסטוריה»</strong>, ליד ביטול וביצוע חוזר, פותח תצוגה של ההיסטוריה שלכם בלי לשנות דבר. אזור העבודה מציג את העיצוב כפי שהיה, ומחוון בתחתית עובר על כל צעד ביטול: כל הדרך ימינה היא המצב הנוכחי, כל צעד שמאלה הוא ביטול אחד קודם, ומצבים שביטלתם נמצאים מימין לנוכחי. מקשי החצים עוברים בין המצבים, <kbd>Esc</kbd> חוזר למצב הנוכחי. גלגל העכבר מעל המחוון עושה אותו דבר, מצב אחד לכל תנועה, עד מצב מוקדם יותר; <kbd>Page Up</kbd> ו-<kbd>Page Down</kbd> קופצים עשרה מצבים, <kbd>Home</kbd> עובר למצב הוותיק ביותר ו-<kbd>End</kbd> חוזר לנוכחי. אפשר לסובב ולהגדיל את התצוגה בינתיים וללחוץ על עצמים כדי להחזיר אותם (ראו להלן), אבל אי אפשר להזיז דבר; העיצוב עצמו נשאר בדיוק כפי שהוא. אם הסרגל מכסה משהו, גררו אותו הצידה בשורת הכותרת שלו; לחיצה כפולה עליו מחזירה אותו. כפתור הרשימה בשורת הכותרת מציג כל צעד בשמו ברשימה, החדש ביותר למעלה: לחיצה על צעד עוברת למצב הזה, המצב שבו העיצוב נמצא מסומן <strong class="ui">«עכשיו»</strong>, וצעדים שביטלתם אפורים. הרשימה נשארת פתוחה בפעם הבאה אם השארתם אותה פתוחה. שני כפתורי ההפעלה מתחת למחוון מריצים את ההיסטוריה כמו סרט: זה המצביע ימינה מנגן קדימה מהמצב המוצג, זה המצביע שמאלה מנגן אחורה, כל מצב לרגע, עד הסוף; לחיצה חוזרת על אותו כפתור משהה, והזזת המחוון, הגלגל, המקשים או הרשימה משתלטים. אם התחיל בסוף דרכו, הוא מתחיל שוב מהקצה השני. <strong class="ui">«מהירות»</strong> קובע כמה זמן כל מצב נשאר (איטי, רגיל או מהיר) ונזכר לפעם הבאה. הקליטו את המסך בזמן ההפעלה כדי להראות איך חלק נוצר.</p>
+<p>שני דברים אפשר לקחת ממצב קודם. <strong class="ui">«פרויקט חדש מהמצב הזה»</strong> מכניס את המצב הזה לעיצוב חדש בסקירה, בשם העיצוב הזה עם השעה של המצב בסוגריים - עיצוב שנשמר לפני ש-layerling רשם שעות אומר «עותק» במקום זאת - ועם ההיסטוריה עד הנקודה הזו, כך שהביטול ממשיך לפעול שם. <strong class="ui">«ייצוא המצב הזה»</strong> פותח את הייצוא הרגיל עם המצב הזה כעיצוב, כך שאפשר לשמור אותו כ-STL, 3MF, STEP, תמונה או קובץ LYL עם ההיסטוריה עד המצב הזה.</p>
+<p><strong class="ui">«עבור למצב זה»</strong> סוגר את התצוגה והופך את המצב המוצג לעיצוב הנוכחי בבת אחת, בדיוק כאילו לחצת על ביטול או ביצוע מחדש את מספר הפעמים המתאים. ההיסטוריה אינה נחתכת: שלבים שדולגו נשארים זמינים לביצוע מחדש או לביטול.</p>
+<p>אפשר גם להחזיר עצמים בודדים לעיצוב. לחצו על עצם במצב המוצג - <kbd>Shift</kbd>+לחיצה מוסיפה עוד או מסירה אחד שוב, לחיצה על מקום ריק לא בוחרת דבר - ובחרו <strong class="ui">«החזרה לעיצוב»</strong>. התצוגה נסגרת ועותק של כל עצם נוחת בעיצוב הנוכחי בדיוק כפי שהיה במצב ההוא ובמקום שהיה לו שם, נבחר, לצד כל מה שהעיצוב מחזיק עכשיו; שום דבר אחר לא משתנה. זה צעד אחד, ולכן ביטול מחזיר אותו. השתמשו בזה לגרסה של חלק ששיניתם מאז, או לחלק שמחקתם. קבוצה חוזרת שלמה; הערות ונקודות ייחוס על עצם נשארות מאחור. שמו נושא את השעה של המצב ההוא, כמו «Box (12:32)», כך שקל להבחין בינו לבין הגרסה שיש לעיצוב עכשיו. כדי להחזיר חלק מתוך קבוצה, בחרו את הקבוצה ובחרו <strong class="ui">«פתיחת קבוצה»</strong> או לחצו <kbd>E</kbd>, כמו בעיצוב: חלקיה מפורסים היכן שעריכת הקבוצה הייתה מציבה אותם, מוכנים לבחירה, והסרגל אומר באיזו קבוצה אתם נמצאים. <strong class="ui">«יציאה»</strong> סוגר אותה שוב. זה רק לצורך הסתכלות - הקבוצה, העיצוב וההיסטוריה נשארים כפי שהם.</p>
+<p><strong class="ui">«מחיקת ההיסטוריה»</strong> נמצא לבד בתחתית השמאלית של הסרגל. אחרי שאלה הוא מסיר כל צעד קודם לצמיתות: העיצוב שומר על המצב שיש לו עכשיו (לא על המוצג), לביטול אין לאן לחזור וקובץ שנשמר אחר כך לא נושא היסטוריה. השתמשו בו כדי לשתף עיצוב בלי עברו, או כדי להתחיל את צעדי הביטול מחדש. אי אפשר לבטל אותו; כדי לשתף קובץ בלי לגעת בעיצוב שלכם, בחרו <strong class="ui">«ללא»</strong> בעת הייצוא במקום זאת.</p>
+<p>כדי להקל על עיצוב גדול בלי לאבד את כל ההיסטוריה שלו, מחקו צעדים בודדים. כשהרשימה פתוחה, כל צעד מציג מימין בערך כמה מקום מחיקתו תפנה, כפי שהעיצוב נשמר: רשת שכמה צעדים חולקים אינה נספרת לאף אחד מהם לבדו, וצעדים שמפנים פחות מ-10 KB לא מציגים דבר. גוף מסובב נשמר כרשת חדשה אחרי כל סיבוב, ולכן הצעדים האלה הם בדרך כלל הגדולים. הפח ליד צעד מוחק את הצעד הזה בלבד אחרי שאלה: העיצוב נשאר כפי שהוא, והביטול מהצעד שאחריו עובר ישר לזה שלפניו. אי אפשר למחוק את הצעד שבו העיצוב עומד. מעל הרשימה מופיע כמה מקום כל ההיסטוריה תופסת, ו-<strong class="ui">«מחיקת השלבים הגדולים ביותר»</strong> בוחר כל צעד שמפנה 1 MB או יותר בכוחות עצמו ושואל לפני שהוא מוחק אותם יחד. כשעיצוב גדול מדי כדי שהדפדפן יאחסן אותו עם כל ההיסטוריה שלו, להודעה שאומרת זאת יש כפתור <strong class="ui">«הצגת שלבים»</strong> שפותח את הרשימה הזו.</p>
+<p>כשכל ההיסטוריה מגיעה לכ-200 MB, הודעה אומרת זאת, פעם אחת לכל עיצוב, עם אותו כפתור <strong class="ui">«הצגת שלבים»</strong>. היסטוריה גדולה מאטה את השמירה ויכולה להביא את הדפדפן לגבול הזיכרון שלו. מספר הצעדים אומר מעט על כך: כמה צעדים היוצרים רשת חדשה, כמו מרקם משטח, שוקלים יותר ממאות הזזות.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/madrich/shapes.html"><small>הפרק הקודם</small>הוספה והתאמה של צורות</a><a class="next" href="/api/desktop/layerling/ui/madrich/solids-and-holes.html"><small>הפרק הבא</small>גופים וחורים</a></div>
+      </main>
+    </div>
+    <footer class="note">המדריך גדל יחד עם התוכנה. אם משהו חסר או שגוי, ספרו לנו ב <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=he" rel="noopener">תרומה ל-layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">דיונים</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">עוד ב-GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad הוא סימן מסחרי של Autodesk, Inc. layerling הוא פרויקט עצמאי ואינו קשור ל-Autodesk, נתמך או ממומן על ידה.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="חזרה לעורך";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="פתיחת העורך";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

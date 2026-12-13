@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Usein kysytyt kysymykset - layerlingin käyttöopas</title>
+    <meta name="description" content="Lyhyet vastaukset kysytyimpiin kysymyksiin tallentamisesta, suurista malleista, pyöristyksistä, tekoälystä ja tulostamisesta – jokaisen perässä linkki tarkempaan ohjeeseen.">
+    <link rel="canonical" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Usein kysytyt kysymykset - layerlingin käyttöopas">
+    <meta property="og:description" content="Lyhyet vastaukset kysytyimpiin kysymyksiin tallentamisesta, suurista malleista, pyöristyksistä, tekoälystä ja tulostamisesta – jokaisen perässä linkki tarkempaan ohjeeseen.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/opas/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Käyttöopas</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/opas/search-index.json" data-nothing="Mitään ei löytynyt." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Hae oppaasta" aria-label="Hae oppaasta" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Kieli">Suomi</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi" aria-current="true">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Avaa editori</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Editori on jo auki toisessa välilehdessä - siirry vain sinne.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Luvut"><h2>Luvut</h2><p class="print-link"><a href="/api/desktop/layerling/ui/opas/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Koko opas tulostettavaksi</span></a></p><ol><li><a href="/api/desktop/layerling/ui/opas/getting-started.html">Aloitus</a></li><li><a href="/api/desktop/layerling/ui/opas/view-and-workplane.html">Näkymä ja työtaso</a></li><li><a href="/api/desktop/layerling/ui/opas/shapes.html">Muotojen asettaminen ja säätäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/select-and-arrange.html">Valitseminen ja järjestäminen</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html">Kiinteät ja reiät</a></li><li><a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html">Särmien pyöristäminen ja viistäminen sekä kovertaminen ontoksi</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html">Luonnokset: ääriviivasta kappaleeksi</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html">Teksti ja kaareva teksti</a></li><li><a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html">Kierteet, hammaspyörät ja muut osat</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html">Mittaus ja muistiinpanot</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html">Valmistautuminen 3D-tulostukseen</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html">Tiedostot, tallentaminen ja jakaminen</a></li><li><a href="/api/desktop/layerling/ui/opas/shortcuts.html">Pikanäppäimet</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html">Rakentaminen tekoälyn kanssa (MCP)</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html">Asentaminen sovellukseksi, työskentely ilman verkkoyhteyttä ja oma isännöinti</a></li><li><a href="/api/desktop/layerling/ui/opas/videos.html">Videoita layerlingistä</a></li><li><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html">Tabletti ja kosketus</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" aria-current="page">Usein kysytyt kysymykset</a></li><li><a href="/api/desktop/layerling/ui/opas/features.html">Kaikki yhdellä silmäyksellä</a></li></ol></nav>
+      <main>
+<h1>Usein kysytyt kysymykset</h1>
+<p class="lead">Lyhyet vastaukset kysytyimpiin kysymyksiin tallentamisesta, suurista malleista, pyöristyksistä, tekoälystä ja tulostamisesta – jokaisen perässä linkki tarkempaan ohjeeseen.</p>
+<div class="toc toc-deep"><b>Tällä sivulla</b><ul><li><a href="#tallentaminen-ja-varmuuskopiot">Tallentaminen ja varmuuskopiot</a><ul><li><a href="#minne-suunnitelmani-tallentuvat-ja-onko-kaeytoessae-pilvipalvelua">Minne suunnitelmani tallentuvat, ja onko käytössä pilvipalvelua?</a></li><li><a href="#suunnitelmani-ovat-kadonneet-mitae-tapahtui">Suunnitelmani ovat kadonneet. Mitä tapahtui?</a></li><li><a href="#miten-varmuuskopioin-kaiken-ja-myoes-automaattisesti-kansioon">Miten varmuuskopioin kaiken ja myös automaattisesti kansioon?</a></li><li><a href="#miten-varmuuskopioin-kansioon-iphonella-tai-ipadilla">Miten varmuuskopioin kansioon iPhonella tai iPadilla?</a></li><li><a href="#dropbox-tiedostot-puuttuvat-layerlingistae-ipadilla-mitae-teen">Dropbox-tiedostot puuttuvat layerlingistä iPadilla. Mitä teen?</a></li><li><a href="#mitkae-varmuuskopio-zip-tiedostot-minun-kannattaa-saeilyttaeae">Mitkä varmuuskopio-ZIP-tiedostot minun kannattaa säilyttää?</a></li><li><a href="#miten-siirraen-suunnitelman-toiselle-tietokoneelle-tai-toiseen-selaimeen">Miten siirrän suunnitelman toiselle tietokoneelle tai toiseen selaimeen?</a></li><li><a href="#mitae-tapahtuu-kun-tyhjennaen-selaimen-tiedot">Mitä tapahtuu, kun tyhjennän selaimen tiedot?</a></li><li><a href="#asetukseni-eivaet-pysy-uusissa-suunnitelmissa-mitae-teen">Asetukseni eivät pysy uusissa suunnitelmissa. Mitä teen?</a></li><li><a href="#miten-kaeytaen-osia-uudelleen-muissa-malleissa">Miten käytän osia uudelleen muissa malleissa?</a></li><li><a href="#miten-palaan-aiempaan-tilaan">Miten palaan aiempaan tilaan?</a></li><li><a href="#voivatko-stl-ja-3mf-mennae-suoraan-projektikansiooni-ja-miten-saan-taas-tavallisen-latauksen">Voivatko STL ja 3MF mennä suoraan projektikansiooni? Ja miten saan taas tavallisen latauksen?</a></li><li><a href="#tallennusikkuna-sulkeutui-eikae-tiedostoa-naey-miksi">Tallennusikkuna sulkeutui eikä tiedostoa näy. Miksi?</a></li></ul></li><li><a href="#asentaminen-ja-paeivitykset">Asentaminen ja päivitykset</a><ul><li><a href="#onko-ladattavaa-sovellusta">Onko ladattavaa sovellusta?</a></li><li><a href="#toimiiko-layerling-ilman-internetiae">Toimiiko layerling ilman internetiä?</a></li><li><a href="#miten-saan-paeivityksen">Miten saan päivityksen?</a></li><li><a href="#mitkae-selaimet-ja-tabletit-toimivat">Mitkä selaimet ja tabletit toimivat?</a></li><li><a href="#miksi-naekymaepalkkini-on-kahdessa-sarakkeessa">Miksi näkymäpalkkini on kahdessa sarakkeessa?</a></li><li><a href="#3d-hiirtaeni-ei-tunnisteta-tai-se-kaeaentaeae-vaeaeraeaen-suuntaan-mitae-voin-tehdae">3D-hiirtäni ei tunnisteta tai se kääntää väärään suuntaan. Mitä voin tehdä?</a></li><li><a href="#naekymaekuution-ylaepinnan-napsauttaminen-pyoeraeyttaeae-koko-suunnitelman-miksi">Näkymäkuution yläpinnan napsauttaminen pyöräyttää koko suunnitelman. Miksi?</a></li></ul></li><li><a href="#tekoaely">Tekoäly</a><ul><li><a href="#mikae-on-helpoin-tapa-ottaa-tekoaely-kaeyttoeoen">Mikä on helpoin tapa ottaa tekoäly käyttöön?</a></li><li><a href="#miksi-tekoaely-ei-tavoita-sivustoa-layerling-com">Miksi tekoäly ei tavoita sivustoa layerling.com?</a></li><li><a href="#onko-asennettu-sovellus-paikallinen-kopio">Onko asennettu sovellus paikallinen kopio?</a></li><li><a href="#mikae-tekoaely-toimii-ja-mitae-se-maksaa">Mikä tekoäly toimii, ja mitä se maksaa?</a></li><li><a href="#gemini-cli-ei-enaeae-toimi-mitae-nyt">Gemini CLI ei enää toimi – mitä nyt?</a></li><li><a href="#miten-oma-paikallinen-kopioni-saa-paeivitykset">Miten oma paikallinen kopioni saa päivitykset?</a></li><li><a href="#mitae-tietoja-tekoaelyn-tarjoajalle-laehetetaeaen">Mitä tietoja tekoälyn tarjoajalle lähetetään?</a></li></ul></li><li><a href="#muisti-nopeus-ja-historia">Muisti, nopeus ja historia</a><ul><li><a href="#miksi-layerling-hidastuu-stl-tiedostoni-kanssa">Miksi layerling hidastuu STL-tiedostoni kanssa?</a></li><li><a href="#miksi-historiastani-puuttuu-vaiheita">Miksi historiastani puuttuu vaiheita?</a></li><li><a href="#mitae-teen-kun-selaimen-tallennustila-on-taeynnae">Mitä teen, kun selaimen tallennustila on täynnä?</a></li><li><a href="#suunnitelma-ei-tallennu-vaikka-tallennustila-on-laehes-tyhjae-mitae-nyt">Suunnitelma ei tallennu, vaikka tallennustila on lähes tyhjä. Mitä nyt?</a></li><li><a href="#kuinka-suuri-suunnitelma-voi-olla">Kuinka suuri suunnitelma voi olla?</a></li><li><a href="#suunnitelmani-on-liian-suuri-tallennettavaksi-mitae-nyt">Suunnitelmani on liian suuri tallennettavaksi. Mitä nyt?</a></li><li><a href="#selaimen-muisti-on-loppunut-mikae-auttaa">Selaimen muisti on loppunut. Mikä auttaa?</a></li><li><a href="#suunnitelma-avautuu-hyvin-hitaasti-tai-ei-lainkaan-mitae-voin-tehdae">Suunnitelma avautuu hyvin hitaasti tai ei lainkaan. Mitä voin tehdä?</a></li><li><a href="#layerling-nykii-mitkae-asetukset-auttavat">layerling nykii. Mitkä asetukset auttavat?</a></li><li><a href="#editori-pysaehtyy-tai-laskee-pitkaeaen-odottaisinko-vai-lataisinko-sivun-uudelleen">Editori pysähtyy tai laskee pitkään. Odottaisinko vai lataisinko sivun uudelleen?</a></li><li><a href="#3d-naekymae-jaeae-tyhjaeksi-tai-ilmoitus-sanoo-ettei-se-kaeynnistynyt-mitae-nyt">3D-näkymä jää tyhjäksi tai ilmoitus sanoo, ettei se käynnistynyt. Mitä nyt?</a></li></ul></li><li><a href="#tuodut-mallit">Tuodut mallit</a><ul><li><a href="#yksinkertaista-verkko-vai-tee-tarkaksi-kumpi-valitaan">”Yksinkertaista verkko” vai ”Tee tarkaksi”: kumpi valitaan?</a></li><li><a href="#miksi-leikkaus-epaeonnistuu-tai-verkko-on-ei-vesitiivis">Miksi leikkaus epäonnistuu tai verkko on ”ei vesitiivis”?</a></li><li><a href="#miten-tuon-svg-tiedoston-oikein">Miten tuon SVG-tiedoston oikein?</a></li><li><a href="#miten-saan-monivaerisen-svg-kuvan-aeaeriviivan-tai-siluetin">Miten saan monivärisen SVG-kuvan ääriviivan tai siluetin?</a></li><li><a href="#miten-teen-ontosta-tuodusta-mallista-umpinaisen">Miten teen ontosta tuodusta mallista umpinaisen?</a></li></ul></li><li><a href="#pyoeristykset-ja-viisteet">Pyöristykset ja viisteet</a><ul><li><a href="#miten-pyoeristaen-laatikon-tai-levyn-kulmat">Miten pyöristän laatikon tai levyn kulmat?</a></li><li><a href="#miksi-pyoeristystae-ei-voi-tehdae">Miksi pyöristystä ei voi tehdä?</a></li><li><a href="#miksi-pyoeristykseni-katosivat-luonnoksen-muokkauksen-jaelkeen">Miksi pyöristykseni katosivat luonnoksen muokkauksen jälkeen?</a></li><li><a href="#miksi-en-voi-valita-joitakin-tuodun-mallin-saermiae">Miksi en voi valita joitakin tuodun mallin särmiä?</a></li><li><a href="#miksi-ympyraekuvion-kopiot-ovat-niin-kaukana-toisistaan">Miksi ympyräkuvion kopiot ovat niin kaukana toisistaan?</a></li><li><a href="#miten-viistaen-tai-pyoeristaen-aukkojen-reunat-kappaleessa-jossa-on-pintakuviointi-tai-tiheae-verkko">Miten viistän tai pyöristän aukkojen reunat kappaleessa, jossa on pintakuviointi tai tiheä verkko?</a></li></ul></li><li><a href="#ryhmaet-reiaet-ja-mitat">Ryhmät, reiät ja mitat</a><ul><li><a href="#miksi-reiaet-venyvaet-soikeiksi-kun-venytaen-ryhmaeae">Miksi reiät venyvät soikeiksi, kun venytän ryhmää?</a></li><li><a href="#miksi-sylinterini-pysyy-pyoereaenae-kun-vedaen-yhdestae-reunasta">Miksi sylinterini pysyy pyöreänä, kun vedän yhdestä reunasta?</a></li><li><a href="#miksi-ryhmittely-epaeonnistuu-tai-tulokseen-jaeae-rakoja">Miksi ryhmittely epäonnistuu tai tulokseen jää rakoja?</a></li><li><a href="#miksi-osa-katosi-kun-ryhmitin-sen">Miksi osa katosi, kun ryhmitin sen?</a></li><li><a href="#miksi-en-voi-purkaa-ryhmaeae">Miksi en voi purkaa ryhmää?</a></li><li><a href="#voinko-linkittaeae-kopiot-niin-ettae-yhden-muuttaminen-muuttaa-kaikki">Voinko linkittää kopiot niin, että yhden muuttaminen muuttaa kaikki?</a></li><li><a href="#miksi-suojattu-alue-ei-toimi-kun-muutan-kappaleen-kokoa-kahvoista">Miksi suojattu alue ei toimi, kun muutan kappaleen kokoa kahvoista?</a></li><li><a href="#miten-muokkaan-yhtae-osaa-ryhmaen-sisaellae">Miten muokkaan yhtä osaa ryhmän sisällä?</a></li><li><a href="#miten-saan-yhden-osan-takaisin-aiemmasta-tilasta">Miten saan yhden osan takaisin aiemmasta tilasta?</a></li><li><a href="#miten-sijoitan-reiaen-kolmion-keskelle">Miten sijoitan reiän kolmion keskelle?</a></li><li><a href="#kuinka-korkea-luonnoksesta-tehty-kappale-on-ja-miten-muutan-sitae">Kuinka korkea luonnoksesta tehty kappale on, ja miten muutan sitä?</a></li><li><a href="#miten-saan-nimen-ympaerille-reunuksen-kuten-lightburnin-offset-toiminnolla">Miten saan nimen ympärille reunuksen, kuten LightBurnin offset-toiminnolla?</a></li><li><a href="#miten-saan-yhtae-suuret-vaelit-osieni-vaeliin">Miten saan yhtä suuret välit osieni väliin?</a></li><li><a href="#miten-teen-ontoksi-koverretun-kappaleen-pohjasta-seinaemiae-paksumman">Miten teen ontoksi koverretun kappaleen pohjasta seinämiä paksumman?</a></li><li><a href="#miten-valitsen-kumpi-puolisko-saa-tapit-jaettaessa">Miten valitsen, kumpi puolisko saa tapit jaettaessa?</a></li><li><a href="#miten-teen-suppilon-tai-ontelon-kartion">Miten teen suppilon tai ontelon kartion?</a></li><li><a href="#miten-muutan-tekstiae-sen-jaelkeen-kun-olen-kiertaenyt-sen-sylinterin-ympaerille">Miten muutan tekstiä sen jälkeen, kun olen kiertänyt sen sylinterin ympärille?</a></li></ul></li><li><a href="#tulostaminen-ja-vienti">Tulostaminen ja vienti</a><ul><li><a href="#stl-3mf-obj-vai-step-minkae-valitsen">STL, 3MF, OBJ vai STEP: minkä valitsen?</a></li><li><a href="#3mf-avautuu-viipalointiohjelmassa-yhdelle-alustalle-miten-saan-jokaisen-kappaleen-omalle-alustalleen">3MF avautuu viipalointiohjelmassa yhdelle alustalle. Miten saan jokaisen kappaleen omalle alustalleen?</a></li><li><a href="#miten-vaerini-siirtyvaet-viipalointiohjelmaan">Miten värini siirtyvät viipalointiohjelmaan?</a></li><li><a href="#osani-eivaet-mahdu-toisiinsa-paljonko-vaelystae-ne-tarvitsevat">Osani eivät mahdu toisiinsa. Paljonko välystä ne tarvitsevat?</a></li><li><a href="#miksi-layerling-sanoo-ettae-osa-ei-mahdu-tulostimeen">Miksi layerling sanoo, että osa ei mahdu tulostimeen?</a></li><li><a href="#miksi-tulosteen-kyljessae-olevien-reikien-ylaereuna-painuu-kasaan">Miksi tulosteen kyljessä olevien reikien yläreuna painuu kasaan?</a></li></ul></li><li><a href="#tietoja-layerling-ohjelmasta">Tietoja layerling-ohjelmasta</a><ul><li><a href="#miten-layerling-tehdaeaen-ja-paljonko-se-maksaa">Miten layerling tehdään, ja paljonko se maksaa?</a></li><li><a href="#onko-layerling-ilmainen-ja-saanko-myydae-sillae-suunnittelemiani-malleja">Onko layerling ilmainen, ja saanko myydä sillä suunnittelemiani malleja?</a></li><li><a href="#voinko-kaeyttaeae-layerlingiae-koululuokan-kanssa">Voinko käyttää layerlingiä koululuokan kanssa?</a></li><li><a href="#miten-ilmoitan-virheestae-tai-esitaen-toiveen">Miten ilmoitan virheestä tai esitän toiveen?</a></li><li><a href="#mistae-voin-ladata-layerling-logon">Mistä voin ladata layerling-logon?</a></li></ul></li></ul></div>
+<p>Jokainen vastaus on lyhyt ja päättyy linkkiin, joka vie tämän oppaan tarkempaan selitykseen. Yläreunan hakukentästä löydät kysymyksen millä tahansa siihen sisältyvällä sanalla.</p>
+<section class="guide-part"><h2 id="tallentaminen-ja-varmuuskopiot"><span class="heading-alias" id="saving-and-backups"></span>Tallentaminen ja varmuuskopiot</h2>
+<section class="guide-part"><h3 id="minne-suunnitelmani-tallentuvat-ja-onko-kaeytoessae-pilvipalvelua"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Minne suunnitelmani tallentuvat, ja onko käytössä pilvipalvelua?</h3>
+<p>Oman tietokoneesi selaimeen. Käyttäjätiliä tai pilvipalvelua ei ole, mitään ei lähetetä verkkoon, ja jokainen muutos tallentuu itsestään. Jos pyörität layerling-ohjelmaa omalla palvelimella, voit säilyttää suunnitelmia myös siellä jaetussa kansiossa.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#where-your-designs-live">Missä suunnitelmasi sijaitsevat</a></p>
+</section><section class="guide-part"><h3 id="suunnitelmani-ovat-kadonneet-mitae-tapahtui"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Suunnitelmani ovat kadonneet. Mitä tapahtui?</h3>
+<p>Suunnitelmat sijaitsevat yhden tietokoneen yhdessä selaimessa. Ne katoavat, jos selaimen sivustotiedot on tyhjennetty, eivätkä ne näy toisessa selaimessa tai toisella tietokoneella. Chrome tekee niin aina, kun kaikki sen ikkunat suljetaan, myös asennetussa sovelluksessa, jos se on asetettu poistamaan sivustojen tiedot suljettaessa; kytke se pois kohdassa <code>chrome://settings/content/siteData</code>. Silloin myös teema ja muut asetukset palaavat oletuksiin. Macin, iPhonen ja iPadin Safari poistaa sivuston tiedot seitsemän päivän kuluttua ilman käyntiä, ellei layerling ole asennettuna sovelluksena. Jos sinulla on varmuuskopio, aloitussivun toiminto <strong class="ui">”Palauta varmuuskopio”</strong> tuo suunnitelmat takaisin kansioineen ja kuvineen. Jos suunnitelman kortti on yhä paikallaan mutta sen sisältö puuttuu, layerling ei avaa sitä tyhjänä, jotta mitään ei tallenneta sen päälle; palauta se toiminnolla <strong class="ui">”Palauta varmuuskopio”</strong> tai <strong class="ui">”Aiemmat versiot”</strong>. Jos suunnitelmat ovat menettäneet sisältönsä, <strong class="ui">”Varmuuskopioi kaikki”</strong> luettelee ne ennen varmuuskopiointia, ja varmuuskopiokansio jää ennalleen, jotta vanhempaa varmuuskopiota, jossa ne vielä ovat, ei korvata.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#your-designs-your-backup">Omat suunnitelmat, oma varmuuskopio</a></p>
+</section><section class="guide-part"><h3 id="miten-varmuuskopioin-kaiken-ja-myoes-automaattisesti-kansioon"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Miten varmuuskopioin kaiken ja myös automaattisesti kansioon?</h3>
+<p>Aloitussivun toiminto <strong class="ui">”Varmuuskopioi kaikki”</strong> pakkaa kaikki suunnitelmat yhdeksi ZIP-tiedostoksi. Lisäksi layerling säilyttää jokaisesta suunnitelmasta aiempia versioita automaattisesti, ja Chromessa ja Edgessä se voi tallentaa ne .lyl-tiedostoina valitsemaasi kansioon. Selaimessa säilytetyt versiot katoavat selaimen tietojen mukana, joten ne eivät korvaa ZIP-pakettia tai varmuuskopiokansiota.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#earlier-versions">Aiemmat versiot</a></p>
+</section><section class="guide-part"><h3 id="miten-varmuuskopioin-kansioon-iphonella-tai-ipadilla"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Miten varmuuskopioin kansioon iPhonella tai iPadilla?</h3>
+<p>iPhonella ja iPadilla toiminto <strong class="ui">”Varmuuskopioi kaikki”</strong> välittää ZIP-tiedoston jakovalikkoon. Valitse sieltä ”Tallenna Tiedostoihin” ja kansio, esimerkiksi iPadin muistista tai iCloud Drivesta. Jos pakkaaminen kestää kauemmin, napauta ilmoituksen painiketta <strong class="ui">”Tallenna varmuuskopio”</strong>, niin valikko avautuu, sillä Safari vaatii siihen uuden napautuksen. Jos suljet valikon tallentamatta, ilmoitus tarjoaa vaihtoehdon <strong class="ui">”Lataa sen sijaan”</strong>. Ladattaessa Safari kysyy ”Haluatko ladata … sivustossa layerling.com?” – tällä tarkoitetaan lataamista osoitteesta layerling.com.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section><section class="guide-part"><h3 id="dropbox-tiedostot-puuttuvat-layerlingistae-ipadilla-mitae-teen"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>Dropbox-tiedostot puuttuvat layerlingistä iPadilla. Mitä teen?</h3>
+<p>layerling näkee vain sen, minkä Tiedostot-sovellus näyttää, koska iPadin tiedostoikkuna on järjestelmän oma. Jos kansioita tai tiedostoja puuttuu siellä, vaikka Dropbox-sovellus näyttää ne, avaa Dropbox iPadilla, mene kohtaan Account → Settings → Files ja valitse ”Convert all to classic integration”. Avaa sen jälkeen Tiedostot ja katso Dropboxia uudelleen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section><section class="guide-part"><h3 id="mitkae-varmuuskopio-zip-tiedostot-minun-kannattaa-saeilyttaeae"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Mitkä varmuuskopio-ZIP-tiedostot minun kannattaa säilyttää?</h3>
+<p>Jokainen toiminnolla <strong class="ui">”Varmuuskopioi kaikki”</strong> luotu ZIP-tiedosto sisältää kaikki kyseisen selaimen suunnitelmat sillä hetellä kansioineen ja omine muotoinesi, joten pelkkä uusin paketti tuo kaiken takaisin. Vanhempia ZIP-tiedostoja tarvitaan vain, jos olet poistanut jonkin suunnitelman sen jälkeen tai haluat palata suunnitelman aiempaan tilaan. Muutaman viimeisimmän ja yhden kuukausittaisen kopion säilyttäminen riittää hyvin.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section><section class="guide-part"><h3 id="miten-siirraen-suunnitelman-toiselle-tietokoneelle-tai-toiseen-selaimeen"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Miten siirrän suunnitelman toiselle tietokoneelle tai toiseen selaimeen?</h3>
+<p>Tallenna se .lyl-tiedostona vienti-ikkunasta ja avaa tiedosto toisella tietokoneella aloitussivulta. Jos haluat siirtää kaikki suunnitelmat kerralla, käytä täällä toimintoa <strong class="ui">”Varmuuskopioi kaikki”</strong> ja toisella koneella toimintoa <strong class="ui">”Palauta varmuuskopio”</strong>; jo olemassa olevia suunnitelmia ei lisätä kahteen kertaan. Jos varmuuskopiossa on uudempi versio jo olemassa olevasta suunnitelmasta, sinulta kysytään valinta: <strong class="ui">”Korvaa”</strong> vai <strong class="ui">”Säilytä molemmat”</strong>. Näin kaksi tietokonetta pysyy ajan tasalla: yhdellä <strong class="ui">”Varmuuskopioi kaikki”</strong>, toisella <strong class="ui">”Palauta varmuuskopio”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section><section class="guide-part"><h3 id="mitae-tapahtuu-kun-tyhjennaen-selaimen-tiedot"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Mitä tapahtuu, kun tyhjennän selaimen tiedot?</h3>
+<p>Kyseiseen selaimeen tallennetut suunnitelmat poistuvat, ja samoin katoavat sinne tallennetut layerling-ohjelman aiemmat versiot. Toiminnolla <strong class="ui">”Varmuuskopioi kaikki”</strong> tehty ZIP-paketti, .lyl-tiedostosi ja kiintolevyllä oleva varmuuskopiokansio pysyvät koskemattomina. Varmuuskopioi ensin ja tyhjennä vasta sitten.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#your-designs-your-backup">Omat suunnitelmat, oma varmuuskopio</a></p>
+</section><section class="guide-part"><h3 id="asetukseni-eivaet-pysy-uusissa-suunnitelmissa-mitae-teen"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Asetukseni eivät pysy uusissa suunnitelmissa. Mitä teen?</h3>
+<p>Asetusikkunan muutokset koskevat avointa suunnitelmaa. Jotta jokainen uusi suunnitelma ja jokainen avaamasi STL- tai 3MF-tiedosto alkaisi niillä, paina asetusikkunan alareunassa <strong class="ui">”Aseta oletukseksi uusille suunnitelmille”</strong>; painike näyttää sen jälkeen <strong class="ui">”Oletus tallennettu”</strong>. Muodon ominaisuuksien <strong class="ui">”Tallenna oletukseksi”</strong> muistaa vain sen muotolajin koon, asetukset ja värin. .lyl-tiedosto tuo omat asetuksensa; <strong class="ui">”Käytä omaa oletustani”</strong> antaa sellaiselle suunnitelmalle sinun asetuksesi. layerling.comissa oletus on selaimen tallennustilassa, joten selaimen tietojen tyhjentäminen, myös sulkemisen yhteydessä, poistaa sen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#asetusikkuna">Asetusikkuna</a></p>
+</section><section class="guide-part"><h3 id="miten-kaeytaen-osia-uudelleen-muissa-malleissa"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Miten käytän osia uudelleen muissa malleissa?</h3>
+<p>Osa, jonka haluat moneen malliin, kannattaa tallentaa kohtaan <strong class="ui">”Omat muodot”</strong>: valitse se, avaa muotokirjasto ja napsauta <strong class="ui">”Tallenna valinta”</strong>. Sen jälkeen lisäät sen mihin tahansa malliin napsauttamalla tai vetämällä. Jos valituista osista pitää tulla oma mallinsa, josta aloitat jotain uutta, käytä toimintoa <strong class="ui">”Uusi malli valinnasta”</strong>; avoin malli pysyy ennallaan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/shapes.html#omat-muodot">Omat muodot</a>, <a href="/api/desktop/layerling/ui/opas/shapes.html#uusi-malli-valinnasta">Uusi malli valinnasta</a></p>
+</section><section class="guide-part"><h3 id="miten-palaan-aiempaan-tilaan"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Miten palaan aiempaan tilaan?</h3>
+<p>Kumoaminen siirtyy askel kerrallaan taaksepäin. Historianäkymä esittää kaikki vaiheet liukusäätimellä muuttamatta suunnitelmaa, ja mistä tahansa niistä voi luoda uuden suunnitelman. Jos haluat palata aiemmin tänään tai viime viikolla olleeseen tilaan, aiempien versioiden luettelo avaa vanhan version uutena suunnitelmana ja jättää nykyisen ennalleen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#looking-back-the-history-view">Palaaminen taaksepäin: historianäkymä</a> ja <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#earlier-versions">Aiemmat versiot</a></p>
+</section><section class="guide-part"><h3 id="voivatko-stl-ja-3mf-mennae-suoraan-projektikansiooni-ja-miten-saan-taas-tavallisen-latauksen"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Voivatko STL ja 3MF mennä suoraan projektikansiooni? Ja miten saan taas tavallisen latauksen?</h3>
+<p>Chromessa ja Edgessä suunnitelman ensimmäinen vienti kysyy tallennuspaikan, ja myöhemmät viennit kirjoittavat suoraan samaan tiedostoon kysymättä. Firefox ja Safari lataavat tiedoston aina selaimen latauksena. Jos haluat latauksen joka kerta, ota asetuksissa käyttöön valinta <strong class="ui">”Tallenna STL ja 3MF latauksena”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#exporting">Vienti</a></p>
+</section><section class="guide-part"><h3 id="tallennusikkuna-sulkeutui-eikae-tiedostoa-naey-miksi"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Tallennusikkuna sulkeutui eikä tiedostoa näy. Miksi?</h3>
+<p>Selain ilmoittaa käyttökelvottomasta tallennusikkunasta samalla tavalla kuin peruutetusta ikkunasta, eikä tiedostoa voi kirjoittaa silloinkaan, jos virustorjunta estää sen. Yläreunan ilmoitus tarjoaa silloin painikkeen <strong class="ui">”Lataa sen sijaan”</strong>, joka siirtää tiedoston latauksiisi. Jos haluat ohittaa tallennusikkunan pysyvästi, ota asetuksissa käyttöön valinnat <strong class="ui">”Tallenna suunnitelmat latauksena”</strong> ja <strong class="ui">”Tallenna STL ja 3MF latauksena”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section></section><section class="guide-part"><h2 id="asentaminen-ja-paeivitykset"><span class="heading-alias" id="installing-and-updates"></span>Asentaminen ja päivitykset</h2>
+<section class="guide-part"><h3 id="onko-ladattavaa-sovellusta"><span class="heading-alias" id="is-there-an-app-to-download"></span>Onko ladattavaa sovellusta?</h3>
+<p>layerling asennetaan selaimesta: silloin sillä on oma kuvake ja oma ikkuna, ja se käynnistyy myös ilman verkkoyhteyttä. Ladattavaa asennusohjelmaa ei ole, eikä sellaista tule Windowsille, macOS:lle, iOS:lle, iPadOS:lle, Linuxille eikä millekään muulle järjestelmälle: selainversio toimii jo lähes kaikilla alustoilla, jokaiselle järjestelmälle pitäisi rakentaa oma versio uudelleen jokaisen päivityksen yhteydessä, se maksaa rahaa, ja Apple-laitteiden sovelluksia voi rakentaa vain Apple-laitteilla. Tällaiset versiot eivät toisi mitään etua nopeuteen, turvallisuuteen tai muuhunkaan, pikemminkin päinvastoin: ne toisivat mukanaan ylimääräistä painolastia, koska jokaisen mukana pitäisi toimittaa oma verkkopalvelin. Alkuperäinen on vain osoitteessa layerling.com. <strong>Älä lataa tai suorita ”layerling”-asennusohjelmaa miltään järjestelmältä miltään muulta sivustolta:</strong> se ei ole peräisin layerling-ohjelmasta ja saattaa sisältää haittaohjelmia. Ollaksesi turvassa hanki layerling aina vain osoitteesta layerling.com. Oman kopion ajamiseen on olemassa pika-aloitus Windowsille ja Docker-levykuva.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#installing-as-an-app">Asentaminen sovellukseksi</a> ja <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#running-it-yourself">Ajaminen omalla koneella tai palvelimella</a></p>
+</section><section class="guide-part"><h3 id="toimiiko-layerling-ilman-internetiae"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Toimiiko layerling ilman internetiä?</h3>
+<p>Kyllä, ensimmäisen käynnin jälkeen se käynnistyy ilman verkkoyhteyttä, ja se toimii parhaiten sovelluksena asennettuna. Yksi osa ladataan vasta ensimmäisen tarpeen yhteydessä: ensimmäistä STEP-vientiä varten tarvittava CAD-ydin, kooltaan noin 22 MB.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#installing-as-an-app">Asentaminen sovellukseksi</a></p>
+</section><section class="guide-part"><h3 id="miten-saan-paeivityksen"><span class="heading-alias" id="how-do-i-get-an-update"></span>Miten saan päivityksen?</h3>
+<p>Automaattisesti. Avoinna oleva sivu huomaa uuden version ja näyttää kortin uudistuksista; painike <strong class="ui">”Tallenna ja lataa uudelleen”</strong> tallentaa ensin avoimen suunnitelman ja lataa sitten uuden version. Myös aloitussivu ilmoittaa uudemmasta versiosta.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#updates">Päivitykset</a></p>
+</section><section class="guide-part"><h3 id="mitkae-selaimet-ja-tabletit-toimivat"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Mitkä selaimet ja tabletit toimivat?</h3>
+<p>Chrome, Edge, Firefox ja Safari tietokoneella, tabletilla tai puhelimella; 3D-näkymä edellyttää WebGL-tukea. Muutamat toiminnot onnistuvat vain Chromessa ja Edgessä: kirjoittaminen suoraan omiin tiedostoihin ja kansioihin, varmuuskopiokansio sekä .lyl-tiedostojen avaaminen kaksoisnapsautuksella. Tabletilla sormi vastaa hiiren vasenta painiketta. Myös Brave pystyy kirjoittamaan omiin tiedostoihin ja varmuuskopiokansioon, kun avaat osoitteen <code>brave://flags</code>, asetat kohdan <strong>File System Access API</strong> tilaan Enabled ja käynnistät Braven uudelleen; oletuksena se on pois päältä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html#fingers-and-a-stylus">Sormet ja kynä</a></p>
+</section><section class="guide-part"><h3 id="miksi-naekymaepalkkini-on-kahdessa-sarakkeessa"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Miksi näkymäpalkkini on kahdessa sarakkeessa?</h3>
+<p>Koska 3D-näkymä ei ole riittävän korkea yhdelle sarakkeelle; kahdessa sarakkeessa yksikään sen painikkeista ei jää alareunan alle. Suuremmat säätimet (<strong class="ui">”Säätimien koko”</strong>) vaativat enemmän korkeutta: yhteen sarakkeeseen palkki tarvitsee keskikokoisilla säätimillä noin 1030 px ja suurilla noin 1430 px korkean selainikkunan. Kun asetus <strong class="ui">”Mittaustyökalut omassa palkissaan”</strong> on käytössä, palkki on kolme painiketta lyhyempi ja pysyy yhdessä sarakkeessa keskikokoisilla säätimillä noin 920 px:n ja suurilla noin 1270 px:n korkeudesta alkaen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#the-view-bar">Näkymäpalkki</a></p>
+</section><section class="guide-part"><h3 id="3d-hiirtaeni-ei-tunnisteta-tai-se-kaeaentaeae-vaeaeraeaen-suuntaan-mitae-voin-tehdae"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>3D-hiirtäni ei tunnisteta tai se kääntää väärään suuntaan. Mitä voin tehdä?</h3>
+<p>Avaa Chromessa tai Edgessä asetukset, napsauta kohdassa <strong class="ui">”Ohjaus”</strong> painiketta <strong class="ui">”Yhdistä 3D-hiiri”</strong> ja valitse laite; tämä tarvitsee tehdä vain kerran. Selain tunnistaa osan 3D-hiiristä myös peliohjaimena: silloin layerling ottaa tällaisen hiiren käyttöön heti kun liikutat sen nuppia ilman tuota napsautusta. Väärin päin toimivan suunnan voit kääntää rastimalla valinnan painikkeen alta; molemmat yhteystavat säilyttävät rastitut suunnat erillään toisistaan. Hiiren lisäpainikkeet eivät ole käytössä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#moving-around">Liikkuminen näkymässä</a></p>
+</section><section class="guide-part"><h3 id="naekymaekuution-ylaepinnan-napsauttaminen-pyoeraeyttaeae-koko-suunnitelman-miksi"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Näkymäkuution yläpinnan napsauttaminen pyöräyttää koko suunnitelman. Miksi?</h3>
+<p>Ylä-näkymä kääntää katselusuunnan aina niin, että tulostusalustan etureuna on alhaalla. Jos katsoit takaa tai sivulta, suunnitelma kääntyy sen mukana. Jos haluat säilyttää näkymän nykyisen kierron, avaa asetukset ja ota kohdassa <strong class="ui">”Ulkoasu”</strong> käyttöön asetus <strong class="ui">”Ylä- ja Alanäkymä säilyttävät näkymän kierron”</strong>: silloin Ylä- ja Alanäkymä sekä näppäimet <kbd>5</kbd> ja <kbd>6</kbd> katsovat suoraan alas tai ylös säilyttäen kierron lähimpään neljänneskierrokseen pyöristettynä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#appearance-the-view">Ulkoasu: näkymä</a></p>
+</section></section><section class="guide-part"><h2 id="tekoaely"><span class="heading-alias" id="ai"></span>Tekoäly</h2>
+<section class="guide-part"><h3 id="mikae-on-helpoin-tapa-ottaa-tekoaely-kaeyttoeoen"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Mikä on helpoin tapa ottaa tekoäly käyttöön?</h3>
+<p>Anna tietokoneellasi toimivalle tekoälylle osoite <code>https://github.com/henmedia/layerling</code> ja pyydä sitä asentamaan layerling ja sen MCP-palvelin puolestasi. Tähän tarvitaan jokin sopiva ohjelma, kuten Claude-sovelluksen Code-välilehti, Claude Code, Codex, Antigravity tai Grok Build. Oppaasta löydät myös vaiheittaiset ohjeet Windowsille ja Macille.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#step-by-step-for-beginners">Vaihe vaiheelta aloittelijoille</a></p>
+</section><section class="guide-part"><h3 id="miksi-tekoaely-ei-tavoita-sivustoa-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Miksi tekoäly ei tavoita sivustoa layerling.com?</h3>
+<p>Silta tekoälyn ja editorin välillä on käytettävissä vain omalla tietokoneellasi ajettavassa layerling-versiossa. Sivustolla layerling.com se on aina pois päältä, eikä selaimessa toimiva keskustelu voi asentaa mitään. Tekoäly tarvitsee siis paikallisesti käynnistetyn layerling-ohjelman sekä MCP-protokollaa tukevan ohjelman.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#setting-up">Käyttöönotto</a></p>
+</section><section class="guide-part"><h3 id="onko-asennettu-sovellus-paikallinen-kopio"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Onko asennettu sovellus paikallinen kopio?</h3>
+<p>Ei, jos asensit sen osoitteesta layerling.com: kyseessä on edelleen layerling.com omassa ikkunassaan, vaikka se käynnistyykin myös ilman verkkoyhteyttä. Paikallisessa kopiossa tietokoneellasi pyörii pieni palvelin, jonka kautta tekoäly keskustelee editorin kanssa MCP:n avulla; verkkosovelluksessa tällaista palvelinta ei ole. Pika-aloituksen jälkeen oma kopiosi toimii osoitteessa <code>http://127.0.0.1:3000/</code>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#setting-up">Käyttöönotto</a></p>
+</section><section class="guide-part"><h3 id="mikae-tekoaely-toimii-ja-mitae-se-maksaa"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Mikä tekoäly toimii, ja mitä se maksaa?</h3>
+<p>Mikä tahansa MCP-protokollaa tukeva ohjelma; oppaassa käsitellään Claude, Codex, Antigravity ja Grok Build. Verkkosivulla tai puhelinsovelluksessa toimiva chat ei tavoita layerling-ohjelmaa, koska se ei voi käynnistää mitään tietokoneellasi. Itse layerling ei maksa mitään. Tekoälyn hinta riippuu sen tarjoajasta: esimerkiksi Claude-sovelluksen Code-välilehti kuuluu maksullisiin Claude-tilauksiin.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#setting-up">Käyttöönotto</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-ei-enaeae-toimi-mitae-nyt"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI ei enää toimi – mitä nyt?</h3>
+<p>Kesäkuusta 2026 alkaen Google ei enää salli henkilökohtaisten tilien käyttää Gemini CLI:tä. Käytä sen sijaan Google Antigravity -sovellusta tai sen komentorivityökalua <code>agy</code>: se löytää layerling-taidon projektikansiosta itsestään, ja MCP-palvelin lisätään sen yleisiin asetuksiin.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="miten-oma-paikallinen-kopioni-saa-paeivitykset"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Miten oma paikallinen kopioni saa päivitykset?</h3>
+<p>Jos käynnistät sen pikakuvakkeesta ”Start layerling”, se hakee uusimman version jokaisella käynnistyskerralla, MCP-palvelin mukaan lukien. Jos se on käynnistetty muulla tavalla, esimerkiksi tekoälyn toimesta komennolla <code>npm run dev</code>, se pysyy sellaisenaan: käynnistä se jatkossa pikakuvakkeesta tai pyydä tekoälyä päivittämään layerling (<code>git pull</code> ja <code>npm install</code>) ja käynnistämään se uudelleen. Käynnistä myös tekoälyasiakasohjelma sen jälkeen uudelleen, jotta se näkee uudet työkalut. Kun layerling on vielä käynnissä, pikakuvake vain avaa sen uudelleen: sulje ensin ”layerling server” -ikkuna. Pikakuvakkeen avaama ikkuna kertoo, päivittikö se vai miksi päivitys ohitettiin, esimerkiksi jos kansion tiedostoja oli muutettu. Jos haluat pitää nykyisen version etkä päivittää sitä, luo layerling-kansioon tyhjä tiedosto nimeltä no-update.txt; poista se, kun haluat taas päivityksiä. Julkaisutiedotteiden zip-tiedostoa et tarvitse.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#setting-up">Käyttöönotto</a></p>
+</section><section class="guide-part"><h3 id="mitae-tietoja-tekoaelyn-tarjoajalle-laehetetaeaen"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Mitä tietoja tekoälyn tarjoajalle lähetetään?</h3>
+<p>Ne tiedot, jotka tekoäly lukee: avoinna olevan suunnitelman kohteet ja näkymästä otetut kuvat. Ne lähetetään tekoälyohjelmasi tarjoajalle samalla tavalla kuin kaikki muu sinne kirjoittamasi. Itse silta toimii tietokoneellasi, eikä ilman tekoälyä mikään poistu sieltä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html#what-the-ai-can-do">Mitä tekoäly osaa tehdä</a></p>
+</section></section><section class="guide-part"><h2 id="muisti-nopeus-ja-historia"><span class="heading-alias" id="memory-speed-and-history"></span>Muisti, nopeus ja historia</h2>
+<section class="guide-part"><h3 id="miksi-layerling-hidastuu-stl-tiedostoni-kanssa"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Miksi layerling hidastuu STL-tiedostoni kanssa?</h3>
+<p>STL on kolmioverkko, ja hyvin suuri verkko hidastaa editoria, kuluttaa paljon muistia ja tekee tallentamisesta hidasta. layerling varoittaa tästä tuonnin jälkeen, kun yhdessä verkossa on vähintään 400 000 kolmiota tai koko suunnitelmassa miljoona kolmiota. Yksinkertaista verkko ensin, tuo vain tarvitsemasi osat tai rakenna osa layerling-ohjelman omista muodoista.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#large-meshes">Suuret verkot</a></p>
+</section><section class="guide-part"><h3 id="miksi-historiastani-puuttuu-vaiheita"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Miksi historiastani puuttuu vaiheita?</h3>
+<p>Kaksi asiaa lyhentää sitä. Asetus <strong class="ui">”Tallennettu historia”</strong> säilyttää 100 vaihetta suunnitelmaa kohden, ellet muuta sitä, ja vanhemmat pudotetaan pois. Lisäksi kun suunnitelma on liian suuri tallennettavaksi koko historiansa kanssa, layerling tallentaa siitä ensin puolet vaiheista, sitten jälleen puolet, ja ilmoittaa tästä sinulle. Itse suunnitelma tallentuu aina kokonaisena.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#saved-history">Tallennettu historia</a></p>
+</section><section class="guide-part"><h3 id="mitae-teen-kun-selaimen-tallennustila-on-taeynnae"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Mitä teen, kun selaimen tallennustila on täynnä?</h3>
+<p>Älä sulje äläkä lataa välilehteä uudelleen: uusimmat muutoksesi ovat vain siellä. Ota ensin kopio viemällä suunnitelma .lyl-tiedostona. Vapauta sitten tilaa: poista vaiheita historianäkymässä, poista tarpeettomat suunnitelmat tai varmuuskopioi ja poista ne.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#your-designs-your-backup">Omat suunnitelmat, oma varmuuskopio</a></p>
+</section><section class="guide-part"><h3 id="suunnitelma-ei-tallennu-vaikka-tallennustila-on-laehes-tyhjae-mitae-nyt"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Suunnitelma ei tallennu, vaikka tallennustila on lähes tyhjä. Mitä nyt?</h3>
+<p>Silloin sivuston layerling.com tallennustila selaimessa on vioittunut: se hylkää jokaisen kirjoituksen, vaikka tilaa on, eikä suunnitelmien poistaminen tai päivitys auta. Ota suunnitelmasi ensin talteen: tämä suunnitelma viemällä se .lyl-tiedostona ja muut aloitussivun toiminnolla <strong class="ui">”Varmuuskopioi kaikki”</strong>. Poista sitten sivuston layerling.com tiedot selaimen asetuksista (Chromessa kohdasta <code>chrome://settings/content/all</code>; tämä koskee myös asennettua sovellusta), avaa layerling uudelleen ja tuo kaikki takaisin toiminnolla <strong class="ui">”Palauta varmuuskopio”</strong>. Jos ilmoitus palaa, tarkista, paljonko kiintolevyllä on vapaata tilaa. Punaisen ilmoituksen voi pienentää kapeaksi kaistaksi oikean yläkulman nuolella ja siirtää otsikkopalkista.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#your-designs-your-backup">Omat suunnitelmat, oma varmuuskopio</a></p>
+</section><section class="guide-part"><h3 id="kuinka-suuri-suunnitelma-voi-olla"><span class="heading-alias" id="how-large-can-a-design-be"></span>Kuinka suuri suunnitelma voi olla?</h3>
+<p>Yhtä yksittäistä rajaa ei ole; se riippuu siitä, missä suunnitelmaa säilytetään. Selaimessa rajan asettaa selain, ei layerling: Chrome ja Edge sallivat sivuston käyttää enintään 60 % levystä, eli yleensä monta gigatavua kaikille suunnitelmillesi yhteensä. Yksi suunnitelma .lyl-tiedostona tai yhtenä kokonaisuutena tallennettuna voi olla pakattuna enintään 512 MB ja purettuna 1 GB, ja yksittäinen tuotu verkko enintään noin 3,3 miljoonaa kolmiota. Omalla palvelimella palvelintallennustilassa raja on 512 MB suunnitelmaa kohden. Suunnitelmaa kasvattaa eniten sen historia, sillä jokainen vaihe säilyttää verkkonsa.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section><section class="guide-part"><h3 id="suunnitelmani-on-liian-suuri-tallennettavaksi-mitae-nyt"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Suunnitelmani on liian suuri tallennettavaksi. Mitä nyt?</h3>
+<p>Sen historia ja verkot vievät yhdessä liikaa tilaa. layerling on jo kokeillut tallentamista pienemmällä määrällä historiavaiheita ennen kuin se ilmoittaa tästä. Poista historia historianäkymässä, yksinkertaista raskaimmat tuodut verkot tai tallenna .lyl-tiedosto pelkästä nykyisestä tilasta. Editorissa näkyvässä punaisessa ilmoituksessa on suoraan painike <strong class="ui">”Poista historia”</strong>, joten sinun ei tarvitse avata historianäkymää sitä varten. Jos viesti kertoo, että yksi kohde on liian suuri, yksittäinen verkko tai tuotu tiedosto ylittää projektitiedoston enimmäiskoon: silloin historia ei ole tiellä, vaan vain kyseisen verkon yksinkertaistaminen tai kohteen poistaminen auttaa.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a> ja <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#simplifying-an-imported-mesh">Tuodun verkon yksinkertaistaminen</a></p>
+</section><section class="guide-part"><h3 id="selaimen-muisti-on-loppunut-mikae-auttaa"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Selaimen muisti on loppunut. Mikä auttaa?</h3>
+<p>Näin käy miljoonien kolmioiden verkoilla, kun yksi vaihe vaatii enemmän muistia kuin selainvälilehdelle on varattu. Vähennä tuotujen verkkojen kolmioita työkalulla <strong class="ui">”Yksinkertaista verkko”</strong>, sulje muut välilehdet ja yritä uudelleen. Lyhyempi historia auttaa myös, jos muisti loppuu tallennettaessa. Editorin punainen ilmoitus tarjoaa sitä varten painikkeen <strong class="ui">”Poista historia”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#large-meshes">Suuret verkot</a></p>
+</section><section class="guide-part"><h3 id="suunnitelma-avautuu-hyvin-hitaasti-tai-ei-lainkaan-mitae-voin-tehdae"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Suunnitelma avautuu hyvin hitaasti tai ei lainkaan. Mitä voin tehdä?</h3>
+<p>Useimmiten sen kumoamisaskelten historia on kasvanut hyvin suureksi. Aloitussivun suunnitelmavalikon toiminto <strong class="ui">”Avaa ilman historiaa”</strong> lukee vain nykyisen tilan; se poistaa aiemmat vaiheet pysyvästi, joten varmuuskopioi suunnitelma ensin, jos haluat säilyttää ne. Varmuuskopioista löytyvä aiempi versio avautuu uutena suunnitelmana.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#backing-up-and-passing-on">Varmuuskopiointi ja jakaminen</a></p>
+</section><section class="guide-part"><h3 id="layerling-nykii-mitkae-asetukset-auttavat"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling nykii. Mitkä asetukset auttavat?</h3>
+<p>Asetusten valinta <strong class="ui">”Nopea tila”</strong> kytkee pois varjot, kaikkien kappaleiden särmäviivat ja kameran hitausliikkeen sekä piirtää näkymän vain näytön tarkkuudella. Tarkista, että selain käyttää näytönohjainta: sivulla <code>chrome://gpu</code> tai <code>edge://gpu</code> tulisi WebGL:n kohdalla lukea ”Hardware accelerated”. Suuret tuodut verkot ovat toinen yleinen syy.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#when-layerling-feels-slow">Kun layerling tuntuu hitaalta</a></p>
+</section><section class="guide-part"><h3 id="editori-pysaehtyy-tai-laskee-pitkaeaen-odottaisinko-vai-lataisinko-sivun-uudelleen"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Editori pysähtyy tai laskee pitkään. Odottaisinko vai lataisinko sivun uudelleen?</h3>
+<p>Odota ensin. Leikkaukset, ryhmät ja särmäkäsittelyt lasketaan taustalla, ja niiden aikana näkyy ilmoitus <strong class="ui">”Lasketaan… voit jatkaa työskentelyä”</strong>; pitkät työt, kuten ontoksi kovertaminen, pysähtyvät itsestään ilmoituksen kera eivätkä muuta mitään. Jos CAD-ydin piti käynnistää uudelleen, viesti kertoo siitä, eikä sivua tarvitse ladata uudelleen. Uudelleenlataus on turvallista, sillä jokainen muutos tallentuu itsestään – yhtä poikkeusta lukuun ottamatta: jos punainen ilmoitus <strong class="ui">”Tätä suunnitelmaa ei ole tallennettu”</strong> on näkyvissä, vie ensin .lyl-tiedosto.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#when-layerling-feels-slow">Kun layerling tuntuu hitaalta</a></p>
+</section><section class="guide-part"><h3 id="3d-naekymae-jaeae-tyhjaeksi-tai-ilmoitus-sanoo-ettei-se-kaeynnistynyt-mitae-nyt"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>3D-näkymä jää tyhjäksi tai ilmoitus sanoo, ettei se käynnistynyt. Mitä nyt?</h3>
+<p>Selain ei pystynyt käynnistämään WebGL:ää, joka piirtää 3D-näkymän. Syy on selaimessa tai näytönohjaimen ajurissa, ei suunnitelmassasi, eivätkä tallennetut suunnitelmasi poistu. Sulje muut 3D-sisältöä sisältävät välilehdet ja käynnistä selain uudelleen, ota laitteistokiihdytys käyttöön, salli WebGL jos tietosuoja-asetus tai laajennus estää sen, ja päivitä selain sekä näytönohjainajuri. Toisen selaimen kokeileminen on nopea testi.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/view-and-workplane.html#when-layerling-feels-slow">Kun layerling tuntuu hitaalta</a></p>
+</section></section><section class="guide-part"><h2 id="tuodut-mallit"><span class="heading-alias" id="imported-models"></span>Tuodut mallit</h2>
+<section class="guide-part"><h3 id="yksinkertaista-verkko-vai-tee-tarkaksi-kumpi-valitaan"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>”Yksinkertaista verkko” vai ”Tee tarkaksi”: kumpi valitaan?</h3>
+<p>Työkalu <strong class="ui">”Yksinkertaista verkko”</strong> säilyttää osan kolmioista, jolloin raskas malli kevenee; se pysyy kuitenkin verkkona. Työkalu <strong class="ui">”Tee tarkaksi”</strong> rakentaa tasoista, sylintereistä, kartioista ja palloista koostuvan mallin uudelleen aidoksi CAD-kappaleeksi, jolloin pyöristykset ja viisteet seuraavat puhtaita särmiä ja STEP-vienti sisältää aidot pinnat. Se käsittelee enintään 400 000 kolmiota; hahmot tai 3D-skannaukset jäävät verkoiksi. Suurelle tekniselle osalle: yksinkertaista ensin niin, että valinta <strong class="ui">”Säilytä särmät ja reiät”</strong> on päällä, ja tee siitä sitten tarkka.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#simplifying-an-imported-mesh">Tuodun verkon yksinkertaistaminen</a> ja <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#making-an-imported-mesh-exact">Tuodun verkon muuttaminen tarkaksi</a></p>
+</section><section class="guide-part"><h3 id="miksi-leikkaus-epaeonnistuu-tai-verkko-on-ei-vesitiivis"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Miksi leikkaus epäonnistuu tai verkko on ”ei vesitiivis”?</h3>
+<p>Kappaletta voi leikata vain, kun sen pinta on suljettu. Jos tuodussa verkossa on aukkoja, layerling ilmoittaa osan nimen ja avointen särmien määrän ja jättää sen pois. Pienet reiät se sulkee itse; suuremmat on korjattava ohjelmassa, josta malli on peräisin, tai verkonkorjaustyökalulla. Tulostustarkistus näyttää, mikä kappale on avoin.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/printing.html#checking-the-print">Tulostuksen tarkistaminen</a></p>
+</section><section class="guide-part"><h3 id="miten-tuon-svg-tiedoston-oikein"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Miten tuon SVG-tiedoston oikein?</h3>
+<p>SVG tuodaan 4 mm korkeana luonnoskappaleena, jonka pisteitä voi muokata luonnostilassa. Kirjoita leveys millimetreinä tuonti-ikkunaan ennen tuontia; ilman lukua se säilyttää oman kokonsa. Itseään leikkaavista ääriviivoista ei voi tehdä kiinteää kappaletta, joten ne jätetään pois ja lasketaan: yhdistä päällekkäiset osat ja sulje ääriviivat piirto-ohjelmassa ja tuo sitten uudelleen. Jos ääriviivoista ei pystytä rakentamaan tarkkaa kappaletta, SVG tuodaan verkkona, ja editori ilmoittaa siitä: verkossa ei ole täyttöasetuksia eikä toimintoa <strong class="ui">”Luo kerrokset”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#importing">Tuonti</a></p>
+</section><section class="guide-part"><h3 id="miten-saan-monivaerisen-svg-kuvan-aeaeriviivan-tai-siluetin"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Miten saan monivärisen SVG-kuvan ääriviivan tai siluetin?</h3>
+<p>Monivärinen SVG tuodaan yhtenä kappaleena kutakin väriä kohden, joten sen täyttöä ei voi asettaa kaikille osille kerralla. Valitse kaikki osat ja napsauta näkymäpalkissa painiketta <strong class="ui">”Luonnos ääriviivasta”</strong>: niiden yhdistetystä ylhäältä nähdystä ääriviivasta syntyy yksi uusi luonnos, ja <strong class="ui">”Viimeistele luonnos”</strong> tekee siitä kappaleen. Ominaisuuksissa valinta <strong class="ui">”Siluetti (ei reikiä)”</strong> jättää reiät pois, ja asetuksen <strong class="ui">”Täyttö”</strong> arvo <strong class="ui">”Viiva ulkopuolella”</strong> muuttaa sen ulkoviivaksi. Väriosat pysyvät ennallaan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/sketches.html#fill-and-silhouette">Täyttö ja siluetti</a></p>
+</section><section class="guide-part"><h3 id="miten-teen-ontosta-tuodusta-mallista-umpinaisen"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Miten teen ontosta tuodusta mallista umpinaisen?</h3>
+<p>Malli, joka on viety seinämän ja tyhjän sisätilan kanssa, koostuu kahdesta pinnasta: ulommasta ja sisemmästä kuoresta. Valitse malli ja napsauta <strong class="ui">”Erota osat”</strong> (löytyy myös hiiren kakkospainikkeen valikosta): sisempi kuori muuttuu omaksi kappaleekseen. Valitse se ja poista se, jolloin ulompi kuori jää umpinaiseksi kappaleeksi. Leikkausta ei tarvita.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#osien-erottaminen">Osien erottaminen</a></p>
+</section></section><section class="guide-part"><h2 id="pyoeristykset-ja-viisteet"><span class="heading-alias" id="fillets-and-chamfers"></span><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Pyöristykset ja viisteet</h2>
+<section class="guide-part"><h3 id="miten-pyoeristaen-laatikon-tai-levyn-kulmat">Miten pyöristän laatikon tai levyn kulmat?</h3>
+<p>Uutta osaa varten ota ryhmästä <strong class="ui">”Perusmuodot”</strong> muoto <strong class="ui">”Pyöristetty laatikko”</strong> muodon <strong class="ui">”Laatikko”</strong> sijaan. Ominaisuuksien kenttä <strong class="ui">”Kulmapyöristys”</strong> – tai mallissa oleva piste – määrittää neljän pystykulman säteen, ja kulmat pysyvät pyöreinä myös kokoa muutettaessa. <strong class="ui">”Ylä-/alapyöristys”</strong> pyöristää myös ylä- ja alareunat; jätä se arvoon 0 tasaista levyä varten. Jos kappale on jo olemassa, valitse se, napsauta työkalua <strong class="ui">”Pyöristys”</strong> ja sitten painiketta <strong class="ui">”Pystysärmät”</strong>, aseta koko ja napsauta <strong class="ui">”Käytä”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html#chamfering-and-filleting-edges">Särmien viistäminen ja pyöristäminen</a></p>
+</section><section class="guide-part"><h3 id="miksi-pyoeristystae-ei-voi-tehdae">Miksi pyöristystä ei voi tehdä?</h3>
+<p>Useimmiten se on liian suuri kyseiseen kohtaan: se törmäisi viereisiin pintoihin tai särmä kaartuu sädettä jyrkemmin. Yksi tai kaksi millimetriä pienempi säde auttaa usein, ja terävissä kulmissa pyöristys vaatii enemmän tilaa kuin säteen lukema antaa ymmärtää. Jos särmiä ei voi pyöristää yhdellä kertaa, valitse vähemmän särmiä kerrallaan; tiellä oleva särmä piirretään punaisella. Toiminto <strong class="ui">”Etsi suurin mahtuva koko”</strong> etsii sopivan koon puolestasi.</p>
+<p>Ulkoreunoille on myös kiertotie: tee samankokoinen ja samanmuotoinen yksinkertainen kappale, kuten laatikko tai kapseli, viistä tai pyöristä se, aseta se tarkasti osasi päälle, valitse molemmat ja napsauta työkalua <strong class="ui">”Leikkaus”</strong>. Vain kappaleiden yhteinen osa jää jäljelle, joten osasi saa samat reunat. Tämä voi vain poistaa materiaalia.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html#chamfering-and-filleting-edges">Särmien viistäminen ja pyöristäminen</a></p>
+</section><section class="guide-part"><h3 id="miksi-pyoeristykseni-katosivat-luonnoksen-muokkauksen-jaelkeen">Miksi pyöristykseni katosivat luonnoksen muokkauksen jälkeen?</h3>
+<p>Toiminnon <strong class="ui">”Muokkaa luonnosta”</strong> jälkeen kappale rakennetaan uudelleen ja se saa uudet särmät. layerling asettaa pyöristykset ja viisteet uudelleen niille särmille, jotka sijaitsevat samoissa paikoissa kuin vanhat, kunhan kappaleessa on yhtä monta särmää kuin ennenkin. Jos kulmia on yksi enemmän tai vähemmän, ne jätetään pois ja ilmoitus kertoo kuinka monta. Kumoaminen tuo kaiken takaisin.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/sketches.html#making-a-body-from-it">Kappaleen tekeminen luonnoksesta</a></p>
+</section><section class="guide-part"><h3 id="miksi-en-voi-valita-joitakin-tuodun-mallin-saermiae">Miksi en voi valita joitakin tuodun mallin särmiä?</h3>
+<p>STL, OBJ ja 3MF tuovat mukanaan vain kolmioita, ja särmätyökalut toimivat enintään 4 000 kolmion verkoilla. Työkalu <strong class="ui">”Tee tarkaksi”</strong> muuttaa teknisen osan aidoksi CAD-kappaleeksi, jossa reiällä on yksi yhtenäinen pyöreä reuna, jota pyöristys pystyy seuraamaan. STEP-tiedosto tuo tarkan geometrian mukanaan alusta alkaen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#making-an-imported-mesh-exact">Tuodun verkon muuttaminen tarkaksi</a></p>
+</section><section class="guide-part"><h3 id="miksi-ympyraekuvion-kopiot-ovat-niin-kaukana-toisistaan">Miksi ympyräkuvion kopiot ovat niin kaukana toisistaan?</h3>
+<p>Ympyräkuvio kääntää kopioita keskipisteen ympäri, ja kappaleen etäisyys keskipisteeseen on säde. Jos et aseta kiertopistettä, keskipiste on alustan keskellä. Keskeltä sivussa oleva kappale saa siksi suuren ympyrän. Tiiviin renkaan saat asettamalla kuvion kentät <strong class="ui">”Keskipiste X”</strong> ja <strong class="ui">”Keskipiste Y”</strong> kappaleen omaan paikkaan tai napsauttamalla kappaleen pintaa työkalulla <strong class="ui">”Aseta kiertopiste”</strong> ennen kuvion avaamista.</p>
+<p>Lisää: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#kuviot-rivi-ja-ympyrae">Kuviot: rivi ja ympyrä</a></p>
+</section><section class="guide-part"><h3 id="miten-viistaen-tai-pyoeristaen-aukkojen-reunat-kappaleessa-jossa-on-pintakuviointi-tai-tiheae-verkko">Miten viistän tai pyöristän aukkojen reunat kappaleessa, jossa on pintakuviointi tai tiheä verkko?</h3>
+<p><strong class="ui">”Pintakuviointi”</strong> muuttaa muodon tiheäksi kolmioverkoksi yli työkalujen <strong class="ui">”Viiste”</strong> ja <strong class="ui">”Pyöristys”</strong> 4 000 kolmion rajan, ja <strong class="ui">”Yksinkertaista verkko”</strong> 4 000 kolmioon pilaisi hienot urat tai kuviot. Lisää pintakuviointi sen sijaan vasta viimeisenä: pura ryhmä, palauta sileä tarkka muoto napsauttamalla <strong class="ui">”Poista pintakuviointi”</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>), ryhmittele se reikien kanssa, viistä tai pyöristä reunat työkaluilla <strong class="ui">”Viiste”</strong> tai <strong class="ui">”Pyöristys”</strong> ja lisää <strong class="ui">”Pintakuviointi”</strong> lopuksi (jätä <strong class="ui">”Sisäseinämät”</strong> pois päältä tai valitse <strong class="ui">”Valitse pinnat”</strong> -toiminnolla vain ulkoseinät). Tuodussa STL-verkossa aseta <strong class="ui">”Sylinteri”</strong> reikänä aukon yläpinnan tasalle viisteen korkuisena, kytke <strong class="ui">”Kavennus”</strong> -kohdasta <strong class="ui">”Säilytä mittasuhteet”</strong> päälle, aseta <strong class="ui">”Yläpään leveys”</strong> kahta viistettä leveämmäksi kuin <strong class="ui">”Pohjan leveys”</strong> ja ryhmittele leikataksesi 45° viisteen suoraan verkkoon.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/shapes.html#pintakuviointi">Pintakuviointi</a> ja <a href="/api/desktop/layerling/ui/opas/edges-and-hollowing.html#chamfering-and-filleting-edges">Särmien viistäminen ja pyöristäminen</a></p>
+</section></section><section class="guide-part"><h2 id="ryhmaet-reiaet-ja-mitat"><span class="heading-alias" id="groups-holes-and-sizes"></span><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Ryhmät, reiät ja mitat</h2>
+<section class="guide-part"><h3 id="miksi-reiaet-venyvaet-soikeiksi-kun-venytaen-ryhmaeae">Miksi reiät venyvät soikeiksi, kun venytän ryhmää?</h3>
+<p>Ryhmän koon muuttaminen venyttää kaikkea sen sisällä ikään kuin kappale olisi piirretty kumille. Valitse ryhmän asetuksissa kohdassa <strong class="ui">”Kokoa muutettaessa”</strong> vaihtoehto <strong class="ui">”Säilytä reiät ja pienet osat”</strong>: ryhmän poikki ulottuvat osat venyvät, mutta reiät ja pienet osat säilyttävät kokonsa ja etäisyytensä lähempään reunaan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#resizing-a-group-keeping-holes-and-small-parts">Ryhmän koon muuttaminen: reikien ja pienten osien säilyttäminen</a></p>
+</section><section class="guide-part"><h3 id="miksi-sylinterini-pysyy-pyoereaenae-kun-vedaen-yhdestae-reunasta">Miksi sylinterini pysyy pyöreänä, kun vedän yhdestä reunasta?</h3>
+<p>Sylinterillä on yksi halkaisija, joten jokainen kahva muuttaa molempia puolia yhdessä riippumatta siitä, onko valinta <strong class="ui">”Säilytä mittasuhteet”</strong> päällä vai pois. Jos haluat soikion, valitse sylinteri ja napsauta sen ominaisuuksissa painiketta <strong class="ui">”Muuta ellipsiksi”</strong>: siitä tulee muoto <strong class="ui">”Ellipsi”</strong>, sama kappale, jonka pituuden ja leveyden voit asettaa erikseen. Jos sylinterissä on viiste, pyöristys tai seinämä tai jos se on käännetty tai ryhmitetty, sitä ei voi muuttaa näin; käytä sellaisissa tapauksissa muotoa <strong class="ui">”Ellipsi”</strong> alusta alkaen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/shapes.html#the-shape-s-settings">Muodon asetukset</a></p>
+</section><section class="guide-part"><h3 id="miksi-ryhmittely-epaeonnistuu-tai-tulokseen-jaeae-rakoja">Miksi ryhmittely epäonnistuu tai tulokseen jää rakoja?</h3>
+<p>Joko jokin osa ei ole suljettu, minkä ilmoitus nimeää, tai kaksi osaa melkein kohtaa toisensa koskettamatta kunnolla. Pura ryhmä, tasaa osat tarkasti tai muuta kokoa tai sijaintia hieman ja ryhmitä uudelleen. Hyvin tiheitä verkkoja, jotka ylittävät tuotujen verkkojen leikkausrajan, ei yhdistetä lainkaan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#grouping">Ryhmittely</a></p>
+</section><section class="guide-part"><h3 id="miksi-osa-katosi-kun-ryhmitin-sen">Miksi osa katosi, kun ryhmitin sen?</h3>
+<p>Ryhmässä reiät leikkaavat jokaista koskettamaansa kiinteää kappaletta. Myös reiän sisään kuuluva osa – esimerkiksi holkki porauksessa – leikkautuu pois, jos ryhmität kaiken yhdellä kertaa. Pura ryhmä yhdistelmällä <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, ryhmitä ensin kappale ja sen reiät keskenään, valitse sitten tuo ryhmä yhdessä sisäosan kanssa ja ryhmitä uudelleen. Ensimmäisen ryhmän reiät leikkaavat silloin vain siinä olevia osia.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#grouping">Ryhmittely</a></p>
+</section><section class="guide-part"><h3 id="miksi-en-voi-purkaa-ryhmaeae">Miksi en voi purkaa ryhmää?</h3>
+<p>Ryhmä tai nippu on lukittu, tai sen muoto on lukittu (asetusten yläreunan lukko tai kilpi palaa, ja kahvojen vieressä näkyy lukko). Avaa lukitus painamalla <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (tai <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> muotolukolle) tai napsauttamalla lukkoa tai kilpeä asetuksissa tai kohdeluettelossa; sen jälkeen <strong class="ui">”Pura ryhmä”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) ja <strong class="ui">”Erota osat”</strong> toimivat taas.</p>
+<p>Jos ryhmän jakaminen, skaalaaminen tai muokkaaminen estetään ja ilmoitus mainitsee sen sisällä olevan osan nimen, kyseisen osan muoto on lukittu (sen kilpi näkyy, kun avaat ryhmän kohdeluettelossa). Valitse ryhmä ja paina <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> tai napsauta sen kilpeä avataksesi ryhmän ja kaikki sen sisällä olevat muotolukitut osat kerralla.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#grouping">Ryhmittely</a></p>
+</section><section class="guide-part"><h3 id="voinko-linkittaeae-kopiot-niin-ettae-yhden-muuttaminen-muuttaa-kaikki">Voinko linkittää kopiot niin, että yhden muuttaminen muuttaa kaikki?</h3>
+<p>Et, ja se on tarkoituksellista. layerling toimii kuten Tinkercad: näet sen, mitä sinulla on, eikä yhden osan muuttaminen koskaan muuta toista salaa. layerling ei ole parametrinen CAD-ohjelma eikä halua sellaiseksi. Osien väliset linkit herättäisivät kysymyksiä lähes jokaisessa työkalussa (reiät ryhmissä, peilaus, vain yhden kopion pyöristys, vienti), tekisivät layerlingista vaikeamman käyttää etenkin aloittelijoille, ja niiden rakentaminen ja ylläpito olisi hyvin työlästä. Jos haluat muuttaa monta kopiota kerralla, valitse ne kaikki: asetuksiin kirjoittamasi mitta koskee jokaista, ja jokainen pysyy paikallaan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#useiden-osien-muuttaminen-kerralla">Useiden osien muuttaminen kerralla</a></p>
+</section><section class="guide-part"><h3 id="miksi-suojattu-alue-ei-toimi-kun-muutan-kappaleen-kokoa-kahvoista">Miksi suojattu alue ei toimi, kun muutan kappaleen kokoa kahvoista?</h3>
+<p>Suojattu alue toimii vain komennoilla, jotka skaalaavat tai muokkaavat kappaletta sen ympärillä: <strong class="ui">”Skaalaa prosenteilla”</strong> (napsauta kappaletta hiiren oikealla), venytys ja <strong class="ui">”Käytä suojattujen alueiden ympäri”</strong> kapenemiselle, kierrolle tai kallistukselle. Jos vedät kahvaa tai kirjoitat koon, layerling skaalaa koko kappaleen kuten aina, eikä alueella ole vaikutusta. Tarkista myös, että alue limittyy kappaleen kanssa ja että alueen ominaisuuksissa <strong class="ui">”Suojattu alue”</strong> on valittuna.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#skaalaaminen-prosenteilla">Skaalaaminen prosenteilla</a></p>
+</section><section class="guide-part"><h3 id="miten-muokkaan-yhtae-osaa-ryhmaen-sisaellae">Miten muokkaan yhtä osaa ryhmän sisällä?</h3>
+<p>Valitse ryhmä ja paina <kbd>E</kbd>, tai kaksoisnapsauta sitä. Osat näkyvät silloin erillisinä ja niitä voi muuttaa; lopettaminen rakentaa ryhmän uudelleen. Koko ryhmään tehdyt pyöristykset ja viisteet katoavat, kun ryhmä rakennetaan uudelleen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#editing-a-group">Ryhmän muokkaaminen</a></p>
+</section><section class="guide-part"><h3 id="miten-saan-yhden-osan-takaisin-aiemmasta-tilasta">Miten saan yhden osan takaisin aiemmasta tilasta?</h3>
+<p>Avaa historianäkymä, siirrä liukusäädin tilaan, jossa osa vielä oli mukana, napsauta osaa ja valitse <strong class="ui">”Tuo suunnitelmaan”</strong>. Kopio ilmestyy nykyiseen suunnitelmaan samanlaisena ja samaan paikkaan kuin aiemmin, ja sen nimessä näkyy kellonaika.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#looking-back-the-history-view">Palaaminen taaksepäin: historianäkymä</a></p>
+</section><section class="guide-part"><h3 id="miten-sijoitan-reiaen-kolmion-keskelle">Miten sijoitan reiän kolmion keskelle?</h3>
+<p>Työkalu <strong class="ui">”Tasaa”</strong> keskittää muodon sitä ympäröivän suorakulmaisen laatikon mukaan. Kolmiossa tuon laatikon keskipiste ei ole sama piste, joka on yhtä kaukana kaikista kolmesta kärjestä ja johon akseli tai ruuvi kuuluu. Kun muoto <strong class="ui">”Monikulmio”</strong> on kolmesivuinen ja kaikki sen sivut ovat yhtä pitkät, keskitä reikä työkalulla <strong class="ui">”Tasaa”</strong> ensin vasemmalta oikealle ja edestä taakse, ja siirrä sitä sitten mitta <strong class="ui">”Pituus”</strong> jaettuna kuudella kohti suoraa sivua, joka kulkee mitan <strong class="ui">”Leveys”</strong> suunnassa. Tee tämä ennen kuin käännät kolmiota. Kaikki kolme sivua ovat yhtä pitkiä, kun <strong class="ui">”Pituus”</strong> on <strong class="ui">”Leveys”</strong> kerrottuna luvulla 0,866: kun leveys on 30 mm, pituus on 25,98 mm ja reikä siirtyy 4,33 mm.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/shapes.html#adding-a-shape">Muotojen asettaminen ja säätäminen</a></p>
+</section><section class="guide-part"><h3 id="kuinka-korkea-luonnoksesta-tehty-kappale-on-ja-miten-muutan-sitae">Kuinka korkea luonnoksesta tehty kappale on, ja miten muutan sitä?</h3>
+<p>Ääriviivan nostamiseen ylös ei ole erillistä vaihetta. Valinta <strong class="ui">”Pursota luonnos”</strong> kertoo vain, mitä ääriviivasta tulee, ja <strong class="ui">”Viimeistele luonnos”</strong> rakentaa kappaleesta 10 mm korkean. Valitse kappale ja muuta sen ominaisuuksissa kenttää <strong class="ui">”Korkeus”</strong>, aivan kuten millä tahansa muulla muodolla.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/sketches.html#making-a-body-from-it">Kappaleen tekeminen luonnoksesta</a></p>
+</section><section class="guide-part"><h3 id="miten-saan-nimen-ympaerille-reunuksen-kuten-lightburnin-offset-toiminnolla">Miten saan nimen ympärille reunuksen, kuten LightBurnin offset-toiminnolla?</h3>
+<p>Valitse teksti ja napsauta sen asetusten yläosasta painiketta <strong class="ui">”Luo kerrokset”</strong>: kirjaimet jäävät päällimmäisiksi, ja niiden alle tulee leveämpiä kerroksia omissa väreissään. Säädä, kuinka pitkälle kukin kerros ulottuu kirjainten yli, poista kerroksia painikkeella <strong>–</strong>, rastita <strong class="ui">”Ei reikiä”</strong> umpinaista taustaa varten ja lisää <strong class="ui">”Avaimenperän reikä”</strong>, jos tarvitset sellaisen. Muilla kappaleilla työkalu <strong class="ui">”Siirtymä (offset)”</strong>, jossa on rastittu valinta <strong class="ui">”Vain sivut: tasaiset ylä- ja alapinnat pysyvät korkeudellaan”</strong>, kasvattaa vain ääriviivaa ja säilyttää korkeuden.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/text.html#layers-and-name-tags">Kerrokset ja nimikyltit</a></p>
+</section><section class="guide-part"><h3 id="miten-saan-yhtae-suuret-vaelit-osieni-vaeliin">Miten saan yhtä suuret välit osieni väliin?</h3>
+<p>Valitse vähintään kolme osaa, paina <kbd>L</kbd> (<strong class="ui">”Tasaa”</strong>) ja napsauta rivin keskipisteen vieressä olevaa leveämpää pistettä, jonka kummallakin puolella on viiva. Vierekkäisten reunojen väli on silloin kaikkialla sama, vaikka osat olisivat erikokoisia; ensimmäinen ja viimeinen pysyvät paikoillaan. Jos myös litteä pohjalevy, jonka päällä ne seisovat, on valittuna ja se on kyseisessä suunnassa pitempi kuin kaikki osat yhteensä, myös väli sen reunoihin on yhtä suuri. Jos haluat toistaa yhtä osaa määrittämälläsi välillä, käytä työkalua <strong class="ui">”Kuvio”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#equal-gaps">Tasaiset välit</a></p>
+</section><section class="guide-part"><h3 id="miten-teen-ontoksi-koverretun-kappaleen-pohjasta-seinaemiae-paksumman">Miten teen ontoksi koverretun kappaleen pohjasta seinämiä paksumman?</h3>
+<p>Työkalu <strong class="ui">”Ontoksi”</strong> tekee seinämistä ja pohjasta samanpaksuiset. Koverra kappale ensin ontoksi, valitse se sitten ja avaa ryhmästä <strong class="ui">”Peilaus ja kuvio”</strong> työkalu <strong class="ui">”Pinta”</strong>, napsauta pohjan sisäpintaa, valitse <strong class="ui">”Ulos: lisää materiaalia”</strong>, jätä kenttä <strong class="ui">”Sisennys pinnan reunasta”</strong> arvoon 0 ja aseta kenttään <strong class="ui">”Syvyys”</strong> tarvittava lisäpaksuus, esimerkiksi 2 mm, jos haluat 4 mm paksun pohjan 2 mm seinämien alle. Napsauta lopuksi <strong class="ui">”Luo”</strong>. Ulkomitat pysyvät ennallaan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/select-and-arrange.html#pushing-a-face-out-or-in">Pinnan työntäminen ulos tai sisään</a></p>
+</section><section class="guide-part"><h3 id="miten-valitsen-kumpi-puolisko-saa-tapit-jaettaessa">Miten valitsen, kumpi puolisko saa tapit jaettaessa?</h3>
+<p>Liittimillä <strong class="ui">”Tulpat”</strong>, <strong class="ui">”Huullos”</strong> ja <strong class="ui">”Lastanpää”</strong> tapit, huullos tai kieleke tulevat aina leikkaustason nuolen takana olevalle puoliskolle (miinuspuoliskolle) ja reiät, syvennys tai ura puoliskolle, johon nuoli osoittaa (pluspuoliskolle). Napsauta <strong class="ui">”Vaihda puolet”</strong> ikkunassa <strong class="ui">”Jaa”</strong> kääntääksesi tason 180° paikallaan — puoliskot vaihtavat rooleja leikkauksen siirtymättä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/solids-and-holes.html#jakaminen">Jakaminen</a></p>
+</section><section class="guide-part"><h3 id="miten-teen-suppilon-tai-ontelon-kartion">Miten teen suppilon tai ontelon kartion?</h3>
+<p>Ota <strong class="ui">”Loft”</strong> muotokirjastosta (kohdasta <strong class="ui">”Astiat, putket ja siirtymät”</strong>). Aseta molemmat ääriviivat arvoon <strong class="ui">”Ympyrä / ellipsi”</strong>, anna pohjalle ja yläosalle omat leveytensä ja pituutensa (kaksi halkaisijaasi), aseta korkeus ja <strong class="ui">”Seinämän paksuus (0 = umpinainen)”</strong>, esimerkiksi 3 mm: kappaleesta tulee putki, joka on auki molemmista päistä. <strong class="ui">”Seinämän paksuus yläpäässä”</strong> antaa yläosalle oman seinämän, yläosan siirto ja kallistus kallistavat sen sivulle, kuten kaatonokassa, ja <strong class="ui">”Ympyrän segmentit”</strong> määrää, kuinka pyöreä se on.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html#loft">Loft</a></p>
+</section><section class="guide-part"><h3 id="miten-muutan-tekstiae-sen-jaelkeen-kun-olen-kiertaenyt-sen-sylinterin-ympaerille">Miten muutan tekstiä sen jälkeen, kun olen kiertänyt sen sylinterin ympärille?</h3>
+<p>Kiertäminen leipoo tekstin verkoksi, joten sen tekstiasetukset häviävät eikä sitä voi enää muokata. Kumoa kiertäminen painikkeella <strong class="ui">”Kumoa”</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), muuta litteää tekstiä ja kierrä se uudelleen samalla halkaisijalla; historianäkymällä pääsee katsomaan kauemmas taaksepäin. Varmuuden vuoksi monista litteä teksti ennen kiertämistä ja piilota kopio: silloin voit aina palata siihen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/shapes.html#kiertaeminen-sylinterin-ympaerille">Kiertäminen sylinterin ympärille</a></p>
+</section></section><section class="guide-part"><h2 id="tulostaminen-ja-vienti"><span class="heading-alias" id="printing-and-export"></span>Tulostaminen ja vienti</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-vai-step-minkae-valitsen"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ vai STEP: minkä valitsen?</h3>
+<p>Tulostimelle 3MF tai STL. 3MF säilyttää jokaisen kappaleen omana osanaan nimineen ja väreineen; STL on yksi verkko yhdessä värissä. Myös OBJ säilyttää värit. STEP on tarkoitettu muihin CAD-ohjelmiin: se sisältää tarkan geometrian pyöristyksineen ja viisteineen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#exporting">Vienti</a></p>
+</section><section class="guide-part"><h3 id="3mf-avautuu-viipalointiohjelmassa-yhdelle-alustalle-miten-saan-jokaisen-kappaleen-omalle-alustalleen"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>3MF avautuu viipalointiohjelmassa yhdelle alustalle. Miten saan jokaisen kappaleen omalle alustalleen?</h3>
+<p>layerlingin 3MF ei sisällä omia alustoja: Bambu Studio ja OrcaSlicer lukevat alustat 3MF-tiedostosta vain yhdessä sen projektiasetusten kanssa, ja ne korvaisivat omat tulostin-, filamentti- ja prosessiprofiilisi, joten vienti jättää ne pois. Paina tiedoston avaamisen jälkeen viipalointiohjelmassa <strong>Arrange</strong> (A): kappaleet, jotka vievät suurimman osan pöydästä, menevät yksi kullekin alustalle. Tai valitse viennissä kohdassa <strong class="ui">”Tulostusalustat”</strong> <strong class="ui">”Yksi tiedosto alustaa kohden (ZIP)”</strong>: saat ZIP-tiedoston, jossa on yksi 3MF alustaa kohden.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#exporting">Vienti</a></p>
+</section><section class="guide-part"><h3 id="miten-vaerini-siirtyvaet-viipalointiohjelmaan"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Miten värini siirtyvät viipalointiohjelmaan?</h3>
+<p>Vie 3MF-muodossa. Jokainen kappale säilyttää värinsä, ja usealla värillä maalattu kappale kuljettaa maalauksen pinnoillaan. Bambu Studio ja OrcaSlicer kysyvät avattaessa, miten värit vastaavat filamenttejasi. Jokainen kappale tuodaan oman värinsä filamentille, jonka voit vaihtaa viipalointiohjelmassa; useampivärisen kappaleen pinnat on lisäksi maalattu omilla filamenteillaan, joten OrcaSlicer ja siihen pohjautuvat viipalointiohjelmat ottavat myös nuo värit mukaan. Vienti-ikkuna luettelee värit otsikon <strong class="ui">”Värit ja filamentit”</strong> alla numeroituina siinä järjestyksessä, jossa viipalointiohjelma tekee niistä filamentit 1, 2, 3 …: jos värit menevät tulosteessa sekaisin, tarkista minkä filamentin kukin numero sai. Kaksi lähes samanlaista väriä muuttuu silti kahdeksi eri filamentiksi; painike <strong class="ui">”Yhdistä yhdeksi”</strong> yhdistää ne yhdeksi. Mitkä tahansa kaksi muuta väriä voit yhdistää kohdassa <strong class="ui">”Kaksi väriä yhdeksi:”</strong>, jossa valitset poistuvan värin ja värin, joksi se muuttuu. Samalla pääset eroon myös melkein kokonaan päällemaalatusta väristä, jonka viimeiset pilkut muodostivat yhä oman filamentin. Tuotko 3MF:n Bambu Studion projektiin, joka on jo auki? Silloin Bambu Studio pitää projektin filamentit ja maalaa maalatut pinnat tiedoston numeroilla: pinkki, joka on tiedostossa filamentti 2, tulee projektin filamentille 2. Valitse siksi vientiikkunassa jokaiselle värille sen filamentin numero, jolla väri on tulostimessasi. Malli muistaa numerot; numero, jota millään värillä ei ole, on tiedostossa käyttämätön filamentti, ja <strong class="ui">”Numeroi järjestyksessä”</strong> palauttaa värit järjestykseensä.</p>
+<p>Jos viipalointiohjelmasi, kuten Creality Print, ei ota erillisten kappaleiden värejä suoraan mukaan, valitse kaikki osat, napsauta työkalua <strong class="ui">”Ryhmitä”</strong>, kytke asetus <strong class="ui">”Monivärinen”</strong> päälle (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) ja vie 3MF uudelleen.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/shapes.html#painting-in-several-colours">Maalaaminen usealla värillä</a></p>
+</section><section class="guide-part"><h3 id="osani-eivaet-mahdu-toisiinsa-paljonko-vaelystae-ne-tarvitsevat"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Osani eivät mahdu toisiinsa. Paljonko välystä ne tarvitsevat?</h3>
+<p>Yleensä 0,2–0,4 mm tulostimesta riippuen. Sovitustesti mittaa sen: tulosta pieni seitsemän reiän levy, etsi tiukin reikä, jossa tappi vielä pyörii, ja syötä kyseinen arvo tulostimesi välykseksi. Uudet kannet, lastanpäät ja kierteet alkavat sen jälkeen tästä arvosta.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/printing.html#your-printer-s-play-the-fit-test">Tulostimesi välys: sovitustesti</a></p>
+</section><section class="guide-part"><h3 id="miksi-layerling-sanoo-ettae-osa-ei-mahdu-tulostimeen"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Miksi layerling sanoo, että osa ei mahdu tulostimeen?</h3>
+<p>Osa ulottuu tulostusalustan reunan yli tai on korkeampi kuin valitsemasi tulostin pystyy tulostamaan. Kyseessä on vain huomautus, jonka voi sulkea. Valitse oma tulostimesi asetuksista tai katkaise liian suuri osa työkalulla <strong class="ui">”Jaa”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/printing.html#when-something-does-not-fit">Kun jokin ei mahdu</a></p>
+</section><section class="guide-part"><h3 id="miksi-tulosteen-kyljessae-olevien-reikien-ylaereuna-painuu-kasaan"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Miksi tulosteen kyljessä olevien reikien yläreuna painuu kasaan?</h3>
+<p>Vaakasuorassa oleva reikä joudutaan silloittamaan yläreunastaan, jolloin filamentti notkahtaa alaspäin. Yläreunastaan teräväkärkinen reikä välttää tämän, koska jokainen kerros lepää alemman kerroksen päällä. Yksittäistä reikää varten lisää muoto <strong class="ui">”Pisaranmuotoinen reikä”</strong>, muuta se reiäksi ja ryhmitä osan kanssa. Useita reikiä varten avaa työkalu <strong class="ui">”Reikäkuvio”</strong> ja valitse kenttään <strong class="ui">”Reiän muoto”</strong> vaihtoehto <strong class="ui">”Pisara”</strong>.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/threads-and-mechanics.html#teardrop-hole">Pisaranmuotoinen reikä</a></p>
+</section></section><section class="guide-part"><h2 id="tietoja-layerling-ohjelmasta"><span class="heading-alias" id="about-layerling"></span>Tietoja layerling-ohjelmasta</h2>
+<section class="guide-part"><h3 id="miten-layerling-tehdaeaen-ja-paljonko-se-maksaa"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Miten layerling tehdään, ja paljonko se maksaa?</h3>
+<p>layerlingiä kehitetään kokopäiväisesti, joka päivä, yhdessä tekoälyagenttien kanssa. Yksi agentti rakentaa muutoksen, muut agentit tarkastelevat sitä itsenäisesti, yrittävät löytää virheitä ja testaavat sen, ja sitten se palaa ensimmäiselle agentille korjattavaksi. Tämä käy edestakaisin monen kierroksen ajan, ja jokainen kierros vie paljon aikaa, koska jokainen vaihe tarkistetaan kunnolla ennen kuin mitään julkaistaan. Muiden layerlingiin tekemät moduulit käyvät läpi täsmälleen samat tarkistukset, samoin käyttäjien ilmoitukset ja pull requestit: tekoäly työstää kaiken tämän.</p>
+<p>layerling on ilmainen, ei vaadi käyttäjätiliä ja pysyy ilmaisena. Sen tekeminen ei kuitenkaan ole ilmaista: sen takana olevat tekoälyagentit maksavat joka kuukausi paljon rahaa, ja layerling on kokopäivätyö, jonka on myös elätettävä tekijänsä. <a href="https://layerling.com/support.html?lang=fi" rel="noopener">Pieni lahjoitus</a> auttaa maksamaan kaiken tämän: tekoälytyön, palvelimen ja kehittäjän ajan.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#running-it-yourself">Ajaminen omalla koneella tai palvelimella</a></p>
+</section><section class="guide-part"><h3 id="onko-layerling-ilmainen-ja-saanko-myydae-sillae-suunnittelemiani-malleja"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Onko layerling ilmainen, ja saanko myydä sillä suunnittelemiani malleja?</h3>
+<p>layerling on AGPL-3.0-lisenssillä julkaistu vapaa ohjelmisto ilman käyttäjätiliä. Lisenssi koskee itse ohjelmaa: jokaisen, joka muuttaa layerling-ohjelmaa ja tarjoaa sitä muille verkon yli, on tarjottava myös lähdekoodi. Se ei aseta ehtoja suunnittelemillesi malleille. Tuomasi fontit ja mallit säilyttävät omat lisenssinsä.</p>
+<p>Jos haluat tukea projektia, <a href="https://layerling.com/support.html?lang=fi" rel="noopener">pieni lahjoitus</a> auttaa kattamaan palvelin- ja kehityskuluja. Se on täysin vapaaehtoista, eikä mikään layerling-ohjelmassa riipu siitä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#running-it-yourself">Ajaminen omalla koneella tai palvelimella</a></p>
+</section><section class="guide-part"><h3 id="voinko-kaeyttaeae-layerlingiae-koululuokan-kanssa"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Voinko käyttää layerlingiä koululuokan kanssa?</h3>
+<p>Kyllä. Osoitteessa layerling.com tai offline-sovellukseksi asennettuna luokka pääsee alkuun ilman käyttäjätilejä tai kirjautumista; tila <strong class="ui">”Yksinkertainen tila”</strong> (<code>?mode=simple</code>) karsii työkaluriviä nuoremmille oppilaille, asetus <strong class="ui">”Klassinen ulkoasu”</strong> vastaa Tinkercadin ruudukkoa ja valaistusta, ja aloitusmalleina jaettavat <code>.lyl</code>-tiedostot voivat sisältää vaiheittaiset <a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html#notes">muistiinpanot</a> sekä <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#attachments"><strong class="ui">”Liitteet”</strong></a>. Jos ylläpidät layerlingiä itse koulun verkossa tai pilvipalvelimella, <code>LAYERLING_SHARED_PROJECTS_DIR</code> yhdessä asetuksen <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> kanssa pitää kaikki suunnitelmat palvelimella, oppilaat voivat avata mallipohjia toiminnolla <strong class="ui">”Avaa kopio”</strong>, ja <code>LAYERLING_USER_HEADER</code> Basic Auth -tunnistuksen tai koulun kertakirjautumisen takana eristää kunkin oppilaan omaan <code>.users/&lt;user&gt;/</code>-kansioonsa palvelimella.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#using-layerling-in-schools-and-classes">layerlingin käyttö kouluissa ja oppitunneilla</a></p>
+</section><section class="guide-part"><h3 id="miten-ilmoitan-virheestae-tai-esitaen-toiveen"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Miten ilmoitan virheestä tai esitän toiveen?</h3>
+<p>Alatunnisteen toiminto <strong class="ui">”Virheraportti”</strong> tallentaa ZIP-tiedoston, joka sisältää suunnitelman sekä lyhyen tekstin versiosta ja selaimesta; mitään henkilökohtaista ei ole mukana. Liitä se viestiin foorumilla tai GitHub-keskusteluissa. Kysymykset ja toiveet ovat tervetulleita molemmissa.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/files-and-saving.html#reporting-a-bug">Virheestä ilmoittaminen</a> ja <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#help-and-feedback">Ohje ja palaute</a></p>
+</section><section class="guide-part"><h3 id="mistae-voin-ladata-layerling-logon"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Mistä voin ladata layerling-logon?</h3>
+<p>Kuvamerkki, sanamerkki vaalealle ja tummalle taustalle sekä sovelluskuvake ovat saatavilla <a href="/api/desktop/layerling/ui/logos.html?lang=fi">logosivulla</a> SVG-tiedostoina, läpinäkyvinä PNG-kuvina ja yhtenä ZIP-pakettina. Voit käyttää niitä vapaasti layerlingistä kertovissa videoissa, ohjeissa, artikkeleissa ja foorumiviesteissä.</p>
+<p>Lisätietoja: <a href="/api/desktop/layerling/ui/opas/offline-and-install.html#help-and-feedback">Ohje ja palaute</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/opas/tablet-and-touch.html"><small>Edellinen luku</small>Tabletti ja kosketus</a><a class="next" href="/api/desktop/layerling/ui/opas/features.html"><small>Seuraava luku</small>Kaikki yhdellä silmäyksellä</a></div>
+      </main>
+    </div>
+    <footer class="note">Tämä opas kasvaa ohjelman mukana. Jos jotain puuttuu tai on väärin, kerro siitä <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">keskusteluissa</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=fi" rel="noopener">Tue layerling-projektia</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Keskustelut</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Lisää GitHubissa</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad on Autodesk, Inc:n tavaramerkki. layerling on itsenäinen projekti, eikä se ole sidoksissa Autodeskiin eikä Autodeskin tukema tai sponsoroima.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Takaisin editoriin";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Avaa editori";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

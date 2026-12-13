@@ -7,6 +7,7 @@
     <meta name="description" content="Всё, что умеет layerling, шаг за шагом. Картинки сняты с работающей программы и обновляются с каждой версией.">
     <link rel="canonical" href="https://layerling.com/ru/index.html">
     <link rel="alternate" hreflang="en" href="https://layerling.com/guide/index.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/index.html">
     <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/index.html">
     <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/index.html">
     <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/index.html">
@@ -15,16 +16,24 @@
     <link rel="alternate" hreflang="it" href="https://layerling.com/it/index.html">
     <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/index.html">
     <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/index.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/index.html">
     <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/index.html">
     <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/index.html">
     <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/index.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/index.html">
     <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/index.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/index.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/index.html">
     <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/index.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/index.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/index.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/index.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/index.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/index.html">
     <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/index.html">
     <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/index.html">
     <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/index.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/index.html">
     <meta property="og:title" content="Руководство layerling">
     <meta property="og:description" content="Всё, что умеет layerling, шаг за шагом. Картинки сняты с работающей программы и обновляются с каждой версией.">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
@@ -142,11 +151,17 @@ table.keys td:first-child { width: 42%; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
 th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 /* Where a link from the program lands, the section is outlined from its heading to its end. */
-.guide-part:has(> :is(h2, h3):target) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
-:is(h2, h3):target { scroll-margin-top: 24px; }
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
 .toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
 .toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
 .pager a small { display: block; color: var(--muted); font-size: 12px; }
@@ -180,6 +195,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 .print-link.in-page { margin: 0 0 22px; max-width: 360px; }
 .print-actions { margin: 0 0 24px; }
 .print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
 .print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .print-chapter > h2 { margin-top: 20px; font-size: 28px; }
 .print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
@@ -202,6 +224,16 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
   figure img { max-height: 120mm; width: auto; max-width: 100%; }
   .print-all .site-footer, .print-all footer.note { display: none; }
   .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
 }
 </style>
   </head>
@@ -209,20 +241,21 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/ru/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Руководство</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/ru/search-index.json" data-nothing="Ничего не найдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Поиск по руководству" aria-label="Поиск по руководству" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="Язык">Русский</summary><ul><li><a href="/api/desktop/layerling/ui/guide/index.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/prirucka/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/index.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/index.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/index.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/navodila/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/index.html" hreflang="ru" lang="ru" aria-current="true">Русский</a></li><li><a href="/api/desktop/layerling/ui/dalil/index.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/index.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/index.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="Язык">Русский</summary><ul><li><a href="/api/desktop/layerling/ui/guide/index.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/index.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/index.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/index.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/index.html" hreflang="ru" lang="ru" aria-current="true">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/index.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/index.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/index.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/index.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/index.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Открыть редактор</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже открыт в другой вкладке — просто переключитесь туда.</p></header>
     <div class="shell">
-      <nav class="chapters" aria-label="Главы"><h2>Главы</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ru/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Всё руководство для печати</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ru/getting-started.html">С чего начать</a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html">Вид и рабочая плоскость</a></li><li><a href="/api/desktop/layerling/ui/ru/shapes.html">Размещение и настройка фигур</a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html">Выделение и упорядочивание</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html">Тела и отверстия</a></li><li><a href="/api/desktop/layerling/ui/ru/edges-and-hollowing.html">Обработка кромок и выдолбливание тел</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html">Эскизы: от контура к телу</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html">Текст и надписи по дуге</a></li><li><a href="/api/desktop/layerling/ui/ru/threads-and-mechanics.html">Резьба, шестерни и другие детали</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html">Измерения и заметки</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html">Подготовка к 3D-печати</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html">Файлы, сохранение и обмен</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html">Сочетания клавиш</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html">Создание с помощью ИИ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html">Установка как приложения, работа офлайн и свой сервер</a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html">Видео о layerling</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html">Планшет и сенсорный экран</a></li></ol></nav>
+      <nav class="chapters" aria-label="Главы"><h2>Главы</h2><p class="print-link"><a href="/api/desktop/layerling/ui/ru/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Всё руководство для печати</span></a></p><ol><li><a href="/api/desktop/layerling/ui/ru/getting-started.html">С чего начать</a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html">Вид и рабочая плоскость</a></li><li><a href="/api/desktop/layerling/ui/ru/shapes.html">Размещение и настройка фигур</a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html">Выделение и упорядочивание</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html">Тела и отверстия</a></li><li><a href="/api/desktop/layerling/ui/ru/edges-and-hollowing.html">Обработка кромок и выдолбливание тел</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html">Эскизы: от контура к телу</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html">Текст и надписи по дуге</a></li><li><a href="/api/desktop/layerling/ui/ru/threads-and-mechanics.html">Резьба, шестерни и другие детали</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html">Измерения и заметки</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html">Подготовка к 3D-печати</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html">Файлы, сохранение и обмен</a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html">Сочетания клавиш</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html">Создание с помощью ИИ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html">Установка как приложения, работа офлайн и свой сервер</a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html">Видео о layerling</a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html">Планшет и сенсорный экран</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html">Частые вопросы</a></li><li><a href="/api/desktop/layerling/ui/ru/features.html">Всё на одной странице</a></li></ol></nav>
       <main>
 <h1>Руководство layerling</h1>
 <p class="lead">Всё, что умеет layerling, шаг за шагом. Картинки сняты с работающей программы и обновляются с каждой версией.</p>
+<p class="faq-link"><a href="/api/desktop/layerling/ui/ru/faq.html"><b>Частые вопросы</b><span>Краткие ответы на самые частые вопросы о сохранении, больших моделях, скруглениях, ИИ и печати, каждый со ссылкой на подробное объяснение.</span></a></p>
 <p class="print-link in-page"><a href="/api/desktop/layerling/ui/ru/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Всё руководство для печати</span></a></p>
-<ul class="cards"><li><a href="/api/desktop/layerling/ui/ru/getting-started.html"><b>С чего начать</b><span>От пустого листа до первой детали для 3D-принтера за пять минут, без аккаунта и без установки.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html"><b>Вид и рабочая плоскость</b><span>Как перемещаться по сцене, смотреть прямо на деталь и ставить новые фигуры на любую поверхность.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/shapes.html"><b>Размещение и настройка фигур</b><span>Библиотека фигур, размеры числами и маркерами, цвет, вращение, сужение и скручивание.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html"><b>Выделение и упорядочивание</b><span>Как выделять фигуры, находить их в списке объектов, выравнивать, отражать, вращать, укладывать на грань и размножать массивами.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html"><b>Тела и отверстия</b><span>Как из простых фигур получаются отверстия, пазы и углубления и как потом снова изменить группу.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/edges-and-hollowing.html"><b>Обработка кромок и выдолбливание тел</b><span>Фаска и скругление на выбранных кромках, стенки одинаковой толщины для коробок, чашек и корпусов.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html"><b>Эскизы: от контура к телу</b><span>Нарисуйте плоский контур, скруглите или обработайте фаской его углы и вытяните или поверните его в тело.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/text.html"><b>Текст и надписи по дуге</b><span>Выпуклые или выгравированные надписи в семи шрифтах, а при желании - по дуге окружности, например на монете, крышке или кольце.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/threads-and-mechanics.html"><b>Резьба, шестерни и другие детали</b><span>Винты, гайки и отверстия с резьбой, которые подходят друг к другу, а также шестерня, пружина, изогнутая труба, «ласточкин хвост», каплевидное отверстие, цековка и зенковка.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html"><b>Измерения и заметки</b><span>Рулетка, линейка и угольник, расстояния до начала координат и заметки, которые остаются прикреплёнными к детали.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html"><b>Подготовка к 3D-печати</b><span>Как выбрать свой принтер, получить предупреждение, когда что-то не помещается, и правильно уложить деталь.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html"><b>Файлы, сохранение и обмен</b><span>Где живут ваши проекты, как сделать резервную копию, какие форматы layerling импортирует и выгружает и что возможно на общем сервере.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html"><b>Сочетания клавиш</b><span>Все клавиши на одном листе, взятые прямо из программы, чтобы список всегда был верным.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html"><b>Создание с помощью ИИ (MCP)</b><span>Как помощник с ИИ, например Claude или Codex, создаёт и изменяет фигуры, группирует их и делает снимки вида в вашем открытом редакторе.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html"><b>Установка как приложения, работа офлайн и свой сервер</b><span>Как запускать layerling как обычную программу, даже без сети, и как поднять его на своём компьютере.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html"><b>Видео о layerling</b><span>Видео о layerling, сделанные другими людьми.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html"><b>Планшет и сенсорный экран</b><span>Работа пальцами или стилусом: выбор нескольких тел, поворот и масштаб вида, меню долгого нажатия и что нужно знать на iPad.</span></a></li></ul>
+<ul class="cards"><li><a href="/api/desktop/layerling/ui/ru/getting-started.html"><b>С чего начать</b><span>От пустого листа до первой детали для 3D-принтера за пять минут, без аккаунта и без установки.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/view-and-workplane.html"><b>Вид и рабочая плоскость</b><span>Как перемещаться по сцене, смотреть прямо на деталь и ставить новые фигуры на любую поверхность.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/shapes.html"><b>Размещение и настройка фигур</b><span>Библиотека фигур, размеры числами и маркерами, цвет, вращение, сужение и скручивание.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/select-and-arrange.html"><b>Выделение и упорядочивание</b><span>Как выделять фигуры, находить их в списке объектов, выравнивать, отражать, вращать, укладывать на грань и размножать массивами.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html"><b>Тела и отверстия</b><span>Как из простых фигур получаются отверстия, пазы и углубления и как потом снова изменить группу.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/edges-and-hollowing.html"><b>Обработка кромок и выдолбливание тел</b><span>Фаска и скругление на выбранных кромках, стенки одинаковой толщины для коробок, чашек и корпусов.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html"><b>Эскизы: от контура к телу</b><span>Нарисуйте плоский контур, скруглите или обработайте фаской его углы и вытяните или поверните его в тело.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/text.html"><b>Текст и надписи по дуге</b><span>Выпуклые или выгравированные надписи в семи шрифтах, а при желании - по дуге окружности, например на монете, крышке или кольце.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/threads-and-mechanics.html"><b>Резьба, шестерни и другие детали</b><span>Винты, гайки и отверстия с резьбой, которые подходят друг к другу, а также шестерня, пружина, изогнутая труба, «ласточкин хвост», каплевидное отверстие, цековка и зенковка.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html"><b>Измерения и заметки</b><span>Рулетка, линейка и угольник, расстояния до начала координат и заметки, которые остаются прикреплёнными к детали.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html"><b>Подготовка к 3D-печати</b><span>Как выбрать свой принтер, получить предупреждение, когда что-то не помещается, и правильно уложить деталь.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html"><b>Файлы, сохранение и обмен</b><span>Где живут ваши проекты, как сделать резервную копию, какие форматы layerling импортирует и выгружает и что возможно на общем сервере.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/shortcuts.html"><b>Сочетания клавиш</b><span>Все клавиши на одном листе, взятые прямо из программы, чтобы список всегда был верным.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html"><b>Создание с помощью ИИ (MCP)</b><span>Как помощник с ИИ, например Claude или Codex, создаёт и изменяет фигуры, группирует их и делает снимки вида в вашем открытом редакторе.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html"><b>Установка как приложения, работа офлайн и свой сервер</b><span>Как запускать layerling как обычную программу, даже без сети, и как поднять его на своём компьютере.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/videos.html"><b>Видео о layerling</b><span>Видео о layerling, сделанные другими людьми.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/tablet-and-touch.html"><b>Планшет и сенсорный экран</b><span>Работа пальцами или стилусом: выбор нескольких тел, поворот и масштаб вида, меню долгого нажатия и что нужно знать на iPad.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html"><b>Частые вопросы</b><span>Краткие ответы на самые частые вопросы о сохранении, больших моделях, скруглениях, ИИ и печати, каждый со ссылкой на подробное объяснение.</span></a></li><li><a href="/api/desktop/layerling/ui/ru/features.html"><b>Всё на одной странице</b><span>Все инструменты и возможности layerling в одном списке, чтобы посмотреть, что программа умеет и с чего начать.</span></a></li></ul>
       </main>
     </div>
     <footer class="note">Это руководство растёт вместе с программой. Если чего-то не хватает или что-то не так — напишите в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обсуждениях</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ru" rel="noopener">Поддержать проект</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обсуждения</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Подробнее на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">Заметки о выпуске v1.154.1</a></div><p class="trademark">Tinkercad — товарный знак Autodesk, Inc. layerling — независимый проект, не связанный с Autodesk, не одобренный и не спонсируемый ею.</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ru" rel="noopener">Пожертвовать на layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обсуждения</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Подробнее на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad — товарный знак Autodesk, Inc. layerling — независимый проект, не связанный с Autodesk, не одобренный и не спонсируемый ею.</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Вернуться в редактор";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Открыть редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
@@ -239,22 +272,51 @@ function guideForms(word        , umlauts         )           {
   if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
   return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
 }
 function guideFind(text        , forms          , from        )                    {
   var best                    = null;
-  for (var i = 0; i < forms.length; i++) { var k = text.indexOf(forms[i], from); if (k >= 0 && (!best || k < best.at)) best = { at: k, len: forms[i].length }; }
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
   return best;
 }
 function guidePrepare(entries                    )                  {
   return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
 }
 function guideTokens(query        )           {
-  return guideFold(query).split(" ").filter(function (w) { return w.length > 0; });
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
 }
 function guideSearch(prepared                 , query        , limit         , umlauts          )             {
   var tokens = guideTokens(query); if (!tokens.length) return [];
-  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" "), !!umlauts), found             = [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
   prepared.forEach(function (p) {
     var score = 0;
     for (var i = 0; i < tokens.length; i++) {

@@ -6,7 +6,7 @@ const check = process.argv.includes('--check');
 const output = 'ui/js/vendor/minigolf';
 const three = JSON.parse(await fs.readFile('node_modules/three/package.json'));
 const rapier = JSON.parse(await fs.readFile('node_modules/@dimforge/rapier3d-compat/package.json'));
-if (three.version !== '0.186.1' || rapier.version !== '0.21.0') throw Error('AuraGolf requires pinned Three.js 0.186.1 and Rapier 0.21.0');
+if (three.version !== '0.187.0' || rapier.version !== '0.21.0') throw Error('AuraGolf requires pinned Three.js 0.187.0 and Rapier 0.21.0');
 const result = await build({ entryPoints: ['ui/js/desktop/apps/minigolf-game.js'], bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof', write: false });
 const bytes = result.outputFiles[0].contents;
 if (bytes.length > 6 * 1024 * 1024) throw Error('AuraGolf runtime exceeds 6 MiB');

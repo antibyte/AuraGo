@@ -17,11 +17,11 @@ import (
 )
 
 // Version is the upstream compiler version recorded with each build.
-const Version = "0.4.5"
+const Version = "0.4.6"
 
 const (
-	wasmSHA256 = "a07b19d11c4f038198c7e8f1292bda5ead1aad09ec716907d068362d560a18a9"
-	wasmSize   = 1053118
+	wasmSHA256 = "be24ce6eff0829ffe6e117b5c9cb0cbf89008e5505f076a0a93886b4d23d397f"
+	wasmSize   = 1283932
 	// A maximum of two in-flight jobs keeps guest linear memory below 256 MiB.
 	maxConcurrent = 2
 	memoryPages   = 2048

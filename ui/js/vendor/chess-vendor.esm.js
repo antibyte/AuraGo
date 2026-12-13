@@ -694,6 +694,10 @@ const MOVE_CANCELED_REASON = {
 };
 
 const DRAG_THRESHOLD = 4;
+// After a tap, browsers fire compatibility mouse events (mousedown, mouseup, click), unless
+// touchstart was prevented, which it is not on an empty target square. A mousedown this soon after
+// a touch is such an event and is ignored, otherwise it selected the piece that just landed there.
+const COMPATIBILITY_MOUSE_EVENTS_MS = 500;
 
 class VisualMoveInput {
 
@@ -713,6 +717,9 @@ class VisualMoveInput {
         if (result) {
             this.chessboard.state.moveInputProcess = Utils.createTask();
             this.chessboard.state.moveInputProcess.then((result) => {
+                if (!this.chessboard.state) {
+                    return // the board was destroyed meanwhile
+                }
                 if (this.moveInputState === MOVE_INPUT_STATE.waitForInputStart ||
                     this.moveInputState === MOVE_INPUT_STATE.moveDone) {
                     this.view.moveInputFinishedCallback(this.fromSquare, this.toSquare, result);
@@ -750,50 +757,11 @@ class VisualMoveInput {
                 if (MOVE_INPUT_STATE.waitForInputStart !== prevState && MOVE_INPUT_STATE.clickTo !== prevState) {
                     throw new Error("moveInputState")
                 }
-                if (this.pointerMoveListener) {
-                    removeEventListener(this.pointerMoveListener.type, this.pointerMoveListener);
-                    this.pointerMoveListener = null;
-                }
-                if (this.pointerUpListener) {
-                    removeEventListener(this.pointerUpListener.type, this.pointerUpListener);
-                    this.pointerUpListener = null;
-                }
-                if (this.pointerCancelListener) {
-                    removeEventListener(this.pointerCancelListener.type, this.pointerCancelListener);
-                    this.pointerCancelListener = null;
-                }
                 this.fromSquare = params.square;
                 this.toSquare = null;
                 this.movedPiece = params.piece;
                 this.startPoint = params.point;
-                if (!this.pointerMoveListener && !this.pointerUpListener) {
-                    if (params.type === "mousedown") {
-                        this.pointerMoveListener = this.onPointerMove.bind(this);
-                        this.pointerMoveListener.type = "mousemove";
-                        addEventListener("mousemove", this.pointerMoveListener);
-                        this.pointerUpListener = this.onPointerUp.bind(this);
-                        this.pointerUpListener.type = "mouseup";
-                        addEventListener("mouseup", this.pointerUpListener);
-                    } else if (params.type === "touchstart") {
-                        this.pointerMoveListener = this.onPointerMove.bind(this);
-                        this.pointerMoveListener.type = "touchmove";
-                        addEventListener("touchmove", this.pointerMoveListener);
-                        this.pointerUpListener = this.onPointerUp.bind(this);
-                        this.pointerUpListener.type = "touchend";
-                        addEventListener("touchend", this.pointerUpListener);
-                        this.pointerCancelListener = this.onPointerCancel.bind(this);
-                        this.pointerCancelListener.type = "touchcancel";
-                        addEventListener("touchcancel", this.pointerCancelListener);
-                    } else {
-                        throw Error("4b74af")
-                    }
-                    if (!this.contextMenuListener) {
-                        this.contextMenuListener = this.onContextMenu.bind(this);
-                        this.chessboard.view.svg.addEventListener("contextmenu", this.contextMenuListener);
-                    }
-                } else {
-                    throw Error("94ad0c")
-                }
+                this.setPointerListeners(params.type);
                 break
 
             case MOVE_INPUT_STATE.clickTo:
@@ -811,6 +779,11 @@ class VisualMoveInput {
                     throw new Error("moveInputState")
                 }
                 this.startPoint = params.point;
+                // The piece may have been selected with another input type than the one
+                // continuing now, e.g. by the compatibility mouse events iOS fires after a
+                // tap, followed by a finger drag. Listen to the current type, otherwise the
+                // drag is never seen and the input hangs in this state.
+                this.setPointerListeners(params.type);
                 break
 
             case MOVE_INPUT_STATE.dragTo:
@@ -845,7 +818,12 @@ class VisualMoveInput {
                     // A click move always completes with its own animation, unless the
                     // validator opted out via `event.animate = false` (see ChessboardView).
                     const animate = prevState === MOVE_INPUT_STATE.clickTo && this.chessboard.state.moveInputAnimate !== false;
+                    const moveDoneId = this.moveDoneId = (this.moveDoneId || 0) + 1;
                     this.chessboard.movePiece(this.fromSquare, this.toSquare, animate).then(() => {
+                        // a pointerdown during the animation already reset the input and may have started the next move
+                        if (this.moveInputState !== MOVE_INPUT_STATE.moveDone || this.moveDoneId !== moveDoneId) {
+                            return
+                        }
                         if (prevState === MOVE_INPUT_STATE.clickTo) {
                             this.view.setPieceVisibility(this.toSquare, true);
                         }
@@ -868,18 +846,7 @@ class VisualMoveInput {
                     Svg.removeElement(this.draggablePiece);
                     this.draggablePiece = null;
                 }
-                if (this.pointerMoveListener) {
-                    removeEventListener(this.pointerMoveListener.type, this.pointerMoveListener);
-                    this.pointerMoveListener = null;
-                }
-                if (this.pointerUpListener) {
-                    removeEventListener(this.pointerUpListener.type, this.pointerUpListener);
-                    this.pointerUpListener = null;
-                }
-                if (this.pointerCancelListener) {
-                    removeEventListener(this.pointerCancelListener.type, this.pointerCancelListener);
-                    this.pointerCancelListener = null;
-                }
+                this.removePointerListeners();
                 if (this.contextMenuListener) {
                     this.chessboard.view.svg.removeEventListener("contextmenu", this.contextMenuListener);
                     this.contextMenuListener = null;
@@ -894,6 +861,51 @@ class VisualMoveInput {
 
             default:
                 throw Error(`260b09: moveInputState ${newState}`)
+        }
+    }
+
+    // (Re)install the move/up/cancel listeners of the input type that started the
+    // current step ("mousedown" or "touchstart")
+    setPointerListeners(type) {
+        this.removePointerListeners();
+        if (type === "mousedown") {
+            this.pointerMoveListener = this.onPointerMove.bind(this);
+            this.pointerMoveListener.type = "mousemove";
+            addEventListener("mousemove", this.pointerMoveListener);
+            this.pointerUpListener = this.onPointerUp.bind(this);
+            this.pointerUpListener.type = "mouseup";
+            addEventListener("mouseup", this.pointerUpListener);
+        } else if (type === "touchstart") {
+            this.pointerMoveListener = this.onPointerMove.bind(this);
+            this.pointerMoveListener.type = "touchmove";
+            addEventListener("touchmove", this.pointerMoveListener);
+            this.pointerUpListener = this.onPointerUp.bind(this);
+            this.pointerUpListener.type = "touchend";
+            addEventListener("touchend", this.pointerUpListener);
+            this.pointerCancelListener = this.onPointerCancel.bind(this);
+            this.pointerCancelListener.type = "touchcancel";
+            addEventListener("touchcancel", this.pointerCancelListener);
+        } else {
+            throw Error("4b74af")
+        }
+        if (!this.contextMenuListener) {
+            this.contextMenuListener = this.onContextMenu.bind(this);
+            this.chessboard.view.svg.addEventListener("contextmenu", this.contextMenuListener);
+        }
+    }
+
+    removePointerListeners() {
+        if (this.pointerMoveListener) {
+            removeEventListener(this.pointerMoveListener.type, this.pointerMoveListener);
+            this.pointerMoveListener = null;
+        }
+        if (this.pointerUpListener) {
+            removeEventListener(this.pointerUpListener.type, this.pointerUpListener);
+            this.pointerUpListener = null;
+        }
+        if (this.pointerCancelListener) {
+            removeEventListener(this.pointerCancelListener.type, this.pointerCancelListener);
+            this.pointerCancelListener = null;
         }
     }
 
@@ -927,9 +939,19 @@ class VisualMoveInput {
         if (!(e.type === "mousedown" && e.button === 0 || e.type === "touchstart")) {
             return
         }
+        if (e.type === "touchstart") {
+            this.lastTouchTime = Date.now();
+        } else if (this.lastTouchTime && Date.now() - this.lastTouchTime < COMPATIBILITY_MOUSE_EVENTS_MS) {
+            return
+        }
         const square = e.target.getAttribute("data-square");
         if (!square) { // pointer on square
             return
+        }
+        if (this.moveInputState === MOVE_INPUT_STATE.moveDone) {
+            // The previous move is still animating (a click move takes animationDuration).
+            // Finish its input now, otherwise this pointerdown is lost, e.g. a fast premove.
+            this.setMoveInputState(MOVE_INPUT_STATE.reset);
         }
         const pieceName = this.chessboard.getPiece(square);
         let color;
@@ -1055,6 +1077,7 @@ class VisualMoveInput {
         if (e.type === "mouseup") {
             target = e.target;
         } else if (e.type === "touchend") {
+            this.lastTouchTime = Date.now();
             target = document.elementFromPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
         }
         if (target && target.getAttribute) {
@@ -1098,8 +1121,9 @@ class VisualMoveInput {
     onContextMenu(e) { // while moving
         e.preventDefault();
         this.view.redrawPieces();
+        const moveStartSquare = this.fromSquare;
         this.setMoveInputState(MOVE_INPUT_STATE.reset);
-        this.moveInputCanceledCallback(this.fromSquare, null, MOVE_CANCELED_REASON.secondaryClick);
+        this.moveInputCanceledCallback(moveStartSquare, null, MOVE_CANCELED_REASON.secondaryClick);
     }
 
     // Cancel a move input that is currently in progress. No-op when idle.
@@ -2225,6 +2249,9 @@ class PromotionDialog extends Extension {
                 }
             }
             if (piece) {
+                // Without this iOS fires compatibility mousedown/mouseup at the tap
+                // position after the dialog closed, they select the piece below it
+                event.preventDefault();
                 this.selectPiece(piece);
             } else {
                 this.promotionDialogOnCancel(event);

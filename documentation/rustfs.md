@@ -68,10 +68,10 @@ Generic agent Docker/Compose access to managed RustFS containers, ownership labe
 
 ## Pinned dependency and verification
 
-The runtime is `docker.io/rustfs/rustfs:1.0.4@sha256:ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2`. Its console is disabled. Native IAM requests use signed JSON on `/rustfs/admin/v3`; the MinIO encrypted admin protocol is not used. Data calls reuse the existing MinIO Go S3 client.
+The runtime is `docker.io/rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c`. Its console is disabled. Native IAM requests use signed JSON on `/rustfs/admin/v3`; the MinIO encrypted admin protocol is not used. Data calls reuse the existing MinIO Go S3 client.
 
 The image supports Linux amd64 and arm64. Live amd64 testing does not qualify real arm64 hardware. A new image pin needs the native-IAM denial and S3 lifecycle acceptance suite before release; there is no floating-tag update button.
 
 Focused checks: `go test ./internal/config ./internal/rustfs ./internal/tools ./internal/agent ./internal/server -run 'RustFS|S3'` and `go test ./ui -run RustFS`. The opt-in Docker fixture in `internal/rustfs/live_test.go` uses isolated temporary resource names and tests the actual pinned server. Enable it with `AURAGO_RUSTFS_LIVE=1`; inside a Linux container, also set `AURAGO_RUSTFS_CONTAINER=1` and the Docker proxy endpoint. Ordinary unit tests do not install or start RustFS.
 
-RustFS is [Apache-2.0 licensed](https://github.com/rustfs/rustfs/blob/1.0.4/LICENSE), Copyright 2024–2026 RustFS, Inc. Its unmodified image remains a separate optional dependency. See `licences/UEBERSICHT.md` and `licences/texts/Apache-2.0.txt`.
+RustFS is [Apache-2.0 licensed](https://github.com/rustfs/rustfs/blob/1.0.7/LICENSE), Copyright 2024–2026 RustFS, Inc. Its unmodified image remains a separate optional dependency. See `licences/UEBERSICHT.md` and `licences/texts/Apache-2.0.txt`.

@@ -147,6 +147,11 @@ func newGo2RTCLifecycleServer(t *testing.T, autoStart, detecting bool) (*Server,
 	cfg.Docker.Enabled = true
 	cfg.Docker.Host = "tcp://" + strings.TrimPrefix(dockerAPI.URL, "http://")
 	cfg.RuView = config.DefaultRuViewConfig()
+	cfg.Beyond = config.BeyondConfig{
+		MaxParallelRuns: 2,
+		Stuhkreis:       config.BeyondStuhkreisConfig{MaxTurns: 24},
+		Robinson:        config.BeyondRobinsonConfig{MaxSteps: 2000, MaxDays: 7},
+	}
 	cfg.Go2RTC = config.Go2RTCConfig{
 		Enabled: true, AutoStart: autoStart, Image: config.Go2RTCDefaultImage,
 		URL: api.URL, APIHostPort: port, ContainerName: "aurago_go2rtc",

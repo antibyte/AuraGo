@@ -38,7 +38,7 @@
     const {scene,state,player}=b;
     const result={player_x:player.x,player_y:player.y,view_right_x:1,view_right_y:0,
       ...(Array.isArray(scene.levels)?{stage_count:Math.max(1,scene.levels.length)}:{}),
-      // Phaser 4.2.1 has no public timer enumeration; this adapter is pinned and
+      // Phaser 4.3.0 has no public timer enumeration; this adapter is pinned and
       // exercised by the real-runtime browser fixture when Phaser is upgraded.
       object_count:scene.children.list.length,timer_count:new Set([...scene.time._active,...scene.time._pendingInsertion].filter(timer=>!scene.time._pendingRemoval.includes(timer))).size,
       listener_count:scene.input.keyboard.eventNames().reduce((n,event)=>n+scene.input.keyboard.listenerCount(event),0),

@@ -10,21 +10,21 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "internal" / "forma" / "forma.wasm.gz"
-NPM_SHA256 = "9f6747f0027461318708a893c878dc9f8a277ecc2e033340019116c00e097f3a"
-WASM_SHA256 = "a07b19d11c4f038198c7e8f1292bda5ead1aad09ec716907d068362d560a18a9"
-WASM_SIZE = 1053118
+NPM_SHA256 = "ed4466229ad3b916a27af27abfaf52c48d0d217cf4959fd93a38fc9470ff067f"
+WASM_SHA256 = "be24ce6eff0829ffe6e117b5c9cb0cbf89008e5505f076a0a93886b4d23d397f"
+WASM_SIZE = 1283932
 
 
 def verify(wasm):
     if len(wasm) != WASM_SIZE or hashlib.sha256(wasm).hexdigest() != WASM_SHA256:
-        raise ValueError("the module does not match Forma 0.4.5")
+        raise ValueError("the module does not match Forma 0.4.6")
 
 
 def import_release(path):
     if path.stat().st_size > 8 * 1024 * 1024:
         raise ValueError("the npm archive is too large")
     if hashlib.sha256(path.read_bytes()).hexdigest() != NPM_SHA256:
-        raise ValueError("the npm archive does not match Forma 0.4.5")
+        raise ValueError("the npm archive does not match Forma 0.4.6")
     with tarfile.open(path, "r:gz") as archive:
         entry = archive.getmember("package/wasm/forma.wasm")
         if not entry.isfile() or entry.size != WASM_SIZE:
@@ -32,7 +32,11 @@ def import_release(path):
         with archive.extractfile(entry) as stream:
             wasm = stream.read(WASM_SIZE + 1)
     verify(wasm)
-    packed = gzip.compress(wasm, compresslevel=9, mtime=0)
+    # The unmodified module exceeds the 500 KB embed budget with zlib.
+    import zopfli.gzip
+    packed = zopfli.gzip.compress(wasm, numiterations=40)
+    if len(packed) > 500_000 or gzip.decompress(packed) != wasm:
+        raise ValueError("invalid or oversized Forma gzip payload")
     if OUTPUT.exists() and OUTPUT.read_bytes() == packed:
         return
     with tempfile.NamedTemporaryFile(dir=OUTPUT.parent, delete=False) as stage:
@@ -56,7 +60,7 @@ def main():
             verify(stream.read(WASM_SIZE + 1))
     else:
         import_release(args.npm_archive)
-    print("Forma 0.4.5 WASM verified")
+    print("Forma 0.4.6 WASM verified")
 
 
 if __name__ == "__main__":

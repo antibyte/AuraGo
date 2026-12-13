@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>การสร้างโมเดลด้วย AI (MCP) - คู่มือผู้ใช้ layerling</title>
+    <meta name="description" content="วิธีที่ผู้ช่วย AI เช่น Antigravity, Claude หรือ Codex สร้างและแก้ไขรูปทรง จัดกลุ่ม รวมถึงถ่ายภาพมุมมองในตัวแก้ไขที่เปิดอยู่ของคุณ">
+    <link rel="canonical" href="https://layerling.com/guide-th/ai-with-mcp.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/ai-with-mcp.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/ai-with-mcp.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/ki-mit-mcp.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/ai-with-mcp.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/ai-with-mcp.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/ai-with-mcp.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/ai-with-mcp.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/ai-met-mcp.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/ai-with-mcp.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/ai-z-mcp.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/ai-with-mcp.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/ai-with-mcp.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/ai-with-mcp.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/ai-with-mcp.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/ai-with-mcp.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/ai-with-mcp.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/ai-with-mcp.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/ai-with-mcp.html">
+    <meta property="og:title" content="การสร้างโมเดลด้วย AI (MCP) - คู่มือผู้ใช้ layerling">
+    <meta property="og:description" content="วิธีที่ผู้ช่วย AI เช่น Antigravity, Claude หรือ Codex สร้างและแก้ไขรูปทรง จัดกลุ่ม รวมถึงถ่ายภาพมุมมองในตัวแก้ไขที่เปิดอยู่ของคุณ">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-th/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">คู่มือผู้ใช้</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-th/search-index.json" data-nothing="ไม่พบรายการที่ตรงกัน" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="ภาษา">ไทย</summary><ul><li><a href="/api/desktop/layerling/ui/guide/ai-with-mcp.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/ai-with-mcp.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/ai-with-mcp.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/ai-with-mcp.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/ki-mit-mcp.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/ai-with-mcp.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/ai-with-mcp.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/ai-with-mcp.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/ai-with-mcp.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/ai-met-mcp.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/ai-with-mcp.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/ai-with-mcp.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/ai-with-mcp.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/ai-with-mcp.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/ai-with-mcp.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/ai-z-mcp.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/ai-with-mcp.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/ai-with-mcp.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/ai-with-mcp.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/ai-with-mcp.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/ai-with-mcp.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/ai-with-mcp.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html" hreflang="th" lang="th" aria-current="true">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/ai-with-mcp.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/ai-with-mcp.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">เปิดตัวแก้ไข</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>ตัวแก้ไขเปิดอยู่แล้วในอีกแท็บหนึ่ง กรุณาสลับไปที่แท็บนั้น</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="บท"><h2>บท</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-th/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>คู่มือทั้งหมด สำหรับพิมพ์</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html">เริ่มต้นใช้งาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/view-and-workplane.html">มุมมองและระนาบทำงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shapes.html">การวางและปรับแต่งรูปทรง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/select-and-arrange.html">การเลือกและการจัดเรียง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html">ชิ้นงานตันและรู</a></li><li><a href="/api/desktop/layerling/ui/guide-th/edges-and-hollowing.html">การลบขอบและการเจาะกลวงชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html">สเกตช์: จากเส้นโครงร่างสู่ชิ้นงาน</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html">ข้อความและตัวอักษรโค้ง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/threads-and-mechanics.html">เกลียว เฟือง และชิ้นส่วนอื่นๆ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html">การวัดและบันทึกช่วยจำ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html">การเตรียมพร้อมสำหรับการพิมพ์ 3 มิติ</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html">ไฟล์ การบันทึก และการแชร์</a></li><li><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html">แป้นพิมพ์ลัด</a></li><li><a href="/api/desktop/layerling/ui/guide-th/ai-with-mcp.html" aria-current="page">การสร้างโมเดลด้วย AI (MCP)</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html">การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></li><li><a href="/api/desktop/layerling/ui/guide-th/videos.html">วิดีโอเกี่ยวกับ layerling</a></li><li><a href="/api/desktop/layerling/ui/guide-th/tablet-and-touch.html">แท็บเล็ตและการสัมผัส</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html">คำถามที่พบบ่อย</a></li><li><a href="/api/desktop/layerling/ui/guide-th/features.html">ทุกอย่างในภาพรวม</a></li></ol></nav>
+      <main>
+<h1>การสร้างโมเดลด้วย AI (MCP)</h1>
+<p class="lead">วิธีที่ผู้ช่วย AI เช่น Antigravity, Claude หรือ Codex สร้างและแก้ไขรูปทรง จัดกลุ่ม รวมถึงถ่ายภาพมุมมองในตัวแก้ไขที่เปิดอยู่ของคุณ</p>
+<div class="toc"><b>ในหน้านี้</b><ul><li><a href="#step-by-step-for-beginners">ขั้นตอนทีละขั้นสำหรับผู้เริ่มต้น</a></li><li><a href="#setting-up">การตั้งค่า</a></li><li><a href="#nas">สำเนาที่โฮสต์บน NAS หรือเซิร์ฟเวอร์</a></li><li><a href="#ai">สิ่งที่ AI ทำได้</a></li><li><a href="#an-example">ตัวอย่าง</a></li></ul></div>
+<p>layerling มาพร้อมกับเซิร์ฟเวอร์ MCP โดย MCP เป็นมาตรฐานที่ช่วยให้ผู้ช่วย AI สามารถเรียกใช้เครื่องมือในโปรแกรมอื่นได้ ด้วยมาตรฐานนี้ ไคลเอนต์ AI เช่น Antigravity, Claude หรือ Codex จะมองเห็นแท็บตัวแก้ไขที่เปิดอยู่และทำงานในนั้นได้ ทั้งการสร้างรูปทรง ปรับขนาด จัดกลุ่ม ตัด ลบมุมโค้ง อ่านข้อมูลฉาก และถ่ายภาพมุมมอง คุณเพียงอธิบายชิ้นส่วนที่ต้องการ แล้ว AI จะสร้างให้ โดยคุณสามารถดูและเข้าไปปรับแก้เองได้ตลอดเวลา</p>
+<p>สะพานเชื่อมต่อระหว่างไคลเอนต์ AI และตัวแก้ไขจะทำงาน <strong>ภายในเครื่องคอมพิวเตอร์ของคุณเอง</strong> อย่างไรก็ตาม โปรดทราบว่าข้อมูลที่ AI อ่าน ได้แก่ ฉากและภาพมุมมอง จะถูกส่งไปยังผู้ให้บริการไคลเอนต์ AI ของคุณเช่นเดียวกับข้อมูลอินพุตอื่นๆ</p>
+<aside class="tip"><p><strong>สำคัญ:</strong> สะพานเชื่อมต่อ MCP มีอยู่ในเซิร์ฟเวอร์สำหรับการพัฒนาที่คุณเปิดใช้งานเองบนคอมพิวเตอร์ของคุณ บน layerling.com และในการติดตั้งแบบโฮสติงแบบสแตติก ฟีเจอร์นี้จะถูกปิดไว้ สำหรับสำเนาที่คุณโฮสต์เอง เช่น อิมเมจ Docker บน NAS สามารถเปิดใช้งานได้ด้วยโทเค็นการเข้าถึง ดูรายละเอียดในหัวข้อ &quot;สำเนาที่โฮสต์บน NAS หรือเซิร์ฟเวอร์&quot; ด้านล่าง</p></aside>
+<aside class="tip"><p><strong>วิธีที่ง่ายที่สุด: ให้ AI จัดการให้</strong> ให้ที่อยู่ของโปรเจกต์นี้แก่ผู้ช่วย AI ของคุณ คือ <code>https://github.com/henmedia/layerling</code>, แล้วพิมพ์ว่า: &quot;ฉันต้องการสร้างโมเดล 3 มิติร่วมกับคุณใน layerling ผ่านเซิร์ฟเวอร์ MCP ช่วยตั้งค่าทุกอย่างบนคอมพิวเตอร์ของฉันให้หน่อย&quot; AI จะดาวน์โหลดและติดตั้ง layerling เชื่อมต่อตัวเองเข้ากับเซิร์ฟเวอร์ MCP และแจ้งให้คุณทราบเมื่อพร้อมใช้งาน วิธีนี้ต้องใช้ AI ที่ทำงานบนคอมพิวเตอร์ของคุณได้ เช่น แท็บ Code ของแอป Claude, Claude Code, Codex, Antigravity หรือ Grok Build ส่วนแชตบนเบราว์เซอร์ไม่สามารถติดตั้งโปรแกรมได้ หากวิธีนี้ไม่ได้ผล ให้ทำตามขั้นตอนด้านล่าง</p></aside>
+<section class="guide-part"><h2 id="step-by-step-for-beginners">ขั้นตอนทีละขั้นสำหรับผู้เริ่มต้น</h2>
+<p>คุณไม่จำเป็นต้องมีความรู้ด้านการเขียนโปรแกรมเลยสำหรับขั้นตอนนี้</p>
+<p><strong>หรือทำด้วยตัวเองบน Windows ด้วยแอป Claude ใน 5 ขั้นตอน:</strong></p>
+<p><strong>1. ติดตั้ง layerling</strong> เปิดเมนู Start พิมพ์ <code>PowerShell</code> แล้วเปิด Windows PowerShell คัดลอกคำสั่งบรรทัดนี้ วางลงในหน้าต่างด้วยการคลิกขวา แล้วกด Enter:</p>
+<pre><code>irm https://raw.githubusercontent.com/henmedia/layerling/main/scripts/windows-quickstart.ps1 | iex</code></pre>
+<p>คำสั่งนี้จะติดตั้งสิ่งที่ layerling ต้องใช้ ดาวน์โหลด layerling ลงในโฟลเดอร์ <code>layerling</code> ภายในโฟลเดอร์ผู้ใช้ของคุณ (<code>C:\Users\&lt;your name&gt;\layerling</code>) แล้วเปิดขึ้นมาในเบราว์เซอร์ ในครั้งแรกอาจใช้เวลาสักสองสามนาที</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/ai-quickstart-powershell.webp" alt="หน้าต่าง Windows PowerShell ที่วางคำสั่งเรียบร้อยแล้ว กด Enter เพื่อเริ่มต้น" width="1280" height="385" loading="lazy"><figcaption>หน้าต่าง Windows PowerShell ที่วางคำสั่งเรียบร้อยแล้ว กด Enter เพื่อเริ่มต้น</figcaption></figure>
+<p><strong>2. เปิด layerling ทิ้งไว้</strong> layerling จะทำงานตราบใดที่หน้าต่าง PowerShell ยังเปิดอยู่ และ AI จะสร้างโมเดลได้เฉพาะขณะที่โปรแกรมกำลังทำงานอยู่เท่านั้น ในครั้งถัดไป ให้ดับเบิลคลิกที่ &quot;Start layerling&quot; บนเดสก์ท็อปแทน</p>
+<p><strong>3. ติดตั้งแอป Claude</strong> ติดตั้งแอป Claude สำหรับ Windows แล้วลงชื่อเข้าใช้ แท็บ Code ที่ใช้ในขั้นตอนถัดไปเป็นส่วนหนึ่งของแผนการใช้งาน Claude แบบชำระเงิน</p>
+<p><strong>4. เปิดโฟลเดอร์ layerling ในแท็บ Code</strong> ในแอป Claude ให้สลับไปที่ Code ด้านบน แล้วเลือกโฟลเดอร์ <code>layerling</code> ในโฟลเดอร์ผู้ใช้ของคุณเป็นโฟลเดอร์ทำงาน layerling ได้เตรียมทุกอย่างที่ Claude ต้องใช้เพื่อค้นหาเครื่องมือไว้ให้เรียบร้อยแล้ว หาก Claude ถามว่าอนุญาตให้ใช้เซิร์ฟเวอร์ MCP &quot;layerling&quot; ของโฟลเดอร์นี้หรือไม่ ให้กดอนุญาต</p>
+<p><strong>5. บอก Claude ว่าต้องการสร้างอะไร</strong> ตัวอย่างเช่น: &quot;ใช้เครื่องมือของ layerling เพื่อสร้างกล่องทรงกลม เส้นผ่านศูนย์กลาง 60 มม. สูง 40 มม. และผนังหนา 2.5 มม.&quot; หากยังไม่มีตัวแก้ไขเปิดอยู่ Claude จะเปิดขึ้นมาในเบราว์เซอร์ของคุณ สร้างกล่องทีละขั้นตอน และถ่ายภาพเพื่อตรวจสอบงานของตัวเอง คุณสามารถดูและแก้ไขอะไรด้วยตัวเองได้ทุกเมื่อ</p>
+<p><strong>สำหรับเครื่อง Mac</strong> ขั้นตอนจะเหมือนกัน โดยมีข้อแตกต่างดังนี้ ในขั้นตอนที่ 1 ให้เปิดแอป Terminal (กด Cmd+Space พิมพ์ <code>Terminal</code> แล้วกด Enter) วางคำสั่งบรรทัดนี้แล้วกด Enter:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/henmedia/layerling/main/scripts/mac-quickstart.sh | sh</code></pre>
+<p>หากยังไม่มี Git หรือ Node.js ระบบจะแจ้งให้คุณทราบว่าต้องติดตั้งอะไรบ้าง (macOS จะมีหน้าต่างให้ติดตั้ง Git ส่วน Node.js สามารถดาวน์โหลดตัวติดตั้งได้จาก nodejs.org) จากนั้นให้รันคำสั่งเดิมอีกครั้ง ในขั้นตอนที่ 2 ทางลัดบนเดสก์ท็อปจะมีชื่อว่า &quot;Start layerling&quot; เช่นเดียวกัน และในขั้นตอนที่ 3 ให้ติดตั้งแอป Claude สำหรับ Mac</p>
+<aside class="tip"><p><strong>เคล็ดลับ:</strong> หากมีสิ่งใดไม่ทำงาน ให้บอก Claude ถึงสิ่งที่คุณเห็นบนหน้าจอ Claude สามารถอ่านข้อความแจ้งเตือนข้อผิดพลาดและมักแก้ไขได้ด้วยตัวเอง หากไม่มีอะไรเกิดขึ้นในตัวแก้ไข ให้ตรวจสอบก่อนว่า layerling ยังทำงานอยู่หรือไม่ (ขั้นตอนที่ 2)</p></aside>
+</section><section class="guide-part"><h2 id="setting-up">การตั้งค่า</h2>
+<p>แนะนำให้ลองวิธีที่ง่ายที่สุดที่ด้านบนของบทนี้ก่อน โดยให้ที่อยู่ของโปรเจกต์แก่ AI แล้วให้ AI ตั้งค่าทุกอย่างให้ ขั้นตอนด้านล่างนี้สำหรับกรณีที่ต้องการตั้งค่าด้วยตนเอง หรือเมื่อวิธีแรกไม่ได้ผล</p>
+<ol><li>ดาวน์โหลด layerling จาก <a href="https://github.com/henmedia/layerling" rel="noopener">GitHub</a> และเปิดใช้งานในโฟลเดอร์โปรเจกต์ด้วยคำสั่ง <code>npm run dev</code> โดยต้องติดตั้ง Node.js ไว้ก่อน บน Windows คำสั่งเริ่มต้นแบบเร็วใน README จะจัดการส่วนนี้ให้</li><li>เปิดแท็บตัวแก้ไข เช่น <code>http://127.0.0.1:3000/?editor=1</code>. คุณสามารถปล่อยให้ AI จัดการส่วนนี้ได้ เพราะเมื่อยังไม่มีตัวแก้ไขเปิดอยู่ เครื่องมือตัวแรกที่ต้องใช้ตัวแก้ไขจะเปิดเบราว์เซอร์พร้อมตัวแก้ไขขึ้นมาและรอจนกว่าจะเชื่อมต่อสำเร็จ วิธีนี้ใช้ได้กับ layerling บนคอมพิวเตอร์ของคุณเอง ส่วนสำเนาบน NAS หรือเซิร์ฟเวอร์ คุณต้องเป็นผู้เปิดหน้าตัวแก้ไขเอง หากต้องการปิดการเปิดอัตโนมัตินี้ ให้ตั้งค่า <code>LAYERLING_MCP_OPEN_EDITOR=0</code> สำหรับเซิร์ฟเวอร์ MCP</li><li>เชื่อมต่อไคลเอนต์ AI ของคุณเข้ากับเซิร์ฟเวอร์ MCP โดยไคลเอนต์จะเป็นผู้เริ่มต้นทำงานให้เองด้วยคำสั่ง <code>node scripts/layerling-mcp-server.mjs</code></li></ol>
+<section class="guide-part"><h3 id="claude-code">Claude Code</h3>
+<p>ไม่ต้องติดตั้งอะไรเพิ่มเติม: โปรเจกต์มีไฟล์ <code>.mcp.json</code> ที่ลงทะเบียนเซิร์ฟเวอร์ไว้แล้ว และมีสกิลอยู่ที่ <code>.claude/skills/layerling-mcp-skill</code> ให้เปิดโฟลเดอร์ layerling ใน Claude Code แล้วสั่งงาน เช่น &quot;ใช้เครื่องมือ MCP ของ layerling เพื่อแสดงรายการตัวแก้ไขที่เปิดอยู่และตรวจสอบฉาก&quot;</p>
+</section><section class="guide-part"><h3 id="claude-desktop">Claude Desktop</h3>
+<p>Claude Desktop ไม่ได้อ่านไฟล์การตั้งค่าในโฟลเดอร์โปรเจกต์ คุณจึงต้องเพิ่มเซิร์ฟเวอร์ลงในไฟล์การตั้งค่าของโปรแกรมเอง โดยใช้ <code>docs/mcp/claude-desktop-config.example.json</code> ในโปรเจกต์เป็นแม่แบบ และเปลี่ยนพาธของสคริปต์เป็นพาธเต็มบนคอมพิวเตอร์ของคุณ จากนั้นรีสตาร์ต Claude Desktop</p>
+</section><section class="guide-part"><h3 id="codex">Codex</h3>
+<p>คัดลอกสกิลจาก <code>docs/skills/layerling-mcp-skill</code> ไปยังโฟลเดอร์สกิลของ Codex เพิ่มเซิร์ฟเวอร์ลงในไฟล์การตั้งค่าของ Codex โดยอ้างอิงจาก <code>docs/mcp/codex-config.example.toml</code> จากนั้นรีสตาร์ต Codex</p>
+</section><section class="guide-part"><h3 id="antigravity"><span class="heading-alias" id="gemini-antigravity"></span><span class="heading-alias" id="gemini-y-antigravity"></span><span class="heading-alias" id="gemini-e-antigravity"></span><span class="heading-alias" id="gemini-i-antigravity"></span>Antigravity</h3>
+<p>Google Antigravity (ทั้งตัวแอปและคำสั่ง <code>agy</code> บนบรรทัดคำสั่ง) จะค้นหาสกิลในโฟลเดอร์โปรเจกต์ที่ <code>.agents/skills/layerling-mcp-skill</code> ได้เองโดยอัตโนมัติ ให้เพิ่มเซิร์ฟเวอร์ลงในการตั้งค่าส่วนกลางของ Antigravity ที่ <code>~/.gemini/config/mcp_config.json</code> (หรือในแอปไปที่ Customizations › Installed › MCP Servers) โดยใช้ <code>docs/mcp/antigravity-config.example.json</code> เป็นแม่แบบพร้อมระบุพาธเต็มไปยังสคริปต์บนคอมพิวเตอร์ของคุณ เนื่องจาก Antigravity ไม่ได้อ่านไฟล์เซิร์ฟเวอร์จากโฟลเดอร์โปรเจกต์ จากนั้นให้เริ่มบทสนทนาใหม่ และรีสตาร์ต Antigravity หากเครื่องมือยังไม่ปรากฏขึ้น ทั้งนี้ Gemini CLI ไม่สามารถใช้งานกับบัญชี Google ส่วนบุคคลได้อีกต่อไปตั้งแต่เดือนมิถุนายน 2026 โดยมี Antigravity มาแทนที่</p>
+</section><section class="guide-part"><h3 id="grok-build">Grok Build</h3>
+<p>Grok Build ซึ่งเป็นเครื่องมือบรรทัดคำสั่งของ xAI (<code>grok</code>) ก็อ่านไฟล์ <code>.mcp.json</code> ของโปรเจกต์เช่นกัน: เพียงเริ่มต้นทำงานในโฟลเดอร์ layerling เซิร์ฟเวอร์ก็จะพร้อมใช้งานทันที หรือหากอยู่ที่ตำแหน่งอื่น ให้เพิ่มด้วยคำสั่ง <code>grok mcp add layerling -- node /path/to/layerling/scripts/layerling-mcp-server.mjs</code> โดยใช้พาธเต็มบนคอมพิวเตอร์ของคุณ ส่วนแชตของ Grok บนเว็บไซต์ ในแอป หรือบน X ไม่สามารถทำได้ เนื่องจากไม่สามารถสั่งรันโปรแกรมบนคอมพิวเตอร์ของคุณได้ ทั้งนี้ทีมงานยังไม่ได้ทดลองใช้ Grok Build ด้วยตนเอง</p>
+<p>ดูคำแนะนำโดยละเอียดสำหรับแต่ละไคลเอนต์ได้ใน <a href="https://github.com/henmedia/layerling/blob/main/README.md#layerling-mcp-skill" rel="noopener">README บน GitHub</a></p>
+</section></section><section class="guide-part"><h2 id="nas"><span class="heading-alias" id="a-copy-on-a-nas-or-server"></span>สำเนาที่โฮสต์บน NAS หรือเซิร์ฟเวอร์</h2>
+<p>สำเนาที่คุณโฮสต์เองสามารถเปิดให้ไคลเอนต์ AI ควบคุมตัวแก้ไขที่เปิดอยู่ผ่านเครือข่ายได้ โดยฟีเจอร์นี้จะปิดไว้เป็นค่าเริ่มต้น เนื่องจากผู้ที่ควบคุมสะพานเชื่อมต่อได้จะสามารถอ่านและแก้ไขแบบที่เปิดอยู่ได้ทั้งหมด บนเซิร์ฟเวอร์ ให้ตั้งค่า <code>LAYERLING_MCP_REMOTE</code> เป็น <code>true</code> และตั้งค่า <code>LAYERLING_MCP_TOKEN</code> เป็นรหัสลับที่มีความยาวอย่างน้อย 16 ตัวอักษร (สำหรับอิมเมจ Docker ให้กำหนดในส่วน <code>environment:</code> ของไฟล์ compose โดยไม่ต้องสร้างอิมเมจใหม่) จากนั้นเปิดแท็บตัวแก้ไขของสำเนานั้นค้างไว้ แล้วระบุที่อยู่และโทเค็นเดียวกันให้ไคลเอนต์ MCP ดังนี้: <code>LAYERLING_URL=http://nas:3000</code> และ <code>LAYERLING_MCP_TOKEN=&lt;the token&gt;</code></p>
+<p>เฉพาะไคลเอนต์ที่มีโทเค็นเท่านั้นจึงจะสามารถแสดงรายการหรือควบคุมตัวแก้ไขได้ หน้าตัวแก้ไขเองไม่จำเป็นต้องใช้โทเค็น แต่จะนับรวมเฉพาะเมื่อเปิดผ่านที่อยู่หรือชื่อที่ใช้ได้ภายในเครือข่ายของคุณเท่านั้น (เช่น ที่อยู่ IP, ชื่อที่ไม่มีจุด หรือชื่อที่ลงท้ายด้วย <code>.local</code> หรือ <code>.lan</code>) หากใช้งานผ่านโดเมนจริงหลัง Reverse Proxy ให้กำหนดชื่อโดเมนนั้นใน <code>LAYERLING_MCP_ALLOWED_HOSTS</code> โปรดใช้งานบนเครือข่ายที่คุณเชื่อถือเท่านั้น และใช้ HTTPS หากเชื่อมต่อจากภายนอก สามารถดูรายละเอียดเพิ่มเติมได้ใน README</p>
+</section><section class="guide-part"><h2 id="ai"><span class="heading-alias" id="what-the-ai-can-do"></span>สิ่งที่ AI ทำได้</h2>
+<p>AI ทำงานด้วยฟังก์ชันเดียวกันกับคุณ ผ่านเส้นทางเดียวกับการใช้งานของคุณในตัวแก้ไข ฟังก์ชันใหม่ของ layerling จะได้รับคำสั่ง MCP ทันที เครื่องมือที่มีให้ใช้ได้แก่:</p>
+<div class="table-scroll"><table><thead><tr><th>เครื่องมือ</th><th>หน้าที่การทำงาน</th></tr></thead><tbody><tr><td><code>layerling_list_editors</code></td><td>แสดงรายการแท็บตัวแก้ไขที่เปิดอยู่</td></tr><tr><td><code>layerling_rename_project</code></td><td>ตั้งชื่อโปรเจกต์ เหมือนกับการกดไอคอนดินสอข้างชื่อโปรเจกต์</td></tr><tr><td><code>layerling_open_editor</code></td><td>เปิดแท็บตัวแก้ไขใหม่ในเบราว์เซอร์เริ่มต้นของคุณ และรอจนกว่าจะเชื่อมต่อสำเร็จ (เฉพาะบนเครื่องของคุณเองเท่านั้น)</td></tr><tr><td><code>layerling_read_scene</code></td><td>อ่านข้อมูลฉาก ส่วนที่เลือก หน่วยวัด และขนาดที่แม่นยำของวัตถุทั้งหมด</td></tr><tr><td><code>layerling_list_objects</code></td><td>แสดงรายการวัตถุทั้งหมดพร้อมขนาด ตำแหน่ง การหมุน และ id</td></tr><tr><td><code>layerling_select_objects</code></td><td>เลือกวัตถุ</td></tr><tr><td><code>layerling_hide_others</code></td><td>ซ่อนวัตถุอื่นทั้งหมดยกเว้นส่วนที่เลือกหรือวัตถุที่ระบุ ภายในขั้นตอนการเลิกทำ (undo) เดียว</td></tr><tr><td><code>layerling_delete_objects</code></td><td>ลบวัตถุ</td></tr><tr><td><code>layerling_move_object</code></td><td>ย้ายวัตถุไปยังตำแหน่งอื่นในรายการวัตถุ</td></tr><tr><td><code>layerling_shape_settings</code></td><td>ให้ข้อมูลการตั้งค่าของรูปทรงอย่างน้อยหนึ่งชนิด พร้อมหน่วยและขีดจำกัด โดย AI จะตรวจสอบค่าเหล่านี้ก่อนทำการตั้งค่า</td></tr><tr><td><code>layerling_create_shape</code></td><td>สร้างรูปทรง: กล่อง ทรงกระบอก ข้อความ (แบบโค้งได้ด้วย) เกลียว เฟือง ตัวชิ้นงานจากสเก็ตช์ และรูปทรงอื่น ๆ ทั้งหมด</td></tr><tr><td><code>layerling_import_file</code></td><td>นำเข้าไฟล์เหมือนกับหน้าต่างนำเข้า โดยไฟล์ OBJ หรือ 3MF แบบมีสีจะแยกเป็นหนึ่งชิ้นงานต่อหนึ่งสี ส่วนไฟล์ 3MF ที่มีหลายวัตถุจะแยกเป็นหนึ่งชิ้นงานต่อหนึ่งวัตถุ</td></tr><tr><td><code>layerling_add_font</code></td><td>เพิ่มฟอนต์ของตนเองสำหรับข้อความจากไฟล์ TrueType, OpenType หรือ WOFF โดยฟอนต์จะเก็บไว้ในเบราว์เซอร์ และแบบจะเก็บเฉพาะตัวอักษร A ถึง Z, a ถึง z และอักขระอื่นที่ใช้งานเท่านั้น</td></tr><tr><td><code>layerling_list_fonts</code></td><td>แสดงรายการฟอนต์ในตัวและฟอนต์ของตนเอง พร้อม id และชื่อ</td></tr><tr><td><code>layerling_import_mesh</code></td><td>นำเมชสามเหลี่ยมเข้ามาในแบบ</td></tr><tr><td><code>layerling_update_object</code></td><td>เปลี่ยนขนาด ตำแหน่ง สี ชื่อ สถานะทึบ (solid) หรือเจาะรู (hole) และทุกอย่างที่ประกอบเป็นรูปทรง รวมถึงขอบตัวอักษรของข้อความ; โฟลเดอร์ในรายการวัตถุ</td></tr><tr><td><code>layerling_align_objects</code></td><td>จัดแนววัตถุให้ตรงกัน</td></tr><tr><td><code>layerling_scale_objects</code></td><td>ปรับสเกลวัตถุเป็นเปอร์เซ็นต์ ทั้งแบบปรับรวมกันหรือปรับแต่ละชิ้นกับที่ หรือปรับเป็นมาตราส่วนโมเดล เช่น 1:87</td></tr><tr><td><code>layerling_lay_flat</code></td><td>วางวัตถุให้หน้าด้านหนึ่งราบลงบนแผ่นฐาน</td></tr><tr><td><code>layerling_place_on_face</code></td><td>วางวัตถุลงบนหน้าของวัตถุอื่น รวมถึงหน้าที่เอียงด้วย เหมือนปุ่ม C</td></tr><tr><td><code>layerling_perforate_face</code></td><td>เจาะรูปแบบรูลงบนหน้าเรียบ หรือรอบผนังของทรงกระบอก ท่อ หรือรูเจาะ โดยรูจะยังคงเป็นรูปทรงเจาะรูที่จัดกลุ่มอยู่กับชิ้นงาน</td></tr><tr><td><code>layerling_thread_insert</code></td><td>ทำรูสำหรับปลอกเกลียวฝังร้อน (heat-set thread insert) ขนาด M2 ถึง M8, 1/4-20 หรือขนาดที่คุณกำหนดเอง ลงบนหน้าเรียบหรือผนังด้านนอกของทรงกระบอกหรือท่อ หลังจากตรวจสอบแล้วว่าผนังข้างรูและความลึกด้านหลังเพียงพอ โดยรูจะยังคงเป็นรูปทรงเจาะรูที่จัดกลุ่มอยู่กับชิ้นงาน</td></tr><tr><td><code>layerling_magnet_pocket</code></td><td>เจาะช่องสำหรับแม่เหล็กทรงกลม (ขนาด 2 × 1 ถึง 12 × 3 มม. หรือขนาดที่คุณกำหนดเอง) พร้อมบ่อกาวที่แคบกว่าอยู่ด้านล่าง ลงบนหน้าเรียบหรือผนังด้านนอกของทรงกระบอกหรือท่อ หลังจากตรวจสอบแบบเดียวกัน และเจาะช่องแบบเดียวกันในด้านตรงข้ามของชิ้นส่วนที่ประกบกันตรงหน้านั้น โดยแต่ละช่องจะยังคงเป็นรูปทรงเจาะรูที่จัดกลุ่มอยู่กับชิ้นส่วนของตน</td></tr><tr><td><code>layerling_sweep_sketch</code></td><td>ดึงหน้าตัดสี่เหลี่ยมผืนผ้าหรือวงกลมไปตามเส้นทางของจุดให้เป็นชิ้นงานที่แม่นยำหนึ่งชิ้น ถ้าเป็นเส้นทางปิดจะได้วงแหวน</td></tr><tr><td><code>layerling_push_face</code></td><td>ดันหน้าเรียบออกมาหรือเจาะเป็นช่องเข้าไป หรือทำหลายหน้าของชิ้นงานเดียวพร้อมกัน (<code>targetFaces</code>) โดยกำหนดระยะร่นจากขอบ (inset) และรัศมีมุมโค้งได้ ส่วนที่สร้างใหม่จะเป็นชิ้นงานสเก็ตช์ที่จัดกลุ่มกับชิ้นงานเดิม หรือเป็นชิ้นงานอิสระแยกต่างหากด้วย <code>separate</code></td></tr><tr><td><code>layerling_paint</code></td><td>ระบายสีบางส่วนของชิ้นงานด้วยสีของตนเองสำหรับการพิมพ์หลายสี (Paint): เติมสีลงบนหน้าจนถึงขอบคม ระบายเป็นจุดกลม หรือใช้บ่วงบาศ (lasso) วาดในมุมมองระนาบ ลบสี ล้างสี โดยสีจะบันทึกไปกับชิ้นงานและเขียนลงในไฟล์ 3MF เป็นหน้าที่ระบายสีไว้</td></tr><tr><td><code>layerling_support_rib</code></td><td>ตั้งครีบค้ำยันบาง ๆ ไว้ใต้หน้าด้านล่างของชิ้นส่วนที่พิมพ์แบบเอียงบนขอบด้านหนึ่ง พร้อมสะพานเชื่อมต่อที่สูงหนึ่งชั้น (Support rib)</td></tr><tr><td><code>layerling_stencil_bridges</code></td><td>ยึดชิ้นส่วนของแผ่นป้ายที่มีข้อความเจาะทะลุซึ่งอาจหลุดร่วง ด้วยสะพานเชื่อมต่อที่จัดกลุ่มอยู่กับแผ่นป้าย ตามความกว้างและความสูงที่ตั้งค่าไว้ (Stencil bridges)</td></tr><tr><td><code>layerling_mate_faces</code></td><td>นำหน้าของวัตถุหนึ่งมาชิดกับหน้าของอีกวัตถุหนึ่ง แบบชนหน้าต่อหน้าหรือเสมอระนาบ หรือจัดให้หน้าทรงกลมสองหน้าอยู่บนแกนเดียวกัน</td></tr><tr><td><code>layerling_open_group</code></td><td>เปิดกลุ่มเพื่อให้แก้ไขชิ้นส่วนทีละชิ้นได้ รวมถึงกลุ่มที่ซ้อนอยู่ภายในกลุ่มที่เปิดอยู่ด้วย</td></tr><tr><td><code>layerling_close_group</code></td><td>ปิดกลุ่มกลับคืน (&quot;Done&quot;) หรือยกเลิก</td></tr><tr><td><code>layerling_add_to_group</code></td><td>นำวัตถุอิสระเข้าไปไว้ในกลุ่มโดยไม่ต้องเปิดกลุ่ม</td></tr><tr><td><code>layerling_take_out_of_group</code></td><td>นำชิ้นส่วนหนึ่งออกจากกลุ่มโดยไม่ต้องเปิดกลุ่ม</td></tr><tr><td><code>layerling_group_objects</code></td><td>จัดกลุ่มวัตถุ</td></tr><tr><td><code>layerling_ungroup_objects</code></td><td>ยกเลิกการจัดกลุ่ม</td></tr><tr><td><code>layerling_boolean_cut</code></td><td>ตัดชิ้นงานทึบด้วยรูปทรงเจาะรู</td></tr><tr><td><code>layerling_intersect_objects</code></td><td>เก็บไว้เฉพาะส่วนที่วัตถุซ้อนทับกัน (Intersection)</td></tr><tr><td><code>layerling_hull_objects</code></td><td>ห่อหุ้มวัตถุทั้งหมดเป็นชิ้นงานนูนชิ้นเดียว เหมือนห่อด้วยฟิล์มหด (Hull)</td></tr><tr><td><code>layerling_cookie_cutter</code></td><td>ทำพิมพ์กดคุกกี้จากวัตถุ: ผนังที่มีคมตัดและขอบรอบเส้นขอบที่กลับด้านซ้ายขวาแล้ว (Cookie cutter)</td></tr><tr><td><code>layerling_flexi_joints</code></td><td>ตัดชิ้นงานแบนออกเป็นข้อต่อที่พิมพ์เสร็จในตัว (print-in-place) ซึ่งขยับแกว่งไปด้านข้างได้ (Flexi joints)</td></tr><tr><td><code>layerling_make_lid</code></td><td>ทำฝาสำหรับชิ้นงานที่เปิดด้านบน: แบบสวมด้านใน ครอบด้านนอก หรือฝาแบน พร้อมระยะเผื่อที่เลือกได้และใส่แม่เหล็กได้หากต้องการ (Lid)</td></tr><tr><td><code>layerling_make_mold</code></td><td>ทำแม่พิมพ์หรือแม่ปั๊มจากต้นแบบ: แม่พิมพ์สองส่วนสำหรับเทหล่อ (รวมถึงแบบสี่ส่วน เทผ่านรอยต่อ พร้อมรูไส้เทียน) กล่องเทซิลิโคน แม่พิมพ์ผิวซิลิโคนพร้อมเปลือกนอก แม่พิมพ์แกนในสำหรับภาชนะ กล่องประกบสองอันสำหรับเททำแม่พิมพ์ครึ่งซีก แม่พิมพ์แบบเปิด หรือแม่ปั๊มตัวผู้-ตัวเมียสำหรับแผ่นวัสดุ โดยระบบจะตอบกลับปริมาณที่ต้องผสมให้ด้วย (Mold &amp; die)</td></tr><tr><td><code>layerling_make_cable_channel</code></td><td>เดินช่องทรงกลมสำหรับสายเคเบิลผ่านชิ้นงานจากจุดเข้าถึงจุดออก โดยหาเส้นทางเองพร้อมโค้งมนอย่างนุ่มนวล (Cable channel)</td></tr><tr><td><code>layerling_loft_sketches</code></td><td>เชื่อมชิ้นงานสเก็ตช์สองชิ้นเข้าด้วยกันด้วยการลอฟต์จากเส้นขอบหนึ่งไปยังอีกเส้นขอบหนึ่ง (Loft sketches)</td></tr><tr><td><code>layerling_separate_parts</code></td><td>แยกรูปทรงออกเป็นชิ้นส่วนที่แยกจากกัน หรือแยกชิ้นงานสเก็ตช์ออกเป็นหนึ่งชิ้นงานต่อหนึ่งเส้นขอบ</td></tr><tr><td><code>layerling_split_objects</code></td><td>ตัดชิ้นงานทึบหรือรูปทรงเจาะรูออกเป็นสองส่วนด้วยระนาบ</td></tr><tr><td><code>layerling_list_edges</code></td><td>แสดงรายการขอบ CAD จริงของวัตถุ</td></tr><tr><td><code>layerling_apply_edge_treatment</code></td><td>ลบเหลี่ยมมุม (chamfer) หรือลบมน (fillet) ขอบที่เลือก</td></tr><tr><td><code>layerling_change_edge_treatment</code></td><td>เปลี่ยนขนาดของการลบเหลี่ยมมุมหรือลบมนที่ชิ้นงานมีอยู่แล้ว โดยขอบที่ทำทีหลังจะถูกสร้างใหม่อีกครั้ง</td></tr><tr><td><code>layerling_hollow_object</code></td><td>คว้านชิ้นงานให้กลวงโดยมีความหนาผนังสม่ำเสมอ</td></tr><tr><td><code>layerling_cut_out</code></td><td>ตัดชิ้นงานทึบชิ้นหนึ่งออกจากอีกชิ้นเพื่อให้สวมเข้ากันได้: ชิ้นส่วนเดิมยังคงอยู่ และนำสำเนาที่ขยายขนาดตามระยะเผื่อไปหักออกจากอีกชิ้นงาน ด้วย <code>keepBoth</code> ชิ้นส่วนนั้นจะทำหน้าที่เป็นรูปทรงตัดและหั่นชิ้นงานออกเป็นสองส่วนในตำแหน่งเดิม</td></tr><tr><td><code>layerling_punch</code></td><td>เจาะทะลุเส้นขอบของชิ้นงานทึบชิ้นหนึ่งเมื่อมองตามแนวแกน x, y หรือ z ทะลุผ่านอีกชิ้นหนึ่งตรง ๆ โดยตัวเจาะยังคงอยู่และไม่จำเป็นต้องสัมผัสกัน</td></tr><tr><td><code>layerling_offset_object</code></td><td>สร้างระยะเผื่อสำหรับการสวมอัด (press fit): ขยายหรือหดชิ้นงานทึบ หรือเพิ่มสำเนาที่ขยายแล้วเป็นรูปทรงเจาะรู หรือขยับเฉพาะด้านข้าง</td></tr><tr><td><code>layerling_list_faces</code></td><td>แสดงรายการหน้าของชิ้นงานที่แม่นยำ</td></tr><tr><td><code>layerling_delete_faces</code></td><td>ลบหน้าออกแล้วปิดช่องว่าง</td></tr><tr><td><code>layerling_array_objects</code></td><td>ทำซ้ำวัตถุเป็นแถว เป็นตารางกริด หรือเรียงตามวงกลม</td></tr><tr><td><code>layerling_bundle_objects</code></td><td>มัดรวมวัตถุเหมือน Ctrl+B: ขยับไปด้วยกัน รักษาสีและชนิดเดิมไว้ และส่งออกแยกกันเมื่อส่งออกไฟล์</td></tr><tr><td><code>layerling_layer_text</code></td><td>เปลี่ยนข้อความให้เป็นชั้นเลเยอร์ซ้อนกันสำหรับการพิมพ์หลายสี (ตัวอักษร ขอบที่กว้างขึ้น แผ่นฐานไม่มีรู) หรือสร้างชุดเลเยอร์ใหม่ พร้อมรูพวงกุญแจ มุมของแต่ละชั้น และขอบตัวอักษรแบบมนหรือปาดเฉียง หากใช้รายการชื่อจะได้ป้ายชื่อหนึ่งอันต่อหนึ่งชื่อ ส่วน <code>flush</code> จะฝังชั้นต่าง ๆ ลงในชั้นล่างสุดเพื่อให้ทุกสีจบเสมอกันบนหน้าเรียบเดียว (true, false หรือความลึก 0.2 ถึง 5 มม.)</td></tr><tr><td><code>layerling_text_block</code></td><td>สร้างบล็อกข้อความ: ข้อความหนึ่งจะกลายเป็นบรรทัดแรกของข้อความหลายบรรทัด โดยแต่ละบรรทัดเป็นข้อความแยกของตนเองอยู่ใต้บรรทัดบน จัดชิดซ้าย กึ่งกลาง หรือชิดขวา แต่ละบรรทัดมีขนาดเท่าเดิมหรือเล็กลงได้</td></tr><tr><td><code>layerling_layer_icon</code></td><td>เปลี่ยนไอคอน SVG (ข้อความของไฟล์ หรือชิ้นงานสเก็ตช์ที่ยืดความหนาแล้ว) ให้เป็นป้ายไอคอนแบบแบ่งชั้นสำหรับการพิมพ์หลายสี ทั้งตัวไอคอน ขอบที่กว้างขึ้น แผ่นฐานไม่มีรู หรือสร้างใหม่ด้วยความกว้างหรือจำนวนชั้นใหม่ หากระบุจำนวนจะเติมเต็มแผ่นฐานด้วยสำเนา ส่วน <code>flush</code> จะฝังชั้นต่าง ๆ ลงในชั้นล่างสุดเพื่อให้ทุกสีจบเสมอกันบนหน้าเรียบเดียว (true, false หรือความลึก 0.2 ถึง 5 มม.)</td></tr><tr><td><code>layerling_create_qr_code</code></td><td>สร้าง QR code จากข้อความหรือที่อยู่เว็บ เหมือนกับ <strong class="ui">“คิวอาร์โค้ด”</strong> ในคลังรูปทรง ทั้งแบบตัวโค้ดล้วน ยกนูนบนแผ่น หรือแกะสลัก พร้อมระดับการแก้ไขข้อผิดพลาด ความกว้าง ความสูง ขอบว่าง (quiet zone) และแบบเจาะรูหากต้องการ โดยจะแจ้งเตือนเมื่อขนาดโมดูลเล็กกว่า 0.8 มม.</td></tr><tr><td><code>layerling_create_tool_insert</code></td><td>สร้างถาดที่มีช่องตรงกับรูปทรงของเครื่องมือ เหมือน <strong class="ui">“ถาดใส่เครื่องมือ”</strong> ในคลังรูปทรง จากรูปถ่ายเครื่องมือบนกระดาษ (A4, Letter และขนาดอื่น หรือระบุมุมของกระดาษ) หรือจากภาพวาด SVG พร้อมระยะห่างรอบเครื่องมือ ความลึกของช่อง ความหนาพื้น ร่องสำหรับนิ้ว และเป็นบล็อกสำหรับกล่องหรือลิ้นชัก หรือเป็นกล่อง Gridfinity</td></tr><tr><td><code>layerling_create_sbc_board</code></td><td>วางบอร์ด SBC ตามขนาดจริง เหมือนกับ <strong class="ui">“บอร์ด SBC”</strong> ในคลังรูปทรง เช่น Raspberry Pi 5, 4, 3 B+, Zero 2 W หรือ BIGTREETECH Pi พร้อมรูยึดและพอร์ตเชื่อมต่อ ระยะเผื่อรอบพอร์ตที่ขอบ ตำแหน่ง และแบบเจาะรูเพื่อนำไปตัดเคส</td></tr><tr><td><code>layerling_create_fan</code></td><td>วางพัดลมตามขนาดจริง เหมือนกับ <strong class="ui">“พัดลม”</strong> ในคลังรูปทรง เช่น โบลเวอร์ 5015 หรือพัดลมแกนตรง 30 x 10 โดยช่องลมเข้า ช่องลมออก และรูสกรูสามารถยืดออกไปเพื่อตัดทะลุผนังได้</td></tr><tr><td><code>layerling_create_folding_handle</code></td><td>วางหูหิ้วแบบพับได้ เหมือนกับ <strong class="ui">“มือจับพับได้”</strong> ในคลังรูปทรง: พิมพ์เสร็จในตัวพร้อมหูยึดและสลัก จะวางบนหน้าชิ้นงานหรือฝังลงในถาดของตนเองก็ได้</td></tr><tr><td><code>layerling_reference_image</code></td><td>เพิ่มภาพอ้างอิงจากรูปภาพ เหมือนกับ <strong class="ui">“ภาพอ้างอิง”</strong> หรือย้าย หมุน ปรับเทียบสเกล (กำหนดจุดสองจุดบนภาพและระยะทางจริง) ปรับความจาง หรือล็อกภาพ เป็นเพียงเส้นนำทางที่จะไม่ถูกส่งออกหรือพิมพ์เด็ดขาด ส่วน <code>trace</code> จะแปลงส่วนมืดหรือส่วนสว่างของภาพให้เป็นชิ้นงานสเก็ตช์ที่ตั้งอยู่บนภาพนั้น</td></tr><tr><td><code>layerling_measure_section</code></td><td>วัดระยะบนระนาบตัดระหว่างจุดสองจุดที่สแนปเข้ากับเส้นขอบ เช่น ความหนาผนัง ช่องว่าง ระยะสวมพอดี</td></tr><tr><td><code>layerling_show_overhangs</code></td><td>เปิดหรือปิดการแรเงาส่วนยื่น (overhang) ตั้งค่ามุม และรายงานพื้นที่ของแต่ละชิ้นงานที่จำเป็นต้องใช้ซัพพอร์ต</td></tr><tr><td><code>layerling_estimate_print</code></td><td>ประเมินปริมาตร น้ำหนัก และเส้นใยพลาสติกสำหรับส่วนที่เลือกหรือทั้งแบบ: ทั้งแบบชิ้นงานทึบตัน และแบบประมาณการคร่าว ๆ ตามจำนวนผนังและอินฟิลล์เหมือนหน้าต่างส่งออก</td></tr><tr><td><code>layerling_check_clearance</code></td><td>ตรวจสอบก่อนพิมพ์ว่ามีชิ้นส่วนใดซ้อนทับ ชนกัน หรืออยู่ใกล้กันมากกว่าระยะห่างขั้นต่ำ (Check clearance) รวมถึงชิ้นส่วนที่แยกกันภายในวัตถุเดียวกันด้วย</td></tr><tr><td><code>layerling_printer_play</code></td><td>อ่าน ตั้งค่า หรือล้างค่าระยะคลอนของเครื่องพิมพ์ (<strong class="ui">“ค่าเผื่อของเครื่องพิมพ์”</strong> ในการตั้งค่า) และวางชิ้นงานทดสอบความพอดีสำหรับวัดค่าดังกล่าว</td></tr><tr><td><code>layerling_check_print</code></td><td>ตรวจสอบก่อนพิมพ์ว่ามีจุดใดอาจเกิดปัญหา: ผนังบางเกินไปสำหรับหัวฉีด ชิ้นส่วนลอยกลางอากาศ พื้นที่สัมผัสแผ่นฐานน้อยเกินไป ส่วนยื่น และเมชที่เปิดรั่ว (Print check)</td></tr><tr><td><code>layerling_check_layers</code></td><td>ตัดชิ้นงานพิมพ์ออกเป็นชั้น ๆ และแสดงรายการปัญหาที่อาจเกิดในแต่ละชั้น: ส่วนยื่น จุดที่ไม่มีฐานรองรับ สะพานเชื่อมต่อ ผนังบาง เกาะขนาดเล็ก ชิ้นส่วนที่จมในแผ่นฐาน (Print analysis)</td></tr><tr><td><code>layerling_split_bolt</code></td><td>ผ่าสกรูหรือแท่งเกลียวตามแนวยาวผ่านแกนกลาง และวางครึ่งซีกทั้งสองลงบนหน้าตัดสำหรับการพิมพ์ พร้อมตัวเลือกใส่สลักจัดศูนย์</td></tr><tr><td><code>layerling_add_reference_points</code></td><td>ทำเครื่องหมายจุดอ้างอิง — ที่จุดกึ่งกลาง มุม หรือกึ่งกลางขอบของวัตถุ หรือที่ตำแหน่งพิกัดที่แม่นยำ — เพื่อให้รูปทรงสแนปเข้าหาได้</td></tr><tr><td><code>layerling_list_reference_points</code></td><td>แสดงรายการจุดอ้างอิงพร้อม id และตำแหน่ง</td></tr><tr><td><code>layerling_remove_reference_points</code></td><td>ลบจุดอ้างอิงตาม id หรือลบทั้งหมด</td></tr><tr><td><code>layerling_list_notes</code></td><td>อ่านโน้ตของผู้ใช้พร้อมข้อความ ชิ้นงานที่ปักหมุดไว้ และระบุว่าเป็นคำขอสำหรับ AI หรือไม่</td></tr><tr><td><code>layerling_wait_for_notes</code></td><td>รอจนกว่าคุณจะติ๊กเลือก <strong class="ui">“สำหรับ AI”</strong> บนโน้ต แล้วส่งต่อคำขอนั้นให้ทันที</td></tr><tr><td><code>layerling_add_note</code></td><td>วางโน้ตลงบนโมเดล โดยปักหมุดไว้กับวัตถุหรือวางอิสระบนแผ่นฐาน</td></tr><tr><td><code>layerling_update_note</code></td><td>แก้ไขโน้ตหรือตอบกลับโน้ต การตอบกลับจะเป็นการปิดคำขอนั้น</td></tr><tr><td><code>layerling_remove_notes</code></td><td>ลบโน้ตตาม id</td></tr><tr><td><code>layerling_inspect_errors</code></td><td>แสดงข้อความล่าสุดและข้อผิดพลาดล่าสุด รวมถึงข้อความและข้อผิดพลาดทั้งหมดในเซสชัน</td></tr><tr><td><code>layerling_wrap_around_cylinder</code></td><td>ม้วนชิ้นงานที่วางราบอยู่ เช่น SVG หรือข้อความ รอบทรงกระบอก โดยให้นูนออกด้านนอกหรือแกะสลักเว้าเข้าด้านใน</td></tr><tr><td><code>layerling_take_rotation_as_zero</code></td><td>ตั้งค่าตำแหน่งปัจจุบันของเมชที่หมุนไว้ให้เป็นศูนย์: ชิ้นงานจะอยู่ที่เดิมแต่มุมหมุนเป็น 0 ส่วนกลุ่มทั่วไปจะถูกจัดกลุ่มใหม่ ณ ตำแหน่งที่อยู่ โดยชิ้นส่วนยังคงขนาดเดิมไว้ และเมื่อระบุ <code>point</code> กับ <code>normal</code> ของผิวหน้าแบน จะจัดกรอบให้ตรงกับผิวหน้านั้นแทนโดยไม่ขยับชิ้นงาน (แม้ที่ 0°)</td></tr><tr><td><code>layerling_texture_surface</code></td><td>ใส่พื้นผิวลงบนชิ้นงาน: ร่องบาก ลายกันลื่น (knurling) รังผึ้ง หรือปุ่มนูน เพื่อการจับถนัดมือหรือความสวยงาม และปรับเปลี่ยนหรือลบออกในภายหลังได้</td></tr><tr><td><code>layerling_simplify_mesh</code></td><td>ลดจำนวนสามเหลี่ยมของเมชที่นำเข้า ให้เหลือตามสัดส่วนเปอร์เซ็นต์หรือตามจำนวนสามเหลี่ยมที่กำหนด</td></tr><tr><td><code>layerling_make_exact</code></td><td>แปลงเมชที่นำเข้าให้เป็นชิ้นงาน CAD ที่แม่นยำ: ระนาบ ทรงกระบอก กรวย ทรงกลม และทอรัสจะกลายเป็นหน้าจริง ทำให้ลบมนขอบได้เรียบเนียนและส่งออกเป็นไฟล์ STEP ได้</td></tr><tr><td><code>layerling_save_custom_shape</code></td><td>บันทึกชิ้นงานไว้เป็นรูปทรงกำหนดเอง บนเซิร์ฟเวอร์หรือในเบราว์เซอร์ เพื่อนำไปแทรกในแบบอื่น ๆ</td></tr><tr><td><code>layerling_new_design_from_selection</code></td><td>สร้างแบบใหม่ที่มีเฉพาะชิ้นงานที่เลือก (หรือ <code>ids</code>) โดยไม่เปลี่ยนแปลงแบบที่เปิดอยู่</td></tr><tr><td><code>layerling_list_custom_shapes</code></td><td>แสดงรายการรูปทรงกำหนดเองที่อยู่บนเซิร์ฟเวอร์และในเบราว์เซอร์</td></tr><tr><td><code>layerling_insert_custom_shape</code></td><td>แทรกรูปทรงกำหนดเองลงในแบบที่เปิดอยู่ ณ ตำแหน่ง x/z หากต้องการ</td></tr><tr><td><code>layerling_delete_custom_shape</code></td><td>ลบรูปทรงกำหนดเองออก โดยชิ้นงานที่แทรกไปแล้วจะยังคงอยู่</td></tr><tr><td><code>layerling_show_workplane</code></td><td>ซ่อนและแสดงแผ่นฐานพร้อมตารางกริด เช่น เพื่อถ่ายภาพด้านใต้ของชิ้นงาน (เปลี่ยนเฉพาะมุมมองเท่านั้น)</td></tr><tr><td><code>layerling_focus_mode</code></td><td>เปิดและปิดโหมดโฟกัส: ซ่อนแถบชื่อเรื่องและแถบด้านล่างเพื่อเพิ่มพื้นที่ทำงาน (เปลี่ยนเฉพาะกรอบหน้าต่างตัวแก้ไขเท่านั้น)</td></tr><tr><td><code>layerling_detail_level</code></td><td>อ่านหรือตั้งค่าระดับรายละเอียดของตัวแก้ไขหรือสเก็ตช์: จำนวนตัวช่วยที่วาดรอบโมเดล (เปลี่ยนเฉพาะมุมมองเท่านั้น)</td></tr><tr><td><code>layerling_set_section_view</code></td><td>ตัดมุมมองให้เปิดออกตามระนาบเพื่อมองเข้าไปด้านใน (เปลี่ยนเฉพาะมุมมอง ไม่ได้ตัดชิ้นงานจริง)</td></tr><tr><td><code>layerling_measurements</code></td><td>แสดงหรือซ่อนระยะที่วัดจากตลับเมตรและแสดงรายการพร้อมความยาว ซ่อนหรือแสดงขนาดรอบส่วนที่เลือกเหมือน <kbd>Q</kbd> และพิมพ์ความยาวใหม่ให้ระยะหนึ่ง ซึ่งจะขยับชิ้นงานที่ปลายด้านนั้นเหมือนการคลิกที่ตัวเลข</td></tr><tr><td><code>layerling_measure_angle</code></td><td>วัดมุมเหมือนไม้โปรแทรกเตอร์: ที่มุมของจุดสามจุด ระหว่างหน้าเรียบสองหน้า หรือของเส้นเทียบกับแกน และแสดงผลในมุมมอง</td></tr><tr><td><code>layerling_saved_view</code></td><td>บันทึกมุมมองปัจจุบันไว้ใต้ปุ่ม 7, 8, 9 หรือ 0 และกลับไปยังมุมมองนั้น เหมือนกด Shift+ปุ่ม และกดปุ่มนั้น (เปลี่ยนเฉพาะมุมมองเท่านั้น) รวมถึงตั้งค่ามุมมองเริ่มต้นของแบบใหม่ด้วย และเมื่อใช้ frame จะซูมให้วัตถุที่ระบุ หรือวัตถุที่มองเห็นทั้งหมด เต็มมุมมอง เหมือนกด F</td></tr><tr><td><code>layerling_build_plates</code></td><td>แสดงรายการ เพิ่ม ตั้งชื่อ เรียงลำดับ และลบแผ่นฐานพิมพ์ ย้ายวัตถุไปยังแผ่นฐาน และจัดเรียงวัตถุบนแผ่นฐาน เหมือนกับแถบแผ่นฐาน</td></tr><tr><td><code>layerling_clear_history</code></td><td>ลบขั้นตอนการเลิกทำทั้งหมดออกอย่างถาวร เหมือนปุ่ม &quot;Delete history&quot; ในมุมมอง History; ต้องระบุ <code>confirm: true</code></td></tr><tr><td><code>layerling_delete_history_steps</code></td><td>ลบสถานะประวัติทีละรายการอย่างถาวร โดยไม่ลบสถานะปัจจุบัน เหมือนปุ่มถังขยะข้างขั้นตอนในรายการของมุมมอง History; ต้องระบุ <code>steps</code> และ <code>confirm: true</code></td></tr><tr><td><code>layerling_list_backups</code></td><td>แสดงรายการไฟล์สำรองอัตโนมัติ (Earlier versions) ของแบบที่เปิดอยู่ หรือระบุ <code>all: true</code> เพื่อดูของทุกแบบในเบราว์เซอร์นี้</td></tr><tr><td><code>layerling_open_backup</code></td><td>เปิดไฟล์สำรองตาม <code>id</code> เป็นแบบใหม่ โดยไม่ผูกกับไฟล์ต้นฉบับ</td></tr><tr><td><code>layerling_set_history_view</code></td><td>ย้อนดูสถานะก่อนหน้าของโปรเจกต์ เหมือนมุมมอง History (แบบจริงจะไม่ถูกแตะต้อง เครื่องมือแก้ไขจะรอจนกว่าจะปิดมุมมองนี้)</td></tr><tr><td><code>layerling_restore_from_history</code></td><td>นำวัตถุ (รวมถึงชิ้นส่วนในกลุ่ม) จากสถานะก่อนหน้ากลับมาในแบบเป็นสำเนา เหมือนปุ่ม Bring into design ของมุมมอง History ในขั้นตอนเดียวที่สามารถเลิกทำ (undo) กลับได้</td></tr><tr><td><code>layerling_export_section_svg</code></td><td>ส่งคืนเส้นขอบบนระนาบตัดเป็นไฟล์ SVG ในสัดส่วน 1:1 จากชิ้นงานชุดเดียวกับการส่งออก</td></tr><tr><td><code>layerling_sketch_from_section</code></td><td>สร้างสเก็ตช์จากเส้นขอบบนระนาบตัด โดยวางอยู่บนรอยตัดนั้น: เปิดในตัวแก้ไขเพื่อปรับแต่ง หรือสร้างเป็นชิ้นงานตามความสูงที่กำหนดทันที</td></tr><tr><td><code>layerling_sketch_from_face</code></td><td>สร้างสเก็ตช์จากเส้นขอบของหน้าเรียบด้านหนึ่งของวัตถุ รวมถึงรูต่าง ๆ โดยวางอยู่บนหน้านั้น: เปิดในตัวแก้ไขเพื่อปรับแต่ง หรือสร้างเป็นชิ้นงานตามความสูงที่กำหนดทันที</td></tr><tr><td><code>layerling_sketch_from_outline</code></td><td>สร้างสเก็ตช์จากเส้นขอบของวัตถุทั้งชิ้นเมื่อมองตรงลงบนระนาบทำงานปัจจุบัน โดยวางอยู่บนระนาบนั้น: เปิดในตัวแก้ไขเพื่อปรับแต่ง หรือสร้างเป็นชิ้นงานตามความสูงที่กำหนดทันที</td></tr><tr><td><code>layerling_export_drawing</code></td><td>สร้างแบบเขียนแบบโรงงาน (workshop drawing) จากการส่งออก &quot;2D&quot;: มุมมองสามด้านในสัดส่วน 1:1 บนกระดาษมาตรฐาน ISO พร้อมขนาดโดยรวมและตารางรูเจาะทรงกลม เป็นข้อความ SVG หรือ PDF</td></tr><tr><td><code>layerling_export_mesh</code></td><td>เขียนไฟล์ของหน้าต่างส่งออกเป็น STL, 3MF, OBJ, STEP, SVG (มุมมองด้านบน รอยฐาน ขอบที่มองเห็น หรือมุมมองปัจจุบันเป็นเส้น) หรือ DXF สำหรับตัดเลเซอร์ จากชิ้นงานชุดเดียวกัน ไปยังพาธบนเครื่องนี้ หรือเป็น base64</td></tr><tr><td><code>layerling_save_project</code></td><td>บันทึกแบบที่แก้ไขได้ทั้งหมดเป็นไฟล์ .lyl ที่พาธบนเครื่องที่เซิร์ฟเวอร์ MCP ทำงานอยู่ โดยไม่มีหน้าต่างโต้ตอบ ไฟล์ที่มีอยู่เดิมจะถูกเขียนทับเฉพาะเมื่อระบุ <code>overwrite</code> เท่านั้น โดยเขียนผ่านไฟล์ชั่วคราว และเป้าหมายของ Ctrl+S ในตัวแก้ไขจะยังคงเดิม</td></tr><tr><td><code>layerling_open_project</code></td><td>เปิดไฟล์ .lyl ที่บันทึกไว้จากพาธบนเครื่องที่เซิร์ฟเวอร์ MCP ทำงานอยู่เป็นแบบใหม่ เหมือนกับเวลาคุณเปิดไฟล์เอง แบบใหม่นี้ไม่ผูกกับไฟล์เดิม ดังนั้นการเปลี่ยนแปลงจะถูกบันทึกกลับไปด้วย <code>layerling_save_project</code> ที่พาธเดิมพร้อม <code>overwrite</code></td></tr><tr><td><code>layerling_list_attachments</code></td><td>แสดงรายการไฟล์ที่แนบมากับแบบ (ชื่อ ชนิด ขนาด) เหมือนที่แผง Attachments แสดง</td></tr><tr><td><code>layerling_get_attachment</code></td><td>อ่านไฟล์แนบหนึ่งไฟล์ โดยได้ข้อมูลไบต์เป็น base64 เหมือนการกด Download ในแผง</td></tr><tr><td><code>layerling_add_attachment</code></td><td>แนบไฟล์ที่ส่งมาเป็น base64 พร้อมการตรวจสอบแบบเดียวกับแผง ชื่อไฟล์ที่แนบอยู่แล้วจะถูกเขียนทับเฉพาะเมื่อระบุ <code>replace</code></td></tr><tr><td><code>layerling_rename_attachment</code></td><td>เปลี่ยนชื่อไฟล์แนบ โดยเนื้อหาภายในยังคงเดิม</td></tr><tr><td><code>layerling_remove_attachment</code></td><td>ลบไฟล์แนบออกอย่างถาวร ต้องระบุ <code>confirm: true</code></td></tr><tr><td><code>layerling_set_workplane</code></td><td>วางระนาบทำงานลงบนด้านหนึ่งของชิ้นงาน หรือวางกลับบนแผ่นฐาน และซ่อนหรือแสดงระนาบทำงาน</td></tr><tr><td><code>layerling_capture_image</code></td><td>ถ่ายภาพของมุมมอง: ด้านหน้า ด้านบน ด้านข้าง มุมเฉียงจากมุม และอื่น ๆ</td></tr></tbody></table></div>
+<p>สิ่งนี้ช่วยให้ AI ตรวจสอบงานของตัวเองได้: มันสร้างชิ้นงาน ถ่ายภาพ ดูผลลัพธ์ แล้วปรับปรุงให้ดีขึ้น</p>
+</section><section class="guide-part"><h2 id="an-example">ตัวอย่าง</h2>
+<p>คุณสั่งว่า: &quot;สร้างกล่องทรงกลมเส้นผ่านศูนย์กลาง 60 มม. สูง 40 มม. ผนังหนา 2.5 มม. เปิดด้านบน พร้อมฝาแบนที่มีคำว่า 'Tea' เขียนเรียงเป็นส่วนโค้ง&quot; AI จะสร้างทรงกระบอก คว้านชิ้นหนึ่งให้กลวง วางข้อความโค้งลงบนฝา และถ่ายภาพในตอนท้ายเพื่อดูว่าประกอบเข้ากันพอดีหรือไม่</p>
+<aside class="tip"><p><strong>เคล็ดลับ:</strong> ระบุขนาดที่ชัดเจนให้ AI และบอกว่าชิ้นส่วนนั้นใช้ทำอะไร (&quot;ตัวยึดแท่งขนาด 12 มม. พิมพ์ได้บน Bambu Lab A1&quot;) จะช่วยให้ AI ตัดสินใจได้สมเหตุสมผลยิ่งขึ้น และคุณสามารถเฝ้าดูขณะมันสร้างได้: คุณเข้าไปแก้ไขเองได้ทุกเมื่อ เพราะทำงานบนตัวแก้ไขเดียวกัน</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-th/shortcuts.html"><small>บทก่อนหน้า</small>แป้นพิมพ์ลัด</a><a class="next" href="/api/desktop/layerling/ui/guide-th/offline-and-install.html"><small>บทถัดไป</small>การติดตั้งเป็นแอป การใช้งานออฟไลน์ และการโฮสต์เอง</a></div>
+      </main>
+    </div>
+    <footer class="note">คู่มือนี้อัปเดตไปพร้อมกับโปรแกรม หากมีส่วนที่ขาดหายหรือผิดพลาด แจ้งให้เราทราบได้ใน <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">การสนทนา</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=th" rel="noopener">สนับสนุน layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">กระทู้สนทนา</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">ดูเพิ่มเติมบน GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad เป็นเครื่องหมายการค้าของ Autodesk, Inc. layerling เป็นโครงการอิสระ ไม่ได้เกี่ยวข้อง ได้รับการรับรอง หรือได้รับการสนับสนุนจาก Autodesk</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="กลับไปที่ตัวแก้ไข";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="เปิดตัวแก้ไข";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

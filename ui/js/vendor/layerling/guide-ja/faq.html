@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>よくある質問 - layerling ユーザーガイド</title>
+    <meta name="description" content="保存、大きなモデル、フィレット、AI、プリントなど、よくきかれることへの短い答えと、くわしい説明への案内です。">
+    <link rel="canonical" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="よくある質問 - layerling ユーザーガイド">
+    <meta property="og:description" content="保存、大きなモデル、フィレット、AI、プリントなど、よくきかれることへの短い答えと、くわしい説明への案内です。">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; white-space: nowrap; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-title strong.ui { white-space: normal; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/guide-ja/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">ユーザーガイド</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/guide-ja/search-index.json" data-nothing="見つかりませんでした。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="ガイドを検索" aria-label="ガイドを検索" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="言語">日本語</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja" aria-current="true">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">エディターを開く</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>エディターはもう別のタブで開いています。そのタブに切り替えてください。</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="章"><h2>章</h2><p class="print-link"><a href="/api/desktop/layerling/ui/guide-ja/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>ガイドをまとめて印刷</span></a></p><ol><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html">はじめに</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html">ビューと作業平面</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shapes.html">シェイプを置いて調整する</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html">選択と配置</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html">ソリッドと穴</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html">エッジの処理とボディの中空化</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html">スケッチ：輪郭からボディへ</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html">テキストと円弧の文字</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/threads-and-mechanics.html">ねじ、歯車、その他の部品</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html">計測とメモ</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html">3D プリントの準備</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html">ファイル、保存と共有</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/shortcuts.html">キーボードショートカット</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html">AI といっしょに作る（MCP）</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html">アプリとしてインストール、オフラインでの利用と自分でホスト</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/videos.html">layerling についての動画</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html">タブレットとタッチ操作</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" aria-current="page">よくある質問</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/features.html">ひと目でわかる全機能</a></li></ol></nav>
+      <main>
+<h1>よくある質問</h1>
+<p class="lead">保存、大きなモデル、フィレット、AI、プリントなど、よくきかれることへの短い答えと、くわしい説明への案内です。</p>
+<div class="toc toc-deep"><b>このページの内容</b><ul><li><a href="#saving-and-backups">保存とバックアップ</a><ul><li><a href="#where-are-my-designs-stored-and-is-there-a-cloud">デザインはどこに保存されますか？クラウドはありますか？</a></li><li><a href="#my-designs-are-gone-what-happened">デザインが消えてしまいました。何が起きたのですか？</a></li><li><a href="#how-do-i-back-up-everything-also-by-itself-into-a-folder">すべてをバックアップするにはどうしますか？自動でフォルダーに保存できますか？</a></li><li><a href="#iphone-ipad">iPhone や iPad でフォルダーにバックアップするにはどうしますか？</a></li><li><a href="#ipad-layerling-dropbox">iPad の layerling で Dropbox のファイルが見えません。どうすればよいですか？</a></li><li><a href="#zip">バックアップの ZIP はどれを残しておけばよいですか？</a></li><li><a href="#how-do-i-take-a-design-to-another-computer-or-browser">別のコンピューターやほかのブラウザーにデザインを持っていくにはどうしますか？</a></li><li><a href="#what-happens-when-i-clear-the-browser-s-data">ブラウザーのデータを消すとどうなりますか？</a></li><li><a href="#my-settings-do-not-stick-for-new-designs-what-do-i-do">設定が新しいデザインに引き継がれません。どうすればよいですか？</a></li><li><a href="#how-do-i-reuse-parts-in-other-designs">部品を別のデザインで再利用するには？</a></li><li><a href="#how-do-i-get-back-to-an-earlier-state">前の状態にもどるにはどうしますか？</a></li><li><a href="#stl-3mf">STL や 3MF を自分のプロジェクトフォルダーに直接保存できますか？また、もとのダウンロードにもどすにはどうしますか？</a></li><li><a href="#the-save-dialog-closed-and-there-is-no-file-why">保存のウィンドウが閉じたのに、ファイルがありません。なぜですか？</a></li></ul></li><li><a href="#installing-and-updates">インストールとアップデート</a><ul><li><a href="#is-there-an-app-to-download">ダウンロードできるアプリはありますか？</a></li><li><a href="#layerling">layerling はインターネットなしでも使えますか？</a></li><li><a href="#how-do-i-get-an-update">アップデートはどうやって受けとりますか？</a></li><li><a href="#which-browsers-and-tablets-work">どのブラウザーやタブレットで使えますか？</a></li><li><a href="#2">ビューバーが 2 列になっているのはなぜですか？</a></li><li><a href="#3d">3D マウスが反応しない、または反対向きに回ります。どうすればよいですか？</a></li><li><a href="#clicking-top-on-the-view-cube-spins-my-whole-design-why">ビューキューブの「上」をクリックすると、デザイン全体がぐるっと回ります。なぜですか？</a></li></ul></li><li><a href="#ai">AI</a><ul><li><a href="#what-is-the-easiest-way-to-set-up-an-ai">AI を準備するいちばん簡単な方法は何ですか？</a></li><li><a href="#ai-layerling-com">AI が layerling.com に接続できないのはなぜですか？</a></li><li><a href="#is-the-installed-app-a-local-copy">インストールしたアプリは、自分のコンピューター上のコピーですか？</a></li><li><a href="#which-ai-works-and-what-does-it-cost">どの AI が使えて、いくらかかりますか？</a></li><li><a href="#gemini-cli">Gemini CLI が使えなくなりました。どうすればよいですか？</a></li><li><a href="#how-does-my-own-copy-get-updates">自分のコピーはどうやってアップデートしますか？</a></li><li><a href="#which-data-goes-to-the-ai-s-provider">AI の提供元にはどのようなデータが送られますか？</a></li></ul></li><li><a href="#memory-speed-and-history">メモリ、速さと履歴</a><ul><li><a href="#stl-layerling">STL を読みこむと layerling が重くなるのはなぜですか？</a></li><li><a href="#why-are-steps-missing-from-my-history">履歴からステップが抜けているのはなぜですか？</a></li><li><a href="#what-do-i-do-when-the-browser-s-storage-is-full">ブラウザーの保存場所がいっぱいになったときはどうしますか？</a></li><li><a href="#the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now">空き容量がまだ十分あるのに、デザインが保存されません。どうすればよいですか？</a></li><li><a href="#how-large-can-a-design-be">デザインはどれくらい大きくできますか？</a></li><li><a href="#my-design-is-too-large-to-save-what-now">デザインが大きすぎて保存できません。どうすればよいですか？</a></li><li><a href="#the-browser-has-run-out-of-memory-what-helps">ブラウザーのメモリが足りなくなりました。どうすればよいですか？</a></li><li><a href="#a-design-opens-very-slowly-or-not-at-all-what-can-i-do">デザインを開くのがとても遅い、またはまったく開けません。どうすればよいですか？</a></li><li><a href="#layerling-stutters-which-settings-help">layerling の動きがカクつきます。どの設定が役立ちますか？</a></li><li><a href="#the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload">エディターが止まったまま、またはずっと計算しています。待つべきですか、再読み込みしたほうがよいですか？</a></li><li><a href="#the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now">3D ビューが真っ白のまま、または起動できなかったと出ます。どうすればよいですか？</a></li></ul></li><li><a href="#imported-models">インポートしたモデル</a><ul><li><a href="#simplify-mesh-or-make-exact-which-one">「メッシュを簡略化」と「正確にする」：どちらを使えばよいですか？</a></li><li><a href="#why-does-a-cut-fail-or-why-is-my-mesh-not-watertight">切りぬきが失敗する、またはメッシュが「閉じていない」と出るのはなぜですか？</a></li><li><a href="#svg">SVG を正しくインポートするにはどうしますか？</a></li><li><a href="#how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours">いくつかの色がある SVG の輪郭やシルエットを作るにはどうしますか？</a></li><li><a href="#how-do-i-make-a-hollow-imported-model-solid">中空のインポートしたモデルを中実にするには？</a></li></ul></li><li><a href="#fillets-and-chamfers">フィレットと面取り</a><ul><li><a href="#section-50">箱やプレートの角を丸めるにはどうしますか？</a></li><li><a href="#section-51">フィレットをかけられないのはなぜですか？</a></li><li><a href="#section-52">スケッチを変えたあと、フィレットが消えてしまうのはなぜですか？</a></li><li><a href="#section-53">インポートしたモデルのエッジを選べないことがあるのはなぜですか？</a></li><li><a href="#section-54">円形パターンのコピーが大きく離れるのはなぜですか？</a></li><li><a href="#section-55">表面テクスチャや高密度メッシュのボディにある開口部を面取り・フィレットするには？</a></li></ul></li><li><a href="#groups-holes-and-sizes">グループ、穴、大きさ</a><ul><li><a href="#section-57">グループを引きのばすと、穴がだ円になってしまうのはなぜですか？</a></li><li><a href="#section-58">片側だけ引っ張っても円柱が丸いままなのはなぜですか？</a></li><li><a href="#section-59">グループ化が失敗したり、結果にすき間ができたりするのはなぜですか？</a></li><li><a href="#1">グループ化したらパーツが 1 つ消えたのはなぜですか？</a></li><li><a href="#section-61">グループを解除できないのはなぜですか？</a></li><li><a href="#section-62">コピーをリンクして、1つを変えると全部が変わるようにできますか？</a></li><li><a href="#section-63">ハンドルでパーツのサイズを変えると、保護ゾーンが効かないのはなぜですか？</a></li><li><a href="#section-64">グループの中のパーツ 1 つだけを変えるにはどうしますか？</a></li><li><a href="#section-65">前の状態からパーツを 1 つだけ取りもどすにはどうしますか？</a></li><li><a href="#section-66">三角形のまん中に穴を開けるにはどうしますか？</a></li><li><a href="#section-67">スケッチから作ったボディの高さはいくつですか？また、どうやって変えますか？</a></li><li><a href="#lightburn">LightBurn のオフセットのように、名前のまわりにふちを付けるにはどうしますか？</a></li><li><a href="#section-69">パーツどうしのすき間を同じにするにはどうしますか？</a></li><li><a href="#section-70">中空にしたボディの底だけを壁より厚くするにはどうしますか？</a></li><li><a href="#section-71">分割したどちらの半分にピンを付けるか選ぶには？</a></li><li><a href="#section-72">じょうごや中空の円すいはどう作りますか？</a></li><li><a href="#section-73">円柱に巻き付けたあと、テキストを変更するには？</a></li></ul></li><li><a href="#printing-and-export">プリントとエクスポート</a><ul><li><a href="#stl-3mf-obj-step">STL、3MF、OBJ、STEP：どれを選べばよいですか？</a></li><li><a href="#3mf-1-1">3MFをスライサーで開くと1枚のプレートに全部載ります。パーツごとに1枚ずつにするには？</a></li><li><a href="#how-do-my-colours-get-into-the-slicer">自分の付けた色をスライサーに持っていくにはどうしますか？</a></li><li><a href="#my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need">パーツどうしがうまくはまりません。どれくらいすき間が必要ですか？</a></li><li><a href="#why-does-layerling-say-a-part-does-not-fit-the-printer">パーツがプリンターにおさまらないと layerling が知らせるのはなぜですか？</a></li><li><a href="#why-do-holes-in-the-side-of-a-print-sag-at-the-top">プリントしたパーツの横面にある穴の上がたれてくるのはなぜですか？</a></li></ul></li><li><a href="#about-layerling">layerling について</a><ul><li><a href="#how-is-layerling-built-and-what-does-it-cost">layerling はどのように作られていて、いくらかかりますか？</a></li><li><a href="#is-layerling-free-and-may-i-sell-what-i-design-with-it">layerling は無料ですか？作ったデザインを売ってもよいですか？</a></li><li><a href="#can-i-use-layerling-with-a-school-class">学校のクラスや授業で layerling を使えますか？</a></li><li><a href="#how-do-i-report-a-bug-or-ask-for-something">バグを報告したり、ほしい機能を伝えたりするにはどうしますか？</a></li><li><a href="#where-can-i-download-the-layerling-logo">layerlingのロゴはどこでダウンロードできますか？</a></li></ul></li></ul></div>
+<p>どの答えも短くまとめてあり、最後にこのガイドの中でくわしく説明している場所を案内しています。上の検索らんに質問の中の言葉を 1 つ入れると、その質問を見つけられます。</p>
+<section class="guide-part"><h2 id="saving-and-backups">保存とバックアップ</h2>
+<section class="guide-part"><h3 id="where-are-my-designs-stored-and-is-there-a-cloud">デザインはどこに保存されますか？クラウドはありますか？</h3>
+<p>お使いのコンピューターのブラウザーの中に保存されます。アカウントもクラウドもなく、どこにもアップロードされません。変更するたびに自動で保存されます。自分のサーバーで layerling を動かしている人は、そのサーバーの共有フォルダーにデザインを置いておくこともできます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#where-your-designs-live">デザインの保存場所</a></p>
+</section><section class="guide-part"><h3 id="my-designs-are-gone-what-happened">デザインが消えてしまいました。何が起きたのですか？</h3>
+<p>デザインは、1 台のコンピューターにある 1 つのブラウザーの中にだけ保存されます。ブラウザーでこのページのデータが消されるとデザインも消え、ほかのブラウザーや別のコンピューターには表示されません。Chrome が閉じるときにサイトデータを削除する設定になっていると、インストールしたアプリも含め、すべてのウィンドウを閉じるたびにそうなります。<code>chrome://settings/content/siteData</code> でオフにできます。そのときはテーマなどの設定も既定に戻ります。Mac、iPhone、iPad の Safari では、layerling をアプリとしてインストールしていないかぎり、7 日間ページを開かないとそのページのデータが消えます。バックアップがあれば、スタートページの<strong class="ui">「バックアップをもどす」</strong>で、フォルダーやプレビュー画像といっしょにもどせます。 デザインのカードは残っているのに中身がなくなっている場合、layerling はそれを空のまま開かないので、上書き保存されることはありません。<strong class="ui">「バックアップをもどす」</strong> か <strong class="ui">「前のバージョン」</strong> で取り戻してください。中身を失ったデザインがあると、<strong class="ui">「すべてバックアップ」</strong>はバックアップの前にそれらを挙げます。バックアップフォルダーはそのまま残り、それらがまだ入っている古いバックアップは上書きされません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#your-designs-your-backup">自分のデザインは自分でバックアップ</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-back-up-everything-also-by-itself-into-a-folder">すべてをバックアップするにはどうしますか？自動でフォルダーに保存できますか？</h3>
+<p>スタートページの<strong class="ui">「すべてバックアップ」</strong>を使うと、すべてのデザインが 1 つの ZIP ファイルにまとまります。そのほかに、layerling はデザインごとの前のバージョンも自動で残しており、Chrome と Edge では、その 1 つひとつを選んだフォルダーに .lyl ファイルとして書きこむこともできます。ブラウザーの中に残るバージョンはブラウザーのデータを消すといっしょに消えてしまうため、ZIP ファイルやフォルダーの代わりにはなりません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#earlier-versions">前のバージョン</a></p>
+</section><section class="guide-part"><h3 id="iphone-ipad"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>iPhone や iPad でフォルダーにバックアップするにはどうしますか？</h3>
+<p>iPhone や iPad では、<strong class="ui">「すべてバックアップ」</strong>を押すと ZIP ファイルが共有メニューに渡されます。そこで「“ファイル”に保存」を選び、たとえば iPad 内や iCloud Drive のフォルダーを選びます。まとめるのに時間がかかったときは、Safari がもう一度のタップを求めるため、メッセージの中の<strong class="ui">「バックアップを保存」</strong>をタップするとメニューが開きます。保存せずにメニューを閉じたときは、メッセージに<strong class="ui">「かわりにダウンロード」</strong>が出ます。ダウンロードとして保存するとき、Safari が「layerling.com で … をダウンロードしますか？」とたずねることがありますが、layerling.com からダウンロードするという意味です。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section><section class="guide-part"><h3 id="ipad-layerling-dropbox"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>iPad の layerling で Dropbox のファイルが見えません。どうすればよいですか？</h3>
+<p>layerling には、ファイル App に表示されるものだけが見えます。iPad のファイルの選択画面はシステムのものだからです。Dropbox アプリには表示されるのに、ファイル App ではフォルダーやファイルが足りないときは、iPad で Dropbox を開き、Account → Settings → Files で「Convert all to classic integration」を選びます。そのあとファイル App を開いて、もう一度 Dropbox を見てください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section><section class="guide-part"><h3 id="zip"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>バックアップの ZIP はどれを残しておけばよいですか？</h3>
+<p><strong class="ui">「すべてバックアップ」</strong>で作られる ZIP には、その時点のこのブラウザーにあるすべてのデザインが、フォルダーや自分のカスタムシェイプごと入っています。そのため、一番新しいものが 1 つあればすべてもどせます。古い ZIP が必要になるのは、そのあと消してしまったデザインや、デザインの前の状態を取りもどしたいときだけです。直近の数個と、月に 1 つを残しておけば十分です。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-take-a-design-to-another-computer-or-browser">別のコンピューターやほかのブラウザーにデザインを持っていくにはどうしますか？</h3>
+<p>エクスポートウィンドウから .lyl ファイルとして保存し、もう一方のコンピューターのスタートページからそのファイルを開きます。すべてのデザインを一度に移すときは、こちらで<strong class="ui">「すべてバックアップ」</strong>を使い、あちらで<strong class="ui">「バックアップをもどす」</strong>を使います。すでに入っているデザインは二重には追加されません。すでにあるデザインより新しいバージョンがバックアップに入っているときは、<strong class="ui">「置き換える」</strong>か<strong class="ui">「両方残す」</strong>かをたずねられます。このように、片方で<strong class="ui">「すべてバックアップ」</strong>、もう片方で<strong class="ui">「バックアップをもどす」</strong>を使えば、2 台のコンピューターを同じ状態に保てます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section><section class="guide-part"><h3 id="what-happens-when-i-clear-the-browser-s-data">ブラウザーのデータを消すとどうなりますか？</h3>
+<p>そのブラウザーに保存されていたデザインは消え、layerling がそこに残していた前のバージョンも消えます。<strong class="ui">「すべてバックアップ」</strong>で作った ZIP ファイルや、.lyl ファイル、ディスク上のバックアップフォルダーには何も起きません。消す前に、かならずバックアップをとってください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#your-designs-your-backup">自分のデザインは自分でバックアップ</a></p>
+</section><section class="guide-part"><h3 id="my-settings-do-not-stick-for-new-designs-what-do-i-do">設定が新しいデザインに引き継がれません。どうすればよいですか？</h3>
+<p>設定ウィンドウでの変更は、開いているデザインに適用されます。新しいデザインや開いたSTL・3MFファイルをすべてその設定で始めるには、設定ウィンドウの下にある<strong class="ui">「新しいデザインの初期値にする」</strong>を押します。ボタンには<strong class="ui">「初期値を保存しました」</strong>と表示されます。形状のプロパティにある<strong class="ui">「初期値として保存」</strong>は、その種類の形状のサイズ、設定、色だけを保存します。.lylファイルは自分の設定を持っています。<strong class="ui">「自分の初期値を使う」</strong>でそのデザインにあなたの設定を適用できます。layerling.comでは初期値がブラウザのストレージに保存されるため、ブラウザのデータを消去すると（閉じるときの自動消去も含め）消えます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#the-settings-window">設定ウィンドウ</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-reuse-parts-in-other-designs">部品を別のデザインで再利用するには？</h3>
+<p>いろいろなデザインで使う部品は<strong class="ui">「カスタムシェイプ」</strong>に保存します。部品を選択して形状ライブラリを開き、<strong class="ui">「選択を保存」</strong>をクリックします。以後はどのデザインでも、クリックかドラッグで配置できます。選択した部品を独立したデザインにして、そこから新しいものを作りたい場合は<strong class="ui">「選択から新しいデザイン」</strong>を使います。開いているデザインは変わりません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/shapes.html#custom-shapes">カスタムシェイプ</a>, <a href="/api/desktop/layerling/ui/guide-ja/shapes.html#new-design-from-selection">選択から新しいデザイン</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-get-back-to-an-earlier-state">前の状態にもどるにはどうしますか？</h3>
+<p>「元に戻す」を使うと 1 ステップずつもどれます。履歴表示では、いまのデザインを変えずにスライダーですべてのステップを見ることができ、そのうちのどのステップからでも新しいデザインを作れます。今日のはじめや先週の状態にもどしたいときは、前のバージョンの一覧から古いバージョンを新しいデザインとして開けます。いまのデザインはそのまま残ります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#looking-back-the-history-view">過去を振り返る：履歴表示</a> と <a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#earlier-versions">前のバージョン</a></p>
+</section><section class="guide-part"><h3 id="stl-3mf"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>STL や 3MF を自分のプロジェクトフォルダーに直接保存できますか？また、もとのダウンロードにもどすにはどうしますか？</h3>
+<p>Chrome と Edge では、あるデザインで最初にエクスポートするときだけ保存先をたずねられ、そのあとはたずねずに同じファイルへ書きこまれます。Firefox と Safari ではいつでもダウンロードになります。毎回ダウンロードにしたいときは、設定で<strong class="ui">「STL/3MFを上書きせずにダウンロードする」</strong>をオンにしてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#exporting">エクスポート</a></p>
+</section><section class="guide-part"><h3 id="the-save-dialog-closed-and-there-is-no-file-why">保存のウィンドウが閉じたのに、ファイルがありません。なぜですか？</h3>
+<p>使えなかった保存ウィンドウを、ブラウザーはキャンセルしたときと同じようにあつかいます。また、ウイルス対策ソフトに止められたファイルにも書きこめません。そのときは画面の上のメッセージに<strong class="ui">「かわりにダウンロード」</strong>が出て、ダウンロードフォルダーに保存できます。保存ウィンドウをずっと使わないようにするには、設定で<strong class="ui">「デザインを保存ダイアログなしでダウンロードする」</strong>と<strong class="ui">「STL/3MFを上書きせずにダウンロードする」</strong>をオンにしてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section></section><section class="guide-part"><h2 id="installing-and-updates">インストールとアップデート</h2>
+<section class="guide-part"><h3 id="is-there-an-app-to-download">ダウンロードできるアプリはありますか？</h3>
+<p>layerling はブラウザーからインストールできます。インストールすると専用のアイコンとウィンドウができ、インターネットにつながっていなくても起動できます。ダウンロードするインストーラーはなく、Windows、macOS、iOS、iPadOS、Linux などのどのシステム向けにも今後も作られません。ブラウザー版はすでにほとんどのプラットフォームで動き、システムごとの版をアップデートのたびに作り直すには費用がかかり、Apple 機器向けのアプリは Apple 機器でしか作れないからです。そうした版には、動作の速さでも安全性でもほかの点でも利点はなく、むしろ逆です。それぞれが専用のウェブサーバーを同梱しなければならず、余計な負担が増えるだけです。本物は layerling.com にしかありません。<strong>ほかのサイトから、どのシステム向けであっても「layerling」のインストーラーをダウンロードしたり実行したりしないでください：</strong> それは layerling のものではなく、ウイルスなどが入っているおそれがあります。安全のため、layerling は必ず layerling.com からだけ入手してください。自分でコピーを動かしたいときは、Windows 用のクイックスタートと Docker イメージがあります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#installing-as-an-app">アプリとしてインストールする</a> と <a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#running-it-yourself">自分で動かす</a></p>
+</section><section class="guide-part"><h3 id="layerling"><span class="heading-alias" id="does-layerling-work-without-internet"></span>layerling はインターネットなしでも使えますか？</h3>
+<p>はい。最初に一度開いたあとは、インターネットにつながっていなくても起動できます。アプリとしてインストールしておくのが一番おすすめです。1 つだけ最初に必要になったときに読みこまれるものがあります。初めて STEP でエクスポートするときの CAD カーネルで、約 22 MB です。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#installing-as-an-app">アプリとしてインストールする</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-get-an-update">アップデートはどうやって受けとりますか？</h3>
+<p>自動で届きます。開いているページが新しいバージョンを見つけると、何が変わったかを知らせるカードが出ます。<strong class="ui">「保存して再読みこみ」</strong>を押すと、いま開いているデザインを先に保存してから新しいバージョンを読みこみます。スタートページにも新しいバージョンがあることが表示されます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#updates">アップデート</a></p>
+</section><section class="guide-part"><h3 id="which-browsers-and-tablets-work">どのブラウザーやタブレットで使えますか？</h3>
+<p>コンピューター、タブレット、スマートフォンの Chrome、Edge、Firefox、Safari で動きます。3D ビューには WebGL が必要です。自分のファイルやフォルダーへの書きこみ、バックアップフォルダー、ダブルクリックで .lyl ファイルを開く機能など、いくつかは Chrome と Edge だけで使えます。タブレットでは、指がマウスの左ボタンと同じ働きをします。Brave でも、<code>brave://flags</code> を開いて <strong>File System Access API</strong> を Enabled にしてから Brave を再起動すると、自分のファイルやバックアップフォルダーに書きこめるようになります（最初はオフになっています）。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html#fingers-and-a-stylus">指とスタイラス</a></p>
+</section><section class="guide-part"><h3 id="2"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>ビューバーが 2 列になっているのはなぜですか？</h3>
+<p>3D ビューの高さが 1 列に収まるほど高くないためです。2 列にすると、どのボタンも下の外にはみ出さなくなります。<strong class="ui">「コントロールのサイズ」</strong>を大きくするほど高さが必要になります。1 列に並べるには、ブラウザーのウィンドウの高さが中サイズで約 1030 px、大サイズで約 1430 px 必要です。<strong class="ui">「計測ツールを専用のバーに」</strong>をオンにするとボタンが 3 つ減るため、中サイズでは約 920 px から、大サイズでは約 1270 px から 1 列に収まります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#the-view-bar">ビューバー</a></p>
+</section><section class="guide-part"><h3 id="3d"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>3D マウスが反応しない、または反対向きに回ります。どうすればよいですか？</h3>
+<p>Chrome または Edge で設定を開き、<strong class="ui">「操作」</strong>の下にある<strong class="ui">「3Dマウスをつなぐ」</strong>をクリックして機器を選びます。この操作は 1 回だけですみます。ブラウザーが 3D マウスをゲームコントローラーとして見つけることもあり、その場合はクリックしなくても、キャップを動かした瞬間に layerling が使い始めます。動きが反対向きに感じるときは、ボタンの下にある向きにチェックを入れます。どちらのつなぎ方でも、チェックした向きは別々に覚えられます。マウスの追加ボタンは使われません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#moving-around">ビューを動かす</a></p>
+</section><section class="guide-part"><h3 id="clicking-top-on-the-view-cube-spins-my-whole-design-why">ビューキューブの「上」をクリックすると、デザイン全体がぐるっと回ります。なぜですか？</h3>
+<p>「上」はいつでも、プレートの手前側が下にくるようにビューを回すためです。後ろや横から見ていたときは、そこまでデザインが大きく回ります。いま向いている向きのまま上から見たいときは、設定の<strong class="ui">「外観」</strong>の下にある<strong class="ui">「上・下のビューでも向きを保つ」</strong>をオンにしてください。すると「上」「下」と <kbd>5</kbd>・<kbd>6</kbd> キーを押したとき、真上や真下から見ながら、いまの回転を一番近い 90° 単位にして保ちます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#appearance-the-view">外観：ビュー</a></p>
+</section></section><section class="guide-part"><h2 id="ai">AI</h2>
+<section class="guide-part"><h3 id="what-is-the-easiest-way-to-set-up-an-ai">AI を準備するいちばん簡単な方法は何ですか？</h3>
+<p>コンピューター上で作業できる AI に <code>https://github.com/henmedia/layerling</code> のアドレスをわたして、MCP サーバーといっしょに layerling をセットアップしてほしいと頼みます。これには Claude アプリの Code タブ、Claude Code、Codex、Antigravity、Grok Build のようなソフトが必要です。Windows と Mac 向けに、ガイドでは手順を 1 つずつ紹介しています。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#step-by-step-for-beginners">初心者向けのステップ別手順</a></p>
+</section><section class="guide-part"><h3 id="ai-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>AI が layerling.com に接続できないのはなぜですか？</h3>
+<p>AI とエディターをつなぐブリッジは、お使いのコンピューター上で動かしている layerling のコピーの中にだけあります。layerling.com ではいつでもオフになっており、ブラウザーの中のチャットでは何もインストールできません。そのため、AI にはパソコンの中で動かした layerling と、MCP に対応したソフトが必要です。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#setting-up">セットアップ</a></p>
+</section><section class="guide-part"><h3 id="is-the-installed-app-a-local-copy">インストールしたアプリは、自分のコンピューター上のコピーですか？</h3>
+<p>layerling.com からインストールしたものであれば、そうではありません。インターネットなしで起動できても、専用のウィンドウで layerling.com を動かしているだけです。コンピューター上で動かすコピーには小さなサーバーが動いており、AI はそれを通して MCP でエディターとやりとりします。Web アプリにはそのサーバーがありません。クイックスタートのあと、自分のコピーは <code>http://127.0.0.1:3000/</code> で動きます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#setting-up">セットアップ</a></p>
+</section><section class="guide-part"><h3 id="which-ai-works-and-what-does-it-cost">どの AI が使えて、いくらかかりますか？</h3>
+<p>MCP に対応しているソフトならどれでも使えます。ガイドでは Claude、Codex、Antigravity、Grok Build を説明しています。Web サイトやスマートフォンのアプリにあるチャットは、コンピューター上で何も起動できないため layerling にはつながりません。layerling 自体は無料です。AI の料金はそれぞれの提供元によって決まります。たとえば Claude アプリの Code タブは、有料の Claude プランに入っています。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#setting-up">セットアップ</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI が使えなくなりました。どうすればよいですか？</h3>
+<p>2026 年 6 月から、Google は個人のアカウントで Gemini CLI を使えないようにしました。かわりに Google Antigravity（アプリ、またはコマンドラインツールの <code>agy</code>）を使ってください。プロジェクトフォルダーの中にある layerling スキルを自動で見つけ、MCP サーバーは全体のグローバル設定に入れます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="how-does-my-own-copy-get-updates">自分のコピーはどうやってアップデートしますか？</h3>
+<p>ショートカット「Start layerling」から起動している場合は、MCP サーバーもふくめて、起動するたびに自動で最新のバージョンを取りこみます。たとえば AI が <code>npm run dev</code> で起動したなど別の方法で動かしていた場合は、そのバージョンのまま残ります。そのあとはショートカットから起動するか、AI に layerling を更新して（<code>git pull</code> と <code>npm install</code>）起動し直してもらうよう頼んでください。新しいツールが見えるように、あとで AI クライアントも再起動してください。layerling がすでに動いているあいだにショートカットを押しても、ページをもう一度開くだけです。先に「layerling server」のウィンドウを閉じてください。ショートカットが開くウィンドウには、更新したかどうかや、フォルダーの中のファイルが変更されていたなど更新を飛ばした理由が表示されます。いまのバージョンのままにして更新を飛ばしたいときは、layerling のフォルダーの中に no-update.txt という名前の空のファイルを作ってください。消すとまた更新されます。リリースノートにある zip ファイルは必要ありません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#setting-up">セットアップ</a></p>
+</section><section class="guide-part"><h3 id="which-data-goes-to-the-ai-s-provider">AI の提供元にはどのようなデータが送られますか？</h3>
+<p>AI が読みとる内容です。開いているデザインの中のオブジェクトと、AI がとるビューの画像が送られます。それらは、あなたが AI ソフトに入力するほかの言葉と同じように提供元に送られます。ブリッジ自体はあなたのコンピューターの中で動いているため、AI を使わないかぎり何も外には出ません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/ai-with-mcp.html#what-the-ai-can-do">AI にできること</a></p>
+</section></section><section class="guide-part"><h2 id="memory-speed-and-history">メモリ、速さと履歴</h2>
+<section class="guide-part"><h3 id="stl-layerling"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>STL を読みこむと layerling が重くなるのはなぜですか？</h3>
+<p>STL は三角形が集まったメッシュなので、とても大きなものだとエディターの動きが重くなり、メモリをたくさん使い、保存にも時間がかかります。1 つのメッシュで 400,000 個、またはデザイン全体で 100 万個以上の三角形があると、読みこんだあとに layerling がお知らせを出します。先にメッシュを簡略化するか、必要なパーツだけを読みこむか、layerling のシェイプを使って組み立ててください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#large-meshes">大きなメッシュ</a></p>
+</section><section class="guide-part"><h3 id="why-are-steps-missing-from-my-history">履歴からステップが抜けているのはなぜですか？</h3>
+<p>履歴が短くなる理由は 2 つあります。1 つ目は設定の<strong class="ui">「保存する履歴」</strong>で、変えないかぎり 1 つのデザインにつき 100 ステップまで残り、それより古いものは消えます。2 つ目は、すべての履歴を付けると大きすぎて保存できないときで、layerling はステップ数を半分に、それでもだめならさらに半分に減らして保存し、そのことをお知らせします。デザインそのものはいつでもすべて保存されます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#saved-history">保存する履歴</a></p>
+</section><section class="guide-part"><h3 id="what-do-i-do-when-the-browser-s-storage-is-full">ブラウザーの保存場所がいっぱいになったときはどうしますか？</h3>
+<p>タブを閉じたり再読み込みしたりしないでください。最新の変更はそのタブの中にだけあります。まず .lyl としてエクスポートし、コピーを手元に残してください。そのあとで空きを作ります。履歴表示でステップを消したり、もう使わないデザインを消したり、バックアップをとってからデザインを消したりしてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#your-designs-your-backup">自分のデザインは自分でバックアップ</a></p>
+</section><section class="guide-part"><h3 id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now">空き容量がまだ十分あるのに、デザインが保存されません。どうすればよいですか？</h3>
+<p>ブラウザーの中にある layerling.com 用の保存場所がこわれている状態です。空き容量があっても書きこみをすべてことわるようになり、デザインを消してもアップデートしてもなおりません。まずデザインを守りましょう。開いているものは .lyl としてエクスポートし、ほかのものはスタートページの<strong class="ui">「すべてバックアップ」</strong>で保存します。そのあとで、ブラウザーの設定から layerling.com のサイトデータを消します（Chrome では <code>chrome://settings/content/all</code> にあり、インストールしたアプリもここにふくまれます）。それから layerling を開き直し、<strong class="ui">「バックアップをもどす」</strong>ですべてもどしてください。もう一度同じメッセージが出るときは、ディスクにどれくらい空き容量が残っているかを確かめてください。 赤いメッセージは、右上の矢印で小さな帯にたたむことができ、タイトルバーをドラッグして動かせます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#your-designs-your-backup">自分のデザインは自分でバックアップ</a></p>
+</section><section class="guide-part"><h3 id="how-large-can-a-design-be">デザインはどれくらい大きくできますか？</h3>
+<p>決まった 1 つの数字はなく、デザインをどこに置いているかによって変わります。ブラウザーの中では、上限を決めるのは layerling ではなくブラウザーです。Chrome と Edge は 1 つのサイトにディスク容量の最大 60 % まで使わせるため、すべてのデザインを合わせて何ギガバイトも使えます。1 つのデザインは、.lyl ファイルや 1 つのまとまりとして保存するとき、圧縮した状態で最大 512 MB、広げた状態で最大 1 GB、1 つの読みこんだメッシュは最大およそ 330 万個の三角形までです。自分のサーバーの共有フォルダーを使うときは、1 つのデザインにつき 512 MB までです。デザインが大きくなる一番の原因はたいてい履歴で、どのステップにもメッシュが残るためです。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section><section class="guide-part"><h3 id="my-design-is-too-large-to-save-what-now">デザインが大きすぎて保存できません。どうすればよいですか？</h3>
+<p>履歴とメッシュが合わせて容量を使いすぎています。このお知らせを出す前に、layerling はすでに少ない履歴ステップ数での保存をためしています。履歴表示で履歴を消すか、いちばん重い読みこみメッシュを簡略化するか、現在の状態だけを入れた .lyl ファイルとして保存してください。エディターに出る赤いお知らせには<strong class="ui">「履歴を削除」</strong>のボタンが付いているので、わざわざ履歴表示を開かなくても消せます。もし 1 つのオブジェクトが大きすぎるとメッセージに出たときは、1 つのメッシュか読みこんだファイルがプロジェクトファイルに入る上限をこえています。この場合は履歴が原因ではないため、そのメッシュを簡略化するか、そのオブジェクトを取りのぞくしかありません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a> と <a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#simplifying-an-imported-mesh">インポートしたメッシュを簡略化する</a></p>
+</section><section class="guide-part"><h3 id="the-browser-has-run-out-of-memory-what-helps">ブラウザーのメモリが足りなくなりました。どうすればよいですか？</h3>
+<p>何百万個もの三角形があるメッシュで、1 つのステップにブラウザーのタブが使える以上のメモリが必要になったときに起きます。<strong class="ui">「メッシュを簡略化」</strong>で読みこんだメッシュの三角形を減らし、ほかのタブを閉じてから、もう一度ためしてください。保存しているときに起きる場合は、履歴を短くすることも役立ちます。エディターに出る赤いお知らせにある<strong class="ui">「履歴を削除」</strong>から消せます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#large-meshes">大きなメッシュ</a></p>
+</section><section class="guide-part"><h3 id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do">デザインを開くのがとても遅い、またはまったく開けません。どうすればよいですか？</h3>
+<p>たいていは「元に戻す」の履歴がとても大きくなっています。スタートページのデザインのメニューにある<strong class="ui">「履歴なしで開く」</strong>は、現在の状態だけを読みこみます。それより前のステップはもとに戻せない形で消えてしまうので、残したいときは先にデザインをバックアップしておいてください。バックアップにある前のバージョンは、新しいデザインとして開けます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#backing-up-and-passing-on">バックアップと受け渡し</a></p>
+</section><section class="guide-part"><h3 id="layerling-stutters-which-settings-help">layerling の動きがカクつきます。どの設定が役立ちますか？</h3>
+<p>設定の<strong class="ui">「高速モード」</strong>をオンにすると、影、すべてのボディのエッジ線、カメラの慣性がオフになり、画面そのものの解像度だけでビューを描きます。ブラウザーがグラフィックカードを使っているかも確かめてみてください。<code>chrome://gpu</code> または <code>edge://gpu</code> を開いたとき、WebGL の横に「Hardware accelerated」と出ていれば正常です。大きな読みこみメッシュもよくある原因の 1 つです。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#when-layerling-feels-slow">layerling が重く感じるとき</a></p>
+</section><section class="guide-part"><h3 id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload">エディターが止まったまま、またはずっと計算しています。待つべきですか、再読み込みしたほうがよいですか？</h3>
+<p>まずは待ってみてください。切りぬき、グループ化、エッジの処理は裏側で計算され、実行中は<strong class="ui">「計算しています… そのまま作業を続けられます」</strong>が表示されます。中空にするなどの時間のかかる処理は、長すぎるとメッセージを出して自動で止まり、何も変わりません。CAD カーネルを立ち上げ直す必要があったときもメッセージで知らされるため、再読み込みは要りません。変更するたびに自動で保存されるので再読み込みしても安全ですが、1 つだけ例外があります。赤いお知らせの<strong class="ui">「このデザインは保存されていません」</strong>が出ているあいだは、先に .lyl としてエクスポートしてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#when-layerling-feels-slow">layerling が重く感じるとき</a></p>
+</section><section class="guide-part"><h3 id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now">3D ビューが真っ白のまま、または起動できなかったと出ます。どうすればよいですか？</h3>
+<p>3D ビューを描くための WebGL をブラウザーが起動できなかった状態です。原因はデザインではなくブラウザーやグラフィックドライバーにあり、保存してあるデザインは消えていません。3D の画面があるほかのタブを閉じてブラウザーを再起動し、ハードウェア アクセラレーションをオンにしてください。プライバシー設定や拡張機能が WebGL を止めていたら許可し、ブラウザーとグラフィックドライバーを最新にしてください。別のブラウザーで開いてみるとすぐにたしかめられます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/view-and-workplane.html#when-layerling-feels-slow">layerling が重く感じるとき</a></p>
+</section></section><section class="guide-part"><h2 id="imported-models">インポートしたモデル</h2>
+<section class="guide-part"><h3 id="simplify-mesh-or-make-exact-which-one">「メッシュを簡略化」と「正確にする」：どちらを使えばよいですか？</h3>
+<p><strong class="ui">「メッシュを簡略化」</strong>は三角形の一部だけを残して、重いモデルを軽くします（そのままメッシュとして残ります）。<strong class="ui">「正確にする」</strong>は平面、円柱、円すい、球でできたモデルを本物の CAD ボディとして作り直すので、フィレットや面取りがきれいなエッジに沿うようになり、STEP でエクスポートしたときにも本物の面が入ります。400,000 個までの三角形を扱えますが、フィギュアやスキャンデータはメッシュのまま残ります。大きな機械パーツなどの場合は、まず<strong class="ui">「エッジと穴を残す」</strong>をオンにして簡略化してから、正確にしてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#simplifying-an-imported-mesh">インポートしたメッシュを簡略化する</a> と <a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#making-an-imported-mesh-exact">インポートしたメッシュを正確にする</a></p>
+</section><section class="guide-part"><h3 id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight">切りぬきが失敗する、またはメッシュが「閉じていない」と出るのはなぜですか？</h3>
+<p>ボディを切りぬけるのは、表面がすき間なく閉じているときだけです。インポートしたメッシュにすき間があると、layerling はそのパーツと開いているエッジの数を知らせて、そのパーツを省きます。小さな穴は自動でふさぎますが、大きな穴はそのモデルを作ったソフトか、メッシュをなおすツールで直す必要があります。どのボディが開いているかは、プリントチェックで確認できます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/printing.html#checking-the-print">プリントをチェックする</a></p>
+</section><section class="guide-part"><h3 id="svg"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>SVG を正しくインポートするにはどうしますか？</h3>
+<p>SVG は高さ 4 mm のスケッチボディとして入り、スケッチモードで点を動かせます。インポートする前に、インポートウィンドウにミリメートル単位で幅を入力してください。数字を入れないと、もとの大きさのまま入ります。線どうしが交わっている輪郭はソリッドにできないため、省かれて数が表示されます。お絵かきソフトで重なっているパーツを合体させ、輪郭を閉じてからもう一度インポートしてください。正確なボディにできない輪郭があると、SVG はメッシュとして入り、エディターがそう知らせます。メッシュには塗りの設定も<strong class="ui">「レイヤーを作る」</strong>もありません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#importing">インポート</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours">いくつかの色がある SVG の輪郭やシルエットを作るにはどうしますか？</h3>
+<p>いくつかの色がある SVG は色ごとに 1 つずつボディとして入るため、すべてのパーツの塗りを一度に変えることはできません。パーツをすべて選んで、ビューバーの<strong class="ui">「輪郭からスケッチ」</strong>をクリックしてください。上から見たときにひとつにつながった輪郭が 1 つの新しいスケッチになり、<strong class="ui">「スケッチを完了」</strong>を押すとボディになります。そのプロパティで<strong class="ui">「シルエット（穴なし）」</strong>をオンにすると穴が省かれ、<strong class="ui">「塗り」</strong>を<strong class="ui">「線（外側）」</strong>にすると外側の線になります。色のついたパーツはそのまま残ります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/sketches.html#fill-and-silhouette">塗りとシルエット</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-make-a-hollow-imported-model-solid">中空のインポートしたモデルを中実にするには？</h3>
+<p>壁と空の内側を持つ形でエクスポートされたモデルは、外側のシェルと内側のシェルという 2 つの面でできています。モデルを選び、<strong class="ui">「パーツを分離」</strong> をクリックします（右クリックのメニューにもあります）。内側のシェルが独立したボディになります。それを選んで削除すれば、外側のシェルが中実のボディとして残ります。カットは必要ありません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#separating-parts">パーツを分離する</a></p>
+</section></section><section class="guide-part"><h2 id="fillets-and-chamfers"><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>フィレットと面取り</h2>
+<section class="guide-part"><h3 id="section-50">箱やプレートの角を丸めるにはどうしますか？</h3>
+<p>新しいパーツを作るときは、<strong class="ui">「基本シェイプ」</strong>にある<strong class="ui">「直方体」</strong>ではなく<strong class="ui">「角丸直方体」</strong>を使います。プロパティの<strong class="ui">「角のフィレット」</strong>、またはモデルの上の点で、4 つのたての角の半径を決められ、大きさを変えても丸みが保たれます。<strong class="ui">「上下のフィレット」</strong>は上と下のエッジも丸めます。平らな板にするときは 0 のままにしてください。すでにあるボディの場合は、そのボディを選んで<strong class="ui">「フィレット」</strong>、次に<strong class="ui">「垂直のエッジ」</strong>をクリックし、サイズを決めて<strong class="ui">「反映」</strong>をクリックします。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html#chamfering-and-filleting-edges">エッジの面取りとフィレット</a></p>
+</section><section class="guide-part"><h3 id="section-51">フィレットをかけられないのはなぜですか？</h3>
+<p>たいていは、その場所に対してサイズが大きすぎます。となりの面にぶつかったり、エッジがその半径よりきつく曲がっていたりするためです。1〜2 mm 小さくするだけでもうまくいくことが多く、鋭く尖った角では、フィレットは半径の数字から想像するより広い場所を必要とします。選んだエッジをまとめて丸められないときは、一度に選ぶ数を減らしてください。じゃまになっているエッジは赤く描かれます。<strong class="ui">「合ういちばん大きいサイズをさがす」</strong>を使うと、入るサイズを自動でさがしてくれます。</p>
+<p>外側のエッジには別の方法もあります。パーツと同じ輪郭と大きさのシンプルなシェイプ（直方体やカプセルなど）を作り、それを面取りやフィレットして、パーツの上にぴったり重ねます。両方を選んで<strong class="ui">「ブーリアン交差」</strong>をクリックすると、2 つが重なっている部分だけが残るため、パーツにも同じエッジが付きます。この方法では材料を削ることしかできません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html#chamfering-and-filleting-edges">エッジの面取りとフィレット</a></p>
+</section><section class="guide-part"><h3 id="section-52">スケッチを変えたあと、フィレットが消えてしまうのはなぜですか？</h3>
+<p><strong class="ui">「スケッチを編集」</strong>のあとはボディが新しく作り直されるため、エッジも新しくなります。ボディのエッジの数が前と同じであれば、layerling はまえのエッジがあった場所にあるエッジへ、もう一度フィレットや面取りをかけ直します。角が 1 つ増えたり減ったりすると省かれ、いくつ省かれたかがメッセージに出ます。「元に戻す」ですべてもとに戻せます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/sketches.html#making-a-body-from-it">輪郭からボディを作る</a></p>
+</section><section class="guide-part"><h3 id="section-53">インポートしたモデルのエッジを選べないことがあるのはなぜですか？</h3>
+<p>STL、OBJ、3MF には三角形のデータしか入っておらず、エッジのツールが使えるのは 4,000 個までの三角形でできたメッシュだけです。<strong class="ui">「正確にする」</strong>を使うと、機械パーツなどを本物の CAD ボディに変えられるため、丸い穴には 1 本の丸いふちができ、それに沿ってフィレットをかけられます。STEP ファイルには最初から正確な形が入っています。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#making-an-imported-mesh-exact">インポートしたメッシュを正確にする</a></p>
+</section><section class="guide-part"><h3 id="section-54">円形パターンのコピーが大きく離れるのはなぜですか？</h3>
+<p>円形パターンはコピーを中心の周りに回し、部品からその中心までの距離が半径になります。回転の中心を設定していないと、中心はプレートの真ん中です。そのため、真ん中から離れた部品は大きな円になります。輪を小さくするには、パターンの <strong class="ui">「中心 X」</strong> と <strong class="ui">「中心 Y」</strong> を部品自身の位置に設定するか、パターンを開く前に <strong class="ui">「回転の中心を設定」</strong> で部品の面をクリックしてください。</p>
+<p>詳しくは： <a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#patterns-row-and-circle">パターン：一列と円形</a></p>
+</section><section class="guide-part"><h3 id="section-55">表面テクスチャや高密度メッシュのボディにある開口部を面取り・フィレットするには？</h3>
+<p><strong class="ui">「表面テクスチャ」</strong> を適用すると形状が <strong class="ui">「面取り」</strong> や <strong class="ui">「フィレット」</strong> の上限である 4,000 三角形を超える高密度メッシュになり、<strong class="ui">「メッシュを簡略化」</strong> で 4,000 三角形まで減らすと細かい溝や模様が潰れてしまいます。テクスチャは最後に適用してください。グループを解除し、<strong class="ui">「テクスチャを外す」</strong>（<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>）で滑らかな正確形状に戻してから穴とグループ化し、縁に <strong class="ui">「面取り」</strong> や <strong class="ui">「フィレット」</strong> をかけた後、仕上げに <strong class="ui">「表面テクスチャ」</strong> を適用します（<strong class="ui">「内側の壁」</strong> をオフにするか、<strong class="ui">「面を選ぶ」</strong> で外壁だけを選びます）。インポートした STL メッシュの場合は、穴にした <strong class="ui">「円柱」</strong> を開口部の上面に合わせて面取り高さで配置し、<strong class="ui">「テーパー」</strong> で <strong class="ui">「比率を保つ」</strong> をオンにして <strong class="ui">「上面の幅」</strong> を <strong class="ui">「底面の幅」</strong> より面取り幅の 2 倍大きくしてグループ化すると、45° の面取りを直接メッシュに切り込めます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/shapes.html#a-surface-texture">表面テクスチャ</a>、<a href="/api/desktop/layerling/ui/guide-ja/edges-and-hollowing.html#chamfering-and-filleting-edges">エッジの面取りとフィレット</a></p>
+</section></section><section class="guide-part"><h2 id="groups-holes-and-sizes"><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>グループ、穴、大きさ</h2>
+<section class="guide-part"><h3 id="section-57">グループを引きのばすと、穴がだ円になってしまうのはなぜですか？</h3>
+<p>グループの大きさを変えると、ゴムの上に描いた絵のように、中にあるものがすべていっしょにのびます。グループの設定にある<strong class="ui">「サイズを変えるとき」</strong>で<strong class="ui">「穴と小さなパーツはそのまま」</strong>を選んでください。グループ全体にまたがるパーツだけがのび、穴や小さなパーツはその大きさと、近いほうのはしまでの距離を保ちます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#resizing-a-group-keeping-holes-and-small-parts">グループのサイズを変える：穴と小さなパーツをそのまま保つ</a></p>
+</section><section class="guide-part"><h3 id="section-58">片側だけ引っ張っても円柱が丸いままなのはなぜですか？</h3>
+<p>円柱は直径が 1 つだけなので、<strong class="ui">「比率を保つ」</strong>がオンでもオフでも、どのハンドルを動かしても両方の向きがいっしょに変わります。だ円にしたいときは、円柱を選んでプロパティの<strong class="ui">「楕円にする」</strong>をクリックします。すると同じ形のまま<strong class="ui">「楕円」</strong>になり、長さと幅を別々に決められます。面取り、フィレット、壁が付いた円柱や、回転・グループ化した円柱はこの方法では変えられないため、そういうときは最初から<strong class="ui">「楕円」</strong>を使ってください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/shapes.html#the-shape-s-settings">シェイプの設定</a></p>
+</section><section class="guide-part"><h3 id="section-59">グループ化が失敗したり、結果にすき間ができたりするのはなぜですか？</h3>
+<p>パーツが閉じていない（どのパーツかがメッセージに出ます）か、2 つのパーツがほとんどくっつきそうで実はふれていないかのどちらかです。グループ解除をして、パーツをぴったりそろえるか、大きさや位置を少しだけ変えてから、もう一度グループ化してください。読みこみメッシュを切りぬく上限をこえるとても細かいメッシュは、まったく結合されません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#grouping">グループ化</a></p>
+</section><section class="guide-part"><h3 id="1">グループ化したらパーツが 1 つ消えたのはなぜですか？</h3>
+<p>グループの中では、穴がグループ内のふれているすべてのソリッドを切りぬきます。たとえば丸い穴の中に入る部品（カラーや軸受けなど）も、すべてを一度にグループ化すると、いっしょに削られてしまいます。<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span> でグループをばらしてから、先にボディとその穴だけをグループ化し、次にそのグループと中に入れるパーツをいっしょに選んでもう一度グループ化してください。すると最初のグループの穴は、その中にあるものだけを切りぬきます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#grouping">グループ化</a></p>
+</section><section class="guide-part"><h3 id="section-61">グループを解除できないのはなぜですか？</h3>
+<p>グループまたはバンドルがロックされているか、形状がロックされています（設定の上部にある南京錠または盾が点灯し、ハンドルの横にも南京錠が表示されます）。<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>（形状ロックの場合は <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span>）で解除するか、設定またはオブジェクト一覧の南京錠・盾をクリックすると、<strong class="ui">「グループ解除」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>）や<strong class="ui">「パーツを分離」</strong>が再び使えるようになります。</p>
+<p>グループの分割・拡大縮小・編集が拒否され、中のパーツ名が表示される場合、そのパーツの形状がロックされています（オブジェクト一覧でグループを展開すると盾アイコンが表示されます）。グループを選択して <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> を押すか盾アイコンをクリックすると、グループと中のすべての形状ロックをまとめて解除できます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#grouping">グループ化</a></p>
+</section><section class="guide-part"><h3 id="section-62">コピーをリンクして、1つを変えると全部が変わるようにできますか？</h3>
+<p>いいえ、これは意図したものです。layerling は Tinkercad のように動きます。見えているものがそのままで、1つのパーツを変えても、知らないうちにほかのパーツが変わることはありません。layerling はパラメトリック CAD ではなく、そうなるつもりもありません。パーツ同士のリンクは、ほぼすべてのツールで問題を生みます（グループ内の穴、ミラー、1つのコピーだけの角丸め、エクスポートなど）。layerling が、とくに初心者にとって使いにくくなり、作るのも保ち続けるのもたいへんな作業になります。たくさんのコピーを一度に変えるには、すべて選択してください。設定に入力したサイズがそれぞれに適用され、どれもその場所にとどまります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#changing-several-parts-at-once">複数のパーツをまとめて変える</a></p>
+</section><section class="guide-part"><h3 id="section-63">ハンドルでパーツのサイズを変えると、保護ゾーンが効かないのはなぜですか？</h3>
+<p>保護ゾーンは、その周りでパーツを拡大縮小または変形させるコマンドでのみ働きます。<strong class="ui">「パーセントで拡大縮小」</strong>（パーツを右クリック）、ストレッチ、そしてテーパー、ねじり、傾きのための<strong class="ui">「保護ゾーンの周りに適用」</strong>です。ハンドルをドラッグしたりサイズを入力したりすると、layerling はいつもどおりパーツ全体を拡大縮小し、ゾーンは何の影響も与えません。あわせて、ゾーンがパーツに重なっていること、ゾーンのプロパティで<strong class="ui">「保護ゾーン」</strong>にチェックが入っていることを確認してください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#scaling-by-percent">パーセントで拡大縮小</a></p>
+</section><section class="guide-part"><h3 id="section-64">グループの中のパーツ 1 つだけを変えるにはどうしますか？</h3>
+<p>グループを選んで <kbd>E</kbd> を押すか、ダブルクリックします。すると中のパーツが分かれて変更できるようになり、完了するとグループがもう一度組み立てられます。グループ全体に付けていたフィレットや面取りは、組み立て直すときに消えます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#editing-a-group">グループを編集する</a></p>
+</section><section class="guide-part"><h3 id="section-65">前の状態からパーツを 1 つだけ取りもどすにはどうしますか？</h3>
+<p>履歴表示を開いて、そのパーツがまだあった状態のところまでスライダーを動かし、パーツをクリックして<strong class="ui">「今のデザインに追加」</strong>を選びます。そのときの形と位置のまま、名前に時刻が付いたコピーがいまのデザインに入ります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#looking-back-the-history-view">過去を振り返る：履歴表示</a></p>
+</section><section class="guide-part"><h3 id="section-66">三角形のまん中に穴を開けるにはどうしますか？</h3>
+<p><strong class="ui">「整列」</strong>はシェイプを囲む四角の箱のまん中にそろえます。三角形では、その四角のまん中は 3 つの角から同じ距離にある点（軸やねじがくる場所）ではありません。3 つの辺が同じ長さの<strong class="ui">「多角形」</strong>では、まず<strong class="ui">「整列」</strong>で穴を左右と前後のまん中にそろえ、そのあと<strong class="ui">「長さ」</strong>の 6 分の 1 だけ、<strong class="ui">「幅」</strong>に沿った平らな辺のほうへ動かします。この作業は三角形を回転させる前に行ってください。<strong class="ui">「長さ」</strong>が<strong class="ui">「幅」</strong>に 0.866 をかけた値になると 3 つの辺が同じ長さになります。幅が 30 mm のときは長さが 25.98 mm になり、穴は 4.33 mm 動かします。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/shapes.html#adding-a-shape">シェイプを追加する</a></p>
+</section><section class="guide-part"><h3 id="section-67">スケッチから作ったボディの高さはいくつですか？また、どうやって変えますか？</h3>
+<p>輪郭を上に引きのばす別のステップはありません。<strong class="ui">「スケッチを押し出し」</strong>は輪郭から何を作るかを決めるだけで、<strong class="ui">「スケッチを完了」</strong>を押すと高さ 10 mm のボディができます。そのボディを選び、ほかのシェイプと同じようにプロパティで<strong class="ui">「高さ」</strong>を変えてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/sketches.html#making-a-body-from-it">輪郭からボディを作る</a></p>
+</section><section class="guide-part"><h3 id="lightburn">LightBurn のオフセットのように、名前のまわりにふちを付けるにはどうしますか？</h3>
+<p>文字を選んで、設定の上のほうにある<strong class="ui">「レイヤーを作る」</strong>をクリックします。すると文字は一番上に残り、その下にそれぞれの色が付いた少し広いレイヤーが重なります。それぞれのレイヤーが文字からどれだけ外側へ広がるかを決め、<strong>–</strong> でレイヤーを減らし、穴のない土台にしたいときは<strong class="ui">「穴なし」</strong>にチェックを入れ、必要なら<strong class="ui">「キーホルダー用の穴」</strong>を付けます。ほかのボディでは、<strong class="ui">「オフセット」</strong>で<strong class="ui">「側面のみ：平らな上面と底面は高さを保つ」</strong>にチェックを入れると、高さを変えずに輪郭だけを広げられます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/text.html#layers-and-name-tags">レイヤーとネームタグ</a></p>
+</section><section class="guide-part"><h3 id="section-69">パーツどうしのすき間を同じにするにはどうしますか？</h3>
+<p>3 つ以上のパーツを選び、<kbd>L</kbd>（<strong class="ui">「整列」</strong>）を押してから、列のまん中の点のとなりにある、両はしに棒が付いた少し横長の点をクリックします。するとパーツの大きさがちがっていても、となりのエッジとのすき間がどこも同じになり、最初と最後のパーツはその場に留まります。パーツが乗っている平らな直方体もいっしょに選んでいて、その向きでどのパーツよりも長いときは、直方体のはしまでのすき間も同じになります。入力した間隔で 1 つのパーツをくり返し並べたいときは、<strong class="ui">「パターン」</strong>を使います。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#equal-gaps">等間隔に並べる</a></p>
+</section><section class="guide-part"><h3 id="section-70">中空にしたボディの底だけを壁より厚くするにはどうしますか？</h3>
+<p><strong class="ui">「中空にする」</strong>は壁と底を同じ厚さにします。まずボディを中空にし、そのボディを選んで<strong class="ui">「ミラーとパターン」</strong>グループにある<strong class="ui">「面」</strong>を開きます。底の内側の面をクリックして<strong class="ui">「外: 材料を足す」</strong>を選び、<strong class="ui">「面のエッジからの余白」</strong>を 0 のままにして、<strong class="ui">「深さ」</strong>に増やしたいぶんの厚さを入れます（たとえば 2 mm の壁で底を 4 mm にしたいときは 2 mm）。そのあと<strong class="ui">「作成」</strong>をクリックします。外側の大きさはそのまま変わりません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/select-and-arrange.html#pushing-a-face-out-or-in">面を外に押し出す・内にへこませる</a></p>
+</section><section class="guide-part"><h3 id="section-71">分割したどちらの半分にピンを付けるか選ぶには？</h3>
+<p><strong class="ui">「差しこみピン」</strong>、<strong class="ui">「はめ合い」</strong>、<strong class="ui">「アリ溝」</strong> では、ピン・リップ・ほぞは常に切断面の矢印の後ろ側（マイナス側）に立ち、穴・段差・溝は矢印が指す側（プラス側）に彫られます。<strong class="ui">「分割」</strong> ウィンドウで <strong class="ui">「左右を入れ替え」</strong> をクリックすると平面がその場で 180° 反転し、切断位置を動かさずに両半分の役割を入れ替えられます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html#splitting">分割</a></p>
+</section><section class="guide-part"><h3 id="section-72">じょうごや中空の円すいはどう作りますか？</h3>
+<p>シェイプライブラリ（<strong class="ui">「容器、パイプ、つなぎ」</strong>）から<strong class="ui">「ロフト」</strong>を選びます。両方の輪郭を<strong class="ui">「円 / 楕円」</strong>にし、下と上にそれぞれ幅と長さ（2つの直径）を設定し、高さと<strong class="ui">「壁の厚さ（0 = 中実）」</strong>（たとえば3 mm）を設定すると、両端が開いた筒になります。<strong class="ui">「上面の壁の厚さ」</strong>で上側に別の壁厚を付けられ、上側のずらしと傾きで注ぎ口のように横へ傾けられ、<strong class="ui">「円1周の分割数」</strong>で丸さが決まります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/threads-and-mechanics.html#loft">ロフト</a></p>
+</section><section class="guide-part"><h3 id="section-73">円柱に巻き付けたあと、テキストを変更するには？</h3>
+<p>巻き付けるとテキストはメッシュになり、テキストの設定は失われて編集できなくなります。<strong class="ui">「元に戻す」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>）で巻き付けを取り消し、平らなテキストを変更して、同じ直径でもう一度巻き付けます。さらに前までさかのぼるには履歴ビューを使います。念のため、巻き付ける前に平らなテキストを複製してコピーを非表示にしておくと、いつでも戻れます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/shapes.html#wrapping-around-a-cylinder">円柱に巻き付ける</a></p>
+</section></section><section class="guide-part"><h2 id="printing-and-export">プリントとエクスポート</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-step"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL、3MF、OBJ、STEP：どれを選べばよいですか？</h3>
+<p>3D プリンターには 3MF か STL を使います。3MF はどのボディも名前と色を保ったままパーツとして残し、STL は 1 色だけの 1 つのメッシュになります。OBJ も色を持ち運べます。STEP はほかの CAD ソフト向けで、フィレットや面取りをふくめた正確な形をそのまま保ちます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#exporting">エクスポート</a></p>
+</section><section class="guide-part"><h3 id="3mf-1-1"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>3MFをスライサーで開くと1枚のプレートに全部載ります。パーツごとに1枚ずつにするには？</h3>
+<p>layerlingの3MFには専用のプレートは入っていません。Bambu StudioとOrcaSlicerは3MFのプレートをプロジェクト設定と一緒にしか読み込まず、その設定は自分のプリンター・フィラメント・プロセスのプロファイルを置き換えてしまうため、書き出しでは省いています。ファイルを開いたらスライサーで<strong>Arrange</strong>（A）を押してください。ベッドの大半を占めるパーツは1枚に1つずつ配置されます。または書き出しの<strong class="ui">「プレート」</strong>で<strong class="ui">「プレートごとに1ファイル（ZIP）」</strong>を選ぶと、プレートごとに3MFが1つ入ったZIPが得られます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#exporting">エクスポート</a></p>
+</section><section class="guide-part"><h3 id="how-do-my-colours-get-into-the-slicer">自分の付けた色をスライサーに持っていくにはどうしますか？</h3>
+<p>3MF でエクスポートします。どのボディも自分の色を保ち、いくつかの色でペイントしたボディはその面の塗りもいっしょに入ります。Bambu Studio と OrcaSlicer は開くときに、それぞれの色をどのフィラメントに合わせるかたずねてきます。どのボディもその色のフィラメントが付いて入り、スライサーの中で変えられます。いくつかの色を持つボディでは面にもフィラメントが塗られているため、OrcaSlicer やそれをもとにしたスライサーはその色も読みこみます。エクスポートウィンドウでは<strong class="ui">「色とフィラメント」</strong>の下に色が並び、スライサーがフィラメント 1、2、3 … にする順番で番号が付きます。プリントしたとき色が入れかわって出てしまったら、どの番号にどのフィラメントが割りあてられたかを確かめてください。よく似た 2 つの色でも別々のフィラメントになってしまうため、<strong class="ui">「1 色にまとめる」</strong>で 1 つにまとめます。 それ以外の 2 つの色も<strong class="ui">「2色を1色に：」</strong>でまとめられます。なくしたい色と、そのかわりにする色を選んでください。ほとんど全部を上塗りしたあとに少しだけ点々と残って、それだけで 1 つのフィラメントになってしまった色も、これで消せます。 すでに開いている Bambu Studio のプロジェクトに 3MF をインポートしますか？その場合、Bambu Studio はプロジェクトのフィラメントをそのまま使い、塗られた面をファイルの番号で塗ります。ファイルでフィラメント 2 のピンクは、プロジェクトのフィラメント 2 になります。そこでエクスポート画面で、各色にプリンターでその色が入っているフィラメントの番号を選びます。番号はデザインに保存されます。どの色も使わない番号はファイル内で未使用のフィラメントになり、<strong class="ui">「順番に番号を振る」</strong> で色を元の順番に戻せます。</p>
+<p>もしお使いのスライサー（Creality Print など）が別々のボディの色を読みこまないときは、すべてのパーツを選んで<strong class="ui">「グループ化」</strong>をクリックし、<strong class="ui">「マルチカラー」</strong>をオン（<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>）にしてから、もう一度 3MF でエクスポートしてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/shapes.html#painting-in-several-colours">いろいろな色でペイントする</a></p>
+</section><section class="guide-part"><h3 id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need">パーツどうしがうまくはまりません。どれくらいすき間が必要ですか？</h3>
+<p>プリンターにもよりますが、ふつうは 0.2〜0.4 mm です。はめあいテストで測ることができます。7 つの穴が開いた小さな板をプリントし、ピンがまだ回るいちばんきつい穴を見つけて、その数字をプリンターの誤差として入力します。そのあと作る新しいふた、ありみぞ、ねじはその値から始まります。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/printing.html#your-printer-s-play-the-fit-test">プリンターの誤差：はめあいテスト</a></p>
+</section><section class="guide-part"><h3 id="why-does-layerling-say-a-part-does-not-fit-the-printer">パーツがプリンターにおさまらないと layerling が知らせるのはなぜですか？</h3>
+<p>パーツがプレートのはしからはみ出しているか、選んだプリンターでプリントできる高さより高くなっています。これはただのヒントなので閉じられます。設定で使っているプリンターを選ぶか、大きすぎるパーツを<strong class="ui">「分割」</strong>で切り分けてください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/printing.html#when-something-does-not-fit">パーツがおさまらないとき</a></p>
+</section><section class="guide-part"><h3 id="why-do-holes-in-the-side-of-a-print-sag-at-the-top">プリントしたパーツの横面にある穴の上がたれてくるのはなぜですか？</h3>
+<p>横向きに開いた穴は、いちばん上の部分をブリッジでわたす必要があり、そこでフィラメントが下にたれてきます。上がとがった穴にすると、どの層も下の層の上に乗るため、それを防げます。1 つだけの穴なら<strong class="ui">「しずく型」</strong>のシェイプを追加して穴にし、パーツとグループ化します。いくつもの穴を開けるときは<strong class="ui">「穴パターン」</strong>を開き、<strong class="ui">「穴の形」</strong>として<strong class="ui">「しずく型」</strong>を選びます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/threads-and-mechanics.html#teardrop-hole">しずく型の穴</a></p>
+</section></section><section class="guide-part"><h2 id="about-layerling">layerling について</h2>
+<section class="guide-part"><h3 id="how-is-layerling-built-and-what-does-it-cost">layerling はどのように作られていて、いくらかかりますか？</h3>
+<p>layerling は毎日、フルタイムで、AI エージェントといっしょに開発されています。ひとつのエージェントが変更を作り、ほかのエージェントがそれを別々に見て、間違いを探して試し、そのあと最初のエージェントにもどして直してもらいます。このやりとりを何度もくり返し、1 回ごとにとても時間がかかります。何かを公開する前に、どの段階もきちんと確認するからです。ほかの人が layerling に寄せてくれたモジュールもまったく同じ確認を通ります。ユーザーからの報告やプルリクエストも同じで、すべてを AI が扱っています。</p>
+<p>layerling は無料で、アカウントも不要で、これからも無料のままです。ただし、作るのは無料ではありません。裏で動く AI エージェントには毎月たくさんのお金がかかりますし、layerling はフルタイムの仕事なので、生活の糧も必要です。<a href="https://layerling.com/support.html?lang=ja" rel="noopener">ささやかなご支援</a>が、そのすべてをまかなう助けになります。AI の作業、サーバー、そして開発者の時間です。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#running-it-yourself">自分で動かす</a></p>
+</section><section class="guide-part"><h3 id="is-layerling-free-and-may-i-sell-what-i-design-with-it">layerling は無料ですか？作ったデザインを売ってもよいですか？</h3>
+<p>layerling は AGPL-3.0 ライセンスの自由なソフトで、無料でアカウントも要りません。このライセンスはプログラムそのものについての決まりです。layerling を書きかえてネットワーク越しにほかの人に使わせる人は、ソースコードも公開する必要があります。あなたが作ったモデルには何の条件もつきません。読みこんだフォントやモデルには、それぞれのもとのライセンスが残ります。</p>
+<p>プロジェクトを応援したいときは、<a href="https://layerling.com/support.html?lang=ja" rel="noopener">少しの寄付</a>がサーバーや開発の費用の助けになります。寄付は自由で、layerling の機能がそれによって変わることはありません。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#running-it-yourself">自分で動かす</a></p>
+</section><section class="guide-part"><h3 id="can-i-use-layerling-with-a-school-class">学校のクラスや授業で layerling を使えますか？</h3>
+<p>はい。layerling.com でも、オフラインアプリとしてインストールした場合でも、アカウントやサインインなしでクラス全員がすぐに始められます。<strong class="ui">「かんたんモード」</strong>（<code>?mode=simple</code>）は低学年の生徒向けにツールバーを絞り、<strong class="ui">「クラシックな外観」</strong>は Tinkercad と同じグリッドと照明にし、教材用のスターター <code>.lyl</code> ファイルには手順を追った<a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html#notes">メモ</a>や<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#attachments"><strong class="ui">「添付ファイル」</strong></a>を入れておけます。校内ネットワークやクラウドサーバーで layerling を自分でホストする場合は、<code>LAYERLING_SHARED_PROJECTS_DIR</code> と <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> ですべてのデザインをサーバー上に保存でき、生徒は<strong class="ui">「コピーを開く」</strong>でテンプレートを開けます。また、Basic Auth や校内 SSO の後ろで <code>LAYERLING_USER_HEADER</code> を設定すれば、サーバー上の <code>.users/&lt;user&gt;/</code> に生徒ごとのフォルダーを分けられます。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#using-layerling-in-schools-and-classes">学校や授業で layerling を使う</a></p>
+</section><section class="guide-part"><h3 id="how-do-i-report-a-bug-or-ask-for-something">バグを報告したり、ほしい機能を伝えたりするにはどうしますか？</h3>
+<p>フッターにある<strong class="ui">「バグ報告」</strong>を押すと、デザインと、バージョンやブラウザーについての短い文章が入った ZIP ファイルが保存されます。個人情報は一切入りません。それをフォーラムや GitHub のディスカッションに添付してください。質問やリクエストはどちらでも歓迎しています。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html#reporting-a-bug">バグを報告する</a> と <a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#help-and-feedback">ヘルプとフィードバック</a></p>
+</section><section class="guide-part"><h3 id="where-can-i-download-the-layerling-logo">layerlingのロゴはどこでダウンロードできますか？</h3>
+<p>シンボルマーク、明るい背景用と暗い背景用のロゴタイプ、アプリアイコンは、<a href="/api/desktop/layerling/ui/logos.html?lang=ja">ロゴのページ</a>からSVG、背景が透明なPNG、まとめたZIPファイルとして入手できます。layerlingを紹介する動画、チュートリアル、記事、フォーラムの投稿で自由にお使いください。</p>
+<p>くわしくは：<a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html#help-and-feedback">ヘルプとフィードバック</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/guide-ja/tablet-and-touch.html"><small>前の章</small>タブレットとタッチ操作</a><a class="next" href="/api/desktop/layerling/ui/guide-ja/features.html"><small>次の章</small>ひと目でわかる全機能</a></div>
+      </main>
+    </div>
+    <footer class="note">このガイドはプログラムといっしょに育っていきます。足りないところやまちがいがあったら、ここで教えてください: <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=ja" rel="noopener">layerling に寄付する</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">ディスカッション</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">詳細はGitHubで</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">TinkercadはAutodesk, Inc.の商標です。layerlingは独立したプロジェクトであり、Autodeskとの提携、承認、後援はありません。</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="エディターに戻る";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="エディターを開く";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "";
+  for (var i = 0; i < text.length; i++) {
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    out += letter === "ł" ? "l" : letter;
+  }
+  return out;
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
+  for (var s = 0; s < spellings.length; s++) {
+    var pair = spellings[s].split(" ");
+    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

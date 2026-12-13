@@ -9,7 +9,7 @@
 #
 # Or use via docker-compose.yml (see the commented block in docker-compose.yml).
 # ============================================================
-FROM python:3.12-slim-bookworm
+FROM python:3.13-slim-bookworm
 LABEL io.aurago.ansible.security-policy="4"
 
 # SSH client (required by Ansible to connect to managed hosts)
@@ -26,7 +26,7 @@ ENV VIRTUAL_ENV=/opt/ansible-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 RUN python -m venv "${VIRTUAL_ENV}" \
     && "${VIRTUAL_ENV}/bin/pip" install --no-cache-dir --upgrade pip \
-    && "${VIRTUAL_ENV}/bin/pip" install --no-cache-dir ansible==14.5.0
+    && "${VIRTUAL_ENV}/bin/pip" install --no-cache-dir ansible==15.1.0
 
 WORKDIR /app
 COPY ansible_api/server.py /app/server.py

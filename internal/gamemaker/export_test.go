@@ -215,3 +215,48 @@ func TestExportLegacyRuntimeAndPrivateFiles(t *testing.T) {
 		t.Fatal("export changed the legacy Three.js runtime")
 	}
 }
+
+func TestExportKeepsBothReferencedThreeVersions(t *testing.T) {
+	const current = "vendor/three-" + ThreeVersion
+	const previous = "vendor/three-0.186.1"
+	source := previous + ".module.min.js " + current + ".module.min.js"
+	seen := map[string]int{}
+	for _, a := range matchPublishedRuntime(referencedBundledRuntimeAssets(source), nil, source) {
+		seen[a.projectPath]++
+	}
+	for _, base := range []string{previous, current} {
+		for _, suffix := range []string{".module.min.js", ".core.min.js"} {
+			if seen[base+suffix] != 1 {
+				t.Fatalf("unexpected runtime set: %v", seen)
+			}
+		}
+	}
+}
+
+func TestExportMatchesPriorRuntimeVersions(t *testing.T) {
+	const current = "vendor/three-" + ThreeVersion + ".module.min.js"
+	const previous = "vendor/three-0.186.1.module.min.js"
+	const core = "vendor/three-0.186.1.core.min.js"
+	for _, tc := range []struct {
+		name         string
+		assets       []runtimeAsset
+		included     map[string]bool
+		want, absent string
+	}{
+		{"prior module", bundledRuntimeAssets("3d"), map[string]bool{previous: true}, core, current},
+		{"mixed modules", bundledRuntimeAssets("3d"), map[string]bool{previous: true, current: true}, core, ""},
+		{"free form", referencedBundledRuntimeAssets(previous), nil, core, current},
+		{"explicit core", referencedBundledRuntimeAssets(previous + " " + core), map[string]bool{previous: true}, core, current},
+		{"prior Phaser", bundledRuntimeAssets("2d"), map[string]bool{legacyPhaserRuntimeAsset.projectPath: true}, "vendor/zzfx.js", "vendor/phaser-" + PhaserVersion + ".min.js"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			seen := map[string]int{}
+			for _, a := range matchPublishedRuntime(tc.assets, tc.included, "") {
+				seen[a.projectPath]++
+			}
+			if seen[tc.want] != 1 || seen[tc.absent] != 0 {
+				t.Fatalf("unexpected runtime set: %v", seen)
+			}
+		})
+	}
+}

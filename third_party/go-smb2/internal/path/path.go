@@ -4,6 +4,7 @@
 package path
 
 import (
+	"iter"
 	"os"
 	"strings"
 	"unicode/utf8"
@@ -319,7 +320,7 @@ func ValidReferralPath(path string) bool {
 			return false
 		}
 		for part := range strings.SplitSeq(path[2:], `\`) {
-			if part == "" || strings.ContainsAny(part, `/:`) {
+			if !validComponent(part) || strings.ContainsRune(part, ':') {
 				return false
 			}
 		}
@@ -327,24 +328,53 @@ func ValidReferralPath(path string) bool {
 	}
 	// Single leading backslash: exactly one non-empty component.
 	part := path[1:]
-	return part != "" && !strings.ContainsAny(part, `\/:`)
+	return validComponent(part) && !strings.ContainsRune(part, ':')
+}
+
+// TrimSeparators removes leading and trailing separators, leaving the
+// component sequence that CutPrefix compares.
+func TrimSeparators(path string) string { return strings.Trim(path, `\`) }
+
+// ComponentPrefixes yields the prefixes of TrimSeparators(path) that end at a
+// component boundary, longest first. Any prefix that CutPrefix matches
+// against path trims to one of them up to case.
+func ComponentPrefixes(path string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for p := TrimSeparators(path); p != ""; {
+			if !yield(p) {
+				return
+			}
+			i := strings.LastIndexByte(p, '\\')
+			if i < 0 {
+				return
+			}
+			p = p[:i]
+		}
+	}
 }
 
 // CutPrefix reports whether path begins with prefix (component-wise, case-insensitively).
 // If it does, suffix is the remainder including its leading separator; otherwise ok is false.
 func CutPrefix(path, prefix string) (suffix string, ok bool) {
-	p := strings.Trim(path, `\`)
-	pref := strings.Trim(prefix, `\`)
-	if pref == "" || len(p) < len(pref) || !strings.EqualFold(p[:len(pref)], pref) {
+	p := TrimSeparators(path)
+	pref := TrimSeparators(prefix)
+	if pref == "" {
 		return "", false
 	}
-	if len(p) == len(pref) {
-		return "", true
+	for {
+		component, rest, more := strings.Cut(p, `\`)
+		prefixComponent, prefixRest, prefixMore := strings.Cut(pref, `\`)
+		if !strings.EqualFold(component, prefixComponent) {
+			return "", false
+		}
+		if !prefixMore {
+			return p[len(component):], true
+		}
+		if !more {
+			return "", false
+		}
+		p, pref = rest, prefixRest
 	}
-	if p[len(pref)] != '\\' {
-		return "", false
-	}
-	return p[len(pref):], true
 }
 
 // AppendReferralSuffix combines a referral target with its unconsumed path suffix.
