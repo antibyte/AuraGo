@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"aurago/internal/beyond"
+	"aurago/internal/beyond/incognito"
+	"aurago/internal/beyond/oracle"
 	"aurago/internal/beyond/robinson"
 	"aurago/internal/beyond/stuhkreis"
 	"aurago/internal/desktop"
@@ -26,7 +28,7 @@ const (
 	beyondRegArtDir     = "img/beyond"
 	beyondRegIcon       = "img/beyond/icon.webp"
 	beyondRegAtlas      = "img/beyond/atlas.json"
-	// The plan limits all WebP files of the app to 1.5 MB.
+	// The base atlas has a 1.5 MB limit. Scene packs have separate lazy-load budgets.
 	beyondRegArtBudget = 1500 << 10
 	beyondRegIconLimit = 512 << 10
 )
@@ -34,6 +36,7 @@ const (
 // beyondRegModules lists the modules in the order the loader loads them.
 var beyondRegModules = []string{
 	"core.js", "i18n.js", "net.js", "store.js", "art.js", "home.js", "stuhkreis.js",
+	"scene-sound.js", "cinema.js", "incognito.js", "oracle.js", "episode.js",
 	"robinson-world.js", "robinson-render.js", "robinson-anim.js", "robinson-log.js", "app.js",
 }
 
@@ -315,6 +318,22 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		beyond.ReasonTimeLimit,
 	} {
 		dynamic("desktop.beyond_reason_" + reason)
+	}
+	// Episode tables also drive the labels and translated newspaper.
+	for _, m := range incognito.Missions {
+		dynamic("desktop.beyond_scene_" + m.ID)
+	}
+	for _, effect := range oracle.Miracles {
+		dynamic("desktop.beyond_fx_" + effect)
+	}
+	for i := range oracle.Tales {
+		key := "desktop.beyond_story_" + strconv.Itoa(i)
+		dynamic(key)
+		for _, code := range beyondRegLocales {
+			if strings.Count(tables[code][key], "{pet}") != 1 {
+				t.Errorf("%s: %s needs the animal name exactly once", code, key)
+			}
+		}
 	}
 	// Robinson ends with its own text when the agent keeps trying steps the world refuses.
 	dynamic("desktop.beyond_robinson_reason_invalid")

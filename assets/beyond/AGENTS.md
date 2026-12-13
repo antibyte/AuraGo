@@ -8,7 +8,9 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Pictures in 
 
 - `art/prompts/*.txt`: the prompt of each sheet, one file per sheet id. The import refuses a sheet without its prompt, so the prompt in the repository is the one that produced the committed picture.
 - `art/catalog.json`: the imported sheets with grid, cell size, encoder quality, the prompt, the tool and the SHA-256 of the raw source.
-- `scripts/build_beyond_art.py`: the import, the atlas and provenance writer and the checker. It owns `SPECS` (grid, cell, mode, alpha ramp, WebP quality, byte cap) and `SHEETS` (the order of the catalog).
+- `scripts/build_beyond_art.py`: the base pack import, the atlas and provenance writer and the checker. It owns `SPECS` (grid, cell, mode, alpha ramp, WebP quality, byte cap) and `SHEETS` (the order of the catalog).
+- `scripts/beyond_scenes.py` owns the separate Incognito, Oracle and programme packs. `art/scenes.json` records prompt, references, source and encoded hashes, byte size and grid. The four-number rectangles in `ui/img/beyond/scenes/atlas.json` index each WebP from its top left. The two-stage renderer in `cinema.js` decodes only the requested scenario. Its base backgrounds share the overview budget with `posters.webp`.
+- `python scripts/build_beyond_art.py --scenes <rawdir>` imports the eleven same-named PNGs together. `--check` verifies both catalogues, alpha and frames, exact sheet sets and byte limits of 10 MiB for Incognito, 12 MiB for Oracle and 512 KiB for previews. The 1.5 MB base pack limit remains independent.
 - `ui/img/beyond/*.webp`, `atlas.json`, `provenance.json`: the shipped pack; `atlas.json` carries the frame rectangles the renderer draws.
 - The renderer (`ui/js/desktop/apps/beyond/art.js`, `robinson-render.js`) reads the atlas; it never loads a raw sheet.
 
@@ -45,7 +47,7 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Pictures in 
 
 - `py -3.13 scripts/build_beyond_art.py --check` — catalog order, file set, grid sizes, frame counts, byte caps and the total budget.
 - `go test ./ui -run 'TestBeyond' -count=1` — the registration test checks the shipped sheets and the atlas.
-- `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestDesktopBeyondBrowser' -count=1` — loads every sheet and draws a frame of each.
+- `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestDesktopBeyond.*Browser' -count=1` — loads every sheet and draws a frame of each.
 
 ## Child DOX Index
 

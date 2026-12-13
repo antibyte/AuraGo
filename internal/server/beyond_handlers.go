@@ -87,6 +87,10 @@ func handleBeyond(s *Server) http.HandlerFunc {
 			handleBeyondStuhkreisStart(s, w, r)
 		case len(parts) == 2 && parts[0] == "robinson" && parts[1] == "start":
 			handleBeyondRobinsonStart(s, w, r)
+		case len(parts) == 2 && parts[0] == "incognito" && (parts[1] == "cast" || parts[1] == "start"):
+			handleBeyondIncognito(s, w, r, parts[1])
+		case len(parts) == 2 && parts[0] == "oracle":
+			handleBeyondOracle(s, w, r, parts[1])
 		case len(parts) == 2 && parts[0] == "run":
 			handleBeyondRun(s, w, r, parts[1])
 		case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop":
@@ -220,9 +224,11 @@ type beyondRuntime struct {
 	dataDir string
 	usage   *beyond.Usage
 
-	store *beyond.Store
-	casts *stuhkreis.CastStore
-	slots chan struct{}
+	store     *beyond.Store
+	casts     *stuhkreis.CastStore
+	troupes   *stuhkreis.CastStore
+	villageMu sync.Mutex
+	slots     chan struct{}
 	// robinson holds the sessions of the Robinson runs that can go on: a run that ran out of steps
 	// keeps its island here until the run is dropped or the steps are filled up.
 	robinson map[string]*beyondRobinsonSession
@@ -243,6 +249,7 @@ func newBeyondRuntime(dataDir string, maxParallel int) *beyondRuntime {
 		usage:    beyond.NewUsage(filepath.Join(dataDir, "beyond", "usage.json"), nil),
 		store:    beyond.NewStore(maxParallel, nil),
 		casts:    stuhkreis.NewCastStore(nil),
+		troupes:  stuhkreis.NewCastStore(nil),
 		slots:    make(chan struct{}, beyondSlots),
 		robinson: map[string]*beyondRobinsonSession{},
 	}

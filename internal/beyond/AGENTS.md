@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI experiments: the Stuhkreis (four drawn personalities discuss a topic) and Robinson (one agent survives alone on a generated island). This package holds everything that is independent of HTTP and of the model client: the fixed tables, the run store with its event stream, the daily call counter and, in two sub-packages, the pure logic of the two experiments.
+Beyond runs four watch-only AI experiments on the AuraGo host. This package owns their HTTP-independent simulation, personas, run state, event stream and daily call counter.
 
 ## Ownership
 
@@ -12,13 +12,14 @@ Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI exp
 - `locale.go`: English language names, used by the prompts to name the language the model has to answer in.
 - `stuhkreis/`: drawing a cast, the order of speakers, the transcript, the prompt of one turn, the answer schema and the validation of a model answer.
 - `robinson/`: island generation, objects and structures, the agent's world tools, the ASCII map, the prompt of one step, the tool schemas, the weather and forecast, daylight phases, tides, biome microclimates, the living ecosystem (spoilage, crab movement, regrowth, flotsam, shelter wear, water holes), the conditions of the agent, the hidden poison of the food, the fires and the things the agent makes of the island.
-- The server owns HTTP, the model client and both run loops (`internal/server/beyond_*.go`), the configuration lives in `internal/config/beyond.go`, the Desktop app in `ui/js/desktop/apps/beyond/` and the art pipeline in `assets/beyond/`.
+- `incognito/`, `oracle/` own the two episode simulations. `episodes.go` guards startup and serialises the final Oracle save with stop and polling. The Desktop service persists completed days.
+- The server owns HTTP, the model client and all run loops (`internal/server/beyond_*.go`), the configuration lives in `internal/config/beyond.go`, the Desktop app in `ui/js/desktop/apps/beyond/` and the art pipeline in `assets/beyond/`.
 
 ## Local Contracts
 
 - Language-neutral data only. Events, facts, animation hints, error codes, statuses and end reasons are identifiers, numbers and types; the user interface translates them through `desktop.beyond_*`. No user-facing text is generated here.
 - A run owns the state. `Run.Poll(since)` reads events, cursor, status and any required snapshot together. A client behind `EventBuffer` (1000) events receives `resync` and rebuilds from that snapshot. Stuhkreis uses `Run.Publish` so each contribution and the summary advance the event sequence and snapshot together.
-- Statuses are `starting`, `running`, `stopping`, `stopped`, `finished`, `failed`; the end reasons are `limit`, `stopped`, `revoked`, `provider`, `budget`, `daily_limit`, `no_model`, `no_tools`, `invalid`, `cut`, `unusable`, `withheld`, `context`, `dead`, `gave_up`, `time_limit`. `invalid` is an answer that arrived and does not fit the required form; `cut`, `unusable`, `withheld` and `context` name why a call produced no answer at all.
+- Statuses are `starting`, `running`, `stopping`, `stopped`, `finished`, `failed`; the end reasons are `limit`, `stopped`, `revoked`, `provider`, `budget`, `daily_limit`, `no_model`, `no_tools`, `invalid`, `cut`, `unusable`, `withheld`, `context`, `dead`, `gave_up`, `time_limit`, `village_changed`, `village_unavailable`. `invalid` is an answer that arrived and does not fit the required form; `cut`, `unusable`, `withheld` and `context` name why a call produced no answer at all.
 - The store allows `maxParallel` active runs (at least one) and answers `ErrBusy` beyond that. It keeps at most `MaxKeptRuns` (21) runs and drops finished runs after `RunRetention` (30 minutes). Runs live in memory only; a server restart loses them.
 - A run has a step budget: `Run.SetStepBudget`, `Run.StepBudget` and `Run.AddSteps` hold the number of steps the run may take in all. The Robinson loop reads the budget before every step, so a budget that grows while the run works lets it go on. The server owns the pause: a run that ran out of steps keeps its island and its log, answers `limit` and can be continued with more steps.
 - The counter fails closed: an unreadable or unparsable `usage.json` is renamed to `usage.bad.json` and blocks the rest of the day. `Reserve` writes before it reports success, `Release` never goes below zero and never unblocks a day, `Left` answers 0 when the day is blocked.
@@ -56,14 +57,17 @@ Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI exp
 ## Verification
 
 - `go vet ./internal/beyond/...` and `go test ./internal/beyond/... -count=1`.
-- `go test ./internal/server -run Beyond -count=1` for the HTTP layer and both loops.
-- `go test ./ui -run 'TestBeyond|TestDesktopBeyondBrowser' -count=1`; the browser test needs `AURAGO_RUN_BROWSER_SMOKE=1`.
+- `go test ./internal/server ./internal/desktop -run 'Beyond|OracleVillage' -count=1` covers routes, run loops, speech, cancellation and SQLite restart.
+- `go test ./ui -run 'TestBeyond|TestDesktopBeyond.*Browser' -count=1`; the browser test needs `AURAGO_RUN_BROWSER_SMOKE=1`.
 - The tables are compared with their sources of truth: `personas_test.go` against `prompts/personalities/*.md` and `ui/img/personas/animated/catalog.json`, and the topic keys against the desktop locale tables.
 
 ## Child DOX Index
 
 | Area | Guide |
 | --- | --- |
+| Incognito missions, senses and adjudication | `incognito/AGENTS.md` |
+| Oracle village, time and persistence contract | `oracle/AGENTS.md` |
+| Desktop storage of completed days | `internal/desktop/AGENTS.md` |
 | Art pipeline and sprite sheets | `assets/beyond/AGENTS.md` |
 | Desktop app modules | `ui/js/desktop/apps/AGENTS.md` |
 | HTTP routes, model client and run loops | `internal/server/AGENTS.md` |

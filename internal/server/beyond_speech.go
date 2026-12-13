@@ -31,7 +31,7 @@ func beyondSpeechAvailable(cfg *config.Config, root, locale string) bool {
 		phonon.Language(locale) != "" && beyondPhononReady(root, cfg.Directories.DataDir, locale)
 }
 
-// handleBeyondSpeech reads one accepted contribution or summary from the run's event buffer.
+// handleBeyondSpeech reads an accepted contribution, summary or episode line from the run's event buffer.
 func handleBeyondSpeech(s *Server, w http.ResponseWriter, r *http.Request, id, sequence string) {
 	if !beyondMethod(w, r, http.MethodPost) {
 		return
@@ -54,12 +54,14 @@ func handleBeyondSpeech(s *Server, w http.ResponseWriter, r *http.Request, id, s
 		return
 	}
 	run, found := rt.store.Get(id)
-	if !found || run.Kind != beyond.KindStuhkreis {
-		writeBeyondError(w, http.StatusNotFound, "unknown_run", "This Stuhkreis run is not known.")
+	if !found || (run.Kind != beyond.KindStuhkreis && run.Kind != beyond.KindIncognito && run.Kind != beyond.KindOracle) {
+		writeBeyondError(w, http.StatusNotFound, "unknown_run", "This run is not known.")
 		return
 	}
 	events, _ := run.Events(seq - 1)
-	if len(events) == 0 || events[0].Seq != seq || (events[0].Type != "turn" && events[0].Type != "summary") {
+	if len(events) == 0 || events[0].Seq != seq ||
+		(run.Kind == beyond.KindStuhkreis && events[0].Type != "turn" && events[0].Type != "summary") ||
+		(run.Kind != beyond.KindStuhkreis && events[0].Type != "dialogue") {
 		writeBeyondError(w, http.StatusNotFound, "unknown_speech", "This contribution is not available.")
 		return
 	}
@@ -69,7 +71,7 @@ func handleBeyondSpeech(s *Server, w http.ResponseWriter, r *http.Request, id, s
 	root := phonon.Root()
 	voice := phonon.DefaultVoice(locale, persona)
 	if voice == "" || !beyondSpeechAvailable(cfg, root, locale) {
-		writeBeyondError(w, http.StatusServiceUnavailable, "speech_unavailable", "Phonon is unavailable for this discussion.")
+		writeBeyondError(w, http.StatusServiceUnavailable, "speech_unavailable", "Phonon is unavailable for this run.")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)

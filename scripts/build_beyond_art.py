@@ -7,6 +7,7 @@ writes atlas.json, provenance.json and assets/beyond/art/catalog.json.
 
     py -3.13 scripts/build_beyond_art.py --import <rawdir> <promptsdir> [ids...]
     py -3.13 scripts/build_beyond_art.py --write
+    py -3.13 scripts/build_beyond_art.py --scenes <rawdir>
     py -3.13 scripts/build_beyond_art.py --check
     py -3.13 scripts/build_beyond_art.py --list
 
@@ -574,6 +575,12 @@ def do_list():
 
 
 def main(argv):
+    if argv[:1] == ["--scenes"] and len(argv) == 2:
+        from beyond_scenes import build
+        return build(Path(argv[1]))
+    if argv == ["--check"]:
+        from beyond_scenes import check
+        return do_check() or check()
     if argv[:1] == ["--import"]:
         args = argv[1:]
         tool_name = TOOL
@@ -590,11 +597,9 @@ def main(argv):
         return do_import(args[0], args[1], args[2:], tool_name=tool_name)
     if argv in ([], ["--write"]):
         return do_write()
-    if argv == ["--check"]:
-        return do_check()
     if argv == ["--list"]:
         return do_list()
-    print("usage: build_beyond_art.py --import <rawdir> <promptsdir> [ids...] | [--write] | --check | --list")
+    print("usage: build_beyond_art.py --import <rawdir> <promptsdir> [ids...] | --scenes <rawdir> | [--write] | --check | --list")
     return 2
 
 

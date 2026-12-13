@@ -28,6 +28,9 @@
 
     BY.net = {
         BASE: BASE,
+        scene: function (ctx, path, body) {
+            return request(ctx, body === undefined ? 'GET' : 'POST', path, body);
+        },
         meta: function (ctx, locale) {
             return request(ctx, 'GET', 'meta?locale=' + encodeURIComponent(locale));
         },

@@ -1,0 +1,577 @@
+{
+  "theatres": {
+    "pack": "incognito",
+    "tool": "Codex ImageGen",
+    "prompt": "A background artist's four polished theatrical backgrounds for a 1950s slapstick cartoon animation game, widescreen landscape 3:2 sheet. EXACTLY 2 equal columns by 2 equal rows, FOUR DIFFERENT rectangular painted backgrounds edge to edge, no borders, no gutters, no text, no humans, no animals, absolutely nobody. Each panel is one wide complete scene seen straight from the side like a theatre set, with the bottom 36% kept as a clear empty walkable floor for adding actors afterward, fine detailed painted props confined along back and side walls. Striking retro gouache with lively ink outlines, golden sunlight, deep peacock teal and Bordeaux shadows, soft pools of light, quirky wonky mid-century furniture, exquisite feature animation production quality. Top left: luxurious Parisian restaurant interior with velvet banquettes, white tablecloths in the background, elegant chandelier and tall arched windows at twilight. Top right: cheerful kindergarten principal's office with small desks against wall, tiny wooden toys, paper bunting, sunny windows and children's drawings. Bottom left: inviting empty Art Nouveau apartment ready to rent with elegant parquet, moving boxes on far left, ornate stucco, French windows, no furniture in middle. Bottom right: wedding reception hall at dusk, burgundy curtains drawn back on both sides, many little golden strings of lights, a tall tiered white wedding cake on table far right, flowers and round tables in background. All four stages charming and highly distinct, no large props blocking floor, no foreground characters. Strict 2x2 grid.",
+    "references": [],
+    "sourceSha256": "3e34c6ca16874d92239222a56fc50a3d42d5307a7a4e61bcd1b8a071d7ef0f38",
+    "sha256": "86fd54f526de4bbebc5275176ed5fa21906e88262ce4612e93ff855fb606a267",
+    "bytes": 607292,
+    "frames": [
+      [
+        0,
+        0,
+        768,
+        512
+      ],
+      [
+        768,
+        0,
+        768,
+        512
+      ],
+      [
+        0,
+        512,
+        768,
+        512
+      ],
+      [
+        768,
+        512,
+        768,
+        512
+      ]
+    ]
+  },
+  "driving": {
+    "pack": "incognito",
+    "tool": "Codex ImageGen",
+    "prompt": "Single cinematic 3:2 side-scrolling cartoon animation background for an original 1950s slapstick game. From inside a vintage car we see the broad dashboard along the bottom 18%, red Bakelite steering wheel bottom LEFT, chrome and teal dashboard, little rearview mirror along very top. Through the panoramic windshield we see a lovely winding street in sunny midcentury Paris, warm yellow apartment buildings, round clipped trees, boulangerie awnings, red streetcar far away, bright turquoise sky with billowing clouds. Big open windshield. No people, no text, no characters at all. For inserting two cartoon protagonists looking toward the camera later. Deep peacock teal, warm burgundy, mustard yellow ochre, painterly vintage gouache, rich shadows, traditional animation detailed painted backgrounds. Full bleed, no frame.",
+    "references": [
+      "theatres"
+    ],
+    "sourceSha256": "adb7bd5de52bf5a5817d4ab9554368b342c6ba37685d53b796463db40ba3bc46",
+    "sha256": "e139384e964694928ab5395b326377ca7931af24dc4898d75c8a02e48c0e6bf8",
+    "bytes": 635762,
+    "frames": [
+      [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    ]
+  },
+  "coats": {
+    "pack": "incognito",
+    "tool": "Codex ImageGen",
+    "prompt": "An animation production sprite sheet, TRANSPARENT background, no text, 3 columns x 2 rows, exactly SIX separate evenly spaced full length characters each centered on its own third by half of the sheet, consistent scale and clear empty transparent gutters. Wide landscape. Six views of one classic slapstick cartoon character: THREE fuzzy small RACCOONS balanced on each other's shoulders disguised as ONE tall gentleman with a long mustard yellow trench coat with big collar, loose belt, teal tie, oversized brown fedora, little leather boots. Endearingly suspicious, expressive turquoise eyes, distinctive black raccoon eye masks and striped tails. High-end traditional 1950s hand inked cel animation with expressive dark brown outline, warm detailed gouache shading and beautiful varied poses. Facing right in three-quarter view. Top row left: normal standing raccoon gentleman trying very hard to look innocent, hands in pockets. Top middle: same gentleman striding proudly, hat tipped. Top right: same gentleman sweating nervously, awkward bulge in the coat and striped tail poking out. Bottom left: same gentleman off balance wildly flailing about to trip, coat buttons bursting. Bottom middle: CUTAWAY VIEW, the coat is wide open from the front revealing the full stack of three small cute raccoons sitting on each others shoulders inside the coat, bottom one exhausted, middle one frantic, top raccoon smiling with hat. Bottom right: the hilarious aftermath, three distinct raccoons sprawled in a pile on top of collapsed coat with hat flying. Draw complete characters head to shoes within each cell. 6 independent non-touching figures. True transparent background, no shadow plane, no dividing lines, no captions.",
+    "references": [],
+    "sourceSha256": "6aa0fcb9fb1c7902dd1ad7191350eb23fb98e080bb8079ce6aac7503ea2cd277",
+    "sha256": "7d082d038d01fdef4094f8740b5ba094336565b7eb8061481ad9d0f39e654bd7",
+    "bytes": 414226,
+    "frames": [
+      [
+        0,
+        0,
+        512,
+        512
+      ],
+      [
+        512,
+        0,
+        512,
+        512
+      ],
+      [
+        1024,
+        0,
+        512,
+        512
+      ],
+      [
+        0,
+        512,
+        512,
+        512
+      ],
+      [
+        512,
+        512,
+        512,
+        512
+      ],
+      [
+        1024,
+        512,
+        512,
+        512
+      ]
+    ]
+  },
+  "troupe": {
+    "pack": "incognito",
+    "tool": "Codex ImageGen",
+    "prompt": "Make a companion game sprite sheet matching the same little raccoon faces, ink colors and painterly character design in the reference. EXACTLY 6 separate items arranged in a precise three-column, two-row grid on transparent background. 3:2 landscape. This sheet shows what's INSIDE the coat. Top row left: ONE full grey smiling little raccoon seated low with brown fedora on his head, black masked face with blue eyes. Top center: ONE separate hatless grey raccoon balancing frantically with both arms outstretched and striped tail, his feet in a squat. Top right: ONE hatless grey raccoon standing with arms up panting tongue sticking out in exhaustion and wearing brown boots. Second row left: empty mustard-yellow trenchcoat hanging open like the lining of a theater with sleeves apart, no raccoons inside. Second row center: a long separate curved grey striped raccoon tail. Second row right: separate oversized brown fedora hat. Each item perfectly isolated with ample transparent padding, full uncropped figures, no overlapping elements, all centered within their grid, no labels, no border, no background.",
+    "references": [
+      "coats"
+    ],
+    "sourceSha256": "735759090c9dd2331671aadddeb7d4b2f62cef6d630a3946efe89b6bf9cd6222",
+    "sha256": "2d51149064d48792dd949c6cb73a52fd8b47d93dfd51c83f9e008f718270377c",
+    "bytes": 364990,
+    "frames": [
+      [
+        0,
+        0,
+        512,
+        512
+      ],
+      [
+        512,
+        0,
+        512,
+        512
+      ],
+      [
+        1024,
+        0,
+        512,
+        512
+      ],
+      [
+        0,
+        512,
+        512,
+        512
+      ],
+      [
+        512,
+        512,
+        512,
+        512
+      ],
+      [
+        1024,
+        512,
+        512,
+        512
+      ]
+    ]
+  },
+  "hosts": {
+    "pack": "incognito",
+    "tool": "Codex ImageGen",
+    "prompt": "Animation game production sprites. Transparent background. Perfect 3-column 2-row regular equal grid with six separate individual full-body figures, silhouettes never touch and each is centered in its own equally sized cell. All six face left in three-quarter pose, visible from head to toe. Exquisite original mid-century hand inked cel animation comedy, thick dark chocolate contour, gouache warm highlights, very expressive funny varied silhouettes, eccentric adults. Top left: tall thin Parisian head waiter, bald and curled mustache in black tuxedo with tiny tray on hand and napkin on arm, skeptical. Top center: severe female kindergarten headmistress with red cat-eye glasses and a turquoise cardigan holding a tiny toy teddy bear. Top right: grinning male realtor in red plaid suit with little bunch of keys. Bottom left: stern heavy-set driving examiner in a blue peaked cap holding a test clipboard, highly doubtful. Bottom center: romantic chubby groom in a white wedding tuxedo, tears in eyes, burgundy bowtie. Bottom right: scandalized waiter with mustache, terrified reaction and plate flying. All EXACTLY SIX, NO gradients or background, ample transparent padding, no panels, no letters.",
+    "references": [],
+    "sourceSha256": "e62de5a83a899ea2b9d4a6b3b3134bbf6d56ccc87460f7a437a081bfee30a7f9",
+    "sha256": "cfdfe864241c4911faa29b90e921af1e1bd8b271bc716c81caff115628a041fb",
+    "bytes": 337958,
+    "frames": [
+      [
+        0,
+        0,
+        512,
+        512
+      ],
+      [
+        512,
+        0,
+        512,
+        512
+      ],
+      [
+        1024,
+        0,
+        512,
+        512
+      ],
+      [
+        0,
+        512,
+        512,
+        512
+      ],
+      [
+        512,
+        512,
+        512,
+        512
+      ],
+      [
+        1024,
+        512,
+        512,
+        512
+      ]
+    ]
+  },
+  "props": {
+    "pack": "incognito",
+    "tool": "Codex ImageGen",
+    "prompt": "Draw a production sprite sheet of twelve separate mid-century slapstick cartoon props from the same world as this reference, without the character. Four columns by three rows grid. Individually centered in equal cells, wide transparent gutters. 4:3 landscape transparent background. Rich warm gouache coloring, hand inked dark brown outlines, precise. First row: silver tray with cooked whole trout and lemon, a small stuffed teddy bear, three brass door keys on red keychain, red vintage steering wheel. Second row: vintage chrome stage microphone, two clinking champagne flutes, fountain pen on paper contract, a fancy red chair. Third row: mischievous ginger cat, three little yellow ducklings, a pink wedding bouquet, shiny coat button with four holes. All twelve must be clearly separated and only one of each prop, no ground, no drop shadows, no lettering or labels, transparent.",
+    "references": [
+      "coats"
+    ],
+    "sourceSha256": "91dea83c7d71f9696d64f4311347f0bbf127483a85930841b5d2f7b8df396fd8",
+    "sha256": "41bff8167fc6a616ffa8cccb03844565402ca629d5f927659c9f3114d96d123c",
+    "bytes": 516074,
+    "frames": [
+      [
+        0,
+        0,
+        362,
+        362
+      ],
+      [
+        362,
+        0,
+        362,
+        362
+      ],
+      [
+        724,
+        0,
+        362,
+        362
+      ],
+      [
+        1086,
+        0,
+        362,
+        362
+      ],
+      [
+        0,
+        362,
+        362,
+        362
+      ],
+      [
+        362,
+        362,
+        362,
+        362
+      ],
+      [
+        724,
+        362,
+        362,
+        362
+      ],
+      [
+        1086,
+        362,
+        362,
+        362
+      ],
+      [
+        0,
+        724,
+        362,
+        362
+      ],
+      [
+        362,
+        724,
+        362,
+        362
+      ],
+      [
+        724,
+        724,
+        362,
+        362
+      ],
+      [
+        1086,
+        724,
+        362,
+        362
+      ]
+    ]
+  },
+  "village": {
+    "pack": "oracle",
+    "tool": "Codex ImageGen",
+    "prompt": "One single magnificent isometric hand painted storybook village panorama for an original simulation game. Wide landscape 3:2. An elevated orthographic birds-eye view of a lush quaint Bavarian country village in summer, built like a miniature world. Fill all the way to edges, absolutely no horizon, no sky. A winding creek and mill wheel near left, pond on right, many old linden trees, tiny flowers and hedges. Exactly twelve distinct, beautifully designed whimsical timber framed buildings with red tile roofs, spaced around a spacious open cobblestone village square with a tiny stone fountain and flower planters. Back row: little church with clock tower, schoolhouse, windmill, farmhouse. Middle row: bakery and tavern on left, red fire station and elegant town hall on right. Front row: barn, cottages, market hall and smithy. Very IMPORTANT: generous broad network of winding sandy footpaths between buildings for characters to walk around, including horizontal roads between each row of houses. A small lawn with race pennants near bottom. No people, no animals, no user interface, no lettering. Warm luminous spring morning, sage and golden yellow meadows, terracotta, alpine blue shadows, soft traditional gouache on textured cotton paper, delightful extremely detailed artisanal European illustrated children's book, tiny windows, roof shingles, chimneys, barrels, vegetable patches, flower boxes. Stylized, memorable, joyful, with uncluttered negative spaces on roads and square. A complete lovingly illustrated game world, no frames or borders.",
+    "references": [],
+    "sourceSha256": "75f90c7e84ee5ba5adfbce35454960904204ed067917d134e843ff82dd9c6b96",
+    "sha256": "4f4bea242ce09583d2316cf02a1c507ccc75401ac0244578f809bc96dc1be764",
+    "bytes": 938862,
+    "frames": [
+      [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    ]
+  },
+  "vfolk": {
+    "pack": "oracle",
+    "tool": "Codex ImageGen",
+    "prompt": "Original European storybook game asset atlas, SQUARE sheet, transparent background. 4 columns by 4 rows of sixteen different whimsical full body adult villagers, cute but nuanced caricatures from a small Bavarian village in 1900. Orthographic isometric miniature people looking to the right, jaunty energetic walking poses, all facing the same direction, viewed from slightly above. Visible head to toe including feet. Every person is in their OWN equal-sized square with ample empty transparent gutters. All the same scale. Tiny precise hand painted gouache figures, delicate brown ink, local color, expressive and readable with chunky big heads. Top row: portly mustache mayor with sash and black top hat, baker in white with loaf, bearded farmer in straw hat, matronly landlady with apron. Second row: priest in black, female schoolteacher, postman in blue, fireman with red helmet. Third row: female doctor, hunter in green, white bearded miller, carpenter. Bottom row: red haired violinist, lady florist in yellow with flowers, old woman in pink with walking stick, stern reporter with camera. Strict 4 by 4 grid, 16 total, isolated whole unique characters. NO text, no decorations, no shadows, no panels or bases, TRUE TRANSPARENCY.",
+    "references": [],
+    "sourceSha256": "af865e3e2a034d80ad3c421f69c2281e1f63954c840f247db36883390e0a52ee",
+    "sha256": "83e677467e49ef53741be6f862f94e56ebafd492ed4496c0f675a2915f445556",
+    "bytes": 720704,
+    "frames": [
+      [
+        0,
+        0,
+        314,
+        314
+      ],
+      [
+        314,
+        0,
+        313,
+        314
+      ],
+      [
+        627,
+        0,
+        313,
+        314
+      ],
+      [
+        940,
+        0,
+        314,
+        314
+      ],
+      [
+        0,
+        314,
+        314,
+        313
+      ],
+      [
+        314,
+        314,
+        313,
+        313
+      ],
+      [
+        627,
+        314,
+        313,
+        313
+      ],
+      [
+        940,
+        314,
+        314,
+        313
+      ],
+      [
+        0,
+        627,
+        314,
+        313
+      ],
+      [
+        314,
+        627,
+        313,
+        313
+      ],
+      [
+        627,
+        627,
+        313,
+        313
+      ],
+      [
+        940,
+        627,
+        314,
+        313
+      ],
+      [
+        0,
+        940,
+        314,
+        314
+      ],
+      [
+        314,
+        940,
+        313,
+        314
+      ],
+      [
+        627,
+        940,
+        313,
+        314
+      ],
+      [
+        940,
+        940,
+        314,
+        314
+      ]
+    ]
+  },
+  "curios": {
+    "pack": "oracle",
+    "tool": "Codex ImageGen",
+    "prompt": "A perfect strict 4 by 4 sprite atlas of 16 tiny storybook game props on transparent background. Square sheet, true alpha. One separate object centered per square with ample empty margin all around. All same size. 4 columns. Row 1 animal characters: a white hen with red comb, a tan goat with horns, a plump pink pig, a big white goose. Row 2: a ginger cat, a black and white dairy cow, a proud dachshund dog, a red fox. Row 3: a shiny gold medal on a red ribbon, a blue folded letter with a red wax seal, a full frothy tankard, a wedge of yellow swiss cheese with holes. Row 4: a garden gnome in red hat, a fresh baked loaf, a little bell of brass, a wooden double signpost. Exactly 16 lovingly detailed miniature objects in warm gouache & delicate dark ink like European children's books, hand painted for a miniature isometric Bavarian village in summer, whimsical and funny, unmistakable silhouettes, viewed from slightly overhead, animals in full body three quarter view facing right. No text, no shadows or ground, no dividers or boxes.",
+    "references": [],
+    "sourceSha256": "5b21d3a9248168eddb53fcf40236da8dd02753d870ced250c873f3803fdf1917",
+    "sha256": "349fcef4faf24bc34260d3e75b7c672b3d6c3a732fd7b710d1abaf7f43532ce4",
+    "bytes": 649716,
+    "frames": [
+      [
+        0,
+        0,
+        314,
+        314
+      ],
+      [
+        314,
+        0,
+        313,
+        314
+      ],
+      [
+        627,
+        0,
+        313,
+        314
+      ],
+      [
+        940,
+        0,
+        314,
+        314
+      ],
+      [
+        0,
+        314,
+        314,
+        313
+      ],
+      [
+        314,
+        314,
+        313,
+        313
+      ],
+      [
+        627,
+        314,
+        313,
+        313
+      ],
+      [
+        940,
+        314,
+        314,
+        313
+      ],
+      [
+        0,
+        627,
+        314,
+        313
+      ],
+      [
+        314,
+        627,
+        313,
+        313
+      ],
+      [
+        627,
+        627,
+        313,
+        313
+      ],
+      [
+        940,
+        627,
+        314,
+        313
+      ],
+      [
+        0,
+        940,
+        314,
+        314
+      ],
+      [
+        314,
+        940,
+        313,
+        314
+      ],
+      [
+        627,
+        940,
+        313,
+        314
+      ],
+      [
+        940,
+        940,
+        314,
+        314
+      ]
+    ]
+  },
+  "oracle": {
+    "pack": "oracle",
+    "tool": "Codex ImageGen",
+    "prompt": "A perfect original character design sheet with four transparent game character sprites arranged evenly in TWO columns by TWO rows. SQUARE canvas. Four distinct emotions of the same comical little round elderly fortune-teller wizard with spectacular bushy long curled snowy moustache, expressive eyebrows, crooked amethyst wizard hat with tiny golden constellations. Each depiction is a bust contained inside a complete spherical floating teal crystal ball with a beautiful gold filigree base. He presses his face and little hands against the inside of the glass like a fish in a bowl. Top left mischievous grin and an eyebrow raised. Top right looking down, very surprised, mouth in an O. Lower left clapping with ecstatic delight. Lower right exasperated facepalm. Beautiful European children's storybook illustration in luminous gouache and delicate ink. Readable silhouettes, fanciful glassy highlight, warm amber and rich deep blue-violet shaded colors. Exactly 4 globes, each globe fully visible and centered in its own quarter with ample empty transparent space between, no other elements, no ground, no text, no marks, solid inside the globes with completely transparent background outside.",
+    "references": [],
+    "sourceSha256": "3eaea62bd8222a6b4f2e2f934893bca83065502c855c16c84a6c3bd34b4aea05",
+    "sha256": "98a265f8b9fbe5e1b798f0a32442cc5c5591529d41422979c263a12d7651849c",
+    "bytes": 624114,
+    "frames": [
+      [
+        0,
+        0,
+        627,
+        627
+      ],
+      [
+        627,
+        0,
+        627,
+        627
+      ],
+      [
+        0,
+        627,
+        627,
+        627
+      ],
+      [
+        627,
+        627,
+        627,
+        627
+      ]
+    ]
+  },
+  "posters": {
+    "pack": "preview",
+    "tool": "Codex ImageGen",
+    "prompt": "Produce a SQUARE sheet with two epic PANORAMIC 2:1 fully illustrated game covers STACKED VERTICALLY, in two exactly equal horizontal halves meeting seamlessly at the middle. NO lettering, no typography, no borders. The first 3 images are design references, not layouts. Artwork extends to the edges. TOP HALF: memorable slapstick cel animation movie poster. The three cute terrified raccoons (reference 1) bursting out of the yellow trench coat, balanced precariously on each other, hat flying off, buttons popping, in an opulent burgundy Parisian restaurant. Waiter on the right staring in disbelief, a fish flying through the air. Warm amber spotlight with deep cabernet shadows on left. BOTTOM HALF: extremely charming painted gouache picture book panorama, close-up of eccentric old wizard from reference 2 inside glowing teal crystal ball with golden base floating above the green village from reference 3. He stares in wonder at a startled white hen wearing a gold medal below him and a goat on the right, with swirling gold stars, glowing amber light over idyllic sun-kissed meadows, pond and red-roofed village behind them. Poster quality both. Fill the space. This is a diptych of TWO and only two horizontal panoramic images, upper and lower.",
+    "references": [
+      "coats",
+      "oracle",
+      "village"
+    ],
+    "sourceSha256": "5d679f7cc8a7b317934ebbe2cea216c07e7c99b86f17b53250e365a373125f50",
+    "sha256": "4fea6807ecf29d94d9254c0ee8be04cd6b42b98481b9c15839476e2f50c82126",
+    "bytes": 182910,
+    "frames": [
+      [
+        0,
+        0,
+        736,
+        368
+      ],
+      [
+        0,
+        368,
+        736,
+        368
+      ]
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-/* Beyond home: the start page with the logo, the availability and the two experiments. DOM. */
+/* Beyond home: a programme of illustrated, watch-only experiments. */
 (function (root) {
     'use strict';
     const BY = root.Beyond = root.Beyond || {};
@@ -14,7 +14,14 @@
 
     function card(session, id, titleKey, textKey) {
         const T = session.T;
-        const box = el('section', 'by-card');
+        const box = el('section', 'by-card by-poster by-poster-' + id);
+        const art = el('div', 'by-poster-art');
+        const image = el('img');
+        image.alt = '';
+        image.decoding = 'async';
+        image.src = BY.art.BASE + (id === 'incognito' || id === 'oracle' ? 'scenes/posters.webp' : id + '-bg.webp');
+        art.appendChild(image);
+        box.appendChild(art);
         box.appendChild(el('h2', 'by-card-title', T.t(titleKey)));
         box.appendChild(el('p', 'by-card-text', T.t(textKey)));
         box.appendChild(button('by-btn by-btn-primary', T.t('desktop.beyond_home_open'), function () {
@@ -139,6 +146,8 @@
         let statusBox = status(session);
         node.appendChild(statusBox);
         const cards = el('div', 'by-cards');
+        cards.appendChild(card(session, 'incognito', 'desktop.beyond_home_incognito_title', 'desktop.beyond_home_incognito_text'));
+        cards.appendChild(card(session, 'oracle', 'desktop.beyond_home_oracle_title', 'desktop.beyond_home_oracle_text'));
         cards.appendChild(card(session, 'stuhkreis', 'desktop.beyond_home_stuhkreis_title', 'desktop.beyond_home_stuhkreis_text'));
         cards.appendChild(card(session, 'robinson', 'desktop.beyond_home_robinson_title', 'desktop.beyond_home_robinson_text'));
         node.appendChild(cards);

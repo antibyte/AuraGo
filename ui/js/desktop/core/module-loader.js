@@ -282,6 +282,8 @@
             scripts: [
                 '/js/desktop/apps/beyond/core.js', '/js/desktop/apps/beyond/i18n.js', '/js/desktop/apps/beyond/net.js', '/js/desktop/apps/beyond/store.js',
                 '/js/desktop/apps/beyond/art.js', '/js/desktop/apps/beyond/home.js', '/js/desktop/apps/beyond/stuhkreis.js',
+                '/js/desktop/apps/beyond/scene-sound.js', '/js/desktop/apps/beyond/cinema.js', '/js/desktop/apps/beyond/incognito.js',
+                '/js/desktop/apps/beyond/oracle.js', '/js/desktop/apps/beyond/episode.js',
                 '/js/desktop/apps/beyond/robinson-world.js', '/js/desktop/apps/beyond/robinson-render.js', '/js/desktop/apps/beyond/robinson-anim.js',
                 '/js/desktop/apps/beyond/robinson-log.js', '/js/desktop/apps/beyond/app.js'
             ]

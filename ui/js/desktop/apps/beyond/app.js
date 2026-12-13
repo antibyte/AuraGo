@@ -1,4 +1,4 @@
-/* Beyond app: the desktop entry, one session per window, the header and the three views. DOM. */
+/* Beyond app: the desktop entry, one session per window, the header and experiment views. DOM. */
 (function (root) {
     'use strict';
     const BY = root.Beyond = root.Beyond || {};
@@ -650,6 +650,7 @@
                 back.hidden = name === 'home';
                 if (name === 'stuhkreis') session.view = BY.stuhkreis.render(session);
                 else if (name === 'robinson') session.view = renderRobinson(session);
+                else if (name === 'incognito' || name === 'oracle') session.view = BY.episode.render(session, name);
                 else session.view = BY.home.render(session);
                 body.appendChild(session.view.node);
             }

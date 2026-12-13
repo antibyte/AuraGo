@@ -1734,7 +1734,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		t.Fatalf("start page: the subtitle is %q", got)
 	}
 	b.same("the cards of the start page", `()=>JSON.stringify([...document.querySelectorAll('.by-card-title')].map(n=>n.textContent))`,
-		[]string{word("desktop.beyond_home_stuhkreis_title"), word("desktop.beyond_home_robinson_title")})
+		[]string{word("desktop.beyond_home_incognito_title"), word("desktop.beyond_home_oracle_title"), word("desktop.beyond_home_stuhkreis_title"), word("desktop.beyond_home_robinson_title")})
 	b.same("the facts of the start page", `()=>JSON.stringify([...document.querySelectorAll('.by-fact')].map(n=>{const l=n.querySelector('.by-fact-label'),v=n.querySelector('.by-fact-value');return [l?l.textContent:'',v?v.textContent:''];}))`,
 		[][]string{
 			{word("desktop.beyond_model"), beyondBrowserModel},

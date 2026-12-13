@@ -1,4 +1,4 @@
-/* desktop-app-beyond.css - Beyond (Beyond normality): start page, Stuhkreis and Robinson */
+/* Beyond: programme and four watch-only experiments. */
 .by-app {
     display: flex;
     flex-direction: column;
@@ -103,6 +103,46 @@
 .by-app .by-model-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .by-app .by-model-row .by-input { min-width: 220px; flex: 1 1 220px; }
 
+/* Programme. Keep type and controls outside the art so long titles fit. */
+.by-app .by-home { max-width: 1240px; gap: 12px; container: programme / inline-size; }
+.by-app .by-hero-logo { width: 64px; height: 64px; }
+.by-app .by-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.by-app .by-poster {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    gap: 7px 12px;
+    padding: 0 0 15px;
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+    border-radius: 17px;
+    background: linear-gradient(150deg,#31292a,#18181e);
+    color: #fff6e8;
+    border: 1px solid #fff2d52e;
+    box-shadow: 0 7px 21px #100b151f;
+}
+.by-app .by-poster-oracle, .by-app .by-poster-robinson { background: linear-gradient(140deg,#183d3b,#11252c); }
+.by-app .by-poster-art { grid-column: 1 / -1; aspect-ratio: 2.45; overflow:hidden; width:100%; margin-bottom:5px; }
+.by-app .by-poster-art img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .65s cubic-bezier(.2,.8,.2,1); }
+.by-app .by-poster-incognito img, .by-app .by-poster-oracle img { height:200%; object-position:50% 50%; }
+.by-app .by-poster-oracle img { position:relative; top:-100%; transform-origin:50% 75%; }
+.by-app .by-poster-incognito img { transform-origin:50% 25%; object-position:50% 0; }
+.by-app .by-poster:is(:hover,:focus-within) img { transform:scale(1.055); }
+.by-app .by-poster .by-card-title { margin-left:18px; font: bold clamp(19px,2.1cqw,29px)/1.15 Georgia,serif; text-wrap:balance; }
+.by-app .by-poster .by-card-text { grid-column:1; margin-left:18px; color:#e4dfea; font-size:13px; overflow-wrap:anywhere; }
+.by-app .by-poster .by-btn, .by-app .by-poster .by-btn-primary:hover:enabled {
+    margin: 3px 16px 0 0;
+    grid-area: 2 / 2 / 4 / 3;
+    align-self:center;
+    color:#352515; background:#ffdf9f; border:0; border-radius:22px; box-shadow:none; font-weight:650;
+}
+.by-app .by-poster .by-btn::after { content:""; position:absolute; inset:0; }
+.by-app .by-poster .by-btn:focus-visible::after { outline:3px solid #fbd993; outline-offset:-4px; border-radius:16px; }
+@container programme (max-width: 705px) {
+    .by-app .by-cards { grid-template-columns: 1fr; }
+}
+
 /* shared experiment toolbar */
 .by-app .by-toolbar {
     display: flex;
@@ -115,6 +155,99 @@
 .by-app .by-tempo { display: inline-flex; gap: 4px; }
 .by-app .by-run-status, .by-app .by-turns, .by-app .by-seed { color: var(--vd-muted); font-size: 12.5px; }
 .by-app .by-run-status:not(:empty) { margin-left: auto; }
+
+/* Episode stage and a separate, independently scrolling log. */
+.by-app .by-episode { container: theatre / inline-size; display:flex; flex-direction:column; height:100%; min-height:420px; }
+.by-app .by-episode .by-toolbar { gap:6px; flex:none; }
+.by-app .by-episode .by-btn { padding:5px 10px; }
+.by-app .by-episode .by-mission { width:auto; min-width:0; max-width:100%; flex:0 1 auto; }
+.by-app .by-episode .by-ep-start { padding-inline:20px; font-weight:650; }
+.by-app .by-stage {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(238px,24%,330px);
+    min-height:0; flex:1; border-radius:16px; overflow:hidden; background:#1b1617; color:#fff6e8;
+    box-shadow:0 12px 30px #130e211f;
+}
+.by-app .by-screen { position:relative; min-width:0; min-height:0; overflow:hidden; }
+.by-app .by-film { width:100%; height:100%; position:absolute; inset:0; touch-action:none; cursor:grab; }
+.by-app .by-film:active { cursor:grabbing; }
+.by-app .by-wait { position:absolute; inset:0; display:grid; place-items:center; background:#19161a; }
+.by-app .by-rail {
+    display:flex; flex-direction:column; min-height:0; overflow:auto; gap:13px; padding:19px;
+    background:linear-gradient(158deg,#44332d,#241c22 60%,#19161a);
+    border-left:1px solid #ffd89145;
+}
+.by-app .by-ep-oracle .by-rail { background:linear-gradient(158deg,#193c39,#11252c 60%,#101924); }
+.by-app .by-ep-title { font:bold clamp(20px,2.2cqw,31px)/1.1 Georgia,serif; text-wrap:balance; margin:0; color:#ffe0a2; }
+.by-app .by-ep-lead { font:italic 18px/1.35 Georgia,serif; color:#fff7e2; overflow-wrap:anywhere; }
+.by-app .by-ep-oracle .by-ep-lead {
+    padding:15px 13px; color:#4e301e; background:linear-gradient(105deg,#eac68e,#fff4d4 45%,#edd5a5);
+    border-block:3px double #85532d; border-radius:3px; box-shadow:0 4px 11px #0e121f42;
+}
+.by-app .by-ep-facts { display:grid; gap:7px; }
+.by-app .by-ep-stat { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; font-size:13px; color:#e6ded6; }
+.by-app .by-ep-stat strong { color:#fff4db; font-variant-numeric:tabular-nums; }
+.by-app .by-ep-actor { align-items:center; gap:9px; }
+.by-app .by-ep-actor strong { margin-left:auto; }
+.by-app .by-ep-actor i {
+    width:37px; height:37px; border-radius:50%; flex:none;
+    background:#e9bc81 url('/img/beyond/scenes/troupe.webp') no-repeat;
+    background-size:300% 200%; box-shadow:inset 0 0 0 1px #fff3cd99;
+}
+.by-app .by-ep-actor.is-speaking i { outline:2px solid #fff3ba; outline-offset:2px; }
+.by-app .by-ep-actor.is-speaking strong { color:#ffe09f; }
+.by-app .by-ep-actor + .by-ep-stat:has(progress) { margin-top:5px; }
+.by-app .by-ep-actor + .by-ep-actor { border-top:1px solid #ffe4c512; padding-top:5px; }
+.by-app .by-ep-stat progress { width:100%; height:6px; border:0; border-radius:4px; overflow:hidden; accent-color:#f6bf68; }
+.by-app .by-ep-stat progress::-webkit-progress-bar { background:#ffffff22; }
+.by-app .by-ep-stat progress::-webkit-progress-value { background:linear-gradient(90deg,#d58b39,#ffdd92); }
+.by-app .by-ep-stat:last-child progress::-webkit-progress-value { background:#8bdec6; }
+.by-app .by-finale { color:#ffdf9f; padding:10px 0; border-block:1px solid #f0c08355; }
+.by-app .by-finale strong { font: bold 20px/1.15 Georgia,serif; }
+.by-app .by-finale p { margin:5px 0 0; font-size:13px; }
+.by-app .by-finale:empty { display:none; }
+.by-app .by-subtitles { flex:1 0 66px; overflow:auto; scrollbar-width:thin; font-size:13px; }
+.by-app .by-ep-line { margin:0; overflow-wrap:anywhere; }
+.by-app .by-subtitles .by-ep-line { padding:7px 0; border-top:1px solid #fff2d628; }
+.by-app .by-ep-line b { color:#ffda8b; }
+.by-app .by-episode .by-caption {
+    position:absolute; left:50%; bottom:3%; transform:translateX(-50%); pointer-events:none; width:max-content;
+    max-width:92%; text-align:center; font-size:clamp(14px,1.52cqw,22px); line-height:1.35;
+    background:#140f13e8; color:white; padding:8px 18px; border-radius:10px;
+}
+.by-app .by-mix { margin-top:auto; font-size:13px; }
+.by-app .by-mix summary { cursor:pointer; padding:6px 0; color:#ffe0a2; }
+.by-app .by-mix label { display:flex; justify-content:space-between; gap:6px; padding:4px 0; }
+.by-app .by-mix input { width:42%; accent-color:#f8cc77; }
+.by-app .by-paper {
+    background:#f6ebd0; color:#36291e; width:min(580px,90%); padding:22px; max-height:80%; overflow:auto;
+    border:5px double #634831; border-radius:5px; font:16px/1.4 Georgia,serif;
+}
+.by-app .by-paper::backdrop { background:#100d188f; }
+.by-app .by-paper h2 { font-size:26px; margin:0 0 14px; }
+.by-app .by-paper h3, .by-app .by-paper p { margin:6px 0; }
+.by-app .by-paper .by-btn { background:#503b2b; color:#fff5da; margin-right:6px; }
+.by-app .by-paper .by-btn:hover:enabled { color:white; background:#705537; }
+.by-app .by-paper-x { float:right; }
+.by-app .by-paper-story { border-top:1px solid #76583a; padding:12px 0; display:flow-root; }
+.by-app .by-paper-pet { float:right; margin:3px 0 6px 15px; width:84px; height:84px; background:url('/img/beyond/scenes/curios.webp') no-repeat; background-size:400% 400%; }
+.by-app .by-ep-lead .by-paper-pet { width:68px; height:68px; margin:0 0 0 8px; }
+.by-app .by-ep-oracle .by-ep-lead { display:flow-root; }
+@container theatre (max-width: 800px) {
+    .by-app .by-episode .by-btn { padding-inline:8px; }
+    .by-app .by-stage { display:flex; flex-direction:column; flex:none; }
+    .by-app .by-screen { width:100%; aspect-ratio:3/2; }
+    .by-app .by-rail { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:14px; }
+    .by-app .by-ep-title, .by-app .by-ep-lead, .by-app .by-finale { grid-column:1/-1; }
+    .by-app .by-subtitles { max-height:180px; }
+}
+@container theatre (max-width: 480px) {
+    .by-app .by-rail { display:flex; overflow:visible; }
+    .by-app .by-episode .by-caption { font-size:13px; max-height:48%; overflow:hidden; padding:5px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .by-app .by-poster-art img { transition:none; }
+    .by-app .by-poster:is(:hover,:focus-within) img { transform:none; }
+}
 
 /* Stuhkreis */
 .by-app .by-stuhkreis { display: flex; flex-direction: column; height: 100%; min-height: 0; }
@@ -296,7 +429,7 @@
 .by-app .by-camera-button:disabled { opacity: .46; cursor: default; }
 .by-app .by-camera-button:hover:enabled, .by-app .by-side-tabs button:hover, .by-app .by-station:hover { background-color: #315453; }
 .by-app .by-robinson button:focus-visible { outline: 2px solid var(--vd-accent, #51bfaa); outline-offset: -2px; }
-.by-app .by-caption {
+.by-app .by-robinson .by-caption {
     position: absolute;
     left: 12px;
     bottom: 12px;

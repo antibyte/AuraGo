@@ -20,6 +20,13 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   ellipsis for labels longer than 240 runes. Never use previews as write payloads.
   Verify `TestNotesIndexTaskPreviews` and `ui/js/desktop/apps/notes-index.test.cjs`.
 
+- Beyond's Oracle keeps a single shared village under `desktop_meta` key
+  `beyond.oracle.v1`. A missing row previews the first day without writing.
+  `oracle_village.go` checks the version, bounds, read-only gate and revision
+  before a conditional insert or update. Keep model prose and transcripts out
+  of the save. See `internal/beyond/oracle/AGENTS.md` and verify
+  `go test ./internal/desktop ./internal/server -run 'OracleVillage|BeyondOracle'`.
+
 - Leafy uses a single versioned plant in `desktop_meta`. `plant_pests.go`
   derives outbreaks, hatching, spotting and recovery from the planted seed
   and biological time. GET stays side-effect free. Keep treatment in the

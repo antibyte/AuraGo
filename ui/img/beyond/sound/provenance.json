@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "scope": "Recorded audio used by the Beyond scene sound module",
+  "licensePolicy": "Local CC0-1.0 recordings and documented derivatives only.",
+  "sourceCollections": [
+    {
+      "runtimeRoot": "/3d/system-world/audio/",
+      "runtimeManifest": "ui/3d/system-world/audio/manifest.json",
+      "sourceManifest": "assets/system-world/audio-sources.json",
+      "usedFiles": ["birds.ogg", "city.ogg", "rain.ogg"],
+      "license": "CC0-1.0"
+    },
+    {
+      "runtimeRoot": "/3d/voxel-territory/foley/",
+      "runtimeManifest": "ui/3d/voxel-territory/foley/manifest.json",
+      "sourceManifest": "assets/voxel-territory/foley/sources.json",
+      "usedFiles": ["wood1.ogg", "wood2.ogg", "stone1.ogg", "stone2.ogg", "sand1.ogg", "sand2.ogg", "wind.ogg", "rain.ogg", "metal.ogg", "splash.ogg"],
+      "license": "CC0-1.0"
+    },
+    {
+      "runtimeRoot": "/3d/aura-drift/audio/sfx/",
+      "runtimeManifest": "ui/3d/aura-drift/audio/manifest.json",
+      "sourceManifest": "assets/aura-drift/audio/sources.json",
+      "usedFiles": ["impact-light-1.ogg", "impact-light-2.ogg", "impact-light-3.ogg", "impact-heavy-1.ogg", "impact-heavy-2.ogg", "impact-heavy-3.ogg", "prop-hay-1.ogg", "crowd-cheer-1.ogg"],
+      "license": "CC0-1.0",
+      "note": "These are the manifest's recorded CC0 overrides, not Aura Drift's separately synthesized effects."
+    },
+    {
+      "runtimeRoot": "/img/storymaker/sfx/",
+      "runtimeFiles": ["whoosh_1.wav", "ding_1.wav", "ding_2.wav", "ding_3.wav"],
+      "sourceManifest": "assets/storymaker/README.md",
+      "license": "CC0-1.0",
+      "note": "Documented recording fits: Kinoton's Short Whoosh and steffcaffrey's Small Bell #2."
+    }
+  ],
+  "newAssets": [
+    {
+      "file": "ui/img/beyond/sound/idle.ogg",
+      "bytes": 50224,
+      "sha256": "9aa037e2d6e740aba34243a43a682a5663887fed0296dbe38e189bb652900016",
+      "format": {"codec": "vorbis", "sampleRate": 44100, "channels": 1, "durationSeconds": 5.75},
+      "license": "CC0-1.0",
+      "source": {
+        "title": "Engine Idle",
+        "author": "microman502",
+        "page": "https://freesound.org/people/microman502/sounds/818291/",
+        "preview": "https://cdn.freesound.org/previews/818/818291_13610145-hq.mp3",
+        "previewSha256": "4686992f5c2608d0f37e06eda5c12e27c616c50a6f88b0b81c55bf7fec03caba",
+        "licenseStatement": "Creative Commons 0"
+      },
+      "derivation": {
+        "segmentStartSeconds": 0.12, "segmentEndSeconds": 6.42,
+        "processing": "FFmpeg +20 dB gain, rotate the first 0.55 s into the tail with qsin acrossfade, Vorbis quality 4"
+      },
+      "review": {"pReal": 0.818, "lufs": -17.8, "peakDbfs": -5.7, "evidence": "Earshot low rumble z +2.8, AudioSet Vehicle 0.46. Seam step 0.00427 vs internal p99 0.00505."}
+    },
+    {
+      "file": "ui/img/beyond/sound/restaurant.ogg",
+      "bytes": 292274,
+      "sha256": "252cb76f14d86c5d431f6aa7702973091a1d60945fcf1036c4a95a6fe67d03bf",
+      "format": {"codec": "vorbis", "sampleRate": 48000, "channels": 2, "durationSeconds": 23.2},
+      "license": "CC0-1.0",
+      "source": {
+        "title": "German restaurant with a crowd.wav",
+        "author": "BonnyOrbit",
+        "page": "https://freesound.org/people/BonnyOrbit/sounds/334140/",
+        "preview": "https://cdn.freesound.org/previews/334/334140_5902878-hq.mp3",
+        "previewSha256": "162e27369f414e6dc58c2ff37c5bbc2a33ce1ea75d2f616f24d56ae13efd36ae",
+        "licenseStatement": "Creative Commons 0"
+      },
+      "derivation": {
+        "segmentStartSeconds": 0.2, "segmentEndSeconds": 24.6,
+        "processing": "FFmpeg rotate the first 1.2 s into the tail with qsin acrossfade, Vorbis quality 3"
+      },
+      "review": {"pReal": 0.936, "lufs": -20.1, "peakDbfs": -6.2, "evidence": "Earshot busy cafe z +4.9 in the shipped loop. Seam step 0.00780 vs internal p99 0.02729."}
+    },
+    {
+      "file": "ui/img/beyond/sound/bird-chirp.ogg",
+      "bytes": 6972,
+      "sha256": "d910e64f021d85c9cd4bd580ca14fdfd54b91aad762a2b93f0cf48cb942c2150",
+      "format": {"codec": "vorbis", "sampleRate": 44100, "channels": 1, "durationSeconds": 0.349002},
+      "license": "CC0-1.0",
+      "source": {
+        "title": "Birds in the City #1",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/birds-in-the-city-1-s3575.html",
+        "licenseStatement": "CC0 (public domain): Free and royalty-free",
+        "originalFile": "3575.ogg",
+        "originalFileSha256": "2cab7c5f1d0ed1e231973d9072a367f8d367c269e873288c6d184a89230c5859",
+        "sourceRecord": "assets/system-world/audio-sources.json#recordings/birds"
+      },
+      "derivation": {
+        "input": "ui/3d/system-world/audio/birds.ogg",
+        "inputSha256": "bb888a988d3a4c304336ff3e28a63b74dd8251d2e3c2cb90346b376f2915ef25",
+        "inputSourceOffsetSeconds": 47,
+        "inputProcessing": "30-second CC0 loop from the source recording with a 420 Hz high-pass, as recorded in assets/system-world/audio-sources.json",
+        "segmentStartSeconds": 23.531,
+        "segmentEndSeconds": 23.88,
+        "segmentDurationSeconds": 0.349,
+        "absoluteSourceStartSeconds": 70.531,
+        "processing": "ffmpeg decode, mono 44.1 kHz Vorbis re-encode at quality 4; no pitch change or generated layer"
+      },
+      "review": {
+        "earshotRealness": "real or pro-produced",
+        "pReal": 0.947,
+        "evidence": "Selected clean bird chirp; no head or tail cut in the source event."
+      }
+    }
+  ],
+  "documentedUncertainty": [
+    {
+      "file": "/3d/system-world/audio/city.ogg",
+      "sha256": "054bc890a386ba80f897ebd958da0bbd7e674713ce70334bd8c2f0b2895f8a96",
+      "sourceTitle": "XY_City hum_Night_River_ambience.wav",
+      "sourceAuthor": "softwalls",
+      "sourcePage": "https://freesound.org/people/softwalls/sounds/385104/",
+      "license": "CC0-1.0",
+      "usage": "Low-level background texture only; the clip is titled as a city hum but is not a verified traffic or vehicle recording.",
+      "earshotChecks": [
+        {"rangeSeconds": [0, 30], "pReal": 0.728, "verdict": "uncertain", "evidence": "0 of 8 windows leaned synthesized; description most closely matched a quiet room at night and crickets, not traffic."},
+        {"rangeSeconds": [0, 5], "pReal": 0.784, "verdict": "real or pro-produced", "evidence": "CLAP head score +1.2 toward real."},
+        {"rangeSeconds": [15, 20], "pReal": 0.729, "verdict": "uncertain", "evidence": "CLAP head score +0.9 toward real."}
+      ]
+    }
+  ]
+}

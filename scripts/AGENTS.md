@@ -10,6 +10,10 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `build_beyond_art.py` imports the base atlas and delegates `--scenes <rawdir>` to
+  `beyond_scenes.py`. Run `python scripts/build_beyond_art.py --check` to validate
+  both packs. See `assets/beyond/AGENTS.md` for generation, provenance and budgets.
+
 - `node scripts/vendor-nasscad.mjs --source=<git checkout>` reads the pinned upstream Git blobs. `nasscad-openscad-adapter.mjs` packages the engine, fonts, libraries and examples as lazy sibling scripts for the opaque Desktop sandbox. Keep `nasscad-email-adapter.mjs` and its frame adapter in the provenance hash. Run `node scripts/vendor-nasscad.mjs --check` and `node scripts/test-nasscad-browser.mjs` from the repository root. The browser fixture uses Chrome and simulates an unavailable MEDUSA service.
 
 - npm run test:turboflash drives the maintained browser firmware adapters using simulated serial and USB devices. The UI package runs the same protocol fixtures. Physical acceptance belongs to documentation/turboflash.md.

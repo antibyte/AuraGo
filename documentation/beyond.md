@@ -1,11 +1,10 @@
 # Beyond (Beyond normality)
 
-Beyond is a Desktop app for two AI experiments that you watch instead of
-steering. **Stuhkreis** seats four of AuraGo's twelve built-in personalities in
-a circle and lets them discuss a topic; **Robinson** strands one agent on a
-randomly generated island and lets it try to survive with a lighter and a
-shovel. Both experiments run on the AuraGo host — the window only shows what
-happens.
+Beyond is a Desktop app for watching four AI experiments. In **Incognito**,
+three raccoons try to pass for one human. **The Oracle of Hintertupfingen**
+tries to make a preposterous prediction come true. **Stuhkreis** gives four
+personalities a topic to debate. **Robinson** strands one agent on an island
+with a lighter and a shovel. All four run on the AuraGo host.
 
 ## Enable Beyond
 
@@ -61,6 +60,70 @@ calls.").
 
 A read-only desktop refuses every start; stopping a running experiment stays
 possible.
+
+## Incognito
+
+Pick a restaurant visit, a kindergarten job interview, an apartment viewing,
+a driving test or a wedding speech. You can reshuffle the three personalities
+before the start. Each cast is good for one performance. Starting another
+performance draws a fresh cast.
+
+The top raccoon sees the room and speaks to the human. The middle one looks
+through a buttonhole and handles objects. The bottom one sees the floor
+and keeps everyone upright. All three choose independently before a round
+is resolved. Taps and nudges travel one seat. A whisper reaches the others
+but raises suspicion. The human reacts to what is visible and audible.
+
+Open the coat to see who is losing their balance. The audience can do this
+without exposing the trio. Two matching actions advance one of five tasks.
+Suspicion reaching 100 or balance reaching zero ends the disguise. The trio
+has 15 rounds. The closing panel names the top performer and the rounds
+with the biggest mishap and the closest escape.
+
+## The Oracle of Hintertupfingen
+
+The first morning starts with a race. Can the mayor be persuaded to give
+Hilda the hen a gold medal? There are 24 stories and eight animals, giving
+192 pairings before exclusions for existing ownership.
+
+One start runs a village day from 07:00 to 23:00 in 16 steps. The oracle
+can spend seven wonders from a catalogue of 18 interventions. Waiting costs
+no wonder. A knock draws a resident to a place, food attracts an animal
+and a redirected sign can set up a race. The people involved still get to
+approve, bargain or object. The model decides for the oracle and important
+witnesses. The host simulates the routines of 16 residents, their animals,
+12 buildings, the village square, the pond and the race track.
+
+The village is shared across windows of this Desktop. Only one day can run
+at a time. Completing a day saves the outcome, even if the prophecy failed.
+Reputation, relationships, ownership and unrepaired damage carry forward.
+The village paper keeps the most recent 100 daily results. Starting a new
+village requires confirmation and replaces this shared history. A stale
+window cannot overwrite a more recent day.
+
+Stopping a simulation before the evening save leaves the previous day
+intact. The host can finish while you are still watching the last lines.
+Stopping playback after that point leaves the already saved day intact.
+
+### Camera and sound in both new experiments
+
+Drag the stage, zoom with the wheel or the plus and minus buttons, and use
+**1:1** for an overview. Switch the director back on to follow the action.
+Reduced motion starts with a fixed view. Playback speed changes only the
+presentation. The server still applies the same model budget and decisions.
+
+Sound starts with the performance. Adjust the ambience and effects separately
+in the sound panel. With Phonon selected and both voices installed for your
+language, you can turn on spoken lines and adjust the voice mix. Speech is
+local, uses the accepted dialogue and does not add model calls. The transcript
+remains available if a voice cannot play.
+
+Each raccoon round needs three model decisions and at most one human response,
+up to 60 calls before retries. An Oracle day needs at most 16 oracle decisions
+and seven witness decisions before retries. There is at most one retry per
+decision. A day can continue without further oracle calls after success or
+after the last wonder. Opening the paper, changing the camera and previewing
+scenes make no model calls.
 
 ## Stuhkreis
 
@@ -422,8 +485,9 @@ the limits of the server loop were measured before a campfire needed wind to spa
   reachable from an experiment.
 - Model texts are treated as untrusted data: they are wrapped as external data,
   scanned before sending and shown as plain text only.
-- Closing the window stops the run, so no costs run on unattended. Runs and
-  transcripts live in memory only; a server restart loses them.
+- Closing the window requests a stop. Runs and transcripts are held in memory.
+  Completed Oracle days survive restarts as structured facts in the Desktop
+  database. Village saves contain no dialogue or prompts.
 - A run the user stops ends with the reason "stopped" ("Stopped by you."); a run
   the server takes away — after a read-only switch or a new configuration —
   ends with "revoked" ("The run was ended by the server.").
@@ -436,6 +500,9 @@ the limits of the server loop were measured before a campfire needed wind to spa
 | --- | --- | --- |
 | The start buttons stay disabled, a banner names the reason | Beyond off, no model, budget or daily limit | Check `beyond.enabled`, `max_calls_per_day`, the model route and the budget |
 | A start is refused as "busy" | `max_parallel_runs` is reached | Stop a running experiment or raise the limit |
+| The village is busy | A day is already running | Wait for that day to finish or stop it in its window |
+| The village has changed | Another window finished a day or started a new village | Check the refreshed village before starting |
+| The village cannot be loaded or saved | The Desktop database could not be read or updated | Check storage availability and permissions before retrying |
 | Robinson ends at once with "no_tools" | The selected model cannot call tools | Pick a model with tool calling |
 | Robinson ends with "provider" | The provider rejected the request or the retry failed | Look for `provider_category` and `provider_http_status` in the server's `[Beyond] model call` entry. Check the selected provider account or pick another configured model with tool calling |
 | The discussion ends with "invalid" | The model did not answer in the required form twice | Try another model |
