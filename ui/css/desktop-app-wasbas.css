@@ -183,7 +183,8 @@
 .wb-app kbd { border: 1px solid var(--wb-line); border-bottom-width: 2px; border-radius: 5px; padding: 3px 7px; font: 12px var(--wb-mono); color: var(--vd-text); background: var(--wb-surface); }
 
 /* Standalone HTML export */
-.wb-export, .wb-agent { position: fixed; width: min(470px, 94vw); max-height: 90dvh; padding: 0; margin: auto; border: 1px solid var(--wb-line); border-radius: var(--ds-radius-lg); background: var(--vd-theme-app-bg); color: var(--vd-text); box-shadow: var(--vd-mat-shadow, none); }
+.wb-export { width: min(470px, 94vw); }
+.wb-export, .wb-agent { position: fixed; max-height: 90dvh; padding: 0; margin: auto; border: 1px solid var(--wb-line); border-radius: var(--ds-radius-lg); background: var(--vd-theme-app-bg); color: var(--vd-text); box-shadow: var(--vd-mat-shadow, none); }
 .wb-export::backdrop, .wb-agent::backdrop { background: color-mix(in srgb, var(--vd-theme-app-bg) 65%, transparent); }
 .wb-export form { display: grid; gap: 18px; padding: 24px; }
 .wb-export h2, .wb-export p, .wb-agent h2, .wb-agent p { margin: 0; }
