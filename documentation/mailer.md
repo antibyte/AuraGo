@@ -43,7 +43,8 @@ inspection failures, not independent proof that the mail is malicious.
 
 ## Connect accounts
 
-Open Mailer, enable it, and choose **Connect existing account** or **New account**.
+Open Mailer, enable it, and choose **Connect existing account**. To add one,
+use **Add email account**, **Add Google account** or **Add Microsoft account**.
 The account picker shows the source, address, available operations, and access
 restrictions before linking. Linking does not copy passwords or refresh tokens.
 
@@ -84,7 +85,7 @@ failures use fixed error categories rather than provider response text.
 Desktop test buttons are disabled while a probe runs. A busy response shows a
 translated wait/retry notice; it does not indicate invalid mail credentials.
 
-**Remove from Mailer** unlinks the connection. It does not delete the shared
+**Disconnect** unlinks the connection. It does not delete the shared
 integration or a provider mailbox. Manage shared credentials and integration
 access in the corresponding integration settings.
 
@@ -124,7 +125,7 @@ callback cookie preserves the initiating browser binding without changing the
 main session cookie policy. Cancelling authorization, removing permission, or
 receiving insufficient scopes does not silently broaden access. Reauthorize when
 the requested operation needs additional provider scopes.
-Use **Authorize again** in Mailer's account settings to renew consent. Available
+Use **Re-authorize** in Mailer's account settings to renew consent. Available
 Gmail actions are the intersection of integration permissions and the actual
 stored provider scopes. Permanent Gmail deletion additionally requires the
 integration's Delete permission and explicit consent to the full mail scope;
@@ -273,9 +274,10 @@ Attachments and the rest of the mailbox are not included automatically. If email
 scanning by LLM Guardian is enabled, its provider and model are also disclosed;
 the displayed text goes to that scanner before the selected writing provider.
 A changed writing-provider or scanner configuration requires refreshing the
-disclosure before use.
+disclosure before use. Draft and context must each be under 32 KB.
 
-AI output appears as a proposal with **Apply**, **Discard**, and **Generate again**.
+AI output appears as a proposal with **Apply suggestion** and **Discard**. A new
+request runs through **Suggested text**; there is no **Generate again** action.
 The existing draft stays unchanged until Apply. A proposal produced for an older
 draft revision cannot replace newer edits. The assistant cannot alter recipients,
 invoke tools, send mail, or store mail in general agent memory. Provider use is

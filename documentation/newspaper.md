@@ -17,17 +17,20 @@ If research fails or is interrupted before an issue is published, use **Create t
 
 New configuration templates select `budget_mode: auto`. Existing installations
 with a missing mode remain `fixed`, retaining their saved limits (defaults:
-60 shared pages, 32 searches and 30 minutes). Switching an existing installation
-to automatic mode is an explicit Config action. Preferences previews the budget
-for the current selected sections and individual interests before saving.
+60 shared pages, 32 searches and 30 minutes). The fixed limits are `max_pages`
+1 to 60, `max_searches` 1 to 64 and `max_minutes` 1 to 60. Switching an existing
+installation to automatic mode is an explicit Config action. Preferences previews
+the budget for the current selected sections and individual interests before
+saving.
 
 For `T` distinct selected topics, automatic mode allows up to `24 + 12*T`
 original-page attempts (maximum 400), `8 + 4*T` search attempts (128),
 `2 + 2*T` overview attempts (64), and `max(20, 10 + 2*T)` minutes (60).
 Eight topics therefore receive 120 original reads, 40 searches, 18 overviews
 and 26 minutes. Editor calls, including repairs, are capped at four times the
-story limit. Concurrency stays at four original reads (one per publisher), two
-editors and two feed requests. The scheduler uses the same resolved time budget.
+story limit, at most 124 per run. Concurrency stays at four original reads (one
+per publisher), two editors and two feed requests. The scheduler uses the same
+resolved time budget.
 Existing monetary limits and provider quotas remain authoritative. If monetary
 budgeting is disabled, request, context, output-token and time ceilings still
 apply, but there is no promised dollar ceiling.
@@ -65,7 +68,7 @@ permitted search alternatives. Optional user feeds remain available.
 
 Delivery is off until you enable a channel in Config and opt into it in Newspaper Preferences. Manual sends use the saved revision; they do not run a new search.
 
-- **Email:** choose a writable configured SMTP account or AgentMail and enter the recipient address. The **Send code** action saves the selected sender and address before requesting the confirmation email; other unsaved preferences stay as drafts. Enter the code in the app. Daily email can be enabled only after verification. Changing the account or address clears verification. Messages include responsive HTML and complete plain text with sources. AgentMail sending uses one request without automatic POST retries.
+- **Email:** choose a writable configured SMTP account or AgentMail and enter the recipient address. The **Send confirmation code** action saves the selected sender and address before requesting the confirmation email; other unsaved preferences stay as drafts. Enter the code in the app. Daily email can be enabled only after verification. Changing the account or address clears verification. Messages include responsive HTML and complete plain text with sources. AgentMail sending uses one request without automatic POST retries.
 - If AgentMail rejects a confirmation email, Newspaper shows its HTTP status without exposing provider details. A recipient blocked after a bounce gets a specific message that does not assume an invalid address: ask AgentMail support to review the original SMTP rejection and the suppression before sending again. A sender policy rejection can produce a bounce even when the mailbox is valid. Other known rejections can be retried after correcting the sender setup or limits. If the sending result is unclear, check the mailbox first; the code remains valid for ten minutes and another request is available after about one minute.
 - **Telegram:** configure the bot and authorized Telegram user in AuraGo, then use the test action and enable daily Telegram if wanted. A send delivers a short lead message and the full edition as a PDF. When the PDF font cannot represent the language, it sends the complete issue as bounded text messages.
 - **WhatsApp:** link the device in Config and turn on WhatsApp delivery there (`allow_whatsapp`); WhatsApp must be enabled, not read-only and linked, or the channel stays unavailable. Then use the test action, which sends one short message and is refused until a minute has passed, and enable daily WhatsApp if wanted. A send goes only to the owner numbers (or, in self-chat mode, to the linked account). The PDF arrives as a document with the edition digest as its caption. When the PDF font cannot represent the language, the digest and then the full text arrive as bounded text messages. Text messages carry no link preview. A WhatsApp send with an uncertain outcome (a failure after its first message, or a cancellation the owner API reports) is marked **outcome unknown** and is never sent again automatically.
@@ -74,11 +77,11 @@ Each send has a durable receipt bound to its edition hash and destination. A sen
 
 ## Audio editions
 
-In **Audio and delivery**, select **Generate audio** when creating an edition, or open a saved revision and generate it there. The radio bulletin gives each published story one or two spoken sentences in the edition language. It uses the active persona for the presentation and the effective Chat TTS voice, including Speech Lab when selected for Chat. The app's player, attachments and Chromecast all use the same saved recording. An archived recording is playable in read-only mode. A new revision gets its own recording.
+In **Audio edition and delivery**, select **Create audio edition** when creating an edition, or open a saved revision and generate it there. The radio bulletin gives each published story one or two spoken sentences in the edition language. It uses the active persona for the presentation and the effective Chat TTS voice, including Speech Lab when selected for Chat. The app's player, attachments and Chromecast all use the same saved recording. An archived recording is playable in read-only mode. A new revision gets its own recording.
 
-If the model misses a story, Newspaper asks for that story individually. If the reply is still unusable, the bulletin includes the short summary from the published edition, or its headline when it has no summary. Single-source reports keep their attribution. If the model service or speech synthesis fails, the reader shows the reason. Choose **Generate audio** on the same revision to retry after service returns or the spending limit resets.
+If the model misses a story, Newspaper asks for that story individually. If the reply is still unusable, the bulletin includes the short summary from the published edition, or its headline when it has no summary. Single-source reports keep their attribution. If the model service or speech synthesis fails, the reader shows the reason. Choose **Create audio edition** on the same revision to retry after service returns or the spending limit resets.
 
-Choose **Edition**, **Audio** or **Edition and audio** separately for email, Telegram and WhatsApp in Preferences. You can override a channel for one issue at creation or choose a format when sending from the archive. Existing profiles send the written edition. Audio is an MP3 when FFmpeg is installed, otherwise a WAV attachment. When both formats are requested and synthesis fails, the written edition can still go out. Its receipt offers **Send audio only** to complete delivery after the voice is available again.
+Choose **Do not send**, **Newspaper only**, **Audio only** or **Newspaper and audio** separately for email, Telegram and WhatsApp in Preferences. You can override a channel for one issue at creation or choose a format when sending from the archive. Existing profiles send the written edition. Audio is an MP3 when FFmpeg is installed, otherwise a WAV attachment. When both formats are requested and synthesis fails, the written edition can still go out. Its receipt offers **Send audio only** to complete delivery after the voice is available again.
 
 ### Chromecast and playback time
 

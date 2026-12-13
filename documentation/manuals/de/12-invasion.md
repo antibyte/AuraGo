@@ -67,6 +67,9 @@ Ein **Egg** beschreibt, *wie* der deployte Worker arbeitet:
 | `api_key_ref` | Vault-Referenz für den Egg-API-Key |
 | `inherit_llm` | Master-LLM-Konfiguration verwenden (Standard: an) |
 | `allowed_tools` | JSON-Array, z. B. `["shell","python"]` (leer = Shell + Python) |
+| `allow_filesystem_write` | Schreibzugriff des Eggs auf das Dateisystem |
+| `allow_network_requests` | Netzwerkzugriff des Eggs |
+| `allow_unsandboxed_shell` | Shell-Ausführung des Eggs ohne Sandbox |
 | `egg_port` | HTTP-Port auf dem Ziel (Standard: `8099`) |
 | `permanent` | Als systemd-Service installieren (`true`) oder einmalig starten (`false`) |
 | `include_vault` | Verschlüsselten Vault-Export zum Ziel senden: den API-Key des Eggs und bei Nests mit **Secret dieses Nests in den Egg-Vault kopieren** das Secret des Nests (nur auf vertrauenswürdigen Hosts) |
@@ -94,10 +97,10 @@ Ein **Egg** beschreibt, *wie* der deployte Worker arbeitet:
 ## Voraussetzungen
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Server → Web-Konfiguration & Login** und stelle sicher, dass die Web-UI aktiviert ist (`web_config.enabled`).
+1. Öffne **Konfiguration → Vernetzung & Sicherheit → Web-Konfiguration & Login** und stelle sicher, dass die Web-UI aktiviert ist (`web_config.enabled`).
 2. Öffne **Invasion Control** unter `/invasion` (Radial-Menü) für Nests und Eggs.
-3. Für die Agent-Tools `invasion_nests`, `invasion_tasks` und `invasion_artifacts`: setze `invasion_control.enabled` in der `config.yaml` (kein eigener Config-Menüpunkt).
-4. Optional: **Config → Server → SQLite** → Pfad `invasion_path` anpassen.
+3. Für die REST-API und die Agent-Tools `invasion_nests`, `invasion_tasks` und `invasion_artifacts`: setze `invasion_control.enabled` in der `config.yaml` (kein eigener Config-Menüpunkt).
+4. Optional: **Konfiguration → System → Datenbanken** → Pfad `invasion_path` anpassen.
 
 ### YAML-Referenz
 ```yaml
@@ -106,14 +109,14 @@ web_config:
   enabled: true          # erforderlich für /api/invasion/* REST-Endpunkte
 
 invasion_control:
-  enabled: false         # aktiviert die fokussierten Invasion-Control-Agent-Tools (Standard: false)
+  enabled: false         # Master-Schalter für die Invasion-REST-API und die Agent-Tools (Standard: false)
   readonly: false        # true = Hatch/Stop/send_task/send_secret und andere Mutationen blockieren
 
 sqlite:
   invasion_path: ./data/invasion.db   # Nests, Eggs, Tasks, Deployment-Historie
 ```
 
-Die Web-UI ist unter `/invasion` erreichbar. REST-API-Routen sind verfügbar, wenn `web_config.enabled` true ist und die Invasion-Datenbank erfolgreich initialisiert wurde.
+Die Web-UI ist unter `/invasion` erreichbar. Die REST-API-Routen antworten nur mit `invasion_control.enabled: true` (Standard `false`); sonst liefern sie HTTP 503 mit `Invasion Control is disabled` – auch Lesezugriffe. Zusätzlich muss `web_config.enabled` true sein und die Invasion-Datenbank erfolgreich initialisiert worden sein.
 
 Bei `invasion_control.readonly: true` liefern mutierende API-Aufrufe (Hatch, Stop, send-task, send-secret, safe-reconfigure, rollback, rotate-key usw.) HTTP 403.
 
@@ -163,7 +166,7 @@ Es gibt **keinen Deployments-Tab**. Deployment-Historie ist nur über die REST A
 | Notes | Optional |
 | Access Type | `SSH`, `Docker API` oder `Local` |
 | Host / Port / Username | Für SSH und Docker; bei Local ausgeblendet, außer mit der Deploy-Methode `Docker (über SSH)` |
-| Secret | SSH-Key oder Passwort; wird im Vault gespeichert. `Docker (Entfernt)` und `Docker (Lokal)` nutzen es nicht; dort ist das Feld ausgeblendet, außer ein Secret ist gespeichert, **Secret dieses Nests in den Egg-Vault kopieren** ist an oder du hast etwas eingegeben |
+| Secret | SSH-Key oder Passwort; wird im Vault gespeichert (von der API nie zurückgegeben). `Docker (Entfernt)` und `Docker (Lokal)` nutzen es nicht; dort ist das Feld ausgeblendet, außer ein Secret ist gespeichert, **Secret dieses Nests in den Egg-Vault kopieren** ist an oder du hast etwas eingegeben |
 | Secret dieses Nests in den Egg-Vault kopieren | Bei neuen Nests aus. Mit einem Egg mit `include_vault` kopiert es das Secret dieses Nests (`nest_<id>`) in den Vault des Eggs, wo das Egg es lesen kann. Nests von vor dieser Option behalten es eingeschaltet |
 | Assign Egg | Egg auswählen oder leer lassen |
 | Deploy Method | `SSH`, `Docker (Entfernt)`, `Docker (über SSH)` oder `Docker (Lokal)` |
@@ -175,6 +178,9 @@ Es gibt **keinen Deployments-Tab**. Deployment-Historie ist nur über die REST A
 3. Speichern, dann **Test Connection** (nur im Bearbeitungsmodus) zur Verbindungsprüfung
 
 ### Über die REST API
+
+> [!NOTE]
+> Die Beispiele nutzen `http://localhost:8088`. Bei einer HTTPS-Installation (Standard ab Neuinstallation) ersetze die Adresse durch `https://localhost` oder `https://localhost:8443` und ergänze `-k`, solange das Zertifikat selbst signiert ist. Die Routen brauchen eine Sitzung oder ein Bearer-Token mit dem Scope `admin`.
 
 ```bash
 curl -X POST http://localhost:8088/api/invasion/nests \
@@ -197,6 +203,16 @@ Verbindung testen:
 
 ```bash
 curl -X POST http://localhost:8088/api/invasion/nests/{nest-id}/validate
+```
+
+Antwort:
+
+```json
+{
+  "success": true,
+  "message": "Connection successful (45ms)",
+  "time_ms": 45
+}
 ```
 
 > [!TIP]
@@ -265,7 +281,7 @@ Wähle für solche Nests den Zugriffstyp `SSH`. `Docker (über SSH)` ignoriert `
 | Name | Pflichtfeld |
 | Description | Was dieser Sub-Agent tut |
 | Provider / Model / Base URL | Wenn **Inherit LLM** aus ist |
-| API Key | Im Vault gespeichert |
+| API Key | Im Vault gespeichert (`has_api_key` in API-Antworten) |
 | Egg Port | Standard `8099` |
 | Allowed Tools | JSON-Array, z. B. `["shell","python"]` |
 | Permanent | systemd-Service vs. einmaliger Lauf |
@@ -320,10 +336,31 @@ curl -X PUT http://localhost:8088/api/invasion/nests/{nest-id} \
 curl -X POST http://localhost:8088/api/invasion/nests/{nest-id}/hatch
 ```
 
+Antwort:
+
+```json
+{
+  "status": "hatching",
+  "nest_id": "...",
+  "egg_id": "..."
+}
+```
+
 Status abfragen:
 
 ```bash
 curl http://localhost:8088/api/invasion/nests/{nest-id}/status
+```
+
+```json
+{
+  "nest_id": "...",
+  "hatch_status": "running",
+  "last_hatch_at": "2026-06-07T10:23:45Z",
+  "hatch_error": "",
+  "ws_connected": true,
+  "telemetry": { "cpu_percent": 12, "mem_percent": 34, "uptime_seconds": 86400 }
+}
 ```
 
 Egg stoppen:
@@ -382,6 +419,18 @@ Das Feld `route` steuert, wie das deployte Egg den Master-WebSocket (`/api/invas
 
 Bei `docker_local`-Deployments nutzt der Master `host.docker.internal`, damit der Container den Host erreichen kann.
 
+Beispiel `route_config` für einen SSH-Tunnel:
+
+```json
+{"tunnel_port": 8443}
+```
+
+Beispiel `route_config` für eine `custom`-Route:
+
+```text
+wss://aurago.example.com/api/invasion/ws
+```
+
 ---
 
 ## Tasks, Artefakte & Nachrichten
@@ -411,6 +460,8 @@ curl -X POST http://localhost:8088/api/invasion/nests/{nest-id}/send-secret \
   -d '{"key": "openrouter_api_key", "value": "sk-..."}'
 ```
 
+Secrets werden vor dem Versand mit dem Shared Key des Nests verschlüsselt; das Egg entschlüsselt sie mit demselben Schlüssel und legt sie in seinem Vault ab.
+
 ### Artefakte
 
 - `POST /api/invasion/artifacts/offer` — Egg bietet Datei an (HMAC-signiert)
@@ -435,11 +486,23 @@ curl -X POST http://localhost:8088/api/invasion/nests/{nest-id}/safe-reconfigure
   -d '{
     "model": "gpt-4o-mini",
     "allowed_tools": ["shell", "python"],
-    "allow_filesystem_write": true
+    "allow_filesystem_write": true,
+    "allow_network_requests": true
   }'
 ```
 
-Erlaubte Patch-Felder: `provider`, `base_url`, `model`, `allowed_tools`, `allow_filesystem_write`, `allow_network_requests`, `allow_remote_shell`, `allow_self_update`.
+Erlaubte Patch-Felder:
+
+| Feld | Beschreibung |
+|------|--------------|
+| `inherit_llm` | Master-LLM-Konfiguration verwenden statt der eigenen Felder des Eggs (nicht mit `provider`, `base_url`, `model` kombinierbar) |
+| `provider`, `base_url`, `model` | LLM-Einstellungen (nicht mit `inherit_llm: true` kombinierbar) |
+| `allowed_tools` | `shell`, `execute_shell_command`, `python`, `python_execute` |
+| `allow_filesystem_write` | Schreibzugriff auf das Dateisystem |
+| `allow_network_requests` | Netzwerkzugriff |
+| `allow_unsandboxed_shell` | Shell-Ausführung ohne Sandbox |
+| `allow_remote_shell` | Remote-Shell-Zugriff |
+| `allow_self_update` | Selbst-Update-Zugriff |
 
 > [!WARNING]
 > Das Egg wird nach dem Anwenden neu gestartet.
@@ -489,7 +552,7 @@ Auf einem SSH-Nest liegt das Egg in `~/.aurago-egg-<erste 8 Zeichen der Nest-ID>
 
 ## Egg Mode (Worker-Konfiguration)
 
-Deployte Eggs laufen mit aktiviertem `egg_mode` in ihrer generierten `config.yaml`. Auf Worker-Instanzen: **Config → Integrationen → Egg Mode** (Master-URL, Egg-/Nest-ID) — auf dem Master wird Egg Mode beim Hatch automatisch gesetzt.
+Deployte Eggs laufen mit aktiviertem `egg_mode` in ihrer generierten `config.yaml`. Auf Worker-Instanzen: `egg_mode` nur per YAML (`config.yaml`: Master-URL, Egg-/Nest-ID) — auf dem Master wird Egg Mode beim Hatch automatisch gesetzt.
 
 ### YAML-Referenz
 ```yaml
@@ -523,6 +586,7 @@ Bei `invasion_control.enabled: true` kann der Agent Nests, Eggs, Tasks und Artef
 | `send_secret` | Runtime-Secret an verbundenes Egg senden |
 | `list_artifacts`, `get_artifact`, `read_artifact` | Artefakt-Zugriff |
 | `list_egg_messages`, `ack_egg_message` | Egg-Benachrichtigungen |
+| `upload_artifact`, `send_host_message` | Host → Egg-Kommunikation |
 
 Details: [Kapitel 22: Interne Tools](./22-internal-tools.md)
 
@@ -581,13 +645,15 @@ Details: [Kapitel 22: Interne Tools](./22-internal-tools.md)
 1. `hatch_error` am Nest prüfen (UI oder `GET /api/invasion/nests/{id}`)
 2. Korrektes `target_arch`-Binary auf dem Master vorhanden?
 3. Bei Docker: Daemon-Zugriff und `deploy_method` prüfen
-4. Scheitert ein Hatch, bevor AuraGo die neue Egg-Konfiguration gesendet hat, behält AuraGo den bisherigen Shared Key des Eggs, und ein Egg, das noch läuft, verbindet sich weiter. Das gilt für einen fehlgeschlagenen Image-Pull, ein abgelehntes Anlegen des Containers und bei SSH-Nests für Fehler bis zum Hochladen des Binarys. Scheitert der Hatch später, oder schlägt sein Health-Check fehl und AuraGo kehrt zum vorherigen Egg zurück, kann sich dieses Egg erst nach einem erfolgreichen Hatch wieder verbinden.
+4. Server-Logs auf Details zum Deployment prüfen
+5. Scheitert ein Hatch, bevor AuraGo die neue Egg-Konfiguration gesendet hat, behält AuraGo den bisherigen Shared Key des Eggs, und ein Egg, das noch läuft, verbindet sich weiter. Das gilt für einen fehlgeschlagenen Image-Pull, ein abgelehntes Anlegen des Containers und bei SSH-Nests für Fehler bis zum Hochladen des Binarys. Scheitert der Hatch später, oder schlägt sein Health-Check fehl und AuraGo kehrt zum vorherigen Egg zurück, kann sich dieses Egg erst nach einem erfolgreichen Hatch wieder verbinden.
 
 ### Egg verbindet nicht (`running`, aber `ws_connected: false`)
 
 1. `route` und `route_config` prüfen
 2. Bei `docker_local`: `host.docker.internal` erreichbar?
 3. Bei HTTPS-Master mit selbstsigniertem TLS: `tls_pin_sha256` in der Egg-Config prüfen (das Egg protokolliert "master certificate matches neither the pinned fingerprint nor a trusted chain"). Nach dem Neuerzeugen des Master-Zertifikats: Master neu starten, dann für jedes Egg ein Safe-Reconfigure ausführen, damit es den neuen Pin erhält. Eine `custom`-Route über einen TLS-terminierenden Proxy wird nur akzeptiert, wenn der Egg-Host dem Zertifikat des Proxys vertraut (öffentliche CA oder die private CA im Trust Store des Hosts); der Pin gilt für die direkten Routen
+4. Firewall-Regeln auf dem Master-Port prüfen
 
 ### Heartbeat-Timeout → `failed`
 
@@ -617,7 +683,7 @@ Dateien über verschlüsselte Standardeingabe und veröffentlichen sie atomar.
 ## Sicherheitshinweise
 
 > [!IMPORTANT]
-> - SSH-Keys, Passwörter und API-Keys im Vault speichern
+> - SSH-Keys, Passwörter und API-Keys im Vault speichern — niemals in Chat-Protokollen oder unverschlüsselter Config
 > - `include_vault` nur auf vertrauenswürdigen Hosts nutzen
 > - **Secret dieses Nests in den Egg-Vault kopieren** gibt dem Egg das Passwort oder den SSH-Key, mit dem sich der Master an seinem Host anmeldet. Bei neuen Nests ist es aus; schalte es bei älteren Nests ab, wenn ihr Egg es nicht braucht. Das Abschalten wirkt beim nächsten Hatch; ein bereits ausgerolltes Egg behält seine Kopie bis dahin.
 > - `inherit_llm` kopiert den Master-API-Key in die Egg-Config — Egg-Host muss vertrauenswürdig sein
@@ -637,7 +703,14 @@ Dateien über verschlüsselte Standardeingabe und veröffentlichen sie atomar.
 | **SSH Deployment** | ✅ `access_type: ssh`, `deploy_method: ssh` |
 | **Docker Deployment** | ✅ `docker_remote`, `docker_ssh`, `docker_local` |
 | **Kubernetes** | ❌ Nicht implementiert |
-| **Deployments-Tab** | ❌ Nur API (`/deployments`) |
+| **Deployments-Tab** | ❌ Nur API (`/api/invasion/nests/{id}/deployments`) |
+
+### Nächste Schritte
+
+- **[Kapitel 11: Mission Control](11-missions.md)** — Agenten-Aufgaben planen; entfernte Missionen können verbundene Eggs als Ziel nutzen
+- **[Kapitel 13: Dashboard](13-dashboard.md)** — Überblick über den Systemzustand
+- **[Kapitel 21: REST API Referenz](21-api-reference.md)** — Vollständige API-Liste
+- **[Kapitel 22: Interne Tools](22-internal-tools.md)** — Details zum Werkzeug `invasion_control`
 
 ---
 

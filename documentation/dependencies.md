@@ -109,6 +109,14 @@ Shared QR codes pin `github.com/makiuchi-d/gozxing` v0.1.1 (MIT plus upstream ZX
 
 A new or upgraded Go module linked into `cmd/aurago` needs a reviewed row in `licences/linked-go-modules.tsv`; the release builders run `TestLinkedGoModulesHaveGPL3CompatibleLicenses` first and stop on a GPL-3.0-incompatible licence.
 
+The root `go.mod` replaces `github.com/hirochachacha/go-smb2/v2` with the local
+directory `./third_party/go-smb2`. That directory holds a patched copy of the
+upstream module and keeps its BSD-2-Clause licence; its `AURAGO_PATCHES.md`
+names the upstream revision the copy was taken from and the applied change. The
+linked-module licence table records the same arrangement:
+`licences/linked-go-modules.tsv` states that AuraGo ships a patched local copy in
+`third_party/go-smb2` and points to `AURAGO_PATCHES.md` there.
+
 Owner WebAuthn verification pins `github.com/go-webauthn/webauthn` v0.18.2
 (BSD-3-Clause). It supports the pinned Go compiler and CGO-free builds; protocol
 verification stays in that library. Its server/client contract and focused

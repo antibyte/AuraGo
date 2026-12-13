@@ -28,7 +28,8 @@ The trusted supervisor has its own Python environment at
 `<data_dir>/sandbox-supervisor/venv`. It never adopts the agent's existing
 `workdir/venv`, whose startup hooks and packages may already be agent-modified.
 With `sandbox.auto_install: true`, trusted system Python creates this private
-environment and installs the pinned package. Otherwise provision that exact
+environment and installs the pinned package. This is the only supported way to
+provision the pinned supervisor package. Otherwise provision that exact
 environment explicitly; installing into the agent venv does not make it ready.
 Private provisioning repairs a missing pip with the interpreter's bundled
 `ensurepip`. Linux isolation includes read-only access to Debian/Ubuntu's
@@ -69,6 +70,9 @@ Defaults are 512 MiB RAM, one CPU, 64 processes and 1 MiB captured output.
 supervisor's UID. This is a limited-capability root container, not a claim of
 zero capabilities. A PID-1 wall-clock deadline and automatic removal also bound
 workers if their supervisor disappears. Each run gets a new container.
+
+`sandbox.pool_size` is parsed but ignored, because container pooling is not
+implemented; a configured value only produces a startup warning.
 
 Workers use `network_mode=none`, including when the legacy
 `sandbox.network_enabled` flag is true. A general Docker bridge would expose

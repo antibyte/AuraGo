@@ -9,7 +9,7 @@ Zwei Familien: **Python-Skills** zum Ausführen, **Agent Skills** (`SKILL.md`) f
 Nach dem Start läuft die Prüfung der Agent Skills im Hintergrund. Ein langsamer Guardian oder SkillSpector verzögert dadurch weder die Weboberfläche noch löst er einen Update-Rollback aus. Game Maker bleibt bis zur Prüfung seiner Skills nicht verfügbar. Beim Herunterfahren werden offene Prüfungen ohne Freigabe abgebrochen; die Startprüfung ist auf fünf Minuten begrenzt.
 
 > [!TIP]
-> **Skill Manager:** Uploads, Aktivierung und Sicherheits-Scan über **Config → Tools → Fähigkeiten-Manager** oder die Seite **Skills** (`/skills`).
+> **Skill Manager:** Uploads, Aktivierung und Sicherheits-Scan über **Konfiguration → Agent-Werkzeuge → Skill-Manager** oder die Seite **Skills** (`/skills`).
 
 ---
 
@@ -84,6 +84,14 @@ Das Manifest beschreibt den Skill für den Agenten:
 | `executable` | Python-Datei die ausgeführt wird | Ja |
 | `dependencies` | Liste der pip-Pakete | Nein |
 | `vault_keys` | Liste der Vault-Secret-Namen | Nein |
+| `internal_tools` | Native AuraGo-Tools, die der Skill über die Python Tool Bridge aufrufen darf | Nein |
+| `daemon` | Konfiguration für einen Hintergrund-Daemon | Nein |
+| `category`, `tags` | Metadaten für den Skill-Manager | Nein |
+| `cheatsheet_ids` | Verknüpfte Cheatsheet-IDs | Nein |
+| `documentation` | Pfad zu einem Markdown-Handbuch, relativ zu `skills_dir`; Standard ist `<name>.md` | Nein |
+
+> [!NOTE]
+> `internal_tools` wirkt nur, wenn `tools.python_tool_bridge.enabled: true` gesetzt ist **und** `tools.python_tool_bridge.allowed_tools` mindestens einen Tool-Namen enthält. Beides ist standardmäßig aus (`enabled: false`, `allowed_tools: []`). Die Freigabe liegt unter **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen**.
 
 ### Der Python-Code
 
@@ -186,7 +194,7 @@ Skills können auf Secrets aus dem Vault zugreifen, um API-Keys, Tokens oder Pas
 4. **Speichern**
 
 > [!IMPORTANT]
-> Nur Secrets, die du selbst erstellt hast, sind in Skills verfügbar. System-Secrets (wie LLM-API-Keys) sind blockiert.
+> In Skills verfügbar sind nur Secrets, die der Agent selbst über `secrets_vault` angelegt hat. Von dir in der Oberfläche oder im Secret-Dialog eingegebene Werte sowie System-Secrets werden blockiert und nicht an Skills übergeben.
 
 ### Schritt 2: Im Manifest deklarieren
 
@@ -221,13 +229,13 @@ api_key = os.environ.get('AURAGO_SECRET_OPENWEATHER_API_KEY')
 >
 > **Empfehlung:**
 > - Verwende dedizierte, eingeschränkte API-Keys für Skills (nicht deine Haupt-Keys)
-> - Aktiviere **Python Secret Injection** unter **Config → Tools → Tool-Berechtigungen** nur wenn nötig
+> - Aktiviere **Python Secret Injection** unter **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** nur wenn nötig
 > - Überprüfe den Code von Skills aus unbekannten Quellen vor der Ausführung
 
 - Secrets werden automatisch aus allen Outputs entfernt (Scrubbing)
 - Secrets sind nur während der Ausführung verfügbar
 - Der Prozess läuft in einer isolierten Umgebung (venv)
-- Erfordert **Python Secret Injection** unter **Config → Tools → Tool-Berechtigungen** (`tools.python_secret_injection.enabled: true`)
+- Erfordert **Python Secret Injection** unter **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** (`tools.python_secret_injection.enabled: true`)
 
 ---
 
@@ -447,7 +455,7 @@ if __name__ == "__main__":
 
 Uploads, generierte Skills und Agent-Skill-Pakete werden vor der Aktivierung geprüft. AuraGo führt immer die eingebauten statischen Checks aus und kann optional VirusTotal, LLM Guardian und NVIDIA SkillSpector einbinden.
 
-SkillSpector ist standardmäßig deaktiviert und wird nicht automatisch installiert. Wenn du es unter **Config → Tools → Fähigkeiten-Manager** aktivierst, ruft AuraGo die konfigurierte CLI im statischen Modus auf:
+SkillSpector ist standardmäßig deaktiviert und wird nicht automatisch installiert. Wenn du es unter **Konfiguration → Agent-Werkzeuge → Skill-Manager** aktivierst, ruft AuraGo die konfigurierte CLI im statischen Modus auf:
 
 ```text
 skillspector scan <target> --no-llm --format json
@@ -564,7 +572,7 @@ Die Pakete werden beim ersten Aufruf automatisch installiert.
 
 ## Vordefinierte Templates nutzen
 
-AuraGo bietet Templates für häufige Skill-Typen:
+AuraGo bietet 15 Templates für häufige Skill-Typen.
 
 ### Templates anzeigen
 
@@ -572,10 +580,20 @@ AuraGo bietet Templates für häufige Skill-Typen:
 Du: Welche Skill-Templates gibt es?
 Agent: 📋 Verfügbare Templates:
        - minimal_skill: Minimaler Starter-Skill nur mit Standardbibliothek
-       - api_client: REST API Client mit Auth
-       - file_processor: Datei-Lese- und Schreiboperationen
+       - api_client: REST-API-Client mit Auth
        - data_transformer: Datenformat-Konvertierung
-       - scraper: Web Scraper mit CSS-Selektoren
+       - notification_sender: Benachrichtigungen via Telegram, Discord, E-Mail oder Webhook
+       - monitor_check: Health-Check für HTTP-Endpunkte, TCP-Ports und DNS
+       - log_analyzer: Logdateien auswerten, Fehler finden, Statistiken bilden
+       - docker_manager: Docker-Container über die Docker Engine API verwalten
+       - backup_runner: Backups als komprimierte Archive mit Rotation anlegen
+       - database_query: SQL-Abfragen gegen SQLite, PostgreSQL oder MySQL
+       - ssh_executor: Befehle auf entfernten Hosts per SSH ausführen
+       - mqtt_publisher: MQTT-Themen veröffentlichen und abonnieren
+       - daemon_monitor: Daemon, der eine Ressource überwacht und den Agenten weckt
+       - daemon_watcher: Daemon, der ein Verzeichnis auf Dateiänderungen überwacht
+       - daemon_listener: Daemon, der auf einem Unix-Socket oder einer Named Pipe lauscht
+       - daemon_mission: Daemon, der ein Backup-Verzeichnis überwacht und eine Mission auslösen kann
 ```
 
 ### Skill aus Template erstellen
@@ -583,6 +601,19 @@ Agent: 📋 Verfügbare Templates:
 ```text
 Du: Erstelle einen Skill aus dem Template minimal_skill mit dem Namen mein_helfer
 ```
+
+Der Agent ruft dafür das Werkzeug `create_skill_from_template` auf:
+
+```json
+{
+  "action": "create_skill_from_template",
+  "template": "minimal_skill",
+  "name": "mein_helfer",
+  "description": "Kleiner eigener Helfer-Skill"
+}
+```
+
+Die verfügbaren Templates listet das Werkzeug `list_skill_templates` auf.
 
 ---
 
@@ -612,9 +643,9 @@ AURAGO_SECRET_MEIN_KEY ist None
 ```
 
 **Lösung:**
-1. Prüfe dass **Python Secret Injection** unter **Config → Tools → Tool-Berechtigungen** aktiviert ist
+1. Prüfe dass **Python Secret Injection** unter **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** aktiviert ist
 2. Stelle sicher dass der Key im Vault existiert
-3. Verifiziere dass es ein user-erstellter Secret ist (nicht System-Secret)
+3. Verifiziere dass der Agent den Wert selbst über `secrets_vault` angelegt hat. Werte, die du in der Oberfläche oder im Secret-Dialog eingegeben hast, System-Secrets und nicht klassifizierte Altwerte werden bewusst nicht an Skills übergeben.
 
 ### Timeout bei der Ausführung
 
@@ -631,7 +662,7 @@ AURAGO_SECRET_MEIN_KEY ist None
 |--------|--------------|
 | **Struktur** | 2 Dateien: `.json` (Manifest) + `.py` (Code) |
 | **Speicherort** | `agent_workspace/skills/` |
-| **Secrets** | Via `vault_keys` im Manifest deklarieren, als `AURAGO_SECRET_*` nutzen |
+| **Secrets** | Via `vault_keys` im Manifest deklarieren, als `AURAGO_SECRET_*` nutzen; nur agent-erstellte Werte |
 | **Dependencies** | Im Manifest angeben, werden automatisch installiert |
 | **Parameter** | Werden als JSON via stdin übergeben |
 | **Rückgabe** | JSON-String via stdout |
@@ -702,6 +733,29 @@ Content-Type: application/json
 }
 ```
 
+### API-Übersicht Skills
+
+Die Skill-Verwaltung stellt folgende Routen bereit:
+
+| Route | Zweck |
+|-------|-------|
+| `GET /api/skills` | Skills auflisten |
+| `POST /api/skills` | Skill anlegen |
+| `POST /api/skills/upload` | Skill-Datei hochladen |
+| `GET /api/skills/templates` | Templates auflisten |
+| `POST /api/skills/templates` | Skill aus Template anlegen |
+| `GET /api/skills/stats` | Statistiken über die Skills |
+| `GET /api/skills/available-tools` | Für die Python Tool Bridge freigegebene Tools |
+| `GET /api/skills/skillspector/status` | Status des SkillSpector-Scans |
+| `GET /api/skills/{id}/documentation` | Handbuch lesen |
+| `PUT /api/skills/{id}/documentation` | Handbuch schreiben oder ersetzen |
+| `DELETE /api/skills/{id}/documentation` | Handbuch löschen |
+| `POST /api/skills/{id}/documentation/upload` | Handbuch als Datei hochladen |
+| `POST /api/skills/{id}/test` | Skill testen |
+| `POST /api/skills/{id}/approve-warning` | Sicherheitswarnung freigeben |
+| `POST /api/skills/generate` | Skill-Entwurf erzeugen |
+| `POST /api/skills/import` | Skill importieren |
+
 ### Empfohlene Handbuch-Struktur
 
 ```markdown
@@ -709,14 +763,14 @@ Content-Type: application/json
 
 Ein-Satz-Beschreibung, was dieser Skill tut.
 
-## Parameter
+#### Parameter
 
 | Name     | Typ    | Pflicht | Beschreibung                          |
 |----------|--------|---------|---------------------------------------|
 | `stadt`  | string | ja      | Name der Stadt                        |
 | `einheit`| string | nein    | `celsius` (Standard) oder `fahrenheit`|
 
-## Rückgabewert
+#### Rückgabewert
 
 ```json
 {
@@ -726,13 +780,13 @@ Ein-Satz-Beschreibung, was dieser Skill tut.
     "beschreibung": "leicht bewölkt"
   }
 }
-```text
+```
 
-## Beispiel-Aufruf
+#### Beispiel-Aufruf
 
 Frage den Agenten: „Wie ist das Wetter in Berlin?"
 
-## Hinweise
+#### Hinweise
 
 - Benötigt das Vault-Secret `openweather_api_key`
 - Im Free-Tier auf 60 Aufrufe pro Minute begrenzt
@@ -769,11 +823,15 @@ Skill-Verzeichnis muss innerhalb der erlaubten Dateipfade des Agenten liegen.
 - `GET/POST /api/agent-skills`
 - `GET/PUT/DELETE /api/agent-skills/{id}`
 - `POST /api/agent-skills/{id}/files`
+- `POST /api/agent-skills/{id}/files/rename`
+- `POST /api/agent-skills/{id}/files/upload`
+- `GET /api/agent-skills/{id}/files/raw`
+- `POST /api/agent-skills/{id}/test`
 - `POST /api/agent-skills/{id}/verify`
 - `POST /api/agent-skills/{id}/approve-warning`
 - `POST /api/agent-skills/import`
 
-Der Agent lädt sie über `activate_agent_skill` und `run_agent_skill_script`.
+Der Agent lädt sie über `list_agent_skills`, `activate_agent_skill` und `run_agent_skill_script`.
 
 ---
 
@@ -781,7 +839,7 @@ Der Agent lädt sie über `activate_agent_skill` und `run_agent_skill_script`.
 
 - **[Kapitel 6: Werkzeuge](06-tools.md)** – Die eingebauten Tools kennenlernen
 - **[Kapitel 14: Sicherheit](14-security.md)** – Sicherheitsrichtlinien für Skills
-- **Config → Tools → Fähigkeiten-Manager** bzw. Seite **Skills** (`/skills`) → Neue Skills entdecken
+- **Konfiguration → Agent-Werkzeuge → Skill-Manager** bzw. Seite **Skills** (`/skills`) → Neue Skills entdecken
 
 *Ende von Teil 4 — Vorsicht und Tiefe. Weiter geht's mit Teil 5: Nachschlagen.*
 

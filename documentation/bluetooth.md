@@ -116,6 +116,14 @@ and play a short local test tone. These actions use saved configuration only.
 An optional pairing PIN is held only for the current API request and is never
 stored, logged, or exposed to the LLM-facing tool.
 
+The admin API behind these actions has ten routes, and every one of them
+requires an administrator: `GET /api/bluetooth/status`,
+`/api/bluetooth/reprobe`, `/api/bluetooth/discover`,
+`/api/bluetooth/devices/action`, `/api/bluetooth/audio/test`,
+`/api/bluetooth/audio/stop`, `/api/bluetooth/power`,
+`/api/bluetooth/discovery`, `/api/bluetooth/discoverable` and
+`/api/bluetooth/interactions/`.
+
 ## Desktop app
 
 The virtual desktop shows a **Bluetooth** app only while the server has a
@@ -178,3 +186,31 @@ Bluetooth.
   PulseAudio with Bluetooth support runs and registers its A2DP/HFP endpoints
   with BlueZ. Retrying does not help until that audio stack is running.
   `./update.sh --bluetooth` sets up that audio stack.
+
+### Error codes
+
+The Bluetooth tool reports one of these codes:
+
+- `BLUETOOTH_UNAVAILABLE`: BlueZ or the adapter is not reachable.
+- `BLUETOOTH_READ_ONLY`: the requested change is blocked by the read-only mode.
+- `BLUETOOTH_PLAYBACK_DISABLED`: playback is switched off in the configuration.
+- `BLUETOOTH_DEVICE_NOT_FOUND`: the device is unknown to BlueZ.
+- `BLUETOOTH_DEVICE_AMBIGUOUS`: the name matches several devices; use the address.
+- `BLUETOOTH_DEVICE_NOT_PAIRED`: the device is not paired.
+- `BLUETOOTH_AUDIO_TARGET_UNAVAILABLE`: the device has no usable audio sink.
+- `PAIRING_INTERACTION_REQUIRED`: the pairing needs a confirmation.
+- `BLUETOOTH_INVALID_ARGUMENT`: the request argument is not valid.
+- `BLUETOOTH_POWERED_OFF`: the adapter is turned off.
+- `BLUETOOTH_BLOCKED`: the adapter is blocked.
+- `BLUETOOTH_OPERATION_BUSY`: another operation runs for this device.
+- `BLUETOOTH_INTERACTION_EXPIRED`: the pairing request expired.
+- `BLUETOOTH_INTERACTION_NOT_FOUND`: the pairing request is no longer open.
+- `PAIRING_REJECTED`: the pairing was rejected or cancelled.
+- `PAIRING_FAILED`: the confirmation or the code did not match.
+- `DEVICE_UNREACHABLE`: the device did not answer.
+- `BLUETOOTH_PROFILE_UNAVAILABLE`: no local service serves the device profiles.
+- `BLUETOOTH_HEADSET_BUSY`: the headset is already used by another browser.
+- `BLUETOOTH_HEADSET_UNKNOWN`: the headset is not paired or has no microphone.
+- `BLUETOOTH_HEADSET_PROFILE_UNAVAILABLE`: the headset offers no microphone profile.
+- `BLUETOOTH_HEADSET_AUDIO_UNAVAILABLE`: the headset audio path is not available.
+- `BLUETOOTH_ERROR`: the Bluetooth operation failed.

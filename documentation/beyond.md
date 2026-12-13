@@ -29,29 +29,35 @@ beyond:
     seed: 0               # 0 = a new island for every run
 ```
 
-| Key | Allowed values | Meaning |
-| --- | --- | --- |
-| `enabled` | `true` / `false` | Switches the app off; starts are refused. |
-| `provider`, `model` | up to 200 characters, no control characters | Empty means AuraGo's main model. |
-| `max_calls_per_day` | 0–100000 | Model calls per day; 0 switches the AI off. |
-| `max_parallel_runs` | 1–4 | Runs at the same time; a further start is refused as "busy". |
-| `stuhkreis.max_turns` | 4–60 | Contributions of one discussion. |
-| `stuhkreis.turn_delay_ms` | 0–10000 | Pause between two contributions. |
-| `robinson.max_steps` | 10–10000 | Steps of one survival run. |
-| `robinson.max_days` | 1–30 | Game days of one survival run. |
-| `robinson.seed` | any 64-bit number | Fixed island; 0 draws a new one for every run. |
+| Key | Allowed values | Meaning | Default |
+| --- | --- | --- | --- |
+| `enabled` | `true` / `false` | Switches the app off; starts are refused. | `true` |
+| `provider`, `model` | up to 200 characters, no control characters | Empty means AuraGo's main model. | `""` |
+| `max_calls_per_day` | 0–100000 | Model calls per day; 0 switches the AI off. | 3000 |
+| `max_parallel_runs` | 1–4 | Runs at the same time; a further start is refused as "busy". | 2 |
+| `stuhkreis.max_turns` | 4–60 | Contributions of one discussion. | 24 |
+| `stuhkreis.turn_delay_ms` | 0–10000 | Pause between two contributions. | 1500 |
+| `robinson.max_steps` | 10–10000 | Steps of one survival run. | 2000 |
+| `robinson.max_days` | 1–30 | Game days of one survival run. | 7 |
+| `robinson.seed` | any 64-bit number | Fixed island; 0 draws a new one for every run. | 0 |
 
 The defaults are set before the YAML is read, so an explicit `0` or `false`
 stays a real value. Nothing is clamped: a number outside its range makes the
-configuration invalid.
+configuration invalid. A misspelled key is ignored silently: the loader does
+not complain about unknown keys, so `max_call_per_day` leaves the default in
+place and reports no error.
 
 Administrators pick provider and model on the start page; the choice is written
 to `config.yaml` as `beyond.provider` and `beyond.model`. An empty provider
 uses the main route.
 
 A start is refused when Beyond is switched off, no model is configured, the
-daily budget is used up or the daily call limit is reached. Robinson also needs
-a model that can call tools — otherwise the run ends at once with "no tools".
+daily budget is used up or the daily call limit is reached. The banner names
+the reason with its technical id: "No model is configured." ("no_model"), "The
+daily budget is used up." ("budget") or "The daily call limit is reached."
+("daily_limit"). Robinson also needs a model that can call tools — otherwise the
+run ends at once with "no_tools" ("The chosen model does not support tool
+calls.").
 
 A read-only desktop refuses every start; stopping a running experiment stays
 possible.
@@ -59,15 +65,15 @@ possible.
 ## Stuhkreis
 
 1. Open **Stuhkreis**. Four personalities are drawn at random and shown with
-   their pictures. **Neu mischen** draws a new cast; a cast can be started for
+   their pictures. **Reshuffle** draws a new cast; a cast can be started for
    ten minutes and is used up by the start.
 2. Choose one of the ten topics — they climb from everyday questions through
-   philosophy to the absurd. **Zufälliges Thema** picks one.
+   philosophy to the absurd. **Random topic** picks one.
 3. **Start**. The active speaker is highlighted; every contribution appears in
    the chat with name, mood and the person it addresses. You only watch.
-4. **Tempo** (1×, 2×, 4×) sets how fast a contribution is typed out.
-5. **Vorlesen** appears when Phonon is selected in Speech Output and the local voices are ready for the discussion language. It reads contributions and the summary in order with the matching bundled voice for each speaker. Turn it off at any time. The browser remembers the setting.
-6. **Stopp** ends the discussion and playback. The transcript stays visible.
+4. **Speed** (1×, 2×, 4×) sets how fast a contribution is typed out.
+5. **Read aloud** appears when Phonon is selected in Speech Output and the local voices are ready for the discussion language. It reads contributions and the summary in order with the matching bundled voice for each speaker. Turn it off at any time. The browser remembers the setting.
+6. **Stop** ends the discussion and playback. The transcript stays visible.
 
 Each contribution starts with one model call. The speaker's full personality
 text and tendencies shape the role. Beyond supplies the discussion, the output
@@ -92,15 +98,15 @@ a larger allowance.
 
 After `stuhkreis.max_turns` contributions, Beyond draws one of the four
 participants to summarize the whole discussion in their own voice. The summary
-has its own entry and uses one additional model call. **Stopp** ends the run
+has its own entry and uses one additional model call. **Stop** ends the run
 at once. Speech playback uses local Phonon for German, English, Spanish, French
 and Portuguese. The text remains available in every interface language.
 
 ## Robinson
 
-1. Open **Robinson** and pick a personality; **Zufällig** is the default.
+1. Open **Robinson** and pick a personality; **Random** is the default.
 2. **Start** generates an island. The seed is shown next to the controls; set
-   it as `robinson.seed` to get the same island again. **Neue Insel** starts
+   it as `robinson.seed` to get the same island again. **New island** starts
    another run.
 3. Watch the top-down map: water, terrain, decoration, objects, structures and
    the agent, with a caption for the current action. The HUD shows day, clock,
@@ -112,12 +118,12 @@ and Portuguese. The text remains available in every interface language.
    the − and + buttons to zoom. Drag to pan. Double-click or press the zoom
    value to see the whole island. The target button finds the castaway again.
    At close range the camera follows the next move. Hover to identify a sprite.
-5. **Tagebuch** pairs thoughts with timed actions and harvest alerts. **Werkstatt**
+5. **Diary** pairs thoughts with timed actions and harvest alerts. **Workshop**
    shows how many recipes the agent can make here, each ingredient count, cooking
    and building requirements, food values and production progress. Select a camp
    station to centre the camera on it. The agent chooses what to make. The log,
    tools and legend expand below these tabs.
-6. **Tempo** (1×, 2×, 4×) sets the animation speed. **Stopp** ends the run.
+6. **Speed** (1×, 2×, 4×) sets the animation speed. **Stop** ends the run.
 
 The steps of the run are counted in the HUD. A run that has used them up ends
 with the reason "limit" and keeps its island: the button that fills the steps
@@ -126,13 +132,14 @@ up asks the server for 500 more steps, and the run goes on where it stopped.
 Each Robinson model attempt has up to two minutes to finish. A timeout,
 temporary provider outage or rate limit can trigger one retry of the same step.
 If the provider rate-limits the call and supplies `Retry-After`, Robinson waits
-for that delay and ends the run when it exceeds two minutes. The AI budget and
-daily call limit also apply to the retry. Only a successful answer advances the
-island.
+for that delay and ends the run when it exceeds two minutes. A provider error
+that survives the retry ends the run with "provider" ("The model provider
+reported an error."). The AI budget and daily call limit also apply to the
+retry. Only a successful answer advances the island.
 
 The diary tells in plain text what the agent did: below its thought stands the
-action of the same step — "gräbt ein Loch bei 12,14", "macht Feuer", "nimmt eine
-Kokosnuss auf". The sentence comes from the tool and its arguments and follows the
+action of the same step — "digs a hole at 12,14", "lights a fire", "picks up a
+coconut". The sentence comes from the tool and its arguments and follows the
 language of the diary. A step that failed keeps its cause in the log and gets no
 line in the diary.
 
@@ -179,7 +186,7 @@ fails, the run ends with the token-limit message.
 
 The lighter and the shovel are always with the agent and cannot be dropped.
 Three failed calls in a row end the run with "invalid"; three answers in a row
-without a tool call end it with "gave up".
+without a tool call end it with "gave_up" ("The agent gave up.").
 
 ### Vitals and time
 
@@ -401,7 +408,9 @@ the limits of the server loop were measured before a campfire needed wind to spa
   coconuts. Heat speeds up spoilage. A trap or garden can keep producing over
   several days if the agent returns to collect the harvest.
 - The default `robinson.max_steps` is 2000. The HUD can add 500 steps when the
-  agent runs out. The configured game-day limit and daily model budget also apply.
+  agent runs out. The configured game-day limit ends the run with "time_limit"
+  ("The maximum number of days is reached."), and the daily model budget applies
+  as well.
 
 ## Costs, limits and safety
 
@@ -415,6 +424,9 @@ the limits of the server loop were measured before a campfire needed wind to spa
   scanned before sending and shown as plain text only.
 - Closing the window stops the run, so no costs run on unattended. Runs and
   transcripts live in memory only; a server restart loses them.
+- A run the user stops ends with the reason "stopped" ("Stopped by you."); a run
+  the server takes away — after a read-only switch or a new configuration —
+  ends with "revoked" ("The run was ended by the server.").
 - With the system setting for reduced motion, contributions appear at once and
   the island is drawn without animation.
 
@@ -424,8 +436,8 @@ the limits of the server loop were measured before a campfire needed wind to spa
 | --- | --- | --- |
 | The start buttons stay disabled, a banner names the reason | Beyond off, no model, budget or daily limit | Check `beyond.enabled`, `max_calls_per_day`, the model route and the budget |
 | A start is refused as "busy" | `max_parallel_runs` is reached | Stop a running experiment or raise the limit |
-| Robinson ends at once with "no tools" | The selected model cannot call tools | Pick a model with tool calling |
-| Robinson ends with a provider error | The provider rejected the request or the retry failed | Look for `provider_category` and `provider_http_status` in the server's `[Beyond] model call` entry. Check the selected provider account or pick another configured model with tool calling |
+| Robinson ends at once with "no_tools" | The selected model cannot call tools | Pick a model with tool calling |
+| Robinson ends with "provider" | The provider rejected the request or the retry failed | Look for `provider_category` and `provider_http_status` in the server's `[Beyond] model call` entry. Check the selected provider account or pick another configured model with tool calling |
 | The discussion ends with "invalid" | The model did not answer in the required form twice | Try another model |
 | The experiment ends with "cut" | The output reached the token limit, and the retry either reached its limit or could not increase the allowance | Check the fitted limit and reported reasoning usage. A model with lower reasoning demand can leave more room for the reply |
 | The discussion ends with "unusable" | The model answered with nothing the experiment can use, twice | Try another model |

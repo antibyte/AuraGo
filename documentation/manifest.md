@@ -17,7 +17,15 @@ Managed mode uses:
 
 Only the Manifest dashboard/API port is published. PostgreSQL is kept on the private Docker network and is not published to the host.
 
-For managed sidecars, AuraGo publishes the Manifest host port on all host interfaces when the configured bind host is loopback. This keeps the dashboard reachable from the same browser that opened the AuraGo UI on a home-lab server. Existing managed containers with loopback-only publishing or an outdated Docker network are recreated automatically; the PostgreSQL data volume is retained.
+For managed sidecars, AuraGo publishes the Manifest host port on the configured
+bind host. The default `manifest.host` is `127.0.0.1`, so the dashboard/API port
+stays on loopback; AuraGo never widens a loopback bind host to all host
+interfaces. An empty host or `localhost` is published as `127.0.0.1`, every other
+host is published unchanged. Set `manifest.host` explicitly (for example
+`0.0.0.0`) if the dashboard must be reachable from another machine. Existing
+managed containers whose published binding or Docker network no longer match the
+configuration are recreated automatically; the PostgreSQL data volume is
+retained.
 
 Required runtime secrets are stored only in the AuraGo vault:
 
@@ -25,7 +33,11 @@ Required runtime secrets are stored only in the AuraGo vault:
 - PostgreSQL password
 - Better Auth secret
 
-Do not place these values in `config.yaml`.
+These three values are vault-only. The shipped template lists them as
+commented-out vault fields, and a configuration that still carries them in
+plaintext is migrated into the vault. The vault entries are
+`manifest.api_key`, `manifest.postgres_password` and
+`manifest.better_auth_secret`. Do not place these values in `config.yaml`.
 
 ## First Admin And API Key
 
@@ -76,6 +88,12 @@ manifest:
 
 Use `specificity_mode: off` for the default no-header behavior. `fixed` sends `x-manifest-specificity` for a valid Manifest category, while `auto` only sends a header when AuraGo sees an unambiguous tool-prefix category. Custom headers can be used with Manifest header tiers; configure the matching tier rules in Manifest itself.
 
+Both routing headers are off by default. The shipped configuration sets
+`manifest.routing.enabled: false` and `specificity_mode: off`, so a request
+carries neither `x-manifest-specificity` nor `x-aurago-task` until routing is
+enabled. `x-manifest-specificity` is reserved for AuraGo's own specificity
+handling and is ignored when it is set as a custom header.
+
 ## External Mode
 
 Use external mode when Manifest is already running somewhere else.
@@ -124,3 +142,5 @@ Common statuses:
 - `stopped`: containers are not running.
 - `starting`: Docker reports the container is starting or health is not confirmed yet.
 - `running`: Manifest is reachable.
+- `unknown`: the state cannot be determined — external mode, or Docker returned no usable answer.
+- `error`: the status check itself failed; the message field carries the reason.

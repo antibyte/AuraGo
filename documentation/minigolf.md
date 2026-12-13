@@ -78,7 +78,7 @@ or birdie, a low tone for a bogey or worse, and no tone for par.
 New rounds start with an interactive introduction until it is finished or
 skipped: a coach bubble walks through aiming, setting the power, releasing and
 watching the first putt, without blocking the stage. Skip ends it for good, and
-Help offers Restart introduction during a round.
+Help offers Restart the introduction during a round.
 
 The house button at the start of the top bar returns to the **Main menu** during
 a round. The unfinished round stays saved, and the menu offers it as **Continue round**.
@@ -101,7 +101,9 @@ each player's colour and the round seed that fixes the weather),
 hole bests per course, and the course set they were recorded for) and
 `aurago.desktop.minigolf.settings.v1` (volumes, quality, motion, follow, aim
 camera, magnet, weather, `tutorial` from 0 to 2 where 2 hides the introduction, and
-`showMap`). Unknown settings fields are kept. A round saved before the weather
+`showMap`). The stored field names are `music`, `effects`, `quality`, `reducedMotion`,
+`follow`, `aimCamera`, `magnet`, `tutorial`, `showMap` and `weather`. Unknown settings
+fields are kept. A round saved before the weather
 simulation has no seed; it gets one when it is loaded, so a resumed round keeps
 the same sky. Old `round.v1` and `best.v1` data is
 removed once without migration; if no v2 progress exists, a one-time notice says
@@ -235,7 +237,8 @@ the centre of the lane accelerates the ball.
   Tharsis) that kicks the ball away at a minimum speed.
 - **Boost plate (Moon Station, Ember Caldera, Glacier Crown, Tharsis):** a glowing
   plate that lifts the ball to a given speed in its direction once per entry (9 m/s
-  on the moon and on Tharsis, 12 m/s on Ember Caldera and Glacier Crown). A loop
+  on the moon and on Tharsis, except the second plate on `mars-33`, which lifts to
+  11 m/s; 12 m/s on Ember Caldera and Glacier Crown). A loop
   needs one shortly before it.
 - **Teleporter:** a ball entering the ring or hatch reappears at the exit (a
   barrel, an idol arch, a transporter pad with a spinning ring) and keeps a
@@ -422,7 +425,7 @@ more, and at least 12 seconds after the last change.
 |---|---|---|---|
 | Pixel ratio | 1 | up to 1.5 | up to 2 |
 | Shadows | none (blob shadow under the ball) | 1024 px, PCF | 2048 px, PCF |
-| Bloom | off | on, half resolution | on, half resolution |
+| Bloom | off | on, third resolution | on, half resolution |
 | Environment map | on | on | on |
 | Sky | gradient, sun, Earth; no clouds, twinkle or shooting stars | + clouds, shooting stars | + colourful star twinkle and sparkles |
 | Water | static gradient and shore foam | animated | + glints |
@@ -497,7 +500,8 @@ The runtime files are under
   `props-frost.glb` and `props-mars.glb`, one prop kit per world,
 - `previews/<look>.webp`, one menu preview per world,
 - `manifest.json`, the compact course, kit and world index,
-- `models-v1/`, the optional Tripo model pack (31 GLBs, `manifest.json`, `NOTICE.txt`),
+- `models-v1/`, the optional Tripo model pack (31 GLBs, `manifest.json`, `NOTICE.txt`
+  and `AGENTS.md`),
 - the audio pack under `audio/`.
 
 Authoring scenes are not included in the web resource archive. All models use
@@ -668,7 +672,7 @@ courses left in the caches.
 | Tharsis | 7.6–10.5 s (median 8.5 s) | 42–46 MB | 87,597–131,549 | 38–43 | 29–50 |
 
 - All 36 courses: 7.0 to 13.8 s, median 10.1 s. The slowest is `temple-08` (13.8 s), the
-  fastest `moon-16` (7.0 s), and the largest course file (`mars-36`, 1,455,760 bytes)
+  fastest `moon-16` (7.0 s), and the largest course file (`mars-36`, 1,503,132 bytes)
   loads in 8.7 s.
 - The JS heap after a forced collection grew from 23 MB in the menu to 46 MB after the
   last course and stayed between 42 and 46 MB over the last 18 courses. One course adds

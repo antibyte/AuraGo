@@ -3,16 +3,25 @@
 The Assets dialog now combines the twenty-two original sprite packs with 220
 original low-poly 3D models. Choose the 3D category, search and select individual
 models for the next game request. The inspector supports orbit/zoom, real animation
-clips, pause and detail levels. Closing it releases the renderer and model data.
+clips, pause and detail levels. The clips belong to the pack: the manifest lists
+every clip with id, duration, loop flag and speed, the twelve humans share the
+animation library `animations/humanoid-v1.glb`, and every other animated asset
+carries its clips inside its own model file. Closing it releases the renderer and
+model data.
 
-The pack is MIT licensed and versioned as `aurago-low-poly@1.0.0`. No Blender,
+The pack is MIT licensed and versioned as `aurago-low-poly@1.0.0`. The manifest
+declares a pack budget of 100 MiB (`budget_bytes: 104857600`). No Blender,
 online asset service or CDN is required when playing an exported game.
 
 ## Agent workflow
 
 Use the existing `game_maker_asset` tool:
 
-1. `search_assets` with `view: "3d"` and a focused query.
+1. `search_assets` with `view: "3d"` and a focused query. An asset ID combines
+   category and name, for example `humans-pilot-a`, `road-pickup` or
+   `architecture-garage`; the 220 models are spread over the categories
+   `aircraft`, `animals`, `architecture`, `fps`, `humans`, `landscape`, `props`,
+   `road`, `space` and `vegetation`.
 2. `describe_asset` for each selected ID. Read dimensions, orientation, sockets,
    moving parts, collider and actual animation names.
 3. Submit plan schema 2, `units: "metres"`, exact version/asset IDs, positive

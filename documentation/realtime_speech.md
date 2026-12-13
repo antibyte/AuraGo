@@ -56,7 +56,7 @@ realtime_speech:
       enabled: true
 ```
 
-Speech Lab profiles are keyless. They use the stack selected under **Media → Speech Lab** and require that container to be ready before a Live Speech session starts.
+Speech Lab profiles are keyless. They use the stack selected under **Speech & telephony → Speech Lab** and require that container to be ready before a Live Speech session starts.
 
 Profile IDs are immutable. API keys are never serialized into YAML. The Config UI stores each key under `realtime_speech_profile_<sanitized-profile-id>_api_key` in the encrypted Vault:
 

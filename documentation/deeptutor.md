@@ -14,7 +14,8 @@ the AuraGo LLM automatically: you do not enter a provider key in DeepTutor.
    before (then your choice stays).
 
 The Store pins the official image `ghcr.io/hkuds/deeptutor` (1.7.2) by digest.
-Data lives in the Docker volume `data` (mounted at `/app/data`).
+Data lives in the Docker volume `aurago_store_deeptutor_data` (mounted at
+`/app/data`).
 
 ## How the AuraGo LLM is used
 
@@ -25,6 +26,13 @@ the relay address. AuraGo accepts that token only on this relay, only while
 DeepTutor is installed, and forwards chat calls to the model AuraGo itself uses
 (including its failover). The model name inside DeepTutor is the alias
 `aurago`; the real model is whatever AuraGo currently uses.
+
+The relay path authenticates every request itself with the app's Store token
+(`Authorization: Bearer <store token>`); there is no cookie, session, CSRF or
+query-string route. `POST /chat/completions` supports SSE streaming, and the
+measured token usage of chat and embeddings is booked to the `store_relay`
+budget category. A blocked budget answers 429, a missing or revoked token
+answers 401, and the relay never executes AuraGo tools.
 
 At each container start a small script merges the **AuraGo** profile into
 DeepTutor's `model_catalog.json`:

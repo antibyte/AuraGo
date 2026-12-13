@@ -34,6 +34,15 @@ and `go build -trimpath -ldflags "-s -w $assetFlags" -o aurago.exe ./cmd/aurago`
 `scripts/start.sh` and `scripts/start.bat` perform the packaging step. A plain, unpinned `go build`
 intentionally provides recovery only. Never distribute that as a complete release.
 
+The release build prepares one more pinned resource set before it compiles
+anything: `scripts/prepare-phonon.py --from-release latest` obtains the gated
+model from the pinned source package (or from an explicit AuraGo release tag),
+verifies the runtime, model and voices against `internal/phonon/manifest.json`
+and stages them under `deploy/phonon`. The script is maintainer-only and uses
+only the Python standard library (3.10+). These speech resources are separate
+from the browser resource set and are not packed by `assetpack`. See [Local
+Phonon speech](phonon.md).
+
 If recovery shows no resource identifier and disables download, the executable
 was built without these flags. Running `assetpack` alone cannot repair that
 executable, even when the matching files already exist on disk. Rebuild with the
@@ -45,6 +54,8 @@ tests, maps, authoring sources, DOX and runtime state, keeps runtime license
 notices, normalizes text line endings and archive ordering/timestamps, and emits:
 
 - `aurago-web-assets-<assetSetID>.tar.gz` and `web-assets.json` release metadata;
+- `aurago-web-assets-<assetSetID>.release.json`, an immutable ownership marker
+  that `-release` writes next to the archive;
 - `web-assets.ldflags`, the exact build inputs; `web-assets.name`, for scripts;
 - `<asset-root>/<assetSetID>/`, a verified immutable installation.
 
@@ -158,7 +169,7 @@ reusing stale `deploy/web-assets.ldflags`, or selecting an installed directory
 by date cannot repair the executable's missing pin.
 
 `node scripts/check-web-assets.mjs <stripped-binary>...` enforces a
-200 MB (200,000,000 bytes) executable ceiling, a 14 MB first-party package embed budget and a 1 MB bootstrap
+200 MB (200,000,000 bytes) executable ceiling, a 16 MB first-party package embed budget and a 1 MB bootstrap
 limit. The embed budget includes the bundled sanoTTS wheel, CYD firmware and design
 templates; it never permits the full UI. Security Gates checks embeds before the
 Go tests, and release CI repeats the check before cross-building. The packaging CI

@@ -25,67 +25,54 @@ Fünf Minuten. Setup durchklicken, etwas Harmloses fragen, nicht die Config-Date
 
 - AuraGo ist [installiert](02-installation.md) und läuft
 - Du hast einen [API-Key](02-installation.md#1-api-key-konfigurieren-web-ui--empfohlen) konfiguriert
-- Die Web-UI ist erreichbar unter http://localhost:8088
+- Die Web-UI ist unter der Adresse erreichbar, die der Installer am Ende ausgegeben hat. Neuinstallationen laufen mit HTTPS und einem lokal erzeugten Zertifikat: nativ `https://localhost` (Port 443) oder `https://localhost:8443`, im Docker `https://localhost:8443`. Der Browser warnt beim ersten Aufruf vor dem selbstsignierten Zertifikat.
 
 ## Der Quick Setup Wizard
 
-Beim ersten Start führt dich der **Quick Setup Wizard** durch die wichtigsten Einstellungen:
+Beim ersten Start öffnet AuraGo den Setup-Wizard unter `/setup`. Oben auf der ersten Seite stellst du die Sprache ein (16 Sprachen); die Auswahl gilt für die Oberfläche und für die Arbeitssprache des Agenten.
 
-### Schritt 1: Sprache wählen
-```text
-🌍 Willkommen bei AuraGo!
-Wähle deine bevorzugte Sprache / Choose your preferred language:
-- Deutsch
-- English
-- ...
-```
+### Schritt 1: Setup-Plan wählen
 
-> [!TIP]
-> Diese Einstellung beeinflusst die Sprache des Agents und der Web-UI.
+Du wählst ein vorkonfiguriertes Anbieter-Profil oder die manuelle Einrichtung. Jedes Profil bringt einen kompletten LLM-Stack mit (Hauptmodell, Vision, Sprache-zu-Text, Embeddings, Helper-LLM) — du gibst nur API-Key und Admin-Passwort ein.
 
-### Schritt 2: LLM Provider
+| Profil | Was du bekommst |
+|--------|----------------|
+| **OpenRouter** (empfohlen) | Zugriff auf über 200 Modelle aller großen Anbieter; Hauptmodell `google/gemini-3.1-flash-lite`, Vision, Sprache-zu-Text und Embeddings über denselben Key |
+| **Agnes AI** | OpenAI-kompatible Text-, Bild- und Videomodelle; kostenlose Nutzung möglich |
+| **MiniMax Coding Plan** | Token-Plan mit `MiniMax-M2.7` (optional High-Speed); dazu Bild-, Musik- und Videogenerierung sowie Sprachausgabe |
+| **Alibaba Coding Plan** | Qwen-Max-Modelle mit Coding-Optimierung |
+| **StepFun Step Plan** | schnelle Agenten-Modelle mit eigenem Helper-LLM |
+| **Kimi Code** | Moonshot-Modelle mit sehr langem Kontext |
+| **Local (Ollama)** | läuft auf deinem Rechner, kein API-Key; der Wizard erkennt den laufenden Ollama-Server und seine Modelle |
+| **Custom** | alles manuell konfigurieren |
 
-Falls noch nicht in `config.yaml` gesetzt:
+### Schritt 2: Einrichtung
 
-```text
-🔌 LLM Provider
-Wähle deinen KI-Provider:
-- OpenRouter (empfohlen) – Zugriff auf viele Modelle
-- Ollama – Lokale Modelle
-- OpenAI – GPT-4, GPT-3.5
-- Anderer (manuelle Konfiguration)
-```
+Mit einem Profil ist dieser Schritt kurz: **Admin-Passwort** (mindestens 8 Zeichen, mit Stärkeanzeige und Wiederholung) und **API-Key** samt **Verbindung testen**. Beim MiniMax-Plan wählst du zusätzlich die Region (international oder China) und High-Speed. Beim Ollama-Profil entfällt der API-Key; dafür wählst du ein erkanntes Modell oder trägst eines von Hand ein.
 
-**Für Anfänger empfohlen:** OpenRouter mit einem kostenlosen Modell wie `arcee-ai/trinity-large-preview:free`.
+Wählst du **Custom**, gehst du stattdessen durch vier Seiten:
 
-### Schritt 3: Persönlichkeit wählen
+1. **Verbindung** — Provider (OpenRouter, Agnes AI, OpenAI, Anthropic, Google, Ollama, Benutzerdefiniert), API-Key, Modell (bei OpenRouter mit Modell-Browser) und Admin-Passwort. Unter „Erweitert" stehen Base-URL, native Funktionsaufrufe und die Arbeitssprache des Agenten als Freitext.
+2. **Fähigkeiten** — Embeddings (lokal, intern, Ollama oder aus), Vision und Sprache-zu-Text mit Modus (multimodal, Whisper, lokal).
+3. **Persönlichkeit** — Helper-LLM, Grundpersönlichkeit und Wartung.
+4. **Sicherheit** — die Vertrauensstufe, siehe nächster Schritt.
 
-```text
-🎭 Wähle eine Persönlichkeit:
-- Freund – Locker, humorvoll, gesprächig
-- Professional – Sachlich, effizient, direkt
-- Neutral – Ausgewogen, neutral
-- Punk – Rebellisch, unkonventionell
-```
+### Schritt 3: Mutprobe (Vertrauensstufe)
 
-> [!TIP]
-> du kannst die Persönlichkeit später jederzeit ändern.
+Die letzte Seite legt fest, was der Agent darf. Stufe 2 ist vorausgewählt und empfohlen; ändern kannst du das jederzeit in der Konfiguration.
 
-### Schritt 4: Erste Integrationen (optional)
+| Stufe | Rechte |
+|-------|--------|
+| 1 — „Ich traue ihm noch nicht" | nur minimale Rechte: alles schreibgeschützt, keine Shell, kein Python, keine Dateischreibrechte |
+| 2 — „Ich bin vorsichtig" (empfohlen) | einige sichere Funktionen: Webzugriff, Python in der Sandbox, Gedächtnisverwaltung |
+| 3 — „Ich bin mutig" | Shell, Python, Dateisystem und Netzwerkzugriff, aber kein Sudo und kein Selbst-Update |
+| 4 — „Ist mir doch egal" | voller, uneingeschränkter Zugriff |
 
-```text
-📱 Integrationen einrichten (optional):
-- Telegram Bot
-- Discord
-- Home Assistant
-- Überspringen
-```
+Unter „Erweitert" auf dieser Seite kannst du außerdem ein **lokales LLM** einrichten (Familie Qwen, Ling oder Spark; Backend CUDA, SYCL, Vulkan oder CPU; Variante, MTP und Rolle) und mit **Probe** testen.
 
-Diese Schritte kannst du auch später nachholen.
+### Nach dem Setup: Erfolgsbildschirm
 
-### Nach dem Setup: Erfolgsbildschirm und Config-Deep-Links
-
-Der **Erfolgsbildschirm** bestätigt das Speichern, zeigt optional **Neustart empfohlen**, **empfohlene nächste Schritte** (Deep-Links zu `/config#providers`, `/config#web_config`, `/config#server`, `/config#backup_restore`) und **Zum Chat**.
+Der **Erfolgsbildschirm** bestätigt das Speichern und zeigt optional **Neustart empfohlen** sowie einen Hinweis auf einen laufenden lokalen LLM-Job. Unter **Probier deine erste Nachricht aus** stehen drei fertige Prompts („Was kannst du alles?", „Fasse mir eine Webseite zusammen: ", „Erinnere mich morgen um 9 Uhr daran, "). Darunter folgen **empfohlene nächste Schritte** als Deep-Links zu `/config#providers`, `/config#web_config`, `/config#server` und `/config#backup_restore` sowie **Zum Chat**.
 
 
 ## Der erste Chat
@@ -181,7 +168,7 @@ Agent: 📄 Zusammenfassung von dokument.pdf:
 
 ## Die ersten Tools kennenlernen
 
-AuraGo hat über 100 eingebaute Tools. Hier sind einige zum Ausprobieren:
+AuraGo hat rund 250 eingebaute Tools. Hier sind einige zum Ausprobieren:
 
 ### Dateisystem
 ```text
@@ -218,11 +205,16 @@ Klicke auf das **Radial-Menü** (☰ oben rechts) für den Hauptmenü:
 | Bereich | Funktion |
 |---------|----------|
 | Chat | Hauptgespräch |
-| Desktop | Experimenteller Workspace mit Apps |
 | Dashboard | Metriken, Issues, Affect |
-| Missions | Geplante Arbeit — nicht Eggs/Nests |
+| Desktop | Virtual Desktop mit Apps, Fenstern und Spaces |
+| Missionen | Geplante Arbeit — nicht Eggs/Nests |
+| Spickzettel | Cheat-Sheets mit Markdown und Anhängen |
+| Medienansicht | Bilder, Audio, Videos und Dokumente |
+| Wissenszentrale | Kontakte, Dateien, Geräte, Zugangsdaten und Termine |
+| Container | Docker-Container mit Logs, Inspect und Terminal |
+| Fähigkeiten | Skills und Agent-Skills verwalten |
+| Konfiguration | Einstellungen |
 | Invasion | Remote-Eggs auf Nests |
-| Config | Einstellungen |
 
 ## Dark/Light Theme
 

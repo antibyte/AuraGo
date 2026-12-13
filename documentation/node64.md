@@ -21,12 +21,13 @@ shows the original generated value.
 
 ## What the Store provides, and what it does not
 
-- Only the web UI port is published, on this machine by default. Node64's DNS
+- Only the web UI port is published, on this machine by default. In the standard
+  bind mode the Store publishes it exclusively on `127.0.0.1`. Node64's DNS
   filter (53), reverse proxy (80/443) and similar listeners are **not** exposed
   by the Store; modules that need those ports will not be reachable from other
   machines.
-- The container runs as an unprivileged user with a read-only root file system,
-  a small temporary `/tmp`, all Linux capabilities dropped and
+- The container runs as an unprivileged user (UID 65532) with a read-only root
+  file system, a small temporary `/tmp`, all Linux capabilities dropped and
   `no-new-privileges`. Data lives in the Docker volume `data` (`/data`).
 - Without capabilities, **ICMP ping checks do not work**. TCP and HTTP(S) checks
   work normally.
@@ -37,9 +38,12 @@ shows the original generated value.
 ## Update and uninstall
 
 An Update pulls the pinned image and recreates the container; the data volume
-is kept. Uninstall keeps the volume unless you choose **Delete data**, which also
-removes the stored admin password. Reinstalling over a kept volume keeps the
-existing Node64 administrator.
+is kept. Uninstall keeps the volume unless you choose **Delete data volumes**
+("This permanently removes the app data volumes."), which also removes the
+generated admin password from the Store secret store under
+`desktop_store_node64_admin_password` and the data volume
+`aurago_store_node64_data`. Reinstalling over a kept volume keeps the existing
+Node64 administrator.
 
 The Store pins the image by digest (Node64 1.4.0). New Node64 versions arrive
 with an AuraGo release that updates the pin.

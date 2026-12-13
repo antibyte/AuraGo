@@ -13,9 +13,12 @@ migration. Parent permissions remain as configured. Private staging is removed
 after either success or failure.
 
 Each store retains its existing filename prefix. Examples include
-`desktop_store.db.before-install-journal.bak`, `<db>.registry-v5.bak`,
-`<db>.looper-v2.bak`, `<db>.v1.bak` and `<db>.v<N>.bak`. An existing filename is preserved, including an empty file
-or a backup created concurrently during publication.
+`desktop_store.db.before-install-journal.bak` (Desktop Store, before the install
+journal migration), `<db>.registry-v5.bak` (Desktop registry, before registry
+version 5), `<db>.looper-v2.bak` (Looper preset store, before version 2) and
+`<db>.v1.bak` (Virtual Computers ledger, before version 1); `<db>.v<N>.bak`
+covers further versioned migrations. An existing filename is preserved, including
+an empty file or a backup created concurrently during publication.
 A collision produces `<stem>.<random-suffix><extension>` in the same directory;
 find copies by their prefix and check their contents and modification time.
 Existing private Memory snapshots, Flow rehearsal copies and `.ago` archives

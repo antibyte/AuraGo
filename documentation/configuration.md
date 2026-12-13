@@ -18,7 +18,30 @@ requirements, quality limits, release gate, and reserved provider contract.
 |---|---|---|
 | `host` | `"127.0.0.1"` | Bind address. Use `"0.0.0.0"` to allow LAN/network access. **Never expose 0.0.0.0 to the internet without a reverse proxy + authentication.** |
 | `port` | `8088` | HTTP port for the Web UI and REST API. |
+| `max_body_bytes` | `10485760` | Maximum accepted request body size in bytes (10 MiB). |
 | `debug_pprof` | `false` | Expose Go's `/debug/pprof` profiling endpoints. Keep disabled unless actively profiling a trusted local instance. |
+| `preview_domain` | `""` | Separate registrable site for isolated guest apps. Wildcard DNS/TLS must reach this server. |
+| `preview_enabled` | `false` | Enable the preview site only after staged app/login/WebSocket acceptance. |
+| `oauth_redirect_base_url` | `""` | Public origin for OAuth callbacks, e.g. `https://aurago.example.com`. Empty derives it from `host`/`port`, never from request headers. |
+
+### `server.https`
+
+Fresh installations use HTTPS as the default transport; upgrades keep the transport they already have.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Serve the Web UI and REST API over HTTPS. Fresh installations only; upgrades preserve the existing transport. |
+| `cert_mode` | `"selfsigned"` | `"auto"` (Let's Encrypt), `"custom"` (uploaded certificate), or `"selfsigned"` (auto-generated). |
+| `domain` | `""` | Domain the certificate is issued for. |
+| `email` | `""` | Contact address used for certificate issuance. |
+| `cert_file` | `""` | `custom` mode: path to the PEM certificate file. |
+| `key_file` | `""` | `custom` mode: path to the PEM private key file. |
+| `https_port` | `443` | TLS listener port. |
+| `http_port` | `0` | HTTP listener port. `0` disables it; select `80` explicitly for Let's Encrypt HTTP-01. |
+| `behind_proxy` | `false` | Accept forwarded headers only from the proxies listed in `trusted_proxy_cidrs`. |
+| `trusted_proxy_cidrs` | `[]` | Explicit immediate proxy source IPs/CIDRs, used when `behind_proxy` is `true`. |
+
+On a new installation AuraGo picks the first bindable TLS port (`443`, then `8443`) and writes it to `https_port`. An already saved port is never changed.
 
 ---
 
@@ -89,8 +112,8 @@ Used for long-term memory (RAG) vector indexing.
 | `local.backend` | `"auto"` | Local Granite backend preference: `auto`, `cpu`, `cuda`, `coreml`, `metal`, or `vulkan`. `auto` benchmarks suitable GPU paths first and falls back to the fastest valid CPU path. Legacy `directml` values are normalized to `auto` while loading. |
 | `local.context_size` | `2048` | Maximum tokens per input for Local Granite. The model supports more, but 2,048 is the resource-conscious AuraGo default. |
 | `local.batch_size` | `2048` | Batch and micro-batch size for the local runtime. |
-| `external_url` | `"http://localhost:11434/v1"` | URL of the external embeddings API (e.g. Ollama). Only used when `provider = "external"`. |
-| `external_model` | `"nomic-embed-text"` | Model name for external embeddings. |
+| `external_url` | `""` | Legacy compatibility field: URL of a dedicated external embeddings endpoint (e.g. Ollama). Only used when `provider = "external"`. |
+| `external_model` | `""` | Legacy compatibility field: model name for the external embeddings endpoint. |
 | `api_key` | `""` | Legacy external-mode key; `EMBEDDINGS_API_KEY` remains supported. A selected provider ID uses only that provider's Vault credential, including OAuth. Empty parent selections inherit; selecting a different provider never inherits the main key. Keyless local providers can stay empty. |
 
 On Linux, AuraGo only considers native Vulkan available when the service can
@@ -117,14 +140,12 @@ Core agent behaviour settings.
 | Key | Default | Description |
 |---|---|---|
 | `system_language` | `"English"` | Language for system prompts and agent responses. Any natural language name works (e.g. `"German"`, `"French"`). |
-| `max_tool_calls` | `15` | Maximum consecutive tool calls the agent can make per user request before aborting. Prevents runaway loops. |
 | `max_concurrent_loops` | `8` | Maximum agent loops that may run at the same time. |
 | `allow_unsandboxed_shell` | `false` | Explicitly permit the Linux/macOS host shell without a sandbox. Missing/null stays false on upgrades, even with `allow_shell` enabled. |
 | `allow_unsafe_host_execution` | `false` | Explicit host Python/Windows shell exception; also permits unsandboxed Linux/macOS shell. Existing tool gates still apply. |
 | `step_delay_seconds` | `0` | Pause (seconds) between tool calls. Useful to avoid rate-limiting (HTTP 429) errors with slow providers. |
 | `memory_compression_char_limit` | `60000` | Character threshold at which the agent compresses older messages in the prompt. |
 | `tool_output_limit` | `50000` | Max characters of a single tool result fed into context (`0` = unlimited). |
-| `discover_tools_snapshot_ttl_minutes` | `5` | Minutes to retain `discover_tools` snapshots; values `<=0` fall back to `5`. |
 | `context_window` | `0` | Model context window size in tokens. `0` = auto-detect from provider API at startup. |
 | `system_prompt_token_budget` | `0` | Soft cap on system prompt tokens (`0` = automatic). |
 | `adaptive_system_prompt_token_budget` | `true` | Automatically adjust system prompt token budget. |
@@ -149,6 +170,8 @@ Core agent behaviour settings.
 | `history_compaction.keep_recent_tool_rounds_full` | `2` | Keep this many recent complete tool-call rounds unchanged. |
 | `recovery.max_provider_422_recoveries` | `3` | Automatic retries after provider 422 errors. |
 | `background_tasks.enabled` | `true` | Enable persistent background task execution. |
+
+> **Removed `agent` keys:** `agent.max_tool_calls` moved to `circuit_breaker.max_tool_calls` (default `20`), and `agent.discover_tools_snapshot_ttl_minutes` was removed without a replacement. Both are stripped from `config.yaml` while loading, and older files are migrated automatically. The `discover_tools` snapshot TTL is now a fixed runtime value of 5 minutes.
 
 ### Output Compression
 
@@ -177,11 +200,11 @@ agent:
 
 | Key | Default | Description |
 |---|---|---|
-| `engine` | `true` | Enable heuristic mood & trait engine. |
-| `engine_v2` | `true` | Enable LLM-based mood analysis. |
-| `core_personality` | `"friend"` | Base personality template. |
+| `engine` | `false` | Enable heuristic mood & trait engine. |
+| `engine_v2` | `false` | Enable LLM-based mood analysis. |
+| `core_personality` | `"neutral"` | Active personality profile, e.g. `neutral`, `punk`, `friend`. |
 | `user_profiling` | `false` | Auto-detect user preferences from conversation. |
-| `user_profiling_threshold` | `2` | Confirmations needed before injecting a detected trait into the prompt. |
+| `user_profiling_threshold` | `3` | Confirmations needed before injecting a detected trait into the prompt. |
 | `emotion_synthesizer.enabled` | `false` | Enable emotion synthesis. |
 | `inner_voice.enabled` | `false` | Enable subconscious nudge engine (requires `emotion_synthesizer` + `engine_v2`). |
 
@@ -191,7 +214,7 @@ agent:
 
 | Key | Default | Description |
 |---|---|---|
-| `bot_token` | `""` | Telegram bot token from [@BotFather](https://t.me/botfather). Leave empty to disable Telegram. |
+| `bot_token` | vault-only | Get it from [@BotFather](https://t.me/botfather) and store it via the UI or vault key `telegram_bot_token`; it is not written to `config.yaml`. |
 | `telegram_user_id` | `0` | Numeric Telegram user ID of the allowed user. `0` = silent discovery mode (first message sender becomes the owner). |
 | `max_concurrent_workers` | `5` | How many Telegram messages may run an agent loop at the same time. Values ≤ 0 fall back to 5. |
 | `readonly` | `false` | When `true`, the bot still answers incoming messages, but the agent may not send on its own (blocks `send_telegram` and the `telegram` notification channel). |
@@ -206,7 +229,7 @@ See [telegram_setup.md](telegram_setup.md) for full setup instructions.
 |---|---|---|
 | `enabled` | `false` | Enable Discord bot integration. |
 | `readonly` | `false` | When `true`, the agent can only read Discord messages but cannot send them. (The status API reports this flag as `read_only`.) |
-| `bot_token` | `""` | Bot token from the [Discord Developer Portal](https://discord.com/developers/applications). |
+| `bot_token` | vault-only | Get it from the [Discord Developer Portal](https://discord.com/developers/applications) and store it via the UI or vault key `discord_bot_token`; it is not written to `config.yaml`. |
 | `guild_id` | `""` | Server (guild) ID for channel listing commands. |
 | `allowed_user_id` | `""` | Required Discord user ID for inbound control. Leave empty to block user messages. |
 | `default_channel_id` | `""` | Default channel for outbound agent messages when no channel is specified. |
@@ -223,10 +246,10 @@ Speech-to-text for Telegram voice messages.
 
 | Key | Default | Description |
 |---|---|---|
-| `provider` | `"openrouter"` | Provider name (informational). |
-| `api_key` | `""` | Falls back to `llm.api_key` if empty. |
-| `base_url` | `"https://openrouter.ai/api/v1"` | API base URL. |
-| `model` | `"google/gemini-2.5-flash-lite-preview-09-2025"` | Model used for transcription. |
+| `provider` | `""` | Provider entry ID from the `providers` list. Empty reuses the main LLM's base URL and API key. |
+| `api_key` | `""` | Legacy compatibility field: the inline key of an older Whisper setup. A resolved `provider` entry takes precedence. |
+| `base_url` | `""` | Legacy compatibility field: the inline API base URL of an older Whisper setup. A resolved `provider` entry takes precedence. |
+| `model` | `""` | Legacy compatibility field: the inline model of an older Whisper setup. A resolved `provider` entry takes precedence; when empty, the provider default is used. |
 
 ---
 
@@ -236,10 +259,10 @@ Image analysis for the `analyze_image` tool and Telegram photo messages.
 
 | Key | Default | Description |
 |---|---|---|
-| `provider` | `"openrouter"` | Provider name (informational). |
-| `api_key` | `""` | Falls back to `llm.api_key` if empty. |
-| `base_url` | `"https://openrouter.ai/api/v1"` | API base URL. |
-| `model` | `"google/gemini-2.5-flash-lite-preview-09-2025"` | Vision-capable model (must support image inputs). |
+| `provider` | `""` | Provider entry ID from the `providers` list. Empty reuses the main LLM's base URL and API key. |
+| `api_key` | `""` | Legacy compatibility field: the inline key of an older vision setup. A resolved `provider` entry takes precedence. |
+| `base_url` | `""` | Legacy compatibility field: the inline API base URL of an older vision setup. A resolved `provider` entry takes precedence. |
+| `model` | `""` | Legacy compatibility field: the inline model of an older vision setup. A resolved `provider` entry takes precedence; when empty, the vision tool falls back to `google/gemini-2.0-flash-001`. |
 
 ### Local vision with Mirage (optional)
 
@@ -310,9 +333,10 @@ Safeguards against infinite loops, hangs, and runaway tool calls.
 
 | Key | Default | Description |
 |---|---|---|
-| `max_tool_calls` | `20` | Hard limit on tool calls per request (overrides `agent.max_tool_calls` if lower). |
+| `max_tool_calls` | `20` | Hard limit on tool calls per request. |
 | `llm_timeout_seconds` | `600` | Timeout for a single LLM API call. |
 | `llm_per_attempt_timeout_seconds` | `120` | Timeout for one API attempt within a retry loop. |
+| `llm_stream_chunk_timeout_seconds` | `30` | Abort a streaming response when no chunk arrives within this window. |
 | `maintenance_timeout_minutes` | `10` | Maximum duration for a nightly maintenance run. |
 | `retry_intervals` | `["10s","2m","10m"]` | Backoff intervals for LLM API errors before giving up. |
 | `final_retry_interval` | `"30s"` | Retry delay used after the configured backoff intervals are exhausted. |
@@ -335,13 +359,13 @@ IMAP inbox monitoring and SMTP sending.
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `false` | Enable email integration. |
-| `read_only` | `false` | When `true`, the agent can only read emails but cannot send them. |
+| `readonly` | `false` | When `true`, the agent can only read emails but cannot send them. |
 | `imap_host` | `""` | IMAP server hostname (e.g. `imap.gmail.com`). |
 | `imap_port` | `993` | IMAP port. `993` = IMAPS (TLS). |
 | `smtp_host` | `""` | SMTP server hostname (e.g. `smtp.gmail.com`). |
 | `smtp_port` | `587` | SMTP port. `587` = STARTTLS. Use `465` for implicit TLS. |
 | `username` | `""` | Email address / login. |
-| `password` | `""` | App password (not your regular account password). |
+| `password` | vault-only | App password (not your regular account password). Store via the UI or vault key `email_password`; it is not written to `config.yaml`. |
 | `from_address` | `""` | Sender address. Defaults to `username` if empty. |
 | `watch_enabled` | `false` | Periodically poll inbox for new emails and wake the agent. |
 | `watch_interval_seconds` | `120` | Poll interval in seconds. |
@@ -385,9 +409,9 @@ Smart-home control via the Home Assistant REST API.
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `false` | Enable Home Assistant integration. |
-| `read_only` | `false` | When `true`, the agent can only read device states but cannot call services (no toggling devices). |
+| `readonly` | `false` | When `true`, the agent can only read device states but cannot call services (no toggling devices). |
 | `url` | `"http://localhost:8123"` | Home Assistant base URL. |
-| `access_token` | `""` | Long-Lived Access Token (generate in your HA profile). |
+| `access_token` | vault-only | Long-Lived Access Token (generate in your HA profile). Store via the UI or vault key `home_assistant_access_token`; it is not written to `config.yaml`. |
 | `allowed_services` | `[]` | Full `domain.service` allowlist. Empty permits ordinary services; `shell_command`, `python_script`, `script` and `hassio` always require an explicit full entry. Read-only and blocklist take precedence. |
 | `blocked_services` | `[]` | Explicit `call_service` denylist, evaluated before `allowed_services`. |
 
@@ -400,8 +424,9 @@ Container management via the Docker Engine API.
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `false` | Enable Docker integration. |
-| `read_only` | `false` | When `true`, the agent can only list/inspect containers and images but cannot start, stop, create, or remove them. |
+| `readonly` | `false` | When `true`, the agent can only list/inspect containers and images but cannot start, stop, create, or remove them. |
 | `host` | `""` | Docker socket/host. Empty = auto-detect (`/var/run/docker.sock` on Linux, `npipe:////./pipe/docker_engine` on Windows). |
+| `allow_host_access` | `false` | **Security-relevant.** When `true`, agent-driven `docker compose up/create/build` may use host paths outside the workspace, `docker.sock`, devices, privileged mode, host namespaces, `cap_add` and unconfined `security_opt`. Configs written before this key existed load as `true`; fresh installations get `false`. |
 
 See [docker_installation.md](docker_installation.md) and [manuals/en/08-integrations.md#docker-integration](manuals/en/08-integrations.md#docker-integration) for details.
 
@@ -443,14 +468,14 @@ Optional daily token cost tracking and enforcement.
 
 | Key | Default | Description |
 |---|---|---|
-| `enabled` | `false` | Enable budget tracking. |
-| `daily_limit_usd` | `1.00` | Daily spending limit in USD. `0` = track only, never block. |
+| `enabled` | `true` | Enable budget tracking. |
+| `daily_limit_usd` | `5` | Daily spending limit in USD. `0` = track only, never block. |
 | `enforcement` | `"warn"` | `warn` = log + UI warning only. `partial` = block co-agents, vision, STT when exceeded. `full` = block all LLM calls. |
 | `reset_hour` | `0` | Hour (0–23) for daily counter reset. `0` = midnight. |
 | `warning_threshold` | `0.8` | Trigger warning at this fraction of `daily_limit_usd` (e.g. `0.8` = 80%). |
 | `models` | *(list)* | Per-model cost rates. Each entry: `name`, `input_per_million`, `output_per_million` (USD). |
-| `default_cost.input_per_million` | `1.00` | Fallback input cost for models not listed above. |
-| `default_cost.output_per_million` | `3.00` | Fallback output cost for models not listed above. |
+| `default_cost.input_per_million` | `0.4` | Fallback input cost for models not listed above. |
+| `default_cost.output_per_million` | `0.7` | Fallback output cost for models not listed above. |
 
 Daily enforcement is checked before each model request, including retries in an
 already running co-agent. `partial` keeps main chat available; an in-flight
@@ -470,6 +495,7 @@ Override default runtime directory paths. All paths are relative to the working 
 | `tools_dir` | `"./agent_workspace/tools"` |
 | `prompts_dir` | `"./prompts"` |
 | `skills_dir` | `"./agent_workspace/skills"` |
+| `agent_skills_dir` | `"./agent_workspace/agent_skills"` |
 | `vectordb_dir` | `"./data/vectordb"` |
 
 ---
@@ -501,9 +527,13 @@ Paths for AuraGo's SQLite databases. Long-term semantic memory is **not** stored
 | `remote_control_path` | `"./data/remote_control.db"` | Remote control sessions |
 | `media_registry_path` | `"./data/media_registry.db"` | Media registry |
 | `homepage_registry_path` | `"./data/homepage_registry.db"` | Homepage projects |
+| `game_maker_path` | `"./data/game_maker.db"` | Game Maker projects |
+| `detective_path` | `"./data/detective.db"` | Detective research store |
+| `cyd_creator_path` | `"./data/cyd_creator.db"` | CYD creator projects |
 | `contacts_path` | `"./data/contacts.db"` | Address book |
 | `planner_path` | `"./data/planner.db"` | Planner |
 | `virtual_desktop_path` | `"./data/virtual_desktop.db"` | Virtual desktop state |
+| `virtual_computers_path` | `"./data/virtual_computers.db"` | Virtual computers |
 | `site_monitor_path` | `"./data/site_monitor.db"` | Site monitoring |
 | `sql_connections_path` | `"./data/sql_connections.db"` | External SQL connection configs |
 | `skills_path` | `"./data/skills.db"` | Skills registry |
@@ -513,56 +543,57 @@ Paths for AuraGo's SQLite databases. Long-term semantic memory is **not** stored
 | `mission_history_path` | `"./data/mission_history.db"` | Mission history |
 | `push_path` | `"./data/push.db"` | Push notifications |
 | `launchpad_path` | `"./data/launchpad.db"` | Launchpad apps |
+| `network_shares_path` | `"./data/network_shares.db"` | Network shares |
 
-Additional SQLite files under `directories.data_dir` are also backed up when present: `system_tasks.db`, `galaxa.db`, `desktop_store.db`, `tresor.db`, and `retrogames/retrogames.db` (the Retro Games index with favorites and history).
+Additional SQLite files are backed up as well when they exist. Under `directories.data_dir`: `system_tasks.db`, `galaxa.db`, `desktop_store.db`, `tresor.db`, `forma.db`, `huggingface.db`, `kaggle.db`, `manus.db`, `sip_calls.db`, `docker_manager.db`, `meshcore.db`, `findit.db`, `chibi_sensei.db`, `homedash.db`, `tubewatch.db`, `mailer/mailer.db`, `retrogames/retrogames.db` (the Retro Games index with favorites and history), `personal-radio/radio.db`, `rtl-sdr/receiver.db`, `go2rtc/detections.db` and `bookshelf/catalog.sqlite`. Next to `sqlite.game_maker_path`: `flows.db`, `detective.db` (the legacy Detective store) and `newspaper.db`. The document corpus lives in `directories.vectordb_dir/documents.sqlite`.
 
 ---
 
 ## `tools`
 
-Enable/disable built-in agent tools and set read-only mode. All tools are enabled by default when the `tools:` section is not present in config.yaml (backward compatible).
+Enable/disable built-in agent tools and set read-only mode. The core tool set is enabled by default, but several optional tools are disabled by default and must be enabled explicitly — the same applies when the `tools:` section is absent from `config.yaml`.
 
 ### `tools.memory`
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable core memory tools (`manage_memory`, `query_memory`). |
-| `read_only` | `false` | When `true`, the agent can only read memories but cannot add, update, or delete them. |
+| `readonly` | `false` | When `true`, the agent can only read memories but cannot add, update, or delete them. |
 
 ### `tools.knowledge_graph`
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable the knowledge graph tool. |
-| `read_only` | `false` | When `true`, the agent can only search the graph but cannot add/delete nodes or edges. |
+| `readonly` | `false` | When `true`, the agent can only search the graph but cannot add/delete nodes or edges. |
 
 ### `tools.secrets_vault`
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable the secrets vault tool. |
-| `read_only` | `false` | When `true`, the agent can only read secrets but cannot store new ones. |
+| `readonly` | `false` | When `true`, the agent can only read secrets but cannot store new ones. |
 
 ### `tools.scheduler`
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable the cron scheduler runtime and tool. When `false`, persisted jobs are loaded but not run. |
-| `read_only` | `false` | When `true`, active jobs keep running but the agent can only list scheduled jobs and cannot add, remove, enable, or disable them. |
+| `readonly` | `false` | When `true`, active jobs keep running but the agent can only list scheduled jobs and cannot add, remove, enable, or disable them. |
 
 ### `tools.notes`
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable notes/todo management. |
-| `read_only` | `false` | When `true`, the agent can only view notes but cannot create, modify, or delete them. |
+| `readonly` | `false` | When `true`, the agent can only view notes but cannot create, modify, or delete them. |
 
 ### `tools.missions`
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable Mission Control. |
-| `read_only` | `false` | When `true`, the agent can only view missions but cannot create, modify, delete, or run them. |
+| `readonly` | `false` | When `true`, the agent can only view missions but cannot create, modify, delete, or run them. |
 
 ### `tools.stop_process`
 
@@ -581,6 +612,216 @@ Enable/disable built-in agent tools and set read-only mode. All tools are enable
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable memory maintenance tools (`archive_memory`, `optimize_memory`). |
+
+### `tools.wol`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the wake-on-LAN tool (sends a magic packet to devices with a MAC address). |
+
+### `tools.web_capture`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `web_capture` tool (screenshot and PDF via headless Chromium). |
+
+### `tools.network_ping`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `network_ping` (ICMP) and port-scanner tools. |
+
+### `tools.network_scan`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `mdns_scan` tool (mDNS/Bonjour local network discovery). |
+
+### `tools.form_automation`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `form_automation` tool (headless browser form fill/submit). Also requires `tools.web_capture`. |
+
+### `tools.upnp_scan`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `upnp_scan` tool (UPnP/SSDP device discovery on the LAN). |
+
+### `tools.contacts`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `address_book` tool (contact management). |
+
+### `tools.planner`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `manage_appointments` and `manage_todos` tools (calendar and task management). |
+
+### `tools.python_secret_injection`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Allow Python tools to request Vault secrets via `vault_keys`. Disabled by default for security. |
+
+### `tools.python_tool_bridge`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Allow Python skills to call native AuraGo tools over the HTTP bridge. |
+| `allowed_tools` | `[]` | Whitelist of native tool names skills may call. Empty = none; an explicit whitelist is required. |
+| `allowed_sql_connections` | `[]` | SQL connection names allowed for `sql_query` over the bridge. Empty blocks SQL bridge calls. |
+
+### `tools.web_scraper`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `web_scraper` tool (outbound page scraping into the agent context). Enable deliberately. |
+| `summary_mode` | `false` | Summarize scraped content with a separate LLM before returning it to the agent. |
+| `summary_provider` | `""` | Deprecated compatibility field; helper-owned summaries use `llm.helper_*`. |
+
+### `tools.wikipedia`
+
+| Key | Default | Description |
+|---|---|---|
+| `summary_mode` | `false` | Summarize Wikipedia content with a separate LLM before returning it to the agent. |
+| `summary_provider` | `""` | Deprecated compatibility field; helper-owned summaries use `llm.helper_*`. |
+
+### `tools.ddg_search`
+
+| Key | Default | Description |
+|---|---|---|
+| `summary_mode` | `false` | Summarize DDG search results with a separate LLM before returning them to the agent. |
+| `summary_provider` | `""` | Deprecated compatibility field; helper-owned summaries use `llm.helper_*`. |
+
+### `tools.pdf_extractor`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `pdf_extractor` tool. |
+| `summary_mode` | `false` | Summarize extracted PDF text with a separate LLM before returning it to the agent. |
+| `summary_provider` | `""` | Deprecated compatibility field; helper-owned summaries use `llm.helper_*`. |
+
+### `tools.document_creator`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `document_creator` tool. |
+| `backend` | `"maroto"` | `maroto` (built-in) or `gotenberg` (Docker sidecar). |
+| `output_dir` | `"data/documents"` | Directory for generated documents. |
+| `allow_remote_resources` | `false` | Allow public resources in supplied HTML/Markdown. Off keeps the input offline unless an admin opts in. |
+| `gotenberg.url` | `""` | Gotenberg API URL: native `http://127.0.0.1:3000`, Docker `http://gotenberg:3000`. |
+| `gotenberg.timeout` | `120` | Gotenberg request timeout in seconds. |
+
+### `tools.media_conversion`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `media_conversion` tool. |
+| `readonly` | `false` | When `true`, conversions may not write files; info stays available. |
+| `ffmpeg_path` | `""` | Optional ffmpeg binary path override. |
+| `imagemagick_path` | `""` | Optional ImageMagick binary path override. |
+| `timeout_seconds` | `120` | Per-conversion timeout in seconds. |
+
+### `tools.send_youtube_video`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Show YouTube links as embedded players in the Web Chat. Disable for privacy-hardened installations. |
+
+### `tools.video_download`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the `video_download` tool (search and info). Download and transcribe stay separately gated. |
+| `readonly` | `false` | Hard read-only override: when `true`, download and transcribe are blocked. |
+| `allow_download` | `false` | Opt in to downloading video/audio files. |
+| `allow_transcribe` | `false` | Opt in to downloading audio and running speech-to-text. |
+| `mode` | `"docker"` | `docker` (auto-managed container) or `native` (requires `yt-dlp` on the host). |
+| `yt_dlp_path` | `""` | Native mode only: optional `yt-dlp` binary path override; auto-detected when empty. |
+| `download_dir` | `"data/downloads"` | Project-local directory for downloaded media. |
+| `max_file_size_mb` | `500` | Maximum downloaded file size in MB (`0` = unlimited). |
+| `timeout_seconds` | `300` | Per-command timeout in seconds. |
+| `default_format` | `"bestvideo[height<=720]+bestaudio/best[height<=720]/best"` | yt-dlp format string. 720p for new installations; a saved `best` stays `best`. |
+| `max_search_results` | `10` | Maximum number of search results returned to the agent. |
+| `container_image` | `"ghcr.io/jauderho/yt-dlp@sha256:90cd9016efc4451153c8bc35cc7a0d9a8cba0e796818e52f3b4d28b9736ac91c"` | Docker image used in `docker` mode (digest-pinned). |
+| `auto_pull` | `true` | Pull the container image automatically when it is missing. |
+
+### `tools.browser_automation`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `browser_automation` tool (stealth browser sidecar). |
+
+### `tools.virtual_desktop`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `virtual_desktop` tool. Also requires `virtual_desktop.allow_agent_control`. |
+
+### `tools.virtual_computers`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `virtual_computers` tool. Also requires `virtual_computers.enabled`. |
+
+### `tools.qr_code`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Agent QR generation and scanning. The desktop dialog is independent. |
+| `readonly` | `true` | Permits presets and scanning, blocks `generate` and `batch_generate`. |
+
+### `tools.office_document`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `office_document` tool. Also requires `virtual_desktop.enabled` and `virtual_desktop.allow_agent_control`. |
+| `readonly` | `false` | When `true`, only reading is allowed; write, patch and export are blocked. |
+
+### `tools.office_workbook`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable the `office_workbook` tool. Also requires `virtual_desktop.enabled` and `virtual_desktop.allow_agent_control`. |
+| `readonly` | `false` | When `true`, only read/evaluate is allowed; write, set_cell, set_range and export are blocked. |
+
+### `tools.skill_manager`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Enable the Skill Manager Web UI and API. |
+| `allow_uploads` | `true` | Allow users to upload new Python skills. |
+| `readonly` | `false` | When `true`, skills can be viewed but not changed. |
+| `require_scan` | `true` | Require a security scan before a new skill is enabled. |
+| `max_upload_size_mb` | `1` | Maximum upload size in MB. |
+| `auto_enable_clean` | `false` | Automatically enable skills that pass the security scan. |
+| `scan_with_guardian` | `false` | Use the LLM Guardian for code review on upload (opt-in, costs tokens). |
+| `skillspector.enabled` | `false` | Optional external NVIDIA SkillSpector CLI scanner. |
+| `skillspector.command_path` | `"skillspector"` | Executable name or absolute path. |
+| `skillspector.timeout_seconds` | `60` | Per-scan timeout in seconds. |
+| `skillspector.max_output_kb` | `512` | Maximum JSON output captured from the scanner. |
+
+### `tools.daemon_skills`
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enable long-running daemon skill processes (opt-in). |
+| `max_concurrent_daemons` | `5` | Maximum number of simultaneous daemon processes. |
+| `global_rate_limit_secs` | `60` | Minimum seconds between any two wake-ups. |
+| `max_wakeups_per_hour` | `6` | Per-skill circuit breaker threshold. |
+| `max_budget_per_hour` | `0.50` | Hourly wake-up cost cap in USD. |
+
+### Tool execution timeouts
+
+| Key | Default | Description |
+|---|---|---|
+| `tools.python_timeout_seconds` | `30` | Timeout for foreground Python/shell execution. |
+| `tools.skill_timeout_seconds` | `120` | Timeout for skill execution. |
+| `tools.background_timeout_seconds` | `3600` | Timeout for background Python/shell/tool execution before it is terminated. |
 
 ---
 
@@ -856,7 +1097,7 @@ guardian:
       decode: true
     embedding:
       enabled: false
-      threshold: 0.65
+      threshold: 0.75
     policy: ""                       # "", "rag", "support", "coding", "translation", "custom"
     custom_policy:
       disallowed_tasks: []
@@ -880,7 +1121,7 @@ guardian:
 | `promptsec.sanitizer.dehomoglyph` | `true` | Replace confusable/homoglyph characters (e.g. Cyrillic look-alikes). |
 | `promptsec.sanitizer.decode` | `true` | Decode base64/hex-obfuscated payloads before scanning. |
 | `promptsec.embedding.enabled` | `false` | Enable local cosine-similarity classifier against known attack vectors. |
-| `promptsec.embedding.threshold` | `0.65` | Similarity threshold for the embedding guard (0.0–1.0). |
+| `promptsec.embedding.threshold` | `0.75` | Similarity threshold for the embedding guard (0.0–1.0). Character n-gram similarity, not a danger probability. |
 | `promptsec.policy` | `""` | Context-aware policy: `rag`, `support`, `coding`, `translation`, `custom`. |
 | `promptsec.custom_policy.disallowed_tasks` | `[]` | Tasks blocked when `policy: custom`. |
 | `promptsec.taint.enabled` | `false` | Track data provenance/trust levels through the pipeline. |

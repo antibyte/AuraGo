@@ -9,8 +9,10 @@ Enable Google Workspace in the **Config UI** under the **Google Workspace** sect
 ```yaml
 google_workspace:
   enabled: true
+  readonly: false
   gmail: true
   gmail_send: true
+  gmail_modify_labels: true
   calendar: true
   calendar_write: true
   drive: true
@@ -21,7 +23,11 @@ google_workspace:
   client_id: "YOUR_CLIENT_ID.apps.googleusercontent.com"
 ```
 
-The `client_secret` is stored securely in the vault (via the Config UI or `vault set google_workspace_client_secret "YOUR_SECRET"`).
+The `client_secret` is stored securely in the vault under the key
+`google_workspace_client_secret`. Enter it in the Config UI under **Google
+Workspace** and save, or write it through the administrator vault API
+`POST /api/vault/secrets`. The agent tool `secrets_vault` cannot read or write
+this key.
 
 ## Step 1: Create a Google Cloud Project & Enable APIs
 

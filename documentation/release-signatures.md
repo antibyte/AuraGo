@@ -35,6 +35,13 @@ an operator/fork override; it never falls back to a certificate or the AuraGo ro
 Unsupported custom key types are checked by pinned Cosign. Legacy unsigned forks
 retain the previous optional policy unless strict verification or a key is set.
 
+The pinned Cosign fallback covers five platforms: linux/amd64, linux/arm64,
+darwin/amd64, darwin/arm64 and windows/amd64. The native verifier covers six
+platforms, adding windows/arm64. On windows/arm64 the keyless and custom-key
+branches cannot provision Cosign, and the bootstrap stops with "Cannot provision
+Cosign for the release's signature format." The AuraGo-root path needs no
+Cosign and is unaffected.
+
 ## Verify a manual release
 
 Use an empty, private staging directory. Download the platform executable,

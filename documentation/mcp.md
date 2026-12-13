@@ -10,6 +10,11 @@ execution tools still require destructive permission. Server annotations cannot
 grant permission. The list approves trusted tools; it is not a universal sandbox.
 Overlapping catalog loads cannot replace a newer explicit preset selection.
 
+`mcp_server.require_auth` demands a Bearer token or a session cookie before the
+server answers any request; the IDE bridge turns it on by itself. An enabled main
+login authenticates the endpoint in any case. Dograh refuses to register AuraGo
+as a tool server while `require_auth` is off.
+
 Configuration and secret changes revoke the old manager before connecting the
 replacement outside the configuration lock. Secrets are stored before the single
 restart. Older generations cannot publish connections or dispatch new calls.
@@ -39,7 +44,12 @@ other requests on the shared connection running.
 The server catalog uses the same feature prerequisites as the agent, including
 the current configuration snapshot and available service handles. Enabled
 integrations such as S3 still require an explicit export grant. Co-agents are
-excluded; `ask_aurago` is available only in IDE mode and retains the export scope.
+excluded; `ask_aurago` is available only in IDE mode
+(`mcp_server.vscode_debug_bridge`) and retains the export scope. That bridge
+enables the server, requires authentication and adds `ask_aurago` to the catalog.
+Its recommended tool list is `ask_aurago`, `filesystem`, `smart_file_read`,
+`execute_shell`, `api_request`, `query_memory`, `context_memory`, `homepage`,
+`netlify` and `web_capture`.
 
 Incoming calls use the same argument decoder as native agent calls. Free-form
 object fields advertised as JSON strings are decoded before normal tool dispatch.

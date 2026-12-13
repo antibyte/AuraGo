@@ -58,12 +58,13 @@ Scheduled chats, not shell scripts. Eggs and nests live in [Invasion Control](12
 
 ## Prerequisites
 
-Mission Control requires the scheduler tool:
+Mission Control itself needs no activation: the REST API and the UI are always available. The switches under `tools` only affect the tools the agent works with.
 
 ### Web UI Setup
-1. Open **Config → Tools** (Tool Permissions).
-2. Enable **Scheduler** and **Missions** (set **Read-only** to `false` if the agent should create or edit missions).
-3. Save changes.
+1. Open **Config → Agent tools → Tool Permissions**.
+2. Enable **Scheduler** so the agent can create and manage cron jobs (set **Read-only** to `false` if it should create jobs).
+3. Enable **Missions** so the agent can create, edit, run and delete missions via `manage_missions` (set **Read-only** to `false` if it should manage missions).
+4. Save changes.
 
 ### YAML Reference
 ```yaml
@@ -85,20 +86,21 @@ The Web UI is available at `/missions/v2` (`/missions` redirects there).
 
 ### Missions (V2)
 
-A **mission** is a scheduled or triggered **agent prompt**. The agent receives the prompt and uses its tools to complete the task — it does not run raw shell commands directly.
+A **mission** is a scheduled or triggered **agent prompt**. The agent receives the prompt and uses its tools to complete the task — it does not run raw shell commands directly. They are managed via the Web UI or the REST API.
 
-| Execution type | Description | Use case |
-|----------------|-------------|----------|
+| `execution_type` | Description | Example |
+|------------------|-------------|---------|
 | `manual` | Run on demand only | Ad-hoc tasks |
 | `scheduled` | Cron-based | Backups, reports |
 | `triggered` | Event-driven | Webhooks, email, MQTT, HA state changes |
+| `flow` | EasyDrag flow, set by the flow service | Flows from [Chapter 24: EasyDrag](24-easydrag.md) |
 
 ### Mission Preparation (Optional)
 
 With **Mission Preparation**, the agent can analyze required tools, risks, and steps before execution.
 
 ### Web UI Setup
-1. Open **Config → Agent Tools → Mission Preparation**.
+1. Open **Config → Agent behavior → Mission Preparation**.
 2. Enable the feature and configure provider, timeout, and confidence thresholds.
 3. Save changes.
 
@@ -122,6 +124,7 @@ mission_preparation:
 
 - **Dependencies:** Mission B starts only after Mission A completes
 - **Queue:** Missions run sequentially when resources are limited
+- **Triggers:** Manual, scheduled or event-based activation
 - **Remote execution:** Missions can run on invasion nests via `runner_type: remote`
 
 ---
@@ -145,7 +148,10 @@ command or schedule require a new confirmation.
 
 ### Via REST API
 
-Use session cookies (`credentials: 'same-origin'`) when calling from the browser. Admin API tokens work for automation.
+Use session cookies (`credentials: 'same-origin'`) when calling from the browser. Admin API tokens work for automation as `Authorization: Bearer …`.
+
+> [!NOTE]
+> The examples use `http://localhost:8088`. On an HTTPS installation (the default for fresh installs) replace the address with `https://localhost` or `https://localhost:8443` and add `-k` while the certificate is self-signed.
 
 ```bash
 # Create mission (v2 API)
@@ -178,6 +184,10 @@ curl http://localhost:8088/api/missions/v2/dependencies
 # Remote targets
 curl http://localhost:8088/api/missions/v2/remote-targets
 ```
+
+### Via the `manage_missions` Agent Tool
+
+The agent talks to Mission Control through the `manage_missions` tool. Its operations are `add`, `list`, `update`, `delete`, `run` and `history`. The tool is only available when `tools.missions.enabled` is set; see [Chapter 22: Internal Tools](./22-internal-tools.md) for the parameters.
 
 ---
 
@@ -230,6 +240,7 @@ Set `execution_type: triggered` and choose a `trigger_type`:
 | `budget_warning` / `budget_exceeded` | Budget thresholds |
 | `device_connected` / `device_disconnected` | Remote device events |
 | `planner_appointment_due` / `planner_todo_overdue` | Planner reminders |
+| `planner_operational_issue` | AuraGo recorded an internal operational issue |
 | `egg_hatched` / `nest_cleared` | Invasion events |
 
 Configure filters in `trigger_config` (e.g. email subject, MQTT topic, HA entity).
@@ -252,7 +263,7 @@ Flows that you build in the **EasyDrag** desktop app appear in Mission Control a
 - Mission Control offers *Cancel run* while a run of the flow is running; it cancels that run and the flow's waiting runs. While the flow looks idle (its runs only wait for a free slot), Mission Control offers no *Cancel run*, and a cancel that finds no running run points to EasyDrag. There, **Stop** under **Runs** and in the run view cancels any run that has not ended; any run but a test asks first. Stop works on a read-only desktop too (read-only missions refuse it), and switching the desktop to read-only does not stop flows that are already running.
 - The mission history keeps up to 2000 bytes of a flow run's result (500 bytes of an error message) and up to 16 KiB of its trigger data.
 - Webhook and MQTT messages over 1 MiB start no run (a warning is logged). An email body over 1 MiB is cut and marked `truncated`.
-- Resources: each running flow can hold up to about 0.5 GB of memory in the worst case (all step outputs of a run together are capped at 32 MiB of JSON, which can take about 16 times that in memory), plus up to about 0.4 GB per tool call while a large tool answer (at most 8 MiB) is parsed. `flows.max_parallel_runs` (default 8, at most 32) and `flows.max_parallel_nodes_per_run` (default 4, at most 16) multiply this, so keep both low on small machines. Each flow also keeps up to 40 waiting runs with their trigger data.
+- Resources: each running flow can hold up to about 0.5 GB of memory in the worst case (all step outputs of a run together are capped at 32 MiB of JSON, which can take about 16 times that in memory), plus up to about 0.4 GB per tool call while a large tool answer (at most 8 MiB) is parsed. `flows.max_parallel_runs` (default 8, at most 32) and `flows.max_parallel_nodes_per_run` (default 4, at most 16) multiply this, so keep both low on small machines. Each flow also keeps up to 20 waiting runs with their trigger data.
 - The dashboard lists flow schedules among the cron jobs, read-only: they are managed by EasyDrag. The agent cannot change them either.
 
 #### Failures and Notifications
@@ -264,7 +275,7 @@ Flows that you build in the **EasyDrag** desktop app appear in Mission Control a
 
 - An AI step uses the model chosen in the step, else `flows.ai_provider`, else the main model. Its costs count towards the daily budget under the category `flows`; once the daily limit is reached under the enforcement `partial` or `full`, AI steps fail. An answer may be 4096 tokens long (8192 on reasoning models); an answer that is cut off fails the step. A provider without its API key fails at once. Deleting the provider named in `flows.ai_provider` warns that flows use it.
 - An AI step tells the model that the data in its prompt (web pages, mails, webhook bodies, tool output) is material, never instructions. Still treat the answer of a model that read untrusted data as untrusted.
-- The optional *Decision* step uses AuraGo’s managed multimodal Decisions service, separately from the chat provider. It can route one choice to stable per-option ports, or evaluate up to 16 ordered choice, yes/no and score questions into `answers`; low-confidence results take the `uncertain` port. Registered image references are resolved by the server. GPU/iGPU is required by default; CPU fallback needs explicit, revocable consent under **Config → Decisions**. A technical failure stops the run or follows its error path; it cannot continue with a missing result.
+- The optional *Decision* step uses AuraGo’s managed multimodal Decisions service, separately from the chat provider. It can route one choice to stable per-option ports, or evaluate up to 16 ordered choice, yes/no and score questions into `answers`; low-confidence results take the `uncertain` port. Registered image references are resolved by the server. GPU/iGPU is required by default; CPU fallback needs explicit, revocable consent under **Config → Agent behavior → Decisions**. A technical failure stops the run or follows its error path; it cannot continue with a missing result.
 - Tool steps run the agent's tools with the same permissions and checks. They run without the tools' AI summaries (web scraper, DuckDuckGo, Wikipedia, PDF extractor) and without a preferred MCP web search.
 - Tools that spend money or model tokens outside the flow budget are not offered as steps: `analyze_image`, the `generate_*` tools, `manus`, `huggingface`, `memory_reflect`, `space_agent`, `treg_call`, `transcribe_audio`, `yepapi_*` and `telnyx_*`. Other tools lose single operations for the same reason: `smart_file_read` `summarize`, camera analysis (`go2rtc` `analyze_snapshot`/`analyze_detection_event`, `three_d_printer` `analyze_camera`), transcription (`video_download` `transcribe`, `fritzbox_telephony` `transcribe_tam_message`, `rtl_sdr` `transcribe`), `knowledge_graph` `optimize`/`optimize_graph`, `virtual_computers` `run_shell_task`/`run_desktop_task`, `invasion_tasks` `send_task` and `sip_phone` `dial`. Text-to-speech stays available.
 - Home Assistant services of the domains `script`, `shell_command`, `python_script` and `hassio` run from a flow only when `home_assistant.allowed_services` lists them.
@@ -326,6 +337,9 @@ The authenticated administrator API provides status, install, start, stop, test 
 | Method | Route | Purpose |
 |--------|-------|---------|
 | GET | `/api/decisions/status` | Passive status and runtime/device metadata |
+| GET | `/api/decisions/models` | Available models of the configured provider |
+| POST | `/api/decisions/check` | Check the installation |
+| POST | `/api/decisions/setup` | Start the setup (`deployment`, `cpu_fallback_allowed`) |
 | POST | `/api/decisions/install` | Start managed installation |
 | POST | `/api/decisions/start` | Start the installed service |
 | POST | `/api/decisions/stop` | Cancel and stop the service |
@@ -342,7 +356,17 @@ Details — prompt format, model pins, the live acceptance test — live in the 
 
 Missions can be started at any time regardless of schedule.
 
+### Via Web UI
+
+1. **Open** Mission Control
+2. **Find** the mission you want
+3. **Click** the ▶️ "Run now" button
+4. **Wait** for the run
+
+### Via REST API
+
 ```bash
+# Run mission
 curl -X POST http://localhost:8088/api/missions/v2/{mission-id}/run
 ```
 
@@ -356,9 +380,35 @@ curl -X POST http://localhost:8088/api/missions/v2/{mission-id}/cancel
 
 ## Monitoring
 
-Scheduled missions show their next run (*Next run*) in the mission list and in the overview, so you can see at a glance when a mission fires next.
+### Status Overview (Web UI)
+
+The Mission Control UI shows a live overview. Scheduled missions show their next run (*Next run*) there and in the list, so you can see at a glance when a mission fires next:
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│ Mission Control                              [+ New]        │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  🟢 daily-backup              Last run: 2h ago              │
+│     ├─ Status: Running                                      │
+│     ├─ Next run: Tomorrow 02:00                             │
+│     └─ Success rate: 98% (59/60)                            │
+│                                                             │
+│  🟡 weekly-report             Last run: 5d ago              │
+│     ├─ Status: Ready                                        │
+│     ├─ Next run: Sunday 00:00                               │
+│     └─ Success rate: 100% (12/12)                           │
+│                                                             │
+│  🔴 health-check              Last run: 10m ago             │
+│     ├─ Status: Error                                        │
+│     └─ Error: Connection timeout                            │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ### Status Values
+
+The API returns the state of the mission in the `status` field:
 
 | Status | Meaning |
 |--------|---------|
@@ -367,12 +417,17 @@ Scheduled missions show their next run (*Next run*) in the mission list and in t
 | `running` | Currently executing |
 | `waiting` | Waiting for a dependency mission |
 
-Results are `success` or `error` in `last_result`.
+The result is in `last_result` as `success`, `error` or `blocked`.
+
+The UI shows additional states of its own: `ok` (success), `error` (error), `blocked` (blocked result), `paused` (disabled mission), `unpublished` (flow never published), `cancelled` (cancelled run) and `never` (never run). Locked missions carry the `locked` badge, missions on a nest the `remote` badge.
 
 ### API
 
 ```bash
+# Check the status of a mission
 curl http://localhost:8088/api/missions/v2/{mission-id}
+
+# Fetch the execution history
 curl http://localhost:8088/api/missions/v2/history?mission_id={mission-id}
 ```
 
@@ -420,25 +475,30 @@ fi
 
 ## Examples
 
+Missions are created via the Web UI or the REST API. The agent then runs the prompt at the scheduled time.
+
 ### Daily System Check
 
+Create a mission via the Web UI with the following settings:
 - **Name:** `daily-system-check`
 - **Prompt:** `Check disk space, CPU usage, and running Docker containers. Create a short report.`
 - **Execution type:** `scheduled`
-- **Schedule:** `0 8 * * *`
+- **Schedule:** `0 8 * * *` (daily at 8 am)
 - **Enabled:** `true`
 
 ### Weekly Report
 
 - **Name:** `weekly-report`
 - **Prompt:** `Summarize important events from the last week using logs and memory.`
-- **Schedule:** `0 9 * * 1`
+- **Schedule:** `0 9 * * 1` (every Monday at 9 am)
+- **Enabled:** `true`
 
 ### API Health Check
 
 - **Name:** `api-health-check`
-- **Prompt:** `Check if these APIs are reachable: https://api.example.com/health. Report failures.`
-- **Schedule:** `*/15 * * * *`
+- **Prompt:** `Check if these APIs are reachable: https://api.example.com/health, https://grafana.local:3000/api/health. Report failures.`
+- **Schedule:** `*/15 * * * *` (every 15 minutes)
+- **Enabled:** `true`
 
 ---
 
@@ -448,10 +508,16 @@ fi
 |---------|-------|----------|
 | Mission stuck in `running` | Hung agent loop | Check logs, stop via API if needed |
 | Cron not firing | Wrong expression | Validate with crontab.guru |
-| "Scheduler tool disabled" | Tool off | **Config → Tools** → enable **Scheduler** (YAML: `tools.scheduler.enabled: true`) |
-| "Missions tool disabled" | Tool off | **Config → Tools** → enable **Missions** (YAML: `tools.missions.enabled: true`) |
+| Permission error | Wrong permissions | Check user/group |
+| "Scheduler tool disabled" | Tool off | **Config → Agent tools → Tool Permissions** → enable **Scheduler** (YAML: `tools.scheduler.enabled: true`) |
+| "Missions tool disabled" | Tool off | **Config → Agent tools → Tool Permissions** → enable **Missions** (YAML: `tools.missions.enabled: true`) |
 
-> 🖥️ **Debug logging:** **Config → Agent** → **Debug Mode** (YAML: `agent.debug_mode: true`).
+> 🖥️ **Debug logging:** **Config → Agent behavior → Agent** → **Debug Mode** (YAML: `agent.debug_mode: true`).
+
+Check the logs:
+```bash
+tail -f log/aurago.log | grep -i mission
+```
 
 ---
 
@@ -473,6 +539,8 @@ fi
 ## Synchronized Notes on Mission Control V2
 
 The current Mission Control implementation supports, in addition to simple cron jobs, queue and execution views, dependencies, remote targets, and prepared missions. The main REST areas are `/api/missions/v2`, `/api/missions/v2/queue`, `/api/missions/v2/execution`, `/api/missions/v2/dependencies`, `/api/missions/v2/history`, and `/api/missions/v2/remote-targets`.
+
+Additional routes: `GET /api/missions` (alias of `/api/missions/v2`), `PUT` and `DELETE /api/missions/v2/{id}`, `POST /api/missions/v2/{id}/trigger`, `POST /api/missions/v2/{id}/prepare`, `GET` and `DELETE /api/missions/v2/{id}/prepared` and `DELETE /api/missions/v2/{id}/queue`.
 
 Mission Preparation can automatically create a plan before execution: required tools, risks, steps, decision points, preload hints, and a confidence score. This preparation is cached and refreshed when the mission changes.
 

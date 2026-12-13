@@ -4,7 +4,7 @@
   <a href="../images/manual-tools.webp"><img src="../images/manual-tools.webp" width="560" alt="AuraGo-Gopher vor einer übervollen Home-Lab-Werkzeugkiste"></a>
 </p>
 
-Der Katalog ist groß und feature-gated. „100+“ ist die Größenordnung der dokumentierten nativen Tools — deine Instanz zeigt nur, was Config gerade erlaubt.
+Der Katalog ist groß und feature-gated. Rund 250 native Tools sind vorhanden — deine Instanz zeigt nur, was Config gerade erlaubt.
 
 ---
 
@@ -93,6 +93,15 @@ Die aktuelle Version enthält mehrere leistungsstarke Erweiterungen:
 | **Retro Games** | `retro_games` — den archive.org-Index der Retro-Spiele durchsuchen und ein Spiel in der Desktop-App Retro Games öffnen; nur lesend (siehe [Retro Games](../../retro-games.md)) |
 | **ECalc** | `ecalc` — Elektronik-Rechner, Referenztabellen, Bauteilcodes und Steckerbelegungen: suchen, beschreiben, mit Einheiten rechnen, Tabellen und Belegungen lesen, Codes lesen und schreiben; `open` zeigt ein Element in der Desktop-App ECalc (siehe [Kapitel 32](32-ecalc.md)); immer verfügbar |
 | **desktop_notes** | Desktop-Notizen lesen, durchsuchen und neu anlegen; bestehende Notizen sind für den Agenten unveränderbar (siehe [Desktop Notes](../../desktop-notes.md)) |
+| **Store-Apps** | `node_red`, `olivetin`, `beszel`, `filebrowser`, `stirling_pdf`, `ziro_export` — verbundene Store-Instanzen lesen und kontrolliert auslösen, ohne Shell-Ausweichwege |
+| **browser_linux** | `browser_linux` — Befehle und Dateien im Linux des Nutzers im eigenen Browser; nur solange die Seite geöffnet und die Agent-Steuerung erlaubt ist |
+| **code_studio_workspace** | `code_studio_workspace` — Dateien lesen, suchen, schreiben und Befehle in einem gespeicherten Code-Studio-SSH-Workspace ausführen |
+| **forma_model** | `forma_model` — editierbare Forma-Pipe-CAD-Modelle erstellen, prüfen, überarbeiten und exportieren |
+| **game_maker_preview** | `game_maker_preview` — der unabhängige Browser des Game-Maker-Jobs: öffnen, neu laden, Logs, Screenshots, Eingaben, Telemetrie |
+| **qr_code** | `qr_code` — QR-Codes lokal erzeugen (mit Logo, Rahmen, Stil und Export) und scannen; gescannter Inhalt ist nicht vertrauenswürdig |
+| **tubewatch** | `tubewatch` — die vom Nutzer abonnierten YouTube-Kanäle in der TubeWatch-App: ungesehene Videos, Kanäle und Zusammenfassungen |
+| **virtual_computer_ui** | `virtual_computer_ui` — native Anwendungen und Dialoge in einem Desktop Agent Workspace über Accessibility-Snapshots steuern |
+| **wasbas** | `wasbas` — WasBas-BASIC-Programme headless prüfen und ausführen, Sprachreferenz durchsuchen, `.bas`-Dateien speichern und öffnen |
 
 ---
 
@@ -104,8 +113,8 @@ Die aktuelle Version enthält mehrere leistungsstarke Erweiterungen:
 ### 1. Dateisystem & Shell
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Gefahrenzone**.
-2. Aktiviere bei Bedarf **Shell**, **Python** und **Dateisystem-Schreibzugriff**.
+1. Öffne **Konfiguration → ⚠️ Gefahrenzone**.
+2. Aktiviere bei Bedarf **Shell-Ausführung (execute_shell)**, **Python / Skill-Ausführung (execute_python / execute_skill / save_tool)** und **Dateisystem-Schreibzugriff (filesystem write ops)**.
 3. Speichern — ein Neustart kann erforderlich sein.
 
 ### YAML-Referenz
@@ -119,7 +128,7 @@ agent:
 ### 2. Docker
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Docker**.
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Docker**.
 2. Aktiviere die Integration und trage die Host-URL ein (z. B. `unix:///var/run/docker.sock`).
 3. Optional: **Nur-Lesen** für sicheres Monitoring aktivieren.
 4. Speichern und bei Bedarf neu starten.
@@ -136,7 +145,7 @@ docker:
 ### 3. Proxmox
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Proxmox**.
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Proxmox**.
 2. Aktiviere die Integration, trage URL und Node-Name ein.
 3. Speichere Token-ID und Token-Secret im Vault.
 4. Speichern und bei Bedarf neu starten.
@@ -155,7 +164,7 @@ proxmox:
 ### 4. Home Assistant
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Home Assistant**.
+1. Öffne **Konfiguration → Smart Home & Geräte → Home Assistant**.
 2. Aktiviere die Integration und trage die URL ein.
 3. Speichere den Long-Lived Access Token im Vault.
 4. Optional: **Nur-Lesen** aktivieren.
@@ -173,7 +182,7 @@ home_assistant:
 ### 5. Google Workspace (OAuth2)
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Google Workspace**.
+1. Öffne **Konfiguration → Produktivität → Google Workspace**.
 2. Aktiviere die gewünschten Dienste und trage die OAuth2-Client-ID ein.
 3. Starte die Authentifizierung über die Web-UI — das Token wird im Vault gespeichert.
 4. Speichern und bei Bedarf neu starten.
@@ -189,7 +198,7 @@ Die Authentifizierung erfolgt über OAuth2 im Vault-Menü der Web-UI.
 ### 6. E-Mail
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → E-Mail**.
+1. Öffne **Konfiguration → Kommunikation → E-Mail**.
 2. Aktiviere die Integration und trage IMAP-/SMTP-Einstellungen ein.
 3. Speichere das Passwort im Vault (nicht in der Config!).
 4. Optional: **Watch Enabled** für Posteingangs-Überwachung aktivieren.
@@ -211,8 +220,8 @@ email:
 ### 7. Web-Suche
 
 ### Einrichtung in der Web-UI
-1. DuckDuckGo ist standardmäßig aktiv (**Config → Tools → Informations-Tools**).
-2. Für Brave Search: **Config → Tools → Brave Suche** → API-Key im Vault speichern.
+1. DuckDuckGo ist standardmäßig aktiv (**Konfiguration → Agent-Werkzeuge → Informations-Tools**).
+2. Für Brave Search: **Konfiguration → Agent-Werkzeuge → Brave Suche** → API-Key im Vault speichern.
 3. Speichern.
 
 ### YAML-Referenz
@@ -231,7 +240,7 @@ brave_search:
 ### 8. Medien-Generierung
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Bildgenerierung**, **Musikgenerierung** und **Videogenerierung**.
+1. Öffne **Konfiguration → Medien → Bildgenerierung**, **Musikgenerierung** und **Videogenerierung**.
 2. Aktiviere die gewünschten Provider und setze Tageslimits.
 3. Speichere API-Keys im Vault.
 4. Speichern und bei Bedarf neu starten.
@@ -261,7 +270,7 @@ Die zugehörigen Tools sind `generate_image`, `generate_music` und `generate_vid
 Marketing-Sites und persönliche Homepages liegen im **Homepage-Workspace** (`data/homepage/` standardmäßig), nicht in `agent_workspace/workdir/`.
 
 ### Einrichtung in der Web-UI
-1. **Config → Integrationen → Homepage** aktivieren.
+1. **Konfiguration → Apps & Arbeitsbereiche → Homepage** aktivieren.
 2. Workspace- und Registry-Pfade setzen; optional **Lokalen Server erlauben** ohne Docker.
 3. Speichern. Für Deploy: **Netlify** und/oder **Vercel** aktivieren.
 4. Optional: **Virtual Desktop → Homepage Studio** — Workbench-UI auf demselben Workspace: links der Assistenten-Chat mit Vorschlags-Chips, mittig die Preview-first-Live-Ansicht mit Gerätebreiten (Desktop/Tablet/Mobil), Vollbild und externem Öffnen, rechts der Inspektor mit **Websites** (verwaltete Sites mit Drift-Status, Deploy-Zielen, Deployments, Remote-Beobachtungen und Abgleich per Klick) und **Verlauf** (Suche, Typfilter, Pagination).
@@ -277,7 +286,7 @@ Marketing-Sites und persönliche Homepages liegen im **Homepage-Workspace** (`da
 | `homepage_git` | Git-Workflow im Projekt |
 | `homepage_registry` | Projektliste, Deploy-/Edit-Logs, **Projekt-Historie** |
 
-Das Legacy-Tool `homepage` akzeptiert weiterhin ältere `operation`-Werte.
+Das kombinierte Legacy-Tool `homepage` wird nicht mehr als natives Schema angeboten. Nutze die fokussierten Tools oben — sie decken denselben Funktionsumfang ab.
 
 **Regeln:** Quellen nur mit `homepage_file` — nicht `filesystem`. Kein `/workspace/...` per `execute_shell`. Vor größeren Änderungen `list_history`, danach `add_history`. Design-Regel: `prompts/rules/homepage/DESIGN.md`.
 
@@ -330,7 +339,7 @@ Die Suche ist vom semantischen RAG-Indexer getrennt: Sie liefert Dateitreffer un
 **Spare Tokens, bleib fokussiert.** Das Adaptive Tools System filtert Tools basierend auf dem Gesprächskontext:
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Agent → Optimierungen**.
+1. Öffne **Konfiguration → Agent-Verhalten → Optimierungen**.
 2. Aktiviere **Adaptive Tools** und passe `max_tools` / `max_total_tools` an.
 3. Speichern.
 
@@ -370,7 +379,7 @@ Das finale native Schema-Budget wird über `max_total_tools` gesteuert, wo es m�
 Viele Tools unterstützen einen Read-Only-Modus:
 
 ### Einrichtung in der Web-UI
-1. Öffne die Integration unter **Config** (z. B. **Config → Integrationen → Docker**).
+1. Öffne die Integration unter **Konfiguration** (z. B. **Konfiguration → Infrastruktur & Monitoring → Docker**).
 2. Aktiviere **Read-only** im Formular der Integration.
 3. Änderungen speichern.
 
@@ -392,8 +401,8 @@ home_assistant:
 Die Danger Zone kontrolliert potenziell gefährliche Operationen:
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Gefahrenzone** für Shell, Python, Netzwerk, MCP und Paketverwaltung.
-2. Öffne **Config → Tools → Web-Scraper** für Scraping (ersetzt `allow_web_scraper`).
+1. Öffne **Konfiguration → ⚠️ Gefahrenzone** für Shell, Python, Netzwerk, MCP und Paketverwaltung.
+2. Öffne **Konfiguration → Agent-Werkzeuge → Web-Scraper** für Scraping (ersetzt `allow_web_scraper`).
 3. Speichern — ein Neustart kann erforderlich sein.
 
 Neue Installationen starten mit ausgeschaltetem Web-Scraper (`tools.web_scraper.enabled: false`), weil er externe Seiten in den Agent-Kontext lädt; bestehende Konfigurationen behalten ihren Wert. Fehlt der Schlüssel in einer Konfiguration, schreibt ein Update das bisherige Verhalten (an, außer das veraltete `agent.allow_web_scraper` ist `false`); die Web-Scraper-Seite zeigt den aktuellen Wert.
@@ -491,7 +500,7 @@ Diagnose-Tools für Netzwerk-Scanning und -Überwachung.
 ### Konfiguration
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Tools → Netzwerk-Tools**.
+1. Öffne **Konfiguration → Agent-Werkzeuge → Netzwerk-Tools**.
 2. Aktiviere **Ping**, **Port-Scanner**, **mDNS-Scan** und **UPnP-Scan** nach Bedarf.
 3. Speichern.
 
@@ -533,7 +542,7 @@ Screenshots, PDF-Generierung und Browser-Automatisierung.
 ### Konfiguration
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Tools → Netzwerk-Tools** und aktiviere **Web Capture**.
+1. Öffne **Konfiguration → Agent-Werkzeuge → Netzwerk-Tools** und aktiviere **Web Capture**.
 2. Optional: **Form Automation** aktivieren (erfordert Web Capture).
 3. Speichern.
 
@@ -576,7 +585,7 @@ Text aus PDF-Dokumenten extrahieren mit optionaler LLM-Zusammenfassung.
 ### Konfiguration
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Tools → Informations-Tools**.
+1. Öffne **Konfiguration → Agent-Werkzeuge → Informations-Tools**.
 2. Aktiviere **PDF Extractor** und optional **Summary Mode**.
 3. Speichern.
 
@@ -592,7 +601,7 @@ tools:
 
 | Tool | Beschreibung |
 |------|--------------|
-| `pdf_extractor` | Text und Metadaten aus PDF-Dateien extrahieren |
+| `pdf_extractor` | Text und Metadaten aus PDF-Dateien extrahieren — **Skill, kein natives Tool:** ausgeführt über `execute_skill` mit `skill: "pdf_extractor"` |
 
 ### Beispiele im Chat
 
@@ -610,9 +619,9 @@ Konvertierung von Audio-, Video- und Bilddateien sowie Video-Download von Plattf
 ### Konfiguration
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Medienkonvertierung** und **Video Download**.
+1. Öffne **Konfiguration → Medien → Medienkonvertierung** und **Video und YouTube**.
 2. Konfiguriere FFmpeg-/ImageMagick-Pfade und Download-Modus.
-3. Optional: **Config → Integrationen → Send YouTube Video** aktivieren.
+3. Optional: **Konfiguration → Medien → Video und YouTube** → Send YouTube Video aktivieren.
 4. Speichern.
 
 ### YAML-Referenz
@@ -675,7 +684,7 @@ Erstellte Tools werden in `agent_workspace/tools/` gespeichert und sind sofort v
 
 | Kategorie | Highlights |
 |-----------|------------|
-| **100+ Tools** | Für nahezu jede Home-Lab-Aufgabe |
+| **250+ native Tools** | Für nahezu jede Home-Lab-Aufgabe |
 | **Sicherheit** | Read-Only-Modus, Danger Zone, LLM Guardian |
 | **Flexibilität** | Dynamische Tool-Erstellung zur Laufzeit |
 | **Effizienz** | Adaptive Tools sparen Tokens |

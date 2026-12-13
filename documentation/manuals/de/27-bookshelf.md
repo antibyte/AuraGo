@@ -26,10 +26,10 @@ Technische Details für Admins (Katalog, Quell-Adapter, Konverter-Sandbox, Build
 
 ## Was du brauchst
 
-- **Virtueller Desktop an.** Bookshelf läuft im Virtuellen Desktop. Unter **Config → Virtueller Desktop** muss der
+- **Virtueller Desktop an.** Bookshelf läuft im Virtuellen Desktop. Unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** muss der
   Schalter **Virtuellen Desktop aktivieren** (`virtual_desktop.enabled`) an sein. Solange er aus ist, ist der Desktop
   nicht verfügbar, und der Bookshelf-Schalter wirkt nicht.
-- **Bookshelf an.** Unter **Config → Virtueller Desktop** der Schalter **Bookshelf aktivieren**
+- **Bookshelf an.** Unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** der Schalter **Bookshelf aktivieren**
   (`virtual_desktop.bookshelf_enabled`). Standardmäßig ist er an: `config_template.yaml` setzt
   `bookshelf_enabled: true`, und der Konfigurations-Loader aktiviert ihn auch, wenn der Schlüssel fehlt.
 - **Kein Neustart nötig.** Das Speichern wirkt sofort. Wenn du Bookshelf ausschaltest, brechen laufende Scans und
@@ -61,8 +61,8 @@ selbst.
 |---|---|---|
 | **Lokaler Ordner** | Ein Ordner im Desktop-Arbeitsbereich (standardmäßig `agent_workspace/virtual_desktop`) | Unter **Speicherort** den Desktop-Arbeitsbereich wählen, dann den Ordner. |
 | **Upload** | Eine verwaltete Kopie im Importordner von Bookshelf | Dateien von diesem Gerät auswählen. Die Originale bleiben unberührt. |
-| **WebDAV** | Ein Ordner deiner WebDAV-Integration | **Config → WebDAV**: **Aktiviert** und **Im Dateimanager anzeigen** an. |
-| **Koofr** | Ein Ordner auf einem Koofr-Mount | **Config → Koofr**: **Aktiviert** und **Im Dateimanager anzeigen** an. Den Mount unter **Speicherort** wählen. |
+| **WebDAV** | Ein Ordner deiner WebDAV-Integration | **Konfiguration → Speicher & Veröffentlichen → WebDAV**: **Aktiviert** und **Im Dateimanager anzeigen** an. |
+| **Koofr** | Ein Ordner auf einem Koofr-Mount | **Konfiguration → Speicher & Veröffentlichen → Koofr**: **Aktiviert** und **Im Dateimanager anzeigen** an. Den Mount unter **Speicherort** wählen. |
 | **SMB-Freigabe** | Ein Ordner auf einer SMB-Freigabe, die du angibst | **Server**, **Freigabe**, **Benutzername** und **Passwort**. Keine Netzwerksuche, kein Gastzugang, kein SMB1. |
 
 - **Scans starten bewusst.** Beim Hinzufügen eines Ordners startet ein Scan (**Hinzufügen und scannen**). Weitere
@@ -219,7 +219,7 @@ Konverter.
 
 | Meldung | Was hilft |
 |---|---|
-| „Bookshelf ist ausgeschaltet“ | Schalte **Virtuellen Desktop aktivieren** und **Bookshelf aktivieren** unter **Config → Virtueller Desktop** ein. |
+| „Bookshelf ist ausgeschaltet“ | Schalte **Virtuellen Desktop aktivieren** und **Bookshelf aktivieren** unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** ein. |
 | „Deine Bibliothek konnte nicht geladen werden.“ | Prüfe, ob AuraGo läuft und deine Anmeldung noch gilt, und wähle dann **Erneut versuchen**. |
 | „Dieser Speicherort konnte nicht durchsucht werden.“ | Der Ordner oder die Verbindung fehlt oder verweigert den Zugriff. Prüfe die Einstellungen der Quelle. |
 | „Der Bibliotheksscan konnte nicht abgeschlossen werden.“ | Prüfe, ob die Quelle erreichbar ist, und scanne erneut. Es laufen höchstens vier Scans gleichzeitig, warte also, bis einer fertig ist. |

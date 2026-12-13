@@ -109,7 +109,9 @@ the audit log.
 Deleting the device removes its pin.
 
 TLS between AuraGo and the RDP server uses TLS 1.2. Windows RDP servers abort
-TLS 1.3 handshakes from Go clients, so TLS 1.2 is required.
+TLS 1.3 handshakes from Go clients, so TLS 1.2 is required. The connection is
+pinned to TLS 1.2 as both the minimum and the maximum version, so TLS 1.3 is
+actively excluded and not merely a fallback.
 
 ## File access
 
@@ -132,7 +134,9 @@ Set the mode for each device in the server dialog:
 | **SFTP (SSH server)** | Uses SFTP only. |
 | **SMB share (Windows)** | Uses SMB only. |
 
-In Automatic mode, AuraGo remembers which protocol answered for 5 minutes.
+In Automatic mode, AuraGo remembers which protocol answered for 5 minutes. Each
+protocol probe waits at most 1.5 seconds before AuraGo moves on to the next
+one.
 
 The other fields are:
 
@@ -242,13 +246,15 @@ then fix the entry in known_hosts on the AuraGo host.
 | Ticket expired | The one-time password ticket was older than 60 seconds or already used. | Click **Reconnect**. |
 | The remote computer's certificate has changed… | The stored fingerprint no longer matches the server certificate. | Check that the change is expected (renewal, reinstall). Then click **Trust new certificate**. |
 | Device not shown as connectable | No credential or user name is set, and no RDP server answered the probe. | Set a user name or linked credential, or check the port and firewall. |
-| File access is off for this device. | The device's file access mode is **Off**. | Click **Edit device**, choose a mode other than Off and save. |
+| File access is off for this device. (`file_access_disabled`) | The device's file access mode is **Off**; the Files tab also accepts the alias `file_access_off`. | Click **Edit device**, choose a mode other than Off and save. |
 | File access to RDP devices needs a signed-in administrator session. (`file_access_admin_required`) | The browser session is not signed in, authentication is disabled, or the token lacks `desktop:admin`. | Sign in with authentication enabled, then try again. |
 | No SFTP or SMB service answered on this host. (`file_access_unavailable`) | Automatic mode found no SSH server on the SFTP port and no SMB server on port 445. | Install and start an SSH server, or turn on file sharing on Windows. Check the port and the firewall. |
 | Unknown host key prompt. (`unknown_host_key`) | This is the first SFTP connection, and the host key is not trusted yet. | Compare the fingerprint with the key on the server. Confirm only if it matches. |
 | The SSH host key of this host has changed. (`host_key_changed`) | The key in known_hosts no longer matches the server. | Check that the change is expected, such as a reinstall or renewed key. Then fix the entry in known_hosts on the AuraGo host. Access stays blocked until then. |
 | The host key changed while you were confirming it. (`host_key_mismatch`) | The key the server showed in the trust step is not the key you confirmed. | Try again and check the new fingerprint against the server. |
 | The host rejected the stored credential. Try again in 30 s. (`file_access_auth_backoff`) | The login failed. File access pauses for 30 seconds to avoid lockouts. | Check the user name, password and file-access credential. Wait for the pause to end. |
+| The host key prompt has expired. (`host_key_not_pending`) | The pending host key confirmation is no longer available, so there is nothing left to trust. | Open the Files tab again to get the current host key prompt. |
+| File access is not available for this device. (`file_access_unsupported`) | The device is not an RDP device, so AuraGo offers no SFTP or SMB file access for it. | Use the device's own protocol; Quick Connect file access is limited to RDP devices. |
 | Access denied on C$ | The account has no admin rights over the network. This is usually UAC remote restrictions on a local account. | Use a dedicated SMB share, or set `LocalAccountTokenFilterPolicy` to 1 (lowers protection). |
 
 ## Limits

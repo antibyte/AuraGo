@@ -14,7 +14,7 @@ the asset import. The current runtime contract is below.
 - `/img/personas/animated/<key>.riv`: RIVE 7.0 with embedded images. No external
   PNG atlas is required at runtime.
 - `/js/vendor/rive/rive.js` and `/js/vendor/rive/rive.wasm`: local
-  `@rive-app/canvas@2.43.1`, with `manifest.json` and `LICENSE.txt`.
+  `@rive-app/canvas@2.44.2`, with `manifest.json` and `LICENSE.txt`.
 
 The production manifest `assets/web-assets.json` includes these files. Rebuild
 the resource set and its pinned AuraGo executable; copying source files does not update
@@ -54,9 +54,9 @@ const player = new rive.Rive({
   canvas,
   artboard: entry.artboard,
   stateMachine: 'VoicePersona',
-  autoplay: true,
+  autoplay: false,
   enableRiveAssetCDN: false,
-  layout: new rive.Layout({fit: rive.Fit.Contain}),
+  layout: new rive.Layout({fit: rive.Fit.Contain, alignment: rive.Alignment.Center}),
   onLoad() {
     const inputs = Object.fromEntries(
       player.stateMachineInputs('VoicePersona').map(input => [input.name, input])
@@ -66,6 +66,10 @@ const player = new rive.Rive({
   }
 });
 ```
+
+Production loads with `autoplay: false` and calls `player.play('VoicePersona')`
+only after the inputs are resolved, so the portrait never runs an unconfigured
+state machine; the layout also centers the artboard on the canvas.
 
 - `mode`: idle 0, listening 1, thinking 2, speaking 3, happy 4.
 - `viseme`: rest 0, AA 1, EE 2, OO 3, FV 4.

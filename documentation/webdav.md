@@ -13,7 +13,8 @@ webdav:
   auth_type: "basic" # or "bearer"
   url: "https://your-cloud.example.com/remote.php/dav/files/username/"
   username: "your_username"
-  # Store the password/app password via the Web UI Vault field
+  show_in_filemanager: false
+  # Store the password/app password in the Vault under webdav_password
 ```
 
 For Bearer-token based servers:
@@ -24,11 +25,19 @@ webdav:
   readonly: false
   auth_type: "bearer"
   url: "https://storage.example.com/webdav/"
-  # Store the bearer token via the Web UI Vault field
+  # Store the bearer token in the Vault under webdav_token
 ```
 
+`auth_type` accepts `basic` (the default) and `bearer`. With `readonly: true`
+the agent may only list, read and fetch info; write, mkdir, move and delete are
+refused. `show_in_filemanager` decides whether the WebDAV source appears in the
+Desktop file manager; it is off by default.
+
 > **Note for Nextcloud/ownCloud:** Use the "WebDAV URL" provided in the web interface (Files → Settings).
-> **Secret storage:** WebDAV passwords and bearer tokens are stored in AuraGo's Vault, not persisted in plain text config output.
+> **Secret storage:** WebDAV passwords and bearer tokens are stored in AuraGo's
+> Vault under `webdav_password` and `webdav_token`, not persisted in plain text
+> config output. The Web UI writes them to the `webdav.password` and
+> `webdav.token` paths, which are vault-only and never written to `config.yaml`.
 
 ## Available Operations
 

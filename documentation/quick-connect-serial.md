@@ -66,6 +66,26 @@ profile name as the target and, once online, the session time. The terminal size
 is not shown for serial sessions. The phosphor switch in the status bar works as
 it does for SSH sessions.
 
+### Profile options
+
+A saved profile stores its connection options under these keys:
+
+| Option key | Values | Default |
+| --- | --- | --- |
+| `baud_rate` | 1–4000000 | 115200 |
+| `data_bits` | `7`, `8` | 8 |
+| `stop_bits` | `1`, `2` | 1 |
+| `parity` | `none`, `even`, `odd` | `none` |
+| `flow_control` | `none`, `hardware` (browser source only) | `none` |
+| `local_echo` | `true`, `false` | `false` |
+| `line_ending` | `cr`, `lf`, `crlf`, `none` | `cr` |
+| `dtr` | `true`, `false` | `false` |
+| `rts` | `true`, `false` | `false` |
+
+`hardware` flow control is accepted only for the browser source; the host
+source rejects it. The profile store keeps at most 64 profiles and at most
+64 KiB for the whole list. Unknown option keys are rejected.
+
 ## Docker device passthrough
 
 For a Docker installation, edit the Compose service that runs AuraGo. Add the

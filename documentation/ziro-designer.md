@@ -26,8 +26,17 @@ Files are published individually with their observed ETags, or create-only when
 new. A conflict offers Replace, a complete project copy, or Cancel. Each completed
 file advances only this window's version; a partial failure retains the remaining
 draft and completed progress. There is no transaction across an entire project.
-Files absent from the editor snapshot are not deleted. Manage project folders
-and deletions in the File Manager. Exports use Ziro's regular downloads.
+Files absent from the editor snapshot are not deleted. Symbol and footprint
+libraries that are not bound to the project cannot be published; Shared Save
+reports them as needing Save As, which binds them to the project first. Manage
+project folders and deletions in the File Manager. Exports use Ziro's regular
+downloads.
+
+The native agent tool `ziro_export` is a second AuraGo export path. It runs the
+Store export worker in an isolated KiCad 10 container and produces either a KiCad
+netlist (`netlist`) or a ZIP with Gerber-X2 files, Excellon drill files and an
+`export-manifest.json` (`manufacturing`). It exports saved projects below Shared
+only and never includes unsaved editor drafts.
 
 The adapter accepts at most 200 MiB and 2000 project files, additionally subject
 to AuraGo's configured per-file limit. Relative paths cannot escape the selected

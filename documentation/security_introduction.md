@@ -32,18 +32,22 @@ AuraGo erlaubt es, jede einzelne Fähigkeit des Agents separat zu aktivieren ode
 ```yaml
 agent:
   # Kerneinschränkungen
-  allow_shell: false              # Shell-Befehle verbieten
-  allow_python: false             # Python-Ausführung verbieten
-  allow_filesystem_write: false   # Schreibzugriff auf Dateien verbieten
-  allow_network_requests: false   # HTTP/Netzwerkzugriff verbieten
-  allow_remote_shell: false       # SSH-Fernzugriff verbieten
-  allow_self_update: false        # Selbstmodifikation verbieten
-  allow_mcp: false                # externe MCP-Server verbieten
-  allow_web_scraper: false        # Web-Scraping verbieten
-  sudo_enabled: false             # Sudo-Rechte verbieten
+  allow_shell: false                     # Shell-Befehle verbieten
+  allow_python: false                    # Python-Ausführung verbieten
+  allow_unsafe_host_execution: false     # unsandboxte Ausführung auf dem Host erlauben
+  allow_unsandboxed_shell: false         # Host-Shell ohne Sandbox erlauben
+  allow_filesystem_write: false          # Schreibzugriff auf Dateien verbieten
+  allow_network_requests: false          # HTTP/Netzwerkzugriff verbieten
+  allow_remote_shell: false              # SSH-Fernzugriff verbieten
+  allow_self_update: false               # Selbstmodifikation verbieten
+  allow_package_manager: false           # Paketmanager erlauben
+  allow_mcp: false                       # externe MCP-Server verbieten
+  sudo_enabled: false                    # Sudo-Rechte verbieten
 ```
 
 **Das Prinzip:** Standardmäßig ist nichts erlaubt. Sie entscheiden explizit, welche Fähigkeiten der Agent benötigt.
+
+Zwei Gates sind enger gefasst als die übrigen: `allow_unsafe_host_execution` erlaubt ausdrücklich Python auf dem Host, die Windows-Shell und eine unsandboxte Linux-Shell, `allow_unsandboxed_shell` nur die unsandboxte Linux- und macOS-Shell. Fehlt der Schlüssel oder steht er auf `null`, bleibt der Zugang gesperrt. Das Web-Scraping steht nicht mehr in dieser Liste: `agent.allow_web_scraper` ist veraltet und nach `tools.web_scraper.enabled` migriert.
 
 ### 2. Tool-Level Read-Only Modus
 
@@ -51,16 +55,16 @@ Selbst aktivierte Tools können in den Nur-Lesen-Modus versetzt werden:
 
 ```yaml
 tools:
-  filesystem:
-    enabled: true
-    readonly: true                # Nur lesen, nicht schreiben
-  docker:
-    enabled: true
-    readonly: true                # Nur anzeigen, nicht steuern
   missions:
     enabled: true
     readonly: true                # Nur ansehen, nicht ausführen
+
+docker:
+  enabled: true
+  readonly: true                  # Nur anzeigen, nicht steuern
 ```
+
+Für das Dateisystem gibt es keinen eigenen `tools.filesystem`-Block: Ob der Agent schreiben darf, entscheidet allein `agent.allow_filesystem_write` aus der Danger Zone. Der Docker-Schalter liegt top-level unter `docker:` und nicht unter `tools:`.
 
 ### 3. Vault-basierte Secret-Verwaltung
 
@@ -78,9 +82,9 @@ Für **Realtime Speech** gilt zusätzlich:
 
 ```yaml
 circuit_breaker:
-  max_tool_calls: 20              # Hard-Limit für Tool-Aufrufe
-  llm_timeout_seconds: 180        # Timeout für LLM-Antworten
-  retry_intervals: ["10s", "2m"]  # Kontrollierte Wiederholungen
+  max_tool_calls: 20                    # Hard-Limit für Tool-Aufrufe
+  llm_timeout_seconds: 600              # Timeout für LLM-Antworten
+  retry_intervals: ["10s", "2m", "10m"]  # Kontrollierte Wiederholungen
 ```
 
 ---
@@ -130,7 +134,7 @@ services:
           memory: 4G
 ```
 
-Lege den Vault-Master-Key bevorzugt in `./secrets/aurago_master.key` ab oder nutze Docker Secrets.
+Der Vault-Master-Key wird aus `/etc/aurago/master.key` (systemd-Installation) oder aus einer `.env` neben der Konfiguration gelesen; `AURAGO_MASTER_KEY_FILE` überschreibt den Pfad. Im Container liest der Entrypoint den Key aus dem Docker Secret `/run/secrets/aurago_master_key` oder aus dem oben gemounteten `./secrets/aurago_master.key`; fehlt beides, legt AuraGo den Key in `/app/data/.env` im Volume ab.
 
 **Vorteile:**
 - Einfaches Backup (nur Volumes sichern)

@@ -86,7 +86,8 @@ backchannel/codec support is required. No agent operation accesses a microphone.
 Administrator `POST /api/go2rtc/diagnostics/{id}` and agent `diagnose_stream`
 return the same bounded sanitized diagnosis: container/API state, stage/error
 code, duration, image dimensions and codec/backend information. Hardware testing
-is a separate explicit administrator action; diagnostics do not start containers.
+is a separate explicit administrator action (`POST /api/go2rtc/hardware/test`, the
+**Test saved hardware** button); diagnostics do not start containers.
 The Docker status probe respects the request deadline and a three-second cap;
 `container_state` distinguishes `running`, `stopped` and `unknown`.
 

@@ -62,6 +62,7 @@ The compiler emits host rows 245–264. The runner loads only the required modul
 - Limits and internal errors:
   - every call is bounded by `compiler.Deadline` (5 s, WB5006);
   - a module larger than `compiler.MaxWasmBytes` (32 MiB) is WB5007;
+  - a call that waits for a free compile slot and whose context ends first is WB5008 (the compiler is busy);
   - a panic in any stage is WB9001, an IR verifier failure WB9002, a module the validator rejects WB9003. Callers never see a panic.
 - `internal/wasbas/interp` is the Go reference interpreter. It runs every IR level with the semantics of the wasm module and is the oracle of the tests.
 
@@ -79,6 +80,9 @@ Run `go run ./cmd/wasbas-dev <command>`. `PATH` is a `.bas` file or a project di
 | `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX] [--passes LIST]` | Builds the conformance corpus and the interpreter reference for the Node harness |
 | `passes` | Lists the optimizer passes, their profiles and what they do |
 | `numcorpus --out FILE [--seed N]` | Writes the number formatting corpus |
+| `qbshot [--scale N] [--frames N] [--steps N] PATH OUT.png` | Runs a QB program headless at L0 and writes the QB screen of its last frame as an RGB PNG (scale 1-8, default 2). Exits 1 when the run ends without a QB screen. |
+| `reference` | Prints the language reference as JSON |
+| `diagnostics` | Prints the diagnostic catalog and the runtime errors as JSON |
 
 Exit codes:
 - 0: success.
@@ -136,11 +140,11 @@ Exports (identical in every profile):
 | `wb_str_out` | `(ref null $str) → i32` | Writes a string at the scratch area and returns its length |
 | `wb_str_in` | `(i32 ptr, i32 len) → ref $str` | Reads a string from linear memory |
 
-Imports: 26 functions in module `wb`. Only those still used after dead-code elimination are imported, plus `wb.rt_error`, which every module imports because the runtime helper `$wb_ensure` raises error 7 when `memory.grow` fails.
+Imports: 26 functions in module `wb` (P1). Only those still used after dead-code elimination are imported, plus `wb.rt_error`, which every module imports because the runtime helper `$wb_ensure` raises error 7 when `memory.grow` fails.
 - `console.js` (8): `print_str`, `print_zone`, `cls`, `locate`, `color`, `width`, `input_line` (suspends; its result comes from `res_str`), `inkey`.
 - `core.js` (18): `sleep` (suspends), `timer`, `slice` (suspends), `rt_error` and `end` (never return), `math_sin`, `math_cos`, `math_tan`, `math_atan`, `math_exp`, `math_log`, `math_pow`, `fmt_f64`, `fmt_f32`, `parse_f64`, `res_i32`, `res_f64`, `res_str`.
 - `locate`, `color` and `width` return 0, or 5 for an invalid argument.
-- P4a adds two `core.js` imports to module `wb` for exceptions (see Language (P4a)): `err_take` returns and clears the error number that a failed statement import recorded, and `rt_exc(number, stmt, message)` reports an uncaught exception (never returns). The registry then holds 79 imports.
+- P4a adds two `core.js` imports to module `wb` for exceptions (see Language (P4a)): `err_take` returns and clears the error number that a failed statement import recorded, and `rt_exc(number, stmt, message)` reports an uncaught exception (never returns). The registry then holds 79 imports (P1, P3 and P4a). Today `host.Registry` holds 265 rows: module `wb` has 28 of them, and the other 237 belong to `wb_g3d` (83), `wb_gfx` (38), `wb_data` (26), `wb_phys` (16), `wb_snd` (14), `wb_in` (13), `wb_io` (13), `wb_net` (13), `wb_synth` (7), `wb_gui` (4), `wb_speech` (4), `wb_mod` (3), `wb_bfxr` (2) and `wb_midi` (1).
 
 Strings and memory:
 - Host imports never receive GC references. A string argument crosses as `(ptr, len)` in UTF-16 code units, copied by the module into the scratch area at byte 16 (bytes 0..15 are reserved).
@@ -178,11 +182,13 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
   - `slice` suspends on every 4th call, or with probability 1/2 under a chaos seed (mulberry32).
 - `npm run test:wasbas` (`scripts/test-wasbas.mjs`), which needs no V8 flags:
   1. asserts WasmGC;
-  2. runs `scripts/wasbas/test-runtime-unit.mjs`;
-  3. builds `wasbas-dev`;
-  4. cross-checks the number corpus;
-  5. runs every conformance case for every build. IDE-Run builds also run under chaos seeds 1, 2 and 3. Endless cases must yield three times. Each run is compared with the expected output and with the interpreter.
-  6. checks the line budget (< 1100 lines) of the runtime and harness files.
+  2. checks the vendor bundles byte for byte (`scripts/build-wasbas-vendor.mjs --check`);
+  3. runs the feature probes and prints which of them this Node supports;
+  4. runs the runtime, runner, g3d, studio and editor unit tests (`scripts/wasbas/test-runtime-unit.mjs`, `test-runner-unit.mjs`, `test-g3d-unit.mjs`, `test-studio.mjs`, `test-editor-unit.mjs`);
+  5. builds `wasbas-dev`;
+  6. cross-checks the number corpus;
+  7. runs every conformance case for every build. IDE-Run builds also run under chaos seeds 1, 2 and 3. Endless cases must yield three times. Each run is compared with the expected output and with the interpreter.
+  8. checks the line budget (< 1100 lines) of the runtime and harness files.
 - CI runs the harness in the `go-security` job of `.github/workflows/security-gates.yml` on Node 22.
 
 ### Graphics, input and sound (P3)
@@ -190,7 +196,7 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
 - **Runtime modules.** `gfx2d.js` (import module `wb_gfx`), `input.js` (`wb_in`) and `audio.js` (`wb_snd`) are classic scripts like `core.js`, loaded after `console.js`.
   - Each keeps the state and the checks of the P3 contract, the same rules as Go `internal/wasbas/host`: screen, images and the frame clock; keys, mouse, gamepads and touch; sound handles.
   - They touch no DOM at load time, so `node-host.mjs` loads them with `vm`.
-  - `createHost` returns the import object `host.imports` = `{wb, wb_gfx, wb_in, wb_snd}`. `R.defineImport` installs each import. Without the command log and without a String parameter, the import is the plain function, so a call allocates nothing.
+  - `createHost` returns the import object `host.imports` = `{wb, wb_gfx, wb_in, wb_snd, wb_g3d, wb_phys}`. `R.defineImport` installs each import. Without the command log and without a String parameter, the import is the plain function, so a call allocates nothing.
 - **Devices.** Drawing, sound and gamepads go through optional devices passed to `createHost`. Node passes none, so its runs are headless: state, validation and the command log, no pixels.
   - `R.createCanvasDevice(canvas)` draws with Canvas2D into an off-screen back buffer. `Flip` waits for the next animation frame (and for `SetFPS`), advances the frame and presents the back buffer. Before the first `Flip`, every render tick presents it. Images are canvases filled from binary-alpha pixels (alpha ≥ 128 is opaque).
   - `R.createWebGLDevice(canvas)` (`gfx-webgl.js`, P5b) shares the 19 Canvas2D device methods and draws with WebGL2 into a persistent multisampled back buffer. On each `Flip`, `present()` clears the browser's canvas before copying the picture to it, even when a 3D frame has no 2D overlay. The back buffer survives until the program draws over it. Sprites and images are batched per image and blend mode. Alpha and the camera are applied to the vertices, so 10,000 sprites of one image can share one draw call. Shapes become triangles, and text is a Canvas2D glyph texture per string, size and colour. Edges of ellipses, lines, triangles and fractional rectangles are anti-aliased differently from Canvas2D. Images are uploaded from their pixel mirrors, so they come back after a lost and restored WebGL context. The screen stays black until the next draws.
@@ -206,7 +212,7 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
   - every `wb_gfx`, `wb_in` and `wb_snd` call is counted by its full name;
   - the last 64 `wb_gfx`/`wb_snd` calls are kept with their BASIC-visible arguments: non-finite numbers as `"NaN"`, `"Infinity"` or `"-Infinity"`, Strings cut to 64 code units, no statement id.
   - `runModule` returns the log as `commands`, together with `frames` and `assetsMissing`. `maxFrames` stops a run with `frame_limit`; `keyEvents` is the headless key script.
-- **Sync test.** `internal/wasbas/host/js_sync_test.go` checks that every P3 import signature in the three files, and the 80-row key table of `input.js`, equal the Go registry and `host.Keys`.
+- **Sync test.** `internal/wasbas/host/js_sync_test.go` checks that every import signature of the 15 runtime files that carry the import modules outside `wb` (`gfx2d.js`, `input.js`, `audio.js`, `synth.js`, `midi.js`, `mod.js`, `bfxr.js`, `speech.js`, `qb-screen.js`, `storage.js`, `gui.js`, `data.js`, `net.js`, `gfx3d.js` and `physics.js`), and the 80-row key table of `input.js`, equal the Go registry and `host.Keys`.
 
 Sprite Swarm with 5,000 sprites in desktop Chrome: not yet measured.
 
@@ -298,7 +304,7 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
     - the small integer types `Byte`, `SByte`, `Short` and `UShort` (`UInteger` and `ULong` are out of scope);
     - `On Error`/`Resume`/`Erl`, and `RuntimeError.Line` and `.File`;
     - `PRINT USING`;
-    - at least 350 conformance programs, 40 of them `qb_`, and at least 15 `qbc_` programs.
+    - conformance programs: the corpus test pins at least 60 `qb_` programs, at least 30 `qbc_` programs and at least 400 programs outside `qbc_` (today: 90 `qb_`, 31 `qbc_`, 467 in total).
   - P4c adds QBasic graphics (`SCREEN` modes, `LINE`, `CIRCLE`, `PAINT`, `DRAW`, `PALETTE`, `POINT`, the `WAIT &H3DA, 8` frame sync), sound (`SOUND`, `PLAY`) and text files in a per-project store (`OPEN`, `SaveData`). It also adds eight SCREEN 13 gallery demos, 20 to 27: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain Pond, Julia Morph and Vector Cubes. The corpus grows to 31 `qbc_` programs and 400 programs outside `qbc_` (see QB screen, sound and files below).
 
 ### QB dialect (P4b)
@@ -360,7 +366,7 @@ P4b adds the QB dialect: QBasic programs in text mode. The reference topics `qb`
     - A wrong item kind raises 13 and a format without a field raises 5, both at the user's statement.
   - **Errors in the qb prelude.** An error raised inside a `qb` prelude procedure (`CLS 3`, `COLOR 99`) that nobody handles reports the prelude statement. ON ERROR handlers see the user's line in ERL and RESUME.
 - **Tests.**
-  - Conformance groups: `qb_` (at least 40), `qbc_` (at least 15 classic-style programs, up to 200 lines each) and `num_small_`.
+  - Conformance groups: `qb_` (at least 60), `qbc_` (at least 30 classic-style programs, up to 200 lines each) and `num_small_`.
   - Parse goldens `testdata/parse/qb_stmt` and `qb_decl`.
   - Sema cases `testdata/sema/qb_*.bas` and `small_types.bas`.
   - IR goldens `testdata/ir/qb_small`, `qb_gosub` and `qb_onerror`.
@@ -447,7 +453,7 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - Colours are `RGB()` integers, read as sRGB.
   - Entity and texture handles have separate counters. They start at 1, count up per run and are never reused. Handle 0 means none: the current camera, the scene as parent, or no texture.
 - **On-demand loading** (`core.js`). A console or 2D program loads nothing new.
-  - `R.importModules(bytes)` reads the import section of the wasm module. `R.ON_DEMAND` lists the vendor bundles and runtime files of `wb_g3d` and `wb_phys`. `R.scriptsFor(modules, real)` returns them in load order and leaves out files that are already loaded.
+  - `R.importModules(bytes)` reads the import section of the wasm module. `R.ON_DEMAND` lists the vendor bundles and runtime files of the seven on-demand modules `wb_synth`, `wb_midi`, `wb_mod`, `wb_bfxr`, `wb_speech`, `wb_g3d` and `wb_phys`. `R.scriptsFor(modules, real)` returns them in load order and leaves out files that are already loaded.
   - `wb_g3d` needs `three-core.iife.js`, `gfx3d-scene.js` and `gfx3d.js`. The real runtime adds `three-loaders.iife.js`, `gfx3d-render.js`, `gfx3d-assets.js` and `gfx3d-fx.js`.
   - `wb_phys` needs `wb_g3d` and `physics.js`. The real runtime adds `rapier.iife.js`, and `R.initVendor()` awaits Rapier's `init()`.
   - The runner adds the files as scripts from `/js/vendor/wasbas/` and `/js/wasbas/runtime/` and shows the state `loading` while they load. Node (`scripts/wasbas/node-host.mjs`) loads them with `vm`.
@@ -455,9 +461,11 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - `three-core.iife.js` (global `WasBasThree`): three plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`.
   - `three-loaders.iife.js` (global `WasBasThreeLoaders`): `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`. They are built against the global three, so a page holds one copy of three. P6 reads no MTL file yet.
   - `rapier.iife.js` (global `WasBasRapier`): Rapier with its wasm embedded as base64, so it needs no fetch.
+  - `openmpt.iife.js` (global `WasBasOpenMPT`): the tracker ABI of `synth-studio-tracker-abi.js` plus `ui/js/vendor/tracker/openmpt.wasm` as base64, so the sandbox fetches no Wasm binary.
+  - `bfxr.iife.js` (global `WasBasBfxr`): the checked-in Bfxr 1.0.4 DSP. The build script does not rebuild it; it records its bytes and SHA-256 in `manifest.json`.
   - `manifest.json` records the pins and the bytes and SHA-256 of each file. `LICENSES.txt` supplies the Three.js and meshoptimizer MIT notices and the Rapier Apache-2.0 license to the packaged UI and 3D exports.
   - Size caps catch an unexpected dependency: 1.25 MiB for the core, 512 KiB for the loaders and 6 MiB for Rapier.
-  - `npm run build:wasbas-vendor` writes the five files. `npm run check:wasbas-vendor` (`--check`) rebuilds them in memory and fails if any byte differs. `npm run test:wasbas` runs the check first. The vendor files are outside the JS line budget.
+  - `npm run build:wasbas-vendor` writes the six files `openmpt.iife.js`, `three-core.iife.js`, `three-loaders.iife.js`, `rapier.iife.js`, `LICENSES.txt` and `manifest.json`. `npm run check:wasbas-vendor` (`--check`) rebuilds them in memory and fails if any byte differs. `npm run test:wasbas` runs the check first. The vendor files are outside the JS line budget.
 - **Rendering** (`gfx3d-render.js`).
   - The WebGL2 device (P5b) gains `context()`, `beginExternal()`, `endExternal()` and `drawLayer(tex, w, h)`.
   - `RenderWorld` calls three's `renderer.resetState()` before and after each render, because the device changes GL state between three's frames. `endExternal()` then restores the device's own state.
@@ -548,7 +556,7 @@ The baseline needs every probe up to `typed_funcref`. The browser requests optio
 Checked 2026-12-05, **per upstream documentation, not tested here**:
 - wazero (`github.com/tetratelabs/wazero`) implements the WebAssembly Core specification 1.0 and 2.0.
 - The garbage-collection proposal (WasmGC) is not in its list of supported features, so wazero cannot load WasBas modules.
-- P1 adds no wazero dependency (Part 0 P0-36). Server-side execution uses the Go interpreter `internal/wasbas/interp`.
+- P1 adds no wazero dependency (Part 0 P0-36): no file under `internal/wasbas/` imports wazero. The repository does depend on `github.com/tetratelabs/wazero` (`go.mod`), which `internal/forma/wasm.go` uses for another purpose. Server-side execution uses the Go interpreter `internal/wasbas/interp`.
 
 ### Interpreter throughput
 
@@ -566,7 +574,7 @@ The range pass turns division and remainder by positive powers of two into shift
 
 ### PULSE 128 and live audio
 
-Open example 31, **PULSE 128** (`internal/wasbas/examples/pulse`), choose Release and click in the picture for sound. The preview includes two 11.57-second mono loops from *Galactic Temple* by yd (CC0, `ui/3d/minigolf/audio/music/moon.ogg`, provenance in the adjacent audio manifest). Drag to orbit, use 1–4 to change scenes, Space for a radial impulse, H to toggle instruments, M for music and T for eightfold supersampling.
+Open example 31, **PULSE 128** (`internal/wasbas/examples/pulse`), choose Release and click in the picture for sound. The preview includes two 11.57-second mono loops (`internal/wasbas/examples/pulse/assets/nova.wav` and `halo.wav`, 510,344 bytes each at 22,050 Hz) cut from *Galactic Temple* by yd (CC0, `ui/3d/minigolf/audio/music/moon.ogg`, 96 seconds; provenance in `ui/3d/minigolf/audio/manifest.json`). Drag to orbit, use 1–4 to change scenes, Space for a radial impulse, H to toggle instruments, M for music and T for eightfold supersampling.
 
 The field uses 8,192 independent `Single` trajectories of `x = x * x - c`, each iterated 128 times per bank. Squaring reuses the current value in each lane. The field changes the position and light of every filament. `SIMDActive()` reads an optional immutable `wb_simd` marker emitted only when the module requests this query and the backend actually generates vector code. It reports module contents. The display averages the time from seeding through accumulation, including all banks. Frame rate and throughput include rendering and frame waits.
 
@@ -583,7 +591,7 @@ wasbas-dev run --level 0 --pgo-out calls.json main.bas
 wasbas-dev build --profile release --pgo calls.json -o app.wasm main.bas
 ```
 
-The first command writes a version, source digest and user function call counts only after successful completion. The second requires Release with `inline` enabled. A source change invalidates the profile. Functions with at least 32 calls and at least 5% of the busiest function's count receive extra inlining budget. Constant arguments also lower the estimated cost at a call site so subsequent constant propagation can specialize the copy. The extra budget applies to nonrecursive leaf functions without loops. The caller growth limit remains 2,000 IR values. Compare measured runs and module sizes on your workload before shipping a profiled build.
+The first command writes a version, source digest and user function call counts only after successful completion. The second requires Release with `inline` enabled. A source change invalidates the profile. Functions with at least 32 calls and at least 5% of the busiest function's count receive extra inlining budget. Constant arguments raise the allowed size instead of lowering a cost: each constant argument adds 8 to a credit that is capped at half the budget, so a call above the plain budget is still inlined when its size fits budget plus credit. Inlining then exposes the constant arguments to constant propagation and branch folding. The extra budget applies to nonrecursive leaf functions without loops. The caller growth limit remains 2,000 IR values. Compare measured runs and module sizes on your workload before shipping a profiled build.
 
 ### Historical baseline
 

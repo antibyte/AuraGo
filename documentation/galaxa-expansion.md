@@ -70,7 +70,7 @@ crash dives. Mirror projectiles retain their existing ghost-damage rule.
 The draw order is sector scenery, distant planets, stars, gameplay, then HUD.
 Planets drift at 0.8–1.6 logical pixels/second with at most two pixels of lateral
 parallax. Their 180–340-pixel appearance uses source frames of at least 512×512.
-Twelve frames form 24–48-second atmosphere cycles, blending adjacent frames.
+Twelve frames form 24–46-second atmosphere cycles, blending adjacent frames.
 Warp and camera shake do not affect them. Focus loss and pause stop movement;
 Reduced Motion displays a still frame.
 
@@ -85,7 +85,7 @@ Failed optional loads retain the sector scenery and expose a localized Retry.
 Each planet uses three four-frame sheets, avoiding one large twelve-frame
 texture. The original PNGs increase download and decoded-image memory. The
 resource archive limit is 1.5 GiB; expanded resources remain limited to 2 GiB
-and 20,000 files. See [external web resources](web-assets.md) for the versioned
+and 25,000 files. See [external web resources](web-assets.md) for the versioned
 package and installation contract. No library, HTTP API or database is added.
 
 ## Source files and reproducible checks
@@ -97,9 +97,12 @@ package and installation contract. No library, HTTP API or database is added.
 - `ui/img/galaxa/provenance.json`: source names, prompts, byte sizes and SHA-256 hashes.
 
 Regenerate metadata with `node scripts/build-galaxa-expansion.mjs --write`.
-The Go helper reads the WebP sheets to find transparent grid cuts and stable
-source anchors; it never resizes or re-encodes the artwork. Repair artwork with
-`image_gen`, replace its source record, then regenerate the metadata.
+That script calls the Go helper `scripts/galaxa-atlas-metadata.go`, which reads
+the WebP sheets to find transparent grid cuts and stable source anchors; it
+never resizes or re-encodes the artwork. `--write` recomputes the frame
+rectangles and source anchors from the current sheets and writes only
+`atlas.json` and `provenance.json`. Repair artwork with `image_gen`, replace
+its source record, then regenerate the metadata.
 
 Run these focused checks from the repository root:
 

@@ -27,8 +27,8 @@ Technische Details für Admins (Laufzeiten, Netzregeln, Speicherlayout, Artefakt
 
 ## Was du brauchst und wie du es einschaltest
 
-RuView findest du unter **Config → RuView**, in der Gruppe **Netzwerk & Remote**. Der Block `ruview:` in der
-`config_template.yaml` enthält diese Einstellungen:
+RuView findest du unter **Konfiguration → Smart Home & Geräte → RuView**, in der Gruppe **Smart Home & Geräte**. Der Block `ruview:` in der
+`config_template.yaml` enthält diese Einstellungen; **HTTP-Port** und **Speicherbudget** stehen unter **Verbindung**:
 
 | Einstellung (UI-Beschriftung) | Config-Schlüssel | Standard | Wirkung |
 |---|---|---|---|
@@ -37,6 +37,13 @@ RuView findest du unter **Config → RuView**, in der Gruppe **Netzwerk & Remote
 | **Quelle** (*ESP32-CSI*, *Host-WLAN-RSSI*, *Ausdrückliche Demo*) | `ruview.source` | `esp32` | Woher die Daten kommen. Host-WLAN wird bei verwaltetem Docker nicht angeboten. |
 | **Nur lesen** | `ruview.readonly` | an | Sperrt Starten, Ändern und Löschen. Administratoren dürfen Dienst, Aufnahmen und Training weiter stoppen. |
 | **Agent-Lesezugriff erlauben** (unter **Berechtigungen**) | `ruview.agent_access` | aus | Erlaubt dem Agenten, Status und Messungen zu lesen. Siehe [Datenschutz und Sicherheit](#datenschutz-und-sicherheit). |
+| **Dienstadresse** | `ruview.url` | leer | Adresse des laufenden RuView-Dienstes, zum Beispiel `http://192.168.1.20:3000`. Nur für die Betriebsart **Externe Instanz**. |
+| **Privaten Netzwerkzugriff erlauben** | `ruview.allow_private` | aus | Erlaubt Verbindungen zu Adressen im privaten Netz. Nötig, wenn eine externe Instanz im selben Heimnetz läuft. |
+| **IPv4 des RuView-Empfängers** | `ruview.receiver_ip` | leer | LAN-IPv4 des RuView-Rechners, die ein Board im WLAN erreicht. Nur für die Quelle **ESP32-CSI**. |
+| **UDP-Port** | `ruview.udp_port` | `5005` | Port, auf dem RuView die Messdaten der ESP32-Sensoren empfängt. Die Sensoren nutzen denselben Port. |
+| **UDP freigeben** | `ruview.udp_enabled` | aus | Lässt AuraGo Sensordaten der Boards über UDP empfangen. |
+| **LAN-Bind-Adresse (IPv4)** | `ruview.udp_bind` | leer | IPv4-Adresse der Netzwerkkarte, die Messdaten empfängt. Niemals `0.0.0.0`. |
+| **Erlaubte Quell-IPs/CIDRs, kommagetrennt** | `ruview.udp_allow` | leer | Adressen der Boards, die senden dürfen, zum Beispiel `192.168.1.50` oder `192.168.1.0/24`. |
 
 Änderungen wirken nach **Speichern**. RuView einzuschalten erfordert keinen Neustart von AuraGo. Beim Start startet
 AuraGo eine aktivierte und schreibbare verwaltete Laufzeit im Hintergrund. Läuft AuraGo bereits, drückst du in der App
@@ -51,7 +58,7 @@ dem Loopback) und **Speicherbudget (MiB)** (`ruview.storage_mb`, Standard 1024).
 
 ## Erste Schritte
 
-1. Öffne **Config → RuView**, schalte **Integration aktivieren** ein, wähle **Betriebsart** und **Quelle** und klicke
+1. Öffne **Konfiguration → Smart Home & Geräte → RuView**, schalte **Integration aktivieren** ein, wähle **Betriebsart** und **Quelle** und klicke
    auf **Speichern**.
 2. Für eine verwaltete Laufzeit schalte **Nur lesen** aus und speichere erneut.
 3. Klicke auf **RuView öffnen**. Die App öffnet sich in einem neuen Tab. Im Startmenü steht sie außerdem unter
@@ -296,3 +303,4 @@ Externe Instanzen haben ihren eigenen Speicher, für sie gilt das Budget nicht.
 ---
 
 **Vorheriges Kapitel:** [Kapitel 29: Infra](./29-infra.md)
+**Nächstes Kapitel:** [Kapitel 31: Pixel](./31-pixel.md)

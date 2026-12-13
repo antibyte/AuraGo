@@ -2,15 +2,25 @@
 
 The main agent uses `correct_memory` to preview, apply and inspect corrections
 across core facts, long-term memory, graph properties/claims and user profiles.
-It uses current user statements or runtime-attested system observations. An
-explicit preference or identity change always needs a user statement. Ambiguous
-matches stay visible for review. No separate maintenance agent or UI is added.
+Its three operations are `preview`, `apply` and `status`; `apply` and `status`
+accept only the saved correction ID. It uses current user statements or
+runtime-attested system observations. An explicit preference or identity change
+always needs a user statement. Ambiguous matches stay visible for review. No
+separate maintenance agent or UI is added.
 
-The existing `tools.memory.enabled`, `tools.memory.read_only`, graph enablement
+The existing `tools.memory.enabled`, `tools.memory.readonly`, graph enablement
 and read-only settings, and `personality.user_profiling` govern affected stores.
-No correction unlocks a protected entry. Historical chat, journals, notes and
-source documents are not rewritten. Source-owned graph facts must be changed
-at their source.
+The key is spelled `readonly`; a misspelled key such as `read_only` is ignored
+silently by the config loader and leaves the memory store writable. No correction
+unlocks a protected entry. Historical chat, journals, notes and source documents
+are not rewritten. Source-owned graph facts must be changed at their source.
+
+Open WebUI is the sibling case of the Store LLM relay: it uses the same
+generated `llm_relay_token` secret and the same relay path shape, so the same
+login requirement applies to it as well. `DeepTutorNeedsLogin` counts both app
+IDs, and the rejection message asks you to uninstall DeepTutor *and* Open WebUI
+before disabling login. That Store policy is independent of the memory stores
+governed above.
 
 SQLite stores a session-bound operation with evidence hashes, target references,
 snapshots and execution receipts. Before the additive schema is installed on a

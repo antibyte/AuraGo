@@ -22,6 +22,12 @@ video_studio:
   render_timeout_seconds: 7200
   hardware_encoding: auto
   hardware_device: ""
+  plan:
+    enabled: true
+    agent_provider: ""
+    agent_model: ""
+    max_daily_jobs: 20
+    job_timeout_seconds: 900
 ```
 
 An empty executable path discovers `ffmpeg` and `ffprobe` on the AuraGo server's
@@ -44,6 +50,15 @@ enough free disk space for source copies, staging, previews, and exports.
 The project quota includes its cached previews. Uploads have an overall read
 window of at least fifteen minutes (longer for large asset limits, sized for
 4 MiB/s) and a thirty-second idle deadline.
+
+**Plan mode.** Plan mode is on by default and has its own block in the Video Studio part of the Virtual Desktop
+configuration, under the heading **Plan mode**. The agent turns an idea into a storyboard of scenes that you review and
+edit in Video Studio. Planning only uses the LLM: it generates no images, voices or videos, and it needs Video
+Generation with MiniMax or Google Veo. Its five settings are **Enable plan mode**, **Planning provider** (the LLM
+provider for planning jobs: **Main LLM** uses the main route with its configured failover, a chosen provider is pinned
+to the job without failover), **Planning model (optional)** (replaces the model for planning jobs; empty is the model of
+the provider), **Planning jobs per day** (new plans and scene revisions, between 1 and 1000) and **Planning time limit
+(seconds)** (a planning job that runs longer stops and keeps the scenes planned so far, between 120 and 3600).
 
 ## Editing
 
@@ -344,7 +359,7 @@ effect with it, or press its **+** to add it to the selected clip. A LUT that an
 it asks first, removes those effects in the same undo step, and then deletes the file.
 
 **Effects library.** The library's **Effects** tab lists the effects and the built-in looks by category: **Color**,
-**Detail** and **Stylize** (the looks are listed under Color). Drag one onto a clip in the timeline, or double-click it,
+**Detail**, **Stylize** and **Key** (the looks are listed under Color). Drag one onto a clip in the timeline, or double-click it,
 or press `Enter` or `Space`, to add it to the selected clip. Effects that the server's FFmpeg lacks are greyed out.
 The transitions follow in their own groups (see Transitions and animation).
 
@@ -774,6 +789,7 @@ Local verification includes model validation, real FFmpeg video/audio fixtures, 
 handling, and browser flows. Golden-frame tests render the same frames in the WebGL2 preview and through FFmpeg and
 compare them: every effect, blend mode, mask, key, transition and animation. Most cases also check that the preview
 changes the picture as much as the export does. The FFmpeg tests run on FFmpeg 8.1 and on FFmpeg 5.1 (as in Debian 12).
-Two opt-in benchmarks measure the preview's frame rate on several graphics chips and the export speed (see Preview
-engine, proxies and range check). A local pass does not establish rendering speed on a particular home-lab server or
-acceptance of a paid generation by an external provider.
+Six opt-in benchmarks sit behind `AURAGO_VIDEO_STUDIO_BENCHMARK=1`: the preview's frame rate on several graphics chips,
+the export speed (see Preview engine, proxies and range check), the per-frame share of effects and blend modes, the
+animation and transition costs, the compositing costs and the peak memory of a blend split. A local pass does not
+establish rendering speed on a particular home-lab server or acceptance of a paid generation by an external provider.

@@ -25,10 +25,10 @@ Technical details for administrators (catalog, source adapters, the converter sa
 
 ## What You Need
 
-- **Virtual Desktop on.** Bookshelf runs inside the Virtual Desktop. Under **Config → Virtual Desktop**, the switch
+- **Virtual Desktop on.** Bookshelf runs inside the Virtual Desktop. Under **Config → Apps & workspaces → Virtual Desktop**, the switch
   **Enable Virtual Desktop** (`virtual_desktop.enabled`) must be on. While it is off, the desktop is unavailable and
   the Bookshelf switch has no effect.
-- **Bookshelf on.** Under **Config → Virtual Desktop**, the switch **Enable Bookshelf** (`virtual_desktop.bookshelf_enabled`).
+- **Bookshelf on.** Under **Config → Apps & workspaces → Virtual Desktop**, the switch **Enable Bookshelf** (`virtual_desktop.bookshelf_enabled`).
   It is on by default: `config_template.yaml` sets `bookshelf_enabled: true`, and the config loader also enables it when
   the key is missing.
 - **No restart needed.** Saving the switch takes effect at once. Turning Bookshelf off cancels its running scans and
@@ -58,8 +58,8 @@ Bookshelf only reads your source files. It keeps its own catalog of titles, cove
 |---|---|---|
 | **Local folder** | A folder in the Desktop workspace (by default `agent_workspace/virtual_desktop`) | Choose the Desktop workspace under **Location**, then the folder. |
 | **Upload** | A managed copy in Bookshelf's import folder | Pick files from this device. The originals are not touched. |
-| **WebDAV** | A folder on your WebDAV integration | **Config → WebDAV**: **Enabled** and **Show in File Manager** on. |
-| **Koofr** | A folder on a Koofr mount | **Config → Koofr**: **Enabled** and **Show in File Manager** on. Choose the mount under **Location**. |
+| **WebDAV** | A folder on your WebDAV integration | **Config → Storage & publishing → WebDAV**: **Enabled** and **Show in File Manager** on. |
+| **Koofr** | A folder on a Koofr mount | **Config → Storage & publishing → Koofr**: **Enabled** and **Show in File Manager** on. Choose the mount under **Location**. |
 | **SMB share** | A folder on an SMB share you name | **Server**, **Share**, **Username** and **Password**. No network discovery, no guest access, no SMB1. |
 
 - **Scans start on purpose.** Adding a folder starts a scan (**Add and scan**). Later scans run when you click **Scan now**
@@ -197,7 +197,7 @@ Reading EPUB, PDF, MOBI and the other supported formats does not need a converte
 
 | Message | What helps |
 |---|---|
-| "Bookshelf is turned off" | Switch on **Enable Virtual Desktop** and **Enable Bookshelf** under **Config → Virtual Desktop**. |
+| "Bookshelf is turned off" | Switch on **Enable Virtual Desktop** and **Enable Bookshelf** under **Config → Apps & workspaces → Virtual Desktop**. |
 | "Could not load your library." | Check that AuraGo is running and that your sign-in is still valid, then choose **Try again**. |
 | "Could not browse this location." | The folder or connection is missing or refuses access. Check the source settings. |
 | "The library scan could not be completed." | Check that the source is reachable and scan again. Up to four scans may run at once, so wait for one to finish. |

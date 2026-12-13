@@ -1,8 +1,9 @@
 # Google Workspace through gog
 
 AuraGo can use its managed gog helper alongside the native Google Workspace
-integration. Their accounts, credentials and permissions are independent. No
-mail application is installed: Gmail is available through the agent.
+integration. Their accounts, credentials and permissions are independent. The
+installed Mailer app reads and manages connected email accounts, drafts and
+outgoing mail. Gmail is available through the agent and through Mailer.
 
 ## Setup
 
@@ -44,7 +45,7 @@ normal data directory to retain the installed helper across container updates.
 
 ## Accounts, grants and credentials
 
-Secrets live only in Vault keys `oauth_gog_client_<id>` and `oauth_gog_<id>`.
+Secrets live only in Vault keys `oauth_gog_client_<id>` and `oauth_gog_token:<id>`.
 These use the existing OAuth secret export-deny policy. Processes receive a
 short-lived access token, an isolated `GOG_HOME`, and a minimal environment;
 they cannot use a pre-existing local gog login. Refreshes are serialized per
@@ -114,8 +115,11 @@ validators, permissions, manuals, native schema and the curated contracts in
 `antibyte/agotrain` together. Preserve the existing native tool catalog.
 
 Admin routes are under `/api/gog/`; Desktop routes are under
-`/api/desktop/integrations/gog/`. All probes and mutations use POST. Desktop
-storage reuses `/api/desktop/storage/` with additive account/object IDs.
+`/api/desktop/integrations/gog/`. Probes and mutations use POST. GET is
+accepted for `/api/gog/status`, `/api/gog/accounts` and
+`/api/gog/oauth/callback`, and for the Desktop account list. A configuration
+holds at most 20 gog accounts. Desktop storage reuses `/api/desktop/storage/`
+with additive account/object IDs.
 
 Run focused Go tests matching `Gog`, existing Desktop storage regressions, locale
 checks, `node scripts/build-ui-bundles.js --check`, and

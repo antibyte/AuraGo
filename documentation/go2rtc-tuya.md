@@ -11,7 +11,7 @@ Open **Configuration → go2rtc → Tuya accounts**, or **Network Cameras → Tu
 
 Choose **HD** as the main stream and **SD** as the optional substream. Test each selected quality before adding a camera. If HD fails, **Use SD** changes the selection explicitly and removes the duplicate substream. Some cameras do not offer HD through Tuya WebRTC. A successful probe verifies a JPEG frame and reports its dimensions and codecs; these are the bounded test image's dimensions, not a claim about the camera's maximum resolution.
 
-Camera IDs, snapshots, detection, playback modes and CPU/GPU profiles use the existing go2rtc media paths. Tuya snapshots come from the stream; no separate camera JPEG URL is invented. RTSP TCP/UDP options are hidden for account-managed Tuya cameras. Preloading, detection and talk are initially off. Talk additionally requires an advertised audio backchannel, `go2rtc.talk` or administrator rights, enabled LAN WebRTC and the existing push-to-talk lease.
+Camera IDs, snapshots, detection, playback modes and CPU/GPU profiles use the existing go2rtc media paths. Tuya snapshots come from the stream; no separate camera JPEG URL is invented. RTSP TCP/UDP options are hidden for account-managed Tuya cameras. Preloading, detection and talk are initially off. Talk additionally requires an advertised audio backchannel, `go2rtc.talk` or administrator rights, enabled LAN WebRTC and the existing push-to-talk lease. A failed check or discovery reports a Tuya error code: `tuya_auth_failed`, `tuya_region_error`, `tuya_permission_missing`, `tuya_mqtt_failed`, `tuya_timeout`, `tuya_sidecar_unsupported`, `tuya_busy`, `tuya_response_invalid` or `tuya_invalid_configuration`. An unreachable sidecar reports `api_unavailable`; any other failure is reported as `tuya_connection_failed`.
 
 ## Saving and lifecycle
 
@@ -29,7 +29,7 @@ Tuya requires provider cloud services, MQTT and possibly provider STUN/TURN serv
 
 Managed CPU and hardware images retain their reviewed digest pins and build the additional pinned Tuya patch. The private API must advertise `aurago_tuya=post-v1`; unsupported images fail visibly. The extension uses bounded POST requests and never exposes the upstream credential-bearing GET endpoint. Neither `api/tuya` nor the private `api/aurago/tuya` path is available through AuraGo's viewer or optional upstream web UI proxy. Source URLs remain absent from generated configuration, and upstream logs remain disabled.
 
-Administration endpoints: `GET/POST /api/go2rtc/tuya/accounts`, `PATCH/DELETE /api/go2rtc/tuya/accounts/{id}`, and `POST /api/go2rtc/tuya/discover` or `/test`. They require administrator access and same-origin mutation requests. Agents can diagnose configured cameras under their existing rights; they cannot enumerate credentials, manage accounts or access the microphone.
+Administration endpoints: `GET/POST /api/go2rtc/tuya/accounts`, `PATCH/DELETE /api/go2rtc/tuya/accounts/{id}`, and `POST /api/go2rtc/tuya/discover` or `/test`. They require administrator access and same-origin mutation requests. Account discovery and camera tests report the same Tuya error codes. Agents can diagnose configured cameras under their existing rights; they cannot enumerate credentials, manage accounts or access the microphone.
 
 ## Verification
 

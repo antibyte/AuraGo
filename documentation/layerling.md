@@ -14,11 +14,15 @@ File dialogs remain available. Use **Exit fullscreen** or **Esc** to return.
 
 ## Files
 
-In Forma Studio, select a saved revision. **Open parts in Layerling** imports
-separate named bodies with their base colours and arrangement. **Open in
-Layerling** imports one STL body and lets you undo its resize in the editor.
+In Forma Studio, select a saved revision. **Open parts in Layerling** transfers
+the revision as 3MF and imports separate named bodies with their base colours
+and arrangement. **Open in Layerling** transfers the revision as STL and imports
+one body, which lets you undo its resize in the editor.
 Both open a new project in millimetres and fit oversized models to the
-workplane. The parts import allows for the editor's placement offset.
+workplane. The parts import allows for the editor's placement offset: Layerling
+places the imported assembly 10 mm off center on each axis, so the parts import
+reserves that margin with `max_width = workWidth - 20` and
+`max_depth = workDepth - 20`.
 Layerling displays the applied percentage. Review the print setup and save
 when ready.
 
@@ -48,6 +52,12 @@ edits and Desktop file writes. Desktop agent access and readonly remain upper
 bounds. Window AI chat supplies the exact connected editor ID. General Desktop
 chat can list eligible editors; it must choose explicitly when ambiguous.
 
+The agent tool is named `layerling` and works on one open editor at a time, so
+every call needs the exact `editor_id`. Start with `list_editors` to find the
+eligible editors, then use `describe` to read an operation's pinned parameter
+schema before calling it with its JSON arguments. The operation names are listed
+in `scripts/layerling/operations.json`.
+
 In the editor's AI chat, ask for a colour change by part name or selection.
 With write access, the agent can inspect the loaded bodies and set each
 body's colour with `update_object`.
@@ -66,8 +76,11 @@ collaborative simultaneous editing or direct printer control.
 
 Upstream is Layerling **1.154.1**, commit
 `bdf50b068f7b0475dece5307e1b2019aa10d5305` (tag `v1.154.1`), licensed **AGPL-3.0-only**.
-The editor's Source code and AGPL links provide the corresponding source archive
-including the integration changes, dependency lockfile, license and build guide.
+The editor toolbar offers **Source code** and **AGPL-3.0** controls. They provide
+the corresponding source archive including the integration changes, dependency
+lockfile, license and build guide. Both stay reachable when Layerling is
+disabled, because the server still serves `source.zip` and `LICENSE.txt` in that
+state.
 Build details and upstream archive checksum: `scripts/layerling/README.md`.
 Browser assets live under `ui/js/vendor/layerling` and are included in AuraGo's
 verified external web resource set. Asset packaging and deployment follow

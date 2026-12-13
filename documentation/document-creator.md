@@ -21,8 +21,11 @@ must match a 1–12-column header. Errors identify the section and row.
 
 Conversion requires one regular source file, merging at least two. The maximums
 are 20 files, 32 MiB per file and 64 MiB total. Path protections and limits apply
-before staging and again during reads, including direct backend calls. Generated
-PDF/image responses remain limited to 10 MiB. Output creation never overwrites:
+before staging and again during reads, including direct backend calls. The 10 MiB
+limit on generated PDF/image responses depends on the backend: it is the shared
+HTTP response limit of the Gotenberg backend, while the Maroto backend writes its
+PDF to disk without an output limit of its own. The built-in browser renderer
+bounds its PDF at 64 MiB. Output creation never overwrites:
 `report.pdf` is followed by `report-1.pdf` through `report-999.pdf`, then a clear
 error. Responses and media registration use the actual filename. Unicode names
 are retained; controls, NTFS streams and reserved device names are rejected.

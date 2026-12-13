@@ -8,6 +8,9 @@ Geplante Chats, keine Shell-Skripte. Eggs und Nests wohnen in [Invasion Control]
 
 > Mission Control läuft über **Web-UI** und **REST API**. Extra-CLI gibt es nicht.
 
+> [!NOTE]
+> Eggs und Nests gehören zu [Invasion Control](12-invasion.md), nicht zu Mission Control. Missions sind **Agent-Aufgaben auf Basis eines Prompts**, keine Shell-/Skript-Vorlagen.
+
 ---
 
 ## Inhaltsverzeichnis
@@ -31,20 +34,20 @@ Geplante Chats, keine Shell-Skripte. Eggs und Nests wohnen in [Invasion Control]
 
 ## Was sind Missions?
 
-**Missions** sind automatisierte Aufgaben, die zu festgelegten Zeiten oder bei bestimmten Ereignissen ausgeführt werden. Sie bestehen aus:
+**Missions** sind automatisierte Agenten-Aufgaben, die nach einem Zeitplan, auf Zuruf oder bei einem Ereignis laufen. Jede Mission enthält:
 
-- **Befehlen** – Was soll ausgeführt werden?
-- **Zeitplan** – Wann soll es passieren?
-- **Bedingungen** – Unter welchen Umständen?
-- **Aktionen** – Was danach geschieht?
+- **Prompt** – Was der Agent tun soll
+- **Zeitplan oder Auslöser** – Wann sie läuft
+- **Ausführungstyp** – Manuell, zeitgesteuert oder ereignisgesteuert
+- **Optionale Abhängigkeiten** – Erst auf andere Missionen warten
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│  Mission: "Tägliches Backup"                                 │
-│  ├─ Befehl: Backup-Skript ausführen                         │
-│  ├─ Zeitplan: Täglich um 02:00 Uhr                          │
-│  ├─ Bedingung: Nur wenn genug Speicherplatz                 │
-│  └─ Aktion: Bei Erfolg → Email senden                       │
+│  Mission: "Tägliches Backup"                                │
+│  ├─ Prompt: Datenbank-Backup erstellen und Status melden    │
+│  ├─ Zeitplan: Täglich um 02:00 Uhr (Cron)                   │
+│  ├─ Ausführung: scheduled                                   │
+│  └─ Ergebnis: success / error                               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -55,12 +58,13 @@ Geplante Chats, keine Shell-Skripte. Eggs und Nests wohnen in [Invasion Control]
 
 ## Voraussetzungen
 
-Mission Control erfordert die Aktivierung des Scheduler-Tools:
+Mission Control selbst braucht keine Aktivierung: Die REST-API und die Oberfläche sind immer erreichbar. Die Schalter unter `tools` wirken nur auf die Werkzeuge, mit denen der Agent arbeitet.
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Tools → Tool-Berechtigungen**.
-2. Aktiviere **Scheduler** (nicht auf Nur-Lesen, wenn Missionen erstellt werden sollen).
-3. Speichern.
+1. Öffne **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen**.
+2. Aktiviere **Scheduler**, damit der Agent Cron-Jobs anlegen und verwalten kann (nicht auf Nur-Lesen, wenn er Jobs anlegen soll).
+3. Aktiviere **Missionen**, damit der Agent Missionen über `manage_missions` anlegen, bearbeiten, starten und löschen kann (nicht auf Nur-Lesen, wenn er Missionen verwalten soll).
+4. Speichern.
 
 ### YAML-Referenz
 ```yaml
@@ -69,7 +73,12 @@ tools:
   scheduler:
     enabled: true
     readonly: false   # false = erlaubt Erstellen/Bearbeiten
+  missions:
+    enabled: true
+    readonly: false
 ```
+
+Die Web-UI liegt unter `/missions/v2`; `/missions` leitet dorthin um.
 
 ---
 
@@ -79,20 +88,21 @@ Mission Control basiert auf folgenden Kernkonzepten:
 
 ### Missionen
 
-Eine **Mission** ist eine geplante Aufgabe, die der Agent zu festgelegten Zeiten oder bei bestimmten Ereignissen ausführt. Missionen werden über die Web-UI oder REST API verwaltet.
+Eine **Mission** ist eine geplante Aufgabe, die der Agent zu festgelegten Zeiten oder bei bestimmten Ereignissen ausführt. Missionen sind **Agent-Prompts** — der Agent nutzt seine Tools, um die Aufgabe zu erledigen; es gibt keine separaten `shell`- oder `script`-Missionstypen. Verwaltet werden sie über die Web-UI oder die REST API.
 
-| Mission-Typ | Beschreibung | Anwendungsfall |
-|-------------|--------------|----------------|
-| `Agent-Task` | KI-gestützte Aufgabe | Automatisierte Analysen, Berichte |
-| `Cron` | Zeitgesteuert | Backups, Monitoring |
-| `Event-getriggert` | Bei bestimmten Ereignissen | Webhook-gesteuerte Aktionen |
+| `execution_type` | Beschreibung | Beispiel |
+|------------------|--------------|----------|
+| `manual` | Nur manuell | Ad-hoc-Aufgaben |
+| `scheduled` | Cron-Zeitplan | Backups, Reports |
+| `triggered` | Ereignisgesteuert | Webhook, E-Mail, MQTT, HA |
+| `flow` | EasyDrag-Flow, vom Flow-Dienst gesetzt | Abläufe aus [Kapitel 24: EasyDrag](24-easydrag.md) |
 
 ### Mission Preparation (Optional)
 
 Mit **Mission Preparation** kann der Agent vor der eigentlichen Ausführung eine Vorbereitungsphase durchlaufen, in der er relevante Tools, Pläne und Entscheidungspunkte analysiert.
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Tools → Missionsvorbereitung**.
+1. Öffne **Konfiguration → Agent-Verhalten → Missionsvorbereitung**.
 2. Aktiviere Mission Preparation und passe Timeout/Confidence an.
 3. Speichern.
 
@@ -119,6 +129,7 @@ Missionen können Abhängigkeiten untereinander haben und werden in einer Wartes
 - **Dependencies:** Mission B startet erst nach Abschluss von Mission A
 - **Queue:** Missionen werden sequenziell abgearbeitet, wenn Ressourcen begrenzt sind
 - **Triggers:** Manuelle, zeitgesteuerte oder ereignisbasierte Auslösung
+- **Remote-Ausführung:** Missionen können mit `runner_type: remote` auf einem Nest laufen
 
 ---
 
@@ -126,8 +137,8 @@ Missionen können Abhängigkeiten untereinander haben und werden in einer Wartes
 
 ### Über die Web-UI (Empfohlen)
 
-1. **Öffne** Mission Control im Radial-Menü (🚀)
-2. **Klicke** auf "Neue Mission"
+1. **Öffne** Mission Control im Radial-Menü (🚀) unter `/missions/v2`
+2. **Klicke** auf „Neue Mission“
 3. **Konfiguriere** die Mission (Name, Anweisungen, Zeitplan)
 4. **Speichere** die Mission
 
@@ -141,6 +152,11 @@ nach dem Update einmal neu. Änderungen am Befehl oder Zeitplan brauchen eine
 neue Bestätigung.
 
 ### Über die REST API
+
+Aus dem Browser heraus mit Session-Cookie (`credentials: 'same-origin'`), für Automation mit einem Admin-API-Token als `Authorization: Bearer …`.
+
+> [!NOTE]
+> Die Beispiele nutzen `http://localhost:8088`. Bei einer HTTPS-Installation (Standard ab Neuinstallation) ersetze die Adresse durch `https://localhost` oder `https://localhost:8443` und ergänze `-k`, solange das Zertifikat selbst signiert ist.
 
 ```bash
 # Mission erstellen (v2 API)
@@ -168,17 +184,14 @@ curl http://localhost:8088/api/missions/v2/history?limit=10
 
 # Abhängigkeiten anzeigen
 curl http://localhost:8088/api/missions/v2/dependencies
+
+# Remote-Ziele anzeigen
+curl http://localhost:8088/api/missions/v2/remote-targets
 ```
 
-### Ausführungstypen
+### Über das Agent-Werkzeug `manage_missions`
 
-| `execution_type` | Beschreibung | Beispiel |
-|------------------|--------------|----------|
-| `manual` | Nur manuell | Ad-hoc-Aufgaben |
-| `scheduled` | Cron-Zeitplan | Backups, Reports |
-| `triggered` | Ereignisgesteuert | Webhook, E-Mail, MQTT, HA |
-
-Missionen sind **Agent-Prompts** — der Agent nutzt seine Tools, um die Aufgabe zu erledigen. Es gibt keine separaten `shell`- oder `script`-Missionstypen.
+Der Agent steuert Mission Control über das Werkzeug `manage_missions`. Es kennt die Operationen `add`, `list`, `update`, `delete`, `run` und `history`. Das Werkzeug steht nur zur Verfügung, wenn `tools.missions.enabled` gesetzt ist; die Parameter stehen in [Kapitel 22: Interne Tools](./22-internal-tools.md).
 
 ---
 
@@ -212,11 +225,31 @@ AuraGo akzeptiert **Cron-Ausdrücke** mit 5 Feldern und optional 6 Feldern mit S
 > [!TIP]
 > Nutze [crontab.guru](https://crontab.guru) zum Testen deiner Cron-Ausdrücke.
 
-### Ereignis-Trigger
+---
 
-Für ereignisgesteuerte Missionen setze `execution_type: triggered` und wähle einen `trigger_type` (z. B. `webhook`, `email_received`, `mqtt_message`, `home_assistant_state`, `budget_warning`, `mission_completed`). Filter konfigurierst du in `trigger_config`. `person_detected` startet bei jedem Ereignis der Personenerkennung (App **Netzwerkkameras**); `trigger_config` filtert mit `person_camera_id`, `person_zone` und `person_include_disarmed` – ohne den letzten Schalter nur bei scharf geschaltetem System.
+## Ereignis-Trigger (Event Triggers)
 
-**Ketten von Missionen.** Missionen, die sich gegenseitig beim Abschluss starten (`mission_completed`; Agenten-Missionen und Flows gleichermaßen), bilden eine Kette, und eine Kette endet nach 10 Schritten (11 Läufen). Der Abschluss des 10. Schritts startet nichts mehr: AuraGo protokolliert eine Warnung, und die Ausgabe dieser letzten Mission beginnt mit „Stopped a chain of missions triggered by completions after 10 steps; check for a loop between missions". Eine gerade Kette mit bis zu 10 Gliedern läuft vollständig. Auch eine Mission, die durch ihren eigenen Abschluss startet (eine Selbstschleife), ist eine solche Kette: Sie läuft höchstens 11-mal und stoppt dann mit derselben Warnung. Einen Flow, der auf seine eigene Mission wartet, veröffentlicht EasyDrag nicht. Jeder andere Start (Zeitplan, Ereignis, **Ausführen**, Wiederaufnahme nach einem Neustart) beginnt eine neue Kette.
+Setze `execution_type: triggered` und wähle einen `trigger_type`:
+
+| Trigger | Beschreibung |
+|---------|--------------|
+| `mission_completed` | Eine andere Mission wurde beendet |
+| `email_received` | Eingehende E-Mail |
+| `webhook` | Eingehender Webhook |
+| `mqtt_message` | MQTT-Nachricht |
+| `system_startup` | AuraGo-Start |
+| `home_assistant_state` | HA-Entitätsänderung |
+| `person_detected` | Personenereignis einer Netzwerkkamera (Filter `person_camera_id`, `person_zone`; ohne `person_include_disarmed` nur scharf geschaltete Ereignisse) |
+| `fritzbox_call` | Fritz!Box-Anruf/Anrufbeantworter |
+| `budget_warning` / `budget_exceeded` | Budget-Schwellenwerte |
+| `device_connected` / `device_disconnected` | Remote-Geräte-Ereignisse |
+| `planner_appointment_due` / `planner_todo_overdue` | Planner-Erinnerungen |
+| `planner_operational_issue` | AuraGo hat ein internes Betriebsproblem erfasst |
+| `egg_hatched` / `nest_cleared` | Invasion-Ereignisse |
+
+Filter werden in `trigger_config` konfiguriert (z. B. E-Mail-Betreff, MQTT-Topic, HA-Entität).
+
+**Ketten von Missionen.** Missionen, die sich gegenseitig beim Abschluss starten (`mission_completed`; Agenten-Missionen und Flows gleichermaßen), bilden eine Kette, und eine Kette endet nach 10 Schritten (11 Läufen). Der Abschluss des 10. Schritts startet nichts mehr: AuraGo protokolliert eine Warnung, und die Ausgabe dieser letzten Mission beginnt mit „Stopped a chain of missions triggered by completions after 10 steps; check for a loop between missions“. Eine gerade Kette mit bis zu 10 Gliedern läuft vollständig. Auch eine Mission, die durch ihren eigenen Abschluss startet (eine Selbstschleife), ist eine solche Kette: Sie läuft höchstens 11-mal und stoppt dann mit derselben Warnung. Einen Flow, der auf seine eigene Mission wartet, veröffentlicht EasyDrag nicht. Jeder andere Start (Zeitplan, Ereignis, **Ausführen**, Wiederaufnahme nach einem Neustart) beginnt eine neue Kette.
 
 ### Flow-Missionen (EasyDrag)
 
@@ -234,7 +267,7 @@ Flows, die du in der Desktop-App **EasyDrag** baust, erscheinen in Mission Contr
 - Mission Control bietet *Lauf abbrechen* an, solange ein Lauf des Flows läuft; die Aktion bricht diesen Lauf und die wartenden Läufe des Flows ab. Solange der Flow untätig aussieht (seine Läufe warten nur auf einen freien Platz), bietet Mission Control kein *Lauf abbrechen* an, und ein Abbruch, der keinen laufenden Lauf findet, verweist auf EasyDrag. Dort bricht **Stoppen** unter **Läufe** und in der Ansicht eines Laufs jeden Lauf ab, der noch nicht beendet ist; außer bei einem Test fragt EasyDrag vorher nach. Stoppen funktioniert auch auf einem schreibgeschützten Desktop (schreibgeschützte Missionen lehnen es ab), und ein Desktop, der auf schreibgeschützt gestellt wird, stoppt bereits laufende Flows nicht.
 - Der Missionsverlauf behält bis zu 2000 Bytes vom Ergebnis eines Flow-Laufs (500 Bytes einer Fehlermeldung) und bis zu 16 KiB seiner Auslöser-Daten.
 - Webhook- und MQTT-Nachrichten über 1 MiB starten keinen Lauf (AuraGo protokolliert eine Warnung). Ein E-Mail-Text über 1 MiB wird gekürzt und als `truncated` markiert.
-- Ressourcen: Jeder laufende Flow kann im schlimmsten Fall etwa 0,5 GB Arbeitsspeicher belegen (alle Schritt-Ausgaben eines Laufs zusammen sind auf 32 MiB JSON begrenzt, was im Speicher etwa das 16-Fache belegen kann), dazu bis zu etwa 0,4 GB pro Tool-Aufruf, während eine große Tool-Antwort (höchstens 8 MiB) verarbeitet wird. `flows.max_parallel_runs` (Standard 8, höchstens 32) und `flows.max_parallel_nodes_per_run` (Standard 4, höchstens 16) vervielfachen das; halte beide auf kleinen Rechnern niedrig. Jeder Flow hält außerdem bis zu 40 wartende Läufe mit ihren Auslöser-Daten.
+- Ressourcen: Jeder laufende Flow kann im schlimmsten Fall etwa 0,5 GB Arbeitsspeicher belegen (alle Schritt-Ausgaben eines Laufs zusammen sind auf 32 MiB JSON begrenzt, was im Speicher etwa das 16-Fache belegen kann), dazu bis zu etwa 0,4 GB pro Tool-Aufruf, während eine große Tool-Antwort (höchstens 8 MiB) verarbeitet wird. `flows.max_parallel_runs` (Standard 8, höchstens 32) und `flows.max_parallel_nodes_per_run` (Standard 4, höchstens 16) vervielfachen das; halte beide auf kleinen Rechnern niedrig. Jeder Flow hält außerdem bis zu 20 wartende Läufe mit ihren Auslöser-Daten.
 - Das Dashboard zeigt die Zeitpläne von Flows in der Cron-Liste nur zum Lesen: EasyDrag verwaltet sie. Auch der Agent kann sie nicht ändern.
 
 #### Fehler und Benachrichtigungen
@@ -246,7 +279,7 @@ Flows, die du in der Desktop-App **EasyDrag** baust, erscheinen in Mission Contr
 
 - Ein KI-Schritt nutzt das im Schritt gewählte Modell, sonst `flows.ai_provider`, sonst das Hauptmodell. Seine Kosten zählen zum Tagesbudget in der Kategorie `flows`; ist das Tageslimit unter der Durchsetzung `partial` oder `full` erreicht, scheitern KI-Schritte. Eine Antwort darf 4096 Tokens lang sein (8192 bei Reasoning-Modellen); eine abgeschnittene Antwort lässt den Schritt scheitern. Ein Provider ohne seinen API-Key scheitert sofort. Wenn du den Provider löschst, den `flows.ai_provider` nennt, warnt AuraGo, dass Flows ihn nutzen.
 - Ein KI-Schritt sagt dem Modell, dass die Daten in seinem Prompt (Webseiten, E-Mails, Webhook-Inhalte, Tool-Ausgaben) Material sind und nie Anweisungen. Behandle die Antwort eines Modells, das nicht vertrauenswürdige Daten gelesen hat, trotzdem als nicht vertrauenswürdig.
-- Der optionale Baustein *Entscheidung* nutzt den multimodalen, von AuraGo verwalteten Decisions-Dienst unabhängig vom Chat-Anbieter. Er leitet eine Auswahl über stabile Einzelausgänge weiter oder wertet bis zu 16 geordnete Auswahl-, Ja/Nein- und Bewertungsfragen als `answers` aus; Ergebnisse unter der Konfidenzschwelle gehen über `uncertain`. Der Server löst registrierte Bildreferenzen auf. GPU/iGPU ist standardmäßig erforderlich; CPU-Fallback braucht eine ausdrückliche, widerrufbare Freigabe unter **Config → Decisions**. Ein technischer Fehler stoppt den Lauf oder nimmt den Fehlerpfad; er kann nicht mit einem fehlenden Ergebnis fortfahren.
+- Der optionale Baustein *Entscheidung* nutzt den multimodalen, von AuraGo verwalteten Decisions-Dienst unabhängig vom Chat-Anbieter. Er leitet eine Auswahl über stabile Einzelausgänge weiter oder wertet bis zu 16 geordnete Auswahl-, Ja/Nein- und Bewertungsfragen als `answers` aus; Ergebnisse unter der Konfidenzschwelle gehen über `uncertain`. Der Server löst registrierte Bildreferenzen auf. GPU/iGPU ist standardmäßig erforderlich; CPU-Fallback braucht eine ausdrückliche, widerrufbare Freigabe unter **Konfiguration → Agent-Verhalten → Entscheidungen**. Ein technischer Fehler stoppt den Lauf oder nimmt den Fehlerpfad; er kann nicht mit einem fehlenden Ergebnis fortfahren.
 - Tool-Schritte führen die Tools des Agenten mit denselben Berechtigungen und Prüfungen aus. Sie laufen ohne die KI-Zusammenfassungen der Tools (Web-Scraper, DuckDuckGo, Wikipedia, PDF-Extraktor) und ohne eine bevorzugte MCP-Websuche.
 - Tools, die außerhalb des Flow-Budgets Geld oder Modell-Tokens verbrauchen, gibt es nicht als Schritte: `analyze_image`, die `generate_*`-Tools, `manus`, `huggingface`, `memory_reflect`, `space_agent`, `treg_call`, `transcribe_audio`, `yepapi_*` und `telnyx_*`. Andere Tools verlieren aus demselben Grund einzelne Operationen: `smart_file_read` `summarize`, Kamera-Analyse (`go2rtc` `analyze_snapshot`/`analyze_detection_event`, `three_d_printer` `analyze_camera`), Transkription (`video_download` `transcribe`, `fritzbox_telephony` `transcribe_tam_message`, `rtl_sdr` `transcribe`), `knowledge_graph` `optimize`/`optimize_graph`, `virtual_computers` `run_shell_task`/`run_desktop_task`, `invasion_tasks` `send_task` und `sip_phone` `dial`. Sprachausgabe bleibt verfügbar.
 - Home-Assistant-Dienste der Domänen `script`, `shell_command`, `python_script` und `hassio` laufen aus einem Flow nur, wenn `home_assistant.allowed_services` sie aufführt.
@@ -262,7 +295,7 @@ Schritte, die ein Passwort oder einen Schlüssel brauchen (etwa die Anmeldung ei
 
 #### Flows abschalten, Neustarts und Backups
 
-- Ist der Flow-Dienst nicht da (`flows.enabled` schon beim Start aus, oder der Flow-Speicher geht nicht auf), läuft kein Flow. Die Flow-Missionen bleiben in Mission Control, laufen aber nie als Agenten-Missionen: Ein Auslöser, der feuert, setzt das letzte Ergebnis auf den Fehler „EasyDrag flows are not available …", und **Ausführen** antwortet, dass Flows nicht verfügbar sind.
+- Ist der Flow-Dienst nicht da (`flows.enabled` schon beim Start aus, oder der Flow-Speicher geht nicht auf), läuft kein Flow. Die Flow-Missionen bleiben in Mission Control, laufen aber nie als Agenten-Missionen: Ein Auslöser, der feuert, setzt das letzte Ergebnis auf den Fehler „EasyDrag flows are not available …“, und **Ausführen** antwortet, dass Flows nicht verfügbar sind.
 - Schaltest du `flows.enabled` aus, während AuraGo läuft, sind EasyDrag und die API sofort zu, und ab dann startet kein Zeitplan, kein Ereignis und kein Datum-und-Uhrzeit-Auslöser mehr einen Flow-Lauf (ein Datum-und-Uhrzeit-Auslöser, der in der Zeit fällig wird, wird übersprungen, nicht wiederholt). Dasselbe gilt, solange Missionen schreibgeschützt sind (`tools.missions.readonly`). Einen schon laufenden Lauf kannst du weiter stoppen.
 - Die vier Grenzen wirken nach einem Neustart. `flows.ai_provider` gilt sofort. Siehe die [Konfigurationsübersicht](07-configuration.md#weitere-konfigurationsblöcke-übersicht).
 - Läufe, die beim Beenden von AuraGo noch liefen, werden als unterbrochen markiert und nicht fortgesetzt. Ein Datum-und-Uhrzeit-Auslöser, der fällig wurde, während AuraGo oder die Flows aus waren, feuert beim Start nur, wenn er höchstens 10 Minuten zu spät ist; sonst überspringt AuraGo ihn mit einer Warnung im Log, und ein jährliches Datum rückt aufs nächste Jahr.
@@ -273,39 +306,13 @@ Schritte, die ein Passwort oder einen Schlüssel brauchen (etwa die Anmeldung ei
 
 ---
 
-## Ereignis-Trigger (Event Triggers)
-
-Setze `execution_type: triggered` und wähle einen `trigger_type`:
-
-| Trigger | Beschreibung |
-|---------|--------------|
-| `mission_completed` | Eine andere Mission wurde beendet |
-| `email_received` | Eingehende E-Mail |
-| `webhook` | Eingehender Webhook |
-| `mqtt_message` | MQTT-Nachricht |
-| `system_startup` | AuraGo-Start |
-| `home_assistant_state` | HA-Entitätsänderung |
-| `fritzbox_call` | Fritz!Box-Anruf/Anrufbeantworter |
-| `budget_warning` / `budget_exceeded` | Budget-Schwellenwerte |
-| `device_connected` / `device_disconnected` | Remote-Geräte-Ereignisse |
-| `planner_appointment_due` / `planner_todo_overdue` | Planner-Erinnerungen |
-| `egg_hatched` / `nest_cleared` | Invasion-Ereignisse |
-
-Filter werden in `trigger_config` konfiguriert (z. B. E-Mail-Betreff, MQTT-Topic, HA-Entität).
-
-**Ketten von Missionen.** Missionen, die einander bei Beendigung starten (`mission_completed`), bilden eine Kette, die nach 10 Schritten (11 Läufen) stoppt; die Beendigung des 10. Schritts startet nichts mehr und loggt eine Warnung bei Verdacht auf eine Endlosschleife. Jeder andere Start (Zeitplan, Ereignis, **Run**, Wiederanlauf nach Neustart) beginnt eine neue Kette.
-
-**Flow-Missionen (EasyDrag).** Flows aus der **EasyDrag**-Desktop-App erscheinen in der Mission Control als Missionen vom Typ **flow** (Editor in [Kapitel 24: EasyDrag](24-easydrag.md)). Ihre Trigger entsprechen den Trigger-Knoten des Flows; Flow-Läufe warten nicht in der Mission-Warteschlange, sondern laufen auf einer eigenen Engine (`flows.max_parallel_runs`, Standard 8). Details zu Läufen, Abbruch, Limits, Secrets, Fehlern und Neustarts sind in Kapitel 24 beschrieben.
-
----
-
 ## Der Decisions-Service (optional)
 
 **Decisions** ist ein optionaler, lokaler Dienst für Entscheidungen aus Text und Bildern. Er ist standardmäßig aus und läuft unabhängig vom normalen Chat, von Hilfs-LLMs und Agenten. Er hält ein residentes Modell für alle Aufrufer; der Baustein **Entscheidung** in EasyDrag ist sein erster Verbraucher.
 
 ### Einrichtung in der Web-UI
 
-Öffne **Konfiguration → Decisions**, aktiviere den Dienst, wähle das Deployment und speichere. `auto` wählt für eine native AuraGo-Installation einen nativen Prozess und einen verwalteten Container, wenn AuraGo selbst in Docker läuft. Container-Verwaltung benötigt zusätzlich die bestehenden Docker-Rechte.
+Öffne **Konfiguration → Agent-Verhalten → Entscheidungen**, aktiviere den Dienst, wähle das Deployment und speichere. `auto` wählt für eine native AuraGo-Installation einen nativen Prozess und einen verwalteten Container, wenn AuraGo selbst in Docker läuft. Container-Verwaltung benötigt zusätzlich die bestehenden Docker-Rechte.
 
 - **Installieren** prüft das Runtime-Bundle und lädt Modell und Bild-Projektor mit Fortschrittsanzeige herunter.
 - **Starten** lädt das residente Modell; **Stoppen** beendet Prozess oder Container.
@@ -334,6 +341,9 @@ Die authentifizierte Admin-API bietet Status, Installation, Start, Stopp, Test u
 | Methode | Route | Zweck |
 |---------|-------|-------|
 | GET | `/api/decisions/status` | Passiver Status und Laufzeit-/Geräte-Metadaten |
+| GET | `/api/decisions/models` | Verfügbare Modelle des konfigurierten Providers |
+| POST | `/api/decisions/check` | Installation prüfen |
+| POST | `/api/decisions/setup` | Setup starten (`deployment`, `cpu_fallback_allowed`) |
 | POST | `/api/decisions/install` | Verwaltete Installation starten |
 | POST | `/api/decisions/start` | Installierten Dienst starten |
 | POST | `/api/decisions/stop` | Abbrechen und stoppen |
@@ -354,7 +364,7 @@ Missions können jederzeit manuell gestartet werden – unabhängig vom Zeitplan
 
 1. **Öffne** Mission Control
 2. **Finde** die gewünschte Mission
-3. **Klicke** auf den ▶️ "Run Now"-Button
+3. **Klicke** auf den ▶️ „Jetzt ausführen“-Button
 4. **Warte** auf die Ausführung
 
 ### Über die REST API
@@ -377,7 +387,7 @@ curl -X POST http://localhost:8088/api/missions/v2/{mission-id}/cancel
 
 ### Status-Übersicht (Web-UI)
 
-Die Mission Control-Oberfläche zeigt eine Echtzeit-Übersicht. Zeitplan-Missionen zeigen dort und in der Liste ihren nächsten Lauf („Nächster Lauf"), damit du auf einen Blick siehst, wann eine Mission als Nächstes startet:
+Die Mission Control-Oberfläche zeigt eine Echtzeit-Übersicht. Zeitplan-Missionen zeigen dort und in der Liste ihren nächsten Lauf („Nächster Lauf“), damit du auf einen Blick siehst, wann eine Mission als Nächstes startet:
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -385,31 +395,36 @@ Die Mission Control-Oberfläche zeigt eine Echtzeit-Übersicht. Zeitplan-Mission
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  🟢 tägliches-backup          Letzter Lauf: Vor 2h          │
-│     ├─ Status: Running                                      │
+│     ├─ Status: Läuft                                        │
 │     ├─ Nächster Lauf: Morgen 02:00                          │
-│     └─ Erfolgsrate: 98% (59/60)                            │
+│     └─ Erfolgsrate: 98% (59/60)                             │
 │                                                             │
 │  🟡 wöchentlicher-report      Letzter Lauf: Vor 5d          │
-│     ├─ Status: Scheduled                                    │
+│     ├─ Status: Bereit                                       │
 │     ├─ Nächster Lauf: Sonntag 00:00                         │
-│     └─ Erfolgsrate: 100% (12/12)                           │
+│     └─ Erfolgsrate: 100% (12/12)                            │
 │                                                             │
 │  🔴 health-check              Letzter Lauf: Vor 10m         │
-│     ├─ Status: Failed                                       │
-│     └─ Fehler: Connection timeout                          │
+│     ├─ Status: Fehler                                       │
+│     └─ Fehler: Connection timeout                           │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ### Status-Bedeutungen
 
-| Status | Icon | Bedeutung |
-|--------|------|-----------|
-| `Scheduled` | 🕐 | Wartet auf nächsten Ausführungszeitpunkt |
-| `Running` | 🟡 | Wird aktuell ausgeführt |
-| `Success` | 🟢 | Erfolgreich abgeschlossen |
-| `Failed` | 🔴 | Fehler aufgetreten |
-| `Disabled` | ⚫ | Manuell deaktiviert |
+Die API liefert den Zustand der Mission im Feld `status`:
+
+| Status | Bedeutung |
+|--------|-----------|
+| `idle` | Läuft nicht, wartet auf den nächsten Auslöser |
+| `queued` | Wartet in der Ausführungswarteschlange |
+| `running` | Wird gerade ausgeführt |
+| `waiting` | Wartet auf eine abhängige Mission |
+
+Das Ergebnis steht in `last_result` als `success`, `error` oder `blocked`.
+
+Die Oberfläche zeigt zusätzlich eigene Zustände: `ok` (Erfolg), `error` (Fehler), `blocked` (blockiertes Ergebnis), `paused` (deaktivierte Mission), `unpublished` (Flow nie veröffentlicht), `cancelled` (abgebrochener Lauf) und `never` (noch nie gelaufen). Gesperrte Missionen tragen das Badge `locked`, Missionen auf einem Nest das Badge `remote`.
 
 ### API-Abfrage
 
@@ -420,6 +435,8 @@ curl http://localhost:8088/api/missions/v2/{mission-id}
 # Ausführungsverlauf abrufen
 curl http://localhost:8088/api/missions/v2/history?mission_id={mission-id}
 ```
+
+Dashboard-Historie: `GET /api/dashboard/mission-history`
 
 ---
 
@@ -470,6 +487,7 @@ Missionen werden über die Web-UI oder REST API erstellt. Der Agent führt die A
 Erstelle eine Mission über die Web-UI mit folgenden Einstellungen:
 - **Name:** `tägliches-system-check`
 - **Anweisungen:** `Prüfe Festplattenplatz, CPU-Auslastung und laufende Docker-Container. Erstelle einen kurzen Bericht.`
+- **Ausführungstyp:** `scheduled`
 - **Schedule:** `0 8 * * *` (täglich um 8 Uhr)
 - **Enabled:** `true`
 
@@ -493,24 +511,13 @@ Erstelle eine Mission über die Web-UI mit folgenden Einstellungen:
 
 | Problem | Ursache | Lösung |
 |---------|---------|--------|
-| Mission bleibt im Status "Running" | Hängender Prozess | Timeout prüfen, Mission manuell stoppen |
+| Mission bleibt im Status „Running“ | Hängender Prozess | Timeout prüfen, Mission manuell stoppen |
 | Cron wird nicht ausgelöst | Falscher Zeitpunkt | Cron-Ausdruck mit crontab.guru prüfen |
 | Berechtigungsfehler | Falsche Rechte | Nutzer/Gruppe prüfen |
-| "Scheduler tool disabled" | Tool nicht aktiviert | **Config → Tools → Tool-Berechtigungen** → Scheduler aktivieren |
+| „Scheduler tool disabled“ | Tool nicht aktiviert | **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** → Scheduler aktivieren |
+| „Missions tool disabled“ | Tool nicht aktiviert | **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** → Missionen aktivieren |
 
-### Debug-Logging
-
-### Einrichtung in der Web-UI
-1. Öffne **Config → Agent → KI-Agent**.
-2. Aktiviere **Debug Mode**.
-3. Speichern.
-
-### YAML-Referenz
-```yaml
-# config.yaml
-agent:
-  debug_mode: true
-```
+> 🖥️ **Debug-Logging:** **Konfiguration → Agent-Verhalten → KI-Agent** → **Debug-Modus** (YAML: `agent.debug_mode: true`).
 
 Logs prüfen:
 ```bash
@@ -523,18 +530,22 @@ tail -f log/aurago.log | grep -i mission
 
 | Feature | Verfügbarkeit |
 |---------|--------------|
-| **Web-UI** | ✅ Vollständig |
-| **REST API** | ✅ Vollständig |
+| **Web-UI** | ✅ Vollständig (`/missions/v2`) |
+| **REST API** | ✅ Vollständig (`/api/missions/v2/*`) |
 | **CLI-Befehle** | ❌ Nicht implementiert |
 | **Cron-Scheduling** | ✅ Unterstützt |
+| **Ereignis-Trigger** | ✅ Unterstützt |
 | **Manuelle Ausführung** | ✅ Über Web-UI/API |
+| **Remote-Ausführung** | ✅ Über Invasion-Nests |
 
 > [!TIP]
-> Für komplexe Automatisierungen nutze die Web-UI. Für Integrationen in externe Systeme verwende die REST API.
+> Für komplexe Automatisierungen nutze die Web-UI. Für Integrationen in externe Systeme verwende die REST API mit Session-Authentifizierung.
 
 ## Synchronisierte Hinweise zu Mission Control V2
 
 Die aktuelle Mission-Control-Implementierung unterstützt neben einfachen Cron-Jobs auch Queue- und Execution-Views, Abhängigkeiten, Remote Targets und vorbereitete Missionen. Die wichtigsten REST-Bereiche sind `/api/missions/v2`, `/api/missions/v2/queue`, `/api/missions/v2/execution`, `/api/missions/v2/dependencies`, `/api/missions/v2/history` und `/api/missions/v2/remote-targets`.
+
+Weitere Routen: `GET /api/missions` (Alias von `/api/missions/v2`), `PUT` und `DELETE /api/missions/v2/{id}`, `POST /api/missions/v2/{id}/trigger`, `POST /api/missions/v2/{id}/prepare`, `GET` und `DELETE /api/missions/v2/{id}/prepared` sowie `DELETE /api/missions/v2/{id}/queue`.
 
 Mission Preparation kann vor der Ausführung automatisch einen Plan erstellen: benötigte Tools, Risiken, Schritte, Entscheidungspunkte, Preload-Hinweise und Confidence Score. Diese Vorbereitung wird gecacht und bei Änderungen an der Mission erneuert.
 

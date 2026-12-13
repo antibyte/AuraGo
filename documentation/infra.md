@@ -30,7 +30,7 @@ Infra does not enable Docker, Proxmox, FRITZ!Box or any other integration.
 Infra never adds an asset by itself. **Import discoveries…** [`desktop.infra_import_discoveries`] is in the menu
 next to **New asset** [`desktop.infra_new_asset`] and on the empty map. It opens a sheet beside the map that groups
 what the configured sources see into **Recommended** [`desktop.infra_import_recommended`] (pre-selected),
-**Possible duplicates** [`desktop.infra_import_duplicates`] and **Probably not homelab** [`desktop.infra_import_unlikely`],
+**Possible duplicates** [`desktop.infra_import_duplicates`] and **Probably not relevant** [`desktop.infra_import_unlikely`],
 each row with its reason. Import a row, link it to an existing asset, ignore it, or drag it onto the map to import and
 place it in one step. Linking is always explicit; matching names and addresses are suggestions, never identity. Manual
 device assets create a registry device with protocol `none`; assign SSH/VNC and credentials deliberately through the
@@ -118,9 +118,9 @@ require `proxmox.allow_destructive`; without it they are reported as blocked by
 source policy. Docker stop/restart and Proxmox shutdown/reboot require the
 explicit confirmation of the action dialog, and the API refuses them without
 `confirmed: true` (400 `confirmation_required`). A managed container
-(go2rtc, RuView, Security Proxy, Decisions, local LLM, ACE-Step, Garage,
-Homepage, CYD Creator and AuraGo itself) is shown as protected and answers an
-action with `status: "failed"` and `reason: "managed_container"`.
+(Kaggle Notebook, RustFS, Mirage, go2rtc, RuView, Security Proxy, Decisions,
+local LLM, Ollama, ACE-Step, Garage, Homepage, CYD Creator and AuraGo itself) is shown as
+protected and answers an action with `status: "failed"` and `reason: "managed_container"`.
 
 Source forms expose only supported fields. Docker labels are not changed by
 recreating a container. Protected and AuraGo-managed containers retain their
@@ -183,6 +183,7 @@ bodies are limited to 256 KiB and unknown JSON fields are rejected.
 | Route | Purpose |
 | --- | --- |
 | `GET /api/desktop/infra/snapshot` | Stored graph plus `capabilities`, `source_hosts` and optional `source_errors`; `?refresh=1` waits for providers, `?include_ignored=1` adds ignored sources (`ignored: true`) |
+| `GET /api/desktop/infra/export/pdf` | PDF of the stored map; `?paper=a4`, `a3` or `letter` and `?sections=map,hosts,inventory`; answers a PDF document, or `export_failed` (500) or `export_too_large` (413) |
 | `GET /api/desktop/infra/candidates` | Import preview for configured sources; ignored sources only with `?include_ignored=1`, flagged `ignored: true` |
 | `GET /api/desktop/infra/targets` | Selectable app targets (camera, Store app, MeshCore conversation) |
 | `POST /api/desktop/infra/nodes` | Create a node (manual devices also create a `protocol: none` registry row) |
@@ -218,12 +219,18 @@ fall back to the inferred host. Ignored sources stay stored, survive
 refreshes and the removal retention, and never appear as candidates by default;
 importing or linking one clears the flag.
 
-Stable error codes include `infra_disabled`, `infra_readonly`,
-`infra_policy_changed`, `invalid_request`, `request_too_large` (413),
+Stable error codes include `infra_disabled`, `infra_unavailable` (503),
+`desktop_disabled` (503), `infra_readonly`, `infra_policy_changed`,
+`invalid_request`, `invalid_version` (400), `request_too_large` (413),
 `not_found`, `conflict`, `has_children`, `edge_exists`, `source_unavailable`,
-`source_linked`, `source_stale`, `source_readonly`, `source_edit_disabled`,
+`source_linked`, `source_stale`, `source_readonly`, `source_not_linked` (404),
+`source_edit_disabled`, `source_disabled` (403), `control_disabled` (403),
 `confirmation_required`, `request_id_conflict`, `action_disabled`,
-`invalid_candidate_id`, `invalid_node_id` and `provider_unavailable`.
+`invalid_action` (400), `invalid_candidate_id`, `invalid_node_id`,
+`invalid_edge_id` (400), `invalid_source` (400),
+`action_ledger_unavailable` (503), `method_not_allowed` (405),
+`provider_unavailable`, `export_failed` (500), `export_too_large` (413) and
+`infra_error` (500).
 
 Infra is an operator surface: the agent has no tool that reads or writes the
 map. The registry it links to stays reachable through the existing inventory
@@ -243,6 +250,7 @@ touches no DOM while loading, so `scripts/test-infra-ui.mjs` can run all of them
 | `infra-picker.js` | `InfraAppPicker` | Searchable combobox for app links, places and assets |
 | `infra-canvas.js` | `InfraAppCanvas` | Keyed rendering of cards, host stacks, regions, connections, topology lanes and the minimap |
 | `infra-gestures.js` | `InfraAppGestures` | Pointer and keyboard input: pan, zoom, drag and drop, marquee, connect, move mode, Arrange, shortcuts |
+| `infra-arrange.js` | `InfraAppArrange` | Automatic Map layout by connections, type or grid, the container-aware place planner and grouping with a coloured frame |
 | `infra-library.js` | `InfraAppLibrary` | Left panel sections and drag sources |
 | `infra-cleanup.js` | `InfraAppCleanup` | Cleanup and Ignored sections |
 | `infra-inspector-forms.js` | `InfraAppInspectorForms` | Details and Sources forms, drafts, save bar, app link picker |

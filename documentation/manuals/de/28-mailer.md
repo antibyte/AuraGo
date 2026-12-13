@@ -26,25 +26,25 @@ Technische Details für Admins (Konfiguration, OAuth-Callback-Adresse, Speicheru
 Mailer ist eine eingebaute Desktop-App ohne eigenen Schalter in der Konfiguration. Sie ist da, solange der virtuelle
 Desktop eingeschaltet ist, und sie hängt von diesen Einstellungen ab:
 
-- **Config → Virtueller Desktop → „Virtuellen Desktop aktivieren“** (`virtual_desktop.enabled`; die mitgelieferte
+- **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Virtuellen Desktop aktivieren“ (`virtual_desktop.enabled`; die mitgelieferte
   `config_template.yaml` schaltet ihn ein, eine Config ohne den Schlüssel lässt ihn aus). Ist der
   Desktop aus, lehnt Mailer alle Änderungen ab.
 - **Mailer → Einstellungen → Konten → „Im Hintergrund synchronisieren“**. Das ist Mailers eigener Ein-/Ausschalter, auf
   neuen Installationen ist er aus. Solange er aus ist, synchronisiert Mailer nicht, lädt keine Nachrichtentexte nach und
   lehnt Änderungen und Versand ab. Konten kannst du trotzdem verbinden. Der Wert steht in Mailers Datenbank, nicht in
   `config.yaml`.
-- **Config → Virtueller Desktop → „Schreibgeschützter Modus“** (`virtual_desktop.readonly`). Die Post bleibt lesbar, aber
+- **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Schreibgeschützter Modus“ (`virtual_desktop.readonly`). Die Post bleibt lesbar, aber
   Entwürfe, Regeln, Lesemarkierungen, Kontoänderungen und Versand sind gesperrt.
 
 Jede Kontoart hat eigene Voraussetzungen:
 
 - **Klassische IMAP- oder POP3-Konten** brauchen Serverangaben und ein Passwort. Unverschlüsselt geht nicht; nutze TLS
   oder STARTTLS; siehe [E-Mail (IMAP/SMTP) Konfiguration](./08-integrations.md#e-mail-imapsmtp-konfiguration).
-- **Google-Konten** brauchen die gog-Integration (**Config → Google Workspace über gog**) oder **Config → Google Workspace**
-  mit Mail-Berechtigungen. Gmail-API-Konten brauchen außerdem **Config → Gefahrenzone → „Netzwerk-Anfragen
-  (api_request)“** (`agent.allow_network_requests`). Dieser Schalter erlaubt dem Agenten auch beliebige HTTP-Anfragen. Siehe [Google Workspace über gog](./08-integrations.md#google-workspace-über-gog).
+- **Google-Konten** brauchen die gog-Integration (**Konfiguration → Produktivität → Google Workspace über gog**) oder **Konfiguration → Produktivität → Google Workspace**
+  mit Mail-Berechtigungen. Gmail-API-Konten brauchen außerdem **Konfiguration → ⚠️ Gefahrenzone** → „Netzwerk-Anfragen
+  (api_request)“ (`agent.allow_network_requests`). Dieser Schalter erlaubt dem Agenten auch beliebige HTTP-Anfragen. Siehe [Google Workspace über gog](./08-integrations.md#google-workspace-über-gog).
 - **Microsoft-Konten** brauchen deine eigene Microsoft-App-Registrierung (Client-ID und Client-Secret).
-- **AgentMail** braucht **Config → AgentMail** mit eingeschaltetem **Aktiviert** und einer primären Postfach-ID. Mailer
+- **AgentMail** braucht **Konfiguration → Kommunikation → AgentMail** mit eingeschaltetem **Aktiviert** und einer primären Postfach-ID. Mailer
   verbindet dieses Postfach, es legt keines an. Siehe [AgentMail Integration](./08-integrations.md#agentmail-integration).
 
 ## Die ersten Schritte
@@ -178,7 +178,7 @@ Mailer-Fenster. Ein ruhiges Postfach wird etwa alle fünf Minuten geprüft. Neue
 oder ein Fehler holt die nächste Prüfung auf etwa eine Minute vor. Manuelle Synchronisierungen und die erste Prüfung nach dem
 Start laufen sofort.
 
-**Agentenzugriff.** Der Agent hat eigene E-Mail-Werkzeuge. Sie arbeiten mit den Konten unter **Config → E-Mail**
+**Agentenzugriff.** Der Agent hat eigene E-Mail-Werkzeuge. Sie arbeiten mit den Konten unter **Konfiguration → Kommunikation → E-Mail**
 (`email_accounts`), die Agentenzugriff erlauben:
 
 - **Agentenzugriff erlauben** setzt `agent_access` für ein Konto. Konten, die du in Mailer anlegst, starten ohne Zugriff.
@@ -186,7 +186,7 @@ Start laufen sofort.
 - POP3-Konten und Konten mit OAuth oder XOAUTH2 geben dem Agenten nie Zugriff, auch wenn der Schalter an ist.
 - Ein Konto „nur lesen“ lässt den Agenten Post lesen, aber nicht senden.
 
-**Posteingangs-Watcher.** Unter **Config → E-Mail → „Posteingangs-Watcher“** schaltest du **„Watcher aktiv“** ein und setzt
+**Posteingangs-Watcher.** Unter **Konfiguration → Kommunikation → E-Mail** → „Posteingangs-Watcher“ schaltest du **„Watcher aktiv“** ein und setzt
 **„Überwachter Ordner“** (ab Werk INBOX) und **„Intervall (Sekunden)“** (ab Werk 120). Der Watcher prüft IMAP-Konten mit
 Agentenzugriff und meldet dem Agenten neue Post, die der Agent dann abrufen kann. Markierte Nachrichten meldet er getrennt.
 Im selben Bereich heißt ausgeschaltetes **„Konto aktiv“**: Konto deaktiviert. Ausgeschaltetes **„E-Mail-Versand erlaubt“**

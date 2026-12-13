@@ -1,6 +1,6 @@
 # MQTT configuration and operation
 
-Open **Config → Integrations → MQTT**. Enter a complete broker URL, for example
+Open **Config → Smart home & devices → MQTT**. Enter a complete broker URL, for example
 `tcp://localhost:1883` or `mqtts://broker.example:8883`. Topics are a list of MQTT
 filters; the UI accepts comma-separated entries and saves an empty control as an
 empty list. Main and availability QoS accept the numeric values 0, 1 and 2.
@@ -15,6 +15,10 @@ port explicitly to match the broker; AuraGo does not guess either value.
 CA files must contain valid PEM certificates. Client authentication requires a
 matching certificate and private key. Invalid or unreadable files are rejected
 before saving. Paths refer to files accessible to the AuraGo server process.
+
+The TLS options are `mqtt.tls.enabled`, `mqtt.tls.ca_file`,
+`mqtt.tls.cert_file`, `mqtt.tls.key_file` and `mqtt.tls.insecure_skip_verify`.
+The client certificate and the private key must be configured together.
 
 The password comes from Vault `mqtt_password`, then `MQTT_PASSWORD`, then an
 empty value. Leading and trailing spaces are preserved. Deleting the Vault
@@ -43,6 +47,17 @@ Save edits before testing. Cancelling the request or reaching the connection
 timeout closes its socket. Disabling MQTT cancels relay work and closes the
 runtime connection. A graceful stop attempts the configured offline
 availability only while its connection is still open.
+
+The availability (Last Will) options are `mqtt.availability.enabled`,
+`mqtt.availability.topic`, `mqtt.availability.online_payload`,
+`mqtt.availability.offline_payload`, `mqtt.availability.qos` and
+`mqtt.availability.retain`. An empty topic defaults to `aurago/status`, an empty
+online payload to `online` and an empty offline payload to `offline`.
+
+`mqtt.connect_timeout` bounds one broker connection attempt and defaults to 15
+seconds; it accepts 0 to 120 seconds. `mqtt.trigger_min_interval_seconds` sets
+the minimum spacing between MQTT-triggered mission starts and accepts 0 to
+86400 seconds, where 0 disables the interval.
 
 ## Subscriptions and missions
 
@@ -154,6 +169,12 @@ seconds. The relay queue holds at most 100 jobs; the mission queue holds 256.
 Waiting jobs expire after 60 seconds. Relay runs last at most 120 seconds and
 four tool calls, or a lower configured limit. Category `mqtt` participates in
 existing daily budget enforcement, including blocking in `partial` mode.
+
+The buffer keys are `mqtt.buffer.max_messages` (0–10000),
+`mqtt.buffer.max_age_hours` (0–8760), `mqtt.buffer.max_payload_bytes` (0 or
+1024–10485760) and `mqtt.buffer.max_bytes` (0 or 1048576–268435456). A zero
+`max_age_hours` disables the age limit; a zero on the other keys selects the
+default.
 
 The observation buffer defaults to 500 messages, 256 KiB per payload and
 `buffer.max_bytes: 16777216` (16 MiB) total topic/payload bytes. Zero selects the

@@ -6,26 +6,28 @@
 
 JSON, Admin-Auth wo es weh tut, SSE unter `GET /events`. Kein öffentlicher Chat-`/ws`. Default-Origin: `http://localhost:8088`.
 
-> Stand: 8. November 2026. Routen ohne spezifizierte Mutation sind so, wie der Server sie registriert — nicht wie ein Wunschkonzert.
+> Stand: 12. Dezember 2026. Routen ohne spezifizierte Mutation sind so, wie der Server sie registriert — nicht wie ein Wunschkonzert.
+
+> **Transport der Beispiele:** Die Beispiele unten sprechen `http://localhost:8088` an — das ist die Adresse, unter der bestehende Installationen mit aktiviertem HTTP-Transport erreichbar sind. Eine Neuinstallation startet mit HTTPS: Die erste `config.yaml` setzt `https.enabled: true` und `cert_mode: selfsigned`, `http_port: 0` und `https_port` 443 (8443, wenn 443 belegt ist). Unter Docker läuft der Container auf 8443 und veröffentlicht `AURAGO_HTTPS_PORT` (Standard 8443). Für eine Neuinstallation ersetzt du in den Beispielen `http://localhost:8088` durch `https://localhost:8443` (Docker) beziehungsweise `https://localhost:443`; bei einem selbstsignierten Zertifikat braucht `curl` zusätzlich `-k`.
 
 ---
 
 ## Inhaltsverzeichnis
 
-Vorab: [Authentifizierung](#authentifizierung). Zehn Domänen-Gruppen, jeder Endpunkt ein eigener Abschnitt:
+Vorab: [Authentifizierung](#authentifizierung) mit [WebAuthn](#webauthn-api). Zehn Domänen-Gruppen, jeder Endpunkt ein eigener Abschnitt:
 
 | Gruppe | Endpunkte |
 |--------|------------|
-| [Chat & Agent-APIs](#chat--agent-apis) | [Chat](#chat-api), [Skills](#skills-api), [Agent Skills](#agent-skills-api), [Daemon Skills](#daemon-skills-api), [Agent Questions](#agent-questions-api), [Helper LLM](#helper-llm-api), [Planner](#planner-api), [Sandbox](#sandbox-api), [A2A](#a2a-protocol-api) |
+| [Chat & Agent-APIs](#chat--agent-apis) | [Chat](#chat-api), [Skills](#skills-api), [Agent Skills](#agent-skills-api), [Daemon Skills](#daemon-skills-api), [Agent Questions](#agent-questions-api), [Agent-Aktionen](#agent-aktionen-api), [Helper LLM](#helper-llm-api), [Planner](#planner-api), [Sandbox](#sandbox-api), [A2A](#a2a-protocol-api) |
 | [LLM & Provider-APIs](#llm--provider-apis) | [Provider](#provider-api), [Ollama](#ollama-api), [OpenRouter](#openrouter-api), [Local LLM](#local-llm-api), [Security Proxy](#security-proxy-api), [Embeddings](#embeddings-api) |
 | [Memory- & Wissens-APIs](#memory---wissens-apis) | [Memory](#memory-api), [Knowledge](#knowledge-api), [Knowledge Graph](#knowledge-graph-api), [Cheat Sheets](#cheat-sheets-api), [Indexing](#indexing-api), [SQL Connections](#sql-connections-api), [Lokale Wikipedia](#local-wikipedia-api) |
 | [Missions- & Automatisierungs-APIs](#missions---automatisierungs-apis) | [Mission Control](#mission-control-api), [Invasion Control](#invasion-control-api), [Cron](#cron-api), [Background Tasks](#background-tasks-api), [Webhook](#webhook-api) |
 | [Personen & Organisation](#personen--organisation) | [People](#people-api), [Contacts](#contacts-api), [Appointments](#appointments-api), [Todos](#todos-api), [Preferences](#preferences-api), [Space Agent](#space-agent-api), [Warnings](#warnings-api) |
 | [Medien & Kreatives](#medien--kreatives) | [Upload](#upload-api), [Pixel Bildeditor](#pixel-bildeditor-api), [Music Generation](#music-generation-api), [Video Generation](#video-generation-api), [Document Creator](#document-creator-api), [Game Maker](#game-maker-api), [Newspaper](#newspaper-api), [Detective](#detective-api), [Personal Radio](#personal-radio-api), [Radio Browser](#radio-browser-api), [RTL-SDR](#rtl-sdr-api), [Noisemaker](#noisemaker-api), [Storymaker](#storymaker-api), [ECalc](#ecalc-api), [Chibi Sensei](#chibi-sensei-api), [Kaggle](#kaggle-api) |
-| [Geräte & Messenger](#geräte--messenger) | [Geräte](#geräte-api-device-registry), [3D Printer](#3d-printer-api), [Bluetooth](#bluetooth-api), [go2rtc](#go2rtc-api), [CYD](#cheap-yellow-display-api), [MeshCore](#meshcore-api), [Native SIP](#native-sip-api), [Realtime Speech](#realtime-speech-api), [Speech Lab](#speech-lab-api), [AgentMail](#agentmail-api), [Notification](#notification-api), [Push (PWA)](#push-api-pwa), [here.now](#herenow-api), [Manus](#manus-api), [OmniRoute](#omniroute-api) |
-| [Konfiguration & Sicherheit](#konfiguration--sicherheit) | [Config](#config-api), [Config Rules](#config-rules-api), [Vault](#vault-api), [Credentials](#credentials-api), [Token](#token-api), [Security](#security-api), [Personality](#personality-api), [Budget](#budget-api), [i18n](#i18n-api), [Setup](#setup-api), [Update](#update-api) |
-| [System & Betrieb](#system--betrieb) | [Dashboard](#dashboard-api), [Container](#container-api), [Backup](#backup-api), [Network Shares](#network-shares-api), [System](#system-api), [Health Check](#health-check), [SSE Events](#sse-events), [Operational Issues](#operational-issues-api) |
-| [Desktop & Arbeitsflächen](#desktop--arbeitsflächen) | [Desktop](#desktop-api), [Desktop Workspace](#desktop-workspace-api), [Desktop Log](#desktop-log-api), [Launchpad](#launchpad-api), [Tresor](#tresor-api), [Virtual Computers](#virtual-computers-api), [System World](#system-world-api), [EvoMap](#evomap-api), [FindIt](#findit-api), [Homepage-Vorlagen](#homepage-design-vorlagen-api) |
+| [Geräte & Messenger](#geräte--messenger) | [Geräte](#geräte-api-device-registry), [3D Printer](#3d-printer-api), [Bluetooth](#bluetooth-api), [go2rtc](#go2rtc-api), [TrueNAS](#truenas-api), [CYD](#cheap-yellow-display-api), [MeshCore](#meshcore-api), [Native SIP](#native-sip-api), [Realtime Speech](#realtime-speech-api), [Speech Lab](#speech-lab-api), [AgentMail](#agentmail-api), [Notification](#notification-api), [Push (PWA)](#push-api-pwa), [here.now](#herenow-api), [Manus](#manus-api), [OmniRoute](#omniroute-api) |
+| [Konfiguration & Sicherheit](#konfiguration--sicherheit) | [Config](#config-api), [Config Rules](#config-rules-api), [Vault](#vault-api), [Credentials](#credentials-api), [Token](#token-api), [Security](#security-api), [Personality](#personality-api), [Budget](#budget-api), [i18n](#i18n-api), [Drittanbieter](#drittanbieter-integrationen-api), [Setup](#setup-api), [Update](#update-api) |
+| [System & Betrieb](#system--betrieb) | [Dashboard](#dashboard-api), [Container](#container-api), [Backup](#backup-api), [Network Shares](#network-shares-api), [System](#system-api), [Tunnel, TLS und Infrastruktur](#tunnel-tls-und-infrastruktur-api), [Health Check](#health-check), [SSE Events](#sse-events), [Operational Issues](#operational-issues-api), [Betrieb und Reichweite](#betriebs--und-reichweiten-api) |
+| [Desktop & Arbeitsflächen](#desktop--arbeitsflächen) | [Desktop](#desktop-api), [Desktop-Dateien](#desktop-dateien-api), [Desktop-Looper](#desktop-looper-api), [Desktop-Inhalte](#desktop-inhalte-api), [Desktop-Büro](#desktop-büro-api), [Desktop-Fernzugriff](#desktop-fernzugriff-api), [Desktop-Studios](#desktop-studios-api), [Code Studio](#code-studio-api), [OpenSCAD](#openscad-api), [WasBas](#wasbas-api), [Desktop Workspace](#desktop-workspace-api), [Desktop Log](#desktop-log-api), [Launchpad](#launchpad-api), [Tresor](#tresor-api), [Virtual Computers](#virtual-computers-api), [System World](#system-world-api), [EvoMap](#evomap-api), [FindIt](#findit-api), [Homepage-Vorlagen](#homepage-vorlagen-api) |
 | **Abschluss** | [Fehlerbehandlung](#fehlerbehandlung), [Weiterführende Links](#weiterführende-links) |
 
 ---
@@ -117,7 +119,43 @@ password=geheim&totp_code=123456
 ### Logout
 ```http
 POST /api/auth/logout
+POST /auth/logout
 ```
+
+Beide Routen beenden die aktuelle Sitzung. Die Formular-Variante `/auth/logout`
+wird vom Anmeldeformular benutzt.
+
+### Sitzungsaktivität
+```http
+POST /api/auth/activity
+```
+
+Meldet eine Benutzeraktivität an die Sitzungsverwaltung, damit die Sitzung nicht
+unbenutzt abläuft. Braucht eine Sitzung.
+
+### WebAuthn API
+
+Passkey-Registrierung und -Anmeldung. Die Login-Routen sind öffentlich, weil sie
+selbst erst eine Sitzung aufbauen; alle anderen Routen brauchen eine Sitzung,
+die Registrierung zusätzlich einen Admin-Schritt mit aktuellem Passwort (und TOTP,
+falls aktiv).
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/auth/webauthn/credentials` | Sitzung | Listet die registrierten Passkeys |
+| `PATCH` | `/api/auth/webauthn/credentials/{id}` | Sitzung | Benennt einen Passkey um |
+| `DELETE` | `/api/auth/webauthn/credentials/{id}` | Sitzung | Entfernt einen Passkey |
+| `PUT` | `/api/auth/webauthn/settings` | Sitzung | Speichert die WebAuthn-Einstellungen |
+| `POST` | `/api/auth/webauthn/register/begin` | Sitzung | Startet die Passkey-Registrierung |
+| `POST` | `/api/auth/webauthn/register/finish` | Sitzung | Schließt die Registrierung ab |
+| `GET` | `/auth/webauthn/client.js` | öffentlich | Client-Hilfsskript für die Anmeldung |
+| `POST` | `/auth/webauthn/login/begin` | öffentlich | Startet die Passkey-Anmeldung |
+| `POST` | `/auth/webauthn/login/finish` | öffentlich | Schließt die Passkey-Anmeldung ab |
+
+`PATCH` und `DELETE` auf `/api/auth/webauthn/credentials` tragen die Passkey-ID im
+Pfad; `PATCH` setzt nur das Label neu. Registrierung, Umbenennen und Löschen
+verlangen einen Admin-Schritt mit aktuellem Passwort und, falls TOTP aktiv ist,
+dem TOTP-Code.
 
 ---
 
@@ -485,6 +523,24 @@ Content-Type: application/json
 }
 ```
 
+### Agent-Aktionen API
+
+Freigaben für Agentenwerkzeuge, die eine Bestätigung brauchen, und die
+Vault-Rückfrage des Agenten an den Benutzer.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/agent/actions` | Admin | Listet offene Aktionsfreigaben |
+| `POST` | `/api/agent/actions` | Admin | Entscheidet eine Freigabe (`{"id", "decision"}`) |
+| `GET` | `/api/agent/action-policy/catalog` | Admin | Katalog der freigabepflichtigen Werkzeuge |
+| `POST` | `/api/agent/action-policy/preview` | Admin | Prüft die Auswirkung eines Aufrufs im Voraus |
+| `GET` | `/api/agent/vault-secret/status` | Sitzung | Status der offenen Vault-Rückfrage (`?session_id=`) |
+| `POST` | `/api/agent/vault-secret/submit` | Sitzung | Beantwortet die Vault-Rückfrage |
+| `POST` | `/api/agent/vault-secret/cancel` | Sitzung | Bricht die Vault-Rückfrage ab |
+
+`POST /api/agent/action-policy/preview` nimmt `{"tool", "arguments"}` und optional
+`mission_id` und `flow_id` entgegen.
+
 ### Helper LLM API
 
 #### Stats
@@ -723,6 +779,14 @@ GET /api/knowledge/{id}
 DELETE /api/knowledge/{id}
 ```
 
+#### Inline-Vorschau
+```http
+GET /api/knowledge-inline/{id}
+```
+
+Liefert eine Datei aus dem Knowledge-Bereich für die Einbettung in einen iframe
+(PDF und Bilder).
+
 ### Knowledge Graph API
 
 #### Nodes
@@ -745,8 +809,11 @@ POST /api/knowledge-graph/node/protect
 
 #### Edge Mutate
 ```http
-POST /api/knowledge-graph/edge
+PUT    /api/knowledge-graph/edge
+DELETE /api/knowledge-graph/edge?source=&target=&relation=
 ```
+
+Nur für Administratoren. `PUT` aktualisiert eine Kante mit `{"source", "target", "relation", "new_relation", "properties"}`. `DELETE` entfernt die Kante über die Query-Parameter `source`, `target` und `relation`.
 
 #### Search / Stats / Quality
 ```http
@@ -754,11 +821,26 @@ GET /api/knowledge-graph/search
 GET /api/knowledge-graph/stats
 GET /api/knowledge-graph/quality
 GET /api/knowledge-graph/important
+GET /api/knowledge-graph/health
 ```
 
 `/api/knowledge-graph/quality` meldet isolierte Nodes, untypisierte Nodes und mögliche Duplikate. `POST /api/knowledge-graph/node/protect` markiert wichtige Nodes als geschützt, damit automatische Bereinigung sie nicht versehentlich entfernt.
 
 `/api/knowledge-graph/search?q=` liefert `nodes` und `edges`. Schlägt ein Teil der Suche fehl, enthält die Antwort zusätzlich `incomplete: true`; kann der Graph gar nicht durchsucht werden, antwortet der Endpunkt mit `503` und einem `error`-Feld statt mit einem leeren Ergebnis.
+
+#### Konflikte und Behauptungen
+```http
+GET  /api/knowledge-graph/conflicts
+GET  /api/knowledge-graph/edge/claims?source=&target=&relation=
+POST /api/knowledge-graph/conflicts/resolve
+POST /api/knowledge-graph/merge
+```
+
+`GET /api/knowledge-graph/conflicts` listet die widersprüchlichen Fakten. `POST
+/api/knowledge-graph/conflicts/resolve` löst einen Konflikt mit `{"conflict_id",
+"claim_id", "reason"}` auf, `POST /api/knowledge-graph/merge` führt zwei Nodes mit
+`{"source_id", "target_id"}` zusammen. Beide Schreibrouten sind nur für
+Administratoren.
 
 #### File-Sync-Debugging
 ```http
@@ -809,9 +891,13 @@ POST /api/indexing/rescan
 
 #### Verzeichnisse verwalten
 ```http
-GET /api/indexing/directories
-POST /api/indexing/directories
+GET    /api/indexing/directories
+POST   /api/indexing/directories
+PATCH  /api/indexing/directories
+DELETE /api/indexing/directories
 ```
+
+`POST` nimmt `{"path", "collection"}` auf und legt das Verzeichnis an; ein neues Verzeichnis startet ohne Medien-Opt-in. `PATCH` schaltet den Opt-in je Ordner: `{"path", "allow_media_analysis"}`. `DELETE` entfernt den Eintrag mit `{"path"}`. `GET` liefert `directories` und `media_analysis_available`.
 
 ### SQL Connections API
 
@@ -957,8 +1043,11 @@ GET /api/missions/v2/dependencies
 
 #### Nests
 ```http
-GET /api/invasion/nests
+GET  /api/invasion/nests
+POST /api/invasion/nests
 ```
+
+`GET` listet die Nests mit Telemetrie und Verbindungsstatus. `POST` legt ein Nest an; der Body braucht mindestens `name` und `access_type` (Standard `ssh`), dazu optional `host`, `port`, `username`, `secret`, `route` und `route_config`.
 
 #### Eggs
 ```http
@@ -1061,6 +1150,14 @@ POST /api/webhooks/{id}/test
 ```http
 GET /api/webhooks/presets
 ```
+
+#### Ausgehende Webhooks
+```http
+GET /api/outgoing-webhooks
+PUT /api/outgoing-webhooks
+```
+
+`GET` liefert die Konfiguration der ausgehenden Webhooks, `PUT` speichert sie.
 
 #### Webhook-Receiver (öffentlich)
 ```http
@@ -1212,6 +1309,14 @@ POST /api/space-agent/bridge/messages
 ```
 
 Eingehender Bridge-Endpunkt mit eigener Bearer-Token-Authentifizierung.
+
+#### Legacy-Weiterleitung
+```http
+GET /integrations/space-agent
+```
+
+Leitet auf die aktuelle Space-Agent-Browser-Oberfläche weiter, wenn die
+Space-Agent-Integration aktiviert ist.
 
 ### Warnings API
 
@@ -1480,6 +1585,15 @@ GET    /api/game-maker/projects/{project}/export
 Preview-Tokens sind kurzlebig und an Projekt sowie gegebenenfalls den aktiven
 Job gebunden. Event-Streams unterstützen die Wiederaufnahme über
 `Last-Event-ID` oder den Query-Parameter `after`.
+
+```http
+GET /api/game-maker/model-limits?provider_id=&model=
+GET /api/game-maker/asset-packs
+GET /api/game-maker/asset-packs/{id}
+```
+
+`model-limits` meldet die Grenzen des gewählten Modells; `asset-packs` listet die
+verfügbaren Asset-Pakete. Beide Routen brauchen `desktop:read`.
 
 ### Newspaper API
 
@@ -1798,6 +1912,13 @@ GET /api/3d-printers/{printer_id}/camera/snapshot
 GET /api/3d-printers/{printer_id}/camera/stream
 ```
 
+#### Druckerstatus
+```http
+GET /api/3d-printers/status?printer_id=
+```
+
+Liefert den Status des Druckers ohne die vollständige Liste.
+
 **Test-Antwort-Beispiel:**
 ```json
 {
@@ -1851,7 +1972,71 @@ POST /api/go2rtc/detection/retry
 
 Stream-Mutationen und ONVIF-Discovery sind Admin-POST/PUT. Ein HTTP 202 heißt: gewünschter Zustand ist gespeichert, die Runtime holt nach. Details: [go2rtc](../../go2rtc.md).
 
-Lesende Zugriffe der Personenerkennung brauchen `go2rtc.view`; Scharfschaltung, Einstellungen, Test, Retry und das Löschen von Ereignissen brauchen einen Administrator und einen Same-Origin-Request (403 `forbidden`). Fehler kommen als `{"error","code"}`, z. B. `detection_unavailable` (503), `detection_disabled` (409, von `arm` und `test` bei ausgeschalteter Erkennung), `detector_not_ready` (409), `frame_unavailable` (502) und `event_not_found` (404). Listen sind immer Arrays, Zeiten UTC im RFC-3339-Format mit Millisekunden und IDs große int64-Zahlen. `state?since=0` liefert einen Schnappschuss, ein höherer Cursor die späteren Änderungen; Löschungen hinterlassen im Feed keine Spur. Das `detection`-Objekt einer Kamera in `PATCH /api/go2rtc/streams/{id}` wird schlüsselweise zusammengeführt; `PUT settings` ersetzt den ganzen globalen Block. Details: [Personenerkennung](../../go2rtc.md#person-detection).
+#### Lifecycle, Quellen und Einrichtung
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `POST` | `/api/go2rtc/start` | Admin | Startet die verwaltete go2rtc-Runtime |
+| `POST` | `/api/go2rtc/stop` | Admin | Stoppt die verwaltete go2rtc-Runtime |
+| `POST` | `/api/go2rtc/restart` | Admin | Startet die Runtime neu |
+| `GET` | `/api/go2rtc/source-types` | Admin | Listet die unterstützten Quellentypen |
+| `POST` | `/api/go2rtc/discovery` | Admin | Startet eine ONVIF-Discovery |
+| `POST` | `/api/go2rtc/discovery/profiles` | Admin | Übernimmt ein Discovery-Profil (`{"candidate_id", "address", "username", "password"}`) |
+| `POST` | `/api/go2rtc/setup/enable` | Admin | Schaltet die go2rtc-Einrichtung frei |
+| `POST` | `/api/go2rtc/diagnostics/` | Admin | Lädt die Diagnosedaten der Runtime |
+| `POST` | `/api/go2rtc/hardware/test` | Admin | Prüft die Hardware (Kamera, Mikrofon) |
+| `POST` | `/api/go2rtc/tuya/discover` | Admin | Sucht Tuya-Geräte im Netzwerk |
+| `POST` | `/api/go2rtc/tuya/test` | Admin | Prüft die Tuya-Zugangsdaten |
+| `GET` | `/api/go2rtc/tuya/accounts` | Admin | Listet die Tuya-Konten |
+| `POST` | `/api/go2rtc/tuya/accounts` | Admin | Legt ein Tuya-Konto an |
+| `PATCH` | `/api/go2rtc/tuya/accounts/{id}` | Admin | Ändert ein Tuya-Konto |
+| `DELETE` | `/api/go2rtc/tuya/accounts/{id}` | Admin | Entfernt ein Tuya-Konto |
+
+#### Streams, Snapshot und Talk
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/go2rtc/streams` | Sitzung + `go2rtc.view` | Listet die Streams |
+| `POST` | `/api/go2rtc/streams` | Admin | Legt einen Stream an |
+| `PATCH` | `/api/go2rtc/streams/{id}` | Admin | Ändert einen Stream (`{"name", "enabled", "source", "detection"}`) |
+| `DELETE` | `/api/go2rtc/streams/{id}` | Admin | Entfernt einen Stream |
+| `GET` | `/api/go2rtc/app/state` | Sitzung + `go2rtc.view` | Zustand der go2rtc-App |
+| `POST` | `/api/go2rtc/snapshot` | Sitzung + `go2rtc.view` | Erzeugt einen Snapshot (`{"stream_id", "width", "height", "rotate", "cache_seconds", "store"}`) |
+| `GET` | `/api/go2rtc/proxy/` | Sitzung + `go2rtc.view` | Proxy auf die go2rtc-Oberfläche |
+| `POST` | `/api/go2rtc/talk/{camera_id}` | Admin | Startet eine Talk-Sitzung und liefert `session` und `ws_url` |
+| `GET` | `/api/go2rtc/talk/{camera_id}/ws?session=` | Admin | WebSocket der Talk-Sitzung |
+| `DELETE` | `/api/go2rtc/talk/{camera_id}?session=` | Admin | Beendet die Talk-Sitzung |
+
+Lesende Zugriffe der Personenerkennung brauchen `go2rtc.view`; Scharfschaltung, Einstellungen, Test, Retry und das Löschen von Ereignissen brauchen einen Administrator und einen Same-Origin-Request (403 `forbidden`). Fehler kommen als `{"error","code"}`, z. B. `detection_unavailable` (503), `detection_disabled` (409, von `arm` und `test` bei ausgeschalteter Erkennung), `detector_not_ready` (409), `frame_unavailable` (502) und `event_not_found` (404). Listen sind immer Arrays, Zeiten UTC im RFC-3339-Format mit Millisekunden, und die IDs von Ereignissen, Frames und Arm-Log sind fortlaufende SQLite-Zeilen-IDs (`INTEGER PRIMARY KEY AUTOINCREMENT`), keine Unix-Millisekunden. `state?since=0` liefert einen Schnappschuss, ein höherer Cursor die späteren Änderungen; Löschungen hinterlassen im Feed keine Spur. Das `detection`-Objekt einer Kamera in `PATCH /api/go2rtc/streams/{id}` wird schlüsselweise zusammengeführt; `PUT settings` ersetzt den ganzen globalen Block. Details: [Personenerkennung](../../go2rtc.md#person-detection).
+
+### TrueNAS API
+
+Schnittstelle zu einem TrueNAS-System. Die Routen sind nur registriert, wenn
+`truenas.enabled` gesetzt ist; sie brauchen eine Sitzung. Lese- und Schreibrouten
+trennen die Pfade über einen abschließenden Schrägstrich.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/truenas/status` | Sitzung | Übersicht über den TrueNAS-Zustand |
+| `GET` | `/api/truenas/health` | Sitzung | Gesundheitszustand des Systems |
+| `GET` | `/api/truenas/pools` | Sitzung | Listet die Pools |
+| `POST` | `/api/truenas/pools/{id}/scrub` | Sitzung | Startet einen Pool-Scrub |
+| `GET` | `/api/truenas/datasets` | Sitzung | Listet die Datasets (`?pool=`) |
+| `POST` | `/api/truenas/datasets` | Sitzung | Legt ein Dataset an (`{"name", "compression", "quota_gb"}`) |
+| `DELETE` | `/api/truenas/datasets/{name}` | Sitzung | Löscht ein Dataset (`?recursive=true`) |
+| `GET` | `/api/truenas/snapshots` | Sitzung | Listet die Snapshots (`?dataset=`) |
+| `POST` | `/api/truenas/snapshots` | Sitzung | Erstellt einen Snapshot (`{"dataset", "name", "recursive", "retention_days"}`) |
+| `POST` | `/api/truenas/snapshots/{name}/rollback` | Sitzung | Setzt einen Snapshot zurück (`{"force"}`) |
+| `DELETE` | `/api/truenas/snapshots/{name}` | Sitzung | Löscht einen Snapshot |
+| `GET` | `/api/truenas/shares/smb` | Sitzung | Listet die SMB-Freigaben |
+| `POST` | `/api/truenas/shares/smb` | Sitzung | Legt eine SMB-Freigabe an (`{"name", "path", "guest_ok", "timemachine"}`) |
+| `DELETE` | `/api/truenas/shares/smb/{name}` | Sitzung | Löscht eine SMB-Freigabe |
+| `GET` | `/api/truenas/shares/nfs` | Sitzung | Listet die NFS-Freigaben |
+| `POST` | `/api/truenas/shares/nfs` | Sitzung | Legt eine NFS-Freigabe an |
+| `DELETE` | `/api/truenas/shares/nfs/{name}` | Sitzung | Löscht eine NFS-Freigabe |
+
+Schreibende Routen antworten mit `503`, wenn die Integration abgeschaltet ist, mit
+`403` im Nur-Lesen-Modus und bei zerstörenden Aktionen ohne `truenas.allow_destructive`.
 
 ### Cheap Yellow Display API
 
@@ -1913,6 +2098,7 @@ POST   /api/sip/setup
 POST   /api/sip/test
 GET    /api/sip/status
 GET    /api/sip/calls
+POST   /api/sip/calls
 POST   /api/sip/calls/{id}/{action}
 GET    /api/sip/events
 GET    /api/sip/app/state
@@ -1927,6 +2113,8 @@ DELETE /api/sip/browser-media/sessions/{id}
 Die Browser-Media-Sessions sind Same-Origin-geschützt und auf das
 authentifizierte Virtual-Desktop-Telefon begrenzt. SIP-Passwörter, RTP, rohe
 Header und Provider-Credentials werden von diesen APIs nie zurückgegeben.
+
+`GET /api/sip/calls` listet die Anrufe; `limit` begrenzt die Liste. `POST /api/sip/calls` wählt einen Anruf: der Body ist `{"target", "media_mode", "browser_session_id"}`, `media_mode` ist `agent` (Standard) oder `browser`. Die Anfrage muss Same-Origin sein.
 
 ### Realtime Speech API
 
@@ -2038,6 +2226,17 @@ POST /api/push/unsubscribe
 ```http
 GET /api/push/status
 ```
+
+### MQTT API
+
+```http
+GET  /api/mqtt/status
+GET  /api/mqtt/messages?topic=
+POST /api/mqtt/test
+```
+
+`GET /api/mqtt/messages` liest die zuletzt empfangenen Nachrichten eines Themas.
+`POST /api/mqtt/test` prüft die Broker-Verbindung.
 
 ### here.now API
 
@@ -2188,7 +2387,28 @@ GET /api/vault/status
 GET /api/vault/secrets
 ```
 
+Listet nur die Schlüssel, nie die Werte. Mit `?filter=user` bleiben interne und
+systemverwaltete Secrets ausgeblendet.
+
+#### Secret schreiben
+```http
+POST /api/vault/secrets
+Content-Type: application/json
+
+{
+  "key": "mein_geheimnis",
+  "value": "wert"
+}
+```
+
 #### Secret löschen
+```http
+DELETE /api/vault/secrets?key=secret_name
+```
+
+Alle drei Routen sind nur für Administratoren. Der Legacy-Pfad bleibt gültig, ist
+aber nicht der kanonische Weg:
+
 ```http
 DELETE /api/vault?key=secret_name
 ```
@@ -2331,6 +2551,29 @@ POST /api/config/personality-files
 DELETE /api/config/personality-files
 ```
 
+#### Charakter-Notizen und Dynamik
+```http
+GET    /api/personality/character-notes
+POST   /api/personality/character-notes
+DELETE /api/personality/character-notes?id=
+POST   /api/personality/dynamics/reset
+```
+
+`GET` listet die Charakter-Notizen. `POST` legt eine Notiz an oder ändert sie
+(`{"id", "label", "visible", "protected", "action"}`). `DELETE` entfernt eine Notiz
+über die ID im Query-Parameter. `POST /api/personality/dynamics/reset` setzt die
+Stimmungsdynamik zurück.
+
+#### Legacy-Einträge
+```http
+GET  /api/personality/legacy
+POST /api/personality/legacy/review
+```
+
+Beide Routen sind nur für Administratoren. `GET` listet die alten Persönlichkeits-
+einträge seitenweise (`?after=`, `?limit=`). `POST /api/personality/legacy/review`
+entscheidet einen Eintrag (`{"id", "fingerprint", "action"}`).
+
 ### Budget API
 
 #### Budget-Status
@@ -2358,6 +2601,167 @@ GET /api/credits
 GET /api/i18n?lang=de
 ```
 
+### Drittanbieter-Integrationen API
+
+Status- und Prüfrouten der angebundenen Fremdsysteme. Die Prüfrouten testen die
+Konfiguration, sie speichern nichts.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/adguard/status` | Sitzung | AdGuard-Status |
+| `POST` | `/api/adguard/test` | Sitzung | Prüft die AdGuard-Verbindung |
+| `GET` | `/api/ai-gateway/status` | Sitzung | Status des AI-Gateways (`?provider_id=`) |
+| `POST` | `/api/ai-gateway/test` | Sitzung | Prüft einen Provider des AI-Gateways |
+| `POST` | `/api/ansible/generate-token` | Sitzung | Erzeugt ein Ansible-Token |
+| `POST` | `/api/ansible/test` | Admin | Prüft die Ansible-Verbindung |
+| `GET` | `/api/assets/status` | Admin | Status der Asset-Verwaltung |
+| `POST` | `/api/assets/install` | Admin | Installiert ein Asset |
+| `POST` | `/api/assets/restart` | Admin | Startet die Asset-Verwaltung neu |
+| `POST` | `/api/chromecast/discover` | Admin | Sucht Chromecast-Geräte |
+| `POST` | `/api/chromecast/test` | Admin | Prüft ein Chromecast-Gerät (`{"device_id"}`) |
+| `POST` | `/api/discord/test` | Admin | Prüft die Discord-Verbindung |
+| `POST` | `/api/email-accounts/test` | Sitzung | Prüft ein E-Mail-Konto |
+| `POST` | `/api/frigate/test` | Admin | Prüft die Frigate-Verbindung |
+| `GET` | `/api/fritzbox/status` | Sitzung | Fritz!Box-Status (`?check=`) |
+| `POST` | `/api/fritzbox/test` | Sitzung | Prüft die Fritz!Box-Verbindung |
+| `GET` | `/api/grafana/status` | Sitzung | Grafana-Status |
+| `POST` | `/api/grafana/test` | Sitzung | Prüft die Grafana-Verbindung |
+| `GET` | `/api/huggingface/status` | Sitzung | Status von Hugging Face |
+| `GET` | `/api/huggingface/jobs` | Sitzung | Listet die Hugging-Face-Jobs (`?limit=`) |
+| `POST` | `/api/huggingface/test` | Sitzung | Prüft die Hugging-Face-Zugangsdaten |
+| `GET` | `/api/jellyfin/status` | Sitzung | Jellyfin-Status |
+| `POST` | `/api/jellyfin/test` | Admin | Prüft die Jellyfin-Verbindung |
+| `GET` | `/api/koofr/status` | Sitzung | Koofr-Status |
+| `POST` | `/api/koofr/test` | Sitzung | Prüft die Koofr-Verbindung |
+| `POST` | `/api/ldap/test` | Sitzung | Prüft die LDAP-Verbindung |
+| `POST` | `/api/media-conversion/test` | Admin | Prüft die Medienkonvertierung (`{"media_conversion"}`) |
+| `POST` | `/api/meshcentral/test` | Admin | Prüft die MeshCentral-Verbindung |
+| `GET` | `/api/mirage/status` | Sitzung | Mirage-Status |
+| `GET` | `/api/netlify/status` | Sitzung | Netlify-Status |
+| `POST` | `/api/netlify/test-connection` | Sitzung | Prüft die Netlify-Verbindung |
+| `GET` | `/api/obsidian/status` | Sitzung | Obsidian-Status |
+| `POST` | `/api/obsidian/test` | Admin | Prüft die Obsidian-Verbindung |
+| `POST` | `/api/paperless/test` | Sitzung | Prüft die Paperless-Verbindung |
+| `GET` | `/api/piper/status` | Sitzung | Piper-Status |
+| `GET` | `/api/piper/voices` | Sitzung | Listet die Piper-Stimmen |
+| `POST` | `/api/proxmox/test` | Admin | Prüft die Proxmox-Verbindung |
+| `POST` | `/api/s3/test` | Admin | Prüft die S3-Verbindung |
+| `GET` | `/api/supertonic/status` | Sitzung | Supertonic-Status |
+| `GET` | `/api/supertonic/styles` | Sitzung | Listet die Supertonic-Stile |
+| `GET` | `/api/tailscale/status` | Sitzung | Tailscale-Status |
+| `POST` | `/api/tailscale/test` | Sitzung | Prüft die Tailscale-Verbindung |
+| `GET` | `/api/telegram/status` | Sitzung | Telegram-Status |
+| `POST` | `/api/telegram/test` | Admin | Prüft den Telegram-Bot |
+| `POST` | `/api/telegram/test-connection` | Admin | Prüft die Telegram-Verbindung |
+| `POST` | `/api/telnyx/test` | Sitzung | Prüft die Telnyx-Verbindung |
+| `GET` | `/api/telnyx/status` | Sitzung | Telnyx-Status |
+| `POST` | `/api/truenas/test` | Admin | Prüft die TrueNAS-Verbindung |
+| `GET` | `/api/uptime-kuma/status` | Sitzung | Uptime-Kuma-Status |
+| `POST` | `/api/uptime-kuma/test` | Sitzung | Prüft die Uptime-Kuma-Verbindung |
+| `GET` | `/api/vercel/status` | Sitzung | Vercel-Status |
+| `POST` | `/api/vercel/test-connection` | Sitzung | Prüft die Vercel-Verbindung |
+| `GET` | `/api/webdav/status` | Sitzung | WebDAV-Status |
+| `POST` | `/api/webdav/test` | Sitzung | Prüft die WebDAV-Verbindung |
+| `POST` | `/api/yepapi/test` | Admin | Prüft die Yep-API-Verbindung |
+| `POST` | `/api/home-assistant/test` | Admin | Prüft die Home-Assistant-Verbindung |
+| `POST` | `/api/rocketchat/test` | Admin | Prüft die Rocket.Chat-Verbindung |
+| `GET` | `/api/gog/` | Admin | Basis der Gog-Routen; der Unterpfad wählt die Aktion |
+| `GET` | `/api/treg/` | Admin | Basis der TREG-Routen; der Unterpfad wählt die Aktion |
+| `GET` | `/api/image-generation/test` | Sitzung | Status der Bildgenerierung |
+| `POST` | `/api/image-generation/test` | Admin | Prüft den Bildgenerierungs-Provider |
+| `GET` | `/api/google-workspace/test` | Sitzung | Status von Google Workspace |
+| `POST` | `/api/google-workspace/test` | Admin | Prüft die Google-Workspace-Verbindung |
+| `GET` | `/api/browser-automation/status` | Sitzung | Status der Browser-Automation |
+| `POST` | `/api/browser-automation/test` | Sitzung | Prüft die Browser-Automation |
+| `GET` | `/api/email-accounts` | Sitzung | Listet die E-Mail-Konten |
+| `PUT` | `/api/email-accounts` | Sitzung | Speichert die E-Mail-Konten |
+| `GET` | `/api/copilot/models` | Sitzung | Listet die Copilot-Modelle |
+| `POST` | `/api/copilot/device-code` | Sitzung | Startet die Geräte-Anmeldung |
+| `POST` | `/api/copilot/poll-token` | Sitzung | Holt das Token (`{"device_code"}`) |
+
+#### Composio API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/composio/status` | Sitzung | Verbindungsstatus |
+| `POST` | `/api/composio/test` | Sitzung | Prüft die Composio-Verbindung |
+| `GET` | `/api/composio/toolkits` | Sitzung | Listet die Toolkits (`?q=`, `?cursor=`, `?limit=`) |
+| `GET` | `/api/composio/tools` | Sitzung | Listet die Werkzeuge (`?toolkit_slug=`, `?q=`) |
+| `GET` | `/api/composio/auth-configs` | Sitzung | Auth-Konfigurationen eines Toolkits (`?toolkit_slug=`) |
+| `GET` | `/api/composio/connected-accounts` | Sitzung | Listet verbundene Konten (`?toolkit_slug=`) |
+| `POST` | `/api/composio/connect-link` | Sitzung | Erzeugt einen Verbindungslink |
+| `GET` | `/api/composio/callback` | öffentlich | Callback der Verbindung (`?connected_account_id=`) |
+| `GET` | `/api/composio/selection` | Sitzung | Liest die Werkzeugauswahl |
+| `PUT` | `/api/composio/selection` | Sitzung | Speichert die Werkzeugauswahl |
+
+#### Dograh API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/dograh/status` | Sitzung | Status des Dograh-Sidecars |
+| `POST` | `/api/dograh/test` | Sitzung | Prüft die Dograh-Verbindung |
+| `POST` | `/api/dograh/start` | Sitzung | Startet den Sidecar |
+| `POST` | `/api/dograh/stop` | Sitzung | Stoppt den Sidecar |
+| `POST` | `/api/dograh/recreate` | Sitzung | Erzeugt den Sidecar neu |
+| `POST` | `/api/dograh/provision-webhook` | Sitzung | Richtet den Webhook ein |
+| `POST` | `/api/dograh/register-aurago-mcp-tool` | Sitzung | Registriert AuraGo als MCP-Werkzeug |
+
+#### Homepage API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/homepage/status` | Sitzung | Status der Homepage-Integration |
+| `GET` | `/api/homepage/detect-workspace` | Sitzung | Sucht das Homepage-Workspace |
+| `POST` | `/api/homepage/test-connection` | Sitzung | Prüft die Homepage-Verbindung |
+| `GET` | `/api/homepage/history` | Sitzung | Verlauf der Änderungen (`?q=`, `?limit=`, `?offset=`) |
+| `DELETE` | `/api/homepage/history` | Sitzung | Leert den Verlauf |
+| `GET` | `/api/homepage/sites` | Sitzung | Listet die Sites |
+| `GET` | `/api/homepage/sites/{id}` | Sitzung | Eine Site (`?after=`, `?limit=`) |
+| `POST` | `/api/homepage/sites/{id}` | Sitzung | Schreibt eine Site |
+| `DELETE` | `/api/homepage/sites/{id}` | Sitzung | Löscht eine Site |
+| `POST` | `/api/homepage/annotation-snapshot` | Sitzung | Speichert einen Annotations-Schnappschuss |
+| `GET` | `/api/homepage/studio-preview` | Desktop:admin | Erzeugt einen Vorschau-Link (`?site_id=`) |
+
+#### OneDrive API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/onedrive/auth/status` | Sitzung | Status der OneDrive-Anmeldung |
+| `POST` | `/api/onedrive/auth/start` | Admin | Startet den Geräte-Code-Flow |
+| `POST` | `/api/onedrive/auth/poll` | Admin | Fragt das Token ab (`{"device_code"}`) |
+| `DELETE` | `/api/onedrive/auth/revoke` | Admin | Widerruft die OneDrive-Anmeldung |
+| `GET` | `/api/onedrive/test` | Sitzung | Status des OneDrive-Kontos |
+| `POST` | `/api/onedrive/test` | Admin | Prüft das OneDrive-Konto |
+
+#### OAuth API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/oauth/status` | Sitzung | Status der Anmeldung (`?provider=`) |
+| `GET` | `/api/oauth/start` | Sitzung | Startet den Authorization-Code-Flow (`?provider=`, `?redirect=`, `?launch=`) |
+| `GET` | `/api/oauth/callback` | öffentlich | Callback (`?code=`, `?state=`, `?error=`) |
+| `POST` | `/api/oauth/manual` | Sitzung | Trägt einen Code manuell ein (`{"url"}`) |
+| `DELETE` | `/api/oauth/revoke` | Sitzung | Widerruft die Anmeldung (`?provider=`) |
+
+#### MCP API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/mcp-servers` | Sitzung | Listet die MCP-Server |
+| `PUT` | `/api/mcp-servers` | Sitzung | Speichert die MCP-Server |
+| `GET` | `/api/mcp-secrets` | Sitzung | Listet die MCP-Secrets |
+| `PUT` | `/api/mcp-secrets` | Sitzung | Speichert die MCP-Secrets |
+| `GET` | `/api/mcp-preferences` | Sitzung | Liest die MCP-Einstellungen |
+| `PUT` | `/api/mcp-preferences` | Sitzung | Speichert die MCP-Einstellungen |
+| `GET` | `/api/mcp-server/tools` | Sitzung | Listet die Werkzeuge des MCP-Servers |
+| `GET` | `/api/mcp-server/token` | Sitzung | Liest das Server-Token |
+| `POST` | `/api/mcp-server/token` | Sitzung | Erzeugt ein neues Server-Token |
+| `GET` | `/api/mcp-server/vscode-bridge` | Sitzung | Info zur VS-Code-Brücke |
+| `GET` | `/api/mcp-runtime/servers` | Sitzung | Listet die Laufzeit-Server |
+| `GET` | `/api/mcp-runtime/tools` | Sitzung | Listet die Laufzeit-Werkzeuge (`?server=`) |
+| `POST` | `/api/mcp-runtime/test-connection` | Sitzung | Prüft die Verbindung zu einem Laufzeit-Server |
+| `POST` | `/mcp` | öffentlich | MCP-Endpunkt (Bearer-Token oder Sitzung, im Handler geprüft) |
+
 ### Setup API
 
 #### Setup-Status
@@ -2371,6 +2775,22 @@ GET /api/setup/profiles
 ```
 
 Gibt vorkonfigurierte Provider-Profile für die Plan-Auswahl im Setup-Wizard zurück.
+
+#### Ollama-Erkennung
+```http
+GET /api/setup/ollama
+```
+
+Sucht eine lokale Ollama-Installation und liefert die erkannte Runtime.
+
+#### Local-LLM-Prüfung
+```http
+POST /api/setup/local-llm/probe
+GET  /api/setup/local-llm/job?id=
+```
+
+`POST` prüft ein lokales Modell (`{"backend", "model_family"}`), `GET` fragt den
+Status des gestarteten Prüflaufs ab.
 
 #### Provider-Verbindung testen
 ```http
@@ -2666,9 +3086,12 @@ Löscht einen Core-Fakt; `{"all": true, "confirm": "DELETE_ALL_CORE_MEMORY"}` l�
 
 #### Profil-Daten
 ```http
-GET /api/dashboard/profile
-PUT /api/dashboard/profile/entry
+GET    /api/dashboard/profile
+PUT    /api/dashboard/profile/entry
+DELETE /api/dashboard/profile/entry?category=&key=
 ```
+
+`PUT /api/dashboard/profile/entry` schreibt `{"category", "key", "value"}`. `DELETE` entfernt den Eintrag über die Query-Parameter `category` und `key`.
 
 #### Aktivitäts-Statistiken
 ```http
@@ -2757,9 +3180,12 @@ Diese Endpunkte benötigen Administratorrechte. `GET` liefert `jobs`, `total`, `
 #### LLM-Router-Status
 ```http
 GET /api/llm-router/status
+POST /api/llm-router/preview
 ```
 
-Nur für Administratoren. Liefert die Einstellungen des Routers und seine In-Memory-`stats` seit dem Neustart.
+Nur für Administratoren. `GET` liefert die Einstellungen des Routers und seine
+In-Memory-`stats` seit dem Neustart. `POST /api/llm-router/preview` zeigt, wie der
+Router einen Text einordnet (`{"text", "helper", "classifier"}`).
 
 #### Memory-Konflikte
 ```http
@@ -2909,7 +3335,7 @@ Manche Restores ändern, wer auf AuraGo zugreifen oder was AuraGo ausführen kan
 - Cron-Jobs (`data/crontab.json`) hinzufügt oder ändert oder
 - eine Datenbank mit Verbindungen, Zugangsdaten oder Remote-Zielen (`sql_connections.db`, `remote_control.db`, `inventory.db`, `invasion.db`, `mailer.db`) durch eine mit anderem Inhalt ersetzt.
 
-Trifft einer dieser Punkte zu, liefert die Import-Antwort `awaiting_confirmation: true`, und `security_changes` ist ein Objekt. Der Restore bleibt gestagt, wird beim nächsten Start aber **nicht** angewendet, bis ein Administrator ihn bestätigt: in der Config-UI (**Config → Backup**, **Wiederherstellung bestätigen**) oder per `POST /api/backup/restore-status` (siehe unten). Ohne Bestätigung ändert sich nichts, und der wartende Restore bleibt bestehen. Trifft keiner der Punkte zu, ist `security_changes` `null`, und der Restore wird wie bisher beim nächsten Start angewendet.
+Trifft einer dieser Punkte zu, liefert die Import-Antwort `awaiting_confirmation: true`, und `security_changes` ist ein Objekt. Der Restore bleibt gestagt, wird beim nächsten Start aber **nicht** angewendet, bis ein Administrator ihn bestätigt: in der Config-UI (**Konfiguration → System → Sichern und Wiederherstellen**, **Wiederherstellung bestätigen**) oder per `POST /api/backup/restore-status` (siehe unten). Ohne Bestätigung ändert sich nichts, und der wartende Restore bleibt bestehen. Trifft keiner der Punkte zu, ist `security_changes` `null`, und der Restore wird wie bisher beim nächsten Start angewendet.
 
 `security_changes` hat folgende Felder. Felder mit `false` oder `0` fehlen in der Antwort:
 
@@ -3045,6 +3471,34 @@ Liefert `build_id`, VCS-Revision und Zeitstempel sowie das Flag
 `vcs_modified`. Bei einer sauberen Deployment-Abnahme sollte `build_id` mit
 dem geprüften Commit verglichen und ein verändertes Artefakt abgelehnt werden.
 
+### Tunnel, TLS und Infrastruktur API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/cloudflare-tunnel/status` | Admin | Status des Cloudflare-Tunnels |
+| `POST` | `/api/cloudflare-tunnel/start` | Admin | Startet den Cloudflare-Tunnel |
+| `POST` | `/api/cloudflare-tunnel/stop` | Admin | Stoppt den Cloudflare-Tunnel |
+| `POST` | `/api/cloudflare-tunnel/restart` | Admin | Startet den Cloudflare-Tunnel neu |
+| `GET` | `/api/tunnel/status` | Sitzung | Status der Homepage-Tunnel |
+| `POST` | `/api/tunnel/quick` | Sitzung | Startet einen Tunnel (`{"port", "project_dir"}`) |
+| `GET` | `/api/tsnet/status` | Sitzung | Status des Tailscale-Knotens |
+| `POST` | `/api/tsnet/start` | Admin | Startet den Tailscale-Knoten |
+| `POST` | `/api/tsnet/stop` | Admin | Stoppt den Tailscale-Knoten |
+| `POST` | `/api/tsnet/reauth` | Admin | Erneuert die Tailscale-Anmeldung |
+| `POST` | `/api/tsnet/credentials` | Admin | Speichert die Tailscale-Zugangsdaten |
+| `DELETE` | `/api/tsnet/credentials?node=` | Admin | Entfernt die Zugangsdaten eines Knotens |
+| `GET` | `/api/cert/status` | Sitzung | Status des HTTPS-Zertifikats |
+| `POST` | `/api/cert/upload` | Sitzung | Lädt ein Zertifikat hoch |
+| `POST` | `/api/cert/regenerate` | Sitzung | Erzeugt ein neues selbstsigniertes Zertifikat |
+| `GET` | `/api/manifest/status` | Sitzung | Status des App-Manifests |
+| `POST` | `/api/manifest/start` | Sitzung | Startet die Manifest-Erzeugung |
+| `POST` | `/api/manifest/stop` | Sitzung | Stoppt die Manifest-Erzeugung |
+| `POST` | `/api/manifest/test` | Sitzung | Prüft die Manifest-Erzeugung |
+| `GET` | `/api/docker-manager/` | Sitzung | Docker-Manager; der Unterpfad wählt die Aktion |
+| `GET` | `/api/tts/routes` | Admin | Verfügbare TTS-Routen |
+| `GET` | `/api/tts/phonon/voices` | Admin | Listet die Phonon-Stimmen |
+| `POST` | `/api/tts/phonon/voices/{id}` | Admin | Lädt eine Stimme herunter |
+
 ### Health Check
 
 #### Health
@@ -3065,6 +3519,14 @@ GET /api/ready
 ```
 
 Gibt `200` mit `{"status":"ready"}` zurück, wenn die Initialisierung abgeschlossen ist, oder `503` mit `{"status":"initializing"}` während des Starts. Wird von Docker-Healthchecks und Load-Balancern genutzt.
+
+#### Discord-Health
+```http
+GET /api/health/discord
+```
+
+Gibt den Verbindungsstatus des Discord-Bots zurück. Antwortet mit `503`, wenn Discord
+aktiviert, aber nicht verbunden ist. Braucht eine Sitzung; nur `GET` ist erlaubt.
 
 ### SSE Events
 
@@ -3110,6 +3572,77 @@ Listenfilter sind `status`, `kind`, `severity`, `source`, `limit` und `offset`.
 Datensätze sind bereinigt und verwenden nicht umkehrbare öffentliche IDs.
 Archivieren und Auflösen bewahren die Historie.
 
+### Betriebs- und Reichweiten-API
+
+Systemweite Benachrichtigungen, Kataloge, Medienlisten und die Schnittstellen nach
+außen.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/system/notifications` | Sitzung | Listet die Systembenachrichtigungen |
+| `POST` | `/api/system/notifications/read` | Sitzung | Markiert Benachrichtigungen als gelesen (`{"ids"}`) |
+| `GET` | `/api/integrations/webhosts` | Sitzung | Listet die Webhosts der Integrationen |
+| `GET` | `/api/models/catalog` | Sitzung | Katalog der verfügbaren Modelle |
+| `GET` | `/api/providers/capabilities` | Sitzung | Fähigkeiten eines Providers (`?id=`, `?type=`, `?model=`) |
+| `GET` | `/api/embeddings/status` | Sitzung | Status der Embeddings |
+| `POST` | `/api/embeddings/test` | Sitzung | Prüft die Embeddings |
+| `POST` | `/api/embeddings/benchmark` | Sitzung | Misst die Embedding-Leistung |
+| `GET` | `/api/image-gallery` | Sitzung | Listet die Bilder der Galerie (`?provider=`, `?q=`, `?limit=`, `?offset=`) |
+| `GET` | `/api/image-gallery/{id}` | Sitzung | Ein Bild (`?source=`) |
+| `DELETE` | `/api/image-gallery/{id}` | Sitzung | Löscht ein Bild |
+| `POST` | `/api/image-gallery/bulk-delete` | Sitzung | Löscht mehrere Bilder |
+| `GET` | `/api/media` | Sitzung | Listet die Medien (`?type=`, `?q=`, `?limit=`, `?offset=`) |
+| `GET` | `/api/media/{id}` | Sitzung | Ein Medium |
+| `DELETE` | `/api/media/{id}` | Sitzung | Löscht ein Medium |
+| `POST` | `/api/media/bulk-delete` | Sitzung | Löscht mehrere Medien |
+| `POST` | `/api/skills/upload` | Sitzung | Lädt einen Skill als Datei hoch |
+| `GET` | `/api/skills/available-tools` | Sitzung | Listet die für Skills verfügbaren Werkzeuge |
+| `GET` | `/api/skills/skillspector/status` | Sitzung | Status des Skill-Spectors |
+| `GET` | `/api/credentials/export/` | Sitzung | Exportiert die Credential-Daten |
+| `GET` | `/api/missions/v2/remote-targets` | Sitzung | Listet die Remote-Ziele der Missionen |
+| `POST` | `/api/internal/missions/sync` | Sitzung | Synchronisiert die internen Missionen |
+| `POST` | `/api/a2a/remote-agents/test` | Sitzung | Prüft einen Remote-Agenten (`{"agent_id"}`) |
+| `GET` | `/.well-known/agent-card.json` | öffentlich | A2A-Agent-Karte |
+| `POST` | `/mcp` | öffentlich | MCP-Endpunkt (Bearer-Token oder Sitzung, im Handler geprüft) |
+| `GET` | `/api/unkernel/status` | Sitzung | Status der Unkernel-Brücke |
+| `GET` | `/api/unkernel/bridge` | Sitzung | WebSocket der Unkernel-Brücke |
+| `GET` | `/api/unkernel/wisp` | Sitzung | Wisp-Schnittstelle der Unkernel-Brücke |
+| `POST` | `/api/internal/tool-bridge/` | Sitzung | Führt ein Werkzeug über die interne Bridge aus |
+| `GET` | `/api/python-tool-bridge/tools` | Sitzung | Listet die Werkzeuge der Python-Bridge |
+| `GET` | `/api/self-tests` | Admin | Selbsttest-Katalog |
+| `POST` | `/api/self-tests/` | Admin | Startet einen Selbsttest |
+| `GET` | `/api/qr/presets` | Desktop:read | Listet die QR-Vorlagen |
+| `POST` | `/api/qr/` | Desktop:write | Erzeugt einen QR-Code (`{"url", "spec", "csv", "content_type", "dry_run"}`) |
+| `POST` | `/api/pixel/remove-bg` | Desktop:write | Schneidet ein Bild vom Hintergrund frei (`{"source_path"}` oder `{"source_data"}`) |
+| `POST` | `/api/pixel/upscale` | Desktop:write | Vergrößert ein Bild (`{"source_path"}` oder `{"source_data"}`, `{"scale"}`) |
+| `GET` | `/api/realtime-speech/audio-devices` | Sitzung | Listet die Audioausgabegeräte |
+| `GET` | `/api/realtime-speech/headset` | Sitzung | WebSocket-Brücke zu einem Server-Headset (`?session=`, `?client=`, `?device=`) |
+| `POST` | `/api/realtime-speech/progress-audio` | Sitzung | Spielt einen Fortschritts-Ton (`{"session_id", "client_id", "request_id", "kind", "message"}`) |
+| `POST` | `/api/realtime-speech/speech-lab/activate` | Sitzung | Aktiviert eine Sprachlabor-Konfiguration |
+| `GET` | `/api/cyd/firmware/status` | Sitzung | Status der Display-Firmware |
+| `GET` | `/api/cyd/firmware/` | Sitzung | Liefert die Firmware-Datei |
+| `POST` | `/api/cyd/firmware/provision` | Sitzung | Provisioniert die Firmware auf dem Display (`{"token", "url"}`) |
+| `GET` | `/api/cyd/speak/` | Sitzung | Sprachausgabe des Displays |
+| `GET` | `/api/whatsapp/status` | Admin | Status der WhatsApp-Anbindung |
+| `GET` | `/api/whatsapp/link` | Admin | Zeigt den Link-Code für die Kopplung |
+| `POST` | `/api/whatsapp/link` | Admin | Koppelt ein WhatsApp-Konto (`{"method", "phone"}`) |
+| `POST` | `/api/whatsapp/logout` | Admin | Meldet das WhatsApp-Konto ab |
+| `POST` | `/api/whatsapp/test` | Admin | Prüft die WhatsApp-Verbindung |
+
+#### Invasion-Artefakte
+
+```http
+POST /api/invasion/artifacts/offer
+POST /api/invasion/artifacts/upload/
+GET  /api/invasion/artifacts/
+GET  /api/invasion/tasks/
+POST /api/invasion/messages
+```
+
+Die Artefakt-Routen nehmen Dateien der Eggs entgegen und liefern sie aus; die
+Nachrichten-Route steuert den einzelnen Nest. Alle Routen sind session-geschützt
+und nur aktiv, wenn das Invasion Control eingeschaltet ist.
+
 ---
 
 ## Desktop & Arbeitsflächen
@@ -3122,13 +3655,16 @@ Desktop-Endpunkte verwenden dasselbe Session-/Auth-Modell wie die Web-UI. Schrei
 
 #### Desktop-Status
 ```http
-GET /api/desktop/apps
-GET /api/desktop/shortcuts
-GET /api/desktop/widgets
-GET /api/desktop/settings
-POST /api/desktop/settings
-GET /api/desktop/embed-token
+GET  /api/desktop/apps
+GET  /api/desktop/widgets
+GET  /api/desktop/settings
+PUT  /api/desktop/settings
+GET  /api/desktop/embed-token
 ```
+
+`GET /api/desktop/settings` liest die Einstellungen, `PUT /api/desktop/settings` schreibt
+sie (`{"key", "value"}` oder `{"settings"}`, optional `revision`). Die Route braucht
+`desktop:admin`.
 
 #### Desktop-Chat und Streams
 ```http
@@ -3137,7 +3673,14 @@ GET /api/desktop/chat/stream
 GET /api/desktop/ws
 GET /api/agodesk/ws
 GET /api/agodesk/media/{bucket}/{path}
+GET /api/agodesk/tts/{filename}
+POST /api/agodesk/media/upload/
+POST /api/agodesk/knowledge/upload/
 ```
+
+`/api/agodesk/tts/{filename}` liefert eine TTS-Datei ohne Login-Cookie;
+`/api/agodesk/media/upload/` und `/api/agodesk/knowledge/upload/` nehmen Dateien
+des AgoDesk-Clients entgegen.
 
 `/api/agodesk/ws` nutzt das AgoDesk-JSON-Envelope-Protokoll. Produktionsclients koppeln sich mit `session.start`. Lokale Entwicklung benötigt zusätzlich ein mindestens 32 Zeichen langes `AURAGO_AGODESK_DEV_TOKEN` und den passenden Header `X-AuraGo-Agodesk-Dev-Token` zusammen mit `?insecure_loopback=1`. Nach `session.accepted` speichert AgoDesk `advertised_capabilities` und nutzt die akzeptierte `session_id` als Transport-Session.
 
@@ -3216,6 +3759,271 @@ GET /api/code-studio/terminal
 
 Code-Studio-Pfade werden im Container-Workspace sanitisiert und unter `/workspace` gemountet.
 
+### Desktop-Dateien API
+
+Dateiflächen des Virtual Desktop. Lesen braucht `desktop:read`, Schreiben
+`desktop:write`; die Dateiroute richtet den Scope nach der Methode. Die
+Schreibschutzregeln stehen im [Desktop-HTTP- und SDK-Vertrag](../../desktop-api.md).
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/desktop/bootstrap` | Desktop:read | Lädt die Startdaten der Arbeitsfläche |
+| `GET` | `/api/desktop/files` | Desktop:read | Listet ein Verzeichnis |
+| `GET` | `/api/desktop/file?path=` | Desktop:read | Liest eine Datei (auch `HEAD`) |
+| `PUT` | `/api/desktop/file` | Desktop:write | Schreibt eine Datei (`{"path", "content"}`) |
+| `PATCH` | `/api/desktop/file` | Desktop:write | Benennt eine Datei um (`{"old_path", "new_path"}`) |
+| `DELETE` | `/api/desktop/file?path=` | Desktop:write | Löscht eine Datei |
+| `POST` | `/api/desktop/directory` | Desktop:write | Legt ein Verzeichnis an (`{"path"}`) |
+| `POST` | `/api/desktop/copy` | Desktop:write | Kopiert eine Datei (`{"source_path", "dest_path"}`) |
+| `POST` | `/api/desktop/trash` | Desktop:write | Bewegt Dateien in den Papierkorb oder stellt sie wieder her (`{"paths", "restore", "resolutions"}`) |
+| `POST` | `/api/desktop/file-undo` | Desktop:write | Nimmt eine Dateioperation zurück (`{"receipt"}`) |
+| `POST` | `/api/desktop/symlink` | Desktop:write | Legt einen symbolischen Link an (`{"target_path", "link_path"}`) |
+| `POST` | `/api/desktop/batch-rename` | Desktop:write | Benennt mehrere Dateien um (`{"old_path", "new_name", "operations"}`) |
+| `POST` | `/api/desktop/extract` | Desktop:write | Entpackt ein Archiv (`{"path", "dest"}`) |
+| `POST` | `/api/desktop/archive` | Desktop:write | Packt Dateien zu einem Archiv (`{"paths", "dest"}`) |
+| `GET` | `/api/desktop/archive/list?path=` | Desktop:read | Listet den Inhalt eines Archivs |
+| `GET` | `/api/desktop/archive/entry?path=&entry=` | Desktop:read | Liest einen einzelnen Archiveintrag (auch `HEAD`) |
+| `GET` | `/api/desktop/folder-size?path=` | Desktop:read | Berechnet die Größe eines Verzeichnisses |
+| `GET` | `/api/desktop/search?path=&query=` | Desktop:read | Sucht in der Dateifläche |
+| `POST` | `/api/desktop/upload` | Desktop:write | Lädt eine Datei hoch (`multipart/form-data`: `file`, `path`, `unique`) |
+| `GET` | `/api/desktop/download?path=` | Desktop:read | Lädt eine Datei herunter (`?inline=1` zeigt sie im Browser) |
+| `GET` | `/api/desktop/preview?path=` | Desktop:read | Liefert eine Vorschaudatei (auch `HEAD`) |
+
+### Desktop-Looper API
+
+Der Looper startet gespeicherte Abläufe im Virtual Desktop. Lesen braucht
+`desktop:read`, jede Änderung `desktop:admin`.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/desktop/looper/status` | Desktop:read | Status des Loopers |
+| `GET` | `/api/desktop/looper/active` | Desktop:read | Zeigt den laufenden Durchlauf |
+| `POST` | `/api/desktop/looper/run` | Desktop:admin | Startet einen Durchlauf |
+| `POST` | `/api/desktop/looper/stop` | Desktop:admin | Stoppt den Durchlauf |
+| `POST` | `/api/desktop/looper/pause` | Desktop:admin | Pausiert den Durchlauf |
+| `POST` | `/api/desktop/looper/resume` | Desktop:admin | Setzt den Durchlauf fort |
+| `GET` | `/api/desktop/looper/presets` | Desktop:read | Listet die Presets |
+| `POST` | `/api/desktop/looper/presets` | Desktop:admin | Legt ein Preset an |
+| `PUT` | `/api/desktop/looper/presets/{id}` | Desktop:admin | Ändert ein Preset |
+| `DELETE` | `/api/desktop/looper/presets/{id}` | Desktop:admin | Löscht ein Preset |
+| `GET` | `/api/desktop/looper/runs` | Desktop:read | Listet die Durchläufe |
+| `GET` | `/api/desktop/looper/runs/{id}` | Desktop:read | Ein Durchlauf mit Protokoll |
+| `DELETE` | `/api/desktop/looper/runs/{id}` | Desktop:admin | Löscht einen Durchlauf |
+
+### Desktop-Inhalte API
+
+Apps, Notizen, Galerie, Notizbuch und die kleinen Widgets der Arbeitsfläche.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `POST` | `/api/desktop/shortcuts` | Desktop:write | Legt eine Verknüpfung an (`{"app_id"}` oder `{"dashboard_id"}`) |
+| `DELETE` | `/api/desktop/shortcuts?id=` | Desktop:write | Entfernt eine Verknüpfung |
+| `GET` | `/api/desktop/notes` | Desktop:read | Liest eine Notiz (`?path=`); `?index=1` listet, `?q=&folder=&tag=` sucht |
+| `POST` | `/api/desktop/notes` | Desktop:write | Legt eine Notiz an (`{"path", "title", "content", "folder"}`) |
+| `PUT` | `/api/desktop/notes` | Desktop:write | Speichert eine Notiz |
+| `PATCH` | `/api/desktop/notes` | Desktop:write | Benennt eine Notiz um (`{"path", "new_path", "update_links"}`) |
+| `GET` | `/api/desktop/gallery/metadata` | Desktop:read | Liest die Metadaten eines Bildes (`?path=`) |
+| `PUT` | `/api/desktop/gallery/metadata` | Desktop:write | Speichert Beschreibung, Tags und Version |
+| `POST` | `/api/desktop/gallery/metadata` | Desktop:admin | Setzt Metadaten im Auftrag des Agenten |
+| `GET` | `/api/desktop/gallery/categories` | Desktop:read | Listet die Galerie-Kategorien |
+| `PUT` | `/api/desktop/gallery/categories` | Desktop:write | Speichert die Kategorien (`{"categories", "version"}`) |
+| `GET` | `/api/desktop/bookshelf` | Desktop:admin | Liest das Notizbuch; die Aktion hängt vom Unterpfad ab |
+| `POST` | `/api/desktop/bookshelf` | Desktop:admin | Schreibt ins Notizbuch (Quellen, Sammlungen, Importe) |
+| `GET` | `/api/desktop/plant` | Desktop:read | Liest den Zustand der Zimmerpflanze |
+| `POST` | `/api/desktop/plant/actions` | Desktop:write | Führt eine Aktion an der Pflanze aus |
+| `GET` | `/api/desktop/pets` | Desktop:read | Listet die Haustiere (`?id=`) |
+| `POST` | `/api/desktop/pets` | Desktop:write | Führt eine Aktion aus (`?action=`) |
+| `DELETE` | `/api/desktop/pets?id=` | Desktop:admin | Entfernt ein Haustier |
+| `GET` | `/api/desktop/wallpaper?path=` | Desktop:read | Liefert ein eigenes Hintergrundbild (auch `HEAD`) |
+| `GET` | `/api/desktop/workspaces` | Desktop:read | Listet die Arbeitsflächen |
+| `POST` | `/api/desktop/workspaces` | Desktop:admin | Legt eine Arbeitsfläche an |
+| `GET` | `/api/desktop/teevee/stream?url=` | Desktop:read | Streamt eine Videoquelle |
+| `GET` | `/api/desktop/viewer/content?path=&entry=` | Desktop:read | Liefert Inhalt für den Viewer |
+| `GET` | `/api/desktop/svg-magic/status` | Desktop:read | Status des SVG-Generators |
+| `POST` | `/api/desktop/svg-magic/convert` | Desktop:write | Wandelt eine Eingabe in SVG um |
+| `GET` | `/api/desktop/home-assistant/entities` | Desktop:admin | Listet die Home-Assistant-Entitäten |
+| `GET` | `/api/desktop/home-assistant/states` | Desktop:admin | Listet die Zustände |
+| `POST` | `/api/desktop/home-assistant/switch` | Desktop:admin | Schaltet einen Schalter (`{"entity_id", "state"}`) |
+| `GET` | `/api/desktop/fritzbox/overview` | Desktop:admin | Zeigt die Fritz!Box-Übersicht (`?sections=`) |
+| `GET` | `/api/desktop/galaxa/highscore` | Sitzung | Liest die Highscore-Liste |
+| `POST` | `/api/desktop/galaxa/highscore/submit` | Desktop:write | Meldet einen Score (`{"name", "score", "stage"}`) |
+| `GET` | `/api/desktop/storage/` | Desktop:admin | Listet die Speicherquellen und Einhänge |
+| `POST` | `/api/desktop/storage/` | Desktop:admin | Legt eine Einhänge- oder Dateiaktion an |
+| `DELETE` | `/api/desktop/storage/` | Desktop:admin | Entfernt einen Eintrag |
+| `GET` | `/api/desktop/integrations/` | Desktop:admin | Listet die eingebundenen Integrationen |
+| `GET` | `/api/ruview/` | Admin | Basis der RuView-Routen; der Unterpfad wählt die Aktion |
+| `GET` | `/api/ruview/ui/` | öffentlich | Statische Oberfläche der RuView-Ansicht |
+| `GET` | `/api/desktop/logs/download` | Desktop:admin | Lädt das Serverprotokoll herunter |
+| `GET` | `/api/desktop/logs/stream` | Desktop:admin | SSE-Live-Tail des Protokolls (`?since=`) |
+
+### Desktop-Büro API
+
+Dokumente, Tabellen und PDF-Ausgabe der Office-Apps.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/desktop/office/document?path=&representation=` | Desktop:read | Liest ein Dokument; `representation=docx` liefert das native Format |
+| `GET` | `/api/desktop/office/workbook?path=&representation=` | Desktop:read | Liest eine Tabelle |
+| `POST` | `/api/desktop/office/assist` | Desktop:write | Hilfestellung für ein Dokument |
+| `POST` | `/api/desktop/office/workbook/assist` | Desktop:read | Hilfestellung für eine Tabelle |
+| `GET` | `/api/desktop/office/export?path=&kind=&format=&sheet=` | Desktop:read | Exportiert ein Dokument (`GET`) |
+| `POST` | `/api/desktop/office/export` | Desktop:read | Exportiert ein Dokument (`POST`) |
+| `POST` | `/api/desktop/office/pdf?path=&overwrite=` | Desktop:read, ohne `path` Desktop:write | Erzeugt eine PDF-Datei |
+
+### Desktop-Fernzugriff API
+
+SFTP, RDP, serielle Ports und Retro-Net. Alle Routen brauchen `desktop:remote`
+und zusätzlich die Freigabe des jeweiligen Geräts; `desktop:remote` allein reicht
+nicht, wenn das Ziel im Inventar nicht freigegeben ist.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/desktop/sftp/list?device_id=&path=` | Desktop:remote | Listet ein SFTP-Verzeichnis |
+| `GET` | `/api/desktop/sftp/stat?device_id=&path=` | Desktop:remote | Fragt die Metadaten einer SFTP-Datei ab |
+| `GET` | `/api/desktop/sftp/download?device_id=&path=` | Desktop:remote | Lädt eine SFTP-Datei herunter |
+| `POST` | `/api/desktop/sftp/mkdir` | Desktop:remote | Legt ein SFTP-Verzeichnis an (`{"device_id", "path"}`) |
+| `POST` | `/api/desktop/sftp/delete` | Desktop:remote | Löscht eine SFTP-Datei (`{"device_id", "path"}`) |
+| `POST` | `/api/desktop/sftp/rename` | Desktop:remote | Benennt eine SFTP-Datei um (`{"device_id", "old_path", "new_path"}`) |
+| `POST` | `/api/desktop/sftp/copy` | Desktop:remote | Kopiert eine SFTP-Datei (`{"device_id", "src_path", "dst_path"}`) |
+| `POST` | `/api/desktop/sftp/move` | Desktop:remote | Verschiebt eine SFTP-Datei (`{"device_id", "src_path", "dst_path"}`) |
+| `POST` | `/api/desktop/sftp/upload` | Desktop:remote | Lädt eine Datei per SFTP hoch |
+| `POST` | `/api/desktop/sftp/hostkey` | Desktop:remote | Vertraut einem SFTP-Hostkey (`{"device_id", "fingerprint"}`) |
+| `POST` | `/api/desktop/rdp/ticket` | Desktop:remote | Holt ein RDP-Ticket (`{"device_id"}`) |
+| `POST` | `/api/desktop/rdp/pin/reset` | Desktop:remote | Setzt die RDP-PIN zurück |
+| `GET` | `/api/desktop/rdp` | Desktop:remote | Öffnet den RDP-Proxy |
+| `GET` | `/api/desktop/serial/ports` | Desktop:admin | Listet die seriellen Ports |
+| `GET` | `/api/desktop/serial/connect` | Desktop:admin | Öffnet den seriellen Proxy |
+| `GET` | `/api/desktop/retronet/directory` | Desktop:write | Listet die Retro-Net-Geräte |
+| `POST` | `/api/desktop/retronet/status` | Desktop:write | Fragt den Retro-Net-Status ab |
+| `GET` | `/api/desktop/retronet/connect` | Desktop:write | Öffnet die Retro-Net-Verbindung |
+| `POST` | `/api/desktop/remote-agent/probe` | Admin | Prüft, ob AuraGo Remote auf einem Gerät erreichbar ist |
+| `POST` | `/api/desktop/remote-agent/install` | Admin | Installiert AuraGo Remote auf einem SSH-Gerät |
+
+Die SFTP- und RDP-Routen tragen die Geräte-ID im Query-Parameter `device_id`; ohne
+freigegebenes Gerät antworten sie mit `403`.
+
+### Remote-Control API
+
+Der Remote-Hub verbindet AuraGo mit angemeldeten AuraGo-Remote-Agenten. Die
+Routen sind nur registriert, wenn der Hub aktiv ist.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/remote/devices` | Admin | Listet die angemeldeten Geräte |
+| `POST` | `/api/remote/devices` | Admin | Legt ein Gerät an |
+| `GET` | `/api/remote/devices/{id}` | Admin | Ein Gerät |
+| `PUT` | `/api/remote/devices/{id}` | Admin | Ändert ein Gerät (`{"name", "read_only", "allowed_paths", "tags"}`) |
+| `DELETE` | `/api/remote/devices/{id}` | Admin | Entfernt ein Gerät |
+| `POST` | `/api/remote/devices/{id}/approve` | Admin | Gibt ein angemeldetes Gerät frei |
+| `POST` | `/api/remote/devices/{id}/reject` | Admin | Lehnt ein angemeldetes Gerät ab |
+| `POST` | `/api/remote/devices/{id}/revoke` | Admin | Widerruft die Freigabe eines Geräts |
+| `POST` | `/api/remote/enroll` | Admin | Startet die Registrierung (`{"device_name"}`) |
+| `GET` | `/api/remote/audit` | Admin | Audit-Protokoll (`?device_id=`) |
+| `GET` | `/api/remote/platforms` | Admin | Verfügbare Agent-Binaries |
+| `GET` | `/api/remote/download/` | Admin | Lädt ein Agent-Binary herunter (`?name=`) |
+| `GET` | `/api/remote/ws` | öffentlich | WebSocket des Remote-Hubs (eigene Schlüssel-Authentifizierung) |
+
+### Desktop-Studios API
+
+Die Kreativ-Apps der Arbeitsfläche. Alle Routen sind Prefix-Router: Der Unterpfad
+wählt die Aktion.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/desktop/video-studio` | Desktop:read | Basis der Video-Studio-Routen |
+| `GET` | `/api/desktop/video-studio/status` | Desktop:read | Status des Video-Studios |
+| `GET` | `/api/desktop/video-studio/voices` | Desktop:read | Listet die verfügbaren Stimmen |
+| `GET` | `/api/desktop/video-studio/projects` | Desktop:read | Listet die Projekte |
+| `POST` | `/api/desktop/video-studio/projects` | Desktop:write | Legt ein Projekt an |
+| `GET` | `/api/desktop/video-studio/jobs` | Desktop:read | Listet die Renderaufträge |
+| `POST` | `/api/desktop/video-studio/jobs/{id}/cancel` | Desktop:write | Bricht einen Renderauftrag ab |
+| `GET` | `/api/desktop/flow-runtime` | Desktop:read | Zustand der Flow-Laufzeit |
+| `GET` | `/api/desktop/mailer/` | Desktop:admin | Mailer-Übersicht und Konten |
+| `POST` | `/api/desktop/mailer/accounts/create` | Desktop:admin | Legt ein Mailkonto an |
+| `GET` | `/api/desktop/mailer/oauth/start` | Desktop:admin | Startet den OAuth-Flow des Mailers |
+| `GET` | `/api/desktop/mailer/oauth/callback` | Desktop:admin | Ende des OAuth-Flows des Mailers |
+| `GET` | `/api/desktop/store/logos/{slug}.png` | Sitzung | Liefert das Logo eines Store-Eintrags |
+| `GET` | `/api/desktop/chibi-sensei/` | Desktop:read | Chibi-Sensei-Daten (Details im [Chibi-Sensei-Handbuch](../../chibi-sensei.md)) |
+| `GET` | `/api/desktop/aura-saga/meta` | Desktop:read | Metadaten von Aura Saga |
+| `GET` | `/api/desktop/aura-saga/ai/model` | Desktop:admin | Modellwahl von Aura Saga |
+| `PUT` | `/api/desktop/aura-saga/ai/model` | Desktop:admin | Speichert die Modellwahl |
+| `POST` | `/api/desktop/aura-saga/ai/window` | Desktop:write | Fensteraktion in Aura Saga |
+| `POST` | `/api/desktop/aura-saga/ai/talk` | Desktop:write | Dialog in Aura Saga |
+| `POST` | `/api/desktop/aura-saga/ai/intent` | Desktop:write | Absichtserkennung in Aura Saga |
+| `POST` | `/api/desktop/aura-saga/narrate` | Desktop:write | Erzählt eine Aura-Saga-Story |
+| `GET` | `/api/desktop/beyond/meta` | Desktop:read | Metadaten von Beyond |
+| `GET` | `/api/desktop/beyond/model` | Desktop:admin | Modellwahl von Beyond |
+| `PUT` | `/api/desktop/beyond/model` | Desktop:admin | Speichert die Modellwahl |
+| `POST` | `/api/desktop/beyond/stuhkreis/cast` | Desktop:write | Besetzt den Stuhlkreis |
+| `POST` | `/api/desktop/beyond/stuhkreis/start` | Desktop:write | Startet den Stuhlkreis |
+| `POST` | `/api/desktop/beyond/robinson/start` | Desktop:write | Startet einen Robinson-Lauf |
+| `GET` | `/api/desktop/beyond/run/{id}` | Desktop:read | Liest einen Beyond-Lauf (`?since=`) |
+| `POST` | `/api/desktop/beyond/run/{id}/stop` | Desktop:read | Stoppt einen Beyond-Lauf |
+| `GET` | `/api/desktop/homedash/` | Desktop:admin | HomeDash-Dashboard |
+| `GET` | `/api/desktop/tubewatch/` | Desktop:read | TubeWatch-Kanäle und Einstellungen |
+| `POST` | `/api/desktop/chess/agent-move` | Desktop:write | Spielt einen Schachzug für den Agenten |
+| `POST` | `/api/desktop/chess/commentary` | Desktop:write | Erzeugt die Schachkommentar-Datei |
+
+### Code Studio API
+
+Git-, LSP- und Workspace-Funktionen der Code-Studio-App. Alle Routen arbeiten im
+sanitisierten Workspace `/workspace`.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/code-studio/lsp?lang=` | Desktop:write | WebSocket-Brücke zu einem Sprachserver (`go`, `typescript`, `python`, `cpp`) |
+| `GET` | `/api/code-studio/git/status` | Desktop:read | Git-Status des Workspace |
+| `GET` | `/api/code-studio/git/diff` | Desktop:read | Git-Diff |
+| `POST` | `/api/code-studio/git/commit` | Desktop:write | Legt einen Commit an |
+| `GET` | `/api/code-studio/git/branch` | Desktop:read | Listet die Branches |
+| `POST` | `/api/code-studio/git/branch` | Desktop:write | Erstellt, wechselt oder löscht einen Branch |
+| `POST` | `/api/code-studio/git/identity` | Desktop:write | Setzt Name und E-Mail (`{"name", "email"}`) |
+| `GET` | `/api/code-studio/git/log` | Desktop:read | Commit-Protokoll |
+| `POST` | `/api/code-studio/git/stage` | Desktop:write | Staged Dateien (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/unstage` | Desktop:write | Nimmt Dateien aus dem Index (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/discard` | Desktop:write | Verwirft Änderungen (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/init` | Desktop:write | Initialisiert ein Repository |
+| `GET` | `/api/code-studio/git/show` | Desktop:read | Zeigt ein Objekt aus dem Repository |
+| `GET` | `/api/code-studio/git/blame` | Desktop:read | Zeigt die Zeilenherkunft |
+| `POST` | `/api/code-studio/preview` | Desktop:read | Gibt ein Vorschau-Token für `{"path"}` aus |
+| `GET` | `/api/code-studio/workspaces` | Desktop:read | Listet die Workspaces |
+| `POST` | `/api/code-studio/workspaces` | Desktop:write | Legt einen Workspace an |
+| `DELETE` | `/api/code-studio/workspaces/{id}` | Desktop:write | Löscht einen Workspace |
+| `POST` | `/api/code-studio/workspaces/{id}/connect` | Desktop:write | Verbindet einen Workspace |
+| `GET` | `/api/code-studio/remote/devices` | Desktop:read | Listet die erreichbaren SSH-Geräte |
+| `POST` | `/api/code-studio/remote/devices` | Desktop:write | Legt ein SSH-Gerät an |
+| `POST` | `/api/code-studio/remote/trust` | Desktop:write | Vertraut einem SSH-Hostkey (`{"device_id", "fingerprint"}`) |
+| `GET` | `/api/code-studio/remote/browse` | Desktop:read | Browsert ein SSH-Gerät |
+
+### OpenSCAD API
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `GET` | `/api/openscad/status` | Desktop:read | Status des OpenSCAD-Containers |
+| `POST` | `/api/openscad/render` | Desktop:write | Startet ein Rendering |
+| `GET` | `/api/openscad/jobs/{id}` | Desktop:read | Status eines Renderauftrags |
+| `GET` | `/api/openscad/jobs/{id}/files/{file}` | Desktop:read | Datei eines Renderauftrags (`?download=1`) |
+| `POST` | `/api/openscad/jobs/{id}/save` | Desktop:write | Speichert das Ergebnis im Workspace |
+
+### WasBas API
+
+Der BASIC-Dialekt der AuraGo-Skriptsprache. `check` und `build` nehmen die
+Projektdateien im Body entgegen (`{"files": [{"path", "text"}], "entry"}`).
+Alle Routen brauchen `desktop:read`.
+
+| Methode | Pfad | Schutz | Zweck |
+|---------|------|--------|-------|
+| `POST` | `/api/wasbas/check` | Desktop:read | Prüft ein Projekt und liefert Diagnose und Symbolindex |
+| `POST` | `/api/wasbas/build` | Desktop:read | Baut ein Projekt (`{"profile", "simd"}` sind optional) |
+| `POST` | `/api/wasbas/format` | Desktop:read | Formatiert Quelltext (`{"path", "text"}`) |
+| `GET` | `/api/wasbas/reference` | Desktop:read | Liefert die Sprachreferenz (`?lang=`) |
+| `GET` | `/api/wasbas/examples` | Desktop:read | Listet die Beispiele (`?lang=`) |
+| `GET` | `/api/wasbas/examples/{id}` | Desktop:read | Liefert ein Beispiel (`?lang=`) |
+| `GET` | `/api/wasbas/asset` | Desktop:read | Liefert eine Asset-Datei (`?path=`) |
+| `GET` | `/api/wasbas/save?root=` | Desktop:read | Liest den gespeicherten Projektstand |
+| `PUT` | `/api/wasbas/save?root=` | Desktop:read | Speichert den Projektstand |
+| `GET` | `/api/desktop/wasbas/runner` | Desktop:read | Startet ein WasBas-Programm im Desktop (`?transport=1`) |
+
 ### Desktop-Workspace-API
 
 Im [Desktop-HTTP- und SDK-Vertrag](../../desktop-api.md) findest du die Regeln für Schreibschutz, Berechtigungen, versionierte Dateizugriffe, Konfliktabfragen, Archivvorschauen und Sitzungskompatibilität.
@@ -3273,6 +4081,7 @@ POST   /api/virtual-computers/setup/repair
 GET    /api/virtual-computers/status
 GET    /api/virtual-computers/templates
 GET    /api/virtual-computers/volumes
+POST   /api/virtual-computers/volumes
 GET    /api/virtual-computers/volumes/{id}
 POST   /api/virtual-computers/storage/test
 POST   /api/virtual-computers/storage/switch/preview
@@ -3282,6 +4091,7 @@ POST   /api/virtual-computers/tasks
 GET    /api/virtual-computers/tasks/{id}
 DELETE /api/virtual-computers/tasks/{id}
 GET    /api/virtual-computers/machines
+POST   /api/virtual-computers/machines
 ```
 
 Maschinenspezifische Aktionen liegen unter `/api/virtual-computers/machines/{id}/`,
@@ -3289,9 +4099,39 @@ darunter Screenshots, Publish, Fork, Save, Exec, VNC, TTY und Agent-Kanäle.
 VNC und TTY sind WebSocket-Endpunkte und benötigen Desktop-Schreibrechte;
 boringd-Credentials und private Upstream-URLs bleiben serverseitig.
 
+`GET /api/virtual-computers/volumes` listet die Volumes, `POST` legt ein Volume an;
+`GET /api/virtual-computers/machines` listet die Maschinen, `POST` legt eine an. Beide
+Routen brauchen `desktop:read` zum Lesen und `desktop:write` zum Schreiben.
+
 Der Speichermodus-Wechsel antwortet mit HTTP 409 (`storage_switch_required`),
 solange Volumes existieren und kein gültiger `X-AuraGo-Storage-Switch-Token`
 von `storage/switch/authorize` mitgeliefert wird.
+
+#### Workspaces
+```http
+GET    /api/virtual-computers/workspaces
+POST   /api/virtual-computers/workspaces
+GET    /api/virtual-computers/workspaces/{id}
+DELETE /api/virtual-computers/workspaces/{id}
+```
+
+`GET` listet die Workspaces (`?include_closed=true` schließt geschlossene ein),
+`POST` legt einen an (`{"name", "owner", "persistent", "ttl_seconds", "volume_id"}`).
+`GET /api/virtual-computers/workspaces/{id}` liefert die Details, `DELETE` beendet
+den Workspace. Unter dem Pfad liegen weitere Aktionen (`/events`, `/desktop/status`,
+`/jobs`, `/browser-sessions`, `/credential-grants`, `/checkpoint`).
+
+#### Legacy-Volume-Import
+```http
+POST   /api/virtual-computers/legacy-volume-imports
+DELETE /api/virtual-computers/legacy-volume-imports/{id}
+POST   /api/virtual-computers/legacy-volume-imports/{id}/confirm
+```
+
+`POST` auf der Basisroute liefert eine Vorschau (`{"source_volume_id", "paths"}`) und
+verlangt eine Bestätigung. `DELETE` bricht einen Import ab,
+`POST …/confirm` bestätigt ihn (`{"ttl_seconds"}`). Alle drei Routen brauchen
+`desktop:admin`.
 
 ### System World API
 

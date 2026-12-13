@@ -54,8 +54,9 @@ and `world.js` (difficulty):
 The difficulty multipliers are data in `ST.simAi.PARAMS` (`sim-ai.js`, see Formulas). The new-career screen writes its difficulty lines from the same values (`screens-title.js`, `diffFacts`), so the text cannot drift from the rules.
 
 Trading values as the code has them (`economy.js`, `economy-trade.js`): the buy and sell spread is clamped
-between 2 % and 18 % (`SPREAD_MIN`, `SPREAD_MAX`), with the merchant's temper, the back room (+4 %) and the
-haggling result added before the clamp; the government tax (`TAX_CAP` 12 %) raises the buy price only.
+between 2 % and 18 % (`SPREAD_MIN`, `SPREAD_MAX`), with the merchant's temper and the back room (+4 %) added
+before the clamp and the haggling result applied to the clamped value; the government tax (`TAX_CAP` 12 %)
+raises the buy price only.
 
 Haggling is once per good per visit. `ST.economy.haggle` writes the result (better, same or insult) to `world.merchants[dock].haggled[good]`. That record is cleared on every docking (`ST.world.land`) and on each new day while the ship stays docked. An insult also lowers the merchant's mood, which decays back towards its base over the days (`ST.npc.setMood`, `K.MOOD_DECAY`).
 
@@ -85,6 +86,7 @@ The modules sort into areas. The header comment of each file gives its role.
 | 3D view | `view3d`, `view3d-cameras`, `view3d-sky`, `view3d-planets`, `view3d-ships`, `view3d-fx`, `view3d-fx-particles`, `view3d-fx-shaders`, `view3d-post`, `view3d-hyper` | The public 3D view with quality tiers and governor, cameras, sky, planets and stations, ships, effects, post-processing and the jump tunnel |
 | Star map | `map-math`, `map-view`, `map-view-galaxy`, `map-view-universe`, `map-view-system`, `screens-map-model`, `screens-map-side`, `screens-map` | The system, galaxy and universe modes, overlays, route planning |
 | Screens | `screens-title`, `screens-menus`, `screens-hub`, `screens-guide`, `screens-market`, `screens-shared`, `screens-shipyard`, `screens-outfitter-model`, `screens-outfitter`, `screens-cantina`, `screens-admin`, `screens-status`, `screens-comm`, `screens-end` | Title and new career, the pause and settings overlays, the dock hub and its tabs, market, shipyard, outfitter, cantina, admin office, status, hail and port talk overlay, endings |
+| Starter help | `guide` (DOM-free), `hud-guide` | The starter help of a new career (`world.flags.guide`), its steps and transitions; the same help in flight (objective panel and key legend) |
 | Flow and app | `flow`, `flow-logic`, `flow-space`, `flow-space-actions`, `flow-space-view`, `flow-space-loading`, `app` | The state machine (`flow.js`) with its constants and pure functions (`flow-logic.js`), and the save and settings logic; the flight loop, its actions, the view lifecycle and the loading card; the window entry and the debug API |
 
 ### Data flow
@@ -345,8 +347,8 @@ The pack lives in `ui/3d/startrader/v1/` and is written by the asset pipeline:
   `"source": "varco"`.
 - `ship-<id>.glb` and `ship-<id>-mask.webp` for the 14 hulls, `station-ring`, `station-dock`,
   `station-haven`, `station-military`, `station-research`, `station-mining`, `station-agri`, `gate` and
-  `derelict` with their masks, and `props.glb` with the nodes `pod`, `mine`, `missile`, `buoy`,
-  `escape_pod` and the asteroid nodes `rock_0` to `rock_2`.
+  `derelict` with their masks, `relay.glb` and `relay.webp` (the Janus relay) and `props.glb` with the
+  nodes `pod`, `mine`, `missile`, `buoy`, `escape_pod` and the asteroid nodes `rock_0` to `rock_2`.
 - `LICENSE.txt`, the MIT-style licence of the pack.
 
 The models are read by `models.js` from `/3d/startrader/v1/`. Only `manifest.json` is fetched when the
@@ -415,9 +417,9 @@ the 3D sphere and the 2D sphere show the same planet.
   `fill(key, params)`; placeholders are `{name}`. Core modules never produce display strings: they
   return text descriptors `{ key, params }`.
 - The English source lives in `assets/startrader/i18n/en/<fragment>.json`, a flat object of keys and
-  strings. The fragments are `a`, `b`, `c`, `d`, `e`, `f1`, `f2`, `g1`, `g2`, `h`, `i`, `j`, `k1`, `k2`
-  and `l` in English; the merge order is set in `scripts/startrader-i18n.mjs` (`FRAGMENTS` also names
-  `m`; the tool tolerates a missing fragment).
+  strings. The fragments are `a`, `b`, `c`, `d`, `e`, `f1`, `f2`, `g1`, `g2`, `h`, `i`, `j`, `k1`, `k2`,
+  `l`, `n1` and `n2` in English; the merge order is set in `scripts/startrader-i18n.mjs`, whose
+  `FRAGMENTS` also names `m` (the tool tolerates a missing fragment).
 - `scripts/startrader-i18n.mjs` merges the fragments of each locale into `ui/lang/startrader/<locale>.json`
   for the 16 locales `cs`, `da`, `de`, `el`, `en`, `es`, `fr`, `hi`, `it`, `ja`, `nl`, `no`, `pl`, `pt`,
   `sv` and `zh`. Its modes are write (the default), `--check` (no writes, exit 1 on drift or a problem),
@@ -472,6 +474,8 @@ English values no longer say "mission"; the key names still do (`startrader.miss
 | `grain` | true (film grain) |
 | `controls` | `keys` (`keys`, `mouse`) |
 | `lastSlot` | `auto` |
+| `textSize` | `normal` (`normal`, `large`, `xlarge`) |
+| `guideNew` | true (the starter help of a new career) |
 
 Settings are written 300 ms after the last change. A stored settings value larger than 4 096 characters
 is ignored.
@@ -532,14 +536,19 @@ vendored file that Synth Studio uses; StarTrader does not copy it.
   window with origin `null`, and only with the protocol number 1.
 - **Protocol.** The host sends `play` (`code`, `label`, `request`), `volume` (`value`, `request`) and
   `stop` (`request`). The frame answers `ready` (with `gain:native` or `gain:code`), then `playing`,
-  `sound` (the browser blocks audio until a click) or `error`, each with the request number.
+  `sound` (the browser blocks audio until a click) or `error`, each with the request number. It also
+  sends `failed` (its scripts are missing, so the frame does not start), `origin` (its own origin
+  check failed, so the music is reported unavailable at once) and `runtime` (a scheduler or synth log
+  line, which the host only logs).
 - **Timings.** Ready within 15 seconds, acknowledgement within 8 seconds, a debounce of 400 ms, a hold
   of 6 seconds before a downgrade of intensity, a 300 ms stop delay, a 60-second suspend before the
   frame is removed, and at most three failures before the music is marked unavailable.
-- **Situations.** `ST.musicTracks.SITUATIONS` lists ten: `title`, `port_core`, `port_frontier`,
-  `port_pirate`, `cruise`, `tension`, `combat`, `hyper`, `win` and `loss`. A situation is a template
-  with a key, mode, tempo and motif taken from the galaxy seed and the owning faction. Synthesis only:
-  built-in waveforms and the player's own drum voices, with no sample bank.
+- **Situations.** `ST.musicTracks.SITUATIONS` lists 21: `title`, `port_core`, `port_frontier`,
+  `port_pirate`, `port_market`, `port_shipyard`, `port_outfitter`, `port_cantina`, `port_admin`,
+  `port_map`, `cruise`, `deep_space`, `approach`, `travel`, `tension`, `combat`, `combat_heavy`,
+  `victory`, `hyper`, `win` and `loss`. A situation is a template with a key, mode, tempo and motif
+  taken from the galaxy seed and the owning faction. Synthesis only: built-in waveforms and the
+  player's own drum voices, with no sample bank.
 - **Sound effects** are WebAudio recipes (`sfx-recipes.js`, `sfx.js`). The app unlocks sound on the first
   pointer or key press (`app.js`), and the music and effects have separate volume settings.
 
@@ -751,6 +760,7 @@ Every new or changed `.js` file also needs `node --check <file>` (the contract's
 | Generated image WebP files | 26 MiB in total, the cap of `build_startrader_art.py` (`TOTAL_CAP`) | `build_startrader_art.py` |
 | Generated locale file | 640 KiB | `startrader-i18n.mjs` |
 | Locale file loaded by the game | 1 048 576 characters | `app.js` |
+| All generated locale files (`ui/lang/startrader`) | 4 MiB | `test-startrader-assets.mjs` |
 | Save export | 400 000 characters (trimmed to fit) | `save.js` |
 | Save import | 1 000 000 characters | `save.js` |
 | Stored value in browser storage | 1 048 576 characters | `flow-logic.js` |
@@ -771,8 +781,9 @@ From the code:
   active. The 3D view is flown with the keyboard, the gamepad or the touch overlay.
 - **Not in the first delivery** (design section 21): fleets and hired wingmen, asteroid mining, crew,
   planetary landings in 3D, multiplayer, server-side saves and voice.
-- **Missing pieces in a checkout:** the generated locale files (see Status), and the raw design sheets and
-  VARCO outputs, which the repository never holds (see Asset pipeline).
+- **Missing pieces in a checkout:** the raw design sheets and VARCO outputs, which the repository never
+  holds (see Asset pipeline). The generated locale files are committed: `ui/lang/startrader/` holds all
+  16 of them.
 - **Round-4 German in the manual, not checked in game:** the German manual uses the game's German strings where
   they exist (`startrader.market.odds_*`, `startrader.mission.freight.title`, `startrader.yard.energy_budget`) but
   the in-game German of the round-4 text has not been viewed in a browser.

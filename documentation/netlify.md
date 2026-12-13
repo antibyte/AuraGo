@@ -26,7 +26,8 @@ netlify:
 ```
 
 `readonly: true` blocks every mutation regardless of the individual grants. The
-token itself never appears in `config.yaml`.
+token itself never appears in `config.yaml`: the `netlify.token` field is
+vault-only.
 
 ## Permissions
 
@@ -40,6 +41,10 @@ token itself never appears in `config.yaml`.
 
 `delete_site` is permanent and also removes the site's forms and deploy history.
 Keep `allow_site_management` off when an agent should never delete a site.
+
+`homepage` → `deploy_netlify` is a Homepage operation, not one of the 21
+`netlify` tool operations. It publishes a Homepage project and needs
+`allow_deploy`.
 
 Environment variable reads return metadata only (key, scopes, timestamp, value
 count). Secret values are never returned to the model.
@@ -106,7 +111,8 @@ twice on `429`, `500`, `502`, `503` or `504` and honours `Retry-After` up to 30
 seconds. Mutations are sent exactly once: a failed `set_env` retries the
 single-key update only when Netlify answered that the variable already exists.
 Netlify terminates API requests after 30 seconds; AuraGo allows an upload up to
-10 minutes so a slow uplink can still deliver the body.
+10 minutes so a slow uplink can still deliver the body. Every other API call
+runs under a 60-second request timeout that also covers reading the answer.
 
 ## Diagnostics
 

@@ -31,9 +31,9 @@ Technical details for administrators (configuration reference, API routes, error
 
 Infra is for administrators only: every Infra request needs a Desktop administrator session. Two switches must be on:
 
-- **Config → Virtual Desktop → "Enable Virtual Desktop"** (`virtual_desktop.enabled`; the shipped `config_template.yaml` turns it on, a config without
+- **Config → Apps & workspaces → Virtual Desktop** → "Enable Virtual Desktop" (`virtual_desktop.enabled`; the shipped `config_template.yaml` turns it on, a config without
   the key leaves it off).
-- **Config → Virtual Desktop → "Enable Infra"** (`virtual_desktop.infra.enabled`, on by default). It sits in the
+- **Config → Apps & workspaces → Virtual Desktop** → "Enable Infra" (`virtual_desktop.infra.enabled`, on by default). It sits in the
   **Infra** group of that page. Switching it off closes Infra for everyone; the stored map stays on disk.
 
 Three more switches in the same group are separate on purpose:
@@ -253,8 +253,8 @@ The details panel has four tabs: **Overview**, **Details**, **Sources** and **Co
   Empty groups start closed.
 - **Save bar:** when something changes, the **Unsaved changes** bar appears with **Discard** and **Save in Infra**
   (or Ctrl+S). Changed fields are marked.
-- **Guests in the Overview tab:** a host lists its guests with their power state. After eight guests, **+3 more**
-  reveals the rest in the library.
+- **Guests in the Overview tab:** a host lists its guests with their power state. From the ninth guest on, **+N more**
+  (N = number of hidden guests) reveals the rest in the library.
 - **Validation:** invalid CIDR, link, IP, MAC or VLAN values and missing required fields are explained under the field once
   you leave it or try to save. **Save in Infra** stays enabled while something has changed. A save attempt with an invalid field
   moves the cursor to the first one and saves nothing.
@@ -418,9 +418,9 @@ map; its Docker and Proxmox tools keep their own settings ([Chapter 8](./08-inte
 
 | Message | What helps |
 |---|---|
-| "Infra is disabled or unavailable. An administrator can enable it under Configuration → Virtual Desktop → Infra." | Infra is switched off. An administrator turns on **Enable Virtual Desktop** and **Enable Infra** under **Config → Virtual Desktop**. |
+| "Infra is disabled or unavailable. An administrator can enable it under Configuration → Virtual Desktop → Infra." | Infra is switched off. An administrator turns on **Enable Virtual Desktop** and **Enable Infra** under **Config → Apps & workspaces → Virtual Desktop**. |
 | "Infra is available to administrators only." | Your browser session has expired, or the API token in use lacks the `desktop:admin` scope. Sign in again, or use a token with that scope. |
-| "Infra is read-only." | An administrator clears **Read-only** under **Config → Virtual Desktop** and checks that **Read-only mode** is off. |
+| "Infra is read-only." | An administrator clears **Read-only** under **Config → Apps & workspaces → Virtual Desktop** and checks that **Read-only mode** is off. |
 | "Infra storage is unavailable." | The inventory database cannot be used. An administrator checks `sqlite.inventory_path` and the AuraGo log. |
 | "This asset changed elsewhere. Your draft is still here; refresh to review the latest version." | Click **Refresh**, compare under **Review current asset values**, then choose **Reapply my draft**. |
 | "This asset was removed elsewhere. Your local draft is still preserved." | Discard the draft, or create the asset again with the same details. |
@@ -442,7 +442,7 @@ map; its Docker and Proxmox tools keep their own settings ([Chapter 8](./08-inte
 | "Earlier steps can no longer be undone" | A save conflict reloaded the map. New steps can be undone again. |
 | "Could not copy" | The browser refused the copy. Select the value and copy it by hand. |
 | "Discoveries could not be loaded" | Click **Retry** in the import sheet. |
-| "Read-only access: saving is not possible right now" | The dialog is read-only. An administrator clears **Read-only** under **Config → Virtual Desktop**. |
+| "Read-only access: saving is not possible right now" | The dialog is read-only. An administrator clears **Read-only** under **Config → Apps & workspaces → Virtual Desktop**. |
 | "Infra could not complete the request." | Generic message for error codes without their own text, such as a refused action. Check the switches above and try again. The [operator reference](../../infra.md) lists the codes. |
 
 ---

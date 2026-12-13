@@ -2,8 +2,8 @@
 
 Retro Games is a Virtual Desktop app for the browser-playable games of the Internet Archive
 (archive.org): MS-DOS, the Internet Arcade, the Console Living Room, Commodore 64, Amiga, Apple II,
-ZX Spectrum and Windows 3.x — about 72,500 titles (the exact number depends on archive.org). You search
-them, keep favorites, see what you played last, and play a game in a desktop window. A curated Hall of
+ZX Spectrum and Windows 3.x — about 72,500 titles when the index was last checked; the number follows the current state of archive.org.
+You search them, keep favorites, see what you played last, and play a game in a desktop window. A curated Hall of
 Fame of 46 classics is the start page. The browser is drawn as an arcade hall (see [The hall](#the-hall)).
 
 ## How it works
@@ -28,7 +28,7 @@ Fame of 46 classics is the start page. The browser is drawn as an arcade hall (s
   — in the app and for the agent — and appears in the Hall of Fame, Recently played and Favorites with a grey
   picture and a warning badge. The "Doesn't start" view lists all marked games; "It starts after all" (context
   menu, or the broken key again on the game screen) undoes the mark.
-- **Lists:** Recently played shows your last 50 games; Favorites and "Doesn't start" hold up to 500 games
+- **Lists:** Recently played shows your last 50 games; the database keeps the 200 most recently played games with their play counts. Favorites and "Doesn't start" hold up to 500 games
   each (a full list answers "This list is full (500 games). Remove some first."). A favorite that archive.org no longer lists stays in your
   list and its cabinet shows a paper note, "No longer on archive.org". While a list loads, the app shows unlit
   cabinets or a thin progress line; a failed list offers "Try again". While the Virtual Desktop is read-only,
@@ -59,7 +59,7 @@ The browser is drawn as an arcade hall at night. Light comes from the signs and 
 - **Floor:** a carpet strip under the list with "INSERT COIN" and a static "CREDIT 00" counter.
 - **Loading and empty lists:** while a list loads, the cabinets are unlit. An empty list shows a message on a
   green phosphor screen; a failed list shows an amber one with "Try again".
-- **Narrow window:** below 720 px wide the sign has no LED counter and the floor strip is hidden.
+- **Narrow window:** when the app container is narrower than 720 px (the query reads the container, not the browser window) the sign has no LED counter and the floor strip is hidden.
 
 ## The cabinet
 
@@ -103,7 +103,7 @@ change a filter. The tones are made in the browser; no audio files are loaded.
 
 ## Settings
 
-Config → Virtual Desktop (group Agent Tools) → Retro Games:
+Config → Apps & workspaces → Virtual Desktop → Retro Games:
 
 ```yaml
 retro_games:
@@ -129,9 +129,9 @@ enabled for the app.
   YYYYMMDD-HHMMSS>`, with its `-wal` and `-shm` files) and builds a new one; favorites and history start empty
   in that case. Other open errors never move the file.
 - **Backups:** favorites, history and "Doesn't start" marks live in `retrogames.db` together with the game
-  index, so AuraGo backups include that file (a consistent snapshot, about 30 MB with a full index). If the
-  file cannot be read, the backup still succeeds without it and its manifest lists
-  `sqlite/retrogames.db skipped (snapshot failed)`.
+  index, so AuraGo backups include that file (a consistent snapshot whose size follows the current index,
+  roughly 30 MB with a full index). If the file cannot be read, the backup fails with an error and no
+  backup is created (HTTP 500).
 
 ## Related
 

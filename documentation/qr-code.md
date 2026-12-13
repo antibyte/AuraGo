@@ -4,7 +4,7 @@ Writer, Tabellen and Pixel use one local QR dialog and the same native Go render
 
 ## Desktop use
 
-Choose **QR-Code** in the editor's insert menu or Pixel's tools. Enter the content, choose a presentation, and wait for the current preview before inserting or exporting. The compact view can pin selected controls from the full settings. Only that display preference is remembered automatically; payloads, captions and imported images are not saved in browser storage.
+Choose **Insert QR code** in the editor's insert menu or Pixel's tools. Enter the content, choose a presentation, and wait for the current preview before inserting or exporting. The compact view can pin selected controls from the full settings. Only that display preference is remembered automatically; payloads, captions and imported images are not saved in browser storage.
 
 - **Writer:** inserts a PNG at the captured cursor position, with dimensions in millimetres. It remains an ordinary document image, participates in undo/redo, and survives DOCX save/reopen. Inserting while text is selected retains the selected text. Read-only/suggestion mode cannot insert.
 - **Tabellen:** inserts an image anchored to the selected cell. Move, resize or delete it with the image controls; undo/redo, row/column operations, sheet copies, print and XLSX save/reopen retain it. A copied image has its own identity and shares the sheet copy's undo step. Copies exceeding the workbook's 256-image/16-MiB image budget are refused before changing the sheet. Existing charts and unrelated package parts remain intact. CSV cannot retain images and shows a loss warning. Conflicting file versions retain the draft instead of overwriting another save.
@@ -72,7 +72,7 @@ Full configurations and QR images contain their payload, including possible Wi-F
 
 `internal/qrcode` owns versioned `QRSpec`, payloads, normalisation, rendering, scanning and serial CSV processing. HTTP and native tools own permissions, image URL imports, storage and publication. The shared dialog owns transient state; editor adapters own native insertion/history. The [implementation plan](../plans/2026-10-26-shared-qr-module.md) records the accepted scope.
 
-The authenticated `/api/qr/` routes use existing Desktop scopes and CSRF boundaries: `GET presets`; `POST render`, `scan`, `batch`, `import-image`, `config`. Render/batch/import require Desktop writes. Scan/presets/config require reads. JSON requests reject unknown fields and trailing input; binary responses have no-store, nosniff and sandbox headers. Two shared expensive requests are admitted at once; excess requests receive `429 qr_busy`. None of these routes writes a generated file automatically.
+The authenticated `/api/qr/` routes use existing Desktop scopes and CSRF boundaries: `GET presets`; `POST render`, `scan`, `batch`, `import-image`, `config`. Render/batch/import require Desktop writes. Scan/presets/config require reads. `import-image` also needs `agent.allow_network_requests`; without it the route answers `403 network_disabled`. JSON requests reject unknown fields and trailing input; binary responses have no-store, nosniff and sandbox headers. Two shared expensive requests are admitted at once; excess requests receive `429 qr_busy`. None of these routes writes a generated file automatically.
 
 | Resource | Ceiling |
 | --- | --- |

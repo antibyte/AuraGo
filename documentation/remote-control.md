@@ -140,7 +140,7 @@ keeps the device's existing Remote Control identity.
 
 ### Requirements
 
-- Remote Control is enabled in Config.
+- Remote Control is enabled in Config (`remote_control.enabled`).
 - AuraGo is reachable over HTTPS/WSS. This is the same rule as for the
   personalized download: with connection mode `auto`, TLS is required; otherwise
   set a manual or Tailscale `wss://` URL.
@@ -176,6 +176,10 @@ known_hosts file is corrected.
 
 | Code | Meaning |
 | --- | --- |
+| `method_not_allowed` | The endpoint accepts `POST` only. |
+| `missing_device_id` | The request has no `device_id`. |
+| `device_not_found` | No device with that ID exists. |
+| `invalid_body` | The request body is not valid JSON. |
 | `remote_control_disabled` | Remote Control is off in Config. |
 | `supervisor_not_wss` | AuraGo is not reachable over WSS for the agent. |
 | `not_ssh_device` | The device is not an SSH device. |

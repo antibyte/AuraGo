@@ -25,67 +25,54 @@ Five minutes. Click through setup, ask something harmless, do not poke the confi
 
 - AuraGo is [installed](02-installation.md) and running
 - You have configured an [API key](02-installation.md#1-configure-api-key-web-ui--recommended)
-- The Web UI is accessible at http://localhost:8088
+- The Web UI is reachable at the address the installer printed at the end. Fresh installations run HTTPS with a locally generated certificate: natively `https://localhost` (port 443) or `https://localhost:8443`, in Docker `https://localhost:8443`. Your browser warns about the self-signed certificate on the first visit.
 
 ## The Quick Setup Wizard
 
-On first start, the **Quick Setup Wizard** guides you through the most important settings:
+On first start AuraGo opens the setup wizard at `/setup`. At the top of the first page you pick the language (16 languages); the choice applies to the interface and to the agent's working language.
 
-### Step 1: Choose Language
-```text
-🌍 Welcome to AuraGo!
-Choose your preferred language:
-- English
-- Deutsch
-- ...
-```
+### Step 1: Choose Your Setup Plan
 
-> [!TIP]
-> This setting affects the agent's and Web UI's language.
+You pick a pre-configured provider profile or manual setup. Every profile ships a complete LLM stack (main model, vision, speech-to-text, embeddings, helper LLM) — you only enter an API key and an admin password.
 
-### Step 2: LLM Provider
+| Profile | What you get |
+|---------|--------------|
+| **OpenRouter** (recommended) | Access to 200+ models from all major providers; main model `google/gemini-3.1-flash-lite`, vision, speech-to-text and embeddings through the same key |
+| **Agnes AI** | OpenAI-compatible text, image and video models; free usage available |
+| **MiniMax Coding Plan** | Token plan with `MiniMax-M2.7` (optional High-Speed); plus image, music and video generation and speech output |
+| **Alibaba Coding Plan** | Qwen-Max models with coding optimizations |
+| **StepFun Step Plan** | Fast agentic models with a dedicated helper LLM |
+| **Kimi Code** | Moonshot models with very long context |
+| **Local (Ollama)** | Runs on your own machine, no API key; the wizard detects the running Ollama server and its models |
+| **Custom** | Configure everything manually |
 
-If not already set in `config.yaml`:
+### Step 2: Setup
 
-```text
-🔌 LLM Provider
-Choose your AI provider:
-- OpenRouter (recommended) – Access to many models
-- Ollama – Local models
-- OpenAI – GPT-4, GPT-3.5
-- Other (manual configuration)
-```
+With a profile this step is short: **admin password** (at least 8 characters, with a strength meter and confirmation) and **API key** plus **Test Connection**. On the MiniMax plan you also choose the region (international or China) and High-Speed. On the Ollama profile there is no API key; instead you pick a detected model or enter one by hand.
 
-**Recommended for beginners:** OpenRouter with a free model like `arcee-ai/trinity-large-preview:free`.
+If you choose **Custom**, you walk through four pages instead:
 
-### Step 3: Choose Personality
+1. **Connection** — provider (OpenRouter, Agnes AI, OpenAI, Anthropic, Google, Ollama, Custom), API key, model (with a model browser on OpenRouter) and admin password. "Advanced" holds the base URL, native function calling and the agent's working language as free text.
+2. **Capabilities** — embeddings (local, internal, Ollama or off), vision and speech-to-text with a mode (multimodal, Whisper, local).
+3. **Personality** — helper LLM, core personality and maintenance.
+4. **Security** — the trust level, see the next step.
 
-```text
-🎭 Choose a personality:
-- Friend – Casual, humorous, chatty
-- Professional – Factual, efficient, direct
-- Neutral – Balanced, neutral
-- Punk – Rebellious, unconventional
-```
+### Step 3: Courage Test (Trust Level)
 
-> [!TIP]
-> You can change the personality at any time later.
+The last page decides what the agent may do. Level 2 is preselected and recommended; you can change it in Config at any time.
 
-### Step 4: First Integrations (Optional)
+| Level | Permissions |
+|-------|-------------|
+| 1 — "I don't trust it yet" | minimal permissions only: everything read-only, no shell, no Python, no file writes |
+| 2 — "I'm cautious" (recommended) | some safe capabilities: web access, sandbox Python, memory management |
+| 3 — "I'm brave" | shell, Python, file system and network access, but no sudo and no self-update |
+| 4 — "I don't care" | full unrestricted access |
 
-```text
-📱 Set up integrations (optional):
-- Telegram Bot
-- Discord
-- Home Assistant
-- Skip
-```
+Under "Advanced" on this page you can also set up a **local LLM** (family Qwen, Ling or Spark; backend CUDA, SYCL, Vulkan or CPU; variant, MTP and role) and test it with **Probe**.
 
-You can complete these steps later as well.
+### After Setup: Success Screen
 
-### After Setup: Success Screen and Config Deep Links
-
-When setup finishes, the **success screen** shows a confirmation, an optional **restart recommended** notice, **recommended next steps** (deep links to `/config#providers`, `/config#web_config`, `/config#server`, `/config#backup_restore`), and **Go to Chat**.
+The **success screen** confirms that the settings were saved and shows an optional **restart recommended** notice plus a hint about a running local LLM job. **Try your first message** offers three ready-made prompts ("What can you do?", "Summarize a web page for me: ", "Remind me tomorrow at 9 am to "). Below that follow **recommended next steps** as deep links to `/config#providers`, `/config#web_config`, `/config#server` and `/config#backup_restore`, plus **Go to Chat**.
 
 
 ## The First Chat
@@ -181,7 +168,7 @@ Agent: 📄 Summary of document.pdf:
 
 ## Getting to Know the First Tools
 
-AuraGo has over 100 built-in tools. Here are some to try:
+AuraGo has around 250 built-in tools. Here are some to try:
 
 ### Filesystem
 ```text
@@ -218,11 +205,16 @@ Click the **Radial Menu** (☰ top right) for the main menu:
 | Area | Function |
 |------|----------|
 | Chat | Main conversation |
-| Desktop | Experimental workspace with apps |
 | Dashboard | Metrics, issues, affect |
+| Desktop | Virtual Desktop with apps, windows and spaces |
 | Missions | Scheduled work — not eggs/nests |
-| Invasion | Remote eggs on nests |
+| Cheat Sheets | Cheat sheets with markdown and attachments |
+| Media View | Images, audio, videos and documents |
+| Knowledge Center | Contacts, files, devices, credentials and appointments |
+| Containers | Docker containers with logs, inspect and terminal |
+| Skills | Manage skills and agent skills |
 | Config | Settings |
+| Invasion | Remote eggs on nests |
 
 ## Dark/Light Theme
 

@@ -38,7 +38,7 @@ Technische Details für Admins (Konfiguration, Docker, OTA-Protokoll, Fehlercode
   sein Display nicht drehen und bietet deshalb nur Querformat.
 - **Einmalige Einrichtung durch einen Admin:**
   - Docker ist in AuraGo konfiguriert und nicht schreibgeschützt.
-  - **Config → CYD Creator → CYD Creator aktivieren** ist eingeschaltet. Das Einschalten wirkt erst nach einem
+  - **Konfiguration → Apps & Arbeitsbereiche → CYD Creator** → CYD Creator aktivieren ist eingeschaltet. Das Einschalten wirkt erst nach einem
     Neustart von AuraGo; danach erscheint CYD Creator im Startmenü.
   - Beim ersten Öffnen fehlen noch die Build-Werkzeuge. **Build-Werkzeuge installieren** lädt das
     Toolchain-Image einmalig herunter (die App nennt „etwa 3 GB“; auf der Platte belegt es etwa 2,3 GB). Solange
@@ -48,7 +48,7 @@ Technische Details für Admins (Konfiguration, Docker, OTA-Protokoll, Fehlercode
   - Chrome oder Edge auf dem Rechner, an dem das Board per USB hängt. Firefox und Safari können kein Web Serial.
   - AuraGo über HTTPS oder `localhost`, CYD Creator direkt im Desktop geöffnet (nicht in einer eingebetteten
     Seite).
-  - Der Admin-Schalter **Config → Virtueller Desktop → Serielle Anschlüsse an diesem Computer**
+  - Der Admin-Schalter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → Serielle Anschlüsse an diesem Computer
     (`virtual_desktop.serial_browser_enabled`) ist eingeschaltet. Er ist ab Werk aus und gilt nur für
     Administratoren. Auf einem schreibgeschützten Desktop gehen Flashen und Monitor nicht.
   - Fehlt etwas davon, erklärt der Flash-Dialog, was fehlt, und bietet **Image herunterladen** an: Schreibe
@@ -57,7 +57,7 @@ Technische Details für Admins (Konfiguration, Docker, OTA-Protokoll, Fehlercode
 
 ## Die erste App
 
-1. Öffne **CYD Creator** auf dem Desktop (Startmenü → Entwicklung).
+1. Öffne **CYD Creator** auf dem Desktop (Startmenü → Entwicklung). Das Fenster öffnet sich maximiert.
 2. Wähle **Mit dem Agenten beschreiben** oder **Im Designer starten**. Im Dialog wählst du Name, Board, Theme,
    Ausrichtung und Gerätesprache (die Sprache der Texte, die das Gerät selbst zeigt, etwa bei der
    WLAN-Einrichtung).
@@ -137,9 +137,15 @@ ersten Kontakt*), laufendem Build, letztem Kontakt, IP-Adresse und WLAN-Signal:
   verschwindet von selbst aus der Liste. Flashst du ein Board aus demselben Browser erneut, ersetzt der neue Eintrag
   den alten.
 
+Der Dienst selbst muss freigeschaltet sein: Unter **Konfiguration → Apps & Arbeitsbereiche → CYD Creator** → Updates über WLAN
+steht **Updates über WLAN (OTA) erlauben** (`cyd_creator.ota.enabled`, Voreinstellung an). Ist er aus, weist AuraGo die
+Registrierung des Geräts, sein Lebenszeichen und das Update ab. Das **Heartbeat-Intervall (Sekunden)**
+(`cyd_creator.ota.heartbeat_seconds`, Voreinstellung 60, 30–600) legt fest, wie oft ein Gerät beim Server nachfragt;
+der Server antwortet dem Gerät mit diesem Intervall.
+
 Damit das klappt, muss das Board AuraGo erreichen. Die Adresse leitet AuraGo aus den Server-Einstellungen ab; in
-Docker, hinter einem Reverse-Proxy oder NAT trägt ein Admin unter **Config → CYD Creator → AuraGo-Adresse für
-Geräte** (`cyd_creator.ota.public_url`) die richtige ein. Der Hostname darf nur Buchstaben, Ziffern, Punkte und
+Docker, hinter einem Reverse-Proxy oder NAT trägt ein Admin unter **Konfiguration → Apps & Arbeitsbereiche → CYD Creator** → AuraGo-Adresse für
+Geräte (`cyd_creator.ota.public_url`) die richtige ein. Der Hostname darf nur Buchstaben, Ziffern, Punkte und
 Bindestriche enthalten, keine Unterstriche; IPv6-Adressen gehen nicht. Im Zweifel nimm die IPv4-Adresse, zum
 Beispiel `http://192.168.1.20:8088`.
 
@@ -258,7 +264,7 @@ Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
 | „Der Build hat zu lange gedauert und wurde gestoppt.“ | Erneut bauen (der Cache ist dann wärmer) oder Zeitlimit bzw. CPU-Kerne in der Konfiguration erhöhen. |
 | „Die App passt nicht in den Flash-Speicher des Boards.“ | Bilder oder Schriftgrößen entfernen oder ein Board mit mehr Flash wählen. |
 | Fehler mit dem Hinweis *erzeugt* | Ein Fehler in CYD Creator, nicht in deinem Code; exportiere das Projekt und melde es. |
-| „Serielle Anschlüsse sind für den Desktop ausgeschaltet …“ | Ein Admin schaltet **Config → Virtueller Desktop → Serielle Anschlüsse an diesem Computer** ein. |
+| „Serielle Anschlüsse sind für den Desktop ausgeschaltet …“ | Ein Admin schaltet **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → Serielle Anschlüsse an diesem Computer ein. |
 | „Dieser Browser kann kein Web Serial …“ / „… nur über HTTPS …“ | Chrome oder Edge nutzen und AuraGo über HTTPS oder `localhost` öffnen; sonst **Image herunterladen**. |
 | „Der serielle Anschluss wird von einem anderen Programm oder Tab benutzt.“ | Das andere Programm schließen, zum Beispiel ein Quick-Connect-Terminal, einen zweiten Tab oder einen anderen seriellen Monitor. |
 | „Das angeschlossene Board hat einen anderen Chip …“ | Das Board passt nicht zum Board-Profil des Projekts. |

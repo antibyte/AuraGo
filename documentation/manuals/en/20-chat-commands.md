@@ -6,7 +6,7 @@
 
 Slash commands start with `/`. They are shortcuts, not a second API.
 
-> Updated: 3 October 2026
+> Updated: 12 December 2026
 
 ---
 
@@ -37,7 +37,7 @@ Slash commands start with `/`. They are shortcuts, not a second API.
 | `/addssh` | Registers a new SSH server | Operator |
 | `/credits` | Shows OpenRouter credits and usage | OpenRouter only |
 
-**Operator** commands change host or process state. They are accepted in the web console, the desktop chat, Telegram private chats and Discord DMs; Telegram groups, Discord server channels and the shared Rocket.Chat room refuse them (Rocket.Chat accepts them with `rocketchat.allow_operator_commands: true`).
+**Operator** commands change host or process state. They are accepted in the web console, the desktop chat, Telegram private chats, **WhatsApp owner chats** (dedicated owner DMs and the self chat) and Discord DMs; Telegram groups, Discord server channels and the shared Rocket.Chat room refuse them (Rocket.Chat accepts them with `rocketchat.allow_operator_commands: true`).
 
 ---
 
@@ -335,12 +335,16 @@ Remaining: $25.01
 
 ## Programmatic Usage
 
-Commands can also be triggered programmatically via the API:
+Commands can also be triggered programmatically via the API. The endpoint is not in the auth bypass and requires the same authentication as the web UI: a session or a bearer token.
+
+> [!NOTE]
+> The example uses `http://localhost:8088`. On an HTTPS installation (the default for fresh installs) replace the address with `https://localhost` or `https://localhost:8443` and add `-k` while the certificate is self-signed.
 
 ```bash
-# Via Chat-Completion API with special prefix
+# Via Chat-Completion API
 curl -X POST http://localhost:8088/v1/chat/completions \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR-API-TOKEN" \
   -d '{
     "messages": [{"role": "user", "content": "/reset"}]
   }'
@@ -353,7 +357,7 @@ curl -X POST http://localhost:8088/v1/chat/completions \
 | Problem | Solution |
 |---------|----------|
 | Command not recognized | Make sure you start with `/` and have no leading spaces |
-| `/budget` shows no data | Enable **Config → Budget** (YAML: `budget.enabled: true`) |
+| `/budget` shows no data | Enable **Config → AI models → Budget** (YAML: `budget.enabled: true`) |
 | `/credits` not working | Only available when using OpenRouter as provider |
 | `/addssh` reports errors | Check if `host` and `user` are specified, plus `pass` or `keypath` |
 

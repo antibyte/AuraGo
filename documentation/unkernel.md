@@ -23,8 +23,6 @@ Browser requirements:
 - Closing the window or the tab stops the Linux at once, like pulling the plug. Run `sync` in the terminal first.
 - The page's own settings live in `localStorage` keys starting with `kw.`. To reset the page, use its own reset option in its settings. AuraGo does not ship upstream's `reset.html`: it would also clear AuraGo's service worker and storage.
 
-## Configuration
-
 ## Network
 
 - The page tunnels the guest's TCP connections to AuraGo over a WebSocket (`/api/unkernel/wisp`, the Wisp protocol). AuraGo resolves the names and connects; the guest's DNS answers are placeholders from 198.18.0.0/15.

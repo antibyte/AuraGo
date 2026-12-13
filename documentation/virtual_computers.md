@@ -14,6 +14,35 @@ virtual_computers:
 
 AuraGo then provisions the reviewed upstream revision automatically at server startup. Enabling or changing the integration through the configuration UI triggers the same idempotent setup through hot reload. A generation-aware reconciler prevents overlapping installations, cancels a superseded attempt, and continues with the newest configuration. Failed background attempts wait five minutes before retrying. Disabling the integration cancels pending setup, closes its management tunnel, and removes the drawer's cached state.
 
+### Machine and control-plane settings
+
+Beyond `enabled` and `auto_setup`, these keys control machine launches and the boringd control plane. The values below are the defaults AuraGo applies when the section is absent.
+
+```yaml
+virtual_computers:
+  provider: boring_computers
+  default_template: python
+  default_ttl_seconds: 600
+  max_ttl_seconds: 900
+  max_running_machines: 3
+  allow_publish: false
+  control_plane:
+    mode: ssh_host
+    host: ""
+    ssh_port: 22
+    credential_id: ""
+    install_dir: /opt/boring-computers
+    boringd_url: http://127.0.0.1:18082
+```
+
+- `provider` selects the control-plane implementation; AuraGo ships `boring_computers`.
+- `default_template` is the launch template used when a request omits one. The default is `python`; `desktop` selects the desktop image.
+- `default_ttl_seconds` (default 600) is the TTL used when a launch omits `ttl_seconds`. An explicit TTL above `max_ttl_seconds` is rejected with `ttl_too_long` (400).
+- `max_ttl_seconds` (default 900) is the longest TTL a machine may request. boringd caps TTLs at 900 seconds in any case.
+- `max_running_machines` (default 3) is AuraGo's local capacity hint. Install / Repair writes it into boringd's global and per-address machine limit and derives the create rate from it.
+- `allow_publish` enables publishing a machine as a template. Without it the publish operation is refused with `publish_disabled`; with it, Install / Repair raises boringd's template limit to 10.
+- `control_plane.mode` is `ssh_host` (default) or `local_host`. `control_plane.host` is the remote Linux/KVM host, `control_plane.ssh_port` defaults to 22, `control_plane.credential_id` names the AuraGo credential used for SSH setup, `control_plane.install_dir` defaults to `/opt/boring-computers`, and `control_plane.boringd_url` is AuraGo's own boringd URL (default `http://127.0.0.1:18082`).
+
 When Agent Workspaces and auto-setup are enabled, startup also checks the verified install marker and running workspace protocol and asset fingerprint. A healthy `boringd` with stale workspace assets schedules the full Install/Repair path under the existing retry and sudo-credential gates; a compatible installation is left running.
 
 Structured guest file writes and appends stay rooted in `/workspace`, including
@@ -114,6 +143,26 @@ A computer started in the Machines section can be handed to the agent with **Ass
 
 In the app, the Machines detail offers **Assign to agent**, Rename, Extend, Save to volume, Upload, and Download. The Agent Workspaces picker has a **Running computers** group, which lists machines that have no workspace yet. Adopted workspace cards show **Assigned VM** and **Release**.
 
+### Workspace and import error codes
+
+The workspace, credential-grant, checkpoint, control, and legacy-import endpoints answer with `{"status": "error", "error": "<code>", "message": "..."}`. Stable codes:
+
+- `workspace_manager_unavailable` (503): the workspace manager is not available.
+- `workspace_agent_upgrade_required` (503): the guest runs an older workspace agent; run Install / Repair and start a new computer.
+- `control_plane_repair_required` (503): the host's boringd is older than this AuraGo.
+- `workspace_limit_reached` (409): `agent_control.max_active_workspaces` is reached.
+- `job_limit_reached` (409): `agent_control.jobs_per_workspace` is reached.
+- `browser_session_limit_reached` (409): `agent_control.browser_sessions_per_workspace` is reached.
+- `browser_human_control` (409): the user holds the control lease, so agent input is paused.
+- `legacy_import_in_progress` (409): a legacy import is already being confirmed.
+- `legacy_import_changed` (409): the legacy files changed after the preview; scan and approve again.
+- `legacy_volume_required` (400): the source volume is not a `legacy_root` volume.
+- `legacy_volume_unavailable` (400): the legacy volume is not available in the active store.
+- `invalid_legacy_paths` (400): the request did not select between 1 and 32 legacy paths.
+- `legacy_import_too_large` (400): the selection exceeds the 50 000 file or 512 MiB safety limit.
+- `invalid_control_owner` (400): the control owner is neither `agent` nor `human`.
+- `workspace_timeout` (504): the workspace operation exceeded the request deadline.
+
 ## Browser access
 
 Desktop micro-VMs open the guest agent's visible Chromium session automatically
@@ -172,6 +221,20 @@ If `/boring-computers/` returns `503`:
 
 Never solve a `503` by opening either loopback port, copying the Vault token into browser configuration, or setting `PUBLIC_BORING_URL` to the private control plane.
 
+### Setup and management endpoints
+
+The Virtual Computers settings page and the Desktop app use these endpoints:
+
+- `GET /api/virtual-computers/setup/status` — setup, capability, and limit snapshot (read scope).
+- `POST /api/virtual-computers/setup/preflight` — checks the host, the stored credential, and the prerequisites before an installation (admin scope).
+- `POST /api/virtual-computers/setup/install` — runs the pinned Install / Repair deployment (admin scope).
+- `POST /api/virtual-computers/setup/repair` — the same handler as `setup/install`, kept so callers can name the intent (admin scope).
+- `POST /api/virtual-computers/storage/test` — authenticated read-only bucket probe using the saved runtime configuration (admin scope).
+- `GET /api/virtual-computers/status` — live boringd status (read scope).
+- `GET /api/virtual-computers/templates` — template list read from boringd (read scope).
+
+A second Install / Repair request during a run answers `setup_in_progress` (409). The status endpoint stays readable throughout the run and reports the run in its `setup` object.
+
 ## Machines, screenshots, and files
 
 AuraGo follows the pinned boringd API contract. Desktop screenshots are read as bounded `image/png` data and exposed as `{mime_type,data_base64}`. The UI offers screenshots only for machines reporting `display=true`; a direct request for a headless machine returns `capability_unavailable`. Uploads accept a filename, send only its safe basename, and report the actual `/root/<filename>` destination. File operations on a disconnected machine return `machine_not_connected`.
@@ -185,9 +248,28 @@ Publishing requires a template name. Forking uses `count`; command execution acc
 - **Downloads.** Downloads are always attachments: `Content-Type: application/octet-stream`, `Content-Disposition: attachment` with a sanitized file name (the base name, limited to letters, digits, `.`, `_`, and `-`), and `X-Content-Type-Options: nosniff`. Guest files are never rendered inline.
 - **Forks.** `count` must stay within `virtual_computers.max_forks`. When that setting is omitted or set to 0, the limit is 3 per operation.
 
+### Machine and volume error codes
+
+The machine, volume, template, and status endpoints answer with `{"status": "error", "code": "<code>", "error": "..."}`. Besides the launch, destroy, and volume codes described above, these codes are stable:
+
+- `internet_disabled` (403): `virtual_computers.allow_internet` is off.
+- `invalid_name` (400): the name is longer than 64 characters or contains control characters.
+- `invalid_argument` (400): the request is malformed, for example a negative `ttl_seconds`.
+- `machine_busy` (409): boringd reports the machine as busy.
+- `not_found` (404): the requested object does not exist upstream.
+- `rate_limited` (429): boringd answered with HTTP 429.
+- `upstream_error` (502): any other boringd failure.
+
+The native `virtual_computers` tool reports the same policy gates with its own codes:
+
+- `readonly`: `virtual_computers.readonly=true` blocks the operation. The workspace API maps it to HTTP 403, and mutating HTTP requests are rejected with 403 as well.
+- `volumes_disabled`: `virtual_computers.allow_volumes` is off.
+- `publish_disabled`: `virtual_computers.allow_publish` is off.
+- `agent_tasks_disabled`: `virtual_computers.allow_agent_tasks` is off.
+
 ## Live VNC in Virtual Computers
 
-The Virtual Computers app opens maximized and is organized as a control center with separate **Machines**, **Agent Workspaces**, and capability-dependent **Volumes** sections. A prominent **Start agent job** action opens Agent Workspaces, where the request is sent directly to the normal AuraGo Agent Chat with workspace context; no separate boringd LLM provider is involved. The Machines section keeps selection, status, and a live one-second expiry countdown in a compact list while actions and machine details stay together in the workspace. The selected machine shows the same countdown alongside its absolute expiration time; persistent machines remain labeled as unlimited. Templates are loaded from boringd for the new-computer dialog; if that request fails, the app clearly labels its built-in `python` and `desktop` fallback choices.
+The Virtual Computers app opens maximized and is organized as a control center with separate **Machines**, **Agent Workspaces**, and capability-dependent **Volumes** sections. A prominent **Start agent task** action opens Agent Workspaces, where the request is sent directly to the normal AuraGo Agent Chat with workspace context; no separate boringd LLM provider is involved. The Machines section keeps selection, status, and a live one-second expiry countdown in a compact list while actions and machine details stay together in the workspace. The selected machine shows the same countdown alongside its absolute expiration time; persistent machines remain labeled as unlimited. Templates are loaded from boringd for the new-computer dialog; if that request fails, the app clearly labels its built-in `python` and `desktop` fallback choices.
 
 The **New computer** dialog has a Network choice for both `python` (without desktop) and `desktop` templates. When **Allow internet** is enabled in Virtual Computers Settings, new manual computers default to Internet; choose Offline to isolate one. When the setting is off, only Offline is available, and the server rejects direct API requests for internet-enabled launches. The choice takes effect at boot, so an existing offline computer must be replaced with a new internet-enabled one. If an internet-enabled computer still cannot connect, run **Install / Repair** and check boringd's host networking; the setup must propagate `BORING_NET=1`.
 
@@ -291,10 +373,10 @@ Authorized switch-without-migration marks volumes `previous_store` (kept visible
 
 ## Optional native application control
 
-Enable **Native Anwendungen steuern** under Agent Control only after Install /
+Enable **Control native applications** under Agent Control only after Install /
 Repair succeeds and a new desktop Agent Workspace has been created. The separate
 `virtual_computers.agent_control.native_apps_enabled` switch defaults to false.
-Use **Steuerung prüfen** on a workspace to read disabled, ready, repair required
+Use **Check control** on a workspace to read disabled, ready, repair required
 or session unreachable, plus the guest version and capabilities. This diagnostic
 does not launch or change applications. The authenticated endpoint is
 `GET /api/virtual-computers/workspaces/{id}/desktop/status`.

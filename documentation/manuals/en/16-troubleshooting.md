@@ -6,6 +6,8 @@
 
 Logs first, then toggles, then the resource set. `log/aurago.log` is the trail — not `supervisor.log`.
 
+> Updated: 12 December 2026
+
 ---
 
 ## Table of Contents
@@ -40,7 +42,7 @@ When encountering issues, follow this systematic approach:
 
 ```text
 □ Is AuraGo running? (check process/systemctl status)
-□ Is the Web UI accessible? (http://localhost:8088)
+□ Is the Web UI accessible? (with HTTPS: https://localhost or https://localhost:8443, otherwise http://localhost:8088)
 □ Are logs being written? (check log/aurago.log)
 □ Is the LLM API key valid? (test with curl)
 □ Is the master key set? (echo $AURAGO_MASTER_KEY)
@@ -80,6 +82,22 @@ The full UI is missing, or the binary is not pinned to the resource set.
 > **Error:** `resources.dat not found or corrupted`
 
 **Solution:** Place the release asset `resources.dat` next to the binary. Do not rename a UI `tar.gz` to `resources.dat`. Then run `./aurago --setup` if prompts or skills are missing.
+
+### Python venv Errors
+
+```text
+Error: failed to create virtual environment
+```
+
+**Solution:**
+```bash
+# Install Python 3.10+
+sudo apt install python3 python3-venv python3-pip  # Debian/Ubuntu
+brew install python@3.10                           # macOS
+
+# Or set the path explicitly
+export PYTHON_PATH=/usr/bin/python3.10
+```
 
 ### Build from Source Failures
 
@@ -123,12 +141,17 @@ The full UI is missing, or the binary is not pinned to the resource set.
      port: 8088
    ```
 
-3. **Check firewall:**
+3. **Check whether HTTPS is active:**
+   Fresh installations start with HTTPS. Look up `https.enabled` and `https.https_port` in `config.yaml` and open `https://localhost:<port>`. The installer prints the finished URL and the first password (also stored in `firstpassword.txt`). Existing installations keep their previous transport.
+
+4. **Check firewall:**
    ```bash
-   # Linux (ufw)
+   # Linux (ufw) — HTTPS port 443 (Docker 8443); 8088 only for plain HTTP
+   sudo ufw allow 443/tcp
    sudo ufw allow 8088/tcp
    
    # Linux (firewalld)
+   sudo firewall-cmd --add-port=443/tcp --permanent
    sudo firewall-cmd --add-port=8088/tcp --permanent
    sudo firewall-cmd --reload
    ```
@@ -137,6 +160,8 @@ The full UI is missing, or the binary is not pinned to the resource set.
 
 > [!WARNING]
 > **Error:** `bind: address already in use`
+
+> On an HTTPS installation AuraGo also binds `server.https.https_port` (443 natively, 8443 in Docker); `server.https.http_port` is 0 then. Check both ports.
 
 **Solution:**
 ```bash
@@ -149,7 +174,7 @@ sudo kill -9 <PID>
 netstat -ano | findstr :8088
 taskkill /PID <PID> /F
 
-# Or change port in the Web UI: Config → Server → Port
+# Or change port in the Web UI: Config → System → Server → Port
 # YAML alternative:
 server:
   port: 8089  # Use different port
@@ -172,7 +197,7 @@ server:
 1. Verify bot token in Discord Developer Portal
 2. Check `gateway intents` are enabled (Server Members, Message Content)
 3. Ensure bot has `Send Messages` permission in channel
-4. Check **Config → Messenger → Discord** → **Enabled** (YAML: `discord.enabled: true`)
+4. Check **Config → Communication → Discord** → **Enabled** (YAML: `discord.enabled: true`)
 
 ---
 
@@ -185,9 +210,10 @@ server:
 
 **Solutions:**
 
-1. **Verify API key is set** in **Config → Providers** (or check `config.yaml` on headless installs):
+1. **Verify API key is set** in **Config → AI models → Providers** (or check `config.yaml` on headless installs):
    ```bash
    # YAML alternative
+   # The API key is configured in the providers block, not under llm.api_key
    cat config.yaml | grep api_key
    
    # Test API key directly
@@ -211,7 +237,11 @@ server:
 
 **Solutions:**
 
-> 🖥️ **Web UI:** **Config → Agent** → **Step Delay Seconds**. For circuit breaker retries: **Config → Agent → Circuit Breaker**.
+> 🖥️ **Web UI:** **Config → Agent behavior → Agent** → **Step Delay Seconds**. For circuit breaker retries: **Config → Agent behavior → Optimizations** → Circuit Breaker.
+
+- Raise `step_delay_seconds` (YAML: `agent.step_delay_seconds`)
+- Pick a different or faster model under **Config → AI models → LLM Settings**
+- Enable **Config → AI models → Budget** for a cost overview
 
 ### YAML Reference
 ```yaml
@@ -234,7 +264,8 @@ circuit_breaker:
 > [!WARNING]
 > **Error:** `model not found` or `invalid model identifier`
 
-**Solution:**
+**Solution:** Check the model ID under **Config → AI models → LLM Settings** (YAML: `llm.model`). For OpenRouter: verify it in the dashboard.
+
 ```bash
 # List available models (OpenRouter example)
 curl -H "Authorization: Bearer $API_KEY" \
@@ -250,7 +281,7 @@ curl -H "Authorization: Bearer $API_KEY" \
 
 If your primary LLM fails repeatedly, enable fallback.
 
-> 🖥️ **Web UI:** **Config → Fallback LLM**.
+> 🖥️ **Web UI:** **Config → AI models → Fallback LLM**.
 
 ### YAML Reference
 ```yaml
@@ -280,19 +311,21 @@ fallback_llm:
 | Memory leak in Python tools | Restart AuraGo, check tool code |
 | Unbounded chat history | Use `/reset` to clear |
 
-**Configuration adjustments** (**Config → Agent** for limits; YAML below for headless setups):
+**Configuration adjustments** (**Config → Agent behavior → Agent** for limits; YAML below for headless setups):
 
 ### YAML Reference
 ```yaml
 agent:
   context_window: 8192        # Reduce context window
   memory_compression_char_limit: 25000  # Compress sooner
-  max_tool_calls: 8           # Limit tool call chains
 
 circuit_breaker:
-  max_tool_calls: 15          # Hard limit
+  max_tool_calls: 15          # Hard limit on tool call chains
   llm_timeout_seconds: 120    # Shorter timeouts
 ```
+
+> [!NOTE]
+> There is no `agent.max_tool_calls`. The limit for tool call chains lives under `circuit_breaker.max_tool_calls`.
 
 ### Database Locked Errors
 
@@ -444,23 +477,22 @@ AuraGo uses structured logging with these levels:
 ### Common Log Patterns
 
 ```text
-# Normal startup
-[INFO] AuraGo starting...
-[INFO] Web UI available at http://localhost:8088
-[INFO] Agent loop initialized
+# Normal startup (text format: time=… level=… msg=… plus key/value pairs)
+time=… level=INFO msg="Starting AuraGo"
+time=… level=INFO msg="Maintenance lock path initialized" path=…
+time=… level=INFO msg="Server ready — accepting connections" addr=…
+time=… level=INFO msg="Agent Skills initialized" agent_skills_dir=… game_maker_skills_ready=true
 
-# LLM API call
-[DEBUG] Sending request to LLM
-[INFO] LLM response received
+# Errors and warnings
+time=… level=ERROR msg="Server failed" error=…
+time=… level=WARN msg="Agent side effects did not drain before shutdown" error=…
 
-# Tool execution
-[DEBUG] Dispatching tool: execute_shell
-[INFO] Tool execute_shell completed
-
-# Error pattern
-[ERROR] Failed to connect to LLM API
-[WARN] Retrying in 10s...
+# Clean shutdown
+time=… level=INFO msg="Agent shutdown initiated..."
+time=… level=INFO msg="Server stopped gracefully"
 ```
+
+Lines are not formatted as `[INFO] …` but as text lines with `time=`, `level=` and `msg=`. `DEBUG` lines appear only with the `--debug` start flag.
 
 ### Filtering Logs
 
@@ -528,6 +560,8 @@ Or toggle:
 
 ## Diagnostic Commands
 
+> The examples use `http://localhost:8088`. On an HTTPS installation (the default for fresh installs) replace the address with `https://localhost` or `https://localhost:8443` and add `-k` while the certificate is self-signed.
+
 ### System Information Commands
 
 ```bash
@@ -539,6 +573,9 @@ curl http://localhost:8088/api/config
 
 # Check CPU, RAM and disk usage
 curl http://localhost:8088/api/dashboard/system
+
+# Build and version information
+curl http://localhost:8088/api/system/info
 ```
 
 ### Chat-Based Diagnostics
@@ -701,12 +738,28 @@ rm data/short_term.db
 4. ✅ Search existing issues
 5. ✅ Test with minimal config (default settings)
 
+### Collect the Information
+
+Before filing a bug, collect this:
+
+```bash
+# System info
+echo "OS: $(uname -a)"
+echo "AuraGo Build: $(curl -s http://localhost:8088/api/system/info | grep -o '"build_id":"[^"]*"')"
+echo "AuraGo Revision: $(curl -s http://localhost:8088/api/system/info | grep -o '"vcs_revision":"[^"]*"')"
+echo "Go Version: $(go version 2>/dev/null || echo 'not installed')"
+echo "Python Version: $(python3 --version 2>/dev/null || echo 'not installed')"
+
+# Last 50 log lines
+tail -50 log/aurago.log > problem-report.log
+```
+
 ### Information to Include
 
 When reporting issues, provide:
 
 ```text
-- AuraGo version: (./aurago --version)
+- AuraGo version: (`build_id` and `vcs_revision` from `GET /api/system/info`)
 - Operating system: (uname -a)
 - Installation method: (binary/Docker/source)
 - LLM provider: (OpenRouter/OpenAI/Ollama)
@@ -766,10 +819,23 @@ Contact: [Security contact information from project]
 
 | Area | Check |
 |------|--------|
+| Managed Ollama | `GET /api/ollama/managed/status`, Docker logs, GPU runtime, model volume |
+| Security Proxy | `GET /api/proxy/status`, `GET /api/proxy/logs`, reload the Caddyfile with `POST /api/proxy/reload` |
+| Web Push / PWA | HTTPS with an accepted certificate or localhost (self-signed LAN blocks the service worker). An installed app starts at `/`. After background or freeze `AuraSSE` reconnects; reload once after an asset update. `GET /api/push/status` |
+| File KG Sync | `GET /api/debug/file-sync-status`, `GET /api/debug/kg-file-sync-stats`, check for orphaned nodes |
+| Video Generation | Provider key in the vault, daily limit, model name, `POST /api/video-generation/test` |
+| A2A | Agent card, auth mode, remote agent URL, enabled bindings |
 | Speech Lab / SIP | `/ready` snapshot, ports 8765/8766, no cloud fallback |
 | MeshCore | Companion connected? Operational Issues, not the normal chat inbox |
 | go2rtc | Vault sources, container status, same-origin viewer only |
 | Web assets | `./aurago --check-assets` — an unpinned binary stays on recovery |
+
+For hard-to-reproduce errors, start with Debug Mode, then the status endpoints. Sidecars explain more than the chat alone.
+
+---
+
+> [!TIP]
+> Most problems can be solved by reading the logs carefully. Take the time to understand the error messages.
 
 ## Quick Reference
 

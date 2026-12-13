@@ -2,7 +2,7 @@
 
 ECalc is a formula collection for electronics in the Virtual Desktop. A calculator page shows the circuit, the formula and the results side by side, and it recalculates while you type. You enter the values you know and ECalc works out the rest. For resistors it also suggests the nearest standard value from an E series, and the standard-value combiner finds standard values that reach a target resistance, in series or in parallel.
 
-ECalc has 118 calculators in twelve categories, 53 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 467 pinouts of connectors, board headers, modules, ICs, displays, transistors and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
+ECalc has 118 calculators in twelve categories, 55 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 467 pinouts of connectors, board headers, modules, ICs, displays, transistors and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
 
 ## Table of Contents
 1. [Opening ECalc](#opening-ecalc)
@@ -881,9 +881,8 @@ The agent has eight operations:
   computes nothing; for the numbers the agent uses **calculate**. Names and values are checked one by one, but the values are not
   checked against each other, so a set of values that contradict each other opens as typed. For a pinout, **open** opens the pinout's page.
 
-**open** needs the Virtual Desktop to be switched on, and **Allow agent control** to be enabled, in **Config → Integrations →
-Virtual Desktop**. Without them the agent gets a "policy denied" answer and gives you the numbers from **calculate** instead.
-Other agents that reach AuraGo through A2A (agent-to-agent requests) may use search, describe, calculate, table, pinout, decode and encode, all of which only read, but they cannot open ECalc.
+**open** needs the Virtual Desktop to be switched on, and **Allow agent control** to be enabled, in **Config → Apps & workspaces → Virtual Desktop**. Without them the agent gets a "policy denied" answer and gives you the numbers from **calculate** instead.
+Other agents that reach AuraGo through A2A (agent-to-agent requests) may use search, describe, calculate, `table`, `pinout`, `decode` and `encode`, all of which only read, but they cannot open ECalc.
 
 Prompts you can type:
 
@@ -917,7 +916,7 @@ Prompts you can type:
 | A field shows a message instead of a value | See the table in [Entering Values](#entering-values). |
 | A number-system field shows an error | The digits must match the base: 0 and 1 for binary, 0 to 7 for octal, 0 to 9 and A to F for hexadecimal. The value must stay between 0 and 2^53 − 1 (9 007 199 254 740 991). The prefix of the field's base (`0x`, `0b` or `0o`) is optional. |
 | A field is dimmed | The selected option does not use it. For DC in the **Cable voltage drop** calculator, cos φ is dimmed. Choose an option that uses the field if you need it. |
-| The agent cannot open ECalc ("policy denied") | Switch on the Virtual Desktop and **Allow agent control** in **Config → Integrations → Virtual Desktop**. Until then the agent can still give you the numbers from **calculate**. |
+| The agent cannot open ECalc ("policy denied") | Switch on the Virtual Desktop and **Allow agent control** in **Config → Apps & workspaces → Virtual Desktop**. Until then the agent can still give you the numbers from **calculate**. |
 | The favorites or the last values are gone | They live in the browser. A different browser, a private window or cleared browser data starts with empty ones. |
 | The E-series value is far from the calculated one | Choose a series with more values, such as E96 or E192. |
 | A table column is hidden | The column has no verified data: its cells could not be cross-checked, so they are left empty and the column is hidden. The line under the table says how many columns are hidden. |
@@ -933,3 +932,4 @@ Prompts you can type:
 ---
 
 **Previous Chapter:** [Chapter 31: Pixel](./31-pixel.md)
+**Next Chapter:** [Chapter 33: Aura Drift](./33-aura-drift.md)

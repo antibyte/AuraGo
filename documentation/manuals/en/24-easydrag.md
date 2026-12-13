@@ -79,7 +79,7 @@ the available building-block descriptions, without stored test data or run outpu
 Keep secrets out of the goal text too. Templates and manual editing remain available
 when the provider is unavailable.
 
-1. Open **EasyDrag** on the desktop. Choose **New flow** and give it a name, or start from a **template**.
+1. Open **EasyDrag** on the desktop. It opens maximized. Choose **New flow** and give it a name, or start from a **template**.
 2. Click **Choose a trigger** and pick one.
 3. Select the trigger and press **Ctrl+K**: quick search adds the next step right behind it and connects it. **Tab** only moves focus. You can also use **Add** on the selected card, or drag steps from the left panel onto the canvas or onto a connection.
 4. Double-click a step (or press **Enter**) to edit it. The inspector opens in the editor, not as a dialog. It has Input, Parameters and Output tabs. Parameters has three parts: *Values*, *Settings* and *Note*. The Input tab shows data from earlier steps: from the last test or run, or as an example. Drag a value over the Parameters tab and then into a field, or click it to insert it where the cursor was. References appear as coloured chips with step and field, such as "Web search › results". In the text they read `{{web_search.results}}`.
@@ -469,7 +469,7 @@ This local approval step cannot authorize external actions.
 - *Evaluate all* accepts up to 16 ordered questions and returns an `answers` object keyed by question ID. Question types are *Choice*, *Yes / no* and *Score*. It uses *Uncertain* if any answer is below the threshold, otherwise `out`.
 - Each question has templated instructions. Choice IDs are stable identifiers; labels are display text. Score options have distinct numeric values (their zero-based order is the default); the result includes the expected score. Yes/no always uses the fixed IDs `no` and `yes`.
 - Model output is untrusted data. Technical failures stop the run or use the step’s *Error path*; *Continue* is unavailable because a failed evaluation has no valid decision result.
-- GPU/iGPU inference is required by default. CPU fallback must be explicitly enabled in **Config → Decisions** and can be revoked there. The service status and any missing setup are shown on the step.
+- GPU/iGPU inference is required by default. CPU fallback must be explicitly enabled in **Config → Agent behavior → Decisions** and can be revoked there. The service status and any missing setup are shown on the step.
 
 ## When a Step Fails
 
@@ -538,8 +538,9 @@ before importing the same pack again.
 
 ## Settings
 
-*Config → Agent Tools → EasyDrag flows*:
+*Config → Apps & workspaces → EasyDrag flows*:
 - *Enable flows*, *Parallel runs (1–32)*, *Parallel steps per run (1–16)*, *Keep run history (days, 1–365)* and *Runs kept per flow (10–5000)*. Changes to these take effect after a restart; switching *Enable flows* off turns EasyDrag off at once (see [When EasyDrag is switched off](#when-easydrag-is-switched-off)), and published flows start no new runs on their own (schedules, events, Date/Time timers) from then on; a run that is already going continues until you stop it under **Runs**.
+- *Resume local runs after restarts* (`flows.durable_enabled`, off by default) lets purely local runs continue after a restart (see [Resuming local runs](#resuming-local-runs)). Switching it on takes effect after a restart; switching it off applies at once and keeps saved work. Tools, models, blocks and batches are excluded.
 - *AI provider for AI steps*: pick a provider from your provider list. AI steps set to "Default model" use it; without one they use the main model. It applies at once.
 - The agent options (*Agent may only read flows*, *Agent may publish flows*) are locked. They take effect once the agent can work with flows.
 - *Open EasyDrag* opens the app on the desktop.

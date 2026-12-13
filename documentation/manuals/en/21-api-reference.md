@@ -6,26 +6,28 @@
 
 JSON, admin auth where it hurts, SSE at `GET /events`. No public chat `/ws`. Default origin: `http://localhost:8088`.
 
-> Updated: 8 November 2026. Routes are what the server registers, not a wish list.
+> Updated: 12 December 2026. Routes are what the server registers, not a wish list.
+
+> **Transport used by the examples:** The examples below talk to `http://localhost:8088` — that is the address at which existing installations with HTTP transport are reachable. A fresh installation starts with HTTPS: the first `config.yaml` sets `https.enabled: true` and `cert_mode: selfsigned`, `http_port: 0` and `https_port` 443 (8443 when 443 is taken). Under Docker the container listens on 8443 and publishes `AURAGO_HTTPS_PORT` (default 8443). For a fresh installation, replace `http://localhost:8088` in the examples with `https://localhost:8443` (Docker) or `https://localhost:443`; with a self-signed certificate `curl` additionally needs `-k`.
 
 ---
 
 ## Table of Contents
 
-First things first: [Authentication](#authentication). Ten domain groups, one section per endpoint:
+First things first: [Authentication](#authentication) with [WebAuthn](#webauthn-api). Ten domain groups, one section per endpoint:
 
 | Group | Endpoints |
 |---------|------------|
-| [Chat & Agent APIs](#chat--agent-apis) | [Chat](#chat-api), [Skills](#skills-api), [Agent Skills](#agent-skills-api), [Daemon Skills](#daemon-skills-api), [Agent Questions](#agent-questions-api), [Helper LLM](#helper-llm-api), [Planner](#planner-api), [Sandbox](#sandbox-api), [A2A](#a2a-protocol-api) |
+| [Chat & Agent APIs](#chat--agent-apis) | [Chat](#chat-api), [Skills](#skills-api), [Agent Skills](#agent-skills-api), [Daemon Skills](#daemon-skills-api), [Agent Questions](#agent-questions-api), [Agent Actions](#agent-actions-api), [Helper LLM](#helper-llm-api), [Planner](#planner-api), [Sandbox](#sandbox-api), [A2A](#a2a-protocol-api) |
 | [LLM & Provider APIs](#llm--provider-apis) | [Provider](#provider-api), [Ollama](#ollama-api), [OpenRouter](#openrouter-api), [Local LLM](#local-llm-api), [Security Proxy](#security-proxy-api), [Embeddings](#embeddings-api) |
 | [Memory & Knowledge APIs](#memory--knowledge-apis) | [Memory](#memory-api), [Knowledge](#knowledge-api), [Knowledge Graph](#knowledge-graph-api), [Cheat Sheets](#cheat-sheets-api), [Indexing](#indexing-api), [SQL Connections](#sql-connections-api), [Local Wikipedia](#local-wikipedia-api) |
 | [Missions & Automation APIs](#missions--automation-apis) | [Mission Control](#mission-control-api), [Invasion Control](#invasion-control-api), [Cron](#cron-api), [Background Tasks](#background-tasks-api), [Webhook](#webhook-api) |
 | [People & Organization](#people--organization) | [People](#people-api), [Contacts](#contacts-api), [Appointments](#appointments-api), [Todos](#todos-api), [Preferences](#preferences-api), [Space Agent](#space-agent-api), [Warnings](#warnings-api) |
 | [Media & Creativity](#media--creativity) | [Upload](#upload-api), [Pixel Image Editor](#pixel-image-editor-api), [Music Generation](#music-generation-api), [Video Generation](#video-generation-api), [Document Creator](#document-creator-api), [Game Maker](#game-maker-api), [Newspaper](#newspaper-api), [Detective](#detective-api), [Personal Radio](#personal-radio-api), [Radio Browser](#radio-browser-api), [RTL-SDR](#rtl-sdr-api), [Noisemaker](#noisemaker-api), [Storymaker](#storymaker-api), [ECalc](#ecalc-api), [Chibi Sensei](#chibi-sensei-api), [Kaggle](#kaggle-api) |
-| [Devices & Messengers](#devices--messengers) | [Device](#device-api-device-registry), [3D Printer](#3d-printer-api), [Bluetooth](#bluetooth-api), [go2rtc](#go2rtc-api), [CYD](#cheap-yellow-display-api), [MeshCore](#meshcore-api), [Native SIP](#native-sip-api), [Realtime Speech](#realtime-speech-api), [Speech Lab](#speech-lab-api), [AgentMail](#agentmail-api), [Notification](#notification-api), [Push (PWA)](#push-api-pwa), [here.now](#herenow-api), [Manus](#manus-api), [OmniRoute](#omniroute-api) |
-| [Configuration & Security](#configuration--security) | [Config](#config-api), [Config Rules](#config-rules-api), [Vault](#vault-api), [Credentials](#credentials-api), [Token](#token-api), [Security](#security-api), [Personality](#personality-api), [Budget](#budget-api), [i18n](#i18n-api), [Setup](#setup-api), [Update](#update-api) |
-| [System & Operations](#system--operations) | [Dashboard](#dashboard-api), [Container](#container-api), [Backup](#backup-api), [Network Shares](#network-shares-api), [System](#system-api), [Health Check](#health-check), [SSE Events](#sse-events), [Operational Issues](#operational-issues-api) |
-| [Desktop & Workspaces](#desktop--workspaces) | [Desktop](#desktop-api), [Desktop Workspace](#desktop-workspace-api), [Desktop Log](#desktop-log-api), [Launchpad](#launchpad-api), [Tresor](#tresor-api), [Virtual Computers](#virtual-computers-api), [System World](#system-world-api), [EvoMap](#evomap-api), [FindIt](#findit-api), [Homepage Design Templates](#homepage-design-templates-api) |
+| [Devices & Messengers](#devices--messengers) | [Device](#device-api-device-registry), [3D Printer](#3d-printer-api), [Bluetooth](#bluetooth-api), [go2rtc](#go2rtc-api), [TrueNAS](#truenas-api), [CYD](#cheap-yellow-display-api), [MeshCore](#meshcore-api), [Native SIP](#native-sip-api), [Realtime Speech](#realtime-speech-api), [Speech Lab](#speech-lab-api), [AgentMail](#agentmail-api), [Notification](#notification-api), [Push (PWA)](#push-api-pwa), [here.now](#herenow-api), [Manus](#manus-api), [OmniRoute](#omniroute-api) |
+| [Configuration & Security](#configuration--security) | [Config](#config-api), [Config Rules](#config-rules-api), [Vault](#vault-api), [Credentials](#credentials-api), [Token](#token-api), [Security](#security-api), [Personality](#personality-api), [Budget](#budget-api), [i18n](#i18n-api), [Third-party](#third-party-integrations-api), [Setup](#setup-api), [Update](#update-api) |
+| [System & Operations](#system--operations) | [Dashboard](#dashboard-api), [Container](#container-api), [Backup](#backup-api), [Network Shares](#network-shares-api), [System](#system-api), [Tunnel, TLS and Infrastructure](#tunnel-tls-and-infrastructure-api), [Health Check](#health-check), [SSE Events](#sse-events), [Operational Issues](#operational-issues-api), [Operations and Reach](#operations-and-reach-api) |
+| [Desktop & Workspaces](#desktop--workspaces) | [Desktop](#desktop-api), [Desktop Files](#desktop-files-api), [Desktop Looper](#desktop-looper-api), [Desktop Content](#desktop-content-api), [Desktop Office](#desktop-office-api), [Desktop Remote Access](#desktop-remote-access-api), [Desktop Studios](#desktop-studios-api), [Code Studio](#code-studio-api), [OpenSCAD](#openscad-api), [WasBas](#wasbas-api), [Desktop Workspace](#desktop-workspace-api), [Desktop Log](#desktop-log-api), [Launchpad](#launchpad-api), [Tresor](#tresor-api), [Virtual Computers](#virtual-computers-api), [System World](#system-world-api), [EvoMap](#evomap-api), [FindIt](#findit-api), [Homepage Design Templates](#homepage-design-templates-api) |
 | **Wrap-up** | [Error Handling](#error-handling), [Related Links](#related-links) |
 
 ---
@@ -117,7 +119,43 @@ password=secret&totp_code=123456
 ### Logout
 ```http
 POST /api/auth/logout
+POST /auth/logout
 ```
+
+Both routes end the current session. The form variant `/auth/logout` is used by the
+login form.
+
+### Session Activity
+```http
+POST /api/auth/activity
+```
+
+Reports user activity to the session manager so the session does not expire
+unused. Requires a session.
+
+### WebAuthn API
+
+Passkey registration and login. The login routes are public because they establish
+a session themselves; all other routes require a session, and registration
+additionally requires an admin step-up with the current password (and TOTP when
+enabled).
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/auth/webauthn/credentials` | Session | Lists the registered passkeys |
+| `PATCH` | `/api/auth/webauthn/credentials/{id}` | Session | Renames a passkey |
+| `DELETE` | `/api/auth/webauthn/credentials/{id}` | Session | Removes a passkey |
+| `PUT` | `/api/auth/webauthn/settings` | Session | Stores the WebAuthn settings |
+| `POST` | `/api/auth/webauthn/register/begin` | Session | Starts passkey registration |
+| `POST` | `/api/auth/webauthn/register/finish` | Session | Completes the registration |
+| `GET` | `/auth/webauthn/client.js` | public | Client helper script for the login |
+| `POST` | `/auth/webauthn/login/begin` | public | Starts the passkey login |
+| `POST` | `/auth/webauthn/login/finish` | public | Completes the passkey login |
+
+`PATCH` and `DELETE` on `/api/auth/webauthn/credentials` carry the passkey ID in
+the path; `PATCH` only sets the label again. Registration, renaming and removal
+require an admin step-up with the current password and, when TOTP is enabled, the
+TOTP code.
 
 ---
 
@@ -485,6 +523,24 @@ Content-Type: application/json
 }
 ```
 
+### Agent Actions API
+
+Approvals for agent tools that need a confirmation, and the agent's vault prompt
+towards the user.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/agent/actions` | Admin | Lists open action approvals |
+| `POST` | `/api/agent/actions` | Admin | Decides an approval (`{"id", "decision"}`) |
+| `GET` | `/api/agent/action-policy/catalog` | Admin | Catalog of tools that need an approval |
+| `POST` | `/api/agent/action-policy/preview` | Admin | Checks the effect of a call in advance |
+| `GET` | `/api/agent/vault-secret/status` | Session | Status of the open vault prompt (`?session_id=`) |
+| `POST` | `/api/agent/vault-secret/submit` | Session | Answers the vault prompt |
+| `POST` | `/api/agent/vault-secret/cancel` | Session | Cancels the vault prompt |
+
+`POST /api/agent/action-policy/preview` takes `{"tool", "arguments"}` and
+optionally `mission_id` and `flow_id`.
+
 ### Helper LLM API
 
 #### Stats
@@ -722,6 +778,14 @@ GET /api/knowledge/{id}
 DELETE /api/knowledge/{id}
 ```
 
+#### Inline Preview
+```http
+GET /api/knowledge-inline/{id}
+```
+
+Delivers a file from the knowledge area for embedding in an iframe (PDFs and
+images).
+
 ### Knowledge Graph API
 
 #### Nodes
@@ -744,8 +808,13 @@ POST /api/knowledge-graph/node/protect
 
 #### Edge Mutate
 ```http
-POST /api/knowledge-graph/edge
+PUT    /api/knowledge-graph/edge
+DELETE /api/knowledge-graph/edge?source=&target=&relation=
 ```
+
+Administrators only. `PUT` updates an edge with `{"source", "target", "relation",
+"new_relation", "properties"}`. `DELETE` removes the edge through the query
+parameters `source`, `target` and `relation`.
 
 #### Search / Stats / Quality
 ```http
@@ -753,11 +822,25 @@ GET /api/knowledge-graph/search
 GET /api/knowledge-graph/stats
 GET /api/knowledge-graph/quality
 GET /api/knowledge-graph/important
+GET /api/knowledge-graph/health
 ```
 
 `/api/knowledge-graph/quality` reports isolated nodes, untyped nodes, and likely duplicate candidates. `POST /api/knowledge-graph/node/protect` marks important nodes as protected so automated cleanup does not remove them accidentally.
 
 `/api/knowledge-graph/search?q=` returns `nodes` and `edges`. When part of the search failed, the response adds `incomplete: true`; when the graph could not be searched at all, it answers `503` with an `error` field instead of an empty result.
+
+#### Conflicts and Claims
+```http
+GET  /api/knowledge-graph/conflicts
+GET  /api/knowledge-graph/edge/claims?source=&target=&relation=
+POST /api/knowledge-graph/conflicts/resolve
+POST /api/knowledge-graph/merge
+```
+
+`GET /api/knowledge-graph/conflicts` lists the contradicting facts. `POST
+/api/knowledge-graph/conflicts/resolve` resolves a conflict with `{"conflict_id",
+"claim_id", "reason"}`, `POST /api/knowledge-graph/merge` merges two nodes with
+`{"source_id", "target_id"}`. Both write routes are administrators only.
 
 #### File Sync Debugging
 ```http
@@ -808,9 +891,16 @@ POST /api/indexing/rescan
 
 #### Manage Directories
 ```http
-GET /api/indexing/directories
-POST /api/indexing/directories
+GET    /api/indexing/directories
+POST   /api/indexing/directories
+PATCH  /api/indexing/directories
+DELETE /api/indexing/directories
 ```
+
+`POST` takes `{"path", "collection"}` and creates the directory; a new directory
+never carries the media opt-in. `PATCH` toggles the opt-in per folder:
+`{"path", "allow_media_analysis"}`. `DELETE` removes the entry with `{"path"}`.
+`GET` returns `directories` and `media_analysis_available`.
 
 ### SQL Connections API
 
@@ -949,8 +1039,13 @@ GET /api/missions/v2/dependencies
 
 #### Nests
 ```http
-GET /api/invasion/nests
+GET  /api/invasion/nests
+POST /api/invasion/nests
 ```
+
+`GET` lists the nests with telemetry and connection state. `POST` creates a nest;
+the body needs at least `name` and `access_type` (default `ssh`), optionally
+`host`, `port`, `username`, `secret`, `route` and `route_config`.
 
 #### Eggs
 ```http
@@ -1053,6 +1148,14 @@ POST /api/webhooks/{id}/test
 ```http
 GET /api/webhooks/presets
 ```
+
+#### Outgoing Webhooks
+```http
+GET /api/outgoing-webhooks
+PUT /api/outgoing-webhooks
+```
+
+`GET` returns the configuration of the outgoing webhooks, `PUT` stores it.
 
 #### Webhook Receiver (Public)
 ```http
@@ -1204,6 +1307,14 @@ POST /api/space-agent/bridge/messages
 ```
 
 Inbound bridge endpoint with its own Bearer token authentication.
+
+#### Legacy Redirect
+```http
+GET /integrations/space-agent
+```
+
+Redirects to the current Space Agent browser surface when the Space Agent
+integration is enabled.
 
 ### Warnings API
 
@@ -1471,6 +1582,15 @@ GET    /api/game-maker/projects/{project}/export
 Preview tokens are short-lived and bound to the project and, when applicable,
 the active job. Game Maker event streams support reconnecting with
 `Last-Event-ID` or the `after` query parameter.
+
+```http
+GET /api/game-maker/model-limits?provider_id=&model=
+GET /api/game-maker/asset-packs
+GET /api/game-maker/asset-packs/{id}
+```
+
+`model-limits` reports the limits of the selected model; `asset-packs` lists the
+available asset packs. Both routes require `desktop:read`.
 
 ### Newspaper API
 
@@ -1789,6 +1909,13 @@ GET /api/3d-printers/{printer_id}/camera/snapshot
 GET /api/3d-printers/{printer_id}/camera/stream
 ```
 
+#### Printer Status
+```http
+GET /api/3d-printers/status?printer_id=
+```
+
+Returns the state of a single printer without the full list.
+
 **Test response example:**
 ```json
 {
@@ -1842,7 +1969,71 @@ POST /api/go2rtc/detection/retry
 
 Stream mutations and ONVIF discovery are admin POST/PUT. HTTP 202 means the desired state is stored and runtime will catch up. Details: [go2rtc](../../go2rtc.md).
 
-Person detection reads need `go2rtc.view`; arming, settings, test, retry and deleting events need an administrator and a same-origin request (403 `forbidden`). Errors are `{"error","code"}`, for example `detection_unavailable` (503), `detection_disabled` (409, from `arm` and `test` while detection is off), `detector_not_ready` (409), `frame_unavailable` (502) and `event_not_found` (404). Lists are always arrays, times UTC RFC 3339 with milliseconds, and ids large int64 numbers. `state?since=0` is a snapshot, a higher cursor returns later changes, and deletions leave no trace in the feed. A camera's `detection` object in `PATCH /api/go2rtc/streams/{id}` is merged key by key; `PUT settings` replaces the whole global block. Details: [Person detection](../../go2rtc.md#person-detection).
+#### Lifecycle, Sources and Setup
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `POST` | `/api/go2rtc/start` | Admin | Starts the managed go2rtc runtime |
+| `POST` | `/api/go2rtc/stop` | Admin | Stops the managed go2rtc runtime |
+| `POST` | `/api/go2rtc/restart` | Admin | Restarts the runtime |
+| `GET` | `/api/go2rtc/source-types` | Admin | Lists the supported source types |
+| `POST` | `/api/go2rtc/discovery` | Admin | Starts an ONVIF discovery |
+| `POST` | `/api/go2rtc/discovery/profiles` | Admin | Adopts a discovery profile (`{"candidate_id", "address", "username", "password"}`) |
+| `POST` | `/api/go2rtc/setup/enable` | Admin | Enables the go2rtc setup |
+| `POST` | `/api/go2rtc/diagnostics/` | Admin | Loads the runtime diagnostics |
+| `POST` | `/api/go2rtc/hardware/test` | Admin | Checks the hardware (camera, microphone) |
+| `POST` | `/api/go2rtc/tuya/discover` | Admin | Searches for Tuya devices on the network |
+| `POST` | `/api/go2rtc/tuya/test` | Admin | Checks the Tuya credentials |
+| `GET` | `/api/go2rtc/tuya/accounts` | Admin | Lists the Tuya accounts |
+| `POST` | `/api/go2rtc/tuya/accounts` | Admin | Creates a Tuya account |
+| `PATCH` | `/api/go2rtc/tuya/accounts/{id}` | Admin | Changes a Tuya account |
+| `DELETE` | `/api/go2rtc/tuya/accounts/{id}` | Admin | Removes a Tuya account |
+
+#### Streams, Snapshot and Talk
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/go2rtc/streams` | Session + `go2rtc.view` | Lists the streams |
+| `POST` | `/api/go2rtc/streams` | Admin | Creates a stream |
+| `PATCH` | `/api/go2rtc/streams/{id}` | Admin | Changes a stream (`{"name", "enabled", "source", "detection"}`) |
+| `DELETE` | `/api/go2rtc/streams/{id}` | Admin | Removes a stream |
+| `GET` | `/api/go2rtc/app/state` | Session + `go2rtc.view` | State of the go2rtc app |
+| `POST` | `/api/go2rtc/snapshot` | Session + `go2rtc.view` | Creates a snapshot (`{"stream_id", "width", "height", "rotate", "cache_seconds", "store"}`) |
+| `GET` | `/api/go2rtc/proxy/` | Session + `go2rtc.view` | Proxy to the go2rtc surface |
+| `POST` | `/api/go2rtc/talk/{camera_id}` | Admin | Starts a talk session and returns `session` and `ws_url` |
+| `GET` | `/api/go2rtc/talk/{camera_id}/ws?session=` | Admin | WebSocket of the talk session |
+| `DELETE` | `/api/go2rtc/talk/{camera_id}?session=` | Admin | Ends the talk session |
+
+Person detection reads need `go2rtc.view`; arming, settings, test, retry and deleting events need an administrator and a same-origin request (403 `forbidden`). Errors are `{"error","code"}`, for example `detection_unavailable` (503), `detection_disabled` (409, from `arm` and `test` while detection is off), `detector_not_ready` (409), `frame_unavailable` (502) and `event_not_found` (404). Lists are always arrays, times UTC RFC 3339 with milliseconds, and event, frame and arm-log ids are consecutive SQLite row ids (`INTEGER PRIMARY KEY AUTOINCREMENT`), not Unix milliseconds. `state?since=0` is a snapshot, a higher cursor returns later changes, and deletions leave no trace in the feed. A camera's `detection` object in `PATCH /api/go2rtc/streams/{id}` is merged key by key; `PUT settings` replaces the whole global block. Details: [Person detection](../../go2rtc.md#person-detection).
+
+### TrueNAS API
+
+Interface to a TrueNAS system. The routes are only registered when
+`truenas.enabled` is set; they require a session. Read and write routes are
+separated by a trailing slash.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/truenas/status` | Session | Overview of the TrueNAS state |
+| `GET` | `/api/truenas/health` | Session | Health state of the system |
+| `GET` | `/api/truenas/pools` | Session | Lists the pools |
+| `POST` | `/api/truenas/pools/{id}/scrub` | Session | Starts a pool scrub |
+| `GET` | `/api/truenas/datasets` | Session | Lists the datasets (`?pool=`) |
+| `POST` | `/api/truenas/datasets` | Session | Creates a dataset (`{"name", "compression", "quota_gb"}`) |
+| `DELETE` | `/api/truenas/datasets/{name}` | Session | Deletes a dataset (`?recursive=true`) |
+| `GET` | `/api/truenas/snapshots` | Session | Lists the snapshots (`?dataset=`) |
+| `POST` | `/api/truenas/snapshots` | Session | Creates a snapshot (`{"dataset", "name", "recursive", "retention_days"}`) |
+| `POST` | `/api/truenas/snapshots/{name}/rollback` | Session | Rolls a snapshot back (`{"force"}`) |
+| `DELETE` | `/api/truenas/snapshots/{name}` | Session | Deletes a snapshot |
+| `GET` | `/api/truenas/shares/smb` | Session | Lists the SMB shares |
+| `POST` | `/api/truenas/shares/smb` | Session | Creates an SMB share (`{"name", "path", "guest_ok", "timemachine"}`) |
+| `DELETE` | `/api/truenas/shares/smb/{name}` | Session | Deletes an SMB share |
+| `GET` | `/api/truenas/shares/nfs` | Session | Lists the NFS shares |
+| `POST` | `/api/truenas/shares/nfs` | Session | Creates an NFS share |
+| `DELETE` | `/api/truenas/shares/nfs/{name}` | Session | Deletes an NFS share |
+
+Write routes answer `503` when the integration is switched off, `403` in
+read-only mode and for destructive actions without `truenas.allow_destructive`.
 
 ### Cheap Yellow Display API
 
@@ -1904,6 +2095,7 @@ POST   /api/sip/setup
 POST   /api/sip/test
 GET    /api/sip/status
 GET    /api/sip/calls
+POST   /api/sip/calls
 POST   /api/sip/calls/{id}/{action}
 GET    /api/sip/events
 GET    /api/sip/app/state
@@ -1918,6 +2110,11 @@ DELETE /api/sip/browser-media/sessions/{id}
 The browser-media session endpoints are same-origin protected and scoped to the
 authenticated Virtual Desktop phone. SIP passwords, RTP, raw headers, and
 provider credentials are never returned by these APIs.
+
+`GET /api/sip/calls` lists the calls; `limit` bounds the list. `POST
+/api/sip/calls` dials a call: the body is `{"target", "media_mode",
+"browser_session_id"}`, `media_mode` is `agent` (default) or `browser`. The
+request must be same-origin.
 
 ### Realtime Speech API
 
@@ -2029,6 +2226,17 @@ POST /api/push/unsubscribe
 ```http
 GET /api/push/status
 ```
+
+### MQTT API
+
+```http
+GET  /api/mqtt/status
+GET  /api/mqtt/messages?topic=
+POST /api/mqtt/test
+```
+
+`GET /api/mqtt/messages` reads the messages last received on a topic.
+`POST /api/mqtt/test` checks the broker connection.
 
 ### here.now API
 
@@ -2187,7 +2395,28 @@ GET /api/vault/status
 GET /api/vault/secrets
 ```
 
+Lists only the keys, never the values. With `?filter=user` internal and
+system-managed secrets are hidden.
+
+#### Write Secret
+```http
+POST /api/vault/secrets
+Content-Type: application/json
+
+{
+  "key": "my_secret",
+  "value": "value"
+}
+```
+
 #### Delete Secret
+```http
+DELETE /api/vault/secrets?key=secret_name
+```
+
+All three routes are administrators only. The legacy path stays valid but is not
+the canonical one:
+
 ```http
 DELETE /api/vault?key=secret_name
 ```
@@ -2330,6 +2559,29 @@ POST /api/config/personality-files
 DELETE /api/config/personality-files
 ```
 
+#### Character Notes and Dynamics
+```http
+GET    /api/personality/character-notes
+POST   /api/personality/character-notes
+DELETE /api/personality/character-notes?id=
+POST   /api/personality/dynamics/reset
+```
+
+`GET` lists the character notes. `POST` creates or changes a note (`{"id",
+"label", "visible", "protected", "action"}`). `DELETE` removes a note via the ID
+in the query parameter. `POST /api/personality/dynamics/reset` resets the mood
+dynamics.
+
+#### Legacy Entries
+```http
+GET  /api/personality/legacy
+POST /api/personality/legacy/review
+```
+
+Both routes are administrators only. `GET` lists the old personality entries page
+by page (`?after=`, `?limit=`). `POST /api/personality/legacy/review` decides an
+entry (`{"id", "fingerprint", "action"}`).
+
 ### Budget API
 
 #### Budget Status
@@ -2357,6 +2609,167 @@ GET /api/credits
 GET /api/i18n?lang=en
 ```
 
+### Third-Party Integrations API
+
+Status and test routes of the connected third-party systems. The test routes only
+check the configuration; they do not store anything.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/adguard/status` | Session | AdGuard status |
+| `POST` | `/api/adguard/test` | Session | Checks the AdGuard connection |
+| `GET` | `/api/ai-gateway/status` | Session | Status of the AI gateway (`?provider_id=`) |
+| `POST` | `/api/ai-gateway/test` | Session | Checks an AI gateway provider |
+| `POST` | `/api/ansible/generate-token` | Session | Generates an Ansible token |
+| `POST` | `/api/ansible/test` | Admin | Checks the Ansible connection |
+| `GET` | `/api/assets/status` | Admin | Status of the asset management |
+| `POST` | `/api/assets/install` | Admin | Installs an asset |
+| `POST` | `/api/assets/restart` | Admin | Restarts the asset management |
+| `POST` | `/api/chromecast/discover` | Admin | Searches for Chromecast devices |
+| `POST` | `/api/chromecast/test` | Admin | Checks a Chromecast device (`{"device_id"}`) |
+| `POST` | `/api/discord/test` | Admin | Checks the Discord connection |
+| `POST` | `/api/email-accounts/test` | Session | Checks an email account |
+| `POST` | `/api/frigate/test` | Admin | Checks the Frigate connection |
+| `GET` | `/api/fritzbox/status` | Session | Fritz!Box status (`?check=`) |
+| `POST` | `/api/fritzbox/test` | Session | Checks the Fritz!Box connection |
+| `GET` | `/api/grafana/status` | Session | Grafana status |
+| `POST` | `/api/grafana/test` | Session | Checks the Grafana connection |
+| `GET` | `/api/huggingface/status` | Session | Hugging Face status |
+| `GET` | `/api/huggingface/jobs` | Session | Lists the Hugging Face jobs (`?limit=`) |
+| `POST` | `/api/huggingface/test` | Session | Checks the Hugging Face credentials |
+| `GET` | `/api/jellyfin/status` | Session | Jellyfin status |
+| `POST` | `/api/jellyfin/test` | Admin | Checks the Jellyfin connection |
+| `GET` | `/api/koofr/status` | Session | Koofr status |
+| `POST` | `/api/koofr/test` | Session | Checks the Koofr connection |
+| `POST` | `/api/ldap/test` | Session | Checks the LDAP connection |
+| `POST` | `/api/media-conversion/test` | Admin | Checks the media conversion (`{"media_conversion"}`) |
+| `POST` | `/api/meshcentral/test` | Admin | Checks the MeshCentral connection |
+| `GET` | `/api/mirage/status` | Session | Mirage status |
+| `GET` | `/api/netlify/status` | Session | Netlify status |
+| `POST` | `/api/netlify/test-connection` | Session | Checks the Netlify connection |
+| `GET` | `/api/obsidian/status` | Session | Obsidian status |
+| `POST` | `/api/obsidian/test` | Admin | Checks the Obsidian connection |
+| `POST` | `/api/paperless/test` | Session | Checks the Paperless connection |
+| `GET` | `/api/piper/status` | Session | Piper status |
+| `GET` | `/api/piper/voices` | Session | Lists the Piper voices |
+| `POST` | `/api/proxmox/test` | Admin | Checks the Proxmox connection |
+| `POST` | `/api/s3/test` | Admin | Checks the S3 connection |
+| `GET` | `/api/supertonic/status` | Session | Supertonic status |
+| `GET` | `/api/supertonic/styles` | Session | Lists the Supertonic styles |
+| `GET` | `/api/tailscale/status` | Session | Tailscale status |
+| `POST` | `/api/tailscale/test` | Session | Checks the Tailscale connection |
+| `GET` | `/api/telegram/status` | Session | Telegram status |
+| `POST` | `/api/telegram/test` | Admin | Checks the Telegram bot |
+| `POST` | `/api/telegram/test-connection` | Admin | Checks the Telegram connection |
+| `POST` | `/api/telnyx/test` | Session | Checks the Telnyx connection |
+| `GET` | `/api/telnyx/status` | Session | Telnyx status |
+| `POST` | `/api/truenas/test` | Admin | Checks the TrueNAS connection |
+| `GET` | `/api/uptime-kuma/status` | Session | Uptime Kuma status |
+| `POST` | `/api/uptime-kuma/test` | Session | Checks the Uptime Kuma connection |
+| `GET` | `/api/vercel/status` | Session | Vercel status |
+| `POST` | `/api/vercel/test-connection` | Session | Checks the Vercel connection |
+| `GET` | `/api/webdav/status` | Session | WebDAV status |
+| `POST` | `/api/webdav/test` | Session | Checks the WebDAV connection |
+| `POST` | `/api/yepapi/test` | Admin | Checks the Yep API connection |
+| `GET` | `/api/image-generation/test` | Session | Status of the image generation |
+| `POST` | `/api/image-generation/test` | Admin | Checks the image generation provider |
+| `GET` | `/api/google-workspace/test` | Session | Google Workspace status |
+| `POST` | `/api/google-workspace/test` | Admin | Checks the Google Workspace connection |
+| `GET` | `/api/browser-automation/status` | Session | Status of the browser automation |
+| `POST` | `/api/browser-automation/test` | Session | Checks the browser automation |
+| `GET` | `/api/email-accounts` | Session | Lists the email accounts |
+| `PUT` | `/api/email-accounts` | Session | Stores the email accounts |
+| `GET` | `/api/copilot/models` | Session | Lists the Copilot models |
+| `POST` | `/api/copilot/device-code` | Session | Starts the device sign-in |
+| `POST` | `/api/copilot/poll-token` | Session | Fetches the token (`{"device_code"}`) |
+| `POST` | `/api/home-assistant/test` | Admin | Checks the Home Assistant connection |
+| `POST` | `/api/rocketchat/test` | Admin | Checks the Rocket.Chat connection |
+| `GET` | `/api/gog/` | Admin | Base of the Gog routes; the sub-path selects the action |
+| `GET` | `/api/treg/` | Admin | Base of the TREG routes; the sub-path selects the action |
+
+#### Composio API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/composio/status` | Session | Connection status |
+| `POST` | `/api/composio/test` | Session | Checks the Composio connection |
+| `GET` | `/api/composio/toolkits` | Session | Lists the toolkits (`?q=`, `?cursor=`, `?limit=`) |
+| `GET` | `/api/composio/tools` | Session | Lists the tools (`?toolkit_slug=`, `?q=`) |
+| `GET` | `/api/composio/auth-configs` | Session | Auth configurations of a toolkit (`?toolkit_slug=`) |
+| `GET` | `/api/composio/connected-accounts` | Session | Lists connected accounts (`?toolkit_slug=`) |
+| `POST` | `/api/composio/connect-link` | Session | Creates a connection link |
+| `GET` | `/api/composio/callback` | public | Connection callback (`?connected_account_id=`) |
+| `GET` | `/api/composio/selection` | Session | Reads the tool selection |
+| `PUT` | `/api/composio/selection` | Session | Stores the tool selection |
+
+#### Dograh API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/dograh/status` | Session | Status of the Dograh sidecar |
+| `POST` | `/api/dograh/test` | Session | Checks the Dograh connection |
+| `POST` | `/api/dograh/start` | Session | Starts the sidecar |
+| `POST` | `/api/dograh/stop` | Session | Stops the sidecar |
+| `POST` | `/api/dograh/recreate` | Session | Recreates the sidecar |
+| `POST` | `/api/dograh/provision-webhook` | Session | Provisions the webhook |
+| `POST` | `/api/dograh/register-aurago-mcp-tool` | Session | Registers AuraGo as an MCP tool |
+
+#### Homepage API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/homepage/status` | Session | Status of the Homepage integration |
+| `GET` | `/api/homepage/detect-workspace` | Session | Searches the Homepage workspace |
+| `POST` | `/api/homepage/test-connection` | Session | Checks the Homepage connection |
+| `GET` | `/api/homepage/history` | Session | History of changes (`?q=`, `?limit=`, `?offset=`) |
+| `DELETE` | `/api/homepage/history` | Session | Clears the history |
+| `GET` | `/api/homepage/sites` | Session | Lists the sites |
+| `GET` | `/api/homepage/sites/{id}` | Session | One site (`?after=`, `?limit=`) |
+| `POST` | `/api/homepage/sites/{id}` | Session | Writes a site |
+| `DELETE` | `/api/homepage/sites/{id}` | Session | Deletes a site |
+| `POST` | `/api/homepage/annotation-snapshot` | Session | Stores an annotation snapshot |
+| `GET` | `/api/homepage/studio-preview` | Desktop:admin | Creates a preview link (`?site_id=`) |
+
+#### OneDrive API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/onedrive/auth/status` | Session | Status of the OneDrive sign-in |
+| `POST` | `/api/onedrive/auth/start` | Admin | Starts the device code flow |
+| `POST` | `/api/onedrive/auth/poll` | Admin | Polls for the token (`{"device_code"}`) |
+| `DELETE` | `/api/onedrive/auth/revoke` | Admin | Revokes the OneDrive sign-in |
+| `GET` | `/api/onedrive/test` | Session | Status of the OneDrive account |
+| `POST` | `/api/onedrive/test` | Admin | Checks the OneDrive account |
+
+#### OAuth API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/oauth/status` | Session | Status of the sign-in (`?provider=`) |
+| `GET` | `/api/oauth/start` | Session | Starts the authorization code flow (`?provider=`, `?redirect=`, `?launch=`) |
+| `GET` | `/api/oauth/callback` | public | Callback (`?code=`, `?state=`, `?error=`) |
+| `POST` | `/api/oauth/manual` | Session | Enters a code by hand (`{"url"}`) |
+| `DELETE` | `/api/oauth/revoke` | Session | Revokes the sign-in (`?provider=`) |
+
+#### MCP API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/mcp-servers` | Session | Lists the MCP servers |
+| `PUT` | `/api/mcp-servers` | Session | Stores the MCP servers |
+| `GET` | `/api/mcp-secrets` | Session | Lists the MCP secrets |
+| `PUT` | `/api/mcp-secrets` | Session | Stores the MCP secrets |
+| `GET` | `/api/mcp-preferences` | Session | Reads the MCP settings |
+| `PUT` | `/api/mcp-preferences` | Session | Stores the MCP settings |
+| `GET` | `/api/mcp-server/tools` | Session | Lists the tools of the MCP server |
+| `GET` | `/api/mcp-server/token` | Session | Reads the server token |
+| `POST` | `/api/mcp-server/token` | Session | Creates a new server token |
+| `GET` | `/api/mcp-server/vscode-bridge` | Session | Info about the VS Code bridge |
+| `GET` | `/api/mcp-runtime/servers` | Session | Lists the runtime servers |
+| `GET` | `/api/mcp-runtime/tools` | Session | Lists the runtime tools (`?server=`) |
+| `POST` | `/api/mcp-runtime/test-connection` | Session | Checks the connection to a runtime server |
+| `POST` | `/mcp` | public | MCP endpoint (bearer token or session, checked in the handler) |
+
 ### Setup API
 
 #### Setup Status
@@ -2370,6 +2783,22 @@ GET /api/setup/profiles
 ```
 
 Returns pre-configured provider profiles for the setup wizard plan selection step.
+
+#### Ollama Detection
+```http
+GET /api/setup/ollama
+```
+
+Searches for a local Ollama installation and returns the detected runtime.
+
+#### Local LLM Probe
+```http
+POST /api/setup/local-llm/probe
+GET  /api/setup/local-llm/job?id=
+```
+
+`POST` checks a local model (`{"backend", "model_family"}`), `GET` asks for the
+status of the started probe job.
 
 #### Test Provider Connection
 ```http
@@ -2665,9 +3094,13 @@ Deletes one core fact; `{"all": true, "confirm": "DELETE_ALL_CORE_MEMORY"}` dele
 
 #### Profile Data
 ```http
-GET /api/dashboard/profile
-PUT /api/dashboard/profile/entry
+GET    /api/dashboard/profile
+PUT    /api/dashboard/profile/entry
+DELETE /api/dashboard/profile/entry?category=&key=
 ```
+
+`PUT /api/dashboard/profile/entry` writes `{"category", "key", "value"}`. `DELETE`
+removes the entry through the query parameters `category` and `key`.
 
 #### Activity Statistics
 ```http
@@ -2756,9 +3189,12 @@ All three are administrator-only. `GET` returns `jobs`, `total`, `enabled`, `dis
 #### LLM Router Status
 ```http
 GET /api/llm-router/status
+POST /api/llm-router/preview
 ```
 
-Administrator-only. Returns the router settings and its in-memory `stats` since the restart.
+Administrator-only. `GET` returns the router settings and its in-memory `stats`
+since the restart. `POST /api/llm-router/preview` shows how the router classifies
+a text (`{"text", "helper", "classifier"}`).
 
 #### Memory Conflicts
 ```http
@@ -2908,7 +3344,7 @@ Some restores change what can access AuraGo or what it can run. Compared with th
 - adds or changes cron jobs (`data/crontab.json`), or
 - replaces a database that holds connections, credentials or remote endpoints (`sql_connections.db`, `remote_control.db`, `inventory.db`, `invasion.db`, `mailer.db`) with different content.
 
-If any of these apply, the import response has `awaiting_confirmation: true` and `security_changes` is an object. The restore stays staged, but the next start does **not** apply it until an administrator confirms it: in the config UI (**Config → Backup**, **Confirm restore**) or with `POST /api/backup/restore-status` (see below). Without a confirmation, nothing changes and the pending restore stays in place. If none of these apply, `security_changes` is `null` and the restore is applied at the next start as before.
+If any of these apply, the import response has `awaiting_confirmation: true` and `security_changes` is an object. The restore stays staged, but the next start does **not** apply it until an administrator confirms it: in the config UI (**Config → System → Backup & Restore**, **Confirm restore**) or with `POST /api/backup/restore-status` (see below). Without a confirmation, nothing changes and the pending restore stays in place. If none of these apply, `security_changes` is `null` and the restore is applied at the next start as before.
 
 `security_changes` has these fields. Fields that are `false` or `0` are omitted:
 
@@ -3044,6 +3480,34 @@ Returns the running `build_id`, VCS revision and timestamp, and the
 `vcs_modified` flag. Clean deployment acceptance should compare `build_id` with
 the reviewed commit and reject modified artifacts.
 
+### Tunnel, TLS and Infrastructure API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/cloudflare-tunnel/status` | Admin | Status of the Cloudflare tunnel |
+| `POST` | `/api/cloudflare-tunnel/start` | Admin | Starts the Cloudflare tunnel |
+| `POST` | `/api/cloudflare-tunnel/stop` | Admin | Stops the Cloudflare tunnel |
+| `POST` | `/api/cloudflare-tunnel/restart` | Admin | Restarts the Cloudflare tunnel |
+| `GET` | `/api/tunnel/status` | Session | Status of the Homepage tunnels |
+| `POST` | `/api/tunnel/quick` | Session | Starts a tunnel (`{"port", "project_dir"}`) |
+| `GET` | `/api/tsnet/status` | Session | Status of the Tailscale node |
+| `POST` | `/api/tsnet/start` | Admin | Starts the Tailscale node |
+| `POST` | `/api/tsnet/stop` | Admin | Stops the Tailscale node |
+| `POST` | `/api/tsnet/reauth` | Admin | Renews the Tailscale sign-in |
+| `POST` | `/api/tsnet/credentials` | Admin | Stores the Tailscale credentials |
+| `DELETE` | `/api/tsnet/credentials?node=` | Admin | Removes the credentials of a node |
+| `GET` | `/api/cert/status` | Session | Status of the HTTPS certificate |
+| `POST` | `/api/cert/upload` | Session | Uploads a certificate |
+| `POST` | `/api/cert/regenerate` | Session | Creates a new self-signed certificate |
+| `GET` | `/api/manifest/status` | Session | Status of the app manifest |
+| `POST` | `/api/manifest/start` | Session | Starts the manifest generation |
+| `POST` | `/api/manifest/stop` | Session | Stops the manifest generation |
+| `POST` | `/api/manifest/test` | Session | Checks the manifest generation |
+| `GET` | `/api/docker-manager/` | Session | Docker manager; the sub-path selects the action |
+| `GET` | `/api/tts/routes` | Admin | Available TTS routes |
+| `GET` | `/api/tts/phonon/voices` | Admin | Lists the Phonon voices |
+| `POST` | `/api/tts/phonon/voices/{id}` | Admin | Downloads a voice |
+
 ### Health Check
 
 #### Health
@@ -3064,6 +3528,14 @@ GET /api/ready
 ```
 
 Returns `200` with `{"status":"ready"}` when initialization is complete, or `503` with `{"status":"initializing"}` while the server is still starting. Used by Docker health checks and load balancers.
+
+#### Discord Health
+```http
+GET /api/health/discord
+```
+
+Returns the connection state of the Discord bot. Answers `503` when Discord is
+enabled but not connected. Requires a session; only `GET` is allowed.
 
 ### SSE Events
 
@@ -3109,6 +3581,77 @@ List filters include `status`, `kind`, `severity`, `source`, `limit`, and
 `offset`. Records are sanitized and use non-reversible public IDs. Archive and
 resolve actions preserve the issue history.
 
+### Operations and Reach API
+
+System-wide notifications, catalogs, media lists and the interfaces that reach
+outside the server.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/system/notifications` | Session | Lists the system notifications |
+| `POST` | `/api/system/notifications/read` | Session | Marks notifications as read (`{"ids"}`) |
+| `GET` | `/api/integrations/webhosts` | Session | Lists the web hosts of the integrations |
+| `GET` | `/api/models/catalog` | Session | Catalog of the available models |
+| `GET` | `/api/providers/capabilities` | Session | Capabilities of a provider (`?id=`, `?type=`, `?model=`) |
+| `GET` | `/api/embeddings/status` | Session | Status of the embeddings |
+| `POST` | `/api/embeddings/test` | Session | Checks the embeddings |
+| `POST` | `/api/embeddings/benchmark` | Session | Measures the embedding performance |
+| `GET` | `/api/image-gallery` | Session | Lists the gallery images (`?provider=`, `?q=`, `?limit=`, `?offset=`) |
+| `GET` | `/api/image-gallery/{id}` | Session | One image (`?source=`) |
+| `DELETE` | `/api/image-gallery/{id}` | Session | Deletes an image |
+| `POST` | `/api/image-gallery/bulk-delete` | Session | Deletes several images |
+| `GET` | `/api/media` | Session | Lists the media (`?type=`, `?q=`, `?limit=`, `?offset=`) |
+| `GET` | `/api/media/{id}` | Session | One medium |
+| `DELETE` | `/api/media/{id}` | Session | Deletes a medium |
+| `POST` | `/api/media/bulk-delete` | Session | Deletes several media |
+| `POST` | `/api/skills/upload` | Session | Uploads a skill as a file |
+| `GET` | `/api/skills/available-tools` | Session | Lists the tools available for skills |
+| `GET` | `/api/skills/skillspector/status` | Session | Status of the skill spector |
+| `GET` | `/api/credentials/export/` | Session | Exports the credential data |
+| `GET` | `/api/missions/v2/remote-targets` | Session | Lists the remote targets of the missions |
+| `POST` | `/api/internal/missions/sync` | Session | Synchronizes the internal missions |
+| `POST` | `/api/a2a/remote-agents/test` | Session | Checks a remote agent (`{"agent_id"}`) |
+| `GET` | `/.well-known/agent-card.json` | public | A2A agent card |
+| `POST` | `/mcp` | public | MCP endpoint (bearer token or session, checked in the handler) |
+| `GET` | `/api/unkernel/status` | Session | Status of the Unkernel bridge |
+| `GET` | `/api/unkernel/bridge` | Session | WebSocket of the Unkernel bridge |
+| `GET` | `/api/unkernel/wisp` | Session | Wisp interface of the Unkernel bridge |
+| `POST` | `/api/internal/tool-bridge/` | Session | Executes a tool through the internal bridge |
+| `GET` | `/api/python-tool-bridge/tools` | Session | Lists the tools of the Python bridge |
+| `GET` | `/api/self-tests` | Admin | Self-test catalog |
+| `POST` | `/api/self-tests/` | Admin | Starts a self test |
+| `GET` | `/api/qr/presets` | Desktop:read | Lists the QR presets |
+| `POST` | `/api/qr/` | Desktop:write | Creates a QR code (`{"url", "spec", "csv", "content_type", "dry_run"}`) |
+| `POST` | `/api/pixel/remove-bg` | Desktop:write | Cuts the subject out of an image (`{"source_path"}` or `{"source_data"}`) |
+| `POST` | `/api/pixel/upscale` | Desktop:write | Enlarges an image (`{"source_path"}` or `{"source_data"}`, `{"scale"}`) |
+| `GET` | `/api/realtime-speech/audio-devices` | Session | Lists the audio output devices |
+| `GET` | `/api/realtime-speech/headset` | Session | WebSocket bridge to a server headset (`?session=`, `?client=`, `?device=`) |
+| `POST` | `/api/realtime-speech/progress-audio` | Session | Plays a progress tone (`{"session_id", "client_id", "request_id", "kind", "message"}`) |
+| `POST` | `/api/realtime-speech/speech-lab/activate` | Session | Activates a speech lab configuration |
+| `GET` | `/api/cyd/firmware/status` | Session | Status of the display firmware |
+| `GET` | `/api/cyd/firmware/` | Session | Delivers the firmware file |
+| `POST` | `/api/cyd/firmware/provision` | Session | Provisions the firmware on the display (`{"token", "url"}`) |
+| `GET` | `/api/cyd/speak/` | Session | Speech output of the display |
+| `GET` | `/api/whatsapp/status` | Admin | Status of the WhatsApp link |
+| `GET` | `/api/whatsapp/link` | Admin | Shows the pairing code |
+| `POST` | `/api/whatsapp/link` | Admin | Links a WhatsApp account (`{"method", "phone"}`) |
+| `POST` | `/api/whatsapp/logout` | Admin | Signs the WhatsApp account out |
+| `POST` | `/api/whatsapp/test` | Admin | Checks the WhatsApp connection |
+
+#### Invasion Artifacts
+
+```http
+POST /api/invasion/artifacts/offer
+POST /api/invasion/artifacts/upload/
+GET  /api/invasion/artifacts/
+GET  /api/invasion/tasks/
+POST /api/invasion/messages
+```
+
+The artifact routes take files from the eggs and hand them out; the message route
+drives a single nest. All routes are session-protected and only active when
+Invasion Control is switched on.
+
 ---
 
 ## Desktop & Workspaces
@@ -3121,13 +3664,16 @@ Desktop endpoints use the same session/auth model as the Web UI. Mutating operat
 
 #### Desktop State
 ```http
-GET /api/desktop/apps
-GET /api/desktop/shortcuts
-GET /api/desktop/widgets
-GET /api/desktop/settings
-POST /api/desktop/settings
-GET /api/desktop/embed-token
+GET  /api/desktop/apps
+GET  /api/desktop/widgets
+GET  /api/desktop/settings
+PUT  /api/desktop/settings
+GET  /api/desktop/embed-token
 ```
+
+`GET /api/desktop/settings` reads the settings, `PUT /api/desktop/settings` writes
+them (`{"key", "value"}` or `{"settings"}`, `revision` optional). The route
+requires `desktop:admin`.
 
 #### Desktop Chat and Streams
 ```http
@@ -3136,7 +3682,14 @@ GET /api/desktop/chat/stream
 GET /api/desktop/ws
 GET /api/agodesk/ws
 GET /api/agodesk/media/{bucket}/{path}
+GET /api/agodesk/tts/{filename}
+POST /api/agodesk/media/upload/
+POST /api/agodesk/knowledge/upload/
 ```
+
+`/api/agodesk/tts/{filename}` delivers a TTS file without a login cookie;
+`/api/agodesk/media/upload/` and `/api/agodesk/knowledge/upload/` take files from
+the AgoDesk client.
 
 `/api/agodesk/ws` uses the AgoDesk JSON envelope protocol. Production clients must pair with `session.start`. Loopback development additionally requires an `AURAGO_AGODESK_DEV_TOKEN` of at least 32 characters and the matching `X-AuraGo-Agodesk-Dev-Token` header together with `?insecure_loopback=1`. After `session.accepted`, store `advertised_capabilities` and use the accepted `session_id` as the transport session.
 
@@ -3224,6 +3777,272 @@ starts a fresh idle interval. `read_only` reflects the current Desktop policy.
 Docker host changes take effect on subsequent operations without restarting the
 HTTP server. Existing exec and Git endpoints remain available.
 
+### Desktop Files API
+
+The file surfaces of the Virtual Desktop. Reading requires `desktop:read`,
+writing `desktop:write`; the file route derives the scope from the method. The
+write protection rules are described in the
+[Desktop HTTP and SDK contract](../../desktop-api.md).
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/desktop/bootstrap` | Desktop:read | Loads the bootstrap data of the workspace |
+| `GET` | `/api/desktop/files` | Desktop:read | Lists a directory |
+| `GET` | `/api/desktop/file?path=` | Desktop:read | Reads a file (also `HEAD`) |
+| `PUT` | `/api/desktop/file` | Desktop:write | Writes a file (`{"path", "content"}`) |
+| `PATCH` | `/api/desktop/file` | Desktop:write | Renames a file (`{"old_path", "new_path"}`) |
+| `DELETE` | `/api/desktop/file?path=` | Desktop:write | Deletes a file |
+| `POST` | `/api/desktop/directory` | Desktop:write | Creates a directory (`{"path"}`) |
+| `POST` | `/api/desktop/copy` | Desktop:write | Copies a file (`{"source_path", "dest_path"}`) |
+| `POST` | `/api/desktop/trash` | Desktop:write | Moves files to the trash or restores them (`{"paths", "restore", "resolutions"}`) |
+| `POST` | `/api/desktop/file-undo` | Desktop:write | Undoes a file operation (`{"receipt"}`) |
+| `POST` | `/api/desktop/symlink` | Desktop:write | Creates a symbolic link (`{"target_path", "link_path"}`) |
+| `POST` | `/api/desktop/batch-rename` | Desktop:write | Renames several files (`{"old_path", "new_name", "operations"}`) |
+| `POST` | `/api/desktop/extract` | Desktop:write | Extracts an archive (`{"path", "dest"}`) |
+| `POST` | `/api/desktop/archive` | Desktop:write | Packs files into an archive (`{"paths", "dest"}`) |
+| `GET` | `/api/desktop/archive/list?path=` | Desktop:read | Lists the content of an archive |
+| `GET` | `/api/desktop/archive/entry?path=&entry=` | Desktop:read | Reads a single archive entry (also `HEAD`) |
+| `GET` | `/api/desktop/folder-size?path=` | Desktop:read | Computes the size of a directory |
+| `GET` | `/api/desktop/search?path=&query=` | Desktop:read | Searches the file surface |
+| `POST` | `/api/desktop/upload` | Desktop:write | Uploads a file (`multipart/form-data`: `file`, `path`, `unique`) |
+| `GET` | `/api/desktop/download?path=` | Desktop:read | Downloads a file (`?inline=1` shows it in the browser) |
+| `GET` | `/api/desktop/preview?path=` | Desktop:read | Returns a preview file (also `HEAD`) |
+
+### Desktop Looper API
+
+The Looper runs stored sequences inside the Virtual Desktop. Reading requires
+`desktop:read`, every change `desktop:admin`.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/desktop/looper/status` | Desktop:read | Status of the looper |
+| `GET` | `/api/desktop/looper/active` | Desktop:read | Shows the running sequence |
+| `POST` | `/api/desktop/looper/run` | Desktop:admin | Starts a run |
+| `POST` | `/api/desktop/looper/stop` | Desktop:admin | Stops the run |
+| `POST` | `/api/desktop/looper/pause` | Desktop:admin | Pauses the run |
+| `POST` | `/api/desktop/looper/resume` | Desktop:admin | Continues the run |
+| `GET` | `/api/desktop/looper/presets` | Desktop:read | Lists the presets |
+| `POST` | `/api/desktop/looper/presets` | Desktop:admin | Creates a preset |
+| `PUT` | `/api/desktop/looper/presets/{id}` | Desktop:admin | Changes a preset |
+| `DELETE` | `/api/desktop/looper/presets/{id}` | Desktop:admin | Deletes a preset |
+| `GET` | `/api/desktop/looper/runs` | Desktop:read | Lists the runs |
+| `GET` | `/api/desktop/looper/runs/{id}` | Desktop:read | One run with its log |
+| `DELETE` | `/api/desktop/looper/runs/{id}` | Desktop:admin | Deletes a run |
+
+### Desktop Content API
+
+Apps, notes, gallery, bookshelf and the small widgets of the workspace.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `POST` | `/api/desktop/shortcuts` | Desktop:write | Creates a shortcut (`{"app_id"}` or `{"dashboard_id"}`) |
+| `DELETE` | `/api/desktop/shortcuts?id=` | Desktop:write | Removes a shortcut |
+| `GET` | `/api/desktop/notes` | Desktop:read | Reads a note (`?path=`); `?index=1` lists, `?q=&folder=&tag=` searches |
+| `POST` | `/api/desktop/notes` | Desktop:write | Creates a note (`{"path", "title", "content", "folder"}`) |
+| `PUT` | `/api/desktop/notes` | Desktop:write | Stores a note |
+| `PATCH` | `/api/desktop/notes` | Desktop:write | Renames a note (`{"path", "new_path", "update_links"}`) |
+| `GET` | `/api/desktop/gallery/metadata` | Desktop:read | Reads the metadata of an image (`?path=`) |
+| `PUT` | `/api/desktop/gallery/metadata` | Desktop:write | Stores description, tags and version |
+| `POST` | `/api/desktop/gallery/metadata` | Desktop:admin | Sets metadata on behalf of the agent |
+| `GET` | `/api/desktop/gallery/categories` | Desktop:read | Lists the gallery categories |
+| `PUT` | `/api/desktop/gallery/categories` | Desktop:write | Stores the categories (`{"categories", "version"}`) |
+| `GET` | `/api/desktop/bookshelf` | Desktop:admin | Reads the bookshelf; the action depends on the sub-path |
+| `POST` | `/api/desktop/bookshelf` | Desktop:admin | Writes to the bookshelf (sources, collections, imports) |
+| `GET` | `/api/desktop/plant` | Desktop:read | Reads the state of the room plant |
+| `POST` | `/api/desktop/plant/actions` | Desktop:write | Runs an action on the plant |
+| `GET` | `/api/desktop/pets` | Desktop:read | Lists the pets (`?id=`) |
+| `POST` | `/api/desktop/pets` | Desktop:write | Runs an action (`?action=`) |
+| `DELETE` | `/api/desktop/pets?id=` | Desktop:admin | Removes a pet |
+| `GET` | `/api/desktop/wallpaper?path=` | Desktop:read | Returns a custom wallpaper (also `HEAD`) |
+| `GET` | `/api/desktop/workspaces` | Desktop:read | Lists the workspaces |
+| `POST` | `/api/desktop/workspaces` | Desktop:admin | Creates a workspace |
+| `GET` | `/api/desktop/teevee/stream?url=` | Desktop:read | Streams a video source |
+| `GET` | `/api/desktop/viewer/content?path=&entry=` | Desktop:read | Delivers content for the viewer |
+| `GET` | `/api/desktop/svg-magic/status` | Desktop:read | Status of the SVG generator |
+| `POST` | `/api/desktop/svg-magic/convert` | Desktop:write | Converts an input into SVG |
+| `GET` | `/api/desktop/home-assistant/entities` | Desktop:admin | Lists the Home Assistant entities |
+| `GET` | `/api/desktop/home-assistant/states` | Desktop:admin | Lists the states |
+| `POST` | `/api/desktop/home-assistant/switch` | Desktop:admin | Switches a switch (`{"entity_id", "state"}`) |
+| `GET` | `/api/desktop/fritzbox/overview` | Desktop:admin | Shows the Fritz!Box overview (`?sections=`) |
+| `GET` | `/api/desktop/galaxa/highscore` | Session | Reads the highscore list |
+| `POST` | `/api/desktop/galaxa/highscore/submit` | Desktop:write | Submits a score (`{"name", "score", "stage"}`) |
+| `GET` | `/api/desktop/storage/` | Desktop:admin | Lists the storage sources and mounts |
+| `POST` | `/api/desktop/storage/` | Desktop:admin | Creates a mount or file action |
+| `DELETE` | `/api/desktop/storage/` | Desktop:admin | Removes an entry |
+| `GET` | `/api/desktop/integrations/` | Desktop:admin | Lists the wired integrations |
+| `GET` | `/api/ruview/` | Admin | Base of the RuView routes; the sub-path selects the action |
+| `GET` | `/api/ruview/ui/` | public | Static surface of the RuView view |
+| `GET` | `/api/desktop/logs/download` | Desktop:admin | Downloads the server log |
+| `GET` | `/api/desktop/logs/stream` | Desktop:admin | SSE live tail of the log (`?since=`) |
+
+### Desktop Office API
+
+Documents, spreadsheets and PDF output of the office apps.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/desktop/office/document?path=&representation=` | Desktop:read | Reads a document; `representation=docx` returns the native format |
+| `GET` | `/api/desktop/office/workbook?path=&representation=` | Desktop:read | Reads a spreadsheet |
+| `POST` | `/api/desktop/office/assist` | Desktop:write | Assistance for a document |
+| `POST` | `/api/desktop/office/workbook/assist` | Desktop:read | Assistance for a spreadsheet |
+| `GET` | `/api/desktop/office/export?path=&kind=&format=&sheet=` | Desktop:read | Exports a document (`GET`) |
+| `POST` | `/api/desktop/office/export` | Desktop:read | Exports a document (`POST`) |
+| `POST` | `/api/desktop/office/pdf?path=&overwrite=` | Desktop:read, without `path` Desktop:write | Creates a PDF file |
+
+### Desktop Remote Access API
+
+SFTP, RDP, serial ports and Retro-Net. All routes require `desktop:remote` and
+additionally the release of the device in question; `desktop:remote` alone is not
+enough when the target is not released in the inventory.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/desktop/sftp/list?device_id=&path=` | Desktop:remote | Lists an SFTP directory |
+| `GET` | `/api/desktop/sftp/stat?device_id=&path=` | Desktop:remote | Reads the metadata of an SFTP file |
+| `GET` | `/api/desktop/sftp/download?device_id=&path=` | Desktop:remote | Downloads an SFTP file |
+| `POST` | `/api/desktop/sftp/mkdir` | Desktop:remote | Creates an SFTP directory (`{"device_id", "path"}`) |
+| `POST` | `/api/desktop/sftp/delete` | Desktop:remote | Deletes an SFTP file (`{"device_id", "path"}`) |
+| `POST` | `/api/desktop/sftp/rename` | Desktop:remote | Renames an SFTP file (`{"device_id", "old_path", "new_path"}`) |
+| `POST` | `/api/desktop/sftp/copy` | Desktop:remote | Copies an SFTP file (`{"device_id", "src_path", "dst_path"}`) |
+| `POST` | `/api/desktop/sftp/move` | Desktop:remote | Moves an SFTP file (`{"device_id", "src_path", "dst_path"}`) |
+| `POST` | `/api/desktop/sftp/upload` | Desktop:remote | Uploads a file via SFTP |
+| `POST` | `/api/desktop/sftp/hostkey` | Desktop:remote | Trusts an SFTP host key (`{"device_id", "fingerprint"}`) |
+| `POST` | `/api/desktop/rdp/ticket` | Desktop:remote | Requests an RDP ticket (`{"device_id"}`) |
+| `POST` | `/api/desktop/rdp/pin/reset` | Desktop:remote | Resets the RDP PIN |
+| `GET` | `/api/desktop/rdp` | Desktop:remote | Opens the RDP proxy |
+| `GET` | `/api/desktop/serial/ports` | Desktop:admin | Lists the serial ports |
+| `GET` | `/api/desktop/serial/connect` | Desktop:admin | Opens the serial proxy |
+| `GET` | `/api/desktop/retronet/directory` | Desktop:write | Lists the Retro-Net devices |
+| `POST` | `/api/desktop/retronet/status` | Desktop:write | Asks for the Retro-Net status |
+| `GET` | `/api/desktop/retronet/connect` | Desktop:write | Opens the Retro-Net connection |
+| `POST` | `/api/desktop/remote-agent/probe` | Admin | Checks whether AuraGo Remote is reachable on a device |
+| `POST` | `/api/desktop/remote-agent/install` | Admin | Installs AuraGo Remote on an SSH device |
+
+The SFTP and RDP routes carry the device ID in the `device_id` query parameter;
+without a released device they answer `403`.
+
+### Remote Control API
+
+The remote hub connects AuraGo with enrolled AuraGo Remote agents. The routes
+are only registered when the hub is active.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/remote/devices` | Admin | Lists the enrolled devices |
+| `POST` | `/api/remote/devices` | Admin | Creates a device |
+| `GET` | `/api/remote/devices/{id}` | Admin | One device |
+| `PUT` | `/api/remote/devices/{id}` | Admin | Changes a device (`{"name", "read_only", "allowed_paths", "tags"}`) |
+| `DELETE` | `/api/remote/devices/{id}` | Admin | Removes a device |
+| `POST` | `/api/remote/devices/{id}/approve` | Admin | Approves a pending device |
+| `POST` | `/api/remote/devices/{id}/reject` | Admin | Rejects a pending device |
+| `POST` | `/api/remote/devices/{id}/revoke` | Admin | Revokes the approval of a device |
+| `POST` | `/api/remote/enroll` | Admin | Starts the enrollment (`{"device_name"}`) |
+| `GET` | `/api/remote/audit` | Admin | Audit log (`?device_id=`) |
+| `GET` | `/api/remote/platforms` | Admin | Available agent binaries |
+| `GET` | `/api/remote/download/` | Admin | Downloads an agent binary (`?name=`) |
+| `GET` | `/api/remote/ws` | public | WebSocket of the remote hub (its own key-based authentication) |
+
+### Desktop Studios API
+
+The creative apps of the workspace. All routes are prefix routers: the sub-path
+selects the action.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/desktop/video-studio` | Desktop:read | Base of the Video Studio routes |
+| `GET` | `/api/desktop/video-studio/status` | Desktop:read | Status of the Video Studio |
+| `GET` | `/api/desktop/video-studio/voices` | Desktop:read | Lists the available voices |
+| `GET` | `/api/desktop/video-studio/projects` | Desktop:read | Lists the projects |
+| `POST` | `/api/desktop/video-studio/projects` | Desktop:write | Creates a project |
+| `GET` | `/api/desktop/video-studio/jobs` | Desktop:read | Lists the render jobs |
+| `POST` | `/api/desktop/video-studio/jobs/{id}/cancel` | Desktop:write | Cancels a render job |
+| `GET` | `/api/desktop/flow-runtime` | Desktop:read | State of the flow runtime |
+| `GET` | `/api/desktop/mailer/` | Desktop:admin | Mailer overview and accounts |
+| `POST` | `/api/desktop/mailer/accounts/create` | Desktop:admin | Creates a mail account |
+| `GET` | `/api/desktop/mailer/oauth/start` | Desktop:admin | Starts the OAuth flow of the mailer |
+| `GET` | `/api/desktop/mailer/oauth/callback` | Desktop:admin | End of the OAuth flow of the mailer |
+| `GET` | `/api/desktop/store/logos/{slug}.png` | Session | Delivers the logo of a store entry |
+| `GET` | `/api/desktop/chibi-sensei/` | Desktop:read | Chibi Sensei data (details in the [Chibi Sensei manual](../../chibi-sensei.md)) |
+| `GET` | `/api/desktop/aura-saga/meta` | Desktop:read | Metadata of Aura Saga |
+| `GET` | `/api/desktop/aura-saga/ai/model` | Desktop:admin | Model choice of Aura Saga |
+| `PUT` | `/api/desktop/aura-saga/ai/model` | Desktop:admin | Stores the model choice |
+| `POST` | `/api/desktop/aura-saga/ai/window` | Desktop:write | Window action in Aura Saga |
+| `POST` | `/api/desktop/aura-saga/ai/talk` | Desktop:write | Dialogue in Aura Saga |
+| `POST` | `/api/desktop/aura-saga/ai/intent` | Desktop:write | Intent detection in Aura Saga |
+| `POST` | `/api/desktop/aura-saga/narrate` | Desktop:write | Narrates an Aura Saga story |
+| `GET` | `/api/desktop/beyond/meta` | Desktop:read | Metadata of Beyond |
+| `GET` | `/api/desktop/beyond/model` | Desktop:admin | Model choice of Beyond |
+| `PUT` | `/api/desktop/beyond/model` | Desktop:admin | Stores the model choice |
+| `POST` | `/api/desktop/beyond/stuhkreis/cast` | Desktop:write | Casts the round table |
+| `POST` | `/api/desktop/beyond/stuhkreis/start` | Desktop:write | Starts the round table |
+| `POST` | `/api/desktop/beyond/robinson/start` | Desktop:write | Starts a Robinson run |
+| `GET` | `/api/desktop/beyond/run/{id}` | Desktop:read | Reads a Beyond run (`?since=`) |
+| `POST` | `/api/desktop/beyond/run/{id}/stop` | Desktop:read | Stops a Beyond run |
+| `GET` | `/api/desktop/homedash/` | Desktop:admin | HomeDash dashboard |
+| `GET` | `/api/desktop/tubewatch/` | Desktop:read | TubeWatch channels and settings |
+| `POST` | `/api/desktop/chess/agent-move` | Desktop:write | Plays a chess move for the agent |
+| `POST` | `/api/desktop/chess/commentary` | Desktop:write | Produces the chess commentary file |
+
+### Code Studio API
+
+Git, LSP and workspace functions of the Code Studio app. All routes work in the
+sanitized workspace `/workspace`.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/code-studio/lsp?lang=` | Desktop:write | WebSocket bridge to a language server (`go`, `typescript`, `python`, `cpp`) |
+| `GET` | `/api/code-studio/git/status` | Desktop:read | Git status of the workspace |
+| `GET` | `/api/code-studio/git/diff` | Desktop:read | Git diff |
+| `POST` | `/api/code-studio/git/commit` | Desktop:write | Creates a commit |
+| `GET` | `/api/code-studio/git/branch` | Desktop:read | Lists the branches |
+| `POST` | `/api/code-studio/git/branch` | Desktop:write | Creates, switches or deletes a branch |
+| `POST` | `/api/code-studio/git/identity` | Desktop:write | Sets name and email (`{"name", "email"}`) |
+| `GET` | `/api/code-studio/git/log` | Desktop:read | Commit log |
+| `POST` | `/api/code-studio/git/stage` | Desktop:write | Stages files (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/unstage` | Desktop:write | Removes files from the index (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/discard` | Desktop:write | Discards changes (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/init` | Desktop:write | Initializes a repository |
+| `GET` | `/api/code-studio/git/show` | Desktop:read | Shows an object from the repository |
+| `GET` | `/api/code-studio/git/blame` | Desktop:read | Shows the line provenance |
+| `POST` | `/api/code-studio/preview` | Desktop:read | Issues a preview token for `{"path"}` |
+| `GET` | `/api/code-studio/workspaces` | Desktop:read | Lists the workspaces |
+| `POST` | `/api/code-studio/workspaces` | Desktop:write | Creates a workspace |
+| `DELETE` | `/api/code-studio/workspaces/{id}` | Desktop:write | Deletes a workspace |
+| `POST` | `/api/code-studio/workspaces/{id}/connect` | Desktop:write | Connects a workspace |
+| `GET` | `/api/code-studio/remote/devices` | Desktop:read | Lists the reachable SSH devices |
+| `POST` | `/api/code-studio/remote/devices` | Desktop:write | Creates an SSH device |
+| `POST` | `/api/code-studio/remote/trust` | Desktop:write | Trusts an SSH host key (`{"device_id", "fingerprint"}`) |
+| `GET` | `/api/code-studio/remote/browse` | Desktop:read | Browses an SSH device |
+
+### OpenSCAD API
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `GET` | `/api/openscad/status` | Desktop:read | Status of the OpenSCAD container |
+| `POST` | `/api/openscad/render` | Desktop:write | Starts a rendering |
+| `GET` | `/api/openscad/jobs/{id}` | Desktop:read | Status of a render job |
+| `GET` | `/api/openscad/jobs/{id}/files/{file}` | Desktop:read | File of a render job (`?download=1`) |
+| `POST` | `/api/openscad/jobs/{id}/save` | Desktop:write | Saves the result in the workspace |
+
+### WasBas API
+
+The BASIC dialect of the AuraGo scripting language. `check` and `build` take the
+project files in the body (`{"files": [{"path", "text"}], "entry"}`). All routes
+require `desktop:read`.
+
+| Method | Path | Protection | Purpose |
+|--------|------|--------|---------|
+| `POST` | `/api/wasbas/check` | Desktop:read | Checks a project and returns diagnostics and symbol index |
+| `POST` | `/api/wasbas/build` | Desktop:read | Builds a project (`{"profile", "simd"}` optional) |
+| `POST` | `/api/wasbas/format` | Desktop:read | Formats source code (`{"path", "text"}`) |
+| `GET` | `/api/wasbas/reference` | Desktop:read | Delivers the language reference (`?lang=`) |
+| `GET` | `/api/wasbas/examples` | Desktop:read | Lists the examples (`?lang=`) |
+| `GET` | `/api/wasbas/examples/{id}` | Desktop:read | Delivers one example (`?lang=`) |
+| `GET` | `/api/wasbas/asset` | Desktop:read | Delivers an asset file (`?path=`) |
+| `GET` | `/api/wasbas/save?root=` | Desktop:read | Reads the stored project state |
+| `PUT` | `/api/wasbas/save?root=` | Desktop:read | Stores the project state |
+| `GET` | `/api/desktop/wasbas/runner` | Desktop:read | Starts a WasBas program in the desktop (`?transport=1`) |
+
 ### Desktop Workspace API
 
 See the [Desktop HTTP and SDK contract](../../desktop-api.md) for readonly, scoped bootstrap/events, conditional file writes, conflict handling, archive previews and session compatibility.
@@ -3281,6 +4100,7 @@ POST   /api/virtual-computers/setup/repair
 GET    /api/virtual-computers/status
 GET    /api/virtual-computers/templates
 GET    /api/virtual-computers/volumes
+POST   /api/virtual-computers/volumes
 GET    /api/virtual-computers/volumes/{id}
 POST   /api/virtual-computers/storage/test
 POST   /api/virtual-computers/storage/switch/preview
@@ -3290,6 +4110,7 @@ POST   /api/virtual-computers/tasks
 GET    /api/virtual-computers/tasks/{id}
 DELETE /api/virtual-computers/tasks/{id}
 GET    /api/virtual-computers/machines
+POST   /api/virtual-computers/machines
 ```
 
 Machine-specific actions are below `/api/virtual-computers/machines/{id}/`,
@@ -3297,6 +4118,35 @@ including screenshots, publish, fork, save, execute, VNC, TTY, and agent
 channels. VNC and TTY are WebSocket endpoints and require Desktop write access;
 the server keeps boringd credentials and private upstream URLs out of the
 browser.
+
+`GET /api/virtual-computers/volumes` lists the volumes, `POST` creates one;
+`GET /api/virtual-computers/machines` lists the machines, `POST` creates one. Both
+routes need `desktop:read` for reading and `desktop:write` for writing.
+
+#### Workspaces
+```http
+GET    /api/virtual-computers/workspaces
+POST   /api/virtual-computers/workspaces
+GET    /api/virtual-computers/workspaces/{id}
+DELETE /api/virtual-computers/workspaces/{id}
+```
+
+`GET` lists the workspaces (`?include_closed=true` includes closed ones), `POST`
+creates one (`{"name", "owner", "persistent", "ttl_seconds", "volume_id"}`).
+`GET /api/virtual-computers/workspaces/{id}` returns the details, `DELETE` closes
+the workspace. Further actions live below that path (`/events`, `/desktop/status`,
+`/jobs`, `/browser-sessions`, `/credential-grants`, `/checkpoint`).
+
+#### Legacy Volume Import
+```http
+POST   /api/virtual-computers/legacy-volume-imports
+DELETE /api/virtual-computers/legacy-volume-imports/{id}
+POST   /api/virtual-computers/legacy-volume-imports/{id}/confirm
+```
+
+`POST` on the base route returns a preview (`{"source_volume_id", "paths"}`) and
+requires a confirmation. `DELETE` cancels an import, `POST …/confirm` confirms it
+(`{"ttl_seconds"}`). All three routes require `desktop:admin`.
 
 The storage-mode switch responds with HTTP 409 (`storage_switch_required`)
 while volumes exist and no valid `X-AuraGo-Storage-Switch-Token` from

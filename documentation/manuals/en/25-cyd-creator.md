@@ -38,7 +38,7 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
   display, so it offers landscape only.
 - **One-time setup by an administrator:**
   - Docker is configured in AuraGo and not read-only.
-  - **Config → CYD Creator → Enable CYD Creator** is on. Switching it on takes effect after an AuraGo restart;
+  - **Config → Apps & workspaces → CYD Creator** → Enable CYD Creator is on. Switching it on takes effect after an AuraGo restart;
     then CYD Creator appears in the start menu.
   - On first use the build tools are missing. **Install build tools** downloads the toolchain image once (the app
     says "about 3 GB"; on disk it takes about 2.3 GB). As long as the image is not published yet, the administrator
@@ -46,7 +46,7 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
 - **For flashing and the serial monitor:**
   - Chrome or Edge on the computer the board is plugged into. Firefox and Safari have no Web Serial.
   - AuraGo over HTTPS or `localhost`, with CYD Creator open in the desktop itself (not inside an embedded page).
-  - The administrator switch **Config → Virtual Desktop → Serial ports on this computer**
+  - The administrator switch **Config → Apps & workspaces → Virtual Desktop** → Serial ports on this computer
     (`virtual_desktop.serial_browser_enabled`) is on. It is off by default and applies to administrators only.
     Flashing and the monitor do not work on a read-only desktop.
   - If anything of this is missing, the Flash dialog says what and offers **Download image**: write `merged.bin` at
@@ -55,7 +55,7 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
 
 ## Your First App
 
-1. Open **CYD Creator** on the desktop (start menu → Development).
+1. Open **CYD Creator** on the desktop (start menu → Development). It opens maximized.
 2. Choose **Describe with the agent** or **Start in the designer**. The dialog asks for the name, board, theme,
    orientation and device language (the language of the texts the device shows by itself, such as the Wi-Fi
    setup).
@@ -132,9 +132,15 @@ contact*), running build, last contact, IP address and Wi-Fi signal:
 - A project has at most 64 devices. A board that does not check in within an hour after flashing drops off the
   list by itself. Flashing a board again from the same browser replaces its old entry.
 
+The service itself must be switched on: under **Config → Apps & workspaces → CYD Creator** → Updates over Wi-Fi,
+**Allow updates over Wi-Fi (OTA)** (`cyd_creator.ota.enabled`, on by default) frees the service. With it off, AuraGo refuses
+the device registration, its heartbeat and the update. **Heartbeat interval (seconds)**
+(`cyd_creator.ota.heartbeat_seconds`, 60 by default, 30–600) sets how often a device asks the server; the server
+answers the device with this interval.
+
 For this to work the board must reach AuraGo. AuraGo derives the address from the server settings; inside Docker,
-behind a reverse proxy or NAT an administrator enters the right one under **Config → CYD Creator → AuraGo address for
-devices** (`cyd_creator.ota.public_url`). The host name may contain only letters, digits, dots and hyphens, no
+behind a reverse proxy or NAT an administrator enters the right one under **Config → Apps & workspaces → CYD Creator** → AuraGo address for
+devices (`cyd_creator.ota.public_url`). The host name may contain only letters, digits, dots and hyphens, no
 underscores; IPv6 addresses do not work. When in doubt, use the IPv4 address, for example
 `http://192.168.1.20:8088`.
 
@@ -242,7 +248,7 @@ refuses an archive when
 | "The build took too long and was stopped." | Build again (the cache is warmer then) or raise the timeout or the CPU cores in the configuration. |
 | "The app does not fit into the flash memory of the board." | Remove images or font sizes, or pick a board with more flash. |
 | Error marked *generated* | A bug in CYD Creator, not in your code; export the project and report it. |
-| "Serial ports are switched off for the desktop …" | An administrator turns on **Config → Virtual Desktop → Serial ports on this computer**. |
+| "Serial ports are switched off for the desktop …" | An administrator turns on **Config → Apps & workspaces → Virtual Desktop** → Serial ports on this computer. |
 | "This browser has no Web Serial …" / "… only works over HTTPS …" | Use Chrome or Edge and open AuraGo over HTTPS or `localhost`; otherwise **Download image**. |
 | "The serial port is in use by another program or tab." | Close the other program, for example a Quick Connect terminal, a second tab or another serial monitor. |
 | "The connected board has a different chip …" | The board does not match the project's board profile. |

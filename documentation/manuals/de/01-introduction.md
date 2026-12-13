@@ -76,7 +76,7 @@ Datei-Tools bleiben in `agent_workspace`. `../../config.yaml` und `data/` scheit
 
 1. **[Installation](02-installation.md)** — Binary, Docker oder Source, plus Ressourcenpaket
 2. **[Schnellstart](03-quickstart.md)** — Setup, erster Chat, harmlose Befehle
-3. **[Web-Oberfläche](04-webui.md)** — Chat, Desktop, Config
+3. **[Web-Oberfläche](04-webui.md)** — Chat, Desktop, Konfiguration
 
 > Tipp: Fang mit der Web-UI an. Frag nach Systeminformationen, nicht nach der Config-Datei.
 

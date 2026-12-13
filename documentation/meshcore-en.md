@@ -216,9 +216,10 @@ connection; the browser does not connect to USB or Bluetooth. Connection,
 identity and agent permissions remain under **Connection** (`/config#meshcore`).
 
 - Direct conversations and channels offer search, favorites, unread counts,
-  muting and history search. Narrow windows switch between the conversation
-  list and chat with **Back**. Existing windows are reused across Spaces;
-  session restoration and notifications reopen the selected conversation.
+  muting and history search. Narrow windows under 700 pixels switch between
+  the conversation list and chat with **Back**. Existing windows are reused
+  across Spaces; session restoration and notifications reopen the selected
+  conversation.
 - **Enter** sends; **Shift+Enter** adds a line. Drafts stay in browser storage
   per device and conversation. The UTF-8 byte counter and packet preview show
   the maximum three numbered parts before sending. Manual sending does not

@@ -6,12 +6,19 @@ retains the corresponding locations in the staged config and records the
 approved targets. If a target changes between staging and restart, create a new
 restore from the backup so AuraGo can validate and lock the new destination.
 
-AuraGo acquires its installation lock and then `aurago-data.lock` in each
-configured SQLite directory before applying a pending system restore. It also
-locks the restore state directory, actual mapped restore destinations and any
-destinations retained in a sealed rollback journal. Canonical directory aliases
-share one lock. This prevents separate installations from restoring over the same
+AuraGo acquires its installation lock (`aurago.lock` in the installation
+directory) and then `aurago-data.lock` in each configured SQLite directory
+before applying a pending system restore. It also locks the restore state
+directory, actual mapped restore destinations and any destinations retained in a
+sealed rollback journal. Canonical directory aliases share one lock: every
+directory is resolved through its symlinks before the lock file is created, and
+directories that point to the same file are deduplicated, so one lock covers
+them all. This prevents separate installations from restoring over the same
 open database.
+
+The order is fixed: the installation lock is taken before the pending restore
+is prepared, and the restore state directory is locked before the restore is
+applied.
 
 Configuration and restore destinations are resolved without writing files. If a
 required lock is occupied, startup stops before changing the pending restore or

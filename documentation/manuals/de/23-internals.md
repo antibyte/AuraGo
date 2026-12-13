@@ -4,7 +4,7 @@
   <a href="../../../assets/readme/system-wiring.svg"><img src="../../../assets/readme/system-wiring.svg" width="640" alt="AuraGo-Systemverdrahtung"></a>
 </p>
 
-> 📅 **Stand:** 8. November 2026 (UI-Paket und Recovery korrigiert; der Rest dieses Kapitels ist immer noch ein Architektur-Tiefgang)
+> 📅 **Stand:** 12. Dezember 2026 (UI-Paket, Recovery und Netzwerk-Flags korrigiert; der Rest dieses Kapitels ist immer noch ein Architektur-Tiefgang)
 >
 > 🎯 **Zielgruppe:** Entwickler, Beitragende und fortgeschrittene Nutzer
 >
@@ -99,7 +99,7 @@ AuraGo nutzt Go's Concurrency-Primitiven intensiv:
 - **`sync.Once`** – Einmalige Initialisierung (Tool-Category-Map, Tiktoken-Encoder)
 - **`sync.Map`** – Concurrent-safe Caches (Tool-Schema-Cache, Prompt-Cache)
 - **`singleflight`** – Deduplizierung gleichzeitiger Embedding-Anfragen
-- **Channels** – Agent-Loop-Limiter (`maxConcurrentAgentLoops = 8`), Stop-Channels
+- **Channels** – Agent-Loop-Limiter (`agent.max_concurrent_loops`, Standard: 8), Stop-Channels
 
 ---
 
@@ -136,18 +136,59 @@ sequenceDiagram
 
 ### 2.1 CLI-Flags
 
+**Allgemein**
+
 | Flag | Beschreibung |
 |------|-------------|
 | `-debug` | Aktiviert Debug-Logging |
 | `-setup` | Ressourcen extrahieren, Service installieren, beenden |
-| `-init-only` | Password/HTTPS in Config/Vault setzen, dann beenden |
+| `-init-only` | Setzt Passwort und Netzwerk-Flags in Config/Vault und beendet sofort (der Installer nutzt das) |
 | `-check-config` | Config-Syntax validieren (für Docker-Entrypoint) |
 | `-config <pfad>` | Pfad zur Config-Datei (Standard: `config.yaml`) |
-| `-https` | HTTPS (Let's Encrypt) aktivieren |
-| `-domain` | Domain für Let's Encrypt |
-| `-password` | Initiales Login-Passwort setzen |
-| `--sandbox-exec` | Sandbox-Helper-Modus (Landlock + exec) |
+| `-password <pw>` | Initiales Login-Passwort setzen (wird gehasht und im Vault gespeichert) |
+| `-password-file <pfad>` | Initiales Login-Passwort aus einer Datei mit Modus 0600 lesen |
+| `-recovery-address <addr>` | Listen-Adresse für ein Binary ohne Config oder Web-Ressourcen (Standard: `127.0.0.1:8088`) |
+
+**Netzwerk-Initialisierung** (wirkt nur zusammen mit `-init-only`)
+
+| Flag | Beschreibung |
+|------|-------------|
+| `-https` | HTTPS explizit ein- oder ausschalten (`-https=false` schaltet HTTPS ab) |
+| `-host <adresse>` | Bind-Adresse, die in die Config geschrieben wird |
+| `-cert-mode <modus>` | Zertifikatsmodus: `selfsigned`, `auto` (Let's Encrypt) oder `custom` |
+| `-domain <domain>` | Domain für HTTPS |
+| `-email <adresse>` | E-Mail-Adresse für Let's Encrypt |
+| `-https-port <port>` | HTTPS-Port zum Speichern; 0 wählt bei der Initialisierung 443 oder 8443 |
+| `-http-port <port>` | HTTP-Redirect-/Challenge-Port zum Speichern; 0 deaktiviert den Listener |
+
+> [!NOTE]
+> Die Netzwerk-Flags verändern die `config.yaml` nur, wenn sie **explizit** gesetzt sind. `install.sh` übergibt genau diese Gruppe zusammen mit `-init-only` und `-password-file`.
+
+**Betrieb und Wartung**
+
+| Flag | Beschreibung |
+|------|-------------|
+| `-healthcheck` | Prüft die lokale Bereitschaft und beendet |
+| `-healthcheck-timeout <dauer>` | Maximale Wartezeit für `--healthcheck` (Standard: 60 s) |
+| `-healthcheck-require-tsnet` | Verlangt, dass der Haupt-tsnet-Knoten und sein Listener bereit sind |
+| `-print-tsnet-state-dir` | Gibt das konfigurierte tsnet-State-Verzeichnis aus und beendet |
+| `-assets-dir <pfad>` | Wurzel des versionierten Web-Ressourcenpakets (Standard: `<Binary-Verzeichnis>/assets/web`) |
+| `-assets-info` | Gibt die gepinnten Asset-Metadaten des Binaries aus und beendet |
+| `-check-assets` | Prüft das passende installierte Ressourcenpaket und beendet |
+| `-install-assets <archiv>` | Prüft und installiert ein Offline-Ressourcenarchiv, dann beendet |
+| `-import-assets-dir <verz>` | Prüft und importiert atomar eine entpackte Ressourcenwurzel, dann beendet |
+| `-restore-flows-purge-backup <datei>` | Stellt `flows.db` aus einem verschlüsselten Purge-Backup wieder her (AuraGo muss gestoppt sein) |
+| `-update-maintenance` | Vorschau der Update-Artifact-Bereinigung; muss das **erste** Argument sein, zusammen mit `--root` und optional `--apply` |
+
+**Sandbox-Helfer** (werden vor dem Flag-Parser über `os.Args` geprüft)
+
+| Argument | Beschreibung |
+|----------|-------------|
+| `--sandbox-exec` | Sandbox-Helper-Modus (Landlock + rlimits), führt `os.Args[2]` aus |
 | `--sandbox-exec-bin` | Sandbox-Exec-Helper-Modus |
+
+> [!NOTE]
+> **Frische Installationen starten mit HTTPS.** Der Setup schreibt für eine neue `config.yaml` `https.enabled: true`, `cert_mode: selfsigned`, `https_port` 443 (bzw. 8443 unter Docker) und `http_port: 0`. Bestehende Installationen behalten ihren bisherigen Transport.
 
 ### 2.2 Secrets-Ladereihenfolge
 
@@ -570,8 +611,8 @@ Der [`Vault`](../../../internal/security/vault.go) speichert Secrets verschlüss
 - **Algorithmus**: AES-256-GCM (Authenticated Encryption)
 - **Master Key**: 32 Bytes (64 Hex-Zeichen), geladen aus `AURAGO_MASTER_KEY`
 - **Speicherung**: `data/vault.bin` – verschlüsselte JSON-Map
-- **File Locking**: `flock` verhindert gleichzeitige Schreibzugriffe
-- **Operationen**: `Store()`, `Retrieve()`, `Delete()`, `List()`
+- **Schreibvorgang**: atomar (Temp-Datei + Rename), kein flock
+- **Operationen**: `ReadSecret()`, `WriteSecret()`, `WriteUserSecret()`, `WriteAgentSecret()`, `DeleteSecret()`, `ListKeys()`, `EncryptBytes()`/`DecryptBytes()`, `BackupSnapshot()`/`RestoreBackupSnapshot()`
 
 ### 8.2 LLM Guardian
 
@@ -650,13 +691,13 @@ Der Server lebt in [`internal/server/`](../../../internal/server/). `server.go` 
 
 ### 9.2 REST API
 
-Die API-Handler liegen in [`internal/server/`](../../../internal/server/) — derzeit **128** `*_handlers.go`-Dateien, plus SSE, Assets und Routing. Eine Auswahl:
+Die API-Handler liegen in [`internal/server/`](../../../internal/server/) — derzeit **190** `*_handlers.go`-Dateien, plus SSE, Assets und Routing. Eine Auswahl:
 
 | Handler-Datei | Zuständig für |
 |---------------|-------------|
 | `handlers.go` | Chat, System-Endpoints |
 | `auth_handlers.go` | Login, Session-Management |
-| `config_handlers.go` | Konfiguration lesen/schreiben |
+| `config_handlers_main.go` | Konfiguration lesen/schreiben |
 | `vault_handlers.go` | Vault-Operationen |
 | `sse.go` | Server-Sent Events |
 | `invasion_handlers.go` | Invasion Control |

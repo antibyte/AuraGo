@@ -6,7 +6,9 @@
 
 Numbers, issues, affect, 3D graph. Not a second chat.
 
-Access it at `http://localhost:8088/dashboard` or via the radial menu (☰ → 📊 Dashboard). Authentication is required when Web UI auth is enabled.
+> Updated: 12 December 2026
+
+Access it at `https://localhost/dashboard` (without HTTPS `http://localhost:8088/dashboard`) or via the radial menu (☰ → 📊 Dashboard). Authentication is required when Web UI auth is enabled.
 
 ## Table of Contents
 
@@ -469,6 +471,8 @@ AuraGo's personality engine uses **named mood states**, not a simple happy/sad e
 | **concerned** | Attentive when issues or risks appear |
 | **relaxed** | Calm, low-pressure interactions |
 
+These nine states are the ones the **mood badge** in the Personality section carries. The **mood timeline chart** knows three more — **excited**, **neutral** and **bored** — which show up in the timeline only, never in the badge.
+
 Mood changes are logged with trigger text and shown in the mood timeline. With the emotion synthesizer enabled, a richer emotional description and timeline supplement the heuristic mood.
 
 > 🔍 **Deep Dive:** See [Chapter 10: Personality](10-personality.md) for engine configuration and trait behavior.
@@ -565,7 +569,7 @@ Cards, blocks and modals in this column are named as in the interface.
 
 ## Tips
 
-- **Deep-link a section.** `http://localhost:8088/dashboard#automations` opens Automations; the ids are in the table under Layout. Old links such as `#agent` still work and are replaced by `#personality`.
+- **Deep-link a section.** `https://localhost/dashboard#automations` opens Automations; the ids are in the table under Layout. Old links such as `#agent` still work and are replaced by `#personality`.
 - **Collapse noisy cards** with ▼; the choice is remembered per card.
 - **Trim the overview** with **Customize**.
 - **Theme and density.** The theme button in the header cycles through the Web UI themes and applies to all pages; the density button toggles between **Comfortable** and **Compact**, shared with the other workspace pages that have it.

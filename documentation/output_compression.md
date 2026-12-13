@@ -28,7 +28,6 @@ agent:
         repetitive_substitution:     # optional, disabled by default
             enabled: false
             lzw_enabled: true
-            ltsc_lite_enabled: false
             min_phrase_chars: 15
             min_occurrences: 3
             min_savings_percent: 15
@@ -38,6 +37,9 @@ agent:
             enabled: false
             min_savings_percent: 10
             max_rows: 200
+        smart_crusher:               # generic JSON table compressor, enabled by default
+            enabled: true
+            max_rows: 50
         reversible:
             enabled: true                 # archive originals for later retrieval
             max_age_hours: 24
@@ -57,8 +59,9 @@ agent:
 | `api_compression` | bool | `true` | Enable JSON compaction: removes null/empty fields from API responses. |
 | `repetitive_substitution.enabled` | bool | `false` | Enable dictionary substitution for repetitive log-like outputs only. Skips errors, diffs, source/code reads, JSON documents, and exact-copy-sensitive tools. |
 | `repetitive_substitution.lzw_enabled` | bool | `true` | Replace long repeated phrases when the parent toggle is enabled. |
-| `repetitive_substitution.ltsc_lite_enabled` | bool | `false` | Reserved for stricter LTSC-lite behavior; kept off by default. |
 | `toon_json.enabled` | bool | `false` | Enable TOON-style conversion for homogeneous arrays returned by known API tools. |
+| `smart_crusher.enabled` | bool | `true` | Enable the generic JSON array-of-objects compressor. The default applies when the key is missing from `config.yaml`; an explicit `false` is kept. |
+| `smart_crusher.max_rows` | int | `50` | Rows rendered before the compacted table is tail-truncated. |
 | `reversible.enabled` | bool | `true` | Archive original outputs so compacted results can be expanded later. |
 | `reversible.max_age_hours` | int | `24` | Cleanup age for archived original outputs. |
 | `reversible.primary_output_vault` | bool | `true` | Store large native tool results as compact views plus `output_ref` by default. |
@@ -191,21 +194,33 @@ view of the output, and reads more with `read_tool_output`.
 
 ### Advanced Safe Compressors
 
-These filters are disabled by default and only run after the existing domain-specific compressors. They always use a conservative rollback: if the final result is not at least 5% shorter after dictionary/table overhead, AuraGo feeds the original output into context.
+These filters are disabled by default and only run after the existing domain-specific compressors. Each filter applies its own conservative rollback: the compacted result is kept only when it saves at least its `min_savings_percent` after the dictionary/table overhead — 15 % for repetitive substitution and 10 % for TOON JSON. Otherwise AuraGo feeds the original output into context.
 
 | Filter | Scope | Safety behavior |
 |--------|-------|-----------------|
 | LZW repetition substitution | Log-like shell/process output | Replaces repeated phrases of at least 15 characters and 3 occurrences with collision-checked ASCII markers plus a small dictionary. Skips diffs, source reads, JSON documents, tool-call JSON, and error outputs. |
-| LTSC-lite | Reserved | Configured off by default; no aggressive short-span replacement is enabled. |
 | TOON JSON | Known API tools only | Converts complete homogeneous JSON arrays of scalar objects to a compact table. Skips arbitrary `api_request`, file-reader outputs, code/config content, nested objects, trailing non-JSON content, and arrays that do not meet the savings threshold. |
+
+### JSON Table Compressor (`smart_crusher`)
+
+`smart_crusher` is a separate compressor for large JSON payloads. It is enabled by default and can be switched off on its own.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `smart_crusher.enabled` | bool | `true` | Enable the generic JSON array-of-objects compressor. The default applies when the key is missing from `config.yaml`; an explicit `false` is kept. |
+| `smart_crusher.max_rows` | int | `50` | Rows rendered before the compacted table is tail-truncated. |
+
+It runs after the domain-specific filters on JSON input of at least 2,000 characters; output that TOON JSON already converted is left untouched. A homogeneous array of objects becomes a compact table: the keys present in at least 60 % of the objects form the columns, at most 20 columns are emitted, and the last 5 rows are kept when the table is truncated. Wider or more heterogeneous arrays fall back to minified JSON. The table is kept only when it saves at least 5 %, the minified fallback only when it saves at least 15 %; otherwise the original output is used.
+
+`smart_crusher.enabled` and `reversible.enabled` honour an explicit `false` in `config.yaml` — an explicit opt-out is never replaced by a default. The same holds for `agent.importance_scoring.enabled` and `agent.auto_learning.enabled`.
 
 ### Generic Fallback
 
 When no domain-specific filter matches, the generic pipeline runs:
 1. ANSI escape sequence stripping
 2. Consecutive blank line collapse
-3. Consecutive duplicate line dedup (>3 repeats → count marker)
-4. Tail focus for outputs >300 lines (keep head 50 + tail 100)
+3. Consecutive duplicate line dedup (2 or more identical lines → `[N identical lines omitted]` marker)
+4. Tail focus for outputs from 150 lines (keep head 30 + tail 70)
 
 ## Disabling Compression
 
@@ -274,8 +289,20 @@ DBG output compressed tool=execute_shell filter=git-status raw_chars=15000 compr
 internal/tools/outputcompress/
 ├── compressor.go      # Config, Compress(), DefaultConfig(), routing logic
 ├── dedup.go           # Generic pipeline: dedup, whitespace, tail-focus, ANSI strip
-├── shell.go           # Shell-specific filters (git, docker, k8s, test, grep, find, ls, curl, ping, etc.)
+├── utils.go           # Shared JSON helpers, file sizes, timestamps, log compaction
+├── shell.go           # Shell command routing to the domain-specific filters
+├── shell_git.go       # git status/log/diff filters
+├── shell_docker.go    # docker ps/logs/compose filters
+├── shell_k8s.go       # kubectl/k3s/k9s filters
+├── shell_lint.go      # eslint/tsc/ruff/golangci-lint summary
+├── shell_infra.go     # aws, ansible, helm and terraform filters
+├── shell_network.go   # ping, dig/nslookup and curl/wget filters
+├── shell_files.go     # ls/tree, find, grep, cat/tail/head and stat filters
+├── shell_archive.go   # tar/zip/unzip and rsync filters
+├── shell_testrunners.go # go test, pytest, cargo and npm/yarn/pnpm filters
+├── shell_system.go    # systemctl, df/du, process and connection tables
 ├── text_pipeline.go   # Text processing pipeline (sort, uniq, cut, sed, awk, jq, xargs, tr, column, diff)
+├── python.go          # Python traceback frame filtering
 ├── filesystem.go      # Filesystem tool compressors (list_dir, read_file, batch)
 ├── file_reader.go     # file_reader_advanced compressors (content, search_context, count_lines)
 ├── smart_file.go      # smart_file_read compressors (analyze, structure, sample/summarize)
@@ -283,12 +310,16 @@ internal/tools/outputcompress/
 ├── agent_status.go    # Agent status compressors (manage_daemon, manage_plan)
 ├── repetitive_substitution.go # Optional dictionary substitution for repetitive log-like output
 ├── toon.go            # Optional TOON-style conversion for known homogeneous API arrays
+├── smart_crusher.go   # Generic JSON array-of-objects compressor
 ├── github.go          # GitHub API compressors (repos, issues, PRs, commits, workflows)
 ├── sql.go             # SQL query result compressors
 ├── koofr.go           # Koofr cloud storage compressors (directory lists)
 ├── homeassistant.go   # Home Assistant compressors (states, services)
 ├── analytics.go       # Thread-safe stats aggregator for dashboard
-└── compressor_test.go # 180+ tests
+└── tests             # compressor_util_test.go, compressor_api_test.go, compressor_shell_test.go,
+                      # compressor_infra_test.go, compressor_filesystem_test.go,
+                      # compressor_integration_test.go, smart_crusher_test.go,
+                      # repetitive_substitution_test.go, koofr_test.go (230 test functions)
 ```
 
 Integration point: `internal/agent/tool_execution_policy.go` → `finalizeToolExecution()`

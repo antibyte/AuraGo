@@ -60,7 +60,7 @@ Level `1` stays a clean tutorial without a trial. Endless floors pick a trial pe
 
 - **Lantern moths** first appear on level 3. When the lantern brightens, the dotted line ends at the spot the moth has chosen. Step off the line, then strike while the moth recovers near the ground.
 - **Bell toads** first appear on level 4. Watch for the rings at the toad's mouth and listen for its low call. A hit can interrupt the call. Once the wave is moving along the ground, jump over it.
-- **Thorn rollers** travel between two markers. Jump as the thorns approach, then leave the track before the roller returns. **Moon steps** offer an upper route with coins. A bright, continuous edge marks a solid step. The slab under your feet holds while you wait for the next one to light up. You can also walk underneath. Both obstacles appear on selected tower floors.
+- **Thorn rollers** travel between two markers. Jump as the thorns approach, then leave the track before the roller returns. **Moon steps** offer an upper route with coins. A bright, continuous edge marks a solid step. The slab under your feet holds while you wait for the next one to light up. You can also walk underneath. Both obstacles appear in campaign levels — thorn rollers on levels 3 and 17, moon steps on levels 6 and 21 — and on selected tower floors.
 - **Sky rays** first appear in the second woodland stage. Jump onto a ray's back to ride it past a line of coins. You can move along its back and jump off at any point. The ground route stays open. Look for more rays in later worlds and on some endless floors.
 - **Rune trails** first appear in Whisperwood. Look for the carved waystone. Touch the seal with the bright ring, then follow the thread and jump through the other seals in order. Short trails have three seals, longer ones have four. You have 12 seconds from the first touch. The ring shows how much time is left, and the counter shows how many seals you have collected. Finishing earns three coins. If time runs out, return to the first seal to try again. You can also head straight for the key and portal.
 - **Variety zones** beyond the classic meadow, bridge and crate layouts:
@@ -80,9 +80,9 @@ Level `1` stays a clean tutorial without a trial. Endless floors pick a trial pe
 
 ## Heroes & Abilities
 
-- **Wächter (Knight)**: higher vitality, melee cleave that breaks crates and deflects enemy projectiles, and a mid-air Ground Slam (`Down + Attack`).
-- **Waldläuferin (Ranger)**: higher movement speed, native Double Jump, evasive Dash Roll (`Shift` / `K`), and ranged rune bolts.
-- **Runenwirkerin (Rune-Weaver)**: fragile and quick, with no double jump. Her rune bolts home in on enemies, and her blink (`Shift` / `K`, the dash key) carries her a short way ahead, with a moment of invulnerability as she lands. She is the third hero.
+- **Knight** (`Wächter` in German): higher vitality, melee cleave that breaks crates and deflects enemy projectiles, and a mid-air Ground Slam (`Down + Attack`).
+- **Ranger** (`Waldläuferin` in German): higher movement speed, native Double Jump, evasive Dash Roll (`Shift` / `K`), and ranged rune bolts.
+- **Rune-Weaver** (`Runenwirkerin` in German): fragile and quick, with no double jump. Her rune bolts home in on enemies, and her blink (`Shift` / `K`, the dash key) carries her a short way ahead, with a moment of invulnerability as she lands. She is the third hero.
 
 Switch heroes with the `Hero` button in the top bar or in the Rune Workshop. The button cycles Knight, Ranger and Rune-Weaver. Switching restarts the current stage, so once a run has progress the button asks you to click a second time to confirm. On the win card the switch applies to the next stage.
 
@@ -280,7 +280,7 @@ The astrolabe plays a Dorian theme with harp, flute and answering chimes. Each p
 - **Sound effects and ambience**: enabled by default (`Sound` toggle in the top bar or Pause menu). They unlock on the first keyboard, mouse, or touch interaction using the `aurago-sounds` pack. Each biome mixes a primary and a secondary ambience bed (e.g. `forest-night` + `space-hum` in the caves), the master bus runs through a limiter, and repeated cues get a small random detune so they never machine-gun.
 - **Adaptive music**: procedural music is enabled by default and can be switched off with the `Music on` / `Music off` button in the Pause menu. Each world has its own theme, and boss stages play a heavier boss theme. A duel with a character plays that character's own tense loop.
 - **Pause menu**: `Continue`, `Restart Stage`, `Sound on` / `Sound off`, `Music on` / `Music off`, `Graphics: GPU effects` / `Graphics: classic canvas`, `Reset Progress`.
-- **Saves**: Coins earned from enemies, crates, chests, and stage completions can be spent in the **Rune Workshop** (`Shop`) across four persistent upgrade tracks (`Vitality`, `Rune Might`, `Winged Boots`, `Alchemy`); each track shows its level as five pips. All progress is stored locally in `localStorage` under `aurago.runenpfad.v1`, including your sound, music and graphics preferences, and your standing with the characters (reputation, what they remember, quests and items). Badges and daily climb records are saved there too.
+- **Saves**: Coins earned from enemies, crates, chests, and stage completions can be spent in the **Rune Workshop** (button: **Workshop**) across four persistent upgrade tracks (`Vitality`, `Blade & Bow`, `Rune Boots`, `Alchemy Satchel`); each track shows its level as five pips. All progress is stored locally in `localStorage` under `aurago.runenpfad.v1`, including your sound, music and graphics preferences, and your standing with the characters (reputation, what they remember, quests and items). Badges and daily climb records are saved there too.
 
 ## Recent Fixes
 

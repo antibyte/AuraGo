@@ -20,8 +20,10 @@ Der Konfigurationsschlüssel heißt `meshcore.additional_prompt`.
    installiert sein.
 2. **Einstellungen → MeshCore** öffnen, Transport und seriellen Port beziehungsweise
    Bluetooth-Adresse wählen, aktivieren und speichern. USB verwendet 115200 Baud.
-   Das Port-Dropdown zeigt die gefundenen seriellen Anschlüsse; **Aktualisieren**
-   liest sie erneut ein. Ein zuvor gewählter, fehlender Port bleibt markiert erhalten.
+   Die Portliste nutzt die einfache Aufzählung, ohne die USB-Detailerkennung
+   per CGO unter macOS. Das Port-Dropdown zeigt die gefundenen seriellen
+   Anschlüsse; **Aktualisieren** liest sie erneut ein. Ein zuvor gewählter,
+   fehlender Port bleibt markiert erhalten.
 3. BLE-Geräte vorher ausdrücklich koppeln. Dazu lässt sich die BLE-Adresse bei
    noch deaktivierter MeshCore-Integration speichern. Die Bluetooth-Einstellungen
    müssen Suche und Kopplung erlauben; eine Audiofreigabe ist nicht erforderlich.
@@ -214,9 +216,10 @@ können veralten. Aus den Zeitstempeln wird keine Funklaufzeit abgeleitet.
 
 Die administrativen GET-Endpunkte liegen unter
 `/api/meshcore/{status,devices,contacts,channels,messages}`, POST-Aktionen unter
-`/api/meshcore/{scan,pair,test,recheck}`. Der Nachrichtenendpunkt zeigt nur die
-neuesten 100 Einträge; `limit` (höchstens 100) und `offset` gelten innerhalb
-dieses Fensters. Verbindungs- und Prüffehler erscheinen im bestehenden
+`/api/meshcore/{scan,pair,test,recheck}`. Alle Routen erfordern
+Administratorzugriff. Der Nachrichtenendpunkt zeigt nur die neuesten 100
+Einträge; `limit` (höchstens 100) und `offset` gelten innerhalb dieses
+Fensters. Verbindungs- und Prüffehler erscheinen im bestehenden
 Operational-Issue-Lebenszyklus.
 
 Das Agentenwerkzeug `meshcore` bietet `status`, `contacts`, `channels`,
@@ -225,7 +228,8 @@ Das Agentenwerkzeug `meshcore` bietet `status`, `contacts`, `channels`,
 Positionen und gespeicherte Ausgangspfade bleiben im Admin-Status und im
 Aufweckblock der einzelnen Direktnachricht. Sendefehler heißen
 `meshcore_send_failed` und nennen den Sendestatus, nicht den internen Fehlertext.
-Es bietet keine Rohprotokoll-, Schlüssel-, Firmware- oder Geräteverwaltung.
+Es bietet keine Rohprotokoll-, Schlüssel-, Firmware- oder Geräteverwaltung,
+kein Pairing und keine Funkeinstellungen.
 
 ## Desktop-Messenger
 
@@ -331,8 +335,8 @@ synchronisiert. Beim Kontaktfilter bedeutet der gespeicherte Wert 0 unbegrenzt;
 die App zeigt 1–64 als 0–63 Hops. Repeat erfordert eine vom Gerät gemeldete
 zulässige Frequenz. Optionale, nicht unterstützte Funktionen bleiben gesperrt.
 Koordinaten speichern sendet kein Advertisement und verändert nicht AuraGos
-öffentliche Ortsbeschreibung. Gerätefavoriten, Messenger-Favoriten und
-AuraGo-Vertrauensrechte sind voneinander unabhängig.
+öffentliche Ortsbeschreibung. Kontaktflags des Geräts, Gerätefavoriten,
+Messenger-Favoriten und AuraGo-Vertrauensrechte sind voneinander unabhängig.
 
 Vor Funkänderungen prüfst Du alte und neue Werte. Jeder Schreibvorgang prüft
 Identität, Verbindungssitzung und Revision erneut und liest die Werte zurück.

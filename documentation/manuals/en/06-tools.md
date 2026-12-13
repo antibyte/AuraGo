@@ -4,7 +4,7 @@
   <a href="../images/manual-tools.webp"><img src="../images/manual-tools.webp" width="560" alt="AuraGo gopher in front of an overflowing home-lab toolbox"></a>
 </p>
 
-The catalog is large and feature-gated. “100+” is the documented native-tool ballpark — your install only shows what Config currently allows.
+The catalog is large and feature-gated. Roughly 250 native tools exist — your install only shows what Config currently allows.
 
 ---
 
@@ -93,6 +93,15 @@ The current version includes several powerful extensions:
 | **Retro Games** | `retro_games` — search the archive.org retro games index and open a game in the Retro Games desktop app; read-only (see [Retro Games](../../retro-games.md)) |
 | **ECalc** | `ecalc` — electronics calculators, reference tables, component codes and connector pinouts: search, describe, calculate with units, read tables and pinouts, decode and encode codes; `open` shows an item in the ECalc desktop app (see [Chapter 32](32-ecalc.md)); always available |
 | **desktop_notes** | List, search, and create desktop notes; existing notes cannot be changed by the agent (see [Desktop Notes](../../desktop-notes.md)) |
+| **Store apps** | `node_red`, `olivetin`, `beszel`, `filebrowser`, `stirling_pdf`, `ziro_export` — read and safely trigger connected Store instances, without shell escape hatches |
+| **browser_linux** | `browser_linux` — commands and files in the Linux the user runs inside their own browser; only while the page is open and agent control is allowed |
+| **code_studio_workspace** | `code_studio_workspace` — read, search and write files and run commands in a saved Code Studio SSH workspace |
+| **forma_model** | `forma_model` — create, inspect, revise and export editable Forma-Pipe CAD models |
+| **game_maker_preview** | `game_maker_preview` — the independent browser of the Game Maker job: open, reload, logs, screenshots, input, telemetry |
+| **qr_code** | `qr_code` — generate QR codes locally (with logo, frame, styling and export) and scan them; scanned content is untrusted |
+| **tubewatch** | `tubewatch` — the YouTube channels the owner follows in the TubeWatch app: unseen videos, channels and summaries |
+| **virtual_computer_ui** | `virtual_computer_ui` — control native applications and dialogs in a desktop Agent Workspace through accessibility snapshots |
+| **wasbas** | `wasbas` — check and run WasBas BASIC programs headless, search the language reference, save and open `.bas` files |
 
 ---
 
@@ -104,8 +113,8 @@ The current version includes several powerful extensions:
 ### 1. Filesystem & Shell
 
 ### Web UI Setup
-1. Open **Config → Danger Zone**.
-2. Enable **Allow Shell Execution**, **Allow Python Execution**, and **Allow Filesystem Write** as needed.
+1. Open **Config → ⚠️ Danger Zone**.
+2. Enable **Shell Execution (execute_shell)**, **Python / Skill Execution (execute_python / execute_skill / save_tool)** and **Filesystem Write Access (filesystem write ops)** as needed.
 3. Save changes.
 
 ### YAML Reference
@@ -119,7 +128,7 @@ agent:
 ### 2. Docker
 
 ### Web UI Setup
-1. Open **Config → Integrations → Docker**.
+1. Open **Config → Infrastructure & monitoring → Docker**.
 2. Enable the integration and set the Docker host.
 3. Optionally enable **Read-only** for safe testing.
 4. Save and restart if prompted.
@@ -136,7 +145,7 @@ docker:
 ### 3. Proxmox
 
 ### Web UI Setup
-1. Open **Config → Integrations → Proxmox**.
+1. Open **Config → Infrastructure & monitoring → Proxmox**.
 2. Enable the integration and enter URL, token ID, and node.
 3. Store the token secret in the **Vault**.
 4. Save and restart if prompted.
@@ -155,7 +164,7 @@ proxmox:
 ### 4. Home Assistant
 
 ### Web UI Setup
-1. Open **Config → Integrations → Home Assistant**.
+1. Open **Config → Smart home & devices → Home Assistant**.
 2. Enable the integration and enter the instance URL.
 3. Store the access token in the **Vault**.
 4. Toggle **Read-only** if you only need state queries.
@@ -173,7 +182,7 @@ home_assistant:
 ### 5. Google Workspace (OAuth2)
 
 ### Web UI Setup
-1. Open **Config → Integrations → Google Workspace**.
+1. Open **Config → Productivity → Google Workspace**.
 2. Enable the integration and complete OAuth2 in the Web UI.
 3. Select Gmail, Calendar, and Drive permissions as needed.
 4. Save changes.
@@ -189,7 +198,7 @@ Authentication via OAuth2 in the Web UI vault menu.
 ### 6. Email
 
 ### Web UI Setup
-1. Open **Config → Integrations → Email**.
+1. Open **Config → Communication → Email**.
 2. Enable the integration and enter IMAP/SMTP settings.
 3. Store credentials in the **Vault**.
 4. Enable **Inbox Watch** if you want automatic polling.
@@ -212,7 +221,7 @@ email:
 
 ### Web UI Setup
 1. DuckDuckGo search is enabled by default (no API key required).
-2. For Brave Search, open **Config → Integrations → Brave Search**, enable it, and add your API key.
+2. For Brave Search, open **Config → Agent tools → Brave Search**, enable it, and add your API key.
 3. Save changes.
 
 ### YAML Reference
@@ -233,7 +242,7 @@ brave_search:
 ### 8. Media Generation
 
 ### Web UI Setup
-1. Open **Config → Media & Content → Image Generation** (and **Music Generation** / **Video Generation** as needed).
+1. Open **Config → Media → Image Generation** (and **Music Generation** / **Video Generation** as needed).
 2. Enable each generator and select the provider and model.
 3. Set daily limits if required.
 4. Save changes.
@@ -263,7 +272,7 @@ The related tools are `generate_image`, `generate_music`, and `generate_video`. 
 Build and deploy marketing sites or personal homepages inside AuraGo’s dedicated homepage workspace (`data/homepage/` by default), not `agent_workspace/workdir/`.
 
 ### Web UI Setup
-1. Open **Config → Integrations → Homepage**.
+1. Open **Config → Apps & workspaces → Homepage**.
 2. Enable the integration; set workspace path and registry DB path if needed.
 3. Optionally enable **Allow local server** when Docker is unavailable (limited workflows).
 4. Save. Enable **Netlify** and/or **Vercel** integrations for one-shot deploy tools.
@@ -280,7 +289,7 @@ Build and deploy marketing sites or personal homepages inside AuraGo’s dedicat
 | `homepage_git` | `git_init`, `commit`, `status`, `diff`, `log`, `rollback` |
 | `homepage_registry` | Project catalog, deploy/edit logs, **project history** (`list_history`, `add_history`) |
 
-The legacy combined tool `homepage` still accepts older `operation` values for compatibility.
+The combined legacy tool `homepage` is no longer offered as a native schema. Use the focused tools above — they cover the same ground.
 
 **Rules:** Use `homepage_file` for site sources — not generic `filesystem`. Do not run `/workspace/...` via `execute_shell`; use `homepage_project` `exec` or deploy tools. Read `list_history` before large edits; write `add_history` after meaningful changes. Global design guardrail: `prompts/rules/homepage/DESIGN.md`.
 
@@ -333,7 +342,7 @@ Workspace Search is separate from the semantic RAG index: it returns file matche
 **Save tokens, stay focused.** The Adaptive Tools system filters tools based on conversation context:
 
 ### Web UI Setup
-1. Open **Config → Optimizations**.
+1. Open **Config → Agent behavior → Optimizations**.
 2. Under **Tool Optimization**, enable **Adaptive Tools** and adjust `max_tools` / `max_total_tools`.
 3. Save changes.
 
@@ -373,7 +382,7 @@ The final native schema budget is controlled by `max_total_tools` where it can b
 Many tools support a read-only mode:
 
 ### Web UI Setup
-1. Open the integration in **Config** (e.g. **Config → Integrations → Docker**).
+1. Open the integration in **Config** (e.g. **Config → Infrastructure & monitoring → Docker**).
 2. Enable **Read-only** on that integration's form.
 3. Save changes.
 
@@ -395,9 +404,9 @@ home_assistant:
 The Danger Zone controls potentially dangerous operations:
 
 ### Web UI Setup
-1. Open **Config → Danger Zone**.
+1. Open **Config → ⚠️ Danger Zone**.
 2. Toggle capability gates (`allow_shell`, `allow_python`, `allow_mcp`, etc.) as needed.
-3. For web scraping, open **Config → Agent Tools → Web Scraper** and enable it there.
+3. For web scraping, open **Config → Agent tools → Web Scraper** and enable it there.
 4. Save changes.
 
 New installations start with the web scraper off (`tools.web_scraper.enabled: false`) because it pulls outbound pages into the agent context; existing configurations keep their value. Where a configuration never set the key, an upgrade writes its previous behaviour (on, unless the legacy `agent.allow_web_scraper` is `false`); the Web Scraper page shows the current value.
@@ -412,11 +421,11 @@ agent:
   allow_remote_shell: true       # SSH to remote devices
   allow_self_update: true        # Self-updates
   allow_mcp: true                # MCP protocol (also requires mcp.enabled)
-  allow_package_manager: false   # also requires package_manager.enabled (**Config → Danger Zone**)
+  allow_package_manager: false   # also requires package_manager.enabled (**Config → ⚠️ Danger Zone**)
 
 tools:
   web_scraper:
-    enabled: false               # outbound page scraping into agent context; enable deliberately (replaces deprecated allow_web_scraper, **Config → Agent Tools → Web Scraper**)
+    enabled: false               # outbound page scraping into agent context; enable deliberately (replaces deprecated allow_web_scraper, **Config → Agent tools → Web Scraper**)
 ```
 
 > [!TIP]
@@ -495,7 +504,7 @@ Diagnostic tools for network scanning and monitoring.
 ### Configuration
 
 ### Web UI Setup
-1. Open **Config → Agent Tools → Network Tools**.
+1. Open **Config → Agent tools → Network Tools**.
 2. Enable **Network Ping**, **Network Scan**, **UPnP Scan**, **Web Capture**, and **Form Automation** as needed.
 3. Save changes.
 
@@ -537,7 +546,7 @@ Screenshots, PDF generation, and browser automation.
 ### Configuration
 
 ### Web UI Setup
-1. Open **Config → Agent Tools → Network Tools**.
+1. Open **Config → Agent tools → Network Tools**.
 2. Enable **Web Capture** and optionally **Form Automation**.
 3. Save changes.
 
@@ -580,7 +589,7 @@ Extract text from PDF documents with optional LLM summarization.
 ### Configuration
 
 ### Web UI Setup
-1. Open **Config → Agent Tools → Information Tools**.
+1. Open **Config → Agent tools → Information Tools**.
 2. Configure **PDF Extractor** (enable summary mode if desired).
 3. Save changes.
 
@@ -596,7 +605,7 @@ tools:
 
 | Tool | Description |
 |------|-------------|
-| `pdf_extractor` | Extract text and metadata from PDF files |
+| `pdf_extractor` | Extract text and metadata from PDF files — **a skill, not a native tool:** run it via `execute_skill` with `skill: "pdf_extractor"` |
 
 ### Examples in Chat
 
@@ -614,9 +623,9 @@ Conversion of audio, video, and image files as well as video download from platf
 ### Configuration
 
 ### Web UI Setup
-1. Open **Config → Media & Content → Media Conversion** for FFmpeg/ImageMagick paths.
-2. Open **Config → Media & Content → Video Download** for download mode and transcription options.
-3. Enable **Send YouTube Video** under **Config → Tools** if needed.
+1. Open **Config → Media → Media Conversion** for FFmpeg/ImageMagick paths.
+2. Open **Config → Media → Video & YouTube** for download mode and transcription options.
+3. Enable **Send YouTube Video** under **Config → Media → Video & YouTube** if needed.
 4. Save changes.
 
 ### YAML Reference
@@ -679,7 +688,7 @@ Created tools are saved to `agent_workspace/tools/` and available immediately.
 
 | Category | Highlights |
 |----------|------------|
-| **100+ Tools** | For nearly any home lab task |
+| **250+ native tools** | For nearly any home lab task |
 | **Security** | Read-only mode, Danger Zone, LLM Guardian |
 | **Flexibility** | Dynamic tool creation at runtime |
 | **Efficiency** | Adaptive Tools save tokens |

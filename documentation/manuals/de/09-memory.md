@@ -38,7 +38,7 @@ AuraGo implementiert ein hierarchisches Gedächtnismodell:
 | Gedächtnistyp | Speichermedium | Zugriffsgeschwindigkeit | Verfallsdauer |
 |---------------|----------------|------------------------|---------------|
 | **Kurzzeitgedächtnis (STM)** | SQLite | Sehr schnell | Konfigurierbar (Standard: letzte Nachrichten) |
-| **Kernspeicher (Core Memory)** | SQLite (ältere `core_memory.md` wird migriert) | Sofort | Permanent |
+| **Kernspeicher (Core Memory)** | SQLite (eine alte `core_memory.md` wird nur umbenannt, nicht importiert) | Sofort | Permanent |
 | **Langzeitgedächtnis (LTM)** | Vektordatenbank | Schnell | Permanent (wenn aktiviert) |
 
 ```text
@@ -67,10 +67,24 @@ AuraGo implementiert ein hierarchisches Gedächtnismodell:
 
 Das Kurzzeitgedächtnis speichert die unmittelbare Gesprächshistorie in einer SQLite-Datenbank.
 
-### Konfiguration
+### Funktionsweise
+
+- **Speicher:** SQLite-Datenbank (`sqlite.short_term_path`, Standard: `./data/short_term.db`)
+- **Aufbewahrung:** Kontextfenster; Nachrichten werden komprimiert, sobald `memory_compression_char_limit` überschritten wird
+- **Struktur:** Nachrichtenverlauf mit Zeitstempeln, Rollen und Metadaten
+
+### Beispiel
+
+```text
+Du: "Wie ist das Wetter?"
+[Der Agent holt den Ort aus dem STM-Kontext]
+
+Du: "Und morgen?"
+[Der Agent versteht "Wetter" + "morgen" ohne Wiederholung]
+```
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Server → SQLite**.
+1. Öffne **Konfiguration → System → Datenbanken**.
 2. Passe bei Bedarf den Pfad für die Kurzzeit-Datenbank an.
 3. Speichern.
 
@@ -81,12 +95,6 @@ sqlite:
   short_term_path: "./data/short_term.db"  # Pfad zur SQLite-Datenbank
 ```
 
-### Funktionsweise
-
-- **Automatische Speicherung:** Jede Konversation wird automatisch in der SQLite-Datenbank gespeichert
-- **Kontext-Fenster:** Der Agent berücksichtigt die letzten Nachrichten bei jeder Anfrage
-- **Persistenz:** Überlebt Neustarts des Agents
-
 ---
 
 ## Langzeitgedächtnis (LTM) / Embeddings
@@ -95,10 +103,8 @@ Bei Neuinstallationen läuft dieses Feature standardmäßig lokal (`embeddings.p
 
 Das Langzeitgedächtnis ermöglicht semantische Suche über vergangene Gespräche mittels Vektordatenbank.
 
-### Konfiguration
-
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Embeddings**.
+1. Öffne **Konfiguration → KI-Modelle → Embeddings**.
 2. Wähle **Lokales Granite – automatisch**, einen vorhandenen Provider oder **Deaktiviert**.
 3. Speichere. Beim ersten lokalen Start lädt AuraGo die geprüften Modell- und Runtime-Dateien im Hintergrund herunter und ermittelt den schnellsten zuverlässigen GPU-Pfad. Falls kein GPU-Pfad funktioniert, wird automatisch die CPU verwendet.
 
@@ -111,9 +117,10 @@ embeddings:
     backend: "auto"                       # auto/cpu/cuda/coreml/metal/vulkan
     context_size: 2048
     batch_size: 2048
-  internal_model: "qwen/qwen3-embedding-8b"  # Modell für internen Provider
-  external_url: "http://localhost:11434/v1"  # Für externen Provider (z.B. Ollama)
-  external_model: "nomic-embed-text"         # Modell für externen Provider
+  internal_model: ""                      # leer = Modell des gewählten Providers
+  external_url: ""                        # leer = nicht gesetzt
+  external_model: ""                      # leer = nicht gesetzt
+  api_key: ""                             # leer = nicht gesetzt
 ```
 
 ### Provider-Optionen
@@ -123,6 +130,7 @@ embeddings:
 | `local-granite` | Lokales, mehrsprachiges Granite-97M-Modell; GPU automatisch, CPU-Fallback |
 | `disabled` | Langzeitgedächtnis deaktiviert |
 | `internal` | Nutzt das Haupt-LLM für Embeddings |
+| `external` | Eigenes Modell an einem eigenen Endpunkt (`external_url`, `external_model`, `api_key`) |
 | Provider-ID | Verwendet einen konfigurierten Provider-Eintrag |
 
 Unter Linux benötigt der native Vulkan-Pfad Lese- und Schreibzugriff auf ein
@@ -147,6 +155,43 @@ Lokales Granite ist ausschließlich für Text gedacht und liefert 384-dimensiona
 
 `sqlite.long_term_path` ist veraltet und wird nur noch für ältere Installationen mit einer bestehenden `long_term.db` berücksichtigt.
 
+### Wie RAG funktioniert
+
+```text
+Nutzerfrage → Embedding-Modell → Vektorsuche → Top-K-Ergebnisse → Kontext → LLM-Antwort
+```
+
+1. **Speicherung:** Text wird in Vektor-Embeddings umgewandelt (wenn Embeddings aktiviert sind)
+2. **Abruf:** Eine Cosinus-Ähnlichkeitssuche findet passende Chunks
+3. **Kontext:** Die besten Treffer werden in den System-Prompt eingefügt
+4. **Antwort:** Das LLM antwortet unter Nutzung des abgerufenen Kontexts
+
+### Speicher-Trigger
+
+Inhalt landet automatisch im Langzeitgedächtnis, wenn:
+
+| Auslöser | Beispiel |
+|----------|----------|
+| Ausdrückliches Speichern | „Merke dir, dass ich dunkles Design bevorzuge“ |
+| Wichtige Fakten | Der Benutzer nennt Geburtstag oder Vorlieben |
+| Dokument Upload | PDFs und Textdateien werden analysiert |
+| Abgerufene Webseiten | „Speichere diesen Artikel für später“ |
+| Werkzeug-Ergebnisse | Systeminformationen, Suchergebnisse |
+
+### Beispiele semantischer Suche
+
+```text
+Du: "Was haben wir letzte Woche über mein Projekt besprochen?"
+[LTM-Suche: "Projekt" + zeitlicher Kontext]
+→ Gefunden: "Der Benutzer baut ein Smart-Home-System 
+              mit ESP32 und Home Assistant"
+
+Du: "Erinnere mich an das italienische Restaurant"
+[LTM-Suche: "italienisch" + "Restaurant" ohne exaktes Stichwort]
+→ Gefunden: "Mario's Trattoria - vom Kollegen empfohlen, 
+              in der Innenstadt, gute Pasta"
+```
+
 ---
 
 ## Knowledge Graph
@@ -155,15 +200,42 @@ Der Knowledge Graph speichert strukturierte Entitäten und Beziehungen. Er ergä
 
 ### Typische Entitäten und Beziehungen
 
+Die Entitätstypen und Relationen werden beim Extrahieren vom Modell frei gewählt. Typische Beispiele:
+
 | Entität | Beispiele |
 |---------|-----------|
 | Person | Kontakte, Teammitglieder, Verantwortliche |
-| Gerät | Server, VMs, Router, NAS, IoT-Geräte |
+| Ort | Städte, Adressen, Standorte |
+| Organisation | Firmen, Teams |
+| Ereignis | Meetings, Fristen, Termine |
+| Konzept | Architekturentscheidungen, Risiken, Standards |
+| Objekt | Geräte, Produkte, Dateien |
 | Dienst | Home Assistant, Docker-Container, Datenbanken |
 | Projekt | Aufgaben, Repositories, Dokumentationen |
-| Konzept | Architekturentscheidungen, Risiken, Standards |
 
-Beziehungen können z. B. `runs_on`, `depends_on`, `owned_by`, `uses`, `related_to` oder `located_at` sein.
+Beziehungen können z. B. `runs_on`, `depends_on`, `owned_by`, `uses`, `related_to`, `located_at`, `works_at`, `knows` oder `belongs_to` sein.
+
+### Knowledge-Graph-Operationen
+
+**Entitäten hinzufügen:**
+```text
+Du: "Meine Kollegin Sarah arbeitet bei Google"
+[Extrahiert: Person(Sarah), Organisation(Google), Beziehung(works_at)]
+```
+
+**Beziehungen abfragen:**
+```text
+Du: "Wen kenne ich bei Google?"
+[Abfrage: Person --works_at--> Organisation(Google)]
+→ "Du kennst Sarah, die bei Google arbeitet."
+```
+
+**Schlussfolgerung:**
+```text
+Gespeichert: "Sarah arbeitet bei Google" + "Google hat den Hauptsitz in Mountain View"
+Abfrage: "Wo arbeitet Sarah?"
+→ "Sarah arbeitet bei Google in Mountain View."
+```
 
 ### Qualität und Schutz
 
@@ -174,7 +246,7 @@ Beziehungen können z. B. `runs_on`, `depends_on`, `owned_by`, `uses`, `related_
 | **Access Tracking** | Kürzlich genutzte Nodes für bessere Retrieval-Relevanz berücksichtigen |
 | **Semantische Indexierung** | Graph-Suche mit Embedding-gestützter Suche verbessern, wenn aktiviert |
 
-Die Web-UI und API stellen Suche, Statistiken, Qualitätsberichte, wichtige Nodes und Node-Schutz über `/api/knowledge-graph/*` bereit. Aktivierung und Extraktion: **Config → Tools → Tool-Berechtigungen** (`knowledge_graph`) bzw. **Config → Integrationen → Knowledge Graph** (Auto-Extraktion, siehe Kapitel 8).
+Die Web-UI und API stellen Suche, Statistiken, Qualitätsberichte, wichtige Nodes und Node-Schutz über `/api/knowledge-graph/*` bereit. Aktivierung und Extraktion: **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** (`knowledge_graph`) bzw. **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** (Auto-Extraktion, siehe Kapitel 8).
 
 ---
 
@@ -185,23 +257,61 @@ Der Kernspeicher enthält permanente Fakten, die AuraGo über den Benutzer und d
 ### Speicherort
 
 ```text
-SQLite (nach Start-Migration; eine alte data/core_memory.md wird nach .migrated verschoben)
+SQLite (eine alte data/core_memory.md wird beim Start nicht importiert, sondern nur nach .migrated umbenannt)
 ```
+
+Die Start-Migration benennt die alte `core_memory.md` lediglich in `core_memory.md.migrated` um. Es werden **keine Fakten** importiert — Fakten gehen dabei nicht verloren, sie stehen aber nur in der Datei. Der Kernspeicher wird ausschließlich vom Agenten geschrieben.
+
+### Was gehört in den Kernspeicher
+
+| Kategorie | Beispiele |
+|-----------|-----------|
+| **Identität** | Name, Beruf, Vorlieben |
+| **Präferenzen** | Kommunikationsstil, Benachrichtigungen |
+| **Wichtige Daten** | Geburtstage, Jubiläen, Fristen |
+| **Schlüsselfakten** | Allergien, wichtige Beziehungen |
+| **Einstellungen** | Maßeinheiten (metrisch/imperial), Zeitzone |
 
 ### Struktur
 
-Die Datei wird automatisch verwaltet. Der Agent kann Fakten hinzufügen mit:
+Der Kernspeicher liegt in SQLite; es gibt dafür kein YAML- oder Konfigurationsformat. Die Datei wird automatisch verwaltet. Der Agent kann Fakten hinzufügen mit:
 
 ```text
 Du: Merke dir: Mein Name ist Max und ich arbeite mit Go
-Agent: ✅ In Core Memory gespeichert
+Agent: Fakt dauerhaft zum Kerngedächtnis hinzugefügt.
 ```
 
-### Konfiguration
+Beispiel für den Inhalt (frei formulierte Fakten, kein Konfigurationsformat):
+
+```text
+- Name: Alex
+- Beruf: Software Engineer
+- Bevorzugte Sprache: Deutsch
+- Zeitzone: Europe/Berlin
+- Kommunikationsstil: kurz
+```
+
+### Kernspeicher verwalten
+
+**Fakt hinzufügen:**
+```text
+Du: "Merke dir: Ich bin allergisch gegen Erdnüsse"
+Agent: Fakt dauerhaft zum Kerngedächtnis hinzugefügt.
+```
+
+**Kernspeicher ansehen:**
+```text
+Du: "Was weißt du über mich?"
+Agent: 📋 Kernspeicher:
+   - Name: Alex
+   - Allergien: Erdnüsse
+   - Bevorzugt: dunkles Design
+   - Beruf: Software Engineer
+```
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Agent → Optimierungen** (Gruppe **Tool-Kontext**).
-2. Setze **Core Memory Max Entries** und **Cap Mode**.
+1. Öffne **Konfiguration → Agent-Verhalten → Optimierungen** (Gruppe **Tool-Kontext**).
+2. Setze **Max. Kernspeicher-Einträge** und **Modus des Kernspeicher-Limits**.
 3. Speichern.
 
 ### YAML-Referenz
@@ -214,8 +324,8 @@ agent:
 
 | Modus | Beschreibung |
 |-------|--------------|
-| `soft` | Weiche Begrenzung, ältere Einträge werden priorisiert |
-| `hard` | Harte Begrenzung, überschüssige Einträge werden entfernt |
+| `hard` | Lehnt den neuen Eintrag ab, sobald das Limit erreicht ist |
+| `soft` | Lässt den neuen Eintrag zu und hängt eine Warnung an die Antwort |
 
 > [!WARNING]
 > Der Kernspeicher ist immer im Prompt enthalten. Halte ihn kurz (empfohlen unter 500 Tokens), um übermäßige API-Kosten zu vermeiden.
@@ -237,11 +347,7 @@ Du: Notiz: Meeting-Notizen von heute - Q4-Ziele besprochen
 ```
 
 **Notiz-Kategorien:**
-- Arbeit
-- Privat
-- Ideen
-- Referenz
-- Lernen
+Die Kategorie ist ein freies Tag, keine feste Liste. Ohne Angabe verwendet AuraGo `general`. Typische Tags sind zum Beispiel `todo`, `ideas` oder `shopping`. Die Priorität einer Notiz ist eine Zahl von 1 bis 3 (1 = niedrig, 2 = normal, 3 = hoch).
 
 **Notizen suchen:**
 ```text
@@ -261,11 +367,12 @@ Du: Task: Bericht bis Freitag einreichen, hohe Priorität
 
 | Eigenschaft | Optionen |
 |-------------|----------|
-| Priorität | Niedrig, Normal, Hoch, Kritisch |
-| Status | Offen, In Bearbeitung, Erledigt, Abgebrochen |
-| Fälligkeit | Bestimmtes Datum, relative Zeit |
-| Kategorie | Arbeit, Privat, Gesundheit, Finanzen, etc. |
-| Wiederkehrend | Täglich, Wöchentlich, Monatlich |
+| Priorität | `low`, `medium`, `high` |
+| Status | `open`, `in_progress`, `done` |
+| Fälligkeit | Datum (`due_date`) |
+| Tägliche Erinnerung | Ja oder Nein (`remind_daily`) |
+
+Die To-do-Tabelle besitzt keine Kategorie-Spalte; Kategorien gibt es nur bei Notizen. Eine wiederkehrende Aufgabe im Sinne von „jeden Montag“ gibt es nicht — verfügbar ist nur die tägliche Erinnerung (`remind_daily`).
 
 **Aufgaben verwalten:**
 ```text
@@ -356,13 +463,28 @@ Beim Antworten ruft AuraGo Erinnerungen in dieser Prioritätsreihenfolge ab:
 
 1. **Kernspeicher** – Immer enthalten
 2. **STM-Kontext** – Letzte N Nachrichten
-3. **LTM-Treffer** – Top-K semantische Ergebnisse (Standard: 5)
+3. **LTM-Treffer** – Top K semantische Ergebnisse (Standard: 5)
 4. **Knowledge Graph** – In der Anfrage genannte Entitäten
 5. **Aktive Aufgaben** – Offene Einträge (falls relevant)
 
 ---
 
 ## Wissen speichern und abrufen
+
+### Gedächtnis-Werkzeuge
+
+Das Gedächtnis wird über natürliche Sprache und Agent-Werkzeuge verwaltet. Die wichtigsten Werkzeuge sind:
+
+| Werkzeug | Zweck |
+|----------|-------|
+| `remember` | Einen Fakt im Langzeitgedächtnis speichern |
+| `manage_memory` | Permanente Kernspeicher-Fakten anlegen, ändern, löschen oder auflisten |
+| `manage_notes` | Notizen anlegen, auflisten, ändern, abhaken oder löschen |
+| `manage_todos` | Aufgaben anlegen, ändern, abhaken oder löschen |
+| `query_memory` | Alle Gedächtnisquellen gleichzeitig durchsuchen (Verlauf, Langzeitgedächtnis, Graph, Journal, Notizen, Aufgaben, Kernspeicher, Profil, Fehlermuster) |
+| `correct_memory` | Genau benannte Fakten im Kernspeicher, Langzeitgedächtnis, Graph oder Profil korrigieren oder archivieren |
+
+Eigene Slash-Kommandos wie `/core`, `/note`, `/todo` oder `/memory` gibt es nicht. Mit `/reset` wird die kurzfristige Chat-Historie geleert (siehe [Chat-Commands](20-chat-commands.md)).
 
 ### Manuelle Speicherung
 
@@ -373,6 +495,17 @@ Agent: ✅ Gespeichert: "Ich bevorzuge PostgreSQL über MySQL"
 Du: Notiere: Meeting mit Team am Freitag 14 Uhr
 Agent: ✅ Notiz gespeichert
 ```
+
+Typische Formulierungen:
+
+| Befehl | Zweck | Beispiel |
+|--------|-------|----------|
+| `remember [fact]` | Im Langzeitgedächtnis speichern | „Merke dir, dass ich Jazz mag“ |
+| `what do you know about [topic]?` | Langzeitgedächtnis abfragen | „Was weißt du über mein Projekt?“ |
+| `save as note: [text]` | Notiz anlegen | „Speichere als Notiz: API-Key ist xyz“ |
+| `add todo: [task]` | Aufgabe anlegen | „Füge Aufgabe hinzu: Mama morgen anrufen“ |
+| `add to core: [fact]` | Kernspeicher aktualisieren | „Merke dir im Kernspeicher: Ich bin vegetarisch“ |
+| `find notes about [topic]` | Notizen durchsuchen | „Finde meine Notizen über Docker“ |
 
 ### Abfrage
 
@@ -420,7 +553,7 @@ Du: Ich fliege nächsten Dienstag nach Paris zu einer Konferenz
 
 ## Memory-Konfiguration
 
-> 🖥️ **Web-UI:** Konfiguriere das Gedächtnis unter **Config → Embeddings** (Langzeitgedächtnis), **Config → Agent** (Kompression und Core-Memory-Limits), **Config → Datenbanken** (SQLite-Pfade), **Config → Indexierung** (Wissensbasis-Indexierung) und **Config → Memory-Analyse** (Helper-LLM-Analyseoptionen).
+> 🖥️ **Web-UI:** Konfiguriere das Gedächtnis unter **Konfiguration → KI-Modelle → Embeddings** (Langzeitgedächtnis), **Konfiguration → Agent-Verhalten → Optimierungen** (Kompression und Core-Memory-Limits), **Konfiguration → System → Datenbanken** (SQLite-Pfade), **Konfiguration → System → Indexierung** (Wissensbasis-Indexierung) und **Konfiguration → Agent-Verhalten → Gedächtnisanalyse** (Helper-LLM-Analyseoptionen).
 
 Die tatsächliche Konfigurationsstruktur in `config.yaml`:
 
@@ -433,10 +566,13 @@ embeddings:
     backend: "auto"                 # auto/cpu/cuda/coreml/metal/vulkan
     context_size: 2048
     batch_size: 2048
-  internal_model: "qwen/qwen3-embedding-8b"
-  external_url: "http://localhost:11434/v1"
-  external_model: "nomic-embed-text"
-  api_key: "dummy_key"
+  internal_model: ""                # leer = Modell des gewählten Providers
+  external_url: ""                  # leer = nicht gesetzt
+  external_model: ""                # leer = nicht gesetzt
+  api_key: ""                       # leer = nicht gesetzt
+  corpus_max_size_mb: 1024          # MiB; gilt nach einem Neustart
+  multimodal: false
+  multimodal_format: auto
 
 # Agent-Einstellungen
 agent:
@@ -457,8 +593,14 @@ indexing:
   enabled: true
   directories:
     - path: ./knowledge
+      collection: ""                 # leer = Standard-Collection "file_index"
       allow_media_analysis: false   # true erlaubt Bilder, Audio und gescannte PDFs (siehe unten)
   poll_interval_seconds: 60
+  chunking:
+    strategy: recursive             # recursive oder legacy
+    max_chars: 3500
+    overlap_chars: 200
+    max_chunks_per_file: 200
   extensions:
     - .txt
     - .md
@@ -467,22 +609,48 @@ indexing:
     - .log
     - .yaml
     - .yml
+    - .pdf
+    - .docx
+    - .xlsx
+    - .pptx
+    - .odt
+    - .ods
+    - .odp
+    - .rtf
+  index_images: false
+
+# Gedächtnisanalyse
+memory_analysis:
+  auto_confirm_threshold: 0.92
+  reflection_day: sunday
 ```
 
 ### Konfigurations-Referenz
 
 | Parameter | Standard | Beschreibung |
 |-----------|----------|--------------|
-| `embeddings.provider` | `"local-granite"` (Neuinstallationen) | Lokales Granite, `"disabled"`, `"internal"`, verwaltetes Ollama oder konfigurierte Provider-ID. Bestehende Auswahl bleibt erhalten. |
+| `embeddings.provider` | `"local-granite"` (Neuinstallationen) | Lokales Granite, `"disabled"`, `"internal"`, `"external"`, verwaltetes Ollama oder konfigurierte Provider-ID. Bestehende Auswahl bleibt erhalten. |
 | `embeddings.local.backend` | `"auto"` | Benchmarkt passende GPU-Runtimes zuerst, dann gültige CPU-Runtimes. |
 | `embeddings.local.context_size` | `2048` | Lokale Maximal-Token-Zahl pro Text. |
 | `embeddings.local.batch_size` | `2048` | Lokale Runtime-Batch- und Micro-Batch-Größe. |
-| `embeddings.internal_model` | `"qwen/qwen3-embedding-8b"` | Modell für interne Embedding-Generierung |
-| `agent.memory_compression_char_limit` | `100000` | Zeichen vor Auslösen der STM-Kompression |
+| `embeddings.internal_model` | `""` | Modell für interne Embedding-Generierung; leer = Modell des gewählten Providers |
+| `embeddings.external_url` | `""` | Endpunkt eines eigenen Embedding-Servers; leer = nicht gesetzt |
+| `embeddings.external_model` | `""` | Modell am eigenen Endpunkt; leer = nicht gesetzt |
+| `embeddings.api_key` | `""` | API-Schlüssel für den eigenen Endpunkt; leer = nicht gesetzt |
+| `embeddings.corpus_max_size_mb` | `1024` | Maximale Größe des Embedding-Korpus in MiB |
+| `embeddings.multimodal_format` | `"auto"` | Formatwahl für multimodale Embeddings |
+| `agent.memory_compression_char_limit` | `60000` (Vorlage; Code-Fallback bei ≤ 0: `100000`) | Zeichen vor Auslösen der STM-Kompression |
 | `agent.core_memory_max_entries` | `80` | Maximale Core-Memory-Einträge |
 | `agent.core_memory_cap_mode` | `"hard"` | Umgang mit Überlauf: `"hard"` lehnt ab, `"soft"` warnt |
 | `sqlite.short_term_path` | `"./data/short_term.db"` | Pfad zur STM-SQLite-Datenbank |
 | `indexing.enabled` | `true` | Automatische Wissensbasis-Indexierung aktivieren |
+| `indexing.chunking.strategy` | `"recursive"` | Chunking-Strategie (`recursive` oder `legacy`) |
+| `indexing.chunking.max_chars` | `3500` | Zielgröße eines Text-Chunks |
+| `indexing.chunking.overlap_chars` | `200` | Überlappung benachbarter Chunks |
+| `indexing.chunking.max_chunks_per_file` | `200` | Obergrenze der Chunks pro Datei |
+| `indexing.index_images` | `false` | Bilder an das Vision-LLM senden (nur für Ordner mit `allow_media_analysis`) |
+| `memory_analysis.auto_confirm_threshold` | `0.92` | Schwelle für automatisch bestätigte Analysen |
+| `memory_analysis.reflection_day` | `sunday` | Wochentag der Reflexion |
 
 Lokales Granite ist text-only und liefert 384-dimensionale normalisierte Vektoren. Gepinnte ONNX-INT8- und GGUF-Q8_0-Modelle und Runtimes werden nach `data/embeddings/` mit Größen- und SHA-256-Prüfung heruntergeladen. AuraGo bleibt während des Setups verfügbar. Die Konfigurations-UI zeigt Download, Runtime, verifizierte GPU, Benchmark und Fallback-Details und kann die Erkennung erneut ausführen. ONNX/GGUF-Formatwechsel nutzen den kontrollierten Neustart/Reindex-Pfad, um das Vermischen von Vektor-Fingerprints zu vermeiden.
 
@@ -494,20 +662,21 @@ Auf Linux benötigt der native Vulkan-Pfad Lese- und Schreibzugriff auf ein `/de
 
 ### Token-Nutzung verwalten
 
-| Komponente | Typische Tokens | Optimierung |
-|-----------|-----------------|--------------|
-| System-Prompt | 500–1000 | Fest |
-| Core Memory | 200–500 | Kurz halten |
-| STM (20 Nachrichten) | 1000–2000 | Kontextfenster anpassen |
-| LTM-Ergebnisse | 500–1500 | Retrieval-Einstellungen anpassen |
-| **Gesamt pro Anfrage** | **2200–5000** | Kosten im Blick behalten |
+AuraGo gibt keine festen Tokenwerte vor; die tatsächliche Größe hängt von deinem System-Prompt, dem Kernspeicher und der Konversation ab. Die Hebel liegen an diesen Stellen:
+
+| Komponente | Optimierung |
+|-----------|--------------|
+| System-Prompt | Fest vorgegeben |
+| Core Memory | Kurz halten, Einträge begrenzen |
+| STM (Kontextfenster) | Kontextfenster anpassen |
+| LTM-Ergebnisse | Retrieval-Einstellungen anpassen |
+| Gesamt pro Anfrage | Kosten im Blick behalten |
 
 ### Reduzierung des Memory-Overheads
 
-### Einrichtung in der Web-UI
-1. Öffne **Config → Agent** und senke **Memory Compression Limit** und **Core Memory Max Entries**.
-2. Öffne **Config → Embeddings** und setze den Provider auf **disabled**, falls Langzeitgedächtnis nicht benötigt wird.
-3. Öffne **Config → Indexierung** und deaktiviere die Datei-Indexierung bei Nichtnutzung.
+1. Öffne **Konfiguration → Agent-Verhalten → Optimierungen** und senke **Komprimierungsgrenze (Zeichen)** und **Max. Kernspeicher-Einträge**.
+2. Öffne **Konfiguration → KI-Modelle → Embeddings** und setze den Provider auf `disabled`, falls Langzeitgedächtnis nicht benötigt wird.
+3. Öffne **Konfiguration → System → Indexierung** und deaktiviere die Datei-Indexierung bei Nichtnutzung.
 4. Speichern.
 
 ### YAML-Referenz
@@ -559,10 +728,8 @@ Du: Leere meine Aufgabenliste
 
 AuraGo kann lokale Dateien automatisch indexieren für schnellen Zugriff.
 
-### Konfiguration
-
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Indexierung**.
+1. Öffne **Konfiguration → System → Indexierung**.
 2. Aktiviere die Indexierung, wähle Verzeichnisse und Dateitypen. Die Medienfreigabe erteilst du pro Ordner (siehe unten).
 3. Speichern.
 
@@ -573,8 +740,14 @@ indexing:
   enabled: true
   directories:
     - path: "./knowledge"     # Zu indexierende Verzeichnisse
+      collection: ""          # leer = Standard-Collection "file_index"
       allow_media_analysis: false   # true erlaubt Bilder, Audio und gescannte PDFs (siehe unten)
   poll_interval_seconds: 60   # Prüfintervall für Änderungen
+  chunking:
+    strategy: recursive       # recursive oder legacy
+    max_chars: 3500
+    overlap_chars: 200
+    max_chunks_per_file: 200
   extensions:                 # Zu indexierende Dateitypen
     - .txt
     - .md
@@ -583,11 +756,20 @@ indexing:
     - .log
     - .yaml
     - .yml
+    - .pdf
+    - .docx
+    - .xlsx
+    - .pptx
+    - .odt
+    - .ods
+    - .odp
+    - .rtf
+  index_images: false
 ```
 
 ### Medien pro Ordner
 
-Bilder, Audio und gescannte PDFs ohne Textebene werden nur an ein Modell geschickt, wenn der Ordner mit `allow_media_analysis: true` freigegeben ist (Standard: `false`). Bei `embeddings.multimodal: false` gehen Bilder an das Vision-LLM, sofern zusätzlich `indexing.index_images: true` gesetzt ist. Bei `embeddings.multimodal: true` gehen Bilder und Audio stattdessen an den multimodalen Embedding-Provider; das Vision-LLM wird dafür nicht genutzt. Gescannte PDFs ohne Textebene nutzen ihn in diesem Fall als Fallback. Ohne Freigabe werden solche Dateien nicht indexiert. Bilder und Audio, die aus diesem Ordner bereits indexiert wurden, werden lokal aus dem Index entfernt; es wird nichts gesendet. Gescannte PDFs, die eine frühere Version über den Fallback indexiert hat, werden nicht automatisch entfernt und bleiben, bis sich die Datei ändert. Um sie sofort zu entfernen, entferne den Ordner aus der Liste und füge ihn erneut hinzu; die Dateien werden dann ohne Fallback neu indexiert. Die Freigabe schaltest du in **Config → Indexierung** pro Ordner ein; beim Einschalten fragt AuraGo zur Bestätigung nach. Bei verschachtelten Ordnern entscheidet der tiefste konfigurierte Ordner, der die Datei enthält: Ein Unterordner kann Medien also verweigern, auch wenn der übergeordnete Ordner sie freigibt, und umgekehrt. Per API geht das mit `PATCH /api/indexing/directories` und dem Body `{"path": "...", "allow_media_analysis": true}`. Medien können den Host verlassen, wenn der Provider extern ist.
+Bilder, Audio und gescannte PDFs ohne Textebene werden nur an ein Modell geschickt, wenn der Ordner mit `allow_media_analysis: true` freigegeben ist (Standard: `false`). Bei `embeddings.multimodal: false` gehen Bilder an das Vision-LLM, sofern zusätzlich `indexing.index_images: true` gesetzt ist. Bei `embeddings.multimodal: true` gehen Bilder und Audio stattdessen an den multimodalen Embedding-Provider; das Vision-LLM wird dafür nicht genutzt. Gescannte PDFs ohne Textebene nutzen ihn in diesem Fall als Fallback. Ohne Freigabe werden solche Dateien nicht indexiert. Bilder und Audio, die aus diesem Ordner bereits indexiert wurden, werden lokal aus dem Index entfernt; es wird nichts gesendet. Gescannte PDFs, die eine frühere Version über den Fallback indexiert hat, werden nicht automatisch entfernt und bleiben, bis sich die Datei ändert. Um sie sofort zu entfernen, entferne den Ordner aus der Liste und füge ihn erneut hinzu; die Dateien werden dann ohne Fallback neu indexiert. Die Freigabe schaltest du in **Konfiguration → System → Indexierung** pro Ordner ein; beim Einschalten fragt AuraGo zur Bestätigung nach. Bei verschachtelten Ordnern entscheidet der tiefste konfigurierte Ordner, der die Datei enthält: Ein Unterordner kann Medien also verweigern, auch wenn der übergeordnete Ordner sie freigibt, und umgekehrt. Per API geht das mit `PATCH /api/indexing/directories` und dem Body `{"path": "...", "allow_media_analysis": true}`. Medien können den Host verlassen, wenn der Provider extern ist.
 
 > [!NOTE]
 > **Upgrade-Hinweis:** Bestehende Installationen müssen die Medienfreigabe pro Ordner erneut setzen. Bisher galten `index_images` und `multimodal` für alle Ordner.
@@ -661,7 +843,7 @@ Gespeichert wird nur, was du selbst geschrieben hast. Jeder extrahierte Eintrag 
 - Vom Agenten durchgeführte Aktionen
 - Ergebnisse und wichtige Punkte
 - Ausstehende Punkte
-- Wichtigkeitsstufe (1-4)
+- Wichtigheitsstufe (1-4)
 
 **Persönlichkeitsanalyse:**
 - Benutzerstimmung und -emotion
@@ -697,18 +879,21 @@ Helper LLM Statistiken
 ### Konfiguration
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Agent → LLM Einstellungen**.
+1. Öffne **Konfiguration → KI-Modelle → LLM Einstellungen**.
 2. Aktiviere **Helper LLM** und wähle Provider/Modell.
-3. Optional: **Config → Agent → Gedächtnisanalyse** für Turn-Analyse und Extraktion.
+3. Optional: **Konfiguration → Agent-Verhalten → Gedächtnisanalyse** für Turn-Analyse und Extraktion.
 4. Speichern und bei Bedarf neu starten.
 
 ### YAML-Referenz
 ```yaml
 llm:
   helper_enabled: true              # Helper LLM aktivieren (empfohlen)
-  helper_provider: ""               # leer = Haupt-Provider; oder Provider-ID
-  helper_model: ""                  # leer = auto; oder spezifisches kostengünstiges Modell
+  helper_provider: "mein-helper"    # ID eines Eintrags aus llm.providers; leer = kein Helper-LLM
+  helper_model: ""                  # leer = Modell dieses Providers; oder ein günstiges Modell
 ```
+
+> [!IMPORTANT]
+> Der Helper LLM braucht einen **expliziten Provider-Eintrag**. Ohne `helper_provider` wird kein Helper aufgelöst — es gibt keinen stillen Rückfall auf das Hauptmodell. Kompression und Zusammenfassungen laufen dann ersatzweise mit dem Hauptmodell; Turn-Analyse, Konsolidierung, Wissensgraph-Extraktion und RAG-Batches bleiben ohne Helper aus.
 
 > [!TIP]
 > **Empfehlung:** Aktiviere den Helper LLM und weise ihm ein kleineres, kostengünstiges Modell zu (z. B. `google/gemini-2.0-flash-001`). Ohne Helper sind viele Hintergrundfunktionen wie Turn-Analyse, Konsolidierung und Wissensgraph-Extraktion nicht vollständig verfügbar.
@@ -716,57 +901,23 @@ llm:
 | Parameter | Standard | Beschreibung |
 |-----------|----------|--------------|
 | `helper_enabled` | `false` | Helper LLM aktivieren/deaktivieren |
-| `helper_provider` | `""` | Provider-ID (leer = Haupt-Provider) |
-| `helper_model` | `""` | Modell (leer = Haupt-Modell) |
+| `helper_provider` | `""` | ID eines Eintrags aus `llm.providers`; leer = kein Helper-LLM |
+| `helper_model` | `""` | Modell (leer = Modell des Helper-Providers) |
+
+### Fehlerbehebung (Helper LLM)
+
+| Problem | Ursache | Lösung |
+|---------|---------|--------|
+| Helper LLM zeigt "deaktiviert" | Feature nicht aktiviert | Aktiviere **Helper LLM** unter **Konfiguration → KI-Modelle → LLM Einstellungen** (`llm.helper_enabled: true`) und setze `llm.helper_provider` auf einen Provider-Eintrag |
+| Hohe Helper-LLM-Kosten | Zu häufige Operationen | Operationsfrequenz reduzieren |
+| Keine Turn-Analyse | Provider unterstützt keine Function Calls | Fähiges Modell verwenden |
+| Zu hohe Cache-Miss-Rate | Viele unterschiedliche Anfragen oder Neustart | Nicht konfigurierbar — der Helper-Cache liegt im Prozessspeicher und wird beim Neustart geleert |
 
 ---
 
 ## Best Practices
 
-### Für Benutzer
-
-#### ✅ Empfohlene Praktiken
-
-1. **Wichtige Fakten explizit speichern**
-   ```text
-   Merke dir: Mein Server läuft auf Ubuntu 22.04 LTS
-   ```
-
-2. **Embeddings aktivieren für komplexe Projekte** (**Config → Agent → Embeddings**)
-   ```yaml
-   embeddings:
-     provider: "local-granite"  # oder vorhandener eigener Provider
-   ```
-
-3. **Core Memory regelmäßig aufräumen**
-   - Über die Memory-UI oder den Agenten, nicht über eine Markdown-Datei
-   - Veraltete Fakten löschen oder ersetzen
-
-#### ❌ Zu vermeiden
-
-- Übermäßig lange Nachrichten ohne Struktur
-- Speicherung sensibler Daten (Passwörter, API-Keys)
-- Ignorieren der `memory_compression_char_limit` bei langsamen Antworten
-
-### Für Administratoren
-
-#### Backup-Strategie
-
-```bash
-# Wichtige Dateien sichern
-cp data/short_term.db backup/
-cp -r data/vectordb backup/  # Falls Embeddings aktiviert
-```
-
-#### Performance-Optimierung
-
-| Problem | Lösung |
-|---------|--------|
-| Hoher RAM-Verbrauch | `embeddings.provider: disabled` setzen |
-| Langsame Antworten | `memory_compression_char_limit` reduzieren |
-| Große Datenbank | SQLite VACUUM ausführen |
-
-### Zusammenfassung: Dos and Don'ts
+### Empfohlene Praktiken
 
 | Praktik | Warum |
 |----------|-------|
@@ -777,14 +928,57 @@ cp -r data/vectordb backup/  # Falls Embeddings aktiviert
 | Regelmäßig prüfen und bereinigen | Erhält die Performance |
 | Spezifische Suchbegriffe verwenden | Besseres LTM-Abrufen |
 
-**Empfohlener Arbeitsablauf:**
-1. **Ersteinrichtung** – Kritische Fakten in den Core Memory aufnehmen
-2. **Tägliche Nutzung** – STM für Gesprächsfluss, "Merken" für wichtige Fakten, Notizen für Referenzinfos
-3. **Aufgabenmanagement** – Aufgaben mit Prioritäten, Fälligkeitsdaten, regelmäßige Prüfung
-4. **Wöchentliche Übersicht** – Speichernutzung im Dashboard prüfen, Einträge bereinigen, Core Memory bei Bedarf aktualisieren
+### Zu vermeiden
 
-> [!TIP]
-> Wenn du keine semantische Suche benötigst, kannst du Embeddings weiterhin auf `disabled` setzen. Ein vorhandener eigener Provider bleibt ebenfalls vollständig unterstützt.
+| Praktik | Warum |
+|---------|-------|
+| Alles im Kernspeicher ablegen | Zu viele Tokens im Prompt |
+| Doppelte Notizen anlegen | Vergeudet Speicher, verwirrt das Abrufen |
+| Speichergrenzen ignorieren | Performance sinkt |
+| Sensible Daten unverschlüsselt speichern | Sicherheitsrisiko |
+| Sich nur auf automatische Extraktion verlassen | Explizite Befehle sind zuverlässiger |
+| Übermäßig lange Nachrichten ohne Struktur | Unlesbare Kontexte |
+| `memory_compression_char_limit` ignorieren | Langsame Antworten bei vollem Kontext |
+
+### Empfohlener Arbeitsablauf
+
+```text
+1. Ersteinrichtung
+   └── Kritische Fakten in den Core Memory aufnehmen
+
+2. Tägliche Nutzung
+   ├── STM für den Gesprächsfluss nutzen
+   ├── "Merke dir" für wichtige Fakten
+   └── Notizen für Referenzinfos anlegen
+
+3. Aufgabenmanagement
+   ├── Aufgaben mit Prioritäten anlegen
+   ├── Fälligkeitsdaten setzen
+   └── Regelmäßig prüfen und abschließen
+
+4. Wöchentliche Übersicht
+   ├── Speichernutzung im Dashboard prüfen
+   ├── Unnötige Einträge bereinigen
+   └── Core Memory bei Bedarf aktualisieren
+```
+
+### Für Administratoren
+
+**Backup-Strategie:**
+
+```bash
+# Wichtige Dateien sichern
+cp data/short_term.db backup/
+cp -r data/vectordb backup/  # Falls Embeddings aktiviert
+```
+
+**Performance-Optimierung:**
+
+| Problem | Lösung |
+|---------|--------|
+| Hoher RAM-Verbrauch | `embeddings.provider: disabled` setzen |
+| Langsame Antworten | `memory_compression_char_limit` reduzieren |
+| Große Datenbank | SQLite VACUUM ausführen |
 
 ---
 
@@ -792,13 +986,9 @@ cp -r data/vectordb backup/  # Falls Embeddings aktiviert
 
 | Problem | Ursache | Lösung |
 |---------|---------|--------|
-| Helper LLM zeigt "deaktiviert" | Feature nicht aktiviert | Aktiviere **Helper LLM** unter **Config → Agent → LLM Einstellungen** (`llm.helper_enabled: true`) |
-| Hohe Helper-LLM-Kosten | Zu häufige Operationen | Operationsfrequenz reduzieren |
-| Keine Turn-Analyse | Provider unterstützt keine Function Calls | Fähiges Modell verwenden |
-| Zu hohe Cache-Miss-Rate | Cache häufig geleert | Cache-Speichereinstellungen prüfen |
 | "Ich habe vergessen, was wir besprochen haben" | STM geleert | Prüfen, ob `/reset` genutzt wurde; LTM-Abruf prüfen |
 | Hohe API-Kosten | Zu viel Kontext | Kontextfenstergröße reduzieren |
-| Irrelevante Erinnerungen abgerufen | Embedding-Mismatcch | `embeddings.provider` prüfen |
+| Irrelevante Erinnerungen abgerufen | Embedding-Mismatch | `embeddings.provider` prüfen |
 | Fehlende Informationen | Nicht gespeichert oder abgelaufen | Explizite "Merken"-Befehle nutzen |
 | LTM funktioniert nicht | Embeddings deaktiviert | `embeddings.provider` auf "internal" oder Provider-ID setzen |
 

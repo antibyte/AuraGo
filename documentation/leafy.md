@@ -82,6 +82,10 @@ both the outbreak and recovery.
   and animates its fall for 1.5 seconds without a renderer loop. Completion,
   undo, hiding, resize, dragging, context loss and disposal release the canvas.
 - Versioned JSON in existing SQLite `desktop_meta`, key `leafy.state.v1`.
+  The saved record holds `schema_version`, `generation_version`, `seed`,
+  `revision`, `age_hours`, `growth_hours`, `last_simulated_at`, `moisture`,
+  `nutrients`, `vitality`, `dead`, `vacation_at`, `infested_hour`,
+  `sprayed_hour`, `branches`, `next_branch`, `undo` and `receipts`.
   No new database, cron job, LLM request or external notification.
 - `GET /api/desktop/plant` computes the current snapshot without storing a
   simulation update. `POST /api/desktop/plant/actions` advances time and commits

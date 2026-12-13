@@ -43,6 +43,10 @@ sqlite:
   network_shares_path: data/network_shares.db
 ```
 
+Relative `sqlite.*` paths are resolved against the directory of the
+configuration file, not against the process working directory. The default
+ledger path is `./data/network_shares.db` below that directory.
+
 Use absolute, distinct `allowed_roots`. Missing or inaccessible roots may be
 saved but are reported unavailable at runtime. SMB principals must be existing
 OS users or groups. NFS clients must be explicit IP addresses or CIDRs; AuraGo
@@ -128,7 +132,13 @@ repairs the native state and re-runs detection.
 
 The Admin UI uses stable localized status, drift, and API error codes. Detailed
 native error text remains diagnostic data and is not shown as the primary user
-message. Dry-run validation supports `create` and `update`; update validation
+message.
+
+`SHARE_DRIFT` is the stable API error code for a managed share that has drift;
+the per-share drift labels are separate values, such as `unsafe_admin_users`,
+`rollback_failed`, `marker_missing`, `ownership_mismatch` and `inactive`.
+
+Dry-run validation supports `create` and `update`; update validation
 requires the managed share ID and performs the same permission, ownership,
 identity, and runtime checks as the real mutation without writing host or
 ledger state.
@@ -139,10 +149,13 @@ Stable errors include:
 - `SHARE_PROTOCOL_UNAVAILABLE`
 - `SHARE_OUTSIDE_ALLOWED_ROOT`
 - `SHARE_READ_ONLY`
+- `SHARE_PERMISSION_DENIED`
 - `SHARE_NOT_MANAGED`
 - `SHARE_CONFLICT`
 - `SHARE_DRIFT`
 - `SHARE_APPLY_FAILED`
+- `SHARE_INVALID_ARGUMENT`
+- `SHARE_NOT_FOUND`
 
 The Admin UI exposes status, validation, create, edit, and remove actions after
 the configuration is saved. Removing a share always leaves its directory and

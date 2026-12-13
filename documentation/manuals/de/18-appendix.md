@@ -6,9 +6,11 @@
 
 Kurzreferenz. Die lange Wahrheit liegt in `config_template.yaml` und [Kapitel 21](21-api-reference.md).
 
+> Stand: 12. Dezember 2026
+
 ## Inhaltsverzeichnis
 
-1. [Vollständige Konfigurationsreferenz](#vollständige-konfigurationsreferenz)
+1. [Konfigurationsreferenz (Kernstruktur)](#konfigurationsreferenz-kernstruktur)
 2. [API Endpoints](#api-endpoints)
 3. [Chat-Befehle Referenz](#chat-befehle-referenz)
 4. [Tool-Referenz](#tool-referenz)
@@ -23,17 +25,24 @@ Kurzreferenz. Die lange Wahrheit liegt in `config_template.yaml` und [Kapitel 21
 
 ---
 
-## Vollständige Konfigurationsreferenz
+## Konfigurationsreferenz (Kernstruktur)
+
+Die folgenden Blöcke zeigen die Kernstruktur der `config.yaml` mit ihren Standardwerten. Sie sind eine Orientierung für Automatisierung und Headless-Deployments — die maßgebliche und vollständige Quelle bleibt `config_template.yaml`.
 
 > [!TIP]
-> **Web-UI zuerst:** Änderungen im Alltag über **Menü → Config** vornehmen. Dieser Anhang dokumentiert die vollständige `config.yaml`-Struktur als Referenz für Automatisierung und Headless-Deployments.
+> **Web-UI zuerst:** Änderungen im Alltag über **Menü → Konfiguration** vornehmen, Details zu einzelnen Blöcken stehen unter **Konfiguration → Gruppe → Abschnitt**. Dieser Anhang dokumentiert die Kernstruktur der `config.yaml` — nicht alle Blöcke. Maßgeblich und vollständig ist `config_template.yaml`; eine Übersicht über alle 142 Top-Level-Blöcke bietet [Kapitel 07](07-configuration.md).
 
-### config.yaml Struktur
+### Kernstruktur der config.yaml
 
 ```yaml
 # ============================================
 # AuraGo Configuration Reference
 # ============================================
+
+server:
+  host: "127.0.0.1"           # Bind address (0.0.0.0 for LAN)
+  port: 8088                  # HTTP port
+  max_body_bytes: 10485760    # Max upload size (10MB, Template-Default)
 
 # ── LLM Providers ── API keys and models are defined here
 providers: []                  # Configured via Setup Wizard or Config UI
@@ -48,29 +57,25 @@ llm:
   provider: ""                 # References provider id from providers list
   multimodal: false
   helper_enabled: false        # Dedicated helper LLM for analysis/background tasks
-  helper_provider: ""          # Helper provider id (empty = main provider)
+  helper_provider: ""          # Helper provider id (empty = no helper LLM)
   helper_model: ""             # Helper model override
   use_native_functions: true
+  structured_outputs: false    # Enable constrained decoding
   temperature: 0.7
 
-server:
-  host: "127.0.0.1"           # Bind address (0.0.0.0 for LAN)
-  port: 8088                  # HTTP port
-  max_body_bytes: 10485760    # Max upload size (10MB, Template-Default)
-
 embeddings:
-  provider: "local-granite"   # Standard bei Neuinstallationen; eigene Provider bleiben möglich
+  provider: "local-granite"   # Standard bei Neuinstallierungen; eigene Provider bleiben möglich
+  internal_model: ""
   local:
     backend: "auto"
     context_size: 2048
     batch_size: 2048
-  external_url: "http://localhost:11434/v1"
-  external_model: "nomic-embed-text"
+  external_url: ""
+  external_model: ""
   api_key: ""
 
 agent:
   system_language: "English"
-  max_tool_calls: 15
   step_delay_seconds: 0
   memory_compression_char_limit: 60000
   system_prompt_token_budget: 0   # 0 = automatic
@@ -104,7 +109,6 @@ agent:
     repetitive_substitution:
       enabled: false
       lzw_enabled: true
-      ltsc_lite_enabled: false
       min_phrase_chars: 15
       min_occurrences: 3
       min_savings_percent: 15
@@ -114,6 +118,29 @@ agent:
       enabled: false
       min_savings_percent: 10
       max_rows: 200
+
+auth:
+  enabled: true               # Anmeldeschutz standardmäßig aktiv
+  session_timeout_hours: 24
+  totp_enabled: false         # wirkt nur zusammen mit einem Secret im Vault
+  max_login_attempts: 5
+  lockout_minutes: 15
+  # password_hash, session_secret und totp_secret tragen yaml:"-" und liegen
+  # ausschließlich im Vault – sie sind keine Schlüssel der config.yaml.
+
+budget:
+  enabled: true
+  daily_limit_usd: 5
+  enforcement: "warn"
+  reset_hour: 0
+  warning_threshold: 0.8
+  models:                     # Per-model pricing
+    - name: "model-name"
+      input_per_million: 0.5
+      output_per_million: 1.5
+  default_cost:
+    input_per_million: 0.4
+    output_per_million: 0.7
 
 circuit_breaker:
   max_tool_calls: 20
@@ -150,38 +177,10 @@ co_agents:
   max_context_hint_chars: 180
   max_result_bytes: 100000
 
-budget:
-  enabled: false
-  daily_limit_usd: 1.00
-  enforcement: "warn"
-  reset_hour: 0
-  warning_threshold: 0.8
-  models: []
-  default_cost:
-    input_per_million: 1.00
-    output_per_million: 3.00
-
-auth:
-  enabled: true               # Login protection active by default
-  password_hash: ""
-  session_timeout_hours: 24
-  totp_enabled: false
-  totp_secret: ""
-  max_login_attempts: 5
-  lockout_minutes: 15
-
-logging:
-  log_dir: "./log"
-  enable_file_log: true
-  enable_prompt_log: false
-
-maintenance:
-  enabled: true
-  time: "04:00"
-
 telegram:
   bot_token: ""
   telegram_user_id: 0
+  max_concurrent_workers: 5
   readonly: false
 
 discord:
@@ -192,6 +191,7 @@ discord:
   allowed_user_id: ""
   default_channel_id: ""
   allowed_channel_ids: []
+  max_concurrent_workers: 5
 
 email:
   enabled: false
@@ -218,6 +218,114 @@ docker:
   readonly: false
   host: ""
 
+proxmox:
+  enabled: false
+  readonly: false
+  allow_destructive: false
+  url: ""
+  token_id: ""
+  node: ""
+  insecure: false
+
+chromecast:
+  enabled: false
+  tts_port: 8090
+  advertise_host: ""          # empty picks a LAN address; 127.0.0.1 is never published
+  read_only: false            # blocks playback changes; discover and status stay available
+  media_host_allowlist: []     # Optional private media hosts/IPs/CIDRs allowed for casting
+
+tts:
+  provider: "phonon"          # bundled CPU default; sanoTTS fallback for other languages
+  language: "auto"            # sanoTTS follows the user language; unsupported voices use English
+  elevenlabs:
+    api_key: ""
+    voice_id: ""
+    model_id: "eleven_multilingual_v2"
+
+vision:
+  provider: ""                # Provider entry ID
+  base_url: ""                # legacy/compat
+  api_key: ""                 # legacy/compat
+  model: ""                   # legacy/compat
+
+whisper:
+  provider: ""                # Provider entry ID
+  base_url: ""                # legacy/compat
+  api_key: ""                 # legacy/compat
+  model: ""                   # legacy/compat
+
+webdav:
+  enabled: false
+  url: ""
+  username: ""
+  password: ""
+
+koofr:
+  enabled: false
+  base_url: "https://app.koofr.net"
+  username: ""
+  app_password: ""
+
+mqtt:
+  enabled: false
+  broker: ""                  # MQTT broker address
+  client_id: "aurago"
+  username: ""
+  password: ""
+  topics: []                  # Topics to subscribe
+  qos: 0                      # Quality of Service
+  relay_to_agent: false       # Forward to agent
+  allow_unauthenticated_relay: false  # Relays/MQTT mission triggers need a username or a client certificate over TLS unless true
+
+meshcentral:
+  enabled: false
+  readonly: true
+  allow_power_actions: false  # wake and power; also blocked while readonly is true
+  url: ""
+  username: ""
+  insecure: false
+  ca_file: ""                 # PEM CA; ignored when insecure is true
+  blocked_operations: []      # Operations to block
+
+maintenance:
+  enabled: true
+  time: "04:00"
+
+logging:
+  log_dir: "./log"
+  enable_file_log: true
+  enable_prompt_log: false
+
+web_config:
+  enabled: true
+
+invasion_control:
+  enabled: false
+
+indexing:
+  enabled: true
+  directories:
+    - path: "./knowledge"     # Directories to index
+      collection: ""
+      allow_media_analysis: false
+  poll_interval_seconds: 60   # Scan frequency
+  extensions:                 # File types to index
+    - ".txt"
+    - ".md"
+    - ".json"
+    - ".csv"
+    - ".log"
+    - ".yaml"
+    - ".yml"
+    - ".pdf"
+    - ".docx"
+    - ".xlsx"
+    - ".pptx"
+    - ".odt"
+    - ".ods"
+    - ".odp"
+    - ".rtf"
+
 directories:
   data_dir: "./data"
   workspace_dir: "./agent_workspace/workdir"
@@ -229,6 +337,7 @@ directories:
 sqlite:
   short_term_path: "./data/short_term.db"
   inventory_path: "./data/inventory.db"
+  invasion_path: "./data/invasion.db"
   launchpad_path: "./data/launchpad.db"
   # LTM nutzt directories.vectordb_dir (nicht sqlite.long_term_path)
 
@@ -264,9 +373,6 @@ tools:
     enabled: true
   memory_maintenance:
     enabled: true
-
-web_config:
-  enabled: true
 ```
 
 ## API Endpoints
@@ -330,6 +436,20 @@ Es gibt keinen öffentlichen Chat-`/ws` und kein `/api/tools/execute`. Die volls
 | `/credits` | OpenRouter Credits | `/credits` |
 
 ### Ausführliche Befehlsreferenz
+
+#### `/help`
+```text
+Verwendung: /help
+
+Listet alle verfügbaren Slash-Commands mit kurzer Beschreibung auf.
+
+Beispiel:
+Du: /help
+Agent: 📜 Verfügbare Befehle:
+  • /help: Zeigt diese Hilfe an
+  • /reset: Löscht den Chat-Verlauf
+  ...
+```
 
 #### `/reset`
 ```text
@@ -429,70 +549,73 @@ Nur verfügbar, wenn budget.enabled true ist.
 
 | Kategorie | Tools | Beschreibung |
 |-----------|-------|--------------|
-| System | execute_shell, execute_python, get_system_metrics | Grundlegende Systemoperationen |
-| Dateisystem | read_file, write_file, list_directory | Dateiverwaltung |
-| Gedächtnis | manage_memory, query_memory | Gedächtnisoperationen |
-| Wissen | knowledge_graph_query | Knowledge Graph |
-| Web | web_search, web_scraper, fetch_url | Internetzugriff |
-| Kommunikation | send_email, telegram_send | Nachrichten |
-| Smart Home | home_assistant_* | Home Assistant |
-| Infrastruktur | docker_*, proxmox_*, ollama_* | Infrastruktur-Verwaltung |
-| Speicher | webdav_*, koofr_* | Cloud-Speicher |
-| Planung | cron_scheduler, follow_up | Aufgabenplanung |
-| Entwicklung | git_*, github_* | Entwicklerwerkzeuge |
+| System | execute_shell, execute_python, system_metrics | Grundlegende Systemoperationen |
+| Dateisystem | filesystem, file_editor, file_search | Dateiverwaltung |
+| Gedächtnis | manage_memory, query_memory, remember | Gedächtnisoperationen |
+| Wissen | knowledge_graph | Knowledge Graph |
+| Web | ddg_search, web_scraper, site_crawler, web_capture | Internetzugriff |
+| Kommunikation | send_email, send_telegram, send_discord, send_whatsapp | Nachrichten |
+| Smart Home | home_assistant, chromecast | Home Assistant |
+| Infrastruktur | docker, proxmox, ollama | Infrastruktur-Verwaltung |
+| Speicher | webdav, koofr | Cloud-Speicher |
+| Planung | cron_scheduler, follow_up, manage_missions | Aufgabenplanung |
+| Entwicklung | github, homepage_git | Entwicklerwerkzeuge |
 | Hilfswerkzeuge | analyze_image, transcribe_audio | Sonstige |
 
 ### Häufige Tool-Parameter
 
 #### Dateioperationen
 ```yaml
-read_file:
-  path: string        # Dateipfad (erforderlich)
-  offset: int         # Ab Zeile lesen (optional)
-  limit: int          # Maximale Zeilenzahl (optional)
+filesystem:
+  operation: string    # read_file, write_file, delete, copy, move, list_dir, create_dir, stat, copy_batch, move_batch, delete_batch, create_dir_batch (erforderlich)
+  file_path: string    # Pfad zur Datei oder zum Verzeichnis (erforderlich)
+  content: string      # Zu schreibender Inhalt (bei write_file)
+  destination: string  # Zielpfad (bei copy/move)
+  items: []object      # Stapel-Elemente (bei den Batch-Operationen)
 
-write_file:
-  path: string        # Dateipfad (erforderlich)
-  content: string     # Zu schreibender Inhalt (erforderlich)
-  append: boolean     # Anhängen statt überschreiben (optional)
+file_editor:
+  operation: string    # str_replace, str_replace_all, insert_after, insert_before, append, prepend, delete_lines, hashline
+  file_path: string    # Pfad der Datei (erforderlich)
 ```
 
 #### Shell-Ausführung
 ```yaml
 execute_shell:
   command: string     # Shell-Befehl (erforderlich)
-  timeout: int        # Zeitlimit in Sekunden (optional, Standard: 60)
   background: boolean # Im Hintergrund ausführen (optional)
-  workdir: string     # Arbeitsverzeichnis (optional)
 ```
+
+> [!NOTE]
+> Das Zeitlimit für Vordergrund-Ausführungen setzt `tools.python_timeout_seconds` (Standard: 30 Sekunden), nicht ein Parameter des Tools.
 
 #### Python-Ausführung
 ```yaml
 execute_python:
-  code: string        # Python-Code (erforderlich)
-  timeout: int        # Zeitlimit in Sekunden (optional, Standard: 120)
-  packages: []string  # Zu installierende pip-Pakete (optional)
+  code: string          # Vollständiger Python-Code (erforderlich)
+  description: string   # Kurzbeschreibung des Skripts (optional)
+  background: boolean   # Als Hintergrundprozess ausführen (optional)
+  enable_tool_bridge: boolean  # AuraGo-Tools über die Loopback-API aufrufen (optional)
 ```
 
 #### Websuche
 ```yaml
-web_search:
-  query: string       # Suchanfrage (erforderlich)
-  num_results: int    # Anzahl Ergebnisse (optional, Standard: 5)
-  source: string      # Suchmaschine (optional: duckduckgo, google)
+ddg_search:
+  query: string        # Suchanfrage (erforderlich)
+  max_results: int     # Anzahl Ergebnisse (optional, Standard: 5)
+  search_query: string # Fokussierte Frage für den Summary-Modus (optional)
 
 web_scraper:
-  url: string         # Zu lesende URL (erforderlich)
-  selector: string    # CSS-Selektor (optional)
-  extract_text: boolean  # Nur Text extrahieren (optional)
+  url: string          # Zu lesende URL (erforderlich)
+  selector: string     # CSS-Selektor (optional)
+  mode: string         # Scraping-Modus (optional)
 ```
 
 #### Gedächtnisoperationen
 ```yaml
 manage_memory:
-  operation: string   # add, update, delete, read (erforderlich)
-  key: string         # Gedächtnis-Schlüssel (erforderlich für update/delete)
-  content: string     # Inhalt (erforderlich für add/update)
+  operation: string   # add, update, delete, remove, list (erforderlich)
+  id: string          # ID des Eintrags (für update/delete)
+  content: string     # Inhalt (für add/update)
   category: string    # Kategorie (optional)
   priority: int       # Priorität 1-10 (optional)
 
@@ -521,88 +644,75 @@ send_email:
 
 #### Docker
 ```yaml
-docker_list:
-  type: string        # containers, images, volumes, networks
-  all: boolean        # Auch gestoppte Container
-
-docker_start:
-  name: string        # Container-Name oder -ID (erforderlich)
-
-docker_stop:
-  name: string        # Container-Name oder -ID (erforderlich)
-  timeout: int        # Stopp-Zeitlimit (optional)
-
-docker_logs:
-  name: string        # Container-Name oder -ID (erforderlich)
-  lines: int          # Zeilenzahl (optional)
-  follow: boolean     # Logs streamen (optional)
+docker:
+  operation: string      # list_containers, inspect, start, stop, restart, logs, create, run, list_images, pull, list_networks, list_volumes, exec, stats, compose, … (erforderlich)
+  container_id: string   # Container-ID oder -Name
+  image: string          # Image-Name mit optionalem Tag
 ```
 
 #### Home Assistant
 ```yaml
-home_assistant_get_state:
-  entity_id: string   # Entity-ID (erforderlich)
-
-home_assistant_call_service:
-  domain: string      # Service-Domäne (erforderlich)
-  service: string     # Service-Name (erforderlich)
-  entity_id: string   # Ziel-Entity (optional)
-  data: object        # Service-Daten (optional)
-
-home_assistant_toggle:
-  entity_id: string   # Umzuschaltende Entity (erforderlich)
+home_assistant:
+  operation: string   # get_states, get_state, call_service, list_services (erforderlich)
+  entity_id: string   # Entity-ID (z. B. "light.living_room")
+  domain: string      # HA-Domäne (z. B. "light", "switch")
+  service: string     # Service (z. B. "turn_on", "turn_off", "toggle")
+  service_data: object  # Zusätzliche Parameter des Service-Aufrufs (optional)
 ```
 
 #### Planung
 ```yaml
 cron_scheduler:
-  operation: string   # add, list, remove (erforderlich)
-  name: string        # Job-Name (erforderlich für add/remove)
-  schedule: string    # Cron-Ausdruck (erforderlich für add)
-  command: string     # Auszuführender Befehl (erforderlich für add)
-  enabled: boolean    # Aktivieren/Deaktivieren (optional)
+  operation: string   # add, list, remove, enable, disable (erforderlich)
+  cron_expr: string   # Cron-Ausdruck (z. B. "0 9 * * *")
+  task_prompt: string # Auszuführender Prompt
+  id: string          # Job-ID (für remove/enable/disable)
+  label: string       # Anzeigename
 
 follow_up:
-  task: string        # Aufgabenbeschreibung (erforderlich)
-  delay: string       # Verzögerung (z. B. "1h", "30m") (erforderlich)
+  task_prompt: string      # Aufgabenbeschreibung (erforderlich)
+  delay_seconds: int       # Verzögerung vor dem Start (optional)
 ```
 
 ### Filesystem-Tools
 
 | Tool | Parameter | Beschreibung |
 |------|-----------|--------------|
-| `filesystem` | `operation`, `path`, `content` | Datei-Operationen |
-| `execute_shell` | `command`, `timeout` | Shell-Befehle |
-| `execute_python` | `code`, `timeout` | Python-Code |
+| `filesystem` | `operation`, `file_path`, `content`, `destination` | Datei-Operationen |
+| `file_editor` | `operation`, `file_path` | Textdateien bearbeiten |
+| `execute_shell` | `command`, `background` | Shell-Befehle |
+| `execute_python` | `code`, `description`, `background` | Python-Code |
 
 ### Web-Tools
 
 | Tool | Parameter | Beschreibung |
 |------|-----------|--------------|
-| `web_search` | `query`, `max_results` | Websuche |
-| `fetch_url` | `url`, `extract_text` | URL abrufen |
+| `ddg_search` | `query`, `max_results` | Websuche |
+| `web_scraper` | `url`, `selector` | Webseite auslesen |
+| `site_crawler` | `url`, `max_depth`, `max_pages` | Website crawlen |
 | `api_request` | `method`, `url`, `headers`, `body` | API-Calls |
 
 ### Memory-Tools
 
 | Tool | Parameter | Beschreibung |
 |------|-----------|--------------|
-| `manage_memory` | `operation`, `key`, `value` | Speicher verwalten |
+| `manage_memory` | `operation`, `id`, `content` | Speicher verwalten |
 | `query_memory` | `query`, `limit` | Semantische Suche |
+| `remember` | `content`, `category` | Automatisch ins richtige Speichersystem schreiben |
 | `knowledge_graph` | `operation`, `entity`, `relation` | Wissensgraph |
 
 ### Docker-Tools
 
 | Tool | Parameter | Beschreibung |
 |------|-----------|--------------|
-| `docker` | `operation`, `container`, `image` | Docker-Management |
+| `docker` | `operation`, `container_id`, `image` | Docker-Management |
 
 ### Scheduling-Tools
 
 | Tool | Parameter | Beschreibung |
 |------|-----------|--------------|
-| `cron_scheduler` | `operation`, `expression`, `task` | Cron-Jobs |
-| `missions` | `operation`, `mission_id` | Missionen |
+| `cron_scheduler` | `operation`, `cron_expr`, `task_prompt` | Cron-Jobs |
+| `manage_missions` | `operation`, `title`, `command` | Missionen |
 
 ## Beispiel-Konfigurationen
 
@@ -647,65 +757,98 @@ logging:
   enable_file_log: true
 ```
 
-### Produktion mit Auth
+### Produktion mit vollem Funktionsumfang
 
 ```yaml
-providers:
-  - id: main
-    type: openrouter
-    base_url: https://openrouter.ai/api/v1
-    api_key: "sk-or-v1-..."
-    model: "google/gemini-2.0-flash-001"
-
-llm:
-  provider: main
-
+# Produktionsreife Konfiguration
 server:
-  host: "127.0.0.1"
+  host: "0.0.0.0"
   port: 8088
 
 auth:
   enabled: true
-  password_hash: "$2a$10$..."  # bcrypt
-  session_timeout_hours: 8
-  totp_enabled: true
-```
-
-### Mit Telegram
-
-```yaml
-providers:
-  - id: main
-    type: openrouter
-    base_url: https://openrouter.ai/api/v1
-    api_key: "sk-or-v1-..."
-    model: "google/gemini-2.0-flash-001"
+  totp_enabled: true           # wirkt nur zusammen mit einem Secret im Vault
+  # Passwort-Hash, Session-Secret und TOTP-Secret liegen im Vault,
+  # nicht in der config.yaml. Siehe Kapitel 14.
 
 llm:
-  provider: main
+  provider: "openrouter"
+  api_key: "sk-or-v1-PROD-KEY"
+  model: "anthropic/claude-3.5-sonnet"
+  temperature: 0.7
+
+embeddings:
+  provider: "external"
+  external_url: "http://localhost:11434/v1"
+  external_model: "nomic-embed-text"
+
+agent:
+  system_language: "English"
+  personality_engine: true
+  core_personality: "professional"
+
+budget:
+  enabled: true
+  daily_limit_usd: 10
+  enforcement: "warn"
+  warning_threshold: 0.8
+
+circuit_breaker:
+  max_tool_calls: 25
+  llm_timeout_seconds: 300
+
+fallback_llm:
+  enabled: true
+  api_key: "sk-or-v1-BACKUP-KEY"
+  model: "google/gemini-2.5-flash-lite-preview-09-2025"
 
 telegram:
-  bot_token: "123456:ABC-DEF..."
+  bot_token: "123456:ABC..."
   telegram_user_id: 123456789
-```
 
-### Mit Home Assistant
-
-```yaml
-providers:
-  - id: main
-    type: openrouter
-    base_url: https://openrouter.ai/api/v1
-    api_key: "sk-or-v1-..."
-    model: "google/gemini-2.0-flash-001"
-
-llm:
-  provider: main
+discord:
+  enabled: true
+  bot_token: "..."
+  allowed_user_id: "..."
 
 home_assistant:
   enabled: true
   url: "http://homeassistant.local:8123"
-  access_token: "eyJ0eXAiOiJKV1Q..."
+  access_token: "..."
+
+docker:
+  enabled: true
+
+maintenance:
+  enabled: true
+  time: "04:00"
+```
+
+### Docker-Konfiguration
+
+```yaml
+# Für den Docker-Betrieb
+server:
+  host: "0.0.0.0"  # Für Docker erforderlich!
+  port: 8088
+
+llm:
+  api_key: "${LLM_API_KEY}"  # Aus der Umgebung
+  model: "arcee-ai/trinity-large-preview:free"
+
+# Host-Dienste erreichen
+docker:
+  enabled: true
+  host: "unix:///var/run/docker.sock"
+
+home_assistant:
+  enabled: true
+  url: "http://host.docker.internal:8123"
+  access_token: "..."
+
+embeddings:
+  provider: "external"
+  external_url: "http://host.docker.internal:11434/v1"
 ```
 
 ### Lokales Modell (Ollama)
@@ -726,6 +869,45 @@ embeddings:
   external_model: "nomic-embed-text"
 ```
 
+### Smart-Home-Fokus
+
+```yaml
+# Optimiert für die Hausautomation
+server:
+  host: "0.0.0.0"
+  port: 8088
+
+llm:
+  api_key: "..."
+  model: "google/gemini-2.5-flash-lite-preview-09-2025"
+  temperature: 0.3  # Deterministischer
+
+agent:
+  system_language: "English"
+  core_personality: "neutral"
+  show_tool_results: true
+
+home_assistant:
+  enabled: true
+  url: "http://homeassistant.local:8123"
+  access_token: "..."
+
+chromecast:
+  enabled: true
+  tts_port: 8090
+  advertise_host: ""
+  read_only: false
+  media_host_allowlist: []
+
+tts:
+  provider: "google"
+  language: "en"
+
+telegram:
+  bot_token: "..."
+  telegram_user_id: 123456789
+```
+
 ## Umgebungsvariablen
 
 ### Erforderliche Variablen
@@ -733,16 +915,19 @@ embeddings:
 | Variable | Beschreibung | Format |
 |----------|--------------|--------|
 | `AURAGO_MASTER_KEY` | Vault-Verschlüsselungsschlüssel | 64 Zeichen Hex |
+| `AURAGO_MASTER_KEY_FILE` | Pfad zur Datei mit dem Master-Key | Dateipfad |
 
 ### Optionale Variablen
 
 | Variable | Beschreibung | Standard |
 |----------|--------------|----------|
-| `AURAGO_CONFIG_PATH` | Alternativer Config-Pfad | `./config.yaml` |
-| `AURAGO_LOG_LEVEL` | Logging-Level | `info` |
-| `AURAGO_DATA_DIR` | Datenverzeichnis | `./data` |
+| `AURAGO_SERVER_HOST` | Bind-Adresse des Servers (überschreibt `server.host`) | `127.0.0.1` |
+| `AURAGO_ASSETS_DIR` | Wurzel des versionierten Web-Ressourcenpakets | `<Binary-Verzeichnis>/assets/web` |
 | `LLM_API_KEY` | LLM-API-Key | Aus der Config |
 | `EMBEDDINGS_API_KEY` | Embeddings-API-Key | Aus der Config |
+
+> [!NOTE]
+> `AURAGO_CONFIG_PATH`, `AURAGO_LOG_LEVEL` und `AURAGO_DATA_DIR` gibt es nicht. Der Config-Pfad kommt vom Flag `-config`, das Log-Level aus dem `logging`-Block der `config.yaml` und das Datenverzeichnis aus `directories.data_dir`.
 
 ### Master-Key generieren
 
@@ -797,18 +982,20 @@ docker compose up -d
 
 ### Plattform-spezifische Pfade
 
-| OS | Config | Daten | Logs |
-|----|--------|-------|------|
-| Linux | `~/.config/aurago/` | `~/.local/share/aurago/` | `~/.local/share/aurago/log/` |
-| macOS | `~/Library/Application Support/aurago/` | `~/Library/Application Support/aurago/` | `~/Library/Logs/aurago/` |
-| Windows | `%APPDATA%\aurago\` | `%LOCALAPPDATA%\aurago\` | `%LOCALAPPDATA%\aurago\log\` |
+AuraGo legt keine betriebssystemabhängigen Standardverzeichnisse an. Konfiguration, Daten und Logs liegen relativ zum Arbeitsverzeichnis oder an den Pfaden, die in `config.yaml` stehen.
+
+| Umgebung | Konfiguration | Daten und Logs |
+|----------|---------------|----------------|
+| Linux, macOS, Windows | `config.yaml` im Arbeitsverzeichnis | `directories.data_dir` (Vorgabe `./data`), `logging.log_dir` (Vorgabe `./log`) |
+| Docker | `/app/data/config.yaml` | unter `/app/data`; das Image enthält nur `/app/config.yaml.default` |
 
 ### Konfigurationsdatei-Orte
 
-| Datei | Zweck | Suchreihenfolge |
-|-------|-------|-----------------|
-| `config.yaml` | Hauptkonfiguration | 1. Arbeitsverzeichnis 2. `~/.aurago/` 3. `/etc/aurago/` |
-| `.env` | Umgebungsvariablen | 1. Arbeitsverzeichnis 2. `~/.aurago/` |
+| Datei | Zweck | Quelle |
+|-------|-------|--------|
+| `config.yaml` | Hauptkonfiguration | Flag `-config`, Vorgabe `config.yaml` im Arbeitsverzeichnis – es gibt **keine** Suchreihenfolge |
+| `.env` | Umgebungsvariablen | `<Verzeichnis der config.yaml>/.env` |
+| `/etc/aurago/master.key` | Vault-Master-Key | wird zusätzlich als Dotenv-Datei eingelesen |
 | `prompts/` | System-Prompts | Config: `directories.prompts_dir` |
 
 ### Logs
@@ -817,7 +1004,7 @@ Die Anwendungsausgabe läuft in `log/aurago.log`, HTTP-Zugriffe in `log/web_acce
 
 ## Update-Historie (Changelog)
 
-Versionsnummern und Feature-Listen gehören in GitHub Releases. Dieses Handbuch beschreibt den Stand vom **8. November 2026**.
+Versionsnummern und Feature-Listen gehören in GitHub Releases. Dieses Handbuch beschreibt den Stand vom **12. Dezember 2026**.
 
 ### Update-Checkliste
 
@@ -838,38 +1025,58 @@ Beim Aktualisieren von AuraGo:
 ## Nützliche Ressourcen
 
 ### Offizielle Ressourcen
-- GitHub Repository: github.com/antibyte/AuraGo
-- Dokumentation: Ordner `documentation/`
-- Issues: github.com/antibyte/AuraGo/issues
 
-### LLM Provider
-- OpenRouter: openrouter.ai
-- OpenAI: platform.openai.com
-- Ollama: ollama.com
-- LM Studio: lmstudio.ai
+| Ressource | Ort | Zweck |
+|-----------|-----|-------|
+| GitHub-Repository | github.com/antibyte/AuraGo | Quellcode, Issues |
+| Releases | github.com/antibyte/AuraGo/releases | Fertige Binaries |
+| Dokumentation | `documentation/` | Ausführliche Anleitungen |
+| Discord-Bot einrichten | `documentation/discord_setup.md` | Bot-Setup und Bot-Token |
+
+### LLM-Anbieter
+
+| Anbieter | URL | Kostenlos nutzbar |
+|----------|-----|--------------------|
+| OpenRouter | openrouter.ai | Ja |
+| OpenAI | platform.openai.com | Nein |
+| Anthropic | anthropic.com | Nein |
+| Ollama | ollama.com | Ja (lokal) |
+| LM Studio | lmstudio.ai | Ja (lokal) |
 
 ### Community
-- Discord: [Link im Repository]
-- Reddit: r/AuraGo
+
+| Plattform | Link | Zweck |
+|-----------|------|-------|
+| GitHub Issues | github.com/antibyte/AuraGo/issues | Fehlerberichte |
+| GitHub Discussions | github.com/antibyte/AuraGo/discussions | Fragen und Antworten |
 
 ### Verwandte Projekte
-- chromem-go: github.com/philippgille/chromem-go — Vektordatenbank
-- go-openai: github.com/sashabaranov/go-openai — OpenAI-Client
-- telegram-bot-api: github.com/go-telegram-bot-api — Telegram-Integration
-- discordgo: github.com/bwmarrin/discordgo — Discord-Integration
+
+| Projekt | URL | Zweck |
+|---------|-----|-------|
+| chromem-go | github.com/philippgille/chromem-go | Vektordatenbank |
+| go-openai | github.com/sashabaranov/go-openai | OpenAI-Client |
+| telegram-bot-api | github.com/go-telegram-bot-api | Telegram-Integration |
+| discordgo | github.com/bwmarrin/discordgo | Discord-Integration |
 
 ### Lernressourcen
-- YAML: yaml.org/spec
-- Markdown: markdownguide.org
-- Go: go.dev/doc
-- SQLite: sqlite.org/docs
-- Docker: docs.docker.com
+
+| Thema | Ressource |
+|-------|-----------|
+| YAML | yaml.org/spec |
+| Markdown | markdownguide.org |
+| Go | go.dev/doc |
+| SQLite | sqlite.org/docs |
+| Docker | docs.docker.com |
 
 ### Tools & Hilfsmittel
-- YAML Validator: yamllint.com
-- Cron-Generator: crontab.guru
-- bcrypt Generator: bcrypt-generator.com
-- TOTP Apps: Google Authenticator, Authy, Aegis
+
+| Tool | Link |
+|------|------|
+| YAML Validator | yamllint.com |
+| Cron-Generator | crontab.guru |
+| bcrypt Generator | bcrypt-generator.com |
+| TOTP Apps | Google Authenticator, Authy, Aegis |
 
 ---
 

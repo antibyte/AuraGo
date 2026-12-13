@@ -34,7 +34,8 @@ Open **Aura Drift** from the Desktop start menu (Games). The garage has five tab
 track, setup and keys (with a scrollable Weapon Arsenal guide for all 27 gadgets). Pick a mode,
 a car and a track, then start; drag the 3D garage showcase car to inspect it from any angle or
 click it to honk and wiggle. Selecting a track applies its recommended lap count (two laps, about
-three minutes); the Daily route always runs three laps.
+three minutes); the Daily route always runs three laps. The track tab has a **Laps** selector (one
+to six) that is active in quick race only, because records are kept per track.
 
 | Input | Action |
 | --- | --- |
@@ -57,8 +58,8 @@ only after a user interaction and suspends on pause. A read-only Desktop still a
 but does not write settings or personal bests.
 
 Settings (saved per browser): car and livery (eight cars, four liveries each), camera,
-graphics tier (auto, low, medium, high, ultra), volume, mute, reduced motion, weapons on or
-off, and ghost display.
+graphics tier (auto, low, medium, high, ultra), volume, a separate music trim for the score alone,
+mute, reduced motion, weapons on or off, ghost display and voice commentary.
 
 The track camera prints one postcard per race. After the opening seconds it looks for a
 jump or a charged drift. After 14 seconds a drive past 20 km/h also qualifies. The print
@@ -89,6 +90,10 @@ interrupts the applause. Each audience reacts independently on the race clock.
 The weapon setting (Setup tab) switches pickups off in every mode that allows them. Time
 trial and Drift Attack never use weapons.
 
+The **Rivals** selector on the mode tab sets the field size from one to five opponents in every
+mode that fields opponents (quick race, cup, daily route, elimination and hot potato); it is
+hidden in time trial and Drift Attack, which run alone.
+
 Time trial shows a live **delta** under the sector boxes: the gap in seconds against a
 reference lap, green while ahead and red while behind, with a bar that grows from the centre.
 The reference is the running ghost when one is on track, otherwise the player's fastest
@@ -102,8 +107,8 @@ shown in km/h).
 
 ### Cars
 
-Power, mass, grip and drag are relative to Vektor (1.00). Each car has one quirk, shown in the
-garage.
+Power, mass, grip and drag are relative to Vektor (1.00). Each car has one quirk, listed in the
+table below; the garage shows a short line about each car.
 
 | Car | Body | Power | Mass | Grip | Quirk |
 | --- | --- | --- | --- | --- | --- |
@@ -531,8 +536,8 @@ so the move does not stutter. It is skipped under reduced motion.
   Salt flats and glacier stay sparse on purpose: bare ground is their identity.
 - Detailed flora: `ui/3d/aura-drift/flora-v1/` holds thirteen image-to-3D plants (eight trees, three
   shrubs and two cacti) with their own WebP texture, `manifest.json` and `NOTICE.txt`; the pack is
-  about 7.01 MB. The models are Tripo meshes made from Codex CLI reference paintings, so they are
-  **not MIT**: `NOTICE.txt` states their terms. The sources, scripts and provenance are in
+  about 7.35 MB (7.01 MiB). The models are Tripo meshes made from Codex CLI reference paintings, so
+  they are **not MIT**: `NOTICE.txt` states their terms. The sources, scripts and provenance are in
   `assets/aura-drift/flora/`.
   `aura-drift-flora-pack.js` places the plants beside the road through `AD.floraPackPlacements`
   (pure and tested on all eight tracks) and loads the models of the track's biome from the pack.
@@ -713,7 +718,7 @@ complaints without giving the rivals a different solver:
   Daily routes include smooth raised-cosine hill sections (`hills` with steep crests and
   scenic rollers, keeping start/finish straights flat); fast cars driving over steep convex
   crests catch air (`source: 'hill'`) as the road falls away downhill and land cleanly down
-  the slope. Ground and props are generated per 320 m chunk with an LRU cache capped by quality tier.
+  the slope. Ground and props are generated per 256 m chunk with an LRU cache capped by quality tier.
   `AD.validateTrack` checks length, width, spacing, corner radius, elevation bounds and
   overlapping sections.
   Each layout has three timing sectors and drift zones at its sharpest corners.
@@ -829,10 +834,11 @@ described by its `manifest.json`, which marks each file `own-synthesis` or with 
   the live Web Audio synthesis (the earlier engine, music and bed code), so the game plays
   without the pack.
 - **Loudness:** sound effects and engines have decoded-peak targets; each biome's music has one
-  gain that puts the song at -16 LUFS (peak -1 dBFS). An earshot `measure` pass on the 12 polish
-  stingers reports no clipped samples, true peaks of -0.9 to -1.7 dBTP and -17.0 to -8.7 LUFS
-  (the three 0.3 s ticks are too short for a LUFS reading). Bells and ticks attack in 0 to 2 ms,
-  the whoosh and shimmer swells in 61 to 216 ms. **No human listening pass has happened yet.**
+  gain that puts the song at -16 LUFS (peak -1 dBFS). The polish round builds eight groups with 19
+  files. An earshot `measure` pass on the polish stingers reports no clipped samples, true peaks of
+  -0.9 to -1.7 dBTP and -17.0 to -8.7 LUFS (the three 0.3 s ticks are too short for a LUFS
+  reading). Bells and ticks attack in 0 to 2 ms, the whoosh and shimmer swells in 61 to 216 ms.
+  **No human listening pass has happened yet.**
 
 The build (`scripts/build-aura-drift-audio.mjs`) renders deterministically and `--check` verifies
 the committed pack without ffmpeg. See `assets/aura-drift/audio/README.md` for the synthesis
@@ -847,17 +853,19 @@ peak numbers are measured; whether the mix sounds right is open.
 The radio comments on the race: eight drivers (Viktor, Rosi, Bruno, Heidi, Ilse, Gustav, Kurt,
 Dolores) react to being overtaken, to hits (including Stink Bomb, Sticky Bomb and Nitro Thief),
 to the player's crashes, to spider and zombie encounters and to the race result, and the marshal
-comments on respawns (`1..8` wordings), animal crossings, player wins, spider warnings/hits/webs
-(`marshal.17..24`), zombie warnings/hits (`marshal.25..28`), rough weather/lightning (`marshal.29`)
-and gift parcels / Apex Super Turbo pads (`marshal.30`). The rules live in
+comments on respawns (`marshal.1..6`), animal crossings (`marshal.7..12`), player wins
+(`marshal.13..16`), spider warnings/hits/webs (`marshal.17..24`), zombie warnings/hits
+(`marshal.25..28`), rough weather/lightning (`marshal.29`) and gift parcels / Apex Super Turbo pads
+(`marshal.30`). The rules live in
 `ui/js/desktop/apps/aura-drift-banter.js`: at most one line every seven seconds, never the same
 speaker twice in a row in multi-car races (while solo 0-opponent runs allow consecutive marshal
 announcements after cooldowns), at most one line of the same kind every twenty seconds and at most
 one line of the same key every sixty seconds.
 
 - **Variable wordings per line.** `aura_drift.marshal.1..16` each hold **eight** wordings per
-  locale; `aura_drift.marshal.17..30` and all `aura_drift.banter.<driver>.<kind>` lines (eleven
-  kinds including `spider` and `zombie`) each hold **six** wordings per locale. The radio cycles
+  locale; `aura_drift.marshal.17..30` and all `aura_drift.banter.<driver>.<kind>` lines (nine
+  kinds: `pass`, `passed`, `hit`, `got_you`, `wreck`, `win`, `style`, `spider` and `zombie`) each
+  hold **six** wordings per locale. The radio cycles
   through the available wordings before repeating one and remembers them across races in the
   same window. Warmed voice clips take priority. The English voice uses the same wording
   index as the subtitle.
@@ -877,7 +885,7 @@ one line of the same key every sixty seconds.
   own in the memory cache and in IndexedDB, so the second time a wording comes around it is
   instant. The warm-up speaks the first wording of every line first and the alternatives
   afterwards, and it pauses while a race runs.
-- **Cost:** 102 lines (88 x 6 + 16 x 8 - adjusted across speaker keys = 644 wordings) take roughly
+- **Cost:** 102 lines (86 x 6 + 16 x 8 = 644 wordings) take roughly
   three hours in the background at ~17 s per clip before every wording of every line is ready;
   until then the radio prefers the wordings that are already there.
 

@@ -6,7 +6,9 @@
 
 Zahlen, Issues, Affect, 3D-Graph. Kein zweiter Chat.
 
-Erreichbar unter `http://localhost:8088/dashboard` oder über das Radialmenü (☰ → 📊 Dashboard). Bei aktivierter Web-UI-Authentifizierung ist ein Login erforderlich.
+> Stand: 12. Dezember 2026
+
+Erreichbar unter `https://localhost/dashboard` (ohne HTTPS `http://localhost:8088/dashboard`) oder über das Radialmenü (☰ → 📊 Dashboard). Bei aktivierter Web-UI-Authentifizierung ist ein Login erforderlich.
 
 ## Inhaltsverzeichnis
 
@@ -469,6 +471,8 @@ Die Personality Engine nutzt **benannte Mood-Zustände**, keine einfache Happy/S
 | **concerned** | Aufmerksam bei Problemen oder Risiken |
 | **relaxed** | Ruhig, entspannte Interaktion |
 
+Diese neun Zustände trägt das **Mood-Badge** im Bereich Persönlichkeit. Das **Stimmungsverlauf-Diagramm** kennt zusätzlich **excited**, **neutral** und **bored** — die zeigen sich nur im Verlauf, nicht im Badge.
+
 Mood-Wechsel werden mit Auslöser-Text protokolliert und im Stimmungsverlauf angezeigt. Mit aktivem Emotion Synthesizer kommt eine reichere emotionale Beschreibung und Timeline hinzu.
 
 > 🔍 **Vertiefung:** Siehe [Kapitel 10: Persönlichkeit](10-personality.md) für Engine-Konfiguration und Trait-Verhalten.
@@ -565,7 +569,7 @@ Karten, Blöcke und Dialoge in dieser Spalte heißen wie in der Oberfläche.
 
 ## Tipps
 
-- **Bereich direkt verlinken.** `http://localhost:8088/dashboard#automations` öffnet Automationen; die IDs stehen in der Tabelle unter Aufbau. Alte Links wie `#agent` funktionieren weiterhin und werden durch `#personality` ersetzt.
+- **Bereich direkt verlinken.** `https://localhost/dashboard#automations` öffnet Automationen; die IDs stehen in der Tabelle unter Aufbau. Alte Links wie `#agent` funktionieren weiterhin und werden durch `#personality` ersetzt.
 - **Karten einklappen:** Mit ▼ lassen sich Karten einklappen; die Auswahl wird pro Karte gemerkt.
 - **Lagebild verschlanken:** mit **Anpassen**.
 - **Theme und Dichte.** Die Theme-Schaltfläche in der Kopfzeile wechselt durch die Web-UI-Themes und gilt für alle Seiten; die Dichte-Schaltfläche wechselt zwischen **Komfortabel** und **Kompakt**, gemeinsam mit den anderen Workspace-Seiten, die sie haben.

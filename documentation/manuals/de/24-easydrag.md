@@ -88,7 +88,7 @@ Schrittbeschreibungen, keine gespeicherten Testdaten oder Lauf-Ausgaben. Gib des
 auch im Zieltext keine Geheimnisse ein. Ohne verfügbaren Anbieter bleiben Vorlagen
 und manuelles Bearbeiten nutzbar.
 
-1. Öffne **EasyDrag** auf dem Desktop. Wähle **Neuer Flow** und gib ihm einen Namen, oder starte mit einer **Vorlage**.
+1. Öffne **EasyDrag** auf dem Desktop. Das Fenster öffnet sich maximiert. Wähle **Neuer Flow** und gib ihm einen Namen, oder starte mit einer **Vorlage**.
 2. Klicke **Auslöser wählen** und such dir einen Auslöser aus.
 3. Wähle den Auslöser aus und drücke **Strg+K**: Die Schnellsuche fügt den nächsten Schritt direkt dahinter ein und verbindet ihn. **Tab** verschiebt nur den Fokus. Du kannst auch **Hinzufügen** an der gewählten Karte nutzen oder Schritte aus der Leiste links auf die Fläche oder auf eine Verbindung ziehen.
 4. Doppelklicke einen Schritt (oder drücke **Enter**), um ihn zu bearbeiten. Der Inspektor öffnet sich im Editor, nicht als Dialog. Er hat die Reiter Eingabe, Parameter und Ausgabe. Parameter hat drei Teile: *Werte*, *Einstellungen* und *Notiz*. Im Reiter Eingabe siehst du die Daten früherer Schritte: aus dem letzten Test oder Lauf, oder als Beispiel. Ziehe einen Wert über den Reiter Parameter und dann in ein Feld, oder klicke ihn an, um ihn an der letzten Cursorposition einzufügen. Bezüge erscheinen als farbige Chips mit Schritt und Feld, etwa „Websuche › results“. Im Text stehen sie als `{{websuche.results}}`.
@@ -426,7 +426,7 @@ exportiert nur technische Metadaten, ohne Namen, Dateninhalte oder Fehlermeldung
 Beim Vergleichen wird kein Schritt erneut ausgeführt.
 
 - Die Liste **Läufe** (geöffnet aus dem Panel der Statusanzeige oder dem Menü *Ansicht*) zeigt zunächst die letzten 50 Läufe, gefiltert nach *Alle*, *Fehler*, *Tests* oder *Live*. **Ältere Läufe laden** holt die nächste aufbewahrte Seite; die Suche durchsucht die geladenen Einträge. Aktualisieren beginnt wieder bei der neuesten Seite. Ein Klick öffnet die genaue Flow-Version mit den gespeicherten Ein- und Ausgaben, nur zum Lesen. Schrittverlauf und Fehlerhinweis helfen bei der Diagnose. **Zurück zum Entwurf** oder **Esc** führt zurück. Die Schritte-Leiste bleibt in der Laufansicht verborgen; ein Fehlerlauf öffnet sich beim gescheiterten Schritt. Ein weiterhin sichtbarer Speicherhinweis trägt **Entwurf: …** und gehört zu deinem bearbeitbaren Entwurf, nicht zum aufgezeichneten Lauf.
-- **Mit diesen Daten erneut testen** öffnet den Testdialog mit den Auslöserdaten des betrachteten Laufs. Ersetze ausgeblendete oder ausgelassene Werte vor einem echten Test. Der Dialog nennt die echten Auswirkungen und fragt vor dem Start; Daten werden nur mit *Diese Daten für spätere Tests merken* gespeichert. Der Knopf fehlt während eines laufenden Tests und bei unvollständig aufbewahrten Auslöserdaten.
+- In der Laufansicht öffnet **Mit diesen Daten erneut testen** den Testdialog mit den Auslöserdaten des betrachteten Laufs. Ersetze ausgeblendete oder ausgelassene Werte vor einem echten Test. Der Dialog nennt die echten Auswirkungen und fragt vor dem Start; Daten werden nur mit *Diese Daten für spätere Tests merken* gespeichert. Der Knopf fehlt während eines laufenden Tests und bei unvollständig aufbewahrten Auslöserdaten.
 - Ein Lauf, der noch nicht beendet ist (*In Warteschlange* – auch wenn er auf einen freien Platz wartet – oder *Läuft*), öffnet sich aus der Liste wie jeder andere Lauf; **Stoppen** im Kopf stoppt ihn dort, auch wenn ein Auslöser oder ein anderes Fenster ihn gestartet hat. Außer bei einem Test fragt EasyDrag vorher nach; Schritte, die schon gelaufen sind, werden nicht rückgängig gemacht. Auch ein schreibgeschützter Desktop bietet **Stoppen** an, denn Stoppen ändert keinen Flow; schreibgeschützte Missionen lehnen es ab.
 - **Jetzt ausführen** (das Panel der Statusanzeige, das Menü ⋯, das Menü *Flow* oder das Menü einer Karte auf der Startseite) startet die veröffentlichte Version. Der Flow muss **Aktiv** sein: Solange er pausiert ist, ist *Jetzt ausführen* ausgeschaltet, und sein Tooltip sagt, dass du den Flow zuerst einschalten musst, so wie Mission Control eine pausierte Mission nicht ausführt. **Testen** geht in beiden Fällen.
 - Ein Flow, der in seinen Einstellungen auf *Überspringen* steht, überspringt neue Läufe, solange noch einer läuft: **Jetzt ausführen** startet dann nichts und sagt das.
@@ -531,7 +531,7 @@ externen Aktionen.
 - *Alle auswerten* nimmt bis zu 16 Fragen in ihrer Reihenfolge entgegen und liefert ein `answers`-Objekt mit Frage-IDs als Schlüsseln. Fragetypen: *Auswahl*, *Ja/Nein* und *Bewertung*. Liegt mindestens eine Antwort unter der Schwelle, geht der Flow zu *Unsicher*, sonst über `out` weiter.
 - Jede Frage hat Vorlagen-fähige Anweisungen. Auswahl-IDs sind stabile Bezeichner, ihre Namen dienen der Anzeige. Bewertungsoptionen erhalten unterschiedliche Zahlenwerte (standardmäßig ihre nullbasierte Reihenfolge); das Ergebnis enthält den Erwartungswert. Ja/Nein verwendet immer die festen IDs `no` und `yes`.
 - Modellausgaben sind nicht vertrauenswürdige Daten. Technische Fehler stoppen den Lauf oder nehmen den *Fehlerpfad*; *Weitermachen* steht nicht zur Auswahl, da ein fehlgeschlagener Aufruf kein gültiges Entscheidungsergebnis hat.
-- GPU/iGPU-Inferenz ist standardmäßig erforderlich. CPU-Fallback muss ausdrücklich unter **Config → Decisions** freigegeben werden und kann dort wieder entzogen werden. Status und fehlende Einrichtung zeigt der Schritt an.
+- GPU/iGPU-Inferenz ist standardmäßig erforderlich. CPU-Fallback muss ausdrücklich unter **Konfiguration → Agent-Verhalten → Entscheidungen** freigegeben werden und kann dort wieder entzogen werden. Status und fehlende Einrichtung zeigt der Schritt an.
 
 ## Wenn ein Schritt scheitert
 
@@ -604,8 +604,9 @@ dem Neuladen der Seite Bibliothek und Mission Control, bevor du dasselbe Pack er
 
 ## Einstellungen
 
-*Config → Agent-Tools → EasyDrag-Flows*:
+*Konfiguration → Apps & Arbeitsbereiche → EasyDrag-Flows*:
 - *Flows aktivieren*, *Gleichzeitige Läufe (1–32)*, *Gleichzeitige Schritte pro Lauf (1–16)*, *Laufhistorie aufbewahren (Tage, 1–365)* und *Gespeicherte Läufe pro Flow (10–5000)*. Änderungen daran wirken nach einem Neustart; schaltest du *Flows aktivieren* aus, ist EasyDrag sofort abgeschaltet (siehe [Wenn EasyDrag abgeschaltet ist](#wenn-easydrag-abgeschaltet-ist)), veröffentlichte Flows starten von da an aber von selbst keine neuen Läufe mehr (Zeitpläne, Ereignisse, Datum/Uhrzeit-Timer); ein Lauf, der schon läuft, geht weiter, bis du ihn unter **Läufe** stoppst.
+- *Lokale Läufe nach Neustart fortsetzen* (`flows.durable_enabled`, Voreinstellung aus) lässt rein lokale Läufe nach einem Neustart weiterlaufen (siehe [Lokale Läufe fortsetzen](#lokale-läufe-fortsetzen)). Einschalten wirkt erst nach einem Neustart; Ausschalten gilt sofort und erhält gespeicherte Läufe. Werkzeuge, Modelle, Bausteine und Stapel sind ausgeschlossen.
 - *KI-Anbieter für KI-Schritte*: Wähle einen Anbieter aus deiner Provider-Liste. KI-Schritte, die auf „Standardmodell“ stehen, nutzen ihn; ohne Auswahl nutzen sie das Hauptmodell. Die Einstellung gilt sofort.
 - Die Agenten-Optionen (*Agent darf Flows nur lesen*, *Agent darf Flows veröffentlichen*) sind gesperrt. Sie greifen, sobald der Agent mit Flows arbeiten kann.
 - *EasyDrag öffnen* öffnet die App auf dem Desktop.

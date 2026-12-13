@@ -6,6 +6,8 @@
 
 Chat, Config, Desktop, Missions — eigene Seiten, kein Single-Page-Framework. Die Dateien kommen aus dem **lokalen Ressourcenpaket**, nicht aus `go:embed` der ganzen `ui/`-Quelle. Fehlt das Paket, bleibt die Reparaturseite.
 
+> Stand: 12. Dezember 2026
+
 Die meisten Seiten brauchen `web_config.enabled: true`. Navigation lädt neu.
 
 [![Echter Virtual Desktop](../../screenshots/desktop.png)](../../screenshots/desktop.png)
@@ -27,7 +29,7 @@ Die meisten Seiten brauchen `web_config.enabled: true`. Navigation lädt neu.
 2. [Das Radial-Menü](#das-radial-menü)
 3. [Die Chat-Oberfläche](#die-chat-oberfläche)
 4. [Das Dashboard](#das-dashboard)
-5. [Die Config-Oberfläche](#die-config-oberfläche)
+5. [Die Konfigurations-Oberfläche](#die-konfigurations-oberfläche)
 6. [Virtual Desktop](#virtual-desktop)
 7. [Mission Control](#mission-control)
 8. [Looper](#looper)
@@ -51,16 +53,16 @@ Der Header ist auf allen Seiten identisch und enthält:
 Je nach Seite werden verschiedene Buttons angezeigt:
 
 **Im Chat:**
-- `New Session` – Chat zurücksetzen
-- `debug` – Debug-Pill (klickbar zum Umschalten)
-- `Agent Active` – Status-Pill
+- `Neuer Chat` – Chat zurücksetzen
+- `Debug` – Debug-Pill (klickbar zum Umschalten)
+- `Agent aktiv` – Status-Pill
 
 **Im Dashboard:**
 - Menü-Button für die Bereichs-Seitenleiste (nur in Fenstern bis 900 px Breite) und der Dichte-Umschalter (**Komfortabel** / **Kompakt**)
 
-**In Config:**
-- `Save` – Änderungen speichern
-- `Restart` – AuraGo neu starten
+**In der Konfiguration:**
+- `Speichern` – Änderungen speichern
+- `Neustart` – AuraGo neu starten
 
 ### Rechts: Globale Steuerung
 
@@ -73,28 +75,24 @@ Je nach Seite werden verschiedene Buttons angezeigt:
 
 Das Radial-Menü ist die Hauptnavigation. Es öffnet sich als kreisförmiges Menü von der oberen rechten Ecke.
 
-```text
-                    ┌─────────┐
-              🥚   │  Chat   │   💬
-    Invasion ─────┤   ☰     ├───── Telegram
-                  │ Trigger │
-              ⚙️   └────┬────┘   📊
-    Config ────────────┼────────── Dashboard
-                       │
-              🚀 ──────┴────── 🚀
-            Missions     (weitere)
-```
-
 ### Menüpunkte
 
 | Icon | Name | Beschreibung |
 |------|------|--------------|
 | 💬 | Chat | Haupt-Chat-Oberfläche |
 | 📊 | Dashboard | System-Metriken und Analytics |
-| 🚀 | Missions | Automatisierte Aufgaben |
-| ⚙️ | Config | Konfiguration bearbeiten |
+| ▣ | Desktop | Virtual Desktop mit Apps, Fenstern und Spaces |
+| 🚀 | Missionen | Automatisierte Aufgaben |
+| 📋 | Spickzettel | Cheat-Sheets mit Markdown und Anhängen |
+| 📁 | Medienansicht | Bilder, Audio, Videos und Dokumente mit Mehrfachauswahl |
+| 📚 | Wissenszentrale | Kontakte, Dateien, Geräte, Zugangsdaten und Termine |
+| 🐳 | Container | Docker-Container mit Logs, Inspect und Terminal |
+| 🧩 | Fähigkeiten | Skills verwalten, Agent-Skills erstellen, importieren und testen |
+| ⚙️ | Konfiguration | Konfiguration bearbeiten |
 | 🥚 | Invasion | Remote-Deployment |
-| 🔓 | Logout | Abmelden (wenn Auth aktiviert) |
+| 🔓 | Abmelden | Abmelden (wenn Auth aktiviert) |
+
+> Die Seiten **Pläne** (`/plans`) und **TrueNAS Speicher** (`/truenas`) sind im Menü ausgeblendet, direkt über ihre URL aber erreichbar. Die frühere Bildergalerie liegt heute unter `/media`; `/gallery` leitet dorthin weiter.
 
 ### Bedienung
 
@@ -185,7 +183,7 @@ Der Statusblock oben in der Seitenleiste zeigt in jedem Bereich den Gesamtzustan
 
 Details: [Kapitel 13: Dashboard](13-dashboard.md)
 
-## Die Config-Oberfläche
+## Die Konfigurations-Oberfläche
 
 Hier bearbeitest du die `config.yaml` über ein Web-Formular.
 
@@ -239,21 +237,25 @@ Der Virtual Desktop öffnet Workspace-basierte Apps direkt im AuraGo-Browser-Des
 | **Code Studio** | Container-basierte IDE mit Dateibaum, Editor, Suche, Terminal und Agent-Kontext. Dazu kommen schreibgeschützte Git-Diff-Tabs (Working Tree oder Index) und eine Visual-Studio-artige untere Leiste mit Problems, Output und Terminal |
 | **CYD Creator** | Apps für Cheap-Yellow-Display-Boards (ESP32/ESP32-S3) entwerfen, coden und bauen: ein Designer, ein Agent, der den Code schreibt, ein Docker-Build, Flashen über Web Serial und Updates über WLAN ([Kapitel 25](25-cyd-creator.md)) |
 | **Terminal** | Workspace-Terminal mit wählbaren CRT-Stilen (Retro-Röhren-Look); mit **Retro-Net** (standardmäßig an) zusätzlich ein Wählerverzeichnis für Telnet-BBS, C64-Boards, MUDs u. a. — siehe unten |
-| **Autor / Tabellen / Notizen / Viewer** | Nativer DOCX-Textprozessor, native Tabellenkalkulation und Rich-Notiz-Editor (Liste, Live-Vorschau, Tags, Rich-Layout) sowie Dateibetrachter |
-| **Pixel** | Ebenen-Bildeditor mit Masken, Mischmodi, Auswahlen, Retuschewerkzeugen, 80 Filtern und Anpassungen, 43 Generatoren, Freistellen (auf dem Gerät oder KI-Modelle auf Abruf), Befehlspalette und OpenRaster-Projekten (`.ora`). Dazu kommt das ältere KI-Panel mit Providern ([Kapitel 31](31-pixel.md)) |
+| **Writer / Sheets / Notes / Viewer** | Nativer DOCX-Textprozessor, native Tabellenkalkulation, Rich-Notiz-Editor (Liste, Live-Vorschau, Tags, Rich-Layout) und Dateibetrachter. Im deutschen Startmenü heißen sie „Autor", „Tabellen" und „Notizen" |
+| **Editor** | Textdateien im Workspace bearbeiten |
+| **Pixel** | Ebenen-Bildeditor mit Masken, Mischmodi, Auswahlen, Retuschewerkzeugen, 84 Filtern und Anpassungen, 43 Generatoren, Freistellen (auf dem Gerät oder KI-Modelle auf Abruf), Befehlspalette und OpenRaster-Projekten (`.ora`). Dazu kommt das ältere KI-Panel mit Providern ([Kapitel 31](31-pixel.md)) |
 | **Video Studio** | Mehrspur-Videoeditor mit Keyframes, Speed-Ramps, LUTs, Masken, Chroma-Key, WebGL2-Vorschau und FFmpeg-Export. Standardmäßig aus ([Kapitel 26](26-video-studio.md)) |
 | **Bookshelf** | Bibliothek und E-Book-Reader für EPUB, MOBI/KF8, FB2, CBZ, TXT und PDF aus lokalen Ordnern, Uploads und verbundenen Quellen ([Kapitel 27](27-bookshelf.md)) |
 | **Mailer** | Mail-Client für IMAP-, POP3- und SMTP-Konten, Google über gog und AgentMail, mit Hintergrund-Sync ([Kapitel 28](28-mailer.md)) |
 | **Infra** | Die gemeinsame Homelab-Karte: Karten-, Topologie- und Listenansicht mit Live-Stromwerten, gefüllt aus ausdrücklichen Quell-Importen; Quellenänderungen und Energieaktionen sind optional ([Kapitel 29](29-infra.md)) |
-| **Zipper** | ZIP-Archive durchsuchen und Dateien in den Workspace extrahieren |
-| **Camera / Gallery / Music Player** | Kamera-Aufnahme, Galerie und Musikwiedergabe |
+| **Zipper** | ZIP-Archive durchsuchen, Dateien in den Workspace extrahieren und Archive neu erstellen |
+| **Camera / Gallery / Music Player** | Kamera-Aufnahme, Galerie und zwei Musikplayer: „Winamp" im Retro-Gewand und der vollwertige Musikplayer mit Live-Spektrum, Playlist und System-Medientasten |
 | **Radio / TeeVee / Noisemaker** | Retro-Radioempfänger, CRT-Fernseher für Live-Streams (IPTV); Noisemaker: KI-Musikstudio als Werkbank – links die Song-Erstellung (Einfach-Modus mit Genre-Presets oder Eigener Modus mit Stil, Lyrics, Titel und lokalen ACE-Step-Reglern), rechts die Bibliothek (Raster/Liste, Suche, Favoriten, Mehrfachauswahl) und unten eine persistente Player-Leiste mit Warteschlange, Shuffle/Repeat, Visualizer und „Jetzt läuft“-Ansicht. Fenstermenüs (Datei/Bearbeiten/Ansicht/Wiedergabe) und Kontextmenüs decken alle Aktionen ab. |
+| **TubeWatch** | YouTube-Kanäle ohne Google-Login und ohne API-Key verfolgen: neue Videos je Kanal auf einen Blick, wahlweise mit Benachrichtigung oder einer vom LLM geschriebenen Zusammenfassung ([TubeWatch](../../tubewatch.md)) |
 | **Synth Studio** | Musik mit synthetischen Instrumenten und MIDI im Browser anordnen und aufnehmen: 120 Werksounds plus eine General-MIDI-Bank, ein Piano-Roll-Editor, ein Strudel-Live-Coding-Modus sowie WAV-, MIDI- und Stem-Exports ([Kapitel 36](36-synth-studio.md)) |
 | **Game Maker Studio** | Isolierte Offline-2D-/3D-Spielentwicklung mit Sprite-Bibliothek und Asset-Browser |
 | **OpenSCAD / 3D Viewer** | Parametrisches 3D-Modellieren mit Vorschau bzw. STL-Betrachter |
+| **Forma Studio** | 3D-Modelle aus Textprompts erzeugen, in 3D prüfen und nacharbeiten: der Agent schreibt Forma-Pipe-Quelltext, die lokale Engine macht daraus Geometrie ([Forma Studio](../../forma-studio.md)) |
+| **SVG Magic** | PNG- und JPEG-Bilder in bearbeitbare Vektorgrafiken umwandeln (Unlimited-SVG auf dem Server) ([SVG Magic](../../svg-generator.md)) |
 | **Layerling** | Lokaler Browser-CAD-Editor (Projekte als `.lyl`; öffnet STL, OBJ, 3MF, STEP/STP und SVG, exportiert STL, OBJ, 3MF, STEP und PNG). Optional; Agent-Zugriff standardmäßig aus — Details in [Kapitel 8](08-integrations.md#layerling-desktop-cad) |
 | **Homepage Studio** | Verwaltete Website-Projekte bauen, prüfen und deployen. Der Design-Picker bietet 25 mitgelieferte DESIGN.md-Templates mit je einem Vorschaubild, und eine Auswahl gilt für eine Website |
-| **Software Store** | Verwaltete Docker-Apps wie Homarr, n8n, Node-RED, Open WebUI, Arcane, Termix, code-server, Dozzle, Beszel und OliveTin installieren und bedienen |
+| **Software Store** | Verwaltete Docker-Apps installieren und bedienen: unter anderem Homarr, n8n, Node-RED, Open WebUI, DeepTutor, ByteStash, IT Tools, FileBrowser Quantum, OliveTin, AdGuard Home, Excalidraw, Uptime Kuma, Node64, Stirling PDF, QuakeJS Rootless, RomM, Beszel, Dozzle, Arcane, code-server, Termix, CommandCode, Velxio, OpenSCAD, Ziro Designer, PrintGuard und God's Eye View ([Kapitel 8](08-integrations.md)) |
 | **Docker Manager** | Lokale und entfernte Compose-Stacks verwalten, Live-Logs und Ressourcenverbrauch ansehen, ein Terminal öffnen und mit **Aufräumen** Speicherplatz freigeben |
 | **Quick Connect** | SSH-, VNC-, RDP- und serielle Verbindungen verwalten |
 | **Network Cameras** | go2rtc-Kamera-Streams ansehen; Personenerkennung mit Ereignissen, Zonen und Scharfschaltung |
@@ -267,30 +269,42 @@ Der Virtual Desktop öffnet Workspace-basierte Apps direkt im AuraGo-Browser-Des
 | **Calendar / Todo / People / Pet Picker** | Terminplanung, Aufgaben, Kontakte (mit KG-Anreicherung) und Auswahl der animierten Persona-Haustiere (OpenPets) |
 | **FindIt** | Lokales Inventar für Elektronikbauteile, PC-Komponenten, Geräte, Werkzeuge und Verbrauchsmaterial: Artikelspezifikationen, Bestand je Lagerort, Stücklisten für Projekte, CSV-Import/-Export, Fotos und Etiketten ([FindIt](../../findit.md)) |
 | **Wikipedia** | Die auf dieser AuraGo-Instanz installierte Offline-Wikipedia durchsuchen und lesen: Titelvorschläge und Volltextsuche im lokalen Kiwix-Index, ganz ohne Netzwerkzugriff ([Local Wikipedia](../../local-wikipedia.md)) |
+| **Chibi Sensei** | Schritt für Schritt einen eigenen Datensatz für ein kleines Sprachmodell sammeln, prüfen und auf Kaggle trainieren; das fertige GGUF-Modell kannst du herunterladen ([Chibi Sensei](../../chibi-sensei.md)) |
+| **Beyond** | Zwei KI-Experimente zum Zuschauen: vier AuraGo-Persönlichkeiten diskutieren ein Thema im Kreis, und ein Agent versucht, auf einer zufällig erzeugten Insel allein zu überleben ([Beyond](../../beyond.md)) |
 | **Cheater** | Cheat-Sheet-Verwaltung mit Markdown und Anhängen |
-| **Calculator / Settings / System Info / Log Viewer** | Rechner, Desktop-Einstellungen, Systemdiagnose und Live-Logtail |
+| **WasBas** | BASIC-IDE: QBasic-artige Programme schreiben, prüfen und ausführen; sie werden zu WebAssembly kompiliert, Projekte liegen im Workspace ([WasBas](../../wasbas.md)) |
+| **WasBas Handbook** | Das WasBas-Handbuch als App: Tour durch die Sprache, vollständige Referenz und jede Fehlermeldung erklärt, mit Beispielen, die sich in der IDE öffnen |
+| **SystemGuard** | Guardian-Entscheidungen nachlesen und die AuraGo-Laufzeit passiv auf Sicherheitsrisiken prüfen ([SystemGuard](../../systemguard.md)) |
+| **TurboFlash** | Mikrokontroller-Firmware über eine browserseitige Verbindung flashen und verifizieren ([TurboFlash](../../turboflash.md)) |
+| **Disk Management** | Laufwerke des Servers ansehen und Mount-Punkte verwalten ([Disk Management](../../desktop-disk-management.md)) |
+| **Calculator / Settings / Log Viewer** | Rechner, Desktop-Einstellungen und Live-Logtail. **System Info** gibt es zusätzlich: Es öffnet sich über das Kontextmenü des Desktops, nicht über das Startmenü |
 | **ECalc** | Elektronik-Formelsammlung: interaktive Rechner mit Schaltplänen, gesetzten Formeln und Live-Ergebnissen, dazu E-Reihen-Werte für Widerstände. Läuft im Browser und braucht keine Einrichtung ([Kapitel 32](32-ecalc.md)) |
 | **Aura Drift** | Offline-3D-Rennspiel mit 2D-Ersatzansicht: deterministische Reifenphysik, acht Strecken und Autos, sieben Modi, synthetisierter Sound und optionale Waffen ([Kapitel 33](33-aura-drift.md)) |
 | **StarTrader** | Offline-Weltraum-Handelsspiel: 64 Galaxien mit Seed, Märkte, Fraktionen im Krieg, Aufträge und das Gesetz, 3D-Flug mit taktischer 2D-Ansicht und Strudel-Soundtrack ([Kapitel 37](37-startrader.md)) |
 | **Storymaker** | Erklärvideos: Szenen mit Comicfiguren, Requisiten und Umgebungen inszenieren, den Sprechtext schreiben, Stimme und Musik wählen, die Vorschau ansehen und ein MP4 mit Ton, Untertiteln und getrennten Tonspuren exportieren, danach in Video Studio weiterschneiden (der Export braucht FFmpeg und einen Browser). Der Storymaker-Agent schreibt den Film aus einem Thema, in der App oder aus dem Chat, siehe [Storymaker](../../storymaker.md) |
-| **Galaxa Deluxe / Chess / NASSCAD / Systemwelt** | Arcade-Spiel, Schach (mit Agent-Gegner), Docking-Spiel und begehbare 3D-Systemstadt mit Robotern, Telemetrie und Turm-Stimme. Die Stadt hat emissive Kaikantenlaternen am Wasser, eine Dämmerungsatmosphäre mit Laternenbrummen und einen Begleiter, der eine geschlossene Uferrunde abläuft |
-| **AuraGolf** | Achtzehn Low-Poly-3D-Minigolf-Löcher für ein bis vier Personen auf demselben Gerät, mit Bestnoten und Übungsmodus ([AuraGolf](../../minigolf.md)) |
+| **Galaxa Deluxe / Chess / Systemwelt** | Arcade-Spiel, Schach (mit Agent-Gegner) und begehbare 3D-Systemstadt mit Robotern, Telemetrie und Turm-Stimme. Die Stadt hat emissive Kaikantenlaternen am Wasser, eine Dämmerungsatmosphäre mit Laternenbrummen und einen Begleiter, der eine geschlossene Uferrunde abläuft |
+| **NASSCAD** | Offline-3D-CAD im Browser, lokal mitgeliefert: Bauteile modellieren, Boolesche Operationen ausführen und als STL, OBJ oder 3MF exportieren |
+| **AuraGolf** | 36 Low-Poly-3D-Minigolf-Löcher in sechs Welten für ein bis vier Personen auf demselben Gerät, mit Bestnoten und Übungsmodus ([AuraGolf](../../minigolf.md)) |
+| **Runenpfad** | 2D-Action-Plattformer mit 30 Kampagnen-Leveln in sechs Welten, Weltbossen, drei Sternen pro Level, dem Seventh Echo und dem Endless Tower; nutzt die Sprite- und Sound-Packs des Game Maker Studios ([Runenpfad](../../runenpfad.md)) |
+| **AuraSaga** | Illustrierte Textabenteuer: tippe oder klicke dich durch verzweigte Geschichten mit mehreren Enden, auch ohne KI spielbar |
+| **AuraPinball** | Vier originale 3D-Flipper-Tische mit physikalischen Flippern, Multiball, Training und lokalem Mehrspieler ([AuraPinball](../../pinball.md)) |
 | **Retro Games** | Im Browser spielbare Klassiker von archive.org – MS-DOS, Internet Arcade, Console Living Room, Commodore 64, Amiga, Apple II, ZX Spectrum und Windows 3.x – in einem Desktop-Fenster, mit lokalem Index, Favoriten und einer Hall of Fame ([Retro Games](../../retro-games.md)) |
 | **Linux (unkernel)** | Ein echtes Linux (Alpine oder Debian), das im Browser läuft: ein nach WebAssembly übersetzter Kernel mit eigenem Desktop, im Fenster (eine CPU) oder in einem eigenen Tab (mehrere CPUs). Sein Internet läuft über AuraGo (nur öffentliche Adressen). Der AuraGo-Agent kann darin Befehle ausführen, solange die Seite offen ist ([Linux (unkernel)](../../unkernel.md)) |
-| **Newspaper** | Persönliche Tageszeitung: serverseitige Recherche mit geprüften Quellen, Ressorts, Archiv aller Ausgaben und optionaler E-Mail-/Telegram-Zustellung |
-| **Detective** | Gebundene Desktop-Recherchen mit einstellbarer Intensität, belegten Berichten und Export |
-| **Personal Radio** | Eigener Radiosender: Stationen mit Themen- und Musikauswahl, persönliche Audio-Bibliothek, Nachrichten und Sprachbeiträge |
-| **RTL-SDR** | Empfang für einen RTL-SDR-Stick: Live-Abstimmung, Aufnahmen, Zeitpläne und automatische Spracherkennung (ASR) |
+| **Newspaper** | Persönliche Tageszeitung: serverseitige Recherche mit geprüften Quellen, Ressorts, Archiv aller Ausgaben und optionaler E-Mail-/Telegram-Zustellung. Jede Ausgabe wird als unveränderliche Revision gespeichert, damit spätere Profiländerungen nicht stillschweigend ändern, was du gelesen oder verschickt hast ([Newspaper](../../newspaper.md)) |
+| **Detective** | Gebundene Desktop-Recherchen mit einstellbarer Intensität, belegten Berichten und Export. Jeder Fall hat eine eigene Modellunterhaltung, Beweise, Berichtsrevisionen und einen Aktivitätsverlauf; die Recherche landet nicht im normalen Desktop-Chat ([Detective](../../detective.md)) |
+| **Personal Radio** | Eigener Radiosender: Stationen mit Themen- und Musikauswahl, persönliche Audio-Bibliothek, Nachrichten und Sprachbeiträge ([Personal Radio](../../personal-radio.md)) |
+| **RTL-SDR** | Empfang für einen RTL-SDR-Stick: Live-Abstimmung (analog und DAB+), Aufnahmen, Zeitpläne und automatische Spracherkennung (ASR). Der Server empfängt, nimmt auf und transkribiert, der Browser steuert und spielt ab ([RTL-SDR](../../rtl-sdr.md)) |
 | **RuView** | Wi-Fi-Sensing (experimentell): Dashboard, Observatory und Pose Fusion für ESP32-CSI oder RSSI, plus Kalibrierung, Aufnahmen und Training — Anleitung in [Kapitel 30](30-ruview.md), Verwaltung in [Kapitel 8](08-integrations.md#ruview-wi-fi-sensing) |
-| **Bluetooth** | Bluetooth-Adapter des Servers verwalten: suchen, koppeln (mit Zahlenvergleich), verbinden, vertrauen, entfernen und den Server sichtbar machen. Nur sichtbar, wenn ein Adapter vorhanden ist |
+| **Bluetooth** | Bluetooth-Adapter des Servers verwalten: suchen, koppeln (mit Zahlenvergleich), verbinden, vertrauen, entfernen und den Server sichtbar machen. Nur sichtbar, wenn der Server einen Adapter meldet; die Anbindung läuft über BlueZ, also unter Linux ([Bluetooth](../../bluetooth.md)) |
 | **HA Switchboard** | Home-Assistant-Schalter als nostalgisches Pult mit Silberhebeln (nur ausgewählte `switch.*`-Entitäten) |
+| **HomeDash** | Live-Dashboards für dein Zuhause und diesen Server: Sensoren, Schalter und Systemwerte auf einen Blick ([HomeDash](../../homedash-visual-system.md)) |
 | **Tresor** | Browser-verschlüsselter Desktop-Safe: Einträge (Namen, Notizen, Dateien) liegen ausschließlich verschlüsselt in `data/tresor.db`; der Server sieht nur Ciphertext. Passwort plus Wiederherstellungsschlüssel, Versionen, automatisches Speichern von Notizen und Verriegeln beim Schließen |
 | **Launchpad** | Verwaltete URL-Sammlungen als Desktop-App: Links mit Kategorien und Symbolen (Suche im Icon-Katalog, Icon-Download) |
 | **God's Eye View** | Store-App: 3D-Globus auf Cesium-Basis im verwalteten Container. Der Store-Dialog nimmt optionale Provider-Keys (nur Vault) und erlaubte AuraGo-Ursprünge auf; Start/Stop bleibt im Store, das Fenster startet maximiert und erhält Mikrofon-Fähigkeit nur für sich selbst |
 
 Noisemaker hat KI-Helfer. **Song vorschlagen** füllt Idee, Stil, Titel und Songtext aus. Das KI-Menü der Songtexte kann Songtexte schreiben oder fortsetzen, den Refrain eingängiger machen, ihn kürzen, Reime und Fluss verbessern, eine Bridge ergänzen oder einen eigenen Wunsch umsetzen. **Tags prüfen** prüft die Abschnitts-Tags im Songtext wie [Verse] und [Chorus] gegen das, was der aktive Anbieter versteht (ACE-Step oder MiniMax), und **Mit KI korrigieren** behebt genau die gefundenen Punkte. MiniMax nimmt höchstens 3500 Zeichen Songtext an. Jede KI-Änderung lässt sich über **Rückgängig** in der Rückgängig-Leiste zurücknehmen. **Variante vorschlagen** im Kontextmenü der Bibliothek erzeugt eine neue Fassung auf Basis eines Titels. Die KI-Helfer nutzen das Chat-LLM nur, wenn auf eine Schaltfläche geklickt wird.
 
-Deep Dives zu den neueren Apps: [FindIt](../../findit.md), [Kaggle](../../kaggle.md), [Local Wikipedia](../../local-wikipedia.md), [Synth Studio](../../synth-studio.md), [AuraGolf](../../minigolf.md) und [Retro Games](../../retro-games.md); die Einrichtungsschalter für FindIt, Kaggle und die lokale Wikipedia stehen in [Kapitel 7](07-configuration.md).
+Deep Dives zu den neueren Apps: [FindIt](../../findit.md), [Kaggle](../../kaggle.md), [Local Wikipedia](../../local-wikipedia.md), [Synth Studio](../../synth-studio.md), [AuraGolf](../../minigolf.md), [Retro Games](../../retro-games.md), [TubeWatch](../../tubewatch.md), [Runenpfad](../../runenpfad.md), [AuraPinball](../../pinball.md), [Chibi Sensei](../../chibi-sensei.md), [Beyond](../../beyond.md), [WasBas](../../wasbas.md), [SystemGuard](../../systemguard.md), [TurboFlash](../../turboflash.md), [Disk Management](../../desktop-disk-management.md), [Forma Studio](../../forma-studio.md), [SVG Magic](../../svg-generator.md), [Newspaper](../../newspaper.md), [Detective](../../detective.md), [Personal Radio](../../personal-radio.md), [RTL-SDR](../../rtl-sdr.md) und [Bluetooth](../../bluetooth.md); die Einrichtungsschalter für FindIt, Kaggle und die lokale Wikipedia stehen in [Kapitel 7](07-configuration.md).
 
 #### Homepage Studio: Änderungen in der Vorschau markieren
 
@@ -314,7 +328,7 @@ AuraGo erfasst die lokale Vorschau und öffentliche Deployments. Markierungen we
 
 **Retro-Net** verwandelt das Desktop-Terminal in ein Wählerverzeichnis für Textdienste, die noch online sind: Telnet-Bulletin-Boards, Commodore-64-Boards, Multi-User-Dungeons, Telehack, eine ASCII-Weltkarte, die Star-Wars-ASCII-Animation, den Free Internet Chess Server und einige anonyme SSH-Spiele. Du wählst einen Eintrag, das Terminal „wählt" mit kurzer Modem-Sequenz, und die Sitzung läuft im gewählten CRT-Stil.
 
-- Standardmäßig aktiviert (`virtual_desktop.retronet_enabled`); Schalter: **Config → Virtual Desktop → „Retro-Net im Terminal"**. Braucht einen aktivierten Desktop; Read-only-Modus deaktiviert es.
+- Standardmäßig aktiviert (`virtual_desktop.retronet_enabled`); Schalter: **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Retro-Net im Terminal". Braucht einen aktivierten Desktop; Read-only-Modus deaktiviert es.
 - Jede Verbindung läuft über den AuraGo-Server — Dienstbetreiber sehen dessen öffentliche IP. Telnet ist unverschlüsselt: gib niemals ein Passwort ein, das du anderweitig nutzt (das Terminal erinnert nach jedem `CONNECT` daran).
 - Der Server wählt nur Verzeichnis-Einträge per ID, niemals Host/Port aus dem Browser, und verweigert private/reservierte Zieladressen sowie Mail-Ports (25, 465, 587).
 - Sitzungsbytes werden nie geloggt; das Desktop-Audit-Log protokolliert Verbindungsversuch, aufgelöstes Ziel, Ergebniscode, Dauer und Bytezähler.
@@ -357,11 +371,11 @@ Eine fehlgeschlagene **Installation** entfernt nur, was diese Installation angel
 
 ### Sounds
 
-UI-Sounds für den Virtual Desktop sind **opt-in** und **standardmäßig aus**. Unter **Einstellungen → Sound** kannst du sie aktivieren, eines von fünf synthetischen Themes wählen (Kristall, Holz, Analog, Werkstatt, Wasser), die Master-Lautstärke regeln und Kategorien für Fenster, Benachrichtigungen, Navigation sowie Dateien/Dialoge einzeln schalten. Mit **Anhören** auf einer Theme-Karte hörst du eine Vorschau, ohne die gespeicherte Auswahl zu ändern. Vor der ersten Wiedergabe braucht der Browser-Tab eine normale Nutzergeste; während Session-Restore und bei ausgeblendetem Tab bleiben die Sounds stumm.
+UI-Sounds für den Virtual Desktop sind **opt-in** und **standardmäßig aus**. Unter **Einstellungen → Sound** kannst du sie aktivieren, eines von **sechzehn** synthetischen Themes wählen (Kristall, Holz, Analog, Werkstatt, Wasser, Amiga, Cyberpunk, Black Gloss, Crazy, Lollipop, Organic, Elektronische Träume, Windows XP, Grüner Schleim, Voxelwelt, Orbit) oder **Dem Desktop-Theme folgen**, die Master-Lautstärke regeln und Kategorien für Fenster, Benachrichtigungen, Navigation sowie Dateien/Dialoge einzeln schalten. Mit **Anhören** auf einer Theme-Karte hörst du eine Vorschau, ohne die gespeicherte Auswahl zu ändern. Vor der ersten Wiedergabe braucht der Browser-Tab eine normale Nutzergeste; während Session-Restore und bei ausgeblendetem Tab bleiben die Sounds stumm.
 
 ### Wallpaper
 
-Der Virtual Desktop bietet zwölf Standbild-Hintergründe (u. a. Aurora, Midnight, Slate, Ember, Forest, Alpine Dawn, City Rain, Ocean Cliff, Aurora Glass, Nebula Flow und Paper Waves) plus vier **opt-in animierte** Wallpaper: **Silk Flow** und **Firefly Dusk** (ruhig) sowie **Neon Overdrive** und **Fractal Trip** (lebhaft). Die animierten Wallpaper laufen als Shader auf einer eigenen WebGL-Leinwand hinter der gesamten Oberfläche, rendern unterhalb der Geräteauflösung, pausieren bei ausgeblendetem Tab, verdecktem Vollbildfenster oder Bildschirmschoner und zeigen ein Standbild, wenn das System reduzierte Bewegung wünscht. **City Rain** erweitert das Standbild um einen Tropfen-Effekt, der den Hintergrund real bricht (WebGL2 mit Fallback).
+Der Virtual Desktop bietet **zwanzig Standbild-Hintergründe** (u. a. Gruppenfoto, Aurora, Mitternacht, Schiefer, Glut, Wald, Alpenglühen, Stadtregen, Ozeanklippe, Aurora-Glas, Nebelfluss, Papierwellen, Dimension, Giger, Elektronische Träume, Grüner Schleim, Minimal, Orbit, Voxelwelt und Windows XP Bliss) plus vier **opt-in animierte** Wallpaper: **Silk Flow** und **Firefly Dusk** (ruhig) sowie **Neon Overdrive** und **Fractal Trip** (lebhaft). Standard-Hintergrund ist **Gruppenfoto**. Die animierten Wallpaper laufen als Shader auf einer eigenen WebGL-Leinwand hinter der gesamten Oberfläche, rendern unterhalb der Geräteauflösung, pausieren bei ausgeblendetem Tab, verdecktem Vollbildfenster oder Bildschirmschoner und zeigen ein Standbild, wenn das System reduzierte Bewegung wünscht. **City Rain** erweitert das Standbild um einen Tropfen-Effekt, der den Hintergrund real bricht (WebGL2 mit Fallback).
 
 ### Bildschirmschoner
 
@@ -384,7 +398,7 @@ Er startet nicht, solange der Browser-Tab ausgeblendet ist, ein Fenster im Vollb
   - **Dark Sun** zeigt eine totale Sonnenfinsternis über einer Glutebene: eine schwarze Scheibe mit atmender Korona und wanderndem Diamantring, Sterne, Basalt mit glühenden Lavarissen, Glut, die an den Nachrichten vorbei aufsteigt und bei Berührung zu Funken zerplatzt, sowie eine regelmäßige Eruption, die eine Lichtwelle über den Chat schickt. Bei reduzierter Bewegung, schmalen Bildschirmen oder ohne WebGL bleibt eine statische Szene.
   - **Sandstorm** zeigt eine lebendige Wüste: eine tiefstehende Sonne mit Strahlen durch treibenden Staub, drei Dünenkämme über dem Eingabefeld, regelmäßige Staubwände mit Trockengewittern, Sandkörner, die sich auf Nachrichten ablegen, und eine Böe, die dem Zeiger folgt. Auf den Dünen lebt eine Wüstenwelt: Geier kreisen in einer Thermik, Steppenkugeln hüpfen über den Kamm, ein Käfer wühlt sich in den Sand, eine Kamelkarawane zieht vorbei, und gelegentlich bricht ein Sandwurm aus dem Dünenkamm, durchstößt die Sanddecke und taucht wieder ab. Bei reduzierter Bewegung, schmalen Bildschirmen oder ohne WebGL bleibt eine statische Szene.
   - **Theme-Optik** gibt jedem Theme seinen eigenen optischen Hintergrund: Eine gemeinsame WebGL-Schicht malt das Licht des aktiven Themes hinter die Nachrichten, und sowohl die Web-Chat-Seite als auch das Agent-Chat im Desktop rendern sie. Jedes Theme liefert nur sein eigenes Rezept (Palette, Effekt, Intensität, Tempo und Mischung); das Standard-Theme bleibt eine schlichte Fläche, reduzierte Bewegung zeichnet ein einzelnes Standbild, und ohne WebGL-Kontext bleibt die schlichte Fläche stehen.
-- **Virtual Desktop:** **Fruity** (Apple-inspiriert mit Dock und Topbar) und **Standard** (Windows-/Ubuntu-artige Produktivitätsoberfläche mit Taskbar).
+- **Virtual Desktop:** **16 Themes**. **Standard** (Windows-/Ubuntu-artige Produktivitätsoberfläche mit Taskbar), **Fruity** (Apple-inspiriert mit Dock und Topbar), **Amiga**, **Cyberpunk**, **Black Gloss**, **Crazy**, **Lollipop**, **Organic**, **Elektronische Träume**, **Windows XP**, **Grüner Schleim**, **Voxelwelt**, **Orbit**, **Dimension**, **Giger** und **Minimal**. Das Theme legt Farbschema, Fensterdekoration, Taskbar beziehungsweise Dock und die Cursor-Optik fest.
 
 ## Mission Control
 
@@ -469,10 +483,16 @@ Die Web-UI passt sich an verschiedene Bildschirmgrößen an:
 
 ### Die URL-Leiste
 
-- `http://localhost:8088/` – Chat (Standard)
+- `https://localhost/` – Chat (Standard bei Neuinstallationen; ohne HTTPS `http://localhost:8088/`)
 - `/dashboard` – Dashboard
-- `/config` – Konfiguration
+- `/desktop` – Virtual Desktop
 - `/missions` – Mission Control
+- `/cheatsheets` – Spickzettel
+- `/media` – Medienansicht
+- `/knowledge` – Wissenszentrale
+- `/containers` – Container
+- `/skills` – Fähigkeiten
+- `/config` – Konfiguration
 - `/invasion` – Invasion Control
 
 ## Fehlerbehebung

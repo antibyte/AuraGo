@@ -90,6 +90,26 @@ Run from the installation directory, using the installed binary:
 ./bin/aurago_linux --update-maintenance --root "$PWD" --adopt-legacy --apply
 ```
 
+`--update-maintenance` must be the **first** argument of the binary; the command
+rejects it in any later position. `--root` is required, and no positional
+arguments are accepted.
+
+| Flag | Purpose |
+|---|---|
+| `--root <dir>` | Installation directory (required) |
+| `--apply` | Apply the cleanup; without it the command only previews |
+| `--adopt-legacy` | Include provably installation-owned legacy update artifacts |
+| `--summary` | Print a compact cleanup summary instead of the JSON inventory |
+| `--database-paths` | Print the NUL-delimited configured SQLite paths without opening the databases |
+| `--check-pending` | Validate the transaction state before an update |
+| `--resolve <txn>` | Resolve this transaction after a verified recovery; requires `--apply` and `--outcome` |
+| `--outcome <confirmed\|rolled_back>` | Outcome recorded for `--resolve` |
+
+`--check-pending` reports an unresolved update — a `pending` or `uncertain`
+transaction, or a transaction without a completed backup — and exits with a
+nonzero status. `--resolve` requires `--apply` and one of the two outcomes
+`confirmed` or `rolled_back`.
+
 Without `--apply`, the command only inventories and verifies files (apart from
 creating lock files). JSON output lists paths, sizes, protection/deletion reasons,
 completed deletions and errors. On Linux, freed-byte accounting uses allocated

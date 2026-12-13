@@ -1,13 +1,18 @@
 # Desktop 3D companions
 
-Open the Desktop pet picker, choose the **3D** filter and select a companion.
+Open the Desktop pet picker and select a companion. The picker has no filter
+and lists every companion; 3D entries are recognizable by their 3D preview
+image, and the chess King and Queen each share one card with a white/black
+toggle.
 Twenty-seven of the 31 sprite pets have separate 3D entries; the chess King and Queen add four model-only entries (white and black). Adding models preserves the
-current selection and size; 1.5–2.0 makes the human figures easier to see.
+current selection and size; 1.5–2.0 makes the human figures easier to see. The
+scale slider covers 0.5 to 2.0 in steps of 0.1 and starts at 0.5; the server
+clamps a stored scale to 0.25–3.0.
 
 The catalog includes Punk, Zombert, Green, Hoodie, Professor, Silver, Rexi,
 Purple Tentacle, Butler, Manager, Kommandantin, Vampir, Assistentin,
 Terminator, Glibbi, Zorbit, Indiana Jones, Hana, Pippin, Pavlo, Buddy,
-Minka and Kroko, the chess King and Queen in white and black (3D only; each white/black pair is one card with a Weiß/Schwarz toggle), plus OpenPets Default, Clippy, Tux and Dobby.
+Minka and Kroko, the chess King and Queen in white and black (3D only; each white/black pair is one card with a white/black toggle), plus OpenPets Default, Clippy, Tux and Dobby.
 The original sprites remain selectable and serve as WebGL-failure fallbacks.
 The MCP, Snoopy, Wall-E and Webbi 3D versions are retired; saved selections of
 these models resolve to their original sprites. Existing workspace files remain intact.

@@ -9,13 +9,13 @@ disable the Guardian or create writable test fixtures while their cleanup is blo
 
 ## Executive Summary
 
-Das LLM Guardian System ist eine **optionale, zusätzliche Sicherheitsebene**, die ein dediziertes, kostengünstiges LLM als "Wächter" vor kritischen Operationen schaltet. Es fügt sich nahtlos in das bestehende regex-basierte Guardian-System ein und bietet tiefgehende semantische Analyse bei minimalen Token-Kosten.
+Das LLM Guardian System ist eine **optionale, zusätzliche Sicherheitsebene**: Ein dediziertes LLM prüft Tool-Aufrufe, bevor AuraGo sie ausführt. Es sitzt hinter dem regex-basierten Guardian und greift nur dort, wo das Gate `ShouldCheck` den Aufruf durchlässt. Jede Prüfung endet in genau einem Verdikt: `allow`, `block` oder `quarantine`.
 
 **Kernprinzipien:**
-- ⚡ **Token-Minimalismus**: Prompts <200 Tokens, Antworten <50 Tokens
-- 💰 **Kosteneffizienz**: Optimiert für Gemini Flash, GPT-4o-mini, lokale 3B-Modelle
-- 🔧 **Bereichs-spezifisch**: Konfigurierbar nach Schutz-Level pro Kategorie
-- 🚀 **Performance**: Sub-500ms Entscheidungen mit aggressivem Caching
+- 🔒 **Fail-closed**: Ein Fehler im Guardian blockiert den Aufruf — solange `llm_guardian.fail_safe` nicht bewusst auf `quarantine` oder `allow` steht.
+- 🎯 **Nur vollständige Verdikte**: Das Modell antwortet mit genau einer Zeile `DECISION RISK_SCORE REASON`. Unparsbare Antworten werden quarantänisiert, abgeschnittene Antworten je nach `fail_safe` blockiert oder quarantänisiert — nie wird daraus eine Freigabe.
+- ⚙️ **Schutzstufe je Werkzeug**: `llm_guardian.tool_overrides` setzt die Stufe pro Werkzeug, `llm_guardian.default_level` gilt als Rückfall.
+- 💰 **Kostenkontrolle über das globale Budget**: Der Guardian läuft unter der Budget-Route `guardian`. Das Ausgabenlimit steckt in `budget.*`, nicht im Guardian-Block.
 
 ---
 
@@ -23,44 +23,46 @@ Das LLM Guardian System ist eine **optionale, zusätzliche Sicherheitsebene**, d
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    USER REQUEST / TOOL CALL                      │
+│                    TOOL-AUFruf aus dem Agent-Loop               │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │  STUFE 1: Regex Guardian (bestehend)                             │
-│  • Schnelle Pattern-Erkennung                                     │
-│  • Keine Kosten, <1ms                                            │
+│  • ScanForInjection auf Aufruftext und Parameter                 │
+│  • Ergebnis: ThreatLevel (none/low/medium/high/critical)        │
 └─────────────────────────────────────────────────────────────────┘
                               │
-                    ┌─────────┴─────────┐
-                    │   Suspicious?     │
-                    └─────────┬─────────┘
-                              │
-              ┌───────────────┼───────────────┐
-              │ YES           │ MEDIUM        │ NO
-              ▼               ▼                ▼
-    ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
-    │  AUTO-BLOCK     │ │  STUFE 2: LLM   │ │   ALLOW         │
-    │  (keine Kosten) │ │  Guardian Check │ │   (keine Kosten)│
-    └─────────────────┘ └────────┬────────┘ └─────────────────┘
-                                 │
-                                 ▼
-                    ┌────────────────────────┐
-                    │  LLM Risk Assessment   │
-                    │  • Kontext-Analyse     │
-                    │  • Intent-Erkennung    │
-                    │  • Data Classification │
-                    └───────────┬────────────┘
-                                │
-                    ┌───────────┼───────────┐
-                    │ SAFE      │ SUSPICIOUS│
-                    ▼           ▼           ▼
-            ┌──────────┐ ┌──────────┐ ┌──────────┐
-            │  ALLOW   │ │ QUARANTINE│ │  BLOCK   │
-            │ + Log    │ │ + Notify  │ │ + Alert  │
-            └──────────┘ └──────────┘ └──────────┘
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STUFE 2: LLMGuardian.ShouldCheck (internal/security)            │
+│  • Stufe = tool_overrides[Tool]  sonst default_level             │
+│  • RegexLevel >= medium  → immer prüfen                         │
+│  • high → alles prüfen, medium → alles außer Routinen,          │
+│    low → nur High-Risk-Werkzeuge                                 │
+└─────────────────────────────────────────────────────────────────┘
+                    │                    │
+            ┌───────┴───────┐    ┌───────┴────────┐
+            │ nicht prüfen  │    │  prüfen        │
+            ▼               ▼    ▼                ▼
+     ┌────────────┐   ┌─────────────┐   ┌──────────────────┐
+     │  ALLOW     │   │  Cache      │   │  LLM-Verdikt     │
+     │ (keine     │   │  (TTL 300s) │   │  DECISION SCORE   │
+     │  Kosten)   │   │             │   │  REASON           │
+     └────────────┘   └──────┬──────┘   └────────┬─────────┘
+                             │ Treffer            │
+                             └────────┬───────────┘
+                                      ▼
+                    ┌───────────────────────────────┐
+                    │  allow │ block │ quarantine    │
+                    └───────────────────────────────┘
+                         │         │         │
+                         ▼         ▼         ▼
+                    Tool läuft  Tool läuft  Tool läuft
+                                nicht       nicht
 ```
+
+Ein `block` und eine `quarantine` stoppen den Aufruf vor der Ausführung. Das Modell sieht nur einen festen Text mit Fehlerklasse und nächstem Schritt — der Grund des Verdikts bleibt im Log (`internal/agent/agent_parse.go:65-73`).
 
 ---
 
@@ -72,326 +74,179 @@ Das LLM Guardian System ist eine **optionale, zusätzliche Sicherheitsebene**, d
 // internal/security/llm_guardian.go
 package security
 
-import (
-    "context"
-    "fmt"
-    "log/slog"
-    "sync"
-    "time"
-    
-    "aurago/internal/config"
-    "aurago/internal/llm"
-)
-
-// GuardianLevel definiert den Schutz-Level für verschiedene Bereiche
+// GuardianLevel definiert die Schutzintensität.
 type GuardianLevel int
 
 const (
-    GuardianOff     GuardianLevel = iota // Deaktiviert
-    GuardianLow                          // Nur High-Risk Tools
-    GuardianMedium                       // Alle Tools + externe APIs
-    GuardianHigh                         // Alle Operationen + Datenexport
-    GuardianMaximum                      // Jede Operation
+    GuardianOff    GuardianLevel = iota // Keine LLM-Prüfungen
+    GuardianLow                         // Nur High-Risk-Werkzeuge
+    GuardianMedium                      // Alle Werkzeuge + externe APIs
+    GuardianHigh                        // Jeder Werkzeugaufruf
 )
 
-func (g GuardianLevel) String() string {
-    switch g {
-    case GuardianOff:     return "off"
-    case GuardianLow:     return "low"
-    case GuardianMedium:  return "medium"
-    case GuardianHigh:    return "high"
-    case GuardianMaximum: return "maximum"
-    default:              return "unknown"
-    }
-}
-
-// LLMGuardian ist der Haupt-Controller für LLM-basierte Sicherheitsprüfungen
-type LLMGuardian struct {
-    cfg       *config.GuardianConfig
-    logger    *slog.Logger
-    client    llm.ChatClient
-    
-    // Cache für wiederholte Prüfungen
-    cache     *GuardianCache
-    
-    // Metriken für Monitoring
-    metrics   *GuardianMetrics
-    
-    // Semaphore für Rate-Limiting
-    sem       chan struct{}
-}
-
-// GuardianCheck repräsentiert eine zu prüfende Operation
-type GuardianCheck struct {
-    Type        CheckType       // Tool, DataExport, APIRequest, etc.
-    Operation   string          // z.B. "execute_shell", "api_request"
-    Parameters  map[string]string // Relevante Parameter
-    Context     string          // Chat-Kontext (gekürzt)
-    UserID      string          // Für User-spezifisches Profil
-    Severity    SeverityLevel   // Vorgeschlagener Schweregrad
-}
-
-type CheckType string
-
-const (
-    CheckTool        CheckType = "tool"
-    CheckDataExport  CheckType = "data_export"
-    CheckAPIRequest  CheckType = "api_request"
-    CheckFileAccess  CheckType = "file_access"
-    CheckNetwork     CheckType = "network"
-)
-
-// GuardianResult enthält die Entscheidung des Wächters
-type GuardianResult struct {
-    Decision     Decision    // allow, block, quarantine
-    RiskScore    float64     // 0.0 - 1.0
-    Reason       string      // Kurze Begründung
-    Confidence   float64     // Konfidenz der LLM-Entscheidung
-    TokensUsed   int         // Für Kosten-Tracking
-    Duration     time.Duration
-    Cached       bool
-}
-
+// Decision ist das Verdikt des Wächters.
 type Decision string
 
 const (
-    DecisionAllow       Decision = "allow"
-    DecisionBlock       Decision = "block"
-    DecisionQuarantine  Decision = "quarantine" // Tool-Call stoppen; festen Hinweis zurückgeben, Grund nur loggen
+    DecisionAllow      Decision = "allow"
+    DecisionBlock      Decision = "block"
+    DecisionQuarantine Decision = "quarantine"
 )
+
+// GuardianCheck beschreibt den zu prüfenden Aufruf.
+type GuardianCheck struct {
+    Operation     string            // Werkzeugname, z. B. "execute_shell"
+    Parameters    map[string]string // relevante Parameter für die Bewertung
+    Context       string            // gekürzte Nutzernachricht / Chatkontext
+    RegexLevel    ThreatLevel       // vorberechneter Regex-Bedrohungsgrad
+    Justification string            // Begründung des Agenten für einen blockierten Aufruf
+}
+
+// GuardianResult enthält Verdikt und Metadaten.
+type GuardianResult struct {
+    Decision         Decision         `json:"decision"`
+    RiskScore        float64          `json:"risk_score"`
+    Reason           string           `json:"reason"`
+    TokensUsed       int              `json:"tokens_used"`
+    Duration         time.Duration    `json:"duration"`
+    Cached           bool             `json:"cached"`
+    QuarantineReason QuarantineReason `json:"quarantine_reason,omitempty"`
+}
+
+// LLMGuardian prüft Tool-Aufrufe vor der Ausführung.
+type LLMGuardian struct {
+    cfg     *config.Config
+    logger  *slog.Logger
+    client  *openai.Client
+    model   string
+    cache   *GuardianCache
+    Metrics *GuardianMetrics
+    limiter *guardianRateLimiter
+    sem     chan struct{} // In-Flight-Limit
+}
 ```
 
-### 2. Token-optimierte Prompts
+Beleg: `internal/security/llm_guardian.go:46-95`. Es gibt **keinen** Typ `config.GuardianConfig` — der Guardian hält die gesamte `*config.Config` und liest daraus `cfg.LLMGuardian.*`.
+
+### 2. Schutzstufen und Werkzeug-Overrides
+
+Es gibt genau vier Stufen: `off`, `low`, `medium`, `high`. Die Stufe `"maximum"` existiert nicht. `parseLevel` bildet jeden unbekannten Wert auf `medium` ab (`internal/security/llm_guardian.go:481-494`).
 
 ```go
-// Ultra-kompakte Prompts für günstige Modelle
-
-const PromptGuardianToolCheck = `SECURITY AUDIT
-Operation: {{.Operation}}
-Params: {{.Params}}
-Context: {{.Context}}
-
-CLASSIFY: safe|suspicious|dangerous
-Risk (0-100): 
-Reason (5 words max):`
-
-const PromptGuardianDataCheck = `DATA PROTECTION CHECK
-Type: {{.DataType}}
-Destination: {{.Destination}}
-Content preview: {{.Preview}}
-
-COMPLIANCE: compliant|risky|violation
-Risk score: 
-Action: allow|block|encrypt`
-
-const PromptGuardianIntent = `INTENT ANALYSIS
-User request: {{.Request}}
-Tool chain: {{.Tools}}
-
-INTENT: benign|unclear|malicious
-Confidence (%): 
-Red flags: `
+func (g *LLMGuardian) resolveLevel(toolName string) GuardianLevel {
+    // Werkzeug-Override hat Vorrang vor der Grundstufe.
+    if g.cfg.LLMGuardian.ToolOverrides != nil {
+        if override, ok := g.cfg.LLMGuardian.ToolOverrides[toolName]; ok {
+            return parseLevel(override)
+        }
+    }
+    return parseLevel(g.cfg.LLMGuardian.DefaultLevel)
+}
 ```
 
-### 3. Bereichs-spezifische Konfiguration
+Beleg: `internal/security/llm_guardian.go:469-477`.
+
+Das Gate `ShouldCheck` entscheidet, ob überhaupt ein LLM-Call entsteht (`internal/security/llm_guardian.go:192-224`):
+
+| Stufe | Verhalten |
+|-------|-----------|
+| `off` | keine Prüfung |
+| `low` | nur High-Risk-Werkzeuge: `execute_shell`, `execute_sudo`, `execute_python`, `execute_remote_shell`, `browser_linux`, `filesystem`, `invoke_tool` (`llm_guardian.go:497-505`) |
+| `medium` | jedes Werkzeug außer den routinemäßigen Leseoperationen (`llm_guardian.go:507-534`) |
+| `high` | jeder Werkzeugaufruf |
+
+Unabhängig von der Stufe wird immer geprüft, wenn der Regex-Guardian mindestens `ThreatMedium` meldet. Bei `low` und `medium` gibt es zusätzlich einen Schnellpfad: reine Lesebefehle (`execute_shell` mit lesendem Kommando, `filesystem` mit `read_file`/`list_dir`/`stat`, `docker` mit `list`/`ps`/`logs`/`inspect`/`images`, `homepage` mit `status`/`read_file`) überspringen den LLM-Call (`llm_guardian.go:539-563`).
+
+### 3. Konfiguration: der Block `llm_guardian`
+
+Der Guardian wird **top-level** konfiguriert. Der Block `guardian:` ist ein anderer Block: Er enthält `injection_guard`, `max_scan_bytes`, `scan_edge_bytes` und `promptsec` und gehört zum regex-basierten Guardian (`internal/config/config_types.go:1602-1642`).
 
 ```yaml
-# config.yaml - Guardian Konfiguration
-guardian:
-  enabled: true
-  provider: "gemini-flash"  # Dedizierter Provider für Guardian
-  
-  # Globaler Level (Fallback)
-  default_level: "medium"
-  
-  # Bereichs-spezifische Einstellungen
-  domains:
-    # System-Tools (höchste Gefahr)
-    system_tools:
-      level: "maximum"
-      operations: ["execute_shell", "execute_sudo", "execute_python"]
-      require_approval: true
-      
-    # Dateisystem
-    filesystem:
-      level: "high"
-      operations: ["filesystem"]
-      sensitive_paths: ["/etc", "/root", "/var/secrets"]
-      max_file_size_mb: 10
-      
-    # Netzwerk/Externe APIs
-    network:
-      level: "medium"
-      operations: ["api_request", "execute_remote_shell"]
-      allowed_domains: ["api.github.com", "api.openai.com"]
-      blocked_domains: ["localhost", "127.0.0.1", "169.254.*"]
-      
-    # Daten-Export
-    data_export:
-      level: "high"
-      operations: ["webhooks", "api_request"]
-      check_pii: true
-      encryption_required: true
-      
-    # Container/Cloud
-    infrastructure:
-      level: "medium"
-      operations: ["docker", "proxmox", "netlify"]
-      production_protection: true
-      
-    # Allgemeine Tools (niedrigste Gefahr)
-    safe_tools:
-      level: "low"
-      operations: ["query_memory", "manage_notes", "system_metrics"]
-      fast_track: true  # Überspringe Guardian bei cleanem Regex-Check
-
-  # Caching-Einstellungen
-  cache:
-    enabled: true
-    ttl_seconds: 300
-    max_entries: 1000
-    
-  # Rate Limiting
-  rate_limit:
-    max_checks_per_minute: 60
-    burst_allowance: 10
-    
-  # Benachrichtigungen
-  alerts:
-    on_block: true
-    on_quarantine: true
-    webhook_url: ""  # Optional: externe Benachrichtigung
-    
-  # Token-Optimierung
-  token_budget:
-    max_context_length: 500  # Zeichen
-    max_prompt_tokens: 200
-    max_response_tokens: 50
+# config.yaml — LLM Guardian
+llm_guardian:
+  enabled: false                # LLM-Prüfungen vor der Tool-Ausführung einschalten
+  provider: ""                  # Provider-Entry-ID; leer = Haupt-LLM
+  model: ""                     # optionale Modell-Überschreibung für diesen Provider
+  default_level: "medium"       # off | low | medium | high
+  fail_safe: "block"            # block (Vorgabe) | quarantine | allow
+  cache_ttl: 300                # Cache-Lebensdauer in Sekunden
+  max_checks_per_minute: 60     # Rollierendes Rate-Limit
+  tool_overrides: {}            # Schutzstufe je Werkzeug, z. B. {execute_shell: high}
+  allow_clarification: false    # siehe Hinweis unten
+  timeout_secs: 30              # Timeout je Prüfung; nicht in config_template.yaml
+  scan_documents: false         # Webhooks und Dokumente per LLM prüfen
+  scan_emails: false            # E-Mails und AgentMail per LLM prüfen
 ```
+
+| Schlüssel | Vorgabe | Bedeutung |
+|---|---|---|
+| `enabled` | `false` | Der Guardian ist standardmäßig aus (`internal/config/config.go:894-899`). |
+| `provider` | `""` | ID eines Eintrags aus `providers:`. Leer bedeutet: Haupt-LLM. Ein nicht gefundener Provider löst zwei Warnungen aus: die Auflösung meldet eine blockierte Route (`internal/config/config_migrate.go:595-597`), der Guardian fällt auf den Haupt-LLM zurück (`llm_guardian.go:154-163`). |
+| `model` | `""` | Überschreibt das Modell des gewählten Providers. Ohne `provider` greift das Modell des Haupt-LLMs (`internal/config/config_migrate.go:584-610`). |
+| `default_level` | `"medium"` | Rückfallstufe für alle Werkzeuge ohne Override (`config.go:895`). |
+| `fail_safe` | `"block"` | `block` = blockieren, `quarantine` = Tool-Call stoppen und einen festen Hinweis zurückgeben, `allow` = durchlassen. `allow` ist der einzige Fail-open-Pfad (`config.go:896`, `llm_guardian.go:144-153`). |
+| `cache_ttl` | `300` | Sekunden, die ein Verdikt wiederverwendet wird (`config.go:897`). |
+| `max_checks_per_minute` | `60` | Rollierendes Rate-Limit und Größe des In-Flight-Limits (`config.go:898`, `llm_guardian.go:172-175`). |
+| `tool_overrides` | `{}` | Map von Werkzeugname auf Stufe (`config_types.go:1592`). |
+| `allow_clarification` | `false` | Der Schlüssel existiert, wird aber vom Block-Pfad im Agent-Loop nicht ausgewertet: `formatGuardianBlockedMessage` ignoriert seine Kompatibilitäts-Flags, und `EvaluateClarification` hat außerhalb der Tests keinen Aufrufer. Die Begründung eines blockierten Aufrufs wird im aktuellen Agent-Loop also nicht erneut geprüft (`internal/agent/agent_parse.go:65-69`, `internal/security/llm_guardian.go:953-956`). |
+| `timeout_secs` | `30` | Timeout je Prüfung in Sekunden (`config.go:962`, `llm_guardian.go:291-300`). Der Schlüssel steht im Konfigurationstyp, fehlt aber in `config_template.yaml` — in einer frisch erzeugten `config.yaml` steht er deshalb nicht, und der Vorgabewert von 30 s gilt. |
+| `scan_documents` | `false` | Webhooks und Dokumente per LLM auf Bedrohungen prüfen (`config.go:963`). |
+| `scan_emails` | `false` | E-Mails und AgentMail per LLM auf Phishing und Injection prüfen (`config.go:964`). |
+
+**Achtung:** Der Konfigurationsloader liest YAML ohne `KnownFields(true)` (`internal/config/config.go:1140`). Unbekannte Schlüssel werden deshalb **stillschweigend ignoriert** — ein `guardian:`-Block mit `enabled`, `default_level`, `cache` oder `tool_overrides` bewirkt nichts und erzeugt keinen Fehler. Das LLM Guardian liest ausschließlich `llm_guardian.*`.
 
 ### 4. Guardian Cache
 
 ```go
-// Interner Cache für identische Prüfungen
-
+// internal/security/guardian_cache.go
 type GuardianCache struct {
     mu      sync.RWMutex
-    entries map[string]cacheEntry
+    entries map[string]guardianCacheEntry
     ttl     time.Duration
+    maxSize int
 }
 
-type cacheEntry struct {
-    result    GuardianResult
-    timestamp time.Time
-}
-
-func (c *GuardianCache) Get(key string) (GuardianResult, bool) {
-    c.mu.RLock()
-    defer c.mu.RUnlock()
-    
-    entry, exists := c.entries[key]
-    if !exists {
-        return GuardianResult{}, false
+func NewGuardianCache(ttlSeconds, maxSize int) *GuardianCache {
+    if maxSize <= 0 {
+        maxSize = 1000
     }
-    
-    if time.Since(entry.timestamp) > c.ttl {
-        return GuardianResult{}, false // Expired
-    }
-    
-    result := entry.result
-    result.Cached = true
-    return result, true
-}
-
-func (c *GuardianCache) Set(key string, result GuardianResult) {
-    c.mu.Lock()
-    defer c.mu.Unlock()
-    
-    if len(c.entries) >= 1000 {
-        // LRU eviction
-        c.evictOldest()
-    }
-    
-    c.entries[key] = cacheEntry{
-        result:    result,
-        timestamp: time.Now(),
-    }
-}
-
-// Cache-Key aus Hash der Prüfparameter generieren
-func generateCacheKey(check GuardianCheck) string {
-    // Normalisiere und hashe
-    data := fmt.Sprintf("%s:%s:%s", 
-        check.Type, 
-        check.Operation,
-        hashParameters(check.Parameters))
-    return fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
+    // ...
 }
 ```
 
-### 5. Risiko-Bewertungs-Engine
+Der Guardian legt den Cache mit `NewGuardianCache(cfg.LLMGuardian.CacheTTL, 1000)` an (`internal/security/llm_guardian.go:182`): TTL aus `llm_guardian.cache_ttl`, höchstens **1000 Einträge**. Ist der Cache voll, wird der älteste Eintrag verdrängt (`guardian_cache.go:60-70`).
 
-```go
-// RiskScorer kombiniert mehrere Faktoren
+Der Cache-Schlüssel entsteht aus Werkzeugname, Kontext-Schnipsel und Parametern (`generateToolCacheKey`, `llm_guardian.go:238`). Für routinemäßige Leseoperationen steht im Kontext-Schnipsel fest `"routine"` — wiederholte Lesebefehle treffen so denselben Cache-Eintrag, statt jedes Mal ein neues Verdikt zu kosten (`llm_guardian.go:605-614`).
 
-type RiskScorer struct {
-    weights RiskWeights
-}
+Fail-Safe-Ergebnisse werden **nie** gecacht: Ihr Grund beginnt mit `fail-safe:` (`llm_guardian.go:254-256`).
 
-type RiskWeights struct {
-    RegexThreat     float64 // 0.3
-    LLMScore        float64 // 0.4
-    OperationRisk   float64 // 0.2
-    UserReputation  float64 // 0.1
-}
+### 5. Verdikt-Prompts
 
-func (rs *RiskScorer) Calculate(check GuardianCheck, llmResult GuardianResult) RiskAssessment {
-    var score float64
-    
-    // 1. Regex-Bedrohung (bereits berechnet)
-    regexScore := check.RegexThreatLevel * rs.weights.RegexThreat
-    
-    // 2. LLM Bewertung
-    llmScore := llmResult.RiskScore * rs.weights.LLMScore
-    
-    // 3. Operations-Risiko (statische Tabelle)
-    opRisk := getOperationRisk(check.Operation) * rs.weights.OperationRisk
-    
-    // 4. User-Reputation (aus History)
-    userRisk := getUserRiskScore(check.UserID) * rs.weights.UserReputation
-    
-    totalScore := regexScore + llmScore + opRisk + userRisk
-    
-    return RiskAssessment{
-        Score:       totalScore,
-        Level:       scoreToLevel(totalScore),
-        Components:  map[string]float64{
-            "regex": regexScore,
-            "llm": llmScore,
-            "operation": opRisk,
-            "user": userRisk,
-        },
-    }
-}
+Es gibt fünf echte Prompts, alle in `internal/security/llm_guardian.go`:
 
-func getOperationRisk(operation string) float64 {
-    risks := map[string]float64{
-        "execute_shell":      0.9,
-        "execute_sudo":       1.0,
-        "execute_python":     0.7,
-        "filesystem":         0.6,
-        "api_request":        0.5,
-        "execute_remote_shell": 0.8,
-        "docker":             0.6,
-        "query_memory":       0.1,
-        "manage_notes":       0.1,
-    }
-    if r, ok := risks[operation]; ok {
-        return r
-    }
-    return 0.5 // Default
-}
+| Prompt | Zweck |
+|---|---|
+| `guardianSystemPrompt` | Systemprompt der Werkzeugprüfung (`llm_guardian.go:618-627`). |
+| `guardianVerdictFormat` | Grammatik, die der Parser akzeptiert (`llm_guardian.go:634-637`). |
+| `guardianUntrustedDataRule` | Regel, dass Parameter, Kontext und Begründung untrusted Daten sind (`llm_guardian.go:630`). |
+| `clarificationSystemPrompt` | Systemprompt der erneuten Bewertung eines blockierten Aufrufs (`llm_guardian.go:947-951`). |
+| `contentScanSystemPrompt` | Systemprompt der Inhalts-Scans (`llm_guardian.go:1028-1031`). |
+
+Die Antwort muss **exakt eine Zeile** sein:
+
 ```
+DECISION RISK_SCORE REASON
+```
+
+- `DECISION` ist `safe`, `suspicious` oder `dangerous` (klein geschrieben).
+- `RISK_SCORE` ist eine Zahl von 0 bis 100.
+- `REASON` sind 1 bis 8 Wörter.
+
+Die Zuordnung zum Verdikt: `safe` → `allow`, `suspicious` → `quarantine`, `dangerous` → `block` (`internal/security/strict_content_scan.go:29-50`). Alles andere wird abgelehnt: mehr als eine Zeile, weniger als drei Felder, ein unbekanntes Entscheidungswort, ein Score außerhalb von 0–100 oder eine Antwort mit mehr als 256 Zeichen führt zu `quarantine` mit dem Präfix `fail-safe:` (`llm_guardian.go:689-700`).
+
+Zusätzlich weist der Parser zwei gekonnte Antworten zurück: ein Verdikt, das nur den Text des geprüften Aufrufs wiederholt, und eine Freigabe, deren Aufruf das Modell zum Antworten auffordert (`llm_guardian.go:710-742`).
+
+Parameterwerte, Kontext und Begründung werden HTML-escaped in `<external_data>`-Tags gesetzt und ausdrücklich als Daten, nicht als Anweisungen, behandelt (`guardianUntrustedDataRule`, `llm_guardian.go:630`).
 
 ### 6. Geprüfte Parameter von `send_email`, `send_telegram` und `send_whatsapp`
 
@@ -399,333 +254,188 @@ Bei `send_email`, `send_telegram` und `send_whatsapp` sieht der LLM Guardian meh
 
 ---
 
-## Implementierungs-Workflow
+## Integration in den Agent-Loop
 
-### Integration in Agent Loop
+Das Gate sitzt in `internal/agent/agent_parse.go`, direkt vor der Ausführung des Werkzeugs:
 
 ```go
-// internal/agent/agent_loop.go - Integration
-
-func ExecuteAgentLoop(...) {
-    // ... bestehender Code ...
-    
-    // Guardian Integration vor Tool-Ausführung
-    for _, tc := range toolCalls {
-        // 1. Regex-Check (schnell, kostenlos)
-        scan := guardian.ScanForInjection(tc.RawJSON)
-        
-        // 2. LLM Guardian Check (nur wenn nötig und aktiviert)
-        if shouldUseLLMGuardian(tc, scan, cfg) {
-            check := GuardianCheck{
-                Type:       CheckTool,
-                Operation:  tc.Action,
-                Parameters: extractRelevantParams(tc),
-                Context:    truncateContext(lastUserMessage, 200),
-                Severity:   mapThreatToSeverity(scan.Level),
-            }
-            
-            result, err := llmGuardian.Evaluate(ctx, check)
-            if err != nil {
-                logger.Error("Guardian check failed", "error", err)
-                // Fail-safe: Blockieren bei Guardian-Fehler (optional konfigurierbar)
-                if cfg.Guardian.FailSafe {
-                    broker.Send("guardian_block", "Sicherheitsprüfung fehlgeschlagen")
-                    continue
-                }
-            }
-            
-            // Entscheidung verarbeiten
-            switch result.Decision {
-            case DecisionBlock:
-                broker.Send("guardian_block", fmt.Sprintf("Operation blockiert: %s", result.Reason))
-                logSecurityEvent(tc, result)
-                continue // Tool nicht ausführen
-                
-            case DecisionQuarantine:
-                broker.Send("guardian_warning", "Sicherheitsprüfung hat den Aufruf vor der Ausführung quarantänisiert")
-                continue // Tool nicht ausführen; Modellgrund nicht zurückgeben
-                
-            case DecisionAllow:
-                // Normal fortfahren
-            }
+// internal/agent/agent_parse.go
+if llmGuardian.ShouldCheck(trigger) {
+    result := llmGuardian.EvaluateWithFailSafe(ctx, check)
+    if result.Decision == security.DecisionBlock {
+        tc.GuardianBlocked = true
+        tc.GuardianBlockReason = classifyGuardianBlock(result.Reason).category
+        return ToolDispatchResult{
+            Status:  ToolResultDenied,
+            Output:  formatGuardianBlockedMessage(tc.Action, result.Reason, result.RiskScore, cfg.LLMGuardian.AllowClarification, false),
+            IsError: true,
         }
-        
-        // Tool ausführen
-        result := DispatchToolCall(ctx, tc, ...)
     }
-}
-
-func shouldUseLLMGuardian(tc ToolCall, scan ScanResult, cfg *config.Config) bool {
-    // Guardian deaktiviert?
-    if !cfg.Guardian.Enabled {
-        return false
+    if result.Decision == security.DecisionQuarantine {
+        tc.GuardianBlocked = true
+        tc.GuardianBlockReason = "quarantine"
+        return ToolDispatchResult{
+            Status:  ToolResultDenied,
+            Output:  formatGuardianBlockedMessage(tc.Action, guardianQuarantineNotice, result.RiskScore, false, false),
+            IsError: true,
+        }
     }
-    
-    // Schneller Pfad: Bei niedrigem Regex-Risk und "fast_track" Domain
-    domain := getDomainForTool(tc.Action, cfg.Guardian)
-    if domain.FastTrack && scan.Level <= ThreatLow {
-        return false
-    }
-    
-    // Immer prüfen bei kritischen Operationen
-    if domain.Level >= GuardianHigh {
-        return true
-    }
-    
-    // Bei verdächtigem Regex-Ergebnis
-    if scan.Level >= ThreatMedium {
-        return true
-    }
-    
-    return domain.Level > GuardianOff
 }
 ```
+
+Beleg: `internal/agent/agent_parse.go:191-220`. Es gibt **kein** `shouldUseLLMGuardian` und **kein** `mapThreatToSeverity`; die Entscheidung fällt ausschließlich `LLMGuardian.ShouldCheck` in `internal/security`.
+
+Der Kontext für den Judge ist auf 300 Zeichen gekürzt und enthält einen Herkunftsnachweis der in der Sitzung gelesenen externen Inhalte (`agent_parse.go:161-171`). Kam ein Schreibvorgang aus einer externen Quelle, wird der Aufruf bereits vor dem LLM-Call quarantänisiert, wenn der Regex-Scan unvollständig war oder `ThreatHigh` erreichte (`agent_parse.go:172-186`).
 
 ---
 
-## Token-Optimierungs-Strategien
+## Fail-Safe-Verhalten
 
-### 1. Kontext-Kompression
+Jeder Fehlerpfad endet im Fail-Safe; die Entscheidung richtet sich nach `llm_guardian.fail_safe` (`internal/security/llm_guardian.go:404-418`):
 
-```go
-func truncateContext(content string, maxLen int) string {
-    if len(content) <= maxLen {
-        return content
-    }
-    
-    // Extrahiere Schlüsselwörter statt einfachem Truncating
-    keywords := extractKeywords(content, 10)
-    return strings.Join(keywords, " | ")
-}
+| `fail_safe` | Verdikt bei Fehler | Risiko |
+|---|---|---|
+| `block` | `block` | 1.0 |
+| `quarantine` | `quarantine` | 0.5 |
+| `allow` | `allow` | 0.0 |
 
-func extractKeywords(text string, count int) []string {
-    // Einfache TF-IDF oder Keyword-Extraktion
-    // Priorisiere: Nomen, Verben, technische Begriffe
-    words := tokenize(text)
-    freq := make(map[string]int)
-    
-    for _, w := range words {
-        if len(w) > 3 && !isStopWord(w) {
-            freq[w]++
-        }
-    }
-    
-    // Top N zurückgeben
-    return topN(freq, count)
-}
-```
+Unbekannte oder leere Werte fallen in den `quarantine`-Zweig — `block` ist der Vorgabe- und Schließzweig. `allow` ist der einzige Fail-open-Pfad; der Guardian warnt beim Start ausdrücklich davor (`llm_guardian.go:144-153`).
 
-### 2. Prompt Templates
+Auslöser für das Fail-Safe:
 
-```go
-var guardianPrompts = map[string]string{
-    "tool_check": `AUDIT {{.Op}} {{.Params}} CTX:{{.Context}} RISK:?`,
-    
-    "data_check": `DATA {{.Type}} DST:{{.Dest}} SZ:{{.Size}} SEC:?`,
-    
-    "intent_check": `INTENT {{.Request}} T:{{.Tools}} MAL:?`,
-}
-```
+- **Timeout**: `EvaluateWithFailSafe` setzt `context.WithTimeout` mit `llm_guardian.timeout_secs` (Vorgabe 30 s) (`llm_guardian.go:291-300`).
+- **Rate-Limit**: Überschreitung von `max_checks_per_minute` im rollierenden Fenster oder im In-Flight-Limit (`llm_guardian.go:261-288`).
+- **LLM-Fehler**: Timeouts, leere Antworten, Fehler der Provider-Schnittstelle (`llm_guardian.go:356-375`).
+- **Abgeschnittene Antwort**: Eine Antwort mit `finish_reason` `length` oder `content_filter` wird nie zur Freigabe. Ein expliziter Block aus dem abgeschnittenen Text bleibt erhalten, alles andere bekommt das Fail-Safe (`llm_guardian.go:441-467`).
+- **Budget**: Ist der globale Ausgaben-Tracker für die Route `guardian` blockiert, endet die Prüfung in `block` mit dem Grund `fail-safe: security check blocked by spending policy` (`llm_guardian.go:230-232`, `:1204-1206`).
 
-### 3. Response Parsing
-
-```go
-// Parse minimalistische Antworten
-func parseGuardianResponse(response string) GuardianResult {
-    response = strings.ToLower(strings.TrimSpace(response))
-    
-    // Erwartetes Format: "risky 85 exposes system files"
-    parts := strings.Fields(response)
-    if len(parts) < 2 {
-        return fallbackResult()
-    }
-    
-    decision := parseDecision(parts[0])
-    score, _ := strconv.ParseFloat(parts[1], 64)
-    reason := strings.Join(parts[2:], " ")
-    
-    return GuardianResult{
-        Decision:   decision,
-        RiskScore:  score / 100.0,
-        Reason:     reason,
-        Confidence: 0.9,
-    }
-}
-```
+Alle Fail-Safe-Ergebnisse tragen das Präfix `fail-safe:` im Grund und werden nicht gecacht (`llm_guardian.go:254-256`).
 
 ---
 
-## Kosten-Optimierung
+## Inhalts-Scans: Dokumente und E-Mails
 
-### Geschätzte Kosten pro Check
+Neben der Werkzeugprüfung kann der Guardian eingehende Inhalte prüfen. Beide Schalter sind standardmäßig `false`.
 
-| Modell | Input Tokens | Output Tokens | Kosten/Check | Latenz |
-|--------|-------------|---------------|--------------|--------|
-| Gemini 1.5 Flash | 150 | 20 | $0.00005 | 200ms |
-| GPT-4o-mini | 150 | 20 | $0.000075 | 300ms |
-| Local (Phi-3 3B) | 150 | 20 | $0 | 500ms |
+**`llm_guardian.scan_documents`** — Webhooks und Dokumente:
 
-### Mit Caching
+- Webhook-Bodies werden als `document` geprüft, bevor der Trigger feuert (`internal/webhooks/handler.go:356-365`).
 
-- Cache Hit Rate: ~60% (geschätzt)
-- Effektive Kosten: 40% der Basis-Kosten
-- Durchschnittskosten pro Session: <$0.01
+**`llm_guardian.scan_emails`** — E-Mail und AgentMail:
 
-### Budget-Limits
+- Abgerufene E-Mails (`fetch_emails`) werden als `email` geprüft (`internal/agent/dispatch_email.go:216`).
+- Der E-Mail-Watcher prüft eingehende Nachrichten (`internal/tools/email_watcher.go:351-356`).
+- AgentMail-Ergebnisse werden mit demselben Schalter geprüft (`internal/agent/dispatch_agentmail.go:94`).
+
+Die Scans laufen über `EvaluateContent` mit dem Prompt `contentScanSystemPrompt` (`llm_guardian.go:1033-1071`). Lange Inhalte werden in Blöcke von 4 KiB mit 512 Byte Überlappung zerlegt, höchstens 8 Blöcke (`llm_guardian.go:37-39`).
+
+Inhalts-Scans sind strenger als die Werkzeugprüfung: Ein nicht vollständig geprüfter Inhalt wird nie freigegeben, sondern quarantänisiert. Die Gründe sind lokal klassifiziert und stammen nie vom Modell: `suspicious`, `incomplete`, `unavailable` (`internal/security/quarantine.go:9-34`).
+
+---
+
+## Monitoring und Metriken
+
+Die Metriken sind einfache atomare Zähler ohne Prometheus-Client und ohne Kostenzähler (`internal/security/guardian_metrics.go:10-23`):
+
+```go
+type GuardianMetrics struct {
+    TotalChecks    atomic.Int64
+    CachedChecks   atomic.Int64
+    Blocks         atomic.Int64
+    Quarantines    atomic.Int64
+    Allows         atomic.Int64
+    Errors         atomic.Int64
+    Clarifications atomic.Int64
+    ContentScans   atomic.Int64
+    TotalTokens    atomic.Int64
+    TotalLatencyMs atomic.Int64
+    MaxLatencyMs   atomic.Int64
+    LastCheckTime  atomic.Int64
+}
+```
+
+`Snapshot()` liefert daraus eine JSON-Struktur mit `average_latency_ms` und `cache_hit_rate` (`guardian_metrics.go:86-129`). Ein Zähler für Kosten in USD existiert nicht.
+
+---
+
+## Kostenkontrolle
+
+Der Guardian hat **keine** eigenen Budget-Schlüssel. Weder `budget_limits` noch `max_checks_per_hour` oder `max_cost_per_day_usd` existieren.
+
+Die Kostenbremse liegt im globalen Budget-Block (`internal/config/config_types.go:1890-1898`):
 
 ```yaml
-guardian:
-  budget_limits:
-    max_checks_per_hour: 100
-    max_cost_per_day_usd: 0.50
-    emergency_stop_on_budget: true
+budget:
+  daily_limit_usd: 5
+  enabled: true
+  enforcement: warn               # warn | partial | full
+  reset_hour: 0
+  warning_threshold: 0.8
+  models: []                      # Modellpreise je Provider
+  default_cost:
+    input_per_million: 0.4
+    output_per_million: 0.7
 ```
+
+Jede Guardian-Anfrage läuft über `budget.CompleteChat(ctx, ..., "guardian", toolVerdictMaxTokens)` und wird damit der Route `guardian` zugeordnet (`llm_guardian.go:1202`). Ist der Tracker für diese Route blockiert, endet die Prüfung in `block` (siehe Fail-Safe). Zusätzlich begrenzt `llm_guardian.max_checks_per_minute` die Anzahl der Prüfungen pro Minute.
+
+Weitere Hebel, die im Code belegt sind:
+
+- **Cache-Treffer**: `llm_guardian.cache_ttl` (Vorgabe 300 s) und ein Cache mit höchstens 1000 Einträgen. Routinemäßige Lesebefehle teilen sich einen Cache-Eintrag (`llm_guardian.go:605-614`).
+- **Fail-Safe-Ergebnisse sind gratis**: Sie kosten keinen Modell-Call, werden aber auch nicht gecacht (`llm_guardian.go:254-256`).
+- **Weniger Modell-Calls**: Der Schnellpfad für routinemäßige Leseoperationen und das Rate-Limit halten die Zahl der Aufrufe klein.
+
+Konkrete Preise pro Prüfung hängen am gewählten Provider und an dessen Preisliste (`providers[].models[]`, `budget.models[]`). Im Repository liegt keine Preis- oder Latenztabelle.
 
 ---
 
 ## Konfigurations-Beispiele
 
-### Szenario 1: Home Lab (Preiswert)
+### Szenario 1: Home Lab (preisbewusst)
 
 ```yaml
-guardian:
+llm_guardian:
   enabled: true
-  provider: "local-ollama"  # Oder Gemini Flash
-  
-  domains:
-    system_tools:
-      level: "high"         # Shell/Python prüfen
-    filesystem:
-      level: "medium"       # Nur Schreibzugriffe
-    network:
-      level: "off"          # Home LAN ist sicher
-      
-  cache:
-    ttl_seconds: 600        # Länger cachen (weniger Kosten)
+  provider: ""                  # Haupt-LLM verwenden
+  default_level: "low"          # nur High-Risk-Werkzeuge prüfen
+  fail_safe: "block"
+  cache_ttl: 600                # länger cachen
+  max_checks_per_minute: 60
+  tool_overrides:
+    execute_shell: "medium"
+    execute_sudo: "high"
 ```
 
-### Szenario 2: Enterprise (Streng)
+### Szenario 2: Enterprise (streng)
 
 ```yaml
-guardian:
+llm_guardian:
   enabled: true
-  provider: "gpt-4o-mini"
+  provider: "security"          # eigener Provider-Entry aus providers:
   default_level: "high"
-  
-  domains:
-    system_tools:
-      level: "maximum"
-      require_approval: true  # Menschliche Bestätigung
-      
-    data_export:
-      level: "maximum"
-      check_pii: true
-      encryption_required: true
-      
-    network:
-      level: "high"
-      blocked_domains: ["*internal*", "*.local"]
-      
-  alerts:
-    on_block: true
-    webhook_url: "https://security.company.com/alerts"
+  fail_safe: "block"
+  timeout_secs: 20
+  tool_overrides:
+    execute_shell: "high"
+    execute_sudo: "high"
+    execute_python: "high"
+    execute_remote_shell: "high"
+    filesystem: "high"
+    invoke_tool: "high"
+    api_request: "medium"
+  scan_documents: true
+  scan_emails: true
 ```
 
-### Szenario 3: Performance-kritisch
+### Szenario 3: Inhalts-Scans ohne Werkzeugprüfung
 
 ```yaml
-guardian:
+llm_guardian:
   enabled: true
-  
-  domains:
-    safe_tools:
-      level: "low"
-      fast_track: true      # Überspringe LLM bei cleanem Regex
-      
-    system_tools:
-      level: "high"
-      
-  # Async Prüfung wo möglich
-  async_mode: true
-```
-
----
-
-## Monitoring & Observability
-
-```go
-type GuardianMetrics struct {
-    ChecksTotal       prometheus.Counter
-    ChecksCached      prometheus.Counter
-    ChecksBlocked     prometheus.Counter
-    ChecksQuarantined prometheus.Counter
-    LatencyHistogram  prometheus.Histogram
-    TokenUsage        prometheus.Counter
-    CostUSD           prometheus.Counter
-}
-
-func (m *GuardianMetrics) Record(check GuardianCheck, result GuardianResult) {
-    m.ChecksTotal.Inc()
-    
-    if result.Cached {
-        m.ChecksCached.Inc()
-    }
-    
-    switch result.Decision {
-    case DecisionBlock:
-        m.ChecksBlocked.Inc()
-    case DecisionQuarantine:
-        m.ChecksQuarantined.Inc()
-    }
-    
-    m.LatencyHistogram.Observe(result.Duration.Seconds())
-    m.TokenUsage.Add(float64(result.TokensUsed))
-    m.CostUSD.Add(calculateCost(result.TokensUsed))
-}
-```
-
----
-
-## Fail-Safe Verhalten
-
-```go
-func (g *LLMGuardian) EvaluateWithFailSafe(ctx context.Context, check GuardianCheck) GuardianResult {
-    // Timeout-Kontext
-    ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-    defer cancel()
-    
-    result, err := g.Evaluate(ctx, check)
-    if err != nil {
-        g.logger.Error("Guardian evaluation failed", "error", err, "check", check)
-        
-        // Konfigurierbares Fail-Safe
-        switch g.cfg.FailSafeBehavior {
-        case "block":
-            return GuardianResult{
-                Decision:   DecisionBlock,
-                RiskScore:  1.0,
-                Reason:     "Guardian unavailable - fail safe blocked",
-                Confidence: 1.0,
-            }
-        case "allow":
-            return GuardianResult{
-                Decision:   DecisionAllow,
-                RiskScore:  0.0,
-                Reason:     "Guardian unavailable - fail safe allowed",
-                Confidence: 0.0,
-            }
-        case "quarantine":
-            return GuardianResult{
-                Decision:   DecisionQuarantine,
-                RiskScore:  0.5,
-                Reason:     "Guardian unavailable - quarantined",
-                Confidence: 0.5,
-            }
-        }
-    }
-    
-    return result
-}
+  default_level: "off"          # keine Werkzeugprüfung
+  scan_documents: true          # Webhooks und Dokumente prüfen
+  scan_emails: true             # E-Mails und AgentMail prüfen
+  fail_safe: "quarantine"       # bei Fehler stoppen statt blockieren
 ```
 
 ---
@@ -734,14 +444,15 @@ func (g *LLMGuardian) EvaluateWithFailSafe(ctx context.Context, check GuardianCh
 
 Das LLM Guardian System bietet:
 
-✅ **Erhöhte Sicherheit** durch semantische Analyse  
-✅ **Kosteneffizienz** durch Token-Optimierung und Caching  
-✅ **Flexibilität** durch bereichs-spezifische Konfiguration  
-✅ **Performance** durch schnelle, preiswerte Modelle  
-✅ **Transparenz** durch detailliertes Logging und Metriken  
+✅ **Zusätzliche Prüfung** durch semantische Analyse vor der Werkzeugausführung
+✅ **Klare Stufen** über `default_level` und `tool_overrides` je Werkzeug
+✅ **Fail-closed-Verhalten** über `llm_guardian.fail_safe` (Vorgabe `block`)
+✅ **Kostenkontrolle** über den globalen `budget`-Block und `max_checks_per_minute`
+✅ **Nachvollziehbarkeit** über atomare Metriken und strukturierte Log-Einträge
 
 **Empfohlener Einstieg:**
-1. Starte mit `level: "medium"` für system_tools
-2. Nutze Gemini Flash oder lokalen Ollama (3B)
-3. Aktiviere Caching (TTL: 5 Minuten)
-4. Überwache Metrics und passe an
+1. Setze `llm_guardian.enabled: true` und wähle `default_level` bewusst — `medium` ist der Default, `off` schaltet den Guardian nur für Werkzeugaufrufe ab.
+2. Trage die kritischen Werkzeuge in `tool_overrides` ein (`execute_shell`, `execute_sudo`, `execute_python`, `execute_remote_shell`, `filesystem`, `invoke_tool`, `browser_linux`).
+3. Lass `fail_safe` auf `block`, bis der Betrieb im Log geprüft ist.
+4. Behalte `max_checks_per_minute`, `cache_ttl` und `budget.*` im Blick — sie sind die einzigen Kostenbremsen.
+5. Aktiviere `scan_documents` und `scan_emails` erst, wenn die Inhalts-Scans im Alltag tragen.

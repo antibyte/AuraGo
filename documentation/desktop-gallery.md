@@ -41,8 +41,9 @@ languages.
   selection.
 - The **selection bar** shows the count and size and offers Download, Rename
   (single item) and Delete. Deleting asks for confirmation when
-  `files.confirm_delete` is enabled and plays the Desktop delete sound. Failed
-  deletions are summarized in one localized notification.
+  `files.confirm_delete` is enabled and plays the Desktop delete sound; that
+  setting is enabled by default. Failed deletions are summarized in one
+  localized notification.
 - The **info panel** (`I` or the toolbar button) shows a preview, editable
   name, folder, type, size, modified date and, for images and videos, the
   measured dimensions or duration. Multiple selected items show an aggregated
@@ -88,8 +89,8 @@ closing the app or Desktop permission revocation stops remaining work; already
 completed results stay saved. A provider request already sent may still incur
 charges. Failed requests are not automatically retried.
 
-Vision requires a configured provider supporting inline images; PNG, JPEG, GIF
-and WebP inputs are limited to 20 MB each. Vision budget enforcement and usage
+Vision requires a configured provider supporting inline images; PNG, JPEG, GIF,
+WebP and BMP inputs are limited to 20 MB each. Vision budget enforcement and usage
 accounting apply. Analysis requires Desktop administrator access; read-only
 Desktop mode blocks metadata/category changes and analysis. Failed metadata
 loads leave photos viewable with an explicit warning. Images themselves are

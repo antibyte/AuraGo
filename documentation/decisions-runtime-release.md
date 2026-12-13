@@ -38,9 +38,10 @@ have completed with explicit authorization.
    do not replace scoring/model or real GPU acceptance.
 4. Dispatch with `publish=true` only after review. The workflow rejects an
    existing release, creates `decisions-runtime-v<version>` as a prerelease with
-   `latest=false`, and publishes three multi-architecture GHCR images. The usual
-   AuraGo cleanup scripts retain only `v[0-9]...` application releases and never
-   delete Decisions releases.
+   `latest=false`, and publishes three multi-architecture GHCR images tagged
+   `<version>-<backend>`, for example `1.0.1-cuda`, `1.0.1-vulkan` and `1.0.1-cpu`.
+   The usual AuraGo cleanup scripts retain only `v[0-9]...` application releases
+   and never delete Decisions releases.
 5. The GHCR package `antibyte/aurago-decisions-runtime` must be public. A new
    private package requires its owner to change package visibility. Anonymous
    verification deliberately fails until public downloads/pulls work.
@@ -55,10 +56,11 @@ Partial publication is not a verified release. Missing or defective artifacts
 require a new version; never replace an archive or reuse an image version tag.
 If all artifacts were published and only verification failed, dispatch the same
 workflow with `verify_existing=true` and `publish=false`. This read-only job
-downloads the existing release, resolves its versioned image tags, and repeats
-all anonymous checks before generating a catalog. It never builds, uploads or
-replaces runtime packages or images. Pulls use each architecture's manifest
-digest from the pinned index, avoiding classic Docker image-store conflicts.
+downloads the existing release, resolves its versioned image tags
+(`<version>-<backend>`, for example `1.0.1-cuda`), and repeats all anonymous
+checks before generating a catalog. It never builds, uploads or replaces runtime
+packages or images. Pulls use each architecture's manifest digest from the pinned
+index, avoiding classic Docker image-store conflicts.
 The generated JSON catalog can be retained as release evidence. The generator's
 `--write` option requires `--verify-published`; it cannot generate unchecked pins.
 

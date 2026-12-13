@@ -274,15 +274,20 @@ AuraPinball is split into a DOM-free simulation and a thin browser layer:
 - `physics/` runs the 480 Hz engine: `world.js`, `collide.js`, `grid.js`, `flipper.js`,
   `spin.js` (ball spin and friction), `devices*.js` (bumpers, slings, drop targets, holes,
   magnets, captives, gates), `devices-motion.js` (the observatory's orrery disc and
-  pendulum) and `paths.js` (ramps, wire habitrails and VUK tubes).
+  pendulum) and `paths.js` (ramps, wire habitrails and VUK tubes). `constants.js` holds
+  the shared constants, and `snapshot.js` packs the physics state for the renderer.
 - `rules/` holds the framework (`core.js` lifecycle, `features.js` scoring and lanes,
-  `modes.js` modes, locks and multiball, `lamps.js`, `highscore.js`).
+  `modes.js` modes, locks and multiball, `surprises.js` the hidden awards and the
+  secret combos, `lamps.js`, `highscore.js`).
 - `tables/` contains the four tables. Each table has `layout.js` (geometry), `rules.js`
   (the rule pack), `lamps.js`, and `art.js` and `toys.js` for its look (`art-accents.js`
-  adds the lit accents over a painted playfield). `tables/kit/` holds the shared shell,
-  lower playfield, the cabinet dimensions (`cabinet-dims.js`) and the printed plastics
-  sheet (`plastics.js`). `tables/validate.js` and `tables/validate-paths.js` check every
-  layout, including that its ramps and wires fit under the glass.
+  adds the lit accents over a painted playfield). `tables/index.js` is the registry
+  of the four tables, and `tables/visuals.js` maps each table to its `art.js` and
+  `toys.js` hooks. `tables/kit/` holds the shared shell, lower playfield, the
+  cabinet dimensions (`cabinet-dims.js`) and the printed plastics sheet (`plastics.js`),
+  with `geom.js` (the 2D layout helpers) and `compose.js` (the layout assembly).
+  `tables/validate.js` and `tables/validate-paths.js` check every layout, including
+  that its ramps and wires fit under the glass.
 - `lights/` (lamp shapes, mask, controller and shows), `dmd/` (core, scenes, font,
   raster and the DOM view), `audio/` (engine, SFX recipes, voice, music and the songs in
   `audio/songs/`) and `render/` (three.js scene, art kit, cameras, the cabinet, room and
@@ -338,10 +343,10 @@ go test ./ui -run TestDesktopPinballBrowser -count=1 -timeout 20m
 ```
 
 `npm run test:pinball` runs the pinball suites in order: config, rules, input, physics,
-devices, paths, tables, reachability, the four layouts, the four rule packs, lights, DMD,
-audio, music, session and assets. The tables suite includes the path-fit checks (glass,
-outline and crossings). The assets suite also checks that every `pinball.*` English key
-exists in all 16 locales.
+devices, paths, tables, reachability, the four layouts, the four rule packs, follow (the
+ball cam), lights, DMD, audio, music, session and assets. The tables suite includes the
+path-fit checks (glass, outline and crossings). The assets suite also checks that every
+`pinball.*` English key exists in all 16 locales.
 
 The browser test covers the lobby and attract loop, each table's canvas and DMD, training
 play, the flipper response, a long frame that does not pause, focus loss, settings

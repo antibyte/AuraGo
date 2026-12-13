@@ -6,6 +6,8 @@
 
 Erst die Logs, dann die Schalter, dann das Ressourcenpaket. `log/aurago.log` ist die Spur — nicht `supervisor.log`.
 
+> Stand: 12. Dezember 2026
+
 ## Inhaltsverzeichnis
 
 1. [Systematische Fehlersuche](#systematische-fehlersuche)
@@ -37,7 +39,7 @@ Bevor du einzelne Lösungen ausprobierst, gehe systematisch vor:
 
 ```text
 □ Läuft AuraGo? (Prozess/Systemctl-Status prüfen)
-□ Ist die Web-UI erreichbar? (http://localhost:8088)
+□ Ist die Web-UI erreichbar? (bei HTTPS: https://localhost oder https://localhost:8443, sonst http://localhost:8088)
 □ Werden Logs geschrieben? (log/aurago.log prüfen)
 □ Ist der LLM-API-Key gültig? (mit curl testen)
 □ Ist der Master-Key gesetzt? (echo $AURAGO_MASTER_KEY)
@@ -76,6 +78,15 @@ Fehler: resources.dat not found in working directory
 
 **Lösung:** Datei neben die Binary legen (Release-Asset `resources.dat`), nicht eine UI-`tar.gz` umbenennen.
 
+### Fehler beim Bauen aus dem Quellcode
+
+| Fehler | Lösung |
+|--------|--------|
+| `go: command not found` | Go 1.27.4+ installieren: [golang.org/dl](https://golang.org/dl) |
+| `module not found` | `go mod download` ausführen |
+| `CGO errors` | CGO deaktivieren oder gcc installieren |
+| `sqlite build errors` | Mit `CGO_ENABLED=0` bauen |
+
 ### Python venv Fehler
 
 ```text
@@ -100,11 +111,15 @@ export PYTHON_PATH=/usr/bin/python3.10
 |---------|---------------|
 | Läuft AuraGo? | `ps aux \| grep aurago` |
 | Richtiger Port? | In `config.yaml` prüfen: `server.port` |
-| Firewall? | `sudo ufw allow 8088` oder Port ändern |
+| HTTPS aktiv? | Frische Installationen starten mit HTTPS. In `config.yaml` `https.enabled` und `https.https_port` prüfen und `https://localhost:<port>` aufrufen |
+| Firewall? | `sudo ufw allow 443` (HTTPS) bzw. `sudo ufw allow 8088` (HTTP), oder Port ändern |
 | Falsche IP? | `server.host` auf `0.0.0.0` setzen für LAN-Zugriff |
 
 > [!WARNING]
 > `0.0.0.0` exponiert die UI im LAN. Nie ohne Auth im Internet nutzen!
+
+> [!TIP]
+> Der Installer gibt am Ende die fertige URL und das Erstpasswort aus (zusätzlich in `firstpassword.txt`). Bei einer HTTPS-Installation ist die URL `https://…` — `http://localhost:8088` antwortet dann nicht.
 
 ### Telegram Bot reagiert nicht
 
@@ -128,6 +143,8 @@ tail -f log/aurago.log | grep -i telegram
 > [!WARNING]
 > **Fehler:** `bind: address already in use`
 
+> Bei einer HTTPS-Installation belegt AuraGo zusätzlich `server.https.https_port` (nativ 443, im Docker 8443); `server.https.http_port` ist dann 0. Prüfe also beide Ports.
+
 **Lösung:**
 ```bash
 # Prozess finden, der Port 8088 belegt
@@ -139,7 +156,7 @@ sudo kill -9 <PID>
 netstat -ano | findstr :8088
 taskkill /PID <PID> /F
 
-# Oder Port in der Web-UI ändern: Config → Server → Port
+# Oder Port in der Web-UI ändern: Konfiguration → System → Server → Port
 # YAML-Alternative:
 server:
   port: 8089  # Anderen Port verwenden
@@ -153,7 +170,7 @@ server:
 1. Bot-Token im Discord Developer Portal prüfen
 2. `Gateway Intents` aktiviert? (Server Members, Message Content)
 3. Bot braucht die Berechtigung `Send Messages` im Kanal
-4. **Config → Messenger → Discord** → **Aktiviert** prüfen (YAML: `discord.enabled: true`)
+4. **Konfiguration → Kommunikation → Discord** → **Aktiviert** prüfen (YAML: `discord.enabled: true`)
 
 ## LLM/API-Fehler
 
@@ -169,11 +186,20 @@ Fehler: 401 Unauthorized - Invalid API key
 curl -H "Authorization: Bearer DEIN-KEY" \
   https://openrouter.ai/api/v1/models
 
-# Web-UI: Config → Provider → API-Key prüfen
+# Web-UI: Konfiguration → KI-Modelle → Anbieter → API-Key prüfen
 # YAML-Alternative:
 nano config.yaml
 # Der API-Key wird im providers-Block konfiguriert, nicht unter llm.api_key
 ```
+
+**Häufige Provider-Probleme:**
+
+| Provider | Häufiges Problem | Lösung |
+|----------|------------------|--------|
+| OpenRouter | Key nicht aktiviert | E-Mail bestätigen, Guthaben aufladen |
+| OpenAI | Key abgelaufen | Neuen Key im Dashboard erzeugen |
+| Ollama | Falsche base_url | `http://localhost:11434/v1` verwenden |
+| Lokale Modelle | Modell nicht geladen | Zuerst `ollama pull <model>` |
 
 ### Rate Limiting (429)
 
@@ -182,9 +208,12 @@ Fehler: 429 Too Many Requests
 ```
 
 **Lösungen:**
-- **Config → Agent** → `step_delay_seconds` erhöhen (YAML: `agent.step_delay_seconds`)
-- Anderes/schnelleres Modell unter **Config → LLM Settings** wählen
-- **Config → Budget** aktivieren für Kostenüberblick
+
+> 🖥️ **Web-UI:** **Konfiguration → Agent-Verhalten → KI-Agent** → `step_delay_seconds`. Für Circuit-Breaker-Retries: **Konfiguration → Agent-Verhalten → Optimierungen** → Circuit Breaker.
+
+- `step_delay_seconds` erhöhen (YAML: `agent.step_delay_seconds`)
+- Anderes/schnelleres Modell unter **Konfiguration → KI-Modelle → LLM Einstellungen** wählen
+- **Konfiguration → KI-Modelle → Budget** aktivieren für Kostenüberblick
 
 ### YAML-Referenz
 ```yaml
@@ -208,13 +237,24 @@ circuit_breaker:
 Fehler: 404 Model not found
 ```
 
-**Lösung:** Modell-ID unter **Config → LLM Settings** prüfen (YAML: `llm.model`). Bei OpenRouter: Im Dashboard verifizieren.
+**Lösung:** Modell-ID unter **Konfiguration → KI-Modelle → LLM Einstellungen** prüfen (YAML: `llm.model`). Bei OpenRouter: Im Dashboard verifizieren.
+
+```bash
+# Verfügbare Modelle auflisten (OpenRouter-Beispiel)
+curl -H "Authorization: Bearer $API_KEY" \
+     https://openrouter.ai/api/v1/models | jq '.[].id'
+
+# Häufige kostenlose Modelle zum Ausprobieren:
+# - arcee-ai/trinity-large-preview:free
+# - meta-llama/llama-3.1-8b-instruct:free
+# - google/gemini-2.5-flash-lite-preview-09-2025
+```
 
 ### Fallback-LLM-Aktivierung
 
 Schlägt dein Haupt-LLM wiederholt fehl, aktiviere den Fallback.
 
-> 🖥️ **Web-UI:** **Config → Fallback LLM**.
+> 🖥️ **Web-UI:** **Konfiguration → KI-Modelle → Fallback-LLM**.
 
 ### YAML-Referenz
 ```yaml
@@ -232,8 +272,8 @@ fallback_llm:
 
 | Ursache | Lösung |
 |---------|--------|
-| Große Vektordatenbank | **Config → Embeddings** → Provider deaktivieren |
-| Langer Chat-Verlauf | `/reset` oder **Config → Agent** → Memory Compression Limit senken |
+| Große Vektordatenbank | **Konfiguration → KI-Modelle → Embeddings** → Provider deaktivieren |
+| Langer Chat-Verlauf | `/reset` oder **Konfiguration → Agent-Verhalten → Optimierungen** → Memory Compression Limit senken |
 | Memory Leak | AuraGo neustarten, Bug reporten |
 
 ### YAML-Referenz
@@ -241,12 +281,14 @@ fallback_llm:
 agent:
   context_window: 8192        # Kontextfenster verkleinern
   memory_compression_char_limit: 25000  # Früher komprimieren
-  max_tool_calls: 8           # Tool-Aufrufketten begrenzen
 
 circuit_breaker:
-  max_tool_calls: 15          # Hartes Limit
+  max_tool_calls: 15          # Hartes Limit für Tool-Aufrufketten
   llm_timeout_seconds: 120    # Kürzere Timeouts
 ```
+
+> [!NOTE]
+> `agent.max_tool_calls` gibt es nicht. Das Limit für Tool-Aufrufketten liegt unter `circuit_breaker.max_tool_calls`.
 
 ### Datenbank-Locks
 
@@ -403,23 +445,22 @@ AuraGo nutzt strukturiertes Logging mit diesen Leveln:
 ### Häufige Log-Muster
 
 ```text
-# Normaler Start
-[INFO] AuraGo starting...
-[INFO] Web UI available at http://localhost:8088
-[INFO] Agent loop initialized
+# Normaler Start (Textformat: time=… level=… msg=… plus Schlüssel-Wert-Paare)
+time=… level=INFO msg="Starting AuraGo"
+time=… level=INFO msg="Maintenance lock path initialized" path=…
+time=… level=INFO msg="Server ready — accepting connections" addr=…
+time=… level=INFO msg="Agent Skills initialized" agent_skills_dir=… game_maker_skills_ready=true
 
-# LLM-API-Aufruf
-[DEBUG] Sending request to LLM
-[INFO] LLM response received
+# Fehler und Warnungen
+time=… level=ERROR msg="Server failed" error=…
+time=… level=WARN msg="Agent side effects did not drain before shutdown" error=…
 
-# Tool-Ausführung
-[DEBUG] Dispatching tool: execute_shell
-[INFO] Tool execute_shell completed
-
-# Fehlermuster
-[ERROR] Failed to connect to LLM API
-[WARN] Retrying in 10s...
+# Sauberer Stopp
+time=… level=INFO msg="Agent shutdown initiated..."
+time=… level=INFO msg="Server stopped gracefully"
 ```
+
+Die Zeilen sind nicht als `[INFO] …` formatiert, sondern als Textzeilen mit `time=`, `level=` und `msg=`. `DEBUG`-Zeilen erscheinen nur mit dem Startschalter `--debug`.
 
 ### Log-Level filtern
 
@@ -479,16 +520,22 @@ Du: /debug off
 
 ## Diagnose-Befehle
 
+> Die Beispiele nutzen `http://localhost:8088`. Bei einer HTTPS-Installation (Standard ab Neuinstallation) ersetze die Adresse durch `https://localhost` oder `https://localhost:8443` und ergänze `-k`, solange das Zertifikat selbst signiert ist.
+
 ### System-Info
 
-```text
-Du: Zeige System-Informationen
-```
-
-### Config-Validierung
-
 ```bash
-./aurago -check-config
+# Läuft AuraGo?
+curl http://localhost:8088/api/health
+
+# Aktuelle Konfiguration (maskiert)
+curl http://localhost:8088/api/config
+
+# CPU-, RAM- und Plattenauslastung
+curl http://localhost:8088/api/dashboard/system
+
+# Build- und Versions-Informationen
+curl http://localhost:8088/api/system/info
 ```
 
 ### Chat-basierte Diagnose
@@ -500,6 +547,12 @@ Du: Zeige System-Informationen
 | `/debug on` | Detaillierte Ausgaben aktivieren |
 | `/reset` | Möglicherweise korrumpierten Chat-Status leeren |
 | `/stop` | Hängende Operationen abbrechen |
+
+### Config-Validierung
+
+```bash
+./aurago -check-config
+```
 
 ### Dateisystem-Diagnose
 
@@ -522,6 +575,14 @@ lsof +D ~/aurago/data/
 ```bash
 # LLM-Endpunkt erreichbar?
 curl -I https://openrouter.ai/api/v1/models
+
+# DNS-Auflösung prüfen
+nslookup openrouter.ai
+
+# Echter API-Aufruf
+curl -H "Authorization: Bearer $API_KEY" \
+     https://openrouter.ai/api/v1/chat/completions \
+     -d '{"model":"gpt-3.5-turbo","messages":[{"role":"user","content":"Hi"}]}'
 
 # Lokaler Port offen?
 netstat -tlnp | grep 8088
@@ -620,6 +681,14 @@ rm data/short_term.db
 
 ## Hilfe erhalten
 
+### Vor der Anfrage prüfen
+
+1. ✅ Dieses Troubleshooting-Kapitel prüfen
+2. ✅ Logs auf Fehlermeldungen durchsehen
+3. ✅ Debug-Modus testen (`/debug on`)
+4. ✅ Bestehende Issues suchen
+5. ✅ Mit minimaler Konfiguration testen (Standardwerte)
+
 ### Informationen sammeln
 
 Vor dem Melden eines Bugs:
@@ -627,7 +696,8 @@ Vor dem Melden eines Bugs:
 ```bash
 # System-Info
 echo "OS: $(uname -a)"
-echo "AuraGo Version: $(./aurago --version 2>/dev/null || echo 'unknown')"
+echo "AuraGo Build: $(curl -s http://localhost:8088/api/system/info | grep -o '"build_id":"[^"]*"')"
+echo "AuraGo Revision: $(curl -s http://localhost:8088/api/system/info | grep -o '"vcs_revision":"[^"]*"')"
 echo "Go Version: $(go version 2>/dev/null || echo 'not installed')"
 echo "Python Version: $(python3 --version 2>/dev/null || echo 'not installed')"
 
@@ -640,7 +710,7 @@ tail -50 log/aurago.log > problem-report.log
 Beim Melden von Problemen bereitstellen:
 
 ```text
-- AuraGo-Version: (./aurago --version)
+- AuraGo-Version: (`build_id` und `vcs_revision` aus `GET /api/system/info`)
 - Betriebssystem: (uname -a)
 - Installationsmethode: (Binary/Docker/Quelle)
 - LLM-Provider: (OpenRouter/OpenAI/Ollama)
@@ -710,8 +780,6 @@ Kontakt: [Sicherheitskontakt-Informationen des Projekts]
 | go2rtc | Vault-Quellen, Container-Status, Viewer nur same-origin |
 | Web-Assets | `./aurago --check-assets` — ungepinntes Binary bleibt Recovery |
 
-Es gibt **keine** Fehlercodes `E001`–`E008`. Maßgeblich sind die Logzeile und das JSON-`error`-Feld. Vault-Fehler heißen fast immer falscher `AURAGO_MASTER_KEY`. `config.yaml` im Chat ist die Jail, kein Bug.
-
 Bei schwer reproduzierbaren Fehlern zuerst Debug Mode, dann die Status-Endpunkte. Sidecars erklären mehr als der Chat allein.
 
 ---
@@ -721,7 +789,7 @@ Bei schwer reproduzierbaren Fehlern zuerst Debug Mode, dann die Status-Endpunkte
 
 ## Kurzreferenz
 
-Es gibt keinen `E001`…`E008`-Katalog. Lies die Log-Zeile und das HTTP/JSON-`error`-Feld. Vault-Probleme bedeuten fast immer `AURAGO_MASTER_KEY`. Eine Recovery-Seite ohne Resource-ID deutet auf eine ungepinnt Binary hin. Chat kann `config.yaml` nicht lesen — das ist der Workspace-Jail.
+Es gibt keinen `E001`…`E008`-Katalog. Lies die Log-Zeile und das HTTP/JSON-`error`-Feld. Vault-Probleme bedeuten fast immer `AURAGO_MASTER_KEY`. Eine Recovery-Seite ohne Resource-ID deutet auf ein ungepinntes Binary hin. Chat kann `config.yaml` nicht lesen — das ist der Workspace-Jail.
 
 > Logs, Toggles, dann der Resource-Satz. Neustart ist günstig; ein fehlender Master-Key ist es nicht.
 

@@ -53,7 +53,7 @@ weiter.
 | **Spielen** | Zweigeteilt über eine gemeinsame Tonart-/Skalenleiste: **Live-Bühne** (4×2 Szenen, 4×2 Akkord-Pads, XY-Pad + Makros, Live-FX und Take-Rekorder auf einem Bildschirm) sowie das **Kompositions-Studio** als Master-Detail-Werkbank für alle Generatoren und Variationen. |
 | **Mixer** | Horizontale Konsole vertikaler Kanalzüge (Fader, Pan, Reverb/Delay-Sends, M/S, FX-Sprung) direkt neben dem angedockten **Master-Streifen**. |
 | **Strudel** | Livecoding-Editor über volle Höhe mit einblendbarer **Referenz**-Seitenleiste zum direkten Einfügen von Drum-, Synth- und Effekt-Snippets. |
-| **RB-338** | Doppel-303/808/909-Rack standardmäßig in der scrollfreien **Fokus-Ansicht** (aktives Gerät + 4-Kanal-Live-Mixer + Master & getabbte Effekte) mit Umschalter auf das klassische **Voll-Rack**. |
+| **RB-338** | Doppel-303/808/909-Rack standardmäßig in der scrollfreien **Fokus-Ansicht** (aktives Gerät + 4-Kanal-Live-Mixer + Master & getabbte Effekte) mit Umschalter auf das klassische **Voll-Rack**, dazu „An Arrange senden“ (Clip höchstens 512 KiB). |
 | **Tracker** | ProTracker-MOD-Editor (4, 6 oder 8 Kanäle) und ein Player für Amiga- und PC-Modulformate, mit Demos und „An Arrange senden“; siehe [Der Tracker](#der-tracker). |
 | **SID** | GoatTracker-2-Editor für den Soundchip des Commodore 64 und ein SID-Player mit 50 klassischen Stücken, mit Demos und „An Arrange senden“; siehe [SID Studio](#sid-studio). |
 
@@ -329,9 +329,12 @@ Synth-Studio-Voreinstellungen; nimm WAV für den tatsächlichen Synthesizerklang
 
 Projekte sind versionierte `.aurasynth`-JSON-Dateien im Desktop-Speicher; der Standardordner ist `Documents/Synth Studio`.
 Neue Projekte nutzen Format v3: Harmonie auf Projektebene, bis zu acht benannte Szenen mit Taktbereich, Automatisierungspunkte
-auf Spur-Ebene, eine Effektkette je Spur und ein Master-Streifen auf Projektebene. Die Prüfung akzeptiert weiterhin v1 und v2
-unverändert. Der Editor hebt eine Kopie im Speicher an; das erste v3-Speichern verlangt im regulären Dialog einen neuen
-Dateinamen, so bleibt die Originaldatei geschützt.
+auf Spur-Ebene, eine Effektkette je Spur und ein Master-Streifen auf Projektebene. Sobald eine gerenderte Audiospur (RB-338,
+Tracker oder SID) hinzukommt, wechselt das Projekt auf Format v4. Die Prüfung akzeptiert v1 bis v4; v1 und v2 bleiben
+unverändert gültig. Der Editor hebt eine Kopie im Speicher an. Bei einer v1-Datei verlangt das Speichern im regulären Dialog einen neuen
+Dateinamen (Vorschlag `<name>.v2.aurasynth`) und lehnt ein Speichern über den Originalpfad ab, so bleibt die
+Originaldatei geschützt. Eine v2-Datei wird im Speicher auf v3 gehoben und lässt sich über den Originalpfad
+speichern.
 
 Bearbeiten erzeugt lokale Wiederherstellungsentwürfe; benannte Projekte speichern automatisch. Ein fehlgeschlagenes Speichern
 lässt das Dokument geändert und behält einen rettbaren Entwurf. Im schreibgeschützten Desktop-Modus kannst du Dateien öffnen
@@ -377,3 +380,4 @@ Das Export-Menü bietet WAV, MIDI und Spuren.
 ---
 
 **Vorheriges Kapitel:** [Kapitel 34: Storymaker](./34-storymaker.md)
+**Nächstes Kapitel:** [Kapitel 37: StarTrader](./37-startrader.md)

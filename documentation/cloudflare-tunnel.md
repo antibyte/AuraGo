@@ -15,7 +15,8 @@ cannot confirm termination, saving that revocation fails and the error remains v
 - **Named:** store credentials.json in the Vault as `cloudflared_credentials`,
   set `tunnel_name`, and configure `custom_ingress`. Each route needs a hostname
   or path expression and an HTTP(S) origin. Hostnames support a leading `*.`
-  wildcard; paths use Go regular expressions. Service URLs must omit credentials,
+  wildcard; paths use Go regular expressions. The optional `path` field of a
+  route holds that regular expression. Service URLs must omit credentials,
   paths, query strings and fragments. AuraGo preserves route order and appends
   exactly one `http_status:404` rule. Old automatic Web UI/Homepage rules are no
   longer generated: add explicit public routes before starting a named tunnel.
@@ -86,9 +87,16 @@ self-calls may still use server.port. With `metrics_port: 0`, cloudflared gets
 `--metrics localhost:0`: the OS chooses a loopback port. It does **not** disable
 metrics. A positive value chooses a fixed loopback metrics port.
 
+`cloudflare_tunnel.log_level` sets the connector log level and accepts `info`
+(default), `debug`, `warn` and `error`. AuraGo passes it to cloudflared as
+`--loglevel`.
+
 For a self-signed AuraGo HTTPS origin, prefer a plain HTTP loopback origin. Token
-TLS auto-configuration needs `cloudflare_api_token`, an account ID and tunnel ID
-or name. Missing prerequisites and lookup/GET/PUT/timeout failures add a sanitized
+TLS auto-configuration needs `cloudflare_api_token`, the account ID
+(`cloudflare_tunnel.account_id`) and a tunnel ID (`cloudflare_tunnel.tunnel_id`)
+or a tunnel name (`cloudflare_tunnel.tunnel_name`); an empty tunnel ID is
+resolved from the tunnel name. Missing prerequisites and lookup/GET/PUT/timeout
+failures add a sanitized
 warning (`tls_prerequisites`, `tls_lookup`, `tls_get`, `tls_put`, `tls_timeout`,
 `tls_origin`) to start/restart and subsequent status. They do not prevent the
 connector from running, and do not prove public reachability. Configure loopback

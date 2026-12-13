@@ -4,7 +4,7 @@
   <a href="../../../assets/readme/system-wiring.svg"><img src="../../../assets/readme/system-wiring.svg" width="640" alt="AuraGo system wiring"></a>
 </p>
 
-> 📅 **Updated:** 8 November 2026 (UI set and recovery corrected; the rest of this chapter is still an architecture deep dive)
+> 📅 **Updated:** 12 December 2026 (UI set, recovery and network flags corrected; the rest of this chapter is still an architecture deep dive)
 >
 > 🎯 **Audience:** Developers, contributors, and advanced users
 >
@@ -99,7 +99,7 @@ AuraGo makes extensive use of Go's concurrency primitives:
 - **`sync.Once`** – One-time initialization (tool category map, tiktoken encoder)
 - **`sync.Map`** – Concurrent-safe caches (tool schema cache, prompt cache)
 - **`singleflight`** – Deduplication of concurrent embedding requests
-- **Channels** – Agent loop limiter (`maxConcurrentAgentLoops = 8`), stop channels
+- **Channels** – Agent loop limiter (`agent.max_concurrent_loops`, default: 8), stop channels
 
 ---
 
@@ -136,18 +136,59 @@ sequenceDiagram
 
 ### 2.1 CLI Flags
 
+**General**
+
 | Flag | Description |
 |------|-------------|
 | `-debug` | Enable debug logging |
 | `-setup` | Extract resources, install service, exit |
-| `-init-only` | Set password/HTTPS in config/vault, then exit |
+| `-init-only` | Apply the password and network flags to config/vault, then exit immediately (the installer uses this) |
 | `-check-config` | Validate config syntax (for Docker entrypoint) |
 | `-config <path>` | Path to config file (default: `config.yaml`) |
-| `-https` | Enable HTTPS (Let's Encrypt) |
-| `-domain` | Domain for Let's Encrypt |
-| `-password` | Set initial login password |
-| `--sandbox-exec` | Sandbox helper mode (Landlock + exec) |
+| `-password <pw>` | Set initial login password (hashed and stored in the vault) |
+| `-password-file <path>` | Read initial login password from a 0600 file |
+| `-recovery-address <addr>` | Listen address for a binary without config or web resources (default: `127.0.0.1:8088`) |
+
+**Network initialization** (only takes effect together with `-init-only`)
+
+| Flag | Description |
+|------|-------------|
+| `-https` | Explicitly enable or disable HTTPS (`-https=false` switches HTTPS off) |
+| `-host <address>` | Bind address to save |
+| `-cert-mode <mode>` | Certificate mode: `selfsigned`, `auto` (Let's Encrypt) or `custom` |
+| `-domain <domain>` | Domain for HTTPS |
+| `-email <address>` | Email for Let's Encrypt |
+| `-https-port <port>` | HTTPS port to save; 0 selects 443 or 8443 during initialization |
+| `-http-port <port>` | HTTP redirect/challenge port to save; 0 disables the listener |
+
+> [!NOTE]
+> The network flags change the `config.yaml` only when they are **explicitly** set. `install.sh` passes exactly this group together with `-init-only` and `-password-file`.
+
+**Operations and maintenance**
+
+| Flag | Description |
+|------|-------------|
+| `-healthcheck` | Check local readiness and exit |
+| `-healthcheck-timeout <duration>` | Maximum wait for `--healthcheck` (default: 60 s) |
+| `-healthcheck-require-tsnet` | Require the main tsnet node and its listener to be ready |
+| `-print-tsnet-state-dir` | Print the configured tsnet state directory and exit |
+| `-assets-dir <path>` | Versioned web asset root (default: `<binary directory>/assets/web`) |
+| `-assets-info` | Print this binary's pinned asset metadata and exit |
+| `-check-assets` | Verify the matching installed resource set and exit |
+| `-install-assets <archive>` | Verify and install an offline resource archive, then exit |
+| `-import-assets-dir <dir>` | Verify and atomically import an unpacked resource root, then exit |
+| `-restore-flows-purge-backup <file>` | Restore `flows.db` from an encrypted purge backup (AuraGo must be stopped) |
+| `-update-maintenance` | Preview update artifact cleanup; must be the **first** argument, together with `--root` and optionally `--apply` |
+
+**Sandbox helpers** (checked via `os.Args` before the flag parser)
+
+| Argument | Description |
+|----------|-------------|
+| `--sandbox-exec` | Sandbox helper mode (Landlock + rlimits), executes `os.Args[2]` |
 | `--sandbox-exec-bin` | Sandbox exec helper mode |
+
+> [!NOTE]
+> **Fresh installations start with HTTPS.** The setup writes `https.enabled: true`, `cert_mode: selfsigned`, `https_port` 443 (8443 under Docker) and `http_port: 0` into a new `config.yaml`. Existing installations keep their previous transport.
 
 ### 2.2 Secrets Loading Order
 
@@ -570,8 +611,8 @@ The [`Vault`](../../../internal/security/vault.go) stores secrets in encrypted f
 - **Algorithm**: AES-256-GCM (Authenticated Encryption)
 - **Master Key**: 32 bytes (64 hex characters), loaded from `AURAGO_MASTER_KEY`
 - **Storage**: `data/vault.bin` – encrypted JSON map
-- **File Locking**: `flock` prevents concurrent write access
-- **Operations**: `Store()`, `Retrieve()`, `Delete()`, `List()`
+- **File Locking**: atomic write (temp file + rename), no flock
+- **Operations**: `ReadSecret()`, `WriteSecret()`, `WriteUserSecret()`, `WriteAgentSecret()`, `DeleteSecret()`, `ListKeys()`, `EncryptBytes()`/`DecryptBytes()`, `BackupSnapshot()`/`RestoreBackupSnapshot()`
 
 ### 8.2 LLM Guardian
 
@@ -650,13 +691,13 @@ The server lives in [`internal/server/`](../../../internal/server/). `server.go`
 
 ### 9.2 REST API
 
-API handlers live in [`internal/server/`](../../../internal/server/) — currently **128** `*_handlers.go` files, plus SSE, assets and routing. A sample:
+API handlers live in [`internal/server/`](../../../internal/server/) — currently **190** `*_handlers.go` files, plus SSE, assets and routing. A sample:
 
 | Handler File | Responsible for |
 |-------------|----------------|
 | `handlers.go` | Chat, system endpoints |
 | `auth_handlers.go` | Login, session management |
-| `config_handlers.go` | Read/write configuration |
+| `config_handlers_main.go` | Read/write configuration |
 | `vault_handlers.go` | Vault operations |
 | `sse.go` | Server-Sent Events |
 | `invasion_handlers.go` | Invasion Control |

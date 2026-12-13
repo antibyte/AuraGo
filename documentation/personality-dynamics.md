@@ -156,8 +156,27 @@ quarantine entries and prevents a claim of complete cleanup.
 
 Defaults are `engine: false`, `engine_v2: false`, `core_personality: neutral` and
 `user_profiling_threshold: 3`. V2 enables the engine; emotion narration enables V2;
-Inner Voice enables both. A configured helper is preferred. The existing bounded
-main-model fallback remains available and is charged to the personality budget.
+Inner Voice enables both.
+
+The remaining `personality.*` keys and their defaults:
+
+| Key | Default | Notes |
+|---|---|---|
+| `personality.user_profiling` | `false` | Opt-in: collect the user profile via V2 analysis |
+| `personality.v2_provider` | `""` | Deprecated compatibility field; personality V2 uses `llm.helper_*` |
+| `personality.emotion_synthesizer.enabled` | `false` | Enables emotion synthesis |
+| `personality.emotion_synthesizer.min_interval_seconds` | `60` | Minimum seconds between synthesis runs |
+| `personality.emotion_synthesizer.max_history_entries` | `100` | Retained emotion history entries |
+| `personality.emotion_synthesizer.trigger_on_mood_change` | `true` | Narrate when the Go-owned mood changes |
+| `personality.emotion_synthesizer.trigger_always` | `false` | Synthesize on every message |
+| `personality.inner_voice.enabled` | `false` | Requires the emotion synthesizer and engine V2 |
+| `personality.inner_voice.min_interval_secs` | `60` | Minimum seconds between inner-voice generations |
+| `personality.inner_voice.max_per_session` | `20` | Maximum inner-voice thoughts per session |
+| `personality.inner_voice.decay_turns` | `3` | Turns after which a thought fades from the prompt |
+| `personality.inner_voice.decay_max_age_secs` | `300` | Absolute age limit, even if no new turn arrives |
+
+A configured helper is preferred. The existing bounded main-model fallback
+remains available and is charged to the personality budget.
 Invalid optional emotion JSON does not discard valid mood, trait or profile
 analysis, request a second call, or replace an older inner voice. Narration on
 mood change compares the Go-owned mood with the last narration; cooldown still
@@ -165,10 +184,12 @@ applies. User stop, shutdown and session deletion do not trip the circuit breake
 
 `inner_voice.decay_max_age_secs` is the absolute age ceiling (default 300 seconds),
 in addition to turn-based expiry. `error_streak_min` is retired: old files load
-with a deprecation notice, and the UI/schema omit the unused field. Persona
-`thresholds`, anchors and decay resistance remain supported; unknown metadata
-and invalid values are rejected visibly. Invalid disk profiles produce diagnostics
-and retain safe embedded fallbacks.
+with a deprecation notice, and the configuration form and the config API omit
+the unused field. The UI help catalog still lists it in all 16 languages as an
+active setting with "Default: 2", so the help text alone does not mean the key
+is read. Persona `thresholds`, anchors and decay resistance remain supported;
+unknown metadata and invalid values are rejected visibly. Invalid disk profiles
+produce diagnostics and retain safe embedded fallbacks.
 
 Both legacy V2 API-key spellings are rejected in config writes and hidden in
 config reads. Startup migrates a key only to an unambiguous matching provider and
@@ -186,20 +207,21 @@ human emotion; see the upstream
 
 ## Persona booster
 
-The persona booster (`personality.persona_booster`, on by default) adds a static
-voice amplifier and one override sentence to the cached `# PERSONA` block, and
-temporary phases as `### PERSONA PHASE` in the turn context, directly after
-`### PERSONA STATE`. That block is a required prompt section. Go alone decides
-phase and variant (`internal/personabooster`). Signals are evaluated once per
-human turn. The helper appraisal may add a `cue` from a fixed enum (confidence
-≥ 0.5) in all three analysis paths, without an extra model call; it takes effect
-from the next turn. The state is one JSON row in `persona_booster_state`. A
-persona change or a dynamics reset clears it, a restart keeps it. Catalogs live
-in `prompts/persona_phases/*.yaml`: a valid disk copy wins, custom personas use
-`_generic.yaml`, neutral has none. The phase text stays identical for the whole
-phase and never touches the cached prefix. Amplifier and override sentence
-change only with persona, intensity, switch or catalog revision; the revision is
-part of the prompt source fingerprint.
+The persona booster (`personality.persona_booster`, on by default with
+`enabled: true`, `intensity: strong`, `spontaneous: true` and
+`cooldown_minutes: 20`) adds a static voice amplifier and one override sentence
+to the cached `# PERSONA` block, and temporary phases as `### PERSONA PHASE` in
+the turn context, directly after `### PERSONA STATE`. That block is a required
+prompt section. Go alone decides phase and variant (`internal/personabooster`).
+Signals are evaluated once per human turn. The helper appraisal may add a `cue`
+from a fixed enum (confidence ≥ 0.5) in all three analysis paths, without an
+extra model call; it takes effect from the next turn. The state is one JSON row
+in `persona_booster_state`. A persona change or a dynamics reset clears it, a
+restart keeps it. Catalogs live in `prompts/persona_phases/*.yaml`: a valid disk
+copy wins, custom personas use `_generic.yaml`, neutral has none. The phase text
+stays identical for the whole phase and never touches the cached prefix.
+Amplifier and override sentence change only with persona, intensity, switch or
+catalog revision; the revision is part of the prompt source fingerprint.
 
 ## Verification
 

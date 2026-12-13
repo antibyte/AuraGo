@@ -8,9 +8,14 @@ test, repair phase or Game Maker model-size floor.
 ## Enable and configure
 
 Enable Game Maker in the Virtual Desktop configuration and grant create/edit
-permissions. Read-only, deletion and media generation remain separate permissions.
+permissions (`allow_create` and `allow_edit`). Read-only (`readonly`), deletion
+(`allow_delete`) and media generation (`allow_media_generation`) stay separate
+permissions.
 The project ledger is game_maker.db; files stay below the configured workspace as
-Games/<slug>. File, asset, project-size and total job budgets still apply.
+Games/<slug>. File, asset, project-size and total job budgets still apply: 25 projects
+(`max_projects`), 250 files per project (`max_files_per_project`), 2 MiB per file
+(`max_file_size_kb`), 32 MiB per asset (`max_asset_size_mb`), 100 MiB per project
+(`max_project_size_mb`) and a 30-minute job timeout (`job_timeout_seconds`).
 Provider context/output limits and the configured global tool/cost budgets apply.
 Old planning-temperature, small-model and repair-budget fields are compatibility
 data; new jobs do not use them to select a workflow.

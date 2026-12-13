@@ -49,7 +49,12 @@ the selected link at the cursor. No model or external service is involved.
 
 `/api/desktop/notes` uses existing authentication, CSRF and Desktop permission gates:
 
-- GET reads a complete note and its ETag, or searches with q/folder/tag/offset/limit.
+- GET reads a complete note and its ETag, or searches with
+  q/folder/tag/offset/limit. `q` accepts up to 1024 bytes, `offset` runs from 0
+  to 100000 and `limit` from 0 to 200; a missing or zero `limit` returns 50
+  entries. A non-numeric `limit` or `offset` answers 400 with
+  `Invalid note pagination`; values outside those bounds answer 400 with
+  `invalid note search bounds`.
 - GET also reads `Documents/Notes/notes.meta.json`. A missing sidecar or note
   returns 404, including errors wrapped by secure path validation; the app
   initializes the sidecar with create-only PUT on first use.

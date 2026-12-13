@@ -1,7 +1,7 @@
 # Chapter 31: Pixel – edit images in the Virtual Desktop
 
 Pixel is the image editor in the Virtual Desktop. It works on layers with blend modes, masks, clipping masks and
-selections. It has painting and retouch tools, 80 filters and adjustments, 43 generators for noise, textures, patterns
+selections. It has painting and retouch tools, 84 filters and adjustments, 43 generators for noise, textures, patterns
 and mathematical images, a background remover, and a command palette. Projects can be saved as layered OpenRaster
 files (`.ora`), which GIMP and Krita open. Pixel works on raster pictures: PNG, JPEG and `.ora` projects.
 
@@ -309,7 +309,7 @@ copy. **Apply** writes the result to the layer, and **Reset** and **Cancel** dis
 
 ### Filters tab
 
-- The search box and the chips (All, Favorites and the eight categories) narrow the gallery. Click the star on a card to
+- The search box and the chips (All, Favorites and the nine categories) narrow the gallery. Click the star on a card to
   add the filter to **Favorites**.
 - Click a card to open its settings. Below the parameters, **Strength** (0 to 100 %) and **Blend** fade the filter into the
   original. The blend modes are Normal, Multiply, Screen, Overlay, Soft light, Hard light, Darken, Lighten, Difference, Color
@@ -318,10 +318,11 @@ copy. **Apply** writes the result to the layer, and **Reset** and **Cancel** dis
 - **Repeat last filter** (**Ctrl+F**) runs the last filter again with its last settings. **Last filter…** (**Ctrl+Alt+F**)
   opens the last filter's dialog first.
 
-The 80 filters, by category:
+The 84 filters, by category:
 
 | Category | Count | Filters |
 |---|---|---|
+| Photo | 4 | Selective HSL, Split toning, Graduated exposure, Film halation |
 | Adjust | 22 | Levels, Curves, Hue/Saturation, Color balance, Vibrance, Channel mixer, Black & white, Photo filter, Gradient map, Threshold, Posterize, Invert, Equalize, Auto levels, Auto contrast, Auto white balance, Grayscale, Monochrome, Warm, Cool, Tint, High contrast |
 | Blur | 8 | Gaussian blur, Box blur, Motion blur, Spin blur, Zoom blur, Lens blur, Surface blur, Median |
 | Sharpen | 4 | Sharpen, Unsharp mask, High pass, Clarity |
@@ -636,3 +637,4 @@ the active layer, and Enter opens its properties.
 ---
 
 **Previous Chapter:** [Chapter 30: RuView](./30-ruview.md)
+**Next Chapter:** [Chapter 32: ECalc](./32-ecalc.md)

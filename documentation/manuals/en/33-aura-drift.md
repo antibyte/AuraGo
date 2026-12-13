@@ -61,12 +61,12 @@ Every car has one quirk. Power and grip are compared with the all-rounder, Vekto
 | --- | --- | --- | --- | --- |
 | Vektor | Wedge | 1.00 | 1.00 | The all-rounder with a shark nose. Slipstream pulls 25 % harder, so you stick behind rivals like chewing gum. |
 | Kobalt | GT | 0.96 | 1.06 | Elegant tourer with an umbrella's soul. 6 % more grip on wet roads. |
-| Lumen | Muscle | 1.08 | 0.95 | A muscle car wearing sunglasses. The drift turbo lasts 20 % longer. |
+| Lumen | Muscle | 1.08 | 0.99 | A muscle car wearing sunglasses. The drift turbo lasts 20 % longer. |
 | Tundra | Rally | 0.92 | 1.04 | A rally hatchback that takes mud as an invitation. 18 % more grip on loose ground. |
-| Softeis | Van | 1.10 | 0.92 | An ice-cream van with a cone on the roof. Boost pads last 40 % longer, and the horn plays the jingle. |
-| Mähkönig | Mower | 0.72 | 1.12 | A ride-on mower with delusions of grandeur. Smashable things hardly slow him down. |
-| Couch-Potato | Sofa | 0.90 | 0.88 | A sofa with a floor lamp and a racing licence. Drives like a sofa, because it is one. Trick points count for more. |
-| Big Bertha | Truck | 1.25 | 0.98 | Forty tons of charm. Mines and shocks push her about 40 % less; crates and small animals barely register. |
+| Softeis | Van | 1.10 | 0.99 | An ice-cream van with a cone on the roof. Boost pads last 40 % longer, and the horn plays the jingle. |
+| Mähkönig | Mower | 0.72 | 1.10 | A ride-on mower with delusions of grandeur. Smashable things hardly slow him down. |
+| Couch-Potato | Sofa | 0.90 | 0.98 | A sofa with a floor lamp and a racing licence. Drives like a sofa, because it is one. Trick points count for more. |
+| Big Bertha | Truck | 1.25 | 1.02 | Forty tons of charm. Mines and shocks push her about 40 % less; crates and small animals barely register. |
 
 The chase camera rises and backs off for the tall cars, so Bertha and Softeis do not block the
 road.
@@ -119,18 +119,25 @@ firing while you hold Space.
 | Bubble Shield | 1 | 1.2 | 0 | no | Blocks hits for four seconds and patches up your car a little. |
 | Rubber Ducks | 1 | 1.4 | 80 | no | Five ducks chase a rival. Very cute, very annoying. |
 | Railgun | 1 | 2.0 | 220 | no | Charges briefly, then a beam through everything. Breaks shields. |
-| Toast Torch | 1 | 0.5 | 18 | yes | A blast of fire ahead. Fry a rival long enough and they are toast. |
+| Toast Torch | 1 | 0.5 | 24 | yes | A blast of fire ahead. Fry a rival long enough and they are toast. |
 | Frost Grenade | 1 | 1.2 | 30 | no | Lands as an ice patch and freezes cars briefly. Flames melt it. |
 | Air Horn | 1 | 1.0 | 18 | no | Shoves rivals away and clears projectiles. Politeness is overrated. |
 | Black Hole | 1 | 1.8 | 45 | no | Sucks in everything nearby, you included. Nitro gets you out. |
 | Disco Ball | 1 | 1.4 | 20 | no | Rivals wobble in time while steering. You are the DJ. |
-| Boxing Glove | 1 | 1.0 | 7 | no | Punches whoever is right in front of you. Tiny range, long complaint. |
+| Boxing Glove | 1 | 1.0 | 11 | no | Punches whoever is right in front of you. Tiny range, long complaint. |
 | Harpoon | 1 | 1.6 | 60 | no | Tows you to the next rival on a rope. If the rope holds. |
 | Cow Catapult | 1 | 2.0 | 180 | no | Lobs a cow in front of a rival. She lands softly; he does not. |
 | Cloak | 1 | 1.2 | 0 | no | Three seconds invisible and untouchable, but no firing. |
 | Overdrive | 1 | 1.2 | 0 | no | Three seconds of nearly double thrust. Walls have no sense of humour. |
 | Popcorn Cannon | 2 | 0.7 | 24 | no | Pops the cars just ahead of you into the air. |
 | Bubblegum Trap | 1 | 0.9 | 4 | no | Drops a pink bubble behind you. The first rival to burst it loses about half their speed. |
+| Stink Bomb | 1 | 1.3 | 40 | no | Lobs a green cloud ahead. Whoever drives through it wobbles, loses nitro and slows down. |
+| Nitro Thief | 1 | 1.4 | 34 | no | Hooks a hose onto the car ahead and drains up to 0.6 of its nitro tank. A shield or a cloak stops it. |
+| Sticky Bomb | 1 | 1.5 | 70 | no | Homes in, sticks to the first car it touches and goes off after a moment. A shield bounces it. |
+| Banana Peel | 2 | 0.7 | 3.2 | no | Drops 2 slippery peels behind you. Rivals spin wildly if they clip one. |
+| Spring Pad | 1 | 1.0 | 4.0 | no | Sets a bouncy pad behind you. Rivals bounce high and stumble; you launch safely. |
+| Sky Anvil | 1 | 1.8 | 175 | no | Calls down a heavy cartoon anvil ahead. Flattens anyone caught under its shadow. |
+| Shrink Ray | 1 | 1.5 | 95 | no | Fires a purple bolt that shrinks rivals down to pocket size with less grip and weight. |
 
 Look for a gold parcel in every other crate row in Quick Race, Cup, Daily and Elimination
 with weapons enabled. Nitro Soda fills the tank and gives a short burst of overdrive.
@@ -245,3 +252,8 @@ simulation. The 3D look was built to a plan and has been checked by automated te
 has not yet been played by a person on a real screen; the feel, the balance and the sound are
 still being judged. There is no multiplayer or online leaderboard. See the
 [technical guide](../../aura-drift.md) for details.
+
+---
+
+**Previous Chapter:** [Chapter 32: ECalc](./32-ecalc.md)
+**Next Chapter:** [Chapter 34: Storymaker](./34-storymaker.md)

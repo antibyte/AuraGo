@@ -9,8 +9,8 @@ operating system reserves a shortcut. Press F1 for the shortcut list.
 Right-click or long-press the maximize button to choose a layout. With keyboard
 focus on that button, Shift+F10 opens the same menu. Layouts include all four
 quarters, all four halves and maximize. A layout is disabled when the app's
-minimum or maximum size does not fit. Restore returns to the last free window bounds even
-after several layout changes.
+minimum or maximum size does not fit. The smallest window is 360 × 280 pixels.
+Restore returns to the last free window bounds even after several layout changes.
 Session restore keeps the layout and the original free bounds across reloads.
 On a smaller display, an unavailable layout falls back to a window that fits.
 A direct Desktop app link opens its app once. After closing that window,

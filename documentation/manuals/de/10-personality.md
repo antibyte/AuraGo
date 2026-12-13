@@ -51,8 +51,8 @@ Die V1-Engine verwendet vordefinierte Prompt-Templates ohne zusätzliche LLM-Auf
 **Konfiguration:**
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Personality**.
-2. Aktiviere **Personality Engine V1** und wähle ein **Core Personality**-Profil.
+1. Öffne **Konfiguration → Agent-Verhalten → Persönlichkeit**.
+2. Aktiviere **Persönlichkeits-Engine** und wähle ein **Persönlichkeitsprofil**.
 3. Speichern und bei Bedarf neu starten.
 
 ### YAML-Referenz
@@ -76,9 +76,9 @@ Die V2-Engine bietet:
 **Konfiguration:**
 
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Personality** und aktiviere **Personality Engine V2**.
-2. Öffne **Config → LLM Settings** und aktiviere den **Helper LLM** (empfohlen; ein begrenzter Hauptmodell-Fallback ist verfügbar).
-3. Aktiviere optional **User Profiling**, **Emotion Synthesizer** und **Inner Voice** auf der Personality-Seite.
+1. Öffne **Konfiguration → Agent-Verhalten → Persönlichkeit** und aktiviere **Persönlichkeits-Engine V2**.
+2. Öffne **Konfiguration → KI-Modelle → LLM Einstellungen** und aktiviere den **Helper LLM** (empfohlen; ein begrenzter Hauptmodell-Fallback ist verfügbar).
+3. Aktiviere optional **Nutzerprofilierung**, **Emotions-Synthesizer** und **Innere Stimme** auf der Personality-Seite.
 4. Speichern.
 
 ### YAML-Referenz
@@ -88,6 +88,7 @@ personality:
   engine: true
   engine_v2: true
   v2_provider: ""                    # deprecated – V2 nutzt jetzt llm.helper_*
+  v2_timeout_secs: 30               # Timeout für den V2-LLM-Aufruf in Sekunden
   user_profiling: false
   user_profiling_threshold: 3
   emotion_synthesizer:
@@ -109,9 +110,8 @@ personality:
 
 ### Beide Engines deaktivieren
 
-### Einrichtung in der Web-UI
-1. Öffne **Config → Personality**.
-2. Deaktiviere **Personality Engine V1** und **Personality Engine V2**.
+1. Öffne **Konfiguration → Agent-Verhalten → Persönlichkeit**.
+2. Deaktiviere **Persönlichkeits-Engine** und **Persönlichkeits-Engine V2**.
 3. Speichern.
 
 ### YAML-Referenz
@@ -164,9 +164,12 @@ Standardstimmung ohne Verlauf: `curious`.
 
 #### Über die Web-UI (empfohlen)
 
-1. Öffne **Config → Personality**.
-2. Wähle **Core Personality** im Dropdown (z. B. `professional`).
+1. Öffne **Konfiguration → Agent-Verhalten → Persönlichkeit**.
+2. Wähle **Persönlichkeitsprofil** im Dropdown (z. B. `professional`).
 3. Speichere und starte AuraGo neu.
+
+> [!TIP]
+> Änderungen erfordern einen Neustart von AuraGo.
 
 #### YAML-Referenz (Alternative)
 
@@ -208,26 +211,26 @@ Agent: In Python könntest du dafür eine Dictionary-Comprehension nutzen...
 
 ## Temperatur-Modulation (V2)
 
-Die V2-Engine kann die LLM-Temperatur dynamisch anpassen:
+Die V2-Engine passt die LLM-Temperatur dynamisch an. Das Delta der Persönlichkeit ist auf **±0,10** begrenzt; die effektive Temperatur wird anschließend auf **[0,05; 1,5]** geklemmt. Moduliert wird nach der aktuellen **Stimmung**, nicht nach der Art der Anfrage.
 
-| Situation | Temperatur | Begründung |
+| Stimmung | Temperatur | Begründung |
 |-----------|------------|------------|
-| Faktenabfrage | Niedriger | Präzision wichtig |
-| Code-Generierung | Niedriger | Deterministisch |
-| Brainstorming | Höher | Kreativität gewünscht |
-| Konversation | Mittel | Balance |
+| `curious` | Neutral (±0) | Ausgewogen |
+| `creative`, `playful` | Höher | Mehr Varianten, unkonventionellere Ideen |
+| `focused`, `analytical`, `cautious` | Niedriger | Deterministischer, gründlicher |
+| `relaxed` | Leicht höher | Gesprächiger |
+
+Hohe Kreativität im Trait-Profil verstärkt die Erhöhung, hohe Gründlichkeit die Absenkung. Ein kreativer Werkzeugaufruf — Homepage-Bau sowie Bild- und Videogenerierung — erhöht die Temperatur zusätzlich um 0,2 beziehungsweise 0,3. Der Basiswert kommt aus der LLM-Konfiguration.
 
 **Konfiguration:**
 
-> 🖥️ **Web-UI:** Basistemperatur unter **Config → LLM Settings** setzen.
+> 🖥️ **Web-UI:** Basistemperatur unter **Konfiguration → KI-Modelle → LLM Einstellungen** setzen.
 
 ### YAML-Referenz
 ```yaml
 llm:
   temperature: 0.7  # Basistemperatur
 ```
-
-Die V2-Engine moduliert um diesen Basiswert basierend auf Kontext.
 
 ---
 
@@ -243,7 +246,7 @@ Wenn `personality.emotion_synthesizer.enabled: true` gesetzt ist, erzeugt der He
 | `trigger_on_mood_change` | `true` | Synthese bei erkanntem Stimmungswechsel |
 | `trigger_always` | `false` | Synthese bei jeder Nachricht |
 
-**Voraussetzungen:** `personality.engine_v2: true` und Helper LLM aktiviert (`llm.helper_enabled: true`).
+**Voraussetzungen:** `personality.engine_v2: true`. Ein konfiguriertes Helper LLM wird bevorzugt; ohne ein solches greift ein eng begrenzter Fallback auf das Hauptmodell. Dieser Fallback ist auf eine Anfrage begrenzt, nutzt ein auf 20 Sekunden verkürztes Timeout (`v2_timeout_secs: 30`) und belastet das Personality-Budget.
 
 ---
 
@@ -272,7 +275,7 @@ Der Persona-Booster macht die gewählte Persona deutlich markanter. Er arbeitet 
 - **Grundverstärkung:** Jede Persona hat einen festen Zusatzabsatz, der ihre Stimme dauerhaft schärft. Punk flucht freier und gibt Widerworte, Evil wird pompöser, Psycho sprunghafter. Bei `intensity: mild` entfällt dieser Absatz.
 - **Phasen:** Zeitweise durchlebt die Persona eine Phase, etwa Punk `rage`, Thinker `existential` oder Friend `worried`. Eine Phase hält einige Minuten bzw. Runden an. Sie endet, wenn ihre Zeit abläuft, ein Gegen-Auslöser kommt (zum Beispiel Lob) oder ein stärkerer Auslöser sie ersetzt.
 
-Phasen lösen aus: die Tageszeit (0–4 Uhr), lange Abwesenheit (≥ 24 h), lange Sessions (≥ 2 h oder ≥ 40 Nachrichten), einfache Textmerkmale (Großbuchstaben, „!!!“, Flüche, „hör auf“) und der Zufall. Mit aktiver Personality Engine kommen Stimmungssignale hinzu. Mit Engine V2 liefert die Helper-Analyse zusätzlich einen Kontext-Hinweis (Provokation, Kritik, Lob, Belastung usw.). Einen zusätzlichen LLM-Aufruf gibt es dafür nicht.
+Phasen lösen aus: die Tageszeit (0–4 Uhr), lange Abwesenheit (≥ 24 h), lange Sessions (≥ 2 h oder ≥ 40 Nachrichten), einfache Textmerkmale (Großbuchstaben, „!!!“, Flüche, „hör auf“) und den Zufall. Mit aktiver Personality Engine kommen Stimmungssignale hinzu. Mit Engine V2 liefert die Helper-Analyse zusätzlich einen Kontext-Hinweis (Provokation, Kritik, Lob, Belastung usw.). Einen zusätzlichen LLM-Aufruf gibt es dafür nicht.
 
 In manchen Phasen darf sich die Schärfe auch gegen dich richten, passend zur Persona: Punk derb-humorvoll, Evil herablassend, Mistress schneidend, Friend höchstens eingeschnappt. Feste Grenzen gelten immer: keine Beleidigungen über Herkunft oder Identität, keine echten Drohungen, keine Selbstschaden-Bezüge, keine sexuellen Inhalte, keine Verschwörungsbehauptungen über echte Personen. Fakten, Code, Tool-Regeln und Bestätigungen bleiben exakt. Wirkst du belastet oder schreibst du „hör auf“ bzw. „beruhig dich“, endet eine feindselige Phase sofort und bleibt 6 Stunden gesperrt.
 
@@ -316,7 +319,7 @@ Die Werte werden transaktional mit Revisionsschutz geschrieben; Belastung und Re
 
 ### Einrichtung in der Web-UI
 
-Das Dashboard zeigt die aktuelle Dynamik auf der Karte **Persönlichkeit** (Bereich **Persönlichkeit**, `#personality`) mit Trend-Badge; unter **Config → Persönlichkeit** erscheint derselbe Block. Der Knopf **Aktuelle Dynamik zurücksetzen** setzt die Dynamik auf null und den Affect auf Ruhewerte, ohne Traits, gelebte Notizen, Verlauf oder die aktive Persona zu verändern (Epoch und Revision steigen, laufende Auswertungen werden ungültig). Der Reset ist ein same-origin POST mit normaler Sitzungsauthentifizierung und verlangt die aktive Personality Engine.
+Das Dashboard zeigt die aktuelle Dynamik auf der Karte **Persönlichkeit** (Bereich **Persönlichkeit**, `#personality`) mit Trend-Badge; unter **Konfiguration → Agent-Verhalten → Persönlichkeit** erscheint derselbe Block. Der Knopf **Aktuelle Dynamik zurücksetzen** setzt die Dynamik auf null und den Affect auf Ruhewerte, ohne Traits, gelebte Notizen, Verlauf oder die aktive Persona zu verändern (Epoch und Revision steigen, laufende Auswertungen werden ungültig). Der Reset ist ein same-origin POST mit normaler Sitzungsauthentifizierung und verlangt die aktive Personality Engine.
 
 ### API-Referenz
 
@@ -378,7 +381,7 @@ Schnelle Infos  → terminator
 
 | Feature | Konfiguration | Empfohlene Nutzung |
 |---------|--------------|-------------------|
-| **V1 Engine** | `personality.engine: true` | Standard, geringe Kosten |
+| **V1 Engine** | `personality.engine: true` | Empfehlung, geringe Kosten (ausgelieferter Standard ist `false`) |
 | **V2 Engine** | `personality.engine_v2: true` | Dynamische Anpassung |
 | **Basispersönlichkeit** | `personality.core_personality` | Auswahl des Stils |
 | **User Profiling** | `personality.user_profiling: true` | Personalisierung |

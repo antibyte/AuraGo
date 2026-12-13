@@ -5,11 +5,11 @@ Ergebnisse nebeneinander und rechnet schon während du tippst. Du gibst die Wert
 Rest. Bei Widerständen schlägt es außerdem den nächsten Normwert aus einer E-Reihe vor, und der Rechner **Kombination von
 Normwerten** findet Normwerte, die in Reihe oder parallel einen Zielwiderstand erreichen.
 
-ECalc enthält 118 Rechner in zwölf Kategorien, 53 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
+ECalc enthält 118 Rechner in zwölf Kategorien, 55 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
 [Bauteilcodes](#bauteilcodes)) und 467 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, ICs, Displays und Transistoren (siehe [Pinbelegungen](#pinbelegungen)).
 Der Agent kann mit denselben Formeln rechnen, Tabellen, Codes und Pinbelegungen lesen und für dich einen
 Rechner öffnen (siehe [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)). ECalc läuft in deinem Browser. Es braucht keinen Provider und hat keinen
-eigenen Schalter unter **Config**.
+eigenen Schalter unter **Konfiguration**.
 
 ## Inhalt
 1. [ECalc öffnen](#ecalc-öffnen)
@@ -870,7 +870,7 @@ Eine Pinbelegungsseite zeigt:
 
 Der AuraGo-Agent kann die Formeln, Nachschlagetabellen, Bauteilcodes und Pinbelegungen von ECalc über das Tool `ecalc` nutzen. Das Tool rechnet auf deinem AuraGo-Server mit demselben
 Katalog und denselben Formeln wie die App. Es liest weder aus dem Netzwerk noch aus Dateien, und es hat keinen eigenen Schalter unter
-**Config**.
+**Konfiguration**.
 
 Der Agent hat acht Operationen:
 
@@ -894,8 +894,7 @@ Der Agent hat acht Operationen:
   die Zahlen liefert **calculate**. Namen und Werte werden einzeln geprüft, die Werte aber nicht gegeneinander. Ein widersprüchlicher
   Satz von Werten öffnet sich daher so, wie er eingetragen ist. Bei einer Pinbelegung öffnet **open** die Seite der Pinbelegung.
 
-Für **open** muss der Virtual Desktop eingeschaltet und **Agentensteuerung erlauben** unter **Config → Integrationen → Virtual
-Desktop** aktiv sein. Fehlt eines davon, bekommt der Agent die Antwort „policy denied“ und nennt dir stattdessen die Zahlen aus
+Für **open** muss der Virtual Desktop eingeschaltet und **Agentensteuerung erlauben** unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** aktiv sein. Fehlt eines davon, bekommt der Agent die Antwort „policy denied“ und nennt dir stattdessen die Zahlen aus
 **calculate**. Andere Agenten, die über A2A (Agent-zu-Agent-Anfragen) mit AuraGo sprechen, dürfen suchen, beschreiben, rechnen, `table`, `pinout`, `decode` und `encode` nutzen, alles nur lesend, aber ECalc nicht öffnen.
 
 Beispiele, die du eintippen kannst:
@@ -931,7 +930,7 @@ Beispiele, die du eintippen kannst:
 | Ein Feld zeigt eine Meldung statt eines Werts | Siehe die Tabelle unter [Werte eingeben](#werte-eingeben). |
 | Ein Zahlensystem-Feld zeigt einen Fehler | Die Ziffern müssen zur Basis passen: 0 und 1 für Binär, 0 bis 7 für Oktal, 0 bis 9 und A bis F für Hex. Der Wert muss zwischen 0 und 2^53 − 1 (9 007 199 254 740 991) bleiben. Das Präfix der Basis des Feldes (`0x`, `0b` oder `0o`) ist optional. |
 | Ein Feld ist abgeblendet | Die gewählte Option nutzt es nicht. Beim Spannungsfall im Kabel ist bei Gleichstrom cos φ abgeblendet. Wähle eine Option, die das Feld nutzt, wenn du es brauchst. |
-| Der Agent kann ECalc nicht öffnen („policy denied“) | Schalte den Virtual Desktop ein und aktiviere **Agentensteuerung erlauben** unter **Config → Integrationen → Virtual Desktop**. Bis dahin kann der Agent dir die Zahlen aus **calculate** trotzdem nennen. |
+| Der Agent kann ECalc nicht öffnen („policy denied“) | Schalte den Virtual Desktop ein und aktiviere **Agentensteuerung erlauben** unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop**. Bis dahin kann der Agent dir die Zahlen aus **calculate** trotzdem nennen. |
 | Favoriten oder letzte Werte sind weg | Sie liegen im Browser. Ein anderer Browser, ein privates Fenster oder gelöschte Browserdaten beginnen mit leeren. |
 | Der E-Reihen-Wert weicht stark vom berechneten ab | Wähle eine Reihe mit mehr Werten, etwa E96 oder E192. |
 | Eine Tabellenspalte ist ausgeblendet | Die Spalte hat keine geprüften Daten: Ihre Zellen ließen sich nicht gegenprüfen, deshalb bleiben sie leer und die Spalte ist ausgeblendet. Die Zeile unter der Tabelle zählt die ausgeblendeten Spalten. |
@@ -947,3 +946,4 @@ Beispiele, die du eintippen kannst:
 ---
 
 **Vorheriges Kapitel:** [Kapitel 31: Pixel](./31-pixel.md)
+**Nächstes Kapitel:** [Kapitel 33: Aura Drift](./33-aura-drift.md)

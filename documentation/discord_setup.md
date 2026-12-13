@@ -106,7 +106,8 @@ of `0` or less fall back to `5`.
 
 ## Step 6: Verify
 
-* **Configuration → Discord → Test** sends a message to the default channel.
+* **Configuration → Discord → Test** checks the bot token against the Discord API (`GET /users/@me`). It sends no
+  message, and `default_channel_id` is not used.
 * `GET /api/health/discord` reports the runtime state. It answers `503` while the
   integration is enabled but not connected, and `200` otherwise. The body shows
   `enabled`, `connected`, `status`, `token_present`, `read_only`,

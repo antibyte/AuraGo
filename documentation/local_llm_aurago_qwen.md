@@ -131,6 +131,24 @@ do not fit usefully into those smaller windows. Selecting 32K remains
 fail-closed: startup must still pass the configured memory and GPU/KV-offload
 attestation, with no silent reduction to 16K.
 
+### Accepted values
+
+Only these values are accepted. Anything else is rejected when the configuration
+is loaded or saved.
+
+| Key | Accepted values |
+|---|---|
+| `model_family` | `qwen`, `ling`, `spark` |
+| `backend` | `auto`, `cuda`, `sycl`, `vulkan`, `cpu` |
+| `model_variant` | `q4_k_m` or `q8_0` (Qwen), `q4_k_l` (Ling), `q4_k_m` (Spark) |
+| `mtp` | `off`, `auto`, `mtp2` (Qwen); Ling and Spark require `off` |
+| `context_size` | `16384` or `32768` (Qwen), `16384` (Ling), `65536` (Spark) |
+| `idle_timeout_minutes` | 1–1440 |
+| `listen_port` | 1–65535 |
+
+Ling additionally requires `context_size: 16384` until 32K is separately
+qualified.
+
 The provider ID `aurago-qwen-local` is reserved. Do not add it to `providers`. AuraGo resolves its model alias, private endpoint, and runtime credential through the manager.
 
 Supported roles are:

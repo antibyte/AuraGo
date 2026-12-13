@@ -26,8 +26,8 @@ Technical details for administrators (runtimes, network rules, storage layout, a
 
 ## What You Need and Switching It On
 
-RuView is in **Config → RuView**, in the group **Network & Remote**. The `ruview:` block in `config_template.yaml`
-holds these settings:
+RuView is in **Config → Smart home & devices → RuView**, in the group **Smart home & devices**. The `ruview:` block in `config_template.yaml`
+holds these settings; **HTTP port** and **Storage budget** are listed under **Connection**:
 
 | Setting (UI label) | Config key | Default | What it does |
 |---|---|---|---|
@@ -36,6 +36,13 @@ holds these settings:
 | **Source** (*ESP32 CSI*, *Host Wi-Fi RSSI*, *Explicit demo*) | `ruview.source` | `esp32` | Where the data comes from. Host Wi-Fi is not offered with Managed Docker. |
 | **Read only** | `ruview.readonly` | on | Blocks starts, changes and deletions. Administrators can still stop services, recordings and training. |
 | **Allow agent read access** (under **Permissions**) | `ruview.agent_access` | off | Lets the agent read status and measurements. See [Privacy and Safety](#privacy-and-safety). |
+| **Service URL** | `ruview.url` | empty | Address of the running RuView service, for example `http://192.168.1.20:3000`. Only for the **External instance** runtime. |
+| **Allow private network access** | `ruview.allow_private` | off | Allows connections to addresses on the private network. Needed when an external instance runs in the same home network. |
+| **RuView receiver IPv4** | `ruview.receiver_ip` | empty | LAN IPv4 of the RuView machine that a board reaches over Wi-Fi. Only for the **ESP32 CSI** source. |
+| **UDP port** | `ruview.udp_port` | `5005` | Port on which RuView receives the measurements of the ESP32 sensors. The sensors use the same port. |
+| **Publish UDP** | `ruview.udp_enabled` | off | Lets AuraGo receive sensor data from the boards over UDP. |
+| **LAN bind IPv4** | `ruview.udp_bind` | empty | IPv4 address of the network card that receives measurements. Never `0.0.0.0`. |
+| **Allowed source IPs/CIDRs, comma separated** | `ruview.udp_allow` | empty | Addresses of the boards that may send, for example `192.168.1.50` or `192.168.1.0/24`. |
 
 Changes take effect after **Save**. Enabling RuView does not need an AuraGo restart. At startup, AuraGo starts an
 enabled and writable managed runtime in the background. During a running session, press **Start service** in the app instead.
@@ -50,7 +57,7 @@ Under **Connection**, a collapsed section holds **HTTP port** (`ruview.http_port
 
 ## First Steps
 
-1. Open **Config → RuView**, switch on **Enable integration**, pick a **Runtime** and a **Source**, and click **Save**.
+1. Open **Config → Smart home & devices → RuView**, switch on **Enable integration**, pick a **Runtime** and a **Source**, and click **Save**.
 2. For a managed runtime, switch off **Read only** and save again.
 3. Click **Open RuView**. The app opens in a new tab. It is also listed in the start menu under **Communication**.
    Opening the app does not start the service. While the **Boards** tab is open, AuraGo asks the service for its board list every three seconds. The **Status** view asks only for a managed ESP32 service, and a managed service that is not running is not contacted.
@@ -287,3 +294,4 @@ External instances keep their own storage, and the budget does not apply to them
 ---
 
 **Previous Chapter:** [Chapter 29: Infra](./29-infra.md)
+**Next Chapter:** [Chapter 31: Pixel](./31-pixel.md)

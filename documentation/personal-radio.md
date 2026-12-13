@@ -32,12 +32,12 @@ area for the voice preview and for deleting the station.
 Open **Personal Radio** from the desktop launcher and choose **New station**.
 The four setup pages configure:
 
-1. Station name, themes, spoken language, moderation style and frequency.
+1. Station name, themes, spoken language, moderation style and moderation level.
 2. Local, generated or mixed music; weighted genres, mood, vocals, tempo and
    the desired generated share of music minutes. Enter one genre per line,
    for example `Jazz:2` and `Ambient:1`. Tempo `0` is automatic; otherwise use
    30–300 BPM. Vocal lyrics use the station language.
-3. News off, every 30 minutes or every 60 minutes. Combine station themes,
+3. News interval: off, every 30 minutes or every 60 minutes. Combine station themes,
    international, national and regional coverage. National news needs a
    two-letter country code; regional news also needs a region or city.
 4. Start reserve, rotation, library target, storage and daily production limits.
@@ -168,7 +168,7 @@ moderation off still allows silent programme planning.
 
 News requires configured Brave Search, the enabled web scraper and network
 access. Research starts up to eight minutes before a due time while music is
-playing. Deadlines are `:00` and optionally `:30` in the selected time zone.
+playing. Deadlines fall on `:00`, and with a 30-minute news interval also on `:30`, in the selected time zone.
 The current and preloaded next segment remain stable, so a bulletin begins at
 the next safe programme boundary after its deadline, not mid-song.
 
@@ -194,7 +194,7 @@ authentication, CSRF origin checks and read-only controls. It exposes public
 asset IDs, never arbitrary filesystem paths for audio playback.
 
 Focused tests cover automatic registry matching/pagination, playback during slow
-generation, legacy reserve migration, empty/generated startup, 90 minutes of
+generation, legacy reserve migration, empty/generated startup, 300 minutes of
 simulated rotation, metadata registration/recovery without regeneration, quota persistence, ownership and
 idempotence, corrupt audio, source validation, two news deadlines, DST, expired
 speech, active Speech Lab voice and authentication. Opt-in real-shell browser

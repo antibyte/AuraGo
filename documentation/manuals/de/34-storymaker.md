@@ -15,8 +15,9 @@ vollständige Vertrag steht im [Storymaker-Handbuch](../../storymaker.md).
 3. [Der KI-Autor](#der-ki-autor)
 4. [Stimme und Sprechtext](#stimme-und-sprechtext)
 5. [Exportieren](#exportieren)
-6. [In Video Studio weiterschneiden](#in-video-studio-weiterschneiden)
-7. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
+6. [Filmgefühl (v3)](#filmgefühl-v3)
+7. [In Video Studio weiterschneiden](#in-video-studio-weiterschneiden)
+8. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
 
 ---
 
@@ -56,7 +57,7 @@ Die Wahl fällt beim Anlegen des Projekts, auf dem Startbildschirm und im Chat-W
 
 ## Einstellungen
 
-Unter **Konfiguration → Virtual Desktop → Storymaker** liegen die Einstellungen:
+Unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → Storymaker liegen die Einstellungen:
 
 | Einstellung | Standard | Bedeutung |
 | --- | --- | --- |
@@ -156,19 +157,6 @@ Ein Agenten-Auftrag hat kein eigenes Token-Limit. Seine Kosten sind begrenzt dur
 Auftragsprotokolle liegen in `data/storymaker/agent/`: `jobs.json`, `usage.json` und `events/<job id>.jsonl`; sie
 enthalten Werkzeugnamen, Szenen-IDs, Token-Zahlen und Status, aber keine Werkzeugargumente und keinen Modelltext.
 
-### Filmgefühl (v3)
-
-Neue Filme des KI-Autors nutzen die Gestaltungsstufe `v3`. Sie bringt Schnitte, Gehen mit festen Füßen und Schrittgeräusche. Filme in `v2` und Filme, die im Editor entstanden sind, spielen wie bisher. Eine Überarbeitung ändert die Stufe eines Projekts nie.
-
-- **Schnitte.** Die Kamera kann zwischen Totale, Halbnah und Nah sofort auf derselben Bühne schneiden. In einer Szene mit zwei oder mehr Personen wird ein langer Redeabschnitt aus der Sicht der sprechenden Person gezeigt: Der Player schneidet zu Beginn des Abschnitts auf die Sprecherin oder den Sprecher und am Ende zurück auf die Totale. Kürzere Abschnitte behalten die langsame Kamerafahrt.
-- **Gehen.** Ein Gang richtet sich nach der zurückgelegten Strecke, damit die Füße am Boden bleiben. Danach stehen die Beine 0,35 s lang still. Ein- und Austritte dauern je nach Strecke 0,6 bis 2,0 s.
-- **Schritte.** Mit eingeschalteten automatischen Soundeffekten (`auto_sfx`) hört man Schritte bei Gängen auf Teppich, Holz, Beton und Gras von selbst. Szenen mit abstrakter Technik und die Tafel bleiben still.
-- **Hinweise.** Die Prüfung und die Problemliste nennen drei zusätzliche Hinweis-Codes. Keiner davon blockiert einen Film:
-  - `pop`: Das Bild springt innerhalb eines Bildes, ohne Schnitt. Lass die Änderung mindestens 0,3 s laufen oder verstecke sie hinter einem Schnitt.
-  - `shot_monotony`: Alle Einstellungen des Films sind etwa gleich lang. Mische kurze und lange Einstellungen.
-  - `establishing_missing`: Eine Szene mit Schnitt beginnt an einem neuen Ort ohne Totale. Zeige den neuen Ort zuerst ganz.
-- **Logline und Absicht.** Die Gliederung kann eine Logline tragen, einen Satz mit höchstens 160 Zeichen, und für jede Szene eine Absicht mit höchstens 80 Zeichen. Beides ist optional. Die Wörter wide, medium oder close in einer Absicht lenken die Einstellung dieser Szene. Zu langer Text wird am Wortende gekürzt, und die Antwort sagt es.
-
 ## Stimme und Sprechtext
 
 Das Stimmen-Panel wählt Anbieter, Stimme und Sprache. **Diese Stimme verwenden** schreibt sie in die Geschichte;
@@ -235,6 +223,19 @@ daraus gemacht wird; die AAC-Spur im MP4 unterscheidet sich leicht, etwa 23 dB u
 - `bed_gap`: Die Musik fällt plötzlich um 12 dB oder mehr ab, sodass der Wechsel wie ein Schnitt klingt. Wähle eine Musikdatei ohne abrupte Enden.
 - `mix_clipped`: Der gemischte Ton war mindestens einmal zu laut und wurde abgeschnitten. Meist hilft eine leisere Musikdatei.
 
+## Filmgefühl (v3)
+
+Neue Filme des KI-Autors nutzen die Gestaltungsstufe `v3`. Sie bringt Schnitte, Gehen mit festen Füßen und Schrittgeräusche. Filme in `v2` und Filme, die im Editor entstanden sind, spielen wie bisher. Eine Überarbeitung ändert die Stufe eines Projekts nie.
+
+- **Schnitte.** Die Kamera kann zwischen Totale, Halbnah und Nah sofort auf derselben Bühne schneiden. In einer Szene mit zwei oder mehr Personen wird ein langer Redeabschnitt aus der Sicht der sprechenden Person gezeigt: Der Player schneidet zu Beginn des Abschnitts auf die Sprecherin oder den Sprecher und am Ende zurück auf die Totale. Kürzere Abschnitte behalten die langsame Kamerafahrt.
+- **Gehen.** Ein Gang richtet sich nach der zurückgelegten Strecke, damit die Füße am Boden bleiben. Danach stehen die Beine 0,35 s lang still. Ein- und Austritte dauern je nach Strecke 0,6 bis 2,0 s.
+- **Schritte.** Mit eingeschalteten automatischen Soundeffekten (`auto_sfx`) hört man Schritte bei Gängen auf Teppich, Holz, Beton und Gras von selbst. Szenen mit abstrakter Technik und die Tafel bleiben still.
+- **Hinweise.** Die Prüfung und die Problemliste nennen drei zusätzliche Hinweis-Codes. Keiner davon blockiert einen Film:
+  - `pop`: Das Bild springt innerhalb eines Bildes, ohne Schnitt. Lass die Änderung mindestens 0,3 s laufen oder verstecke sie hinter einem Schnitt.
+  - `shot_monotony`: Alle Einstellungen des Films sind etwa gleich lang. Mische kurze und lange Einstellungen.
+  - `establishing_missing`: Eine Szene mit Schnitt beginnt an einem neuen Ort ohne Totale. Zeige den neuen Ort zuerst ganz.
+- **Logline und Absicht.** Die Gliederung kann eine Logline tragen, einen Satz mit höchstens 160 Zeichen, und für jede Szene eine Absicht mit höchstens 80 Zeichen. Beides ist optional. Die Wörter wide, medium oder close in einer Absicht lenken die Einstellung dieser Szene. Zu langer Text wird am Wortende gekürzt, und die Antwort sagt es.
+
 ## In Video Studio weiterschneiden
 
 Ein fertiger Export mit Tonspuren bietet **In Video Studio öffnen** an, wenn Video Studio an ist, FFmpeg bereit ist
@@ -253,7 +254,7 @@ offenen Video-Studio-Projekt wird zuerst gesichert.
 
 | Problem | Was hilft |
 |---------|-----------|
-| Die App steht nicht im Startmenü | `storymaker.enabled` ist aus. Eine Administratorin oder ein Administrator kann sie unter **Config → Virtual Desktop → Storymaker** einschalten. |
+| Die App steht nicht im Startmenü | `storymaker.enabled` ist aus. Eine Administratorin oder ein Administrator kann sie unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → Storymaker einschalten. |
 | „Export ist noch nicht bereit (FFmpeg oder Browser fehlt)“ | Installiere FFmpeg auf dem Server oder setze seinen Pfad in den Video-Studio-Einstellungen (`video_studio.ffmpeg_path`). Fehlt der Browser, lädt der erste Export ein gepinntes Chromium; `storymaker.render.browser_path` zeigt auf ein installiertes Chrome oder Chromium, wenn der Download nicht klappt, etwa im Docker-Image. |
 | Der Export wird abgelehnt | Das Panel nennt, was fehlt: Fehler in der Geschichte, ein Video länger als `max_duration_seconds`, fehlendes Sprech-Audio oder eine fehlende Musikdatei. Das Panel öffnet den Reiter, der das behebt. |
 | Der Export ist sehr langsam oder wurde vom Timeout gestoppt | Der Export zeichnet jedes Bild in einem Headless-Browser. Auf einer reinen CPU-Maschine ist ein aktuell installiertes Chrome schneller als das mitgelieferte Chromium. Längere Videos bekommen automatisch mehr Zeit, ein höheres `storymaker.render.timeout_seconds` ist also die Lösung. |

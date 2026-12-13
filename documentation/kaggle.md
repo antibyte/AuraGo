@@ -32,7 +32,7 @@ Competition rules and participation requirements must be accepted by the user on
 
 ## Permissions and limits
 
-Remote capabilities are separately controlled by `allow_download`, `allow_create`, `allow_update`, `allow_publish`, `allow_delete`, `allow_submit`, `allow_remote_execute`, `allow_gpu`, `allow_tpu` and `allow_internet`. Read-only blocks remote changes and both execution modes. Project editing remains possible when filesystem writes are granted. Existing global agent, Desktop and Docker gates remain authoritative.
+Remote capabilities are separately controlled by `allow_download`, `allow_create`, `allow_update`, `allow_publish`, `allow_delete`, `allow_submit`, `allow_remote_execute`, `allow_gpu`, `allow_tpu` and `allow_internet`. Local execution is controlled separately by `kaggle.local.enabled`, `kaggle.local.allow_execute` and `kaggle.local.allow_internet`. Read-only blocks remote changes and both execution modes. Project editing remains possible when filesystem writes are granted. Existing global agent, Desktop and Docker gates remain authoritative.
 
 Writes are restricted to the authenticated owner unless `allowed_owners` explicitly includes another owner. Public creation and changes to existing public resources require publication permission. New resources default to private where supported; deleting old dataset versions also requires deletion permission. The granted agent operations need no extra per-action confirmation, subject to the existing global action policy.
 
@@ -75,7 +75,7 @@ Benchmark cancellation uses recorded run IDs only. Its request is durably claime
 
 Remote cancel buttons show a disabled reason when credentials or global network access are missing. Local job cancellation stays available; administrative cancellation does not require Kaggle execution/write grants to remain enabled.
 
-The pinned SDK's `SaveKernel` response does **not** promise a `kernelSessionId`, while its cancellation endpoint requires one. AuraGo does not derive or guess that ID from a kernel ID or version number. A run without a verifiable session ID offers **Cancel on Kaggle**. If a session ID is supplied, AuraGo can request cancellation and follow the confirmed state. Notebook timeouts are also sent in the run request. This upstream limitation must not be presented as automatic cancellation support.
+The pinned SDK's `SaveKernel` response does **not** promise a `kernelSessionId`, while its cancellation endpoint requires one. AuraGo does not derive or guess that ID from a kernel ID or version number. A run without a verifiable session ID offers **Cancel on Kaggle (session ID unavailable)**. If a session ID is supplied, AuraGo can request cancellation and follow the confirmed state. Notebook timeouts are also sent in the run request. This upstream limitation must not be presented as automatic cancellation support.
 
 ## Agent and HTTP contracts
 

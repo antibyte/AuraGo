@@ -8,8 +8,9 @@ All surfaces default to disabled and are selected independently:
 
 ```yaml
 speech_lab:
-  enabled: true
+  enabled: false
   base_url: http://s2s-vulkan:8765
+  browser_backend_url: ""  # external mode only: admin-configured s2s web backend
   deployment:
     mode: managed       # managed provisions the signed GHCR bundle; external keeps an existing stack
     bundle: stable
@@ -28,7 +29,7 @@ speech_lab:
 
 `AURAGO_SPEECH_LAB_BASE_URL` overrides `base_url` at runtime without rewriting YAML. The configuration UI marks the URL as environment-managed. The Browser Lab opens at the signed-in AuraGo path `/speech-lab/`. In external mode, an administrator configures the separate `speech_lab.browser_backend_url`; the legacy `advanced_ui_url` remains load-compatible but never becomes a browser link.
 
-In managed mode, choose the hardware profile in **Media → Speech Lab**. `Auto` uses Vulkan when `/dev/dri` is available and otherwise falls back to CPU. Choose `CUDA` for NVIDIA, `Vulkan` for AMD or Intel, and `CPU` for compatibility tests. AuraGo never accepts arbitrary backend environment variables. CUDA uses a Docker NVIDIA GPU request; on Linux, managed Vulkan containers receive `/dev/dri` and validated numeric `render`/`video` group IDs when available. The runtime capability remains authoritative.
+In managed mode, choose the hardware profile in **Speech & telephony → Speech Lab**. `Auto` uses Vulkan when `/dev/dri` is available and otherwise falls back to CPU. Choose `CUDA` for NVIDIA, `Vulkan` for AMD or Intel, and `CPU` for compatibility tests. AuraGo never accepts arbitrary backend environment variables. CUDA uses a Docker NVIDIA GPU request; on Linux, managed Vulkan containers receive `/dev/dri` and validated numeric `render`/`video` group IDs when available. The runtime capability remains authoritative.
 
 The signed bundle's default ASR is [Confucius4-R2T2 GGUF](https://huggingface.co/mradermacher/Confucius4-R2T2-GGUF), with pinned Q4_K_M model and Q8_0 audio projector in each CPU, CUDA, and Vulkan image. The gateway uses the OpenAI-compatible transcription endpoint and keeps the selected ASR backend visible in `/ready`. The model is subject to the NetEase model use license. Faster Whisper and other catalog ASR backends remain optional. The GPU profile selects the matching Confucius image before AuraGo pulls and starts the bundle; older signed bundles retain their original ASR service.
 
@@ -61,7 +62,7 @@ Every telephone call snapshots its selected providers, language, the active Spee
 
 AuraGo never sends `llm_id`. It validates backend IDs and voices against the catalog, checks the stack response `ok` field, and then checks `/ready`. A stack change is rejected while a Speech Lab operation or SIP call is active.
 
-The native configuration page under **Media → Speech Lab** displays connectivity, readiness, the active `ASR + TTS + voice` combination, capability, recommendations, and stable available catalog entries. Voice is selected only from the chosen TTS backend's catalog. `voice_mode` controls the editor:
+The native configuration page under **Speech & telephony → Speech Lab** displays connectivity, readiness, the active `ASR + TTS + voice` combination, capability, recommendations, and stable available catalog entries. Voice is selected only from the chosen TTS backend's catalog. `voice_mode` controls the editor:
 
 - `fixed` offers only `default_voice`; the voice selector is read-only. Missing or empty modes use this rule for older external catalogs.
 - `restart` offers catalog voices and explains that confirmed stack activation restarts the backend.
@@ -109,7 +110,7 @@ AuraGo fails closed when the key, signature, architecture, or immutable image
 digest does not match.
 
 The first image pull always requires
-an administrator confirmation in **Media → Speech Lab**; setting `enabled: true`
+an administrator confirmation in **Speech & telephony → Speech Lab**; setting `enabled: true`
 alone never downloads images. AuraGo fetches the fixed s2s release asset and
 its detached Ed25519 signature,
 accepts only `ghcr.io/antibyte/*@sha256:…` images, creates labeled resources,

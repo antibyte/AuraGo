@@ -49,7 +49,9 @@ Canonical repair scans at most 100 metadata rows using the existing keyset
 query. Its cursor survives restart in `memory_maintenance_meta`; individual
 document failures are reported and do not prevent scan progress. A completed
 scan wraps to the beginning. This additive table also owns scheduler state;
-`memory_schema_meta` remains reserved for existing FTS version markers.
+`memory_schema_meta` remains reserved for existing schema version markers: the
+FTS index marker, the `learnings` marker and the `core_memory.normalized_fact`
+marker.
 
 Similarity only nominates a duplicate candidate. Reuse requires equal complete
 content and domain after outer whitespace and line-ending normalization; chunked
@@ -386,6 +388,30 @@ replace existing summaries, including concurrent writes. Catch-up dates only
 generate summaries; current KG extraction executes once. The activity rollup
 targets yesterday. Input bounds and the protected tail time reserve still apply;
 unprocessed eligible days remain visible as deferred work.
+
+## System backup and restore
+
+The system backup and restore contract is documented in [migration
+backups](migration-backups.md), [restore startup and directory
+locks](restore-locks.md) and the [API reference](manuals/en/21-api-reference.md),
+chapter "Backup". The administrator-only endpoints `POST /api/backup/create`,
+`POST /api/backup/import` and `/api/backup/restore-status` create and import
+`.ago` archives and report a staged restore; an import answers with its
+`restore_id` and `awaiting_confirmation`, and a restore that was applied
+reports the status `applied`. The `.ago` format is ZIP-based and encrypted with
+AES-256-GCM under Argon2id-derived keys. Vault secrets travel only as
+`vault_secrets.enc`, and only when a backup password is set.
+
+Restore and purge operations take the installation lock `aurago.lock` first and
+then `aurago-data.lock` in each configured data directory. A second installation
+on the same installation directory or the same data directory is refused.
+
+The encrypted safety copies of a flows purge and of a pre-restore step, named
+`.flows-purge-backup-` and `.flows-pre-restore-`, are deleted after seven days.
+Recovery directories and their encrypted safety copies never expire. The
+`--restore-flows-purge-backup` command restores such a backup and keeps the
+replaced database as an encrypted `.flows-pre-restore` file.
+
 # Privacy deletion and retained backups
 
 Deleting a chat permanently removes its conversation, archived copies and session plans, tasks and events. Automatic rotation still archives conversations. The optional **Also delete associated memories** checkbox is off by default. Selecting it removes only memories whose exclusive automatic source can be proven. Shared, protected, manually curated or unclear records remain; the result reports removed and retained items. Raw conversation copies in session-bound graph evidence are cleared even when derived knowledge is retained.

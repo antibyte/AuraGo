@@ -78,6 +78,8 @@ all nine boards; physical animation performance needs device acceptance.
 
 Config page: **Config → CYD Creator**. Zero or a missing number means the default (except `max_repair_attempts`,
 where 0 means no repair). `config.Load` clamps out-of-range numbers and logs a warning; a config save refuses them.
+A key that is written wrong is ignored silently: the loader does not complain about unknown keys, so
+`build_timeout_second` leaves the default in place and reports no error.
 
 | Key | Default | Range | Applies | Meaning |
 |---|---|---|---|---|

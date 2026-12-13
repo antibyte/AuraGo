@@ -71,67 +71,117 @@ Co-agents are independent helper agents that the main agent can dynamically spaw
 
 | Scenario | Example | Why Co-Agents? |
 |----------|---------|----------------|
-| **Parallel Research** | Analyze 3 competitors simultaneously | 3x faster than sequential |
-| **Multi-Server Analysis** | Check logs on 5 servers | Parallel SSH connections |
-| **Data Processing** | Process 10 files independently | No blocking of main agent |
-| **Code Review** | Syntax, security, performance checks | Different models per aspect |
-| **A/B Testing** | Compare two approaches | Concurrent execution |
+| **Parallel Research** | "Research Go 1.26 features, Docker best practices and Python CVEs at the same time" | 3x faster than sequential |
+| **Multi-Server Analysis** | "Check logs on 5 servers" | Isolated error handling per server |
+| **Data Aggregation** | "Compare prices from 4 different providers" | No influence from previous results |
+| **Multi-Source Analysis** | "Extract data from PDF, website and API" | Specialized tools per source |
+| **Data Processing** | "Process 10 files independently" | No blocking of main agent |
+| **Code Review** | "Syntax, security, performance checks" | Different models per aspect |
+| **A/B Testing** | "Compare two approaches" | Concurrent execution |
 
 ### Anti-Patterns
 
-| Don't Use For | Why |
-|---------------|-----|
-| Simple sequential tasks | Overhead not worth it |
-| Tasks requiring coordination | Co-agents don't communicate with each other |
-| Memory-intensive operations | Resource contention |
-| Real-time user interaction | No direct user communication |
+> [!WARNING]
+> Co-agents are NOT suitable for:
+> - **Tasks with dependencies** (Task B needs the result of Task A; co-agents do not communicate with each other)
+> - **Context-sensitive operations** (where every step builds on the previous one)
+> - **Very simple tasks** (the overhead is too high)
+> - **Real-time interactions** (no user feedback during the execution)
+> - **Memory-intensive operations** (resource contention)
 
 ---
 
 ## Configuration
 
 > [!TIP]
-> **Web UI first:** Open **Config → Co-Agents** to enable the system, set concurrency limits, assign a provider, and configure specialists. YAML below is for headless or advanced setups.
+> **Web UI first:** Open **Config → Agent behavior → Co-Agents** to enable the system, set concurrency limits, assign a provider, and configure specialists. YAML below is for headless or advanced setups.
 
 ### Web UI Setup
-1. Open **Config → Co-Agents**.
+1. Open **Config → Agent behavior → Co-Agents**.
 2. Enable co-agents and set **Max Concurrent** agents.
 3. Configure the co-agent LLM provider (or leave empty to use the main provider).
 4. Tune circuit breaker limits and optional **Budget Quota Percent**.
 5. Enable or disable specialists (researcher, coder, designer, security, writer).
-6. Save changes.
+6. Save changes and restart AuraGo if needed.
 
 ### YAML Reference
 
 ```yaml
+# Co-agent system (optional parallel helpers)
 co_agents:
   enabled: false              # Enable co-agent system
   max_concurrent: 3           # Max parallel co-agents
-  
+  queue_when_busy: true       # Queue when all slots are busy
+  max_context_hints: 6        # Max context hints per co-agent
+  max_context_hint_chars: 180 # Max characters per context hint
+  max_result_bytes: 100000    # Max result size in bytes (~100 KB)
+  budget_quota_percent: 25         # Daily budget share for co-agents (0 = disabled)
+  cleanup_interval_minutes: 10 # Automatic cleanup interval
+  cleanup_max_age_minutes: 30 # Max age of completed co-agents
+
   # LLM configuration for co-agents
   llm:
-    provider: "openrouter"
-    base_url: ""
-    api_key: ""              # Falls back to main provider
-    model: "meta-llama/llama-3.1-8b-instruct:free"  # Cheaper/faster
-  
+    provider: ""                   # Provider ID (reference to a providers entry, e.g. "openrouter")
+    base_url: ""                   # Empty = main provider
+    api_key: ""                    # Empty = main provider API key
+    model: ""                      # Empty = main model; e.g. "meta-llama/llama-3.1-8b-instruct:free"
+
   # Own limits per co-agent
   circuit_breaker:
-    max_tool_calls: 10        # Max tool calls per task (default: 10)
+    max_tool_calls: 12        # Max tool calls per task (default: 12)
     timeout_seconds: 300      # Max runtime per co-agent (default: 5 min)
     max_tokens: 0             # Token budget (0 = unlimited)
-  queue_when_busy: true       # Queue when all slots are busy
-  budget_quota_percent: 0     # Daily budget share (0 = disabled)
+
+  # Retries after a failed start
+  retry_policy:
+    max_retries: 1            # Number of retries
+    retry_delay_seconds: 5    # Wait time between attempts
+    retryable_error_patterns: # Substring patterns for retryable errors
+      - deadline exceeded
+      - timeout
+      - timed out
+      - temporarily unavailable
+      - temporary failure
+      - rate limit
+      - too many requests
+      - connection reset
+      - connection refused
+      - connection aborted
+      - broken pipe
+      - eof
+      - unavailable
+      - network is unreachable
+
+  # Specialist roles (each role: enabled, additional_prompt, cheatsheet_id, llm.provider, circuit_breaker)
+  specialists:
+    researcher:
+      enabled: false
+    coder:
+      enabled: false
+    designer:
+      enabled: false
+    security:
+      enabled: false
+    writer:
+      enabled: false
 ```
 
 ### Defaults
 
-- `max_concurrent`: 3
-- `max_tool_calls`: 10
-- `timeout_seconds`: 300
-- `max_tokens`: 0 (unlimited)
-- `queue_when_busy`: true
-- `budget_quota_percent`: 0
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enabled` | `false` | Disabled – must be enabled explicitly |
+| `max_concurrent` | `3` | Concurrent co-agents |
+| `queue_when_busy` | `true` | Queue when all slots are busy |
+| `max_context_hints` | `6` | Max context hints |
+| `max_context_hint_chars` | `180` | Max characters per hint |
+| `max_result_bytes` | `100000` | Max result size (~100 KB) |
+| `budget_quota_percent` | `25` | Budget share for co-agents |
+| `cleanup_interval_minutes` | `10` | Cleanup interval |
+| `cleanup_max_age_minutes` | `30` | Max age of completed agents |
+| `max_tool_calls` | `12` | Tool calls per task |
+| `timeout_seconds` | `300` | 5 minute timeout |
+| `max_tokens` | `0` | Unlimited |
 
 A queued co-agent waits at most `timeout_seconds` for a free slot. If no slot frees up in time it is marked `failed` and never occupies a slot. The `timeout_seconds` runtime budget starts when the co-agent leaves the queue.
 
@@ -151,20 +201,54 @@ The `writer` specialist uses a multilingual natural-writing default in `co_agent
 
 The compact guidance adapts [Humanizer 3.0](https://github.com/blader/humanizer/blob/main/SKILL.md): revise artificial contrasts, inflated claims, and repetitive closing lines while preserving the writer's voice. It adds German and multilingual conventions, protects quotations and technical literals, and silently checks for lost claims, invented details, and fresh formulaic phrasing before delivery. Updates preserve existing custom additional prompts. Attribution and the MIT license are in `THIRD_PARTY_NOTICES.md`.
 
+### Model Selection
+
+> [!TIP]
+> Use a smaller, faster model for co-agents than for the main agent:
+
+| Main Agent | Co-Agent (recommended) | Why |
+|------------|------------------------|-----|
+| GPT-4 | Llama-3.1-8B | Cost |
+| Claude-3-Opus | Gemini-Flash | Speed |
+| Arcee-Trinity | Qwen-2.5-7B | Local models |
+
 ---
 
 ## Spawning Co-Agents
 
-The main agent spawns co-agents via the `co_agent` tool:
-
 ### Spawn Operation
+
+The main agent spawns co-agents via the `co_agent` tool with the `spawn` operation:
 
 ```json
 {
   "action": "co_agent",
   "operation": "spawn",
-  "task": "Research the latest Go 1.22 features. Use web_search and summarize the top 5 changes.",
-  "context_hints": ["We are planning a migration from Go 1.21"]
+  "task": "Research the latest Go 1.26 features. Use web_search and summarize the top 5 changes.",
+  "context_hints": ["We are working on a backend project", "Focus on performance"]
+}
+```
+
+### Success Response
+
+```json
+{
+  "status": "ok",
+  "co_agent_id": "coagent-1",
+  "state": "running",
+  "available_slots": 2,
+  "message": "Co-Agent started. Use operation 'list' to check status and 'get_result' when completed."
+}
+```
+
+The `message` text comes from the code unchanged. While the co-agent is queued, AuraGo sends `Co-Agent queued because all slots are busy. Use operation 'list' to monitor queue position.` instead.
+
+### Status Check
+
+```json
+{
+  "action": "co_agent",
+  "operation": "list"
 }
 ```
 
@@ -172,11 +256,51 @@ The main agent spawns co-agents via the `co_agent` tool:
 ```json
 {
   "status": "ok",
-  "co_agent_id": "coagent-1",
-  "available_slots": 2,
-  "message": "Co-agent started. Use 'list' to check quick status and 'get_result' to wait for the result."
+  "available_slots": 0,
+  "max_slots": 3,
+  "co_agents": [
+    {
+      "id": "coagent-1",
+      "task": "Go 1.26 features...",
+      "state": "completed",
+      "runtime": "34.2s",
+      "tokens_used": 2100,
+      "tool_calls": 5
+    },
+    {
+      "id": "coagent-2",
+      "task": "Docker multi-stage best practices...",
+      "state": "running",
+      "runtime": "28.5s"
+    }
+  ]
 }
 ```
+
+### Get Result
+
+```json
+{
+  "action": "co_agent",
+  "operation": "get_result",
+  "co_agent_id": "coagent-1"
+}
+```
+
+If the co-agent is still queued or running, `get_result` waits server-side for a bounded interval. A running co-agent has not failed merely because no partial tokens are visible; non-streaming LLM calls may stay quiet until the provider responds.
+
+**Response:**
+```json
+{
+  "status": "ok",
+  "co_agent_id": "coagent-1",
+  "result": "## Go 1.26 Features\n1. Improved garbage collector..."
+}
+```
+
+---
+
+## Managing Co-Agents
 
 ### Available Operations
 
@@ -189,63 +313,32 @@ The main agent spawns co-agents via the `co_agent` tool:
 | `stop` | `co_agent_id` | Cancel running co-agent |
 | `stop_all` | — | Cancel all co-agents |
 
----
-
-## Managing Co-Agents
-
-### List All Co-Agents
-
-```json
-{"action": "co_agent", "operation": "list"}
-```
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "available_slots": 1,
-  "max_slots": 3,
-  "co_agents": [
-    {
-      "id": "coagent-1",
-      "task": "Research Go 1.22 features",
-      "state": "completed",
-      "runtime": "34.2s",
-      "tokens_used": 2100,
-      "tool_calls": 5
-    },
-    {
-      "id": "coagent-2",
-      "task": "Check Docker best practices",
-      "state": "running",
-      "runtime": "28.5s"
-    }
-  ]
-}
-```
-
-### Get Result
-
-```json
-{"action": "co_agent", "operation": "get_result", "co_agent_id": "coagent-1"}
-```
-
-If the co-agent is still queued or running, `get_result` waits server-side for a bounded interval before returning. A running co-agent has not failed merely because no partial tokens are visible; non-streaming LLM calls may stay quiet until the provider responds.
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "co_agent_id": "coagent-1",
-  "result": "## Go 1.22 Features\n1. Improved loop variable semantics..."
-}
-```
-
 ### Stop Co-Agent
 
 ```json
-{"action": "co_agent", "operation": "stop", "co_agent_id": "coagent-2"}
+// Stop a single co-agent
+{
+  "action": "co_agent",
+  "operation": "stop",
+  "co_agent_id": "coagent-2"
+}
+
+// Stop all of them (emergency)
+{
+  "action": "co_agent",
+  "operation": "stop_all"
+}
 ```
+
+### Co-Agent States
+
+| State | Meaning | Possible actions |
+|-------|---------|------------------|
+| `queued` | Waiting for a free slot | `list` |
+| `running` | Still running | `list`, `get_result`, `stop` only on explicit request |
+| `completed` | Finished successfully | `get_result` |
+| `failed` | An error occurred | `get_result` (shows the error) |
+| `cancelled` | Cancelled manually | `list` |
 
 ---
 
@@ -253,60 +346,116 @@ If the co-agent is still queued or running, `get_result` waits server-side for a
 
 ### Example 1: Parallel Research
 
-**Task:** Research 3 different topics simultaneously
+**User request:**
+> "Research in parallel: 1) Latest Go 1.26 features, 2) Docker multi-stage best practices, 3) Python 3.12 CVEs"
 
-```text
-Main Agent: I'll spawn 3 co-agents to research in parallel.
+**Execution by the main agent:**
 
-[Spawns coagent-1, coagent-2, coagent-3]
+```json
+// Spawn co-agent 1
+{"action": "co_agent", "operation": "spawn", "task": "Research Go 1.26 features"}
+→ coagent-1
 
-After completion:
-Main Agent: Here's what I found:
-• Topic A (coagent-1): [Summary]
-• Topic B (coagent-2): [Summary]
-• Topic C (coagent-3): [Summary]
+// Spawn co-agent 2
+{"action": "co_agent", "operation": "spawn", "task": "Research Docker multi-stage best practices"}
+→ coagent-2
+
+// Spawn co-agent 3
+{"action": "co_agent", "operation": "spawn", "task": "Research Python 3.12 CVEs"}
+→ coagent-3
 ```
+
+**After completion:**
+```json
+{"action": "co_agent", "operation": "get_result", "co_agent_id": "coagent-1"}
+{"action": "co_agent", "operation": "get_result", "co_agent_id": "coagent-2"}
+{"action": "co_agent", "operation": "get_result", "co_agent_id": "coagent-3"}
+```
+
+**Total runtime:** ~35 seconds instead of ~90 seconds sequentially
 
 ### Example 2: Multi-Server Log Analysis
 
-```text
-Task: Check error logs on web-server-1, web-server-2, and db-server
+```json
+// One co-agent per server
+{"action": "co_agent", "operation": "spawn",
+ "task": "Analyze /var/log/syslog on server01 for errors. Use ssh_execute."}
 
-Main Agent spawns 3 co-agents:
-- Co-agent 1: SSH to web-server-1, grep logs for ERROR
-- Co-agent 2: SSH to web-server-2, grep logs for ERROR
-- Co-agent 3: SSH to db-server, grep logs for ERROR
+{"action": "co_agent", "operation": "spawn",
+ "task": "Analyze /var/log/syslog on server02 for errors. Use ssh_execute."}
 
-Result: Combined error report from all servers
+{"action": "co_agent", "operation": "spawn",
+ "task": "Analyze /var/log/syslog on server03 for errors. Use ssh_execute."}
 ```
 
-### Example 3: Data Extraction
+**Result:** a combined error report from all servers
 
-```text
-Task: Extract contact info from 10 PDFs
+### Example 3: Data Extraction from Different Sources
 
-Main Agent spawns co-agents:
-- Each co-agent processes 3-4 PDFs
-- Parallel extraction
-- Combined results
+```json
+// PDF analysis
+{"action": "co_agent", "operation": "spawn",
+ "task": "Extract all tables from report.pdf", "context_hints": ["Q4 financial report"]}
+
+// Website scraping
+{"action": "co_agent", "operation": "spawn",
+ "task": "Scrape prices from example.com/products"}
+
+// API call
+{"action": "co_agent", "operation": "spawn",
+ "task": "Call the REST API: GET api.example.com/v2/stats"}
 ```
+
+**Example:** distribute 10 PDFs over 3-4 co-agents and merge the results.
 
 ---
 
 ## Limitations and Constraints
 
+### Architectural Limits
+
+| Limit | Value | Explanation |
+|-------|-------|-------------|
+| **Max Concurrent** | Configurable (default: 3) | Limits RAM/CPU usage |
+| **Nested Co-Agents** | Forbidden | Co-agents cannot spawn sub-co-agents |
+| **Memory Writes** | Forbidden | Co-agents cannot change memory/notes/KG |
+| **Cron Jobs** | Forbidden | No access to the scheduler |
+| **User Interaction** | None | Progress and results go to the registry |
+| **Max tool calls** | 12 | Configurable |
+| **Max runtime** | 300s | Configurable |
+| **Max tokens** | Unlimited (0) | Configurable |
+
 ### Tool Blacklist
 
 Co-agents **cannot** use:
-- `manage_memory` (write operations)
-- `knowledge_graph` (write operations)
-- `manage_notes` (create/update/delete)
-- `co_agent` (no nested co-agents)
-- `follow_up` (no self-scheduling)
-- `cron_scheduler`, `manage_schedule`, `schedule_cron`
-- `manage_missions` (only `list`, `get` and `status` are allowed)
-- `manage_webhooks`
-- `save_tool`, `create_skill_from_template`, `set_skill_documentation` (no new persistent tools or skills)
+
+| Tool | Restriction |
+|------|-------------|
+| `correct_memory`, `remember_learning` | Only the main agent may correct memory |
+| `manage_memory`, `core_memory` | No writing (only `read`, `query`, `list`, `get`, `view_profile`) |
+| `remember` | No storing of new facts |
+| `manage_knowledge`, `knowledge_graph` | No write operations (only `query`, `search`, `get`, `get_node`, `get_neighbors`, `subgraph`) |
+| `get_secret`, `secrets_vault` | No access to the secrets vault |
+| `manage_notes`, `notes`, `todo` | Only `list` |
+| `manage_journal`, `journal` | Only `list`, `search`, `get_summary` |
+| `manage_plan` | Only `list`, `get` |
+| `manage_appointments` | Only `list`, `get` |
+| `manage_todos` | Only `list`, `get` |
+| `co_agent`, `co_agents` | No recursion (no sub-co-agents) |
+| `virtual_workspace`, `virtual_browser`, `virtual_computer_ui` | No access (workspaces and the virtual desktop belong to the main agent) |
+| `browser_linux` | No access to the main agent's Linux browser |
+| `code_studio_workspace` | No access to Code Studio SSH workspaces |
+| `tubewatch` | Only `list_new`, `list_channels` |
+| `follow_up` | No self-scheduling |
+| `wait_for_event` | No access to wait-for-event scheduling |
+| `question_user`, `request_vault_secret` | No questions to the user |
+| `cron_scheduler`, `manage_schedule`, `schedule_cron` | No cron access |
+| `manage_missions` | Only `list`, `get` and `status` |
+| `manage_webhooks` | No webhook management |
+| `manage_outgoing_webhooks` | Only `list` |
+| `manage_updates` | Only `check` |
+| `save_tool`, `create_skill_from_template`, `set_skill_documentation` | No new persistent tools or skills |
+| `manage_daemon` | Only `list`, `status` |
 
 Requests that arrive over A2A run as co-agents too, with more limits: they cannot write files with the file tools or the editors, the archive, PDF, image and media tools lose their write operations, and they cannot change the virtual desktop's generated code or homepage projects (those tools keep only their read operations), they cannot run shell commands, Python code, skills or saved tools, and their text is passed to the agent as isolated external data, never as the owner's request. Reading memory, the knowledge graph, the journal and notes, web tools and the other read operations stay open to a remote agent, other tools without a restriction, such as the Office tools, desktop notes and QR codes, stay open to a peer as well, so enable the A2A server only for peers you trust with that access.
 
@@ -320,15 +469,19 @@ They **can** use:
 - Web tools
 - Execution tools (with same restrictions)
 
-### Architectural Limits
+### Time Limits
 
-| Limit | Value | Configurable |
-|-------|-------|--------------|
-| Max concurrent | 3 | Yes |
-| Max tool calls | 10 | Yes |
-| Max runtime | 120s | Yes |
-| Max tokens | Unlimited | Yes |
-| Nesting depth | 1 (no sub-co-agents) | No |
+Under **Config → Agent behavior → Co-Agents** → Circuit Breaker:
+
+### YAML Reference
+```yaml
+# Default: 5 minutes per co-agent
+circuit_breaker:
+  timeout_seconds: 300
+```
+
+> [!WARNING]
+> When a co-agent hits its timeout, it is killed hard. The result is then incomplete.
 
 ---
 
@@ -336,36 +489,66 @@ They **can** use:
 
 ### Memory Usage
 
+| Component | Per Co-Agent | With 3 Concurrent |
+|------------|--------------|------------------|
+| LLM context | ~2-8 MB | ~6-24 MB |
+| History (ephemeral) | ~1-4 MB | ~3-12 MB |
+| Goroutine stack | ~2 KB | ~6 KB |
+| **Total** | ~3-12 MB | ~9-36 MB |
+
 Each co-agent:
 - Gets its own in-memory history (ephemeral)
 - Shares read-only access to databases
-- Uses same Python venv
+- Uses the same Python venv
 
 **Recommendation:** Monitor RAM with `max_concurrent: 3` on systems with 4GB+ RAM.
+
+### CPU Usage
+
+- Co-agents run in their own goroutines (lightweight threads)
+- Parallelism is managed by the Go scheduler
+- CPU usage scales with the number of concurrent co-agents, the complexity of the tasks and the LLM response times
+- LLM calls are network-bound, not CPU-bound
 
 ### Token Budget
 
 Set `max_tokens` to prevent cost explosion.
 
-> 🖥️ **Web UI:** **Config → Co-Agents** → Circuit Breaker → **Max Tokens**.
+> 🖥️ **Web UI:** **Config → Agent behavior → Co-Agents** → Circuit Breaker → **Max Tokens**.
 
 ### YAML Reference
 ```yaml
+# Optional: token limit per co-agent
 co_agents:
   circuit_breaker:
-    max_tokens: 8000  # ~$0.01-0.02 per co-agent
+    max_tokens: 8000  # Cumulative budget for all model responses
 ```
-
-### CPU Usage
-
-Co-agents run as goroutines (lightweight threads). CPU usage scales with:
-- Number of concurrent co-agents
-- Complexity of tasks
-- LLM response times
 
 ---
 
 ## Security Considerations
+
+### Applicable Security Features
+
+| Feature | Applies to Co-Agents? | Implementation |
+|---------|---------------------|----------------|
+| Path traversal guards | ✅ Yes | Same `DispatchToolCall` code |
+| Guardian | ✅ Yes | Same Guardian instance |
+| Docker name validation | ✅ Yes | Same code in docker.go |
+| HTTP client timeouts | ✅ Yes | Same clients/timeouts |
+| Vault encryption | ✅ Yes | Same Vault instance |
+| Shell execution sandbox | ✅ Yes | Same workspace restrictions |
+| Circuit breaker | ✅ Yes | Own, configurable limits |
+| Context timeout | ✅ Yes | `context.WithTimeout` per co-agent |
+
+### Additional Safeguards
+
+1. **Recursion guard:** no `co_agent` tool for co-agents
+2. **Slot limit:** limits parallel execution
+3. **Timeout:** hard time limit per co-agent
+4. **Token budget:** optionally limitable
+5. **No user contact:** progress is recorded internally; no questions to you
+6. **Memory isolation:** write operations blocked by the tool blacklist
 
 ### Risk Analysis
 
@@ -396,9 +579,24 @@ Dashboard → **Tools** section → **Activity** card lists the co-agents:
 - State: queued, running, completed, failed or cancelled
 - Runtime, queue position and retry count
 
+```text
+┌─────────────────────────────────────────┐
+│  Co-Agent Status                        │
+├─────────────────────────────────────────┤
+│  🟢 coagent-1  [completed]  34s         │
+│  🟡 coagent-2  [running]    28s         │
+│  🟡 coagent-3  [running]    22s         │
+│                                         │
+│  Slots: 0/3 occupied                    │
+└─────────────────────────────────────────┘
+```
+
 ### API
 
 Co-agents have **no** dedicated `/api/co-agents` routes. Monitor them via:
+
+> [!NOTE]
+> The example uses `http://localhost:8088`. On an HTTPS installation (the default for fresh installs) replace the address with `https://localhost` or `https://localhost:8443` and add `-k` while the certificate is self-signed.
 
 ```bash
 # Dashboard activity (includes coagents array)
@@ -411,15 +609,12 @@ curl http://localhost:8088/api/dashboard/activity
 
 ### Logging
 
-Co-agent activities are logged with:
-- Component: `co-agent`
-- ID: `coagent-N`
-- Task description
-- Token usage
+Co-agent activities are logged with `component=co-agent`:
 
 ```text
-2024-01-15 14:30:00 [co-agent] [coagent-1] Started: "Research Go features"
-2024-01-15 14:30:34 [co-agent] [coagent-1] Completed: 2100 tokens, 5 tools
+2026-03-08T10:30:00Z [co-agent] [co_id=coagent-1] Co-Agent started task="Research..."
+2026-03-08T10:30:34Z [co-agent] [co_id=coagent-1] Co-Agent completed tokens=2100
+2026-03-08T10:30:34Z [co-agent] [co_id=coagent-2] Co-Agent stopped (timeout)
 ```
 
 ### Operational Limits and Safety
@@ -433,6 +628,15 @@ Co-agent activities are logged with:
 | Long tasks | Prefer Mission Control, daemon skills, or `wait_for_event` for work that must survive long waits |
 
 Specialists are best used for bounded, independently verifiable work: research, code review, security checks, writing drafts, and parallel data gathering. Avoid using them for tasks that require live user interaction or privileged changes.
+
+### Metrics
+
+| Metric | Source | Use |
+|--------|--------|-----|
+| Runtime | Registry | Performance analysis |
+| Tokens used | Registry | Cost control |
+| Tool calls | Registry | Efficiency measurement |
+| Success rate | Logs | Reliability |
 
 ---
 
@@ -487,7 +691,7 @@ Main Agent                          Co-Agent Goroutine
 {"action": "co_agent", "operation": "stop_all"}
 ```
 
-**Prevention:** Raise `max_concurrent` under **Config → Agent → Co-Agents**:
+**Prevention:** Raise `max_concurrent` under **Config → Agent behavior → Co-Agents**:
 ```yaml
 co_agents:
   max_concurrent: 5
@@ -503,7 +707,7 @@ co_agents:
 {"action": "co_agent", "operation": "stop", "co_agent_id": "coagent-X"}
 ```
 
-**Prevention:** Lower `timeout_seconds` or `max_tool_calls` under **Config → Agent → Co-Agents**:
+**Prevention:** Lower `timeout_seconds` or `max_tool_calls` under **Config → Agent behavior → Co-Agents**:
 ```yaml
 circuit_breaker:
   timeout_seconds: 120

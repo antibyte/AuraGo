@@ -11,7 +11,10 @@ Standard and Fruity retain their own Desktop window controls.
 - **Local folders** means folders on the AuraGo server within its authorized
   Desktop workspace. Select a folder and explicitly start a scan.
 - **Upload** copies selected files from your browser device into Bookshelf's
-  managed imports. Your original remains untouched.
+  managed imports. Your original remains untouched. The upload dialog accepts
+  `.epub`, `.pdf`, `.mobi`, `.azw`, `.azw3`, `.fb2`, `.fb2.zip`, `.cbz`,
+  `.txt`, `.txt.gz`, `.html`, `.htm`, `.cbr`, `.rtf`, `.docx`, `.odt`, `.djvu`,
+  `.lit`, `.pdb` and `.lrf`. A cover image is a PNG or JPEG of at most 12 MB.
 - **WebDAV / Koofr** reuse the configured integration and its File Manager
   visibility grant. Select the connection, Koofr mount where applicable, and
   folder. A provider outage does not remove existing library history.
@@ -23,10 +26,10 @@ Collections, titles, authors, series, cover overrides and reading status belong
 to the Bookshelf catalog. Removing a book from the catalog or disconnecting a
 source never renames, moves, rewrites or deletes the original file. Other apps
 keep their existing default file associations, including the normal PDF viewer.
-Use **Open with Bookshelf** to select Bookshelf explicitly.
+Use **Open with...** and pick **Bookshelf** to select Bookshelf explicitly.
 
 The shelf displays up to 36 books per page. Search and sorting cover the whole
-catalog, with cover, spine and compact list views for different collection sizes.
+catalog, with cover, spine and list views for different collection sizes.
 
 ## Read
 

@@ -31,9 +31,9 @@ Open **Synth Studio** from the start menu, in the category **Creative**. The win
 A compact two-bar shell keeps core controls continuously in view: the top header embeds the project title, mode tabs
 (**Arrange**, **Sound design**, **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**, switchable via `Alt+1`–`Alt+8`), the
 **Library** drawer and floating **MIDI** popover toggles, and file/export actions. Directly below sits the transport bar
-with play, pause, stop and record, LCD readout, tempo, metronome, loop range, a global **Active track** switcher with M/S
+with play, pause, stop and record, LCD readout, tempo, metronome, loop range, a global **Active track** switcher with `M`/`S`
 toggles, undo/redo, analyser and **Master**. **Strudel**, **RB-338**, **Tracker** and **SID** hide the global arrangement transport so their
-specialized surfaces fill the viewport. Space plays and pauses, `Alt+L` toggles the library, Ctrl/Cmd+S saves, Ctrl/Cmd+Z
+specialized surfaces fill the viewport. Space plays and pauses, `Alt+L` toggles the library, `Ctrl/Cmd+S` saves, `Ctrl/Cmd+Z`
 undoes, and `Esc` dismisses open overlays.
 
 A project uses 4/4 and a constant 40–240 BPM tempo with up to sixteen tracks (including percussion or rendered RB-338, Tracker or SID clips).
@@ -52,7 +52,7 @@ Switch between eight focused, viewport-locked workbenches from the header mode b
 | **Perform** | Shared key/scale bar over **Live Stage** (4×2 scenes, 4×2 chord pads, XY/macros, momentary Live FX and take recorder on a single desktop screen) and **Compose Studio** (master-detail generator navigator with clip selector and preview dock). |
 | **Mixer** | Horizontal console of vertical track channel strips (faders, pan, sends, M/S, FX jump) docked beside the **Master** panel. |
 | **Strudel** | Full-height live-coding editor with a collapsible clickable **Reference** snippet sidebar. |
-| **RB-338** | Dual-303/808/909 rack opening in a single-screen **Focus View** (focused machine + 4-channel live mixer strip + Master & tabbed FX) with a persisted 1-click toggle to **Full Rack**. |
+| **RB-338** | Dual-303/808/909 rack opening in a single-screen **Focus View** (focused machine + 4-channel live mixer strip + Master & tabbed FX) with a persisted 1-click toggle to **Full Rack**, plus Send to Arrange (clip at most 512 KiB). |
 | **Tracker** | ProTracker MOD editor (4, 6 or 8 channels) and a player for Amiga and PC module formats, with Demos and Send to Arrange; see [The Tracker](#the-tracker). |
 | **SID** | GoatTracker 2 editor for the sound chip of the Commodore 64 and a SID player with 50 classic tunes, with Demos and Send to Arrange; see [SID Studio](#sid-studio). |
 
@@ -325,9 +325,11 @@ presets; use WAV for the actual synthesizer sound and tone/reverb automation.
 
 Projects are versioned `.aurasynth` JSON files in Desktop storage; the default folder is
 `Documents/Synth Studio`. New projects use format v3: project-level harmony, up to eight named bar-range
-scenes, track-level automation points, a per-track effect chain and a project master strip. Validation still
-accepts v1 and v2 unchanged. The editor upgrades a copy in memory; the first v3 save requires a new filename
-in the regular picker, so the original file stays protected.
+scenes, track-level automation points, a per-track effect chain and a project master strip. As soon as a
+rendered audio track (RB-338, Tracker or SID) is added, the project switches to format v4. Validation accepts
+v1 to v4; v1 and v2 stay valid unchanged. The editor upgrades a copy in memory. For a v1 file, saving requires a new filename in the regular picker
+(suggested: `<name>.v2.aurasynth`) and rejects saving over the original path, so the original file stays
+protected. A v2 file is upgraded to v3 in memory and can be saved over the original path.
 
 Editing creates local recovery drafts; named projects autosave. A failed save leaves the document dirty and
 retains a recoverable draft. Read-only Desktop mode permits opening and playing files but disables editing,
@@ -373,3 +375,4 @@ The export menu offers WAV, MIDI and stems.
 ---
 
 **Previous Chapter:** [Chapter 34: Storymaker](./34-storymaker.md)
+**Next Chapter:** [Chapter 37: StarTrader](./37-startrader.md)

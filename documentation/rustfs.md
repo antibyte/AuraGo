@@ -38,9 +38,14 @@ rustfs:
         prefixes: ["agent/"]
 ```
 
-The example grants reading and writing under the literal `agent/` prefix in `aurago`, with deletion disabled. Prefixes are case-sensitive object-key strings, not filesystem paths or wildcard patterns. An empty location list or prefix list grants no access; an explicit empty string prefix grants that entire bucket. Wildcards and policy-variable syntax are rejected.
+The example grants reading and writing under the literal `agent/` prefix in `aurago`, with deletion disabled. `aurago` is also the default bucket name when `rustfs.bucket` is empty. Prefixes are case-sensitive object-key strings, not filesystem paths or wildcard patterns. An empty location list or prefix list grants no access; an explicit empty string prefix grants that entire bucket. Wildcards and policy-variable syntax are rejected.
 
-- **Read** permits scoped listings and downloads. Bucket listing returns authorized locations rather than an unrestricted server bucket inventory.
+The configuration accepts at most 64 bucket locations and at most 64 prefixes per
+bucket. A prefix is limited to 1024 bytes and must be literal UTF-8 without
+control characters. Bucket names are validated strictly, and a bucket may appear
+only once in the location list.
+
+- **Read** permits scoped listings and downloads. Bucket listing returns authorized locations rather than an unrestricted server bucket inventory. A listing without a prefix is never widened into a full bucket scan: AuraGo resolves it to the single authorized prefix of that bucket, and a bucket with several prefixes or with none is refused.
 - **Write** permits uploads and copy destinations. Copy also needs read access to the source.
 - **Delete** permits object deletion. Move needs source read/delete and destination write; source deletion occurs only after the copy completes and authorization is rechecked.
 - S3 read-only overrides write and delete. Bucket/IAM administration, lifecycle management and presigned sharing are outside the agent's S3 capabilities.

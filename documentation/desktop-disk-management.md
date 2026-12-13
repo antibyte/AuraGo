@@ -8,7 +8,9 @@ a USB device.
 
 The app starts disabled. Install and start the optional disk service in
 [Host setup](#host-setup). In **Configuration → Virtual Desktop**, turn on
-**Disk Management** and save the configuration. Enter the **Host service
+**Disk Management** and save the configuration; the toggle writes
+`virtual_desktop.disk_management_enabled` in `config.yaml`, and the same key
+set to `true` enables the feature in headless setups. Enter the **Host service
 pairing key** and choose **Save key to Vault**. AuraGo clears the field and tests
 the connection after saving the key. Use **Check connection** to test again.
 The check reports whether the service is unreachable, needs a key or rejects

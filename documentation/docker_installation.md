@@ -45,6 +45,22 @@ without user-namespace remapping, grant ownership to UID 1001 and keep mode
 `600`. For remapped or rootless engines use the mapped UID. The automatic volume
 key works without host permission setup.
 
+The container entrypoint resolves the master key itself, in this order:
+
+1. `AURAGO_MASTER_KEY` from the environment.
+2. The Docker secret `/run/secrets/aurago_master_key`.
+3. The optional host secret in `/run/optional-secrets` — `aurago_master.key` or `aurago_master_key`, the file mounted from `./secrets`.
+4. The persisted `/app/data/.env` inside the data volume.
+5. Auto-generation: AuraGo creates a new key and stores it in `/app/data/.env`.
+
+The key must consist of exactly 64 hexadecimal characters. An externally supplied
+`AURAGO_MASTER_KEY` that does not match the key persisted in `/app/data/.env`
+aborts the start, so that an existing Vault cannot become unreadable.
+
+The file-based variable `AURAGO_MASTER_KEY_FILE` is read by the AuraGo process
+itself, not by the container entrypoint. In Docker, the mounted secret paths
+above are the way to supply a key from a file.
+
 ### Step 4: Optional host config override
 
 If you want to pre-seed a custom config before the first start, create it as:
@@ -112,6 +128,31 @@ your Compose override; see [Quick Connect serial access](quick-connect-serial.md
 >
 > The log line also contains a path like `/setup#bootstrap=<token>`. Open `https://<your-server-ip>:8443` (or your configured published HTTPS port) followed by that path and the wizard fills in the token for you. Each restart creates a new token, and it stops working once setup is finished.
 
+### Optional profiles and environment variables
+
+Two services are disabled by default and start only with the profile
+`browser-automation`:
+
+```bash
+docker compose --profile browser-automation up -d
+```
+
+- `browser-automation` — the Playwright/Chromium sidecar for the
+  `browser_automation` tool. It shares the `aurago_workdir` volume with AuraGo and
+  listens on container port 7331, published on `127.0.0.1:7331`.
+- `browser-egress` — the egress proxy of that sidecar. Chromium routes its
+  traffic through it, and the proxy accepts clients only from the internal
+  `aurago-app` network.
+
+The `aurago` service reads these optional environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `GOMEMLIMIT=1600MiB` | Soft memory limit of the Go runtime |
+| `AURAGO_GPU_GROUP_IDS` | Comma-separated host GIDs for managed Vulkan sidecars |
+| `AURAGO_BROWSER_AUTOMATION_TOKEN` | Shared token for a manually started browser-automation sidecar; managed sidecars derive their own |
+| `TZ` | Time zone of the server clock; uncomment `- TZ=Europe/Berlin` in the `environment` block (the image ships the time zone database) |
+
 ---
 
 ## 2. Image Tags
@@ -165,9 +206,9 @@ If you do nothing here, AuraGo will start from the built-in defaults and store t
 
 ### Step 4: Deploy
 Deploy the stack.
-- Dockge/Portainer will pull the image and start three containers: `aurago`, `aurago_docker_proxy`, and `aurago_gotenberg`.
+- Dockge/Portainer will pull the image and start two containers: `aurago` and `aurago_gotenberg`. The `aurago_docker_proxy` container belongs to the opt-in extension in [Docker Socket Security](#4-docker-socket-security).
 - On first start, the container automatically generates the config from the built-in template.
-- Persistent volumes for `/app/data` and `/app/agent_workspace/workdir` are automatically created.
+- Persistent volumes for `/app/data`, `/app/agent_workspace/workdir` and `/app/data/models/aurago-qwen35` (`aurago_models`) are automatically created.
 
 ### Step 5: Configure via Web UI
 Access the Web UI at `https://<your-server-ip>` and navigate to the **CONFIG** tab to finish setting up your AI agent. The setup wizard asks for the one-time setup token from the container log (entry `bootstrap_token`, visible in the container's log view in Dockge/Portainer).
@@ -362,7 +403,7 @@ healthcheck:
 
 ---
 
-## 6. Logging Configuration
+## 8. Logging Configuration
 
 ### Default Logging
 
@@ -370,6 +411,10 @@ By default, AuraGo uses Docker's `json-file` logging driver with rotation:
 - Maximum file size: 10 MB
 - Maximum files: 3
 - Total maximum log size: ~30 MB per container
+
+The base `docker-compose.yml` sets these limits on the `aurago` service as
+`logging.driver: json-file` with `max-size: "10m"` and `max-file: "3"`. The
+`browser-automation` sidecar uses the same limits.
 
 ### Alternative: Journald Logging (Linux)
 
@@ -412,7 +457,7 @@ docker compose logs aurago > aurago_logs.txt
 
 ---
 
-## 7. Network Configuration
+## 9. Network Configuration
 
 ### Internal Network Isolation (Advanced)
 
@@ -470,7 +515,7 @@ The container's internal port (8088) should not be changed.
 
 ---
 
-## 8. Troubleshooting
+## 10. Troubleshooting
 
 ### Container Won't Start
 
@@ -546,7 +591,7 @@ docker compose up -d
 
 ---
 
-## 9. Security Checklist
+## 11. Security Checklist
 
 - [ ] External key file, if supplied, is private and readable by the container UID
 - [ ] Master key backed up securely (password manager, encrypted storage)
@@ -561,7 +606,7 @@ docker compose up -d
 
 ---
 
-## 10. Production Deployment Recommendations
+## 12. Production Deployment Recommendations
 
 For production environments:
 

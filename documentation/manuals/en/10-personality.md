@@ -51,8 +51,8 @@ The V1 engine uses predefined prompt templates without additional LLM calls.
 **Configuration:**
 
 ### Web UI Setup
-1. Open **Config → Personality**.
-2. Enable **Personality Engine V1** and select a **Core Personality** profile.
+1. Open **Config → Agent behavior → Personality**.
+2. Enable **Personality engine** and select a **Personality profile**.
 3. Save and restart if prompted.
 
 ### YAML Reference
@@ -76,9 +76,9 @@ The V2 engine provides:
 **Configuration:**
 
 ### Web UI Setup
-1. Open **Config → Personality** and enable **Personality Engine V2**.
-2. Open **Config → LLM Settings** and enable the **Helper LLM** (recommended; a bounded main-model fallback is available).
-3. Optionally enable **User Profiling**, **Emotion Synthesizer**, and **Inner Voice** on the Personality page.
+1. Open **Config → Agent behavior → Personality** and enable **Personality engine V2**.
+2. Open **Config → AI models → LLM Settings** and enable the **Helper LLM** (recommended; a bounded main-model fallback is available).
+3. Optionally enable **User profiling**, **Emotion synthesizer**, and **Inner voice** on the Personality page.
 4. Save changes.
 
 ### YAML Reference
@@ -88,6 +88,7 @@ personality:
   engine: true
   engine_v2: true
   v2_provider: ""                    # deprecated – V2 now uses llm.helper_*
+  v2_timeout_secs: 30               # timeout for the V2 LLM call in seconds
   user_profiling: false
   user_profiling_threshold: 3
   emotion_synthesizer:
@@ -109,9 +110,8 @@ personality:
 
 ### Disabling Both Engines
 
-### Web UI Setup
-1. Open **Config → Personality**.
-2. Disable **Personality Engine V1** and **Personality Engine V2**.
+1. Open **Config → Agent behavior → Personality**.
+2. Disable **Personality engine** and **Personality engine V2**.
 3. Save changes.
 
 ### YAML Reference
@@ -164,9 +164,12 @@ Default mood when no history exists: `curious`.
 
 #### Via Web UI (Recommended)
 
-1. Open **Config → Personality**.
-2. Select **Core Personality** from the dropdown (e.g. `professional`).
+1. Open **Config → Agent behavior → Personality**.
+2. Select **Personality profile** from the dropdown (e.g. `professional`).
 3. Save and restart AuraGo.
+
+> [!TIP]
+> Changes require a restart of AuraGo.
 
 #### YAML Reference
 
@@ -175,16 +178,13 @@ personality:
   core_personality: "professional"
 ```
 
-> [!TIP]
-> Changes require a restart of AuraGo.
-
 > 🎭 **Animated personas:** In Webchat and Desktop **Live Speech**, every personality has an animated persona (Rive) that listens, thinks and moves its mouth while speaking — from butler to terminator. `custom` keeps its static image. Details: [chapter 4](04-webui.md#animated-personas-in-live-speech) and the [animated personas deep dive](../../animated-personas.md).
 
 ---
 
 ## User Profiling (V2)
 
-When `personality.user_profiling: true` is set (**Config → Personality**), AuraGo automatically learns:
+When `personality.user_profiling: true` is set (**Config → Agent behavior → Personality**), AuraGo automatically learns:
 
 - Preferred level of detail (technical vs. general)
 - Programming languages and tools
@@ -211,26 +211,26 @@ Agent: In Python, you could use a dictionary comprehension for this...
 
 ## Temperature Modulation (V2)
 
-The V2 engine can dynamically adjust the LLM temperature:
+The V2 engine adjusts the LLM temperature dynamically. The personality delta is bounded to **±0.10**; the effective temperature is then clamped to **[0.05, 1.5]**. Modulation follows the current **mood**, not the type of request.
 
-| Situation | Temperature | Reasoning |
-|-----------|-------------|-----------|
-| Fact queries | Lower | Precision is important |
-| Code generation | Lower | Deterministic |
-| Brainstorming | Higher | Creativity desired |
-| Conversation | Medium | Balance |
+| Mood | Temperature | Reasoning |
+|------|-------------|-----------|
+| `curious` | Neutral (±0) | Balanced |
+| `creative`, `playful` | Higher | More variety, more unconventional ideas |
+| `focused`, `analytical`, `cautious` | Lower | More deterministic, more thorough |
+| `relaxed` | Slightly higher | More conversational |
+
+High creativity in the trait profile amplifies the increase, high thoroughness the decrease. A creative tool call — homepage building as well as image and video generation — raises the temperature by a further 0.2 or 0.3. The base value comes from the LLM configuration.
 
 **Configuration:**
 
-> 🖥️ **Web UI:** Set the base temperature under **Config → LLM Settings**.
+> 🖥️ **Web UI:** Set the base temperature under **Config → AI models → LLM Settings**.
 
 ### YAML Reference
 ```yaml
 llm:
   temperature: 0.7  # Base temperature
 ```
-
-The V2 engine modulates around this base value based on context.
 
 ---
 
@@ -246,7 +246,7 @@ When `personality.emotion_synthesizer.enabled: true`, the Helper LLM generates a
 | `trigger_on_mood_change` | `true` | Synthesize when V2 detects a mood change |
 | `trigger_always` | `false` | Synthesize on every message |
 
-**Requirements:** `personality.engine_v2: true` and Helper LLM enabled (`llm.helper_enabled: true`).
+**Requirements:** `personality.engine_v2: true`. A configured Helper LLM is preferred; without one, a bounded main-model fallback is used. That fallback is limited to a single request, uses a shortened timeout of 20 seconds (`v2_timeout_secs: 30`) and is charged to the personality budget.
 
 ---
 
@@ -319,7 +319,7 @@ The values are written transactionally with revision guards; load and friction d
 
 ### Web UI Setup
 
-The Dashboard shows the current dynamics on the **Personality** card (**Personality** section, `#personality`) with a trend badge; **Config → Personality** renders the same block. The **Reset current dynamics** button zeroes the dynamics and returns affect to rest values without changing traits, lived notes, history, or the active persona (epoch and revision increase, in-flight results are invalidated). The reset is a same-origin POST with normal session authentication and requires the personality engine to be active.
+The Dashboard shows the current dynamics on the **Personality** card (**Personality** section, `#personality`) with a trend badge; **Config → Agent behavior → Personality** renders the same block. The **Reset current dynamics** button zeroes the dynamics and returns affect to rest values without changing traits, lived notes, history, or the active persona (epoch and revision increase, in-flight results are invalidated). The reset is a same-origin POST with normal session authentication and requires the personality engine to be active.
 
 ### API Reference
 
@@ -370,7 +370,7 @@ Quick Info         → terminator
 ## Troubleshooting
 
 | Problem | Cause | Solution |
-|---------|-------|----------|
+|---------|-------|---------|
 | Personality is ignored | `personality.engine: false` | Set to `true` |
 | No mood adaptation | V2 disabled | Set `personality.engine_v2: true` |
 | High API costs | V2 with expensive model | Choose cheaper model for V2 |
@@ -381,7 +381,7 @@ Quick Info         → terminator
 
 | Feature | Configuration | Recommended Usage |
 |---------|--------------|-------------------|
-| **V1 Engine** | `personality.engine: true` | Standard, low cost |
+| **V1 Engine** | `personality.engine: true` | Recommended, low cost (the shipped default is `false`) |
 | **V2 Engine** | `personality.engine_v2: true` | Dynamic adaptation |
 | **Base Personality** | `personality.core_personality` | Style selection |
 | **User Profiling** | `personality.user_profiling: true` | Personalization |

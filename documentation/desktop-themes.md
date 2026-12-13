@@ -34,14 +34,14 @@ This page covers choosing a theme, accessibility and the developer contract. The
 - Standard uses *Group Shot* and Fruity uses *Aurora Glass*. Amiga adds a pixel landscape to *Slate*. Black Gloss adds lacquer contours to *Midnight*. Both backgrounds retain their simpler appearance with other themes.
 - **Fruity appearance** and **Minimal appearance** (Light or Dark) appear only while their theme is selected. Minimal starts in Light. The other themes have a fixed scheme.
 - **Accent color** (theme color, teal, orange, blue, violet or green) applies to Standard, Fruity and Black Gloss. Theme color is the default. The other choices are the same colour on all three themes. The remaining themes use their fixed accent and hide the row.
-- The settings are `appearance.theme`, `appearance.icon_theme`, `appearance.fruity_mode`, `appearance.minimal_mode`, `appearance.accent`, `appearance.wallpaper` and `appearance.wallpaper_by_space`. The UI saves them through `PUT /api/desktop/settings`.
+- The settings are `appearance.theme`, `appearance.theme_cursors`, `appearance.icon_theme`, `appearance.fruity_mode`, `appearance.minimal_mode`, `appearance.accent`, `appearance.wallpaper` and `appearance.wallpaper_by_space`. The UI saves them through `PUT /api/desktop/settings`.
 
 Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber sun right of centre and the left edge kept dark for the desktop icons. It is the vector file `/img/wallpapers/themes/forest.svg` (set in `css/desktop-wallpaper-themes.css`), written by the deterministic generator `assets/desktop-wallpaper-forest/generate.mjs` (`node assets/desktop-wallpaper-forest/generate.mjs`); edit the generator, not the SVG.
 
 ## Accessibility
 
 - **Reduced motion.** When the system requests reduced motion (`prefers-reduced-motion: reduce`), a global override ends every transition and animation at once: durations drop to 0 ms and animations run a single iteration. The shell also skips its window, menu and start-menu transitions, and Crazy's confetti and sparkles stop.
-- **Window animations.** Settings, category **Windows**, *Window animations* turns off theme animations and animated effects; themes with a static effect layer retain that layer. This setting also applies when the system asks for reduced motion.
+- **Window animations.** Settings, category **Windows**, *Window animations* (`windows.animations`) turns off theme animations and animated effects; themes with a static effect layer retain that layer. This setting also applies when the system asks for reduced motion.
 - **Contrast.** Body text on the app and panel backgrounds, and muted text on the app background, are tested to a contrast ratio of at least 4.5:1 for every skinned theme. The app material pairs (see App materials) are tested the same way. Status colours (success, warning, danger, info) on the app and panel backgrounds, and the text on the accent (primary buttons), reach 4.5:1 in every theme, including Standard and Fruity and every accent preset.
 - **Focus.** Keyboard focus shows a ring in every theme. Amiga draws a dashed black outline and Crazy a cyan ring.
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
@@ -56,22 +56,22 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 
 Amiga, Cyberpunk, Black Gloss, Crazy, Lollipop, Organic, Electronic Dreams,
 Windows XP, Green Slime, Voxel World and Orbit include original cursor artwork and
-individual sound sets. Dimension and Giger have their own cursors and reuse existing sounds. In **Settings → Appearance**, **Theme cursors**
+individual sound sets. Dimension and Giger have their own cursors and reuse existing sounds. In **Settings → Appearance**, **Theme cursors** (`appearance.theme_cursors`)
 switches between the theme artwork and system cursors. There are twelve cursor
 roles per theme, including text, links, drag, resize and busy states. High-contrast
 mode and touch-only devices retain system cursors. App canvases and remote desktop
 surfaces keep their own tool cursors. Standard, Fruity and Minimal retain system cursors.
 
-In **Settings → Sound**, enable **UI sounds** to hear the feedback. Sounds remain
+In **Settings → Sound**, enable **UI sounds** (`sound.enabled`) to hear the feedback. Sounds remain
 off by default. **Follow desktop theme** (`sound.theme` set to `desktop`) picks the matching
 sound set. Standard, Fruity and Minimal use Crystal. Dimension uses Black Gloss and
 Giger uses Workshop. The other eleven themes each use their own set. A named sound bank lasts until you choose
 another bank or apply a complete desktop preset.
 
-Six category switches decide which events may sound: **Windows** (`sound.windows`),
-**Notifications** (`sound.notifications`), **Navigation** (`sound.navigation`),
-**Files and dialogs** (`sound.files`), **Click feedback** (`sound.interface`) and
-**Start sound** (`sound.startup`). Volume applies to all of them. Each category row has
+Six category switches decide which events may sound: **Window sounds** (`sound.windows`),
+**Notification sounds** (`sound.notifications`), **Navigation sounds** (`sound.navigation`),
+**File and dialog sounds** (`sound.files`), **Click feedback** (`sound.interface`) and
+**Start sound** (`sound.startup`). Volume (`sound.volume`) applies to all of them. Each category row has
 a **Preview** button that plays that category's events of the selected theme in
 sequence, without enabling UI sounds. The theme card's **Preview** plays three sounds
 (`window.open`, `notify.message` and `window.close`) without enabling UI sounds. The
@@ -370,8 +370,8 @@ A theme defines them in its `fx` block as `fx[event][variant]`, each one a sound
 the same `notes` and `layers` as a shell event. The effect only calls
 `DesktopSounds.play(event, { variant | material, strength, pan })` (`strength` 0 to 1,
 `pan` -1 to 1) and `core/sound-runtime.js` decides whether anything is heard. It plays
-them only when UI sounds are on and unlocked, the event's category is on (**Windows** for
-the Voxel World and Green Slime sounds, **Navigation** for `orbit.ping`), the effective
+them only when UI sounds are on and unlocked, the event's category is on (**Window sounds** for
+the Voxel World and Green Slime sounds, **Navigation sounds** for `orbit.ping`), the effective
 sound theme is the owning theme, the page is visible, no session restore runs and the
 call is not a preview. Calls within 75 ms (Voxel World) or 80 ms (Green Slime and Orbit)
 merge into the loudest one, and a call that is older than 240 ms by the time its sound is
@@ -459,7 +459,7 @@ sounds in related themes.
 4. JavaScript asks the capability helpers (`shellLayout()`, `themeUsesGlobalMenu()`, `themeScheme()`, `themeMotionMs(kind)`, `themeIconFamily()`) and never compares a theme id. Apps read `document.body.dataset.scheme`.
 5. `syncDesktopThemeFx()` starts or stops the effects of an `fx` theme.
 
-Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-base.css` carries the Standard and Fruity core tokens), then `desktop-shell-overrides.css` (the `--vd-theme-*` bridge), `desktop-chrome.css`, `desktop-wallpaper-live.css`, `desktop-wallpaper-themes.css` (the locally packaged theme wallpapers: Electronic Dreams, Windows XP, Green Slime, Voxel World, Orbit, Forest, Dimension, Giger and Minimal), the skins `desktop-theme-amiga.css`, `-cyberpunk`, `-black-gloss`, `-crazy`, `-lollipop`, `-organic`, `-electronic-dreams`, `-windows-xp`, `-green-slime`, `-voxel-world`, `-orbit`, `desktop-sculpture.css`, `-dimension`, `-giger` and `-minimal`, then `desktop-materials.css` and the fourteen app material files `desktop-materials-<id>.css` in the same order (see App materials), then `desktop-cursors.css`, and last `desktop-polish.css`. `scripts/build-ui-bundles.js` assembles this bundle and the `desktop-theme-fx` bundle.
+Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-base.css` carries the Standard and Fruity core tokens), then `desktop-shell-overrides.css` (the `--vd-theme-*` bridge), `desktop-chrome.css`, `desktop-wallpaper-live.css`, `desktop-wallpaper-themes.css` (the locally packaged theme wallpapers: Electronic Dreams, Windows XP, Green Slime, Voxel World, Orbit, Forest, Dimension, Giger and Minimal), the skins `desktop-theme-amiga.css`, `-cyberpunk`, `-black-gloss`, `-crazy`, `-lollipop`, `-organic`, `-electronic-dreams`, `-windows-xp`, `-green-slime`, `-voxel-world`, `-orbit`, `desktop-sculpture.css`, `-dimension`, `-giger` and `-minimal`, then `desktop-materials.css` and the fourteen app material files `desktop-materials-<id>.css` in the same order (see App materials), then `desktop-cursors.css`, `desktop-polish.css` and last `desktop-accessibility.css`. `scripts/build-ui-bundles.js` assembles this bundle and the `desktop-theme-fx` bundle.
 
 ### Body attributes
 
@@ -588,7 +588,7 @@ Do not add a selector of an app that paints itself to a bridge group: a bridge r
 
 **Adoption status.** Every stylesheet an app loads adopts the tokens, except the exceptions in `desktopAppMaterialsExempt` (`ui/desktop_app_materials_test.go`, each with its reason): vendor CSS (xterm, cm-chessboard, highlight.js) and the theme-independent skins Radio (`radio.css`), RTL-SDR, TeeVee, Galaxa, Retro Games, the SIP-phone hardware chrome, Minigolf and the Home Assistant switchboard cabinet, plus `go2rtc-source-form.css`, which has no painted region (see `ui/js/desktop/apps/AGENTS.md`). Quick Connect (`desktop-app-quick-connect.css`) is exempt because it is a dark console deck in every theme whose only theme input is the accent, used as its HUD colour, and its phosphor switch can fix that colour to Green, Amber or Ice. Kaggle, the QR dialog and the GOG source panels adopt the tokens too.
 
-**Accent ink and semantic text.** Standard, Fruity and Black Gloss take the user's accent, so text on the accent needs ink that holds 4.5:1 on every preset. Fruity sets `--vd-accent-contrast` to a dark navy ink in `desktop-materials.css`; white measures 3.65:1 on the default `#0a84ff` and under 2.5:1 on the presets. The two pairings allowed on user-accent surfaces are under *Rules for material files*. Success, warning, danger and info text that sits on the light themes' panels mixes about 20 % of the semantic colour into `--vd-text` through `light-dark(color-mix(…), <old colour>)`, so the dark themes keep their colours.
+**Accent ink and semantic text.** Standard, Fruity and Black Gloss take the user's accent, so text on the accent needs ink that holds 4.5:1 on every preset. Fruity sets `--vd-accent-contrast` to a dark navy ink in `desktop-base.css` (`#0d0f14` in dark mode; light mode keeps the `#fff` default); white measures 3.65:1 on the default `#0a84ff` and under 2.5:1 on the presets. The two pairings allowed on user-accent surfaces are under *Rules for material files*. Success, warning, danger and info text that sits on the light themes' panels mixes about 20 % of the semantic colour into `--vd-text` through `light-dark(color-mix(…), <old colour>)`, so the dark themes keep their colours.
 
 **Material character per theme.** The table describes the files as shipped.
 
@@ -704,7 +704,7 @@ These rules live in the base shell files, so every skin gets them. A skin change
 - **Taskbar task buttons.** The window row is a grid. Each track stops at the button's natural width, up to the per-button cap (`max-width: 186px`, `desktop-taskbar.css`), and the tracks share the rest of the bar. Short labels stay whole and long ones are ellipsised. Labels are dropped (icon only; the title still names the app) only when the bar is too narrow for the number of buttons (container queries for 4 to 12 buttons, `desktop-taskbar.css`). A skin limits button width with `min-width`, `max-width` or grid columns. Windows XP sets `min-width` and `max-width` (`desktop-theme-windows-xp.css`); the `flex` declaration in the same rule has no effect on a grid item.
 - Below 900 px the agent button is icon only. Its label is clipped, not removed, so the button keeps its name.
 - **Tray buttons.** Fullscreen, bell, quick settings, pager, clock and the other tray controls share one hover and press rule (`desktop-polish.css`). While a popover is open, its button carries `aria-expanded="true"`, and the bell, quick settings and clock take an open state from the accent tokens.
-- **Error toasts.** `.vd-toast[data-type="error"]` has a danger title (`--ds-color-danger-fg`) in the base. The base also draws a 3 px danger inset edge, but only for Standard, Fruity, Black Gloss, Green Slime and Minimal (the selector list at `desktop-polish.css`, line 256). Amiga, Cyberpunk, Crazy, Lollipop, Windows XP, Voxel World, Orbit, Organic and Electronic Dreams draw their own error edge or blink and are not in that list. Green Slime is in the list, but its own error rule (`desktop-theme-green-slime.css`) wins on specificity.
+- **Error toasts.** `.vd-toast[data-type="error"]` has a danger title (`--ds-color-danger-fg`) in the base. The base also draws a 3 px danger inset edge, but only for Standard, Fruity, Black Gloss, Green Slime and Minimal (the selector list at `desktop-polish.css`, line 258). Amiga, Cyberpunk, Crazy, Lollipop, Windows XP, Voxel World, Orbit, Organic and Electronic Dreams draw their own error edge or blink and are not in that list. Green Slime is in the list, but its own error rule (`desktop-theme-green-slime.css`) wins on specificity.
 - **Global menu bar (dock shells).** Below 1024 px the app name is hidden and the menu buttons tighten before any name is ellipsised (`desktop-chrome.css`). A window menubar inside a titlebar narrower than 440 px tightens its gap and padding instead of overflowing (`desktop-windows.css`, container query).
 - **Removed classes.** `.vd-window-switcher` and `.vd-switcher-item`, `.vd-switcher-icon` and `.vd-switcher-label` no longer exist. The Alt+Tab switcher is the window overview, styled by `.vd-window-overview*`.
 
@@ -934,7 +934,7 @@ Post-processing adds bloom, a vignette, chromatic aberration, film grain and a s
 **Performance.**
 
 - The scene runs at about 30 fps at Q0 and Q1, and at about 24 fps at Q2.
-- The quality ladder follows the frame cadence, as in Voxel World. The scene steps down when frames run slow and steps back up after a sustained run of fast frames. Large screens start at Q1 (above about 4.2 million pixels at the capped pixel ratio).
+- The quality ladder follows the frame cadence, as in Voxel World. The scene steps down when frames run slow and steps back up after a sustained run of fast frames. One stalled frame (a gap over 250 ms) does not step down: two of the last four samples must stall. Window actions (open, close, minimize, restore, maximize, snap, focus) are not sampled for 700 ms, because the shell's own animation says nothing about the scene. Large screens start at Q1 (above about 4.2 million pixels at the capped pixel ratio).
 - The pixel ratio is the lowest of the device ratio, the level's cap and the ratio at which the window fits the level's budget (3.7, 3.0, 2.2 and 1.6 million pixels for Q0 to Q3).
 - The loop drops to 2 fps while a window covers 96% or more of the usable desktop, the viewport without the taskbar band.
 - The loop pauses while the page is hidden.
@@ -945,14 +945,14 @@ Post-processing adds bloom, a vignette, chromatic aberration, film grain and a s
 | Q0 | Full bloom, two-sample multisampling, a pixel ratio of up to 1.5, 140 asteroids |
 | Q1 | Half bloom, a pixel ratio of up to 1.25, 90 asteroids |
 | Q2 | No bloom, a pixel ratio of up to 1, 50 asteroids, reduced planet detail and half the stars |
-| Q3 | Static, with a pixel ratio of up to 0.85 and a probe render every 5 s that can step back up |
+| Q3 | No frame loop, with a pixel ratio of up to 0.85 and a probe render every 1 s that can step back up |
 | Q4 | Scene hidden; the poster shows |
 
 **Fallbacks.**
 
 - With reduced motion or disabled animations, the scene shows one still frame (t = 44 s) and refreshes it every 60 s. Without motion there are no particles and no window bridge.
 - Software GL is refused: SwiftShader, llvmpipe, lavapipe, softpipe, or a GPU string that contains "software" or "basic render". The scene stays hidden and the poster shows. `window.__auraOrbitSoftwareGL = true` overrides the check, and the browser tests use it.
-- If WebGL is missing, the scene fails to build or the vendor bundle does not load, the poster stays. A lost WebGL context hides the scene, and the scene returns when the context is restored.
+- If WebGL is missing, the scene fails to build or the vendor bundle does not load, the poster stays. A lost WebGL context hides the scene. When the browser restores the context, the scene rebuilds what lived in GPU memory only (the baked plates, the filtered environment and the post chain) and returns. A context that does not come back within 2.5 s gets a fresh canvas and renderer, at most twice; after that the poster stays.
 - The particle layer and the CSS window motion do not need WebGL.
 
 **Commands.** Tests and screenshots drive the effect through `AuraDesktopThemeFx.command(name, payload)`. The scene commands return `null` when the Orbit wallpaper builds no scene.
@@ -965,14 +965,15 @@ Post-processing adds bloom, a vignette, chromatic aberration, film grain and a s
 
 `AuraDesktopThemeFx.inspect()` reports `scene` (backend, GPU, quality, pixels, fps, frames, build time, triangles, models, bloom, throttled and coverage), `particles` (live, emitted, capacity and rings) and `windows` (tracked and tilting).
 
-**Files.** All in `ui/js/desktop/theme-fx/` unless noted. The `desktop-theme-fx` bundle loads the Orbit parts after `voxel_world.js`, in this order: `orbit-choreo`, `orbit-particles`, `orbit-shaders`, `orbit-textures`, `orbit-models`, `orbit-scene`, `orbit-windows` and `orbit`.
+**Files.** All in `ui/js/desktop/theme-fx/` unless noted. The `desktop-theme-fx` bundle loads the Orbit parts after `voxel_world.js`, in this order: `orbit-choreo`, `orbit-particles`, `orbit-shaders`, `orbit-textures`, `orbit-models`, `orbit-recovery`, `orbit-scene`, `orbit-windows` and `orbit`.
 
 - `orbit-choreo.js`: DOM-free schedules (the shuttle cycle, comets, meteors and lightning), the camera composition, the spring and the drag tilt.
 - `orbit-particles.js`: the DOM-free particle pool and its Canvas 2D renderer.
 - `orbit-shaders.js`: the GLSL sources.
 - `orbit-textures.js`: the noise and ring textures computed on the CPU.
 - `orbit-models.js`: loads and animates the four models.
-- `orbit-scene.js`: the WebGL renderer, camera, post chain and quality ladder. It is about 1,060 lines. Keep it under 1,100 and put new code in a part of its own.
+- `orbit-recovery.js`: the WebGL context events of the scene canvas, the restore path and the fresh canvas for a context that never comes back.
+- `orbit-scene.js`: the WebGL renderer, camera, post chain and quality ladder. It is about 1,095 lines. Keep it under 1,100 and put new code in a part of its own.
 - `orbit-windows.js`: the window bridge (springs, tilt and thrusters).
 - `orbit-runtime-entry.js`: entry of the vendor bundle.
 - `orbit.js`: the orchestrator, registered as `orbit`.
@@ -1008,7 +1009,7 @@ The skin file has two root rules. The plain root rule holds the Light palette, a
 1. Add one descriptor line to `DESKTOP_THEMES` in `ui/js/desktop/core/theme-runtime.js`, keys in registry order, with `thumb: '/img/themes/<id>.svg'`.
 2. Add the same id at the same position in `DesktopThemeIDs()` in `internal/desktop/themes.go`.
 3. Create `ui/css/desktop-theme-<id>.css` with the root rule and the full token set. List it in the `desktop-shell.bundle.css` entry of `cssBundles` in `scripts/build-ui-bundles.js`, after `desktop-wallpaper-live.css` and before `desktop-polish.css`. Also create `ui/css/desktop-materials-<id>.css` with every `--vd-mat-*` token and list it in the same entry, after the skins and before `desktop-cursors.css` (see App materials).
-4. If `schemeSetting` is set, the skin also needs the dark root rule `.desktop-body[data-theme="<id>"][data-scheme="dark"]` that sets `color-scheme: dark` (see *Token Contract*). A new scheme setting also needs its key in the allowed list of `ui/desktop_theme_registry_test.go`, a light and dark setting in `internal/desktop/types.go` and a label in `SCHEME_MODE_LABELS` in `ui/js/desktop/apps/settings.js`.
+4. If `schemeSetting` is set, the skin also needs the dark root rule `.desktop-body[data-theme="<id>"][data-scheme="dark"]` that sets `color-scheme: dark` (see *Token Contract*). A new scheme setting also needs its key in the allowed list of `ui/desktop_theme_registry_test.go`, a light and dark setting in `internal/desktop/types.go` and a label in `SCHEME_MODE_LABELS` in `ui/js/desktop/core/settings-catalog-runtime.js`.
 5. If `fx: true`, create `ui/js/desktop/theme-fx/<id>.js` and list it in the `desktop-theme-fx` bundle after `fx-core.js`. A theme with several parts lists them in order, with the entry file last (Orbit has eight parts, with `orbit.js` last).
 6. Create `ui/img/themes/<id>.svg` (schematic, at most 8192 bytes).
 7. Add `desktop.settings_theme_<id>` and `desktop.settings_theme_<id>_desc` to all 16 `ui/lang/desktop/*.json` files.

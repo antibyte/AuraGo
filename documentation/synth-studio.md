@@ -286,7 +286,7 @@ Maintenance:
   the instrument lists like a factory bank and stay in this browser.
 - Every factory sound carries character tags. The library filters by tag and keeps
   favourites and a recent list in the browser. The "Synth Studio Kit" covers the
-  47 percussion notes from 35 to 81 with one coherent voice. The separate
+  48 percussion notes from 35 to 85 with one coherent voice. The separate
   "GM Drums" instrument follows the General MIDI percussion map instead.
 - Double-click an empty track lane to create a clip. Select a clip to edit notes
   in the piano roll or percussion grid. Drag notes to move them and their right
@@ -322,7 +322,7 @@ demo-local, so the pattern library keeps its concise factory vocabulary.
 
 ## Modes and controls
 
-The transport stays visible above a mode bar with five modes, drawn as tabs with an LED bar under the selected
+The transport stays visible above a mode bar with eight modes, drawn as tabs with an LED bar under the selected
 mode; only the active mode is shown:
 
 - **Arrange** - the arrangement with tracks and clips. The note editor (piano roll
@@ -331,8 +331,12 @@ mode; only the active mode is shown:
   programmable synthesizer and the effect chain.
 - **Perform** - chord pads, scale assistance, arpeggiator, variations, scenes and
   the momentary Live FX.
-- **Strudel** - the live-coding editor (see "Strudel live coding").
 - **Mixer** - the master strip with the effect inserts.
+- **Strudel** - the live-coding editor (see "Strudel live coding").
+- **RB-338** - the drum machine rack with two TB-303 voices, a TR-808 and a TR-909,
+  in Focus View by default.
+- **Tracker** - the ProTracker module editor and player (see "Tracker (Amiga modules)").
+- **SID** - the GoatTracker editor and the SID player (see "SID Studio (Commodore 64)").
 
 The sound library is a drawer that slides in from the side. It is closed by
 default; open and close it with the library button in the header. The active mode
@@ -439,8 +443,10 @@ grid, so the clip colours stay the only saturated element on the timeline.
 The app accent (`--ss-accent`) is the phosphor-teal signal colour of the playhead, focus
 rings and analyser; the Desktop accent stays reserved for the surrounding shell.
 The output meter and the analyser read the `--ss-meter` token, which this skin pins to
-the same phosphor teal. On windows of at most 540 pixels the email-export button
-collapses to an envelope glyph so no toolbar action is pushed out of reach.
+the same phosphor teal. The email-export button is always an envelope glyph; its
+name stays on the tooltip and on the accessible label. On windows of at most 540
+pixels the header switches to its compact layout, where the file actions become
+small buttons, so no toolbar action is pushed out of reach.
 
 Mix changes preserve the audio clock. Structural edits are queued at the next
 bar, including requests inside the audio scheduler's look-ahead window. Reserved
@@ -547,10 +553,13 @@ are visual feedback only; musical timing does not depend on their refresh rate.
 New projects use format v3: project-level harmony (root, major/minor, snap), up to
 eight named bar-range scenes, track-level automation points using arrangement ticks,
 a per-track effect chain and a project master strip. Validation still accepts v1
-and v2 unchanged. The editor upgrades a copy in memory; the first v3 save requires
-a new filename in the regular picker.
-Autosave stays suspended until that copy succeeds, protecting the original file.
-Draft recovery and conditional writes continue to apply.
+to v4. Format v4 appears by itself as soon as a track carries an audio clip, as
+the RB-338, Tracker and SID clips do.
+The editor upgrades a copy in memory. Only a v1 file has to be written under a new
+filename in the regular picker, which suggests `<name>.v2.aurasynth`; a v2 file is
+upgraded to v3 and may be saved over its original path. For that v1 copy, autosave
+stays suspended until the save succeeds, protecting the original file. Draft
+recovery and conditional writes continue to apply.
 
 RB-338 songs, Tracker modules and SID Studio songs are kept as drafts in this browser
 for each window and come back after a page reload. Closing a window with unsaved
@@ -564,6 +573,10 @@ UTF-8 names. Tracks without notes are skipped; the master level, EQ, compression
 and width are neutralized while the project's plate/echo character and
 post-fader sends are preserved, so the stems can be mixed elsewhere. The shared
 output ceiling stays active and keeps a hot stem below full scale.
+
+The envelope button in the header sends the export by email instead of writing it
+to disk: it attaches the WAV mixdown, the MIDI file and the `.aurasynth` project
+file. The stems are not part of the mail.
 
 ## Effect chain and master strip
 

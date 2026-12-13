@@ -15,13 +15,14 @@ Sag, was du willst. Nicht, welches Tool er nehmen soll — außer du musst.
 5. [Bildanalyse](#bildanalyse)
 6. [Sprachnachrichten (Telegram)](#sprachnachrichten-telegram)
 7. [Chat-Verlauf und Kontext](#chat-verlauf-und-kontext)
-8. [Memory-Systeme im Überblick](#memory-systeme-im-überblick)
-9. [Best Practices für Prompts](#best-practices-für-prompts)
-10. [Beispiel-Konversationen](#beispiel-konversationen)
-11. [Fehlerbehebung](#fehlerbehebung)
-12. [Kurzreferenz](#kurzreferenz)
-13. [Zusammenfassung: Dos and Don'ts](#zusammenfassung-dos-and-donts)
-14. [Nächste Schritte](#nächste-schritte)
+8. [Kontext und Memory in Konversationen](#kontext-und-memory-in-konversationen)
+9. [Memory-Systeme im Überblick](#memory-systeme-im-überblick)
+10. [Best Practices für Prompts](#best-practices-für-prompts)
+11. [Beispiel-Konversationen](#beispiel-konversationen)
+12. [Fehlerbehebung](#fehlerbehebung)
+13. [Kurzreferenz](#kurzreferenz)
+14. [Zusammenfassung: Dos and Don'ts](#zusammenfassung-dos-and-donts)
+15. [Nächste Schritte](#nächste-schritte)
 
 ---
 
@@ -40,15 +41,49 @@ Du: Peux-tu m'aider à écrire un script Python?
 ```
 
 > [!TIP]
-> Die Standardsprache des Agents wird unter **Config → Agent → System Language** gesetzt (YAML: `agent.system_language`). Du kannst jederzeit die Sprache im Chat wechseln.
+> Die Standardsprache des Agents wird unter **Konfiguration → Agent-Verhalten → KI-Agent** → System Language gesetzt (YAML: `agent.system_language`). Du kannst jederzeit die Sprache im Chat wechseln.
 
 ### Klare vs. komplexe Anfragen
 
 | Art | Beispiel | Ergebnis |
 |-----|----------|----------|
-| **Einfach** | "Was ist die Hauptstadt von Frankreich?" | Direkte Antwort |
-| **Strukturiert** | "Liste alle Dateien im Ordner X, filtere nach .txt und zeige die neuesten 5 an" | Präzise Ausführung |
-| **Kontextuell** | "Wie war nochmal der Name des Projekts, über das wir gestern gesprochen haben?" | Nutzt Memory-System |
+| **Einfach** | „Was ist die Hauptstadt von Frankreich?“ | Direkte Antwort |
+| **Strukturiert** | „Liste alle Dateien im Ordner X, filtere nach .txt und zeige die neuesten 5 an“ | Präzise Ausführung |
+| **Kontextuell** | „Wie war nochmal der Name des Projekts, über das wir gestern gesprochen haben?“ | Nutzt Memory-System |
+
+### Sei spezifisch
+
+| ❌ Zu vage | ✅ Spezifisch |
+|-----------------|---------------|
+| „Mach irgendwas mit Dateien“ | „Liste alle PDF-Dateien in /documents und sortiere sie nach Größe“ |
+| „Prüfe das System“ | „Zeige CPU-Auslastung und verfügbaren RAM“ |
+| „Fixe es“ | „Starte den Docker-Container 'nginx' neu“ |
+
+### Kontext geben
+
+```text
+Du: Erstelle ein Backup-Skript
+Agent: [Erstellt ein generisches Skript]
+
+Du: Erstelle ein Backup-Skript für meine PostgreSQL-Datenbank,
+    das täglich um 2 Uhr läuft und 7 Tage Backups aufbewahrt
+Agent: [Erstellt ein spezifisches, zielgerichtetes Skript]
+```
+
+### Schrittweise für komplexe Aufgaben
+
+Bei Aufgaben mit mehreren Teilen zerlege sie in Schritte:
+
+```text
+Du: Finde zuerst alle Log-Dateien, die größer als 100 MB sind
+Agent: 3 Dateien gefunden: /var/log/syslog.1, /var/log/nginx/access.log
+
+Du: Komprimiere sie jetzt und verschiebe sie nach /backup/logs
+Agent: Dateien komprimiert und verschoben
+
+Du: Erstelle zum Schluss eine Zusammenfassung der Arbeit
+Agent: Zusammenfassung erstellt
+```
 
 ## Nachrichtentypen und Formate
 
@@ -75,9 +110,42 @@ GraphQL:
 - Präzise Datenabfrage
 ```
 
-### Befehle mit `/`
+```text
+Du: Wie ist das Wetter heute?
+Du: Erkläre Docker-Container
+Du: Schreibe eine Python-Funktion, die Fibonacci-Zahlen berechnet
+```
 
-Spezielle Steuerbefehle für den Chat:
+### Code-Blöcke
+
+Teile Code zur Analyse oder Bearbeitung:
+
+```text
+Du:
+    def calculate_total(items):
+        return sum(item['price'] for item in items)
+
+    Kannst du dieser Funktion Fehlerbehandlung hinzufügen?
+```
+
+### Strukturierte Daten
+
+Gib Daten als JSON, YAML oder Markdown an:
+
+```text
+Du:
+    {
+      "server": "192.168.1.100",
+      "port": 8080,
+      "ssl": true
+    }
+
+Erzeuge daraus einen curl-Befehl.
+```
+
+### Befehle und Parameter
+
+Steuerbefehle für den Chat:
 
 | Befehl | Funktion | Beispiel |
 |--------|----------|----------|
@@ -88,14 +156,24 @@ Spezielle Steuerbefehle für den Chat:
 | `/debug on` | Detaillierte Tool-Ausgaben | `/debug on` |
 | `/debug off` | Kompakte Ausgaben (Standard) | `/debug off` |
 | `/budget` | Heutige API-Kosten anzeigen | `/budget` |
-| `/personality <name>` | Persönlichkeit wechseln | `/personality pro` |
+| `/personality <name>` | Persönlichkeit wechseln | `/personality friend` |
 | `/voice` | Sprachausgabe ein-/ausschalten | `/voice` |
 | `/warnings` | System-Warnungen anzeigen | `/warnings` |
-| `/sudopwd` | Sudo-Passwort im Vault speichern | `/sudopwd` |
+| `/sudopwd` | Sudo-Passwort im Vault speichern | `/sudopwd <passwort>` |
 | `/credits` | OpenRouter Credits anzeigen | `/credits` |
-| `/addssh` | SSH-Server zum Inventar hinzufügen | `/addssh server.com user key` |
+| `/addssh` | SSH-Server zum Inventar hinzufügen | `/addssh host=server1 user=root pass=geheim` |
 
-Operator-Befehle (`/restart`, `/debug`, `/personality`, `/voice`, `/sudopwd`, `/addssh`) werden nur in privaten Chats, in der Web-Konsole und im Desktop-Chat angenommen; Rocket.Chat braucht `rocketchat.allow_operator_commands: true`.
+Operator-Befehle (`/restart`, `/debug`, `/personality`, `/voice`, `/sudopwd`, `/addssh`) ändern Host- oder Prozesszustand. Angenommen werden sie in der Web-Konsole, im Desktop-Chat, in privaten Telegram-Chats, in WhatsApp-Owner-Chats (eigene DMs und der Self-Chat) und in Discord-DMs. Telegram-Gruppen, Discord-Serverkanäle und der geteilte Rocket.Chat-Raum lehnen sie ab; Rocket.Chat nimmt sie mit `rocketchat.allow_operator_commands: true` an.
+
+Für Tool-Aufrufe funktioniert auch ein klarer Parameterstil:
+
+```text
+Du: Suche im Web query="Go 1.21 Release-Datum" max_results=5
+Du: Erstelle Datei path="config.yml" content="[YAML-Inhalt]"
+```
+
+> [!TIP]
+> AuraGo ist flexibel. Probiere aus, welcher Stil am besten zu deinem Anwendungsfall passt.
 
 ### Mehrzeilige Nachrichten
 
@@ -119,36 +197,23 @@ Und bitte mit Type-Hinweisen.
 | Kategorie | Formate | Verwendung |
 |-----------|---------|------------|
 | **Text** | .txt, .md, .csv, .json, .yaml | Lesen, Analysieren, Bearbeiten |
-| **Dokumente** | .pdf | Extrahieren, Zusammenfassen |
-| **Code** | .go, .py, .js, .html, etc. | Review, Debuggen, Erklären |
-| **Bilder** | .jpg, .png, .gif, .webp | Analyse (siehe Bildanalyse) |
-| **Archive** | .zip, .tar.gz | Extrahieren, Inhalte anzeigen |
+| **Dokumente** | .pdf, .docx | Extrahieren, Zusammenfassen |
+| **Code** | .go, .py, .js, .ts, .html | Review, Debuggen, Erklären |
+| **Daten** | .csv, .xlsx, .xml | Verarbeitung, Konvertierung, Reporting |
+| **Bilder** | .jpg, .png, .gif, .webp | Analyse, OCR, Beschreibung (siehe Bildanalyse) |
+| **Archive** | .zip, .tar, .tar.gz | Extrahieren, Inhalte anzeigen |
 
 ### Datei hochladen
 
 **In der Web-UI:**
 1. Klicke auf das 📎-Symbol unter dem Chat-Eingabefeld
-2. Wähle eine Datei aus
+2. Wähle eine oder mehrere Dateien aus
 3. Schreibe eine Nachricht mit Kontext
+4. Sende ab
 
 **Via Telegram:**
 - Sende die Datei direkt an den Bot
-- Oder nutze die "Datei senden"-Funktion
-
-## Sichere Secret-Eingabe
-
-Benötigt der Agent einen API-Key, ein Token, Passwort oder ähnliche
-Zugangsdaten, kann er im angemeldeten Web Chat oder in einer schreibbaren,
-gekoppelten AgoDesk-Sitzung einen eigenen sicheren Dialog öffnen. Der Dialog
-zeigt die Erklärung des Agents und den benannten Vault-Key. Der maskierte Wert
-wird jedoch direkt im verschlüsselten AuraGo-Vault gespeichert. Agent, Modell,
-Chatverlauf, Tool-Trace, Logs und Memories erhalten den Wert niemals.
-
-Füge Secrets nie in eine normale Chatnachricht ein. Ist der sichere Dialog
-nicht verfügbar, nutze die passende vertrauenswürdige Konfigurations- oder
-Credential-Oberfläche. Über den Dialog gespeicherte Keys können namentlich
-referenziert werden; ihre Werte bleiben auch für agentengesteuertes Python,
-Sandboxen, Custom Tools und Skills verborgen.
+- Oder nutze die „Datei senden“-Funktion
 
 ### Beispiele für Datei-Interaktionen
 
@@ -175,8 +240,47 @@ Agent: 📄 Konfigurationsübersicht:
    - Budget-Tracking deaktiviert
 ```
 
+**Dokument-Analyse:**
+```text
+Du: [Upload: report.pdf]
+Du: Fasse die zentralen Erkenntnisse aus diesem Bericht zusammen
+Agent: 📄 Zusammenfassung: Der Bericht zeigt drei Haupttrends...
+```
+
+**Code-Review:**
+```text
+Du: [Upload: main.go]
+Du: Prüfe diesen Code auf Sicherheitsprobleme
+Agent: 🔍 Code-Review: 2 potenzielle Probleme gefunden...
+```
+
+**Datenverarbeitung:**
+```text
+Du: [Upload: sales.csv]
+Du: Berechne den Gesamtumsatz je Monat
+Agent: 📊 Monatlicher Umsatz:
+   Januar: $12,450
+   Februar: $15,230
+   ...
+```
+
 > [!TIP]
-> Bei großen Dateien (> 1MB) wird AuraGo automatisch die relevanten Abschnitte extrahieren oder dich fragen, wonach suchen soll.
+> Die Obergrenze für eine Anfrage setzt `server.max_body_bytes` (Standard 10 MB). Größere Dateien teilst du am besten auf oder legst sie in den Workspace und verweist auf den Pfad.
+
+## Sichere Secret-Eingabe
+
+Benötigt der Agent einen API-Key, ein Token, Passwort oder ähnliche
+Zugangsdaten, kann er im angemeldeten Web Chat oder in einer schreibbaren,
+gekoppelten AgoDesk-Sitzung einen eigenen sicheren Dialog öffnen. Der Dialog
+zeigt die Erklärung des Agents und den benannten Vault-Key. Der maskierte Wert
+wird jedoch direkt im verschlüsselten AuraGo-Vault gespeichert. Agent, Modell,
+Chatverlauf, Tool-Trace, Logs und Memories erhalten den Wert niemals.
+
+Füge Secrets nie in eine normale Chatnachricht ein. Ist der sichere Dialog
+nicht verfügbar, nutze die passende vertrauenswürdige Konfigurations- oder
+Credential-Oberfläche. Über den Dialog gespeicherte Keys können namentlich
+referenziert werden; ihre Werte bleiben auch für agentengesteuertes Python,
+Sandboxen, Custom Tools und Skills verborgen.
 
 ## Bildanalyse
 
@@ -184,13 +288,27 @@ AuraGo kann Bilder analysieren und beschreiben – sowohl in der Web-UI als auch
 
 ### Funktionsweise
 
-Die Bildanalyse nutzt ein Vision-LLM (Standard: Google Gemini Flash), um:
+Die Bildanalyse nutzt ein bildfähiges Modell (Vision-LLM), um:
 - Objekte zu erkennen
 - Text zu extrahieren (OCR)
 - Szenen zu beschreiben
 - Code-Screenshots zu analysieren
 
-### Beispiele
+**Web-UI:**
+1. Lade ein Bild hoch (JPG, PNG)
+2. Stelle deine Frage zum Bild
+
+```text
+Du: [Upload: screenshot.png]
+Du: Welche Fehlermeldung siehst du in diesem Screenshot?
+Agent: 🔍 Ich sehe ein Fehlerdialog mit "Connection timeout"...
+```
+
+**Telegram:**
+1. Sende oder leite ein Bild weiter
+2. Ergänze die Frage als Bildunterschrift
+
+### Beispiele und Anwendungsfälle
 
 ```text
 Du: [Bild: screenshot.png]
@@ -218,17 +336,23 @@ Agent: 📊 Architekturbeschreibung:
    allen Schichten.
 ```
 
-> 🔍 **Deep Dive: Vision-LLM Konfiguration**
-> Die Bildanalyse kann in der `config.yaml` unter dem `vision:`-Block konfiguriert werden:
-> - `provider`: openrouter, ollama, openai
-> - `model`: z.B. google/gemini-2.5-flash-lite-preview-09-2025
-> - `api_key` und `base_url`: Für den jeweiligen Provider
+| Szenario | Beispiel-Frage |
+|----------|---------------|
+| **Screenshots** | „Welcher Fehler wird angezeigt?“ / „Erkläre dieses UI-Element“ |
+| **Dokumente** | „Extrahiere den Text aus dieser gescannten Seite“ |
+| **Diagramme** | „Erkläre dieses Architekturdiagramm“ |
+| **Fotos** | „Was ist auf diesem Bild zu sehen?“ / „Identifiziere dieses Objekt“ |
+| **Diagramme (Verlauf)** | „Welchen Trend zeigt diese Grafik?“ |
+| **Code-Screenshots** | „Wandle dieses Code-Snippet in Text um“ |
+
+> 🔍 **Deep Dive: Vision-LLM konfigurieren**
+> Die Bildanalyse hängt am Provider-System: Unter *Konfiguration → KI-Modelle → Anbieter* weist du der Rolle `vision` eine Verbindung zu (YAML: `vision.provider` mit der ID eines Eintrags aus `providers`). Ist `vision.provider` leer, übernimmt das Hauptmodell die Bildanalyse. Kann das Hauptmodell keine Bilder lesen, springt optional der lokale Mirage-Sidecar ein (`vision.mirage`, siehe [Kapitel 7](07-configuration.md)). Die älteren Schlüssel `vision.api_key`, `vision.base_url` und `vision.model` werden nur noch für Altinstallationen ausgewertet.
 
 ## Sprachnachrichten (Telegram)
 
 Über Telegram kannst du auch Sprachnachrichten senden, die automatisch transkribiert werden.
 
-### Aktivierung
+### Aktivierung und Nutzung
 
 In `config.yaml`:
 ```yaml
@@ -237,11 +361,10 @@ telegram:
   telegram_user_id: 12345678
 ```
 
-### Nutzung
-
 1. Halte das Mikrofon-Symbol in Telegram gedrückt
 2. Spreche deine Nachricht
 3. Lasse los – AuraGo transkribiert und antwortet
+4. Optional: Sprachantwort (wenn TTS aktiviert ist)
 
 ### Beispiel
 
@@ -257,8 +380,28 @@ Agent: ✅ E-Mail wird vorbereitet...
    Möchtest du die E-Mail jetzt senden?
 ```
 
+```text
+[Du: 🎤 Sprachnachricht]
+      ↓
+[Transkription] → "Wie hoch ist die CPU-Auslastung des Systems?"
+      ↓
+[Agent verarbeitet die Anfrage]
+      ↓
+[Textantwort] → "💻 CPU-Auslastung: 23 % über 4 Kerne"
+[Optional TTS] → 🔊 Sprachantwort
+```
+
+### Best Practices für Sprachnachrichten
+
+| Mach | Nicht |
+|----|-------|
+| Sprich deutlich und in mittlerem Tempo | Murmeln oder zu schnell sprechen |
+| Nutze ruhige Umgebungen | Aus lauten Orten senden |
+| Halte Nachrichten unter einer Minute | Sehr lange Monologe aufnehmen |
+| Nenne den Kontext ausdrücklich | Annehmen, dass der Kontext bekannt ist |
+
 > [!TIP]
-> Sprachnachrichten sind besonders nützlich unterwegs oder für längere Anfragen.
+> Sprachnachrichten sind besonders nützlich unterwegs oder für längere Anfragen. Die Transkription erfolgt mit Whisper oder vergleichbaren Diensten; die Transkriptionsgenauigkeit beeinflusst die Qualität der Antworten.
 
 ## Chat-Verlauf und Kontext
 
@@ -279,8 +422,16 @@ Agent: ✅ "Dokumentation schreiben" zur Liste hinzugefügt
        3. Dokumentation schreiben
 ```
 
+```text
+Du: Ich heiße Alex
+Agent: Schön, dich kennenzulernen, Alex!
+
+Du: Wie heiße ich?
+Agent: Du heißt Alex. ← aus dem früheren Verlauf
+```
+
 > [!TIP]
-> **Der Agent erinnert sich an den vorherigen Kontext:** , auch wenn du nicht explizit wiederholst, worum es geht.
+> **Der Agent erinnert sich an den vorherigen Kontext**, auch wenn du nicht explizit wiederholst, worum es geht.
 
 ### Chat zurücksetzen
 
@@ -295,19 +446,105 @@ Agent: 🔄 Chat-Verlauf wurde zurückgesetzt.
        Wie kann ich dir helfen?
 ```
 
-### Kontext-Fenster
+**Zurücksetzen, wenn:**
+- ein völlig neues Thema beginnt
+- der vorherige Kontext den Agenten verwirrt
+- unerwartetes Verhalten auftritt
+- sensible Informationen entfernt werden sollen
+
+**Nicht zurücksetzen, wenn:**
+- du mitten in einer mehrstufigen Aufgabe bist
+- der Agent den vorherigen Kontext braucht
+- du auf früheren Ergebnissen aufbauen willst
+
+> [!WARNING]
+> `/reset` leert das Kurzzeitgedächtnis. Long-Term-Memories, Notizen und Core-Fakten bleiben erhalten.
+
+### Nachrichten-Threading (Web-UI)
+
+Die Web-UI zeigt Nachrichten in einem Thread-Format:
+
+```text
+┌─────────────────────────────────────────┐
+│ 👤 Du: Aufgabe A                        │
+│ 🤖 Agent: arbeitet an Aufgabe A...      │
+│    ├─ Tool: filesystem.list_files       │
+│    ├─ Tool: filesystem.read_file        │
+│    └─ Result: Aufgabe A erledigt        │
+├─────────────────────────────────────────┤
+│ 👤 Du: Jetzt Aufgabe B                  │
+│ 🤖 Agent: arbeitet an Aufgabe B...      │
+└─────────────────────────────────────────┘
+```
+
+## Kontext und Memory in Konversationen
+
+### Arten von Memory
+
+AuraGo nutzt mehrere Memory-Systeme:
+
+| Speichertyp | Was er speichert | Dauer |
+|-------------|------------------|-------|
+| **Kurzzeit (Short-term)** | Chat-Verlauf der aktiven Sitzung | Bis zur Archivierung oder zum Zurücksetzen |
+| **Core Memory** | Wichtige Fakten über dich | Dauerhaft |
+| **Langzeit (RAG)** | Semantischer Suchindex | Dauerhaft |
+| **Knowledge Graph** | Entitäten und Beziehungen | Dauerhaft |
+| **Notizen/To-dos** | Explizit gespeicherte Einträge | Bis zur Löschung |
+
+### Kontext über Gespräche hinweg
+
+**Innerhalb eines Gesprächs:**
+```text
+Du: Erstelle ein Python-Skript, das Dateien sichert
+Agent: [Erstellt das Skript]
+
+Du: Füge ihm Fehlerbehandlung hinzu
+Agent: [Ändert dasselbe Skript - weiß, was mit "ihm" gemeint ist]
+```
+
+**Über Gespräche hinweg (über Memory):**
+```text
+[Gestern] Du: Ich arbeite als Softwareentwickler
+[Heute]   Du: Was mache ich beruflich?
+Agent: Du bist Softwareentwickler.
+```
+
+### Kontext-Fenster-Einstellungen
 
 | Einstellung | Standard | Beschreibung |
 |-------------|----------|--------------|
-| `context_window` | 0 (auto) | Maximale Kontextgröße (0 = automatisch vom Provider ermitteln) |
-| `memory_compression_char_limit` | 60000 | Ab hier wird komprimiert |
-| `system_prompt_token_budget` | 0 (auto) | Reserviert für System-Instruktionen (0 = automatisch) |
+| `agent.context_window` | 0 | Globale Obergrenze für den Kontext; 0 = kein konfiguriertes Limit, es gelten die Grenzen von Provider und Modell |
+| `agent.memory_compression_char_limit` | 60000 | Ab dieser Zeichenmenge wird der Verlauf komprimiert |
+| `agent.system_prompt_token_budget` | 0 | Reserviert für System-Instruktionen; 0 = automatisch |
+| `consolidation.stm_retention_messages` | 500 | Maximale STM-Zeilen je Sitzung, danach wird archiviert und gekürzt (0 = aus) |
 
 > 🔍 **Deep Dive: Kontext-Kompression**
 > Wenn der Kontext zu groß wird, nutzt AuraGo ein intelligentes Komprimierungssystem:
 > 1. Ältere Nachrichten werden zusammengefasst
 > 2. Wichtige Fakten werden in das Long-Term-Memory übertragen
-> 3. Der Agent behält den "Sinn" des Gesprächs bei
+> 3. Der Agent behält den „Sinn“ des Gesprächs bei
+
+### Verwalten, was der Agent merkt
+
+**Wichtige Fakten bewusst speichern:**
+```text
+Du: Merke dir: Mein Datenbank-Passwort steht in /secrets/db.env
+Agent: Fakt dauerhaft zum Kerngedächtnis hinzugefügt.
+
+Du: Notiz: Server-Neustart am Sonntag um 2 Uhr geplant
+Agent: ✅ Notiz mit Erinnerung erstellt
+```
+
+**Gespeicherte Informationen prüfen:**
+```text
+Du: Was weißt du über mich?
+Agent: Das ist, was ich merke:
+   - Name: Alex
+   - Beruf: Softwareentwickler
+   - Interessen: KI, Hausautomation
+```
+
+> 🔍 **Deep Dive:** Der Agent nutzt RAG (Retrieval-Augmented Generation), um relevante Erinnerungen zu laden. Bei einer Frage durchsucht er seinen Speicher nach semantisch ähnlichen Informationen und nimmt passende Fakten in den Kontext auf.
 
 ## Memory-Systeme im Überblick
 
@@ -316,7 +553,7 @@ AuraGo verfügt über mehrere Speicher-Ebenen:
 ```text
 ┌─────────────────────────────────────────────────────┐
 │  Short-Term Memory                                  │
-│  Aktueller Chat-Verlauf (letzte ~20 Nachrichten)   │
+│  Aktueller Chat-Verlauf der aktiven Sitzung        │
 ├─────────────────────────────────────────────────────┤
 │  Core Memory                                        │
 │  Wichtige Fakten, die immer verfügbar sind         │
@@ -335,11 +572,11 @@ Der aktuelle Gesprächskontext. Wird automatisch verwaltet.
 
 ### Core Memory
 
-Permanente Fakten, die AuraGo immer "im Kopf" behält:
+Permanente Fakten, die AuraGo immer „im Kopf“ behält:
 
 ```text
 Du: Merke dir: Mein Lieblings-Editor ist VS Code
-Agent: ✅ In Core Memory gespeichert
+Agent: Fakt dauerhaft zum Kerngedächtnis hinzugefügt.
 
 [Später, neuer Chat]
 Du: Welchen Editor sollte ich nutzen?
@@ -379,9 +616,9 @@ Du: Max arbeitet am Core, Lisa an der UI
 
 | ❌ Zu allgemein | ✅ Spezifisch |
 |-----------------|---------------|
-| "Schreibe Code" | "Schreibe eine Go-Funktion, die eine E-Mail validiert" |
-| "Suche etwas" | "Suche nach Go 1.22 Release Notes auf GitHub" |
-| "Zeige Dateien" | "Liste alle .go Dateien im aktuellen Verzeichnis" |
+| „Schreibe Code“ | „Schreibe eine Go-Funktion, die eine E-Mail validiert“ |
+| „Suche etwas“ | „Suche nach Go 1.22 Release Notes auf GitHub“ |
+| „Zeige Dateien“ | „Liste alle .go Dateien im aktuellen Verzeichnis“ |
 
 ### 2. Kontext geben
 
@@ -427,11 +664,70 @@ Nutze für komplexe Aufgaben die 5-W-Methode:
 
 | Frage | Beispiel |
 |-------|----------|
-| **Was** | "Erstelle ein Python-Skript" |
-| **Wer** | "Für mein Entwicklungsteam" |
-| **Wann** | "Soll sofort funktionieren" |
-| **Wo** | "Im Ordner /projects/utils" |
-| **Warum** | "Zur Automatisierung von Backups" |
+| **Was** | „Erstelle ein Python-Skript“ |
+| **Wer** | „Für mein Entwicklungsteam“ |
+| **Wann** | „Soll sofort funktionieren“ |
+| **Wo** | „Im Ordner /projects/utils“ |
+| **Warum** | „Zur Automatisierung von Backups“ |
+
+### Aufbau eines guten Prompts
+
+Effektive Prompts enthalten meist:
+
+1. **Aufgabe** – Was erledigt werden soll
+2. **Kontext** – Relevanter Hintergrund
+3. **Format** – Wie die Ausgabe aussehen soll
+4. **Einschränkungen** – Grenzen oder Anforderungen
+
+### Vorlagen und typische Fehler
+
+**Analyse-Aufgabe:**
+```text
+Analysiere [Ding] und liefere:
+- Kernbefunde
+- Risiken oder Probleme
+- Empfehlungen
+
+Kontext: [relevanter Hintergrund]
+Format: [Stichpunkte/Absätze/Tabelle]
+```
+
+**Erstellungs-Aufgabe:**
+```text
+Erstelle ein [Ding], das [Zweck] erfüllt.
+Anforderungen:
+- Muss [Funktion] unterstützen
+- Soll [Randfall] abdecken
+- Nutze [Technologie/Vorgehen]
+```
+
+**Vergleichs-Aufgabe:**
+```text
+Vergleiche [Option A] vs [Option B] für [Anwendungsfall].
+Berücksichtige:
+- Performance
+- Bedienung
+- Wartung
+- Kosten
+```
+
+| Technik | Beispiel |
+|---------|---------|
+| **Rollenvergabe** | „Handle dich als erfahrener DevOps-Engineer...“ |
+| **Schrittweise** | „Erst X, dann Y, zuletzt Z“ |
+| **Ausgabeformat** | „Gib die Ergebnisse als JSON zurück...“ |
+| **Beispiele** | „Wenn die Eingabe A ist, soll die Ausgabe B sein“ |
+| **Einschränkungen** | „Höchstens 100 Wörter“ / "Keine personenbezogenen Daten" |
+
+| Fehler | Besserer Ansatz |
+|---------|-----------------|
+| Zu vage | Konkrete Details und Einschränkungen ergänzen |
+| Mehrere unabhängige Aufgaben | In getrennte Nachrichten aufteilen |
+| Wissen vorausgesetzt | Den nötigen Kontext liefern |
+| Keine Formatvorgabe | Gewünschtes Format klar angeben |
+
+> [!TIP]
+> Wenn du nicht das gewünschte Ergebnis bekommst, formuliere die Anfrage neu oder zerlege sie in kleinere Schritte.
 
 ## Beispiel-Konversationen
 
@@ -472,6 +768,31 @@ Du: Ja, genau die Liste
 
 Agent: ✅ Datei erstellt: agent_workspace/workdir/einkaufsliste.txt
        Inhalt: Milch, Brot, Äpfel
+```
+
+**Einfache Informationsanfrage:**
+```text
+Du: Wie spät ist es?
+Agent: 🕐 Aktuelle Zeit: 14:32 UTC
+
+Du: Zeige mir die Dateien in meinem Workspace
+Agent: 📁 Workspace-Inhalt:
+   - document.txt
+   - backup.zip
+   - notes/
+```
+
+**Einfache Dateioperation:**
+```text
+Du: Erstelle eine Textdatei namens hello.txt
+Agent: ✅ hello.txt erstellt
+
+Du: Schreibe "Hello, AuraGo!" hinein
+Agent: ✅ hello.txt mit Inhalt aktualisiert
+
+Du: Zeige mir, was in der Datei steht
+Agent: 📄 Inhalt von hello.txt:
+   Hello, AuraGo!
 ```
 
 ### Level: Fortgeschritten
@@ -523,6 +844,33 @@ Agent: 🔍 Suche läuft...
        
        3. **Goroutine Errors**
           Nutze errgroup oder Kanäle für Fehler-Propagation
+```
+
+**Web-Recherche:**
+```text
+Du: Suche nach der neuesten Go-Programmiersprach-Version
+Agent: 🔍 Suche läuft...
+   
+   Go 1.21 wurde im August 2023 veröffentlicht mit:
+   - Eingebauten min-/max-Funktionen
+   - Neues slog-Paket für strukturiertes Logging
+   - Verbesserte Generics
+
+Du: Zeige mir, wie man die min-/max-Funktionen nutzt
+Agent: 📖 Beispiel:
+   minVal := min(10, 5, 8)  // gibt 5 zurück
+   maxVal := max(10, 5, 8)  // gibt 10 zurück
+```
+
+**Systeminformationen:**
+```text
+Du: Prüfe die Systemressourcen und warne mich, wenn die Festplattenbelegung über 80 % liegt
+Agent: 🔍 Systemprüfung:
+   💻 CPU: 12 % Auslastung
+   🧠 RAM: 4.2 GB / 16 GB belegt
+   💾 Festplatte: 67 % belegt (334 GB / 500 GB)
+   
+   ✅ Alle Werte im normalen Bereich
 ```
 
 ### Level: Experte
@@ -585,7 +933,6 @@ Agent: 🛠️ Erstelle neues Tool "weather_check"...
        ✅ Tool steht jetzt zur Verfügung
        
        🧪 Teste Tool mit Berlin...
-       
        🌤️ Wetter in Berlin:
        Aktuell: 18°C, leicht bewölkt
        Gefühlt: 16°C
@@ -596,6 +943,71 @@ Agent: 🛠️ Erstelle neues Tool "weather_check"...
        Morgen: Max 23°C, sonnig
 ```
 
+**Multi-Step-Automatisierung:**
+```text
+Du: Ich muss alle Log-Dateien der letzten Woche analysieren
+Agent: 🔍 Suche Log-Dateien der letzten 7 Tage...
+   Gefunden: 12 Dateien (45 MB insgesamt)
+
+Du: Extrahiere alle ERROR-Einträge und speichere eine Zusammenfassung
+Agent: 📊 Verarbeitung...
+   - 12 Log-Dateien geparst
+   - Gefunden: 47 ERROR-Einträge
+   - Zusammenfassung gespeichert unter: error_summary_2024.txt
+
+Du: Erstelle jetzt ein Skript, das das jede Montag automatisch erledigt
+Agent: ✅ weekly_log_analyzer.py erstellt
+   - Per cron für Montags um 9 Uhr geplant
+   - Schreibt nach /reports/weekly/
+```
+
+**Docker-Verwaltung:**
+```text
+Du: Liste alle laufenden Container und ihren Ressourcenverbrauch auf
+Agent: 🐳 Docker-Container:
+   ┌─────────────┬────────┬─────────┬──────────┐
+   │ Name        │ Status │ CPU     │ Memory   │
+   ├─────────────┼────────┼─────────┼──────────┤
+   │ nginx       │ Up 3d  │ 0.5%    │ 15 MB    │
+   │ postgres    │ Up 3d  │ 2.1%    │ 128 MB   │
+   │ redis       │ Up 3d  │ 0.3%    │ 8 MB     │
+   └─────────────┴────────┴─────────┴──────────┘
+
+Du: Starte nginx neu und prüfe, ob er gesund ist
+Agent: 🔄 Starte nginx neu...
+   ✅ Container erfolgreich neu gestartet
+   🔍 Health-Check: BESTANDEN
+   📊 Antwortzeit: 23ms
+```
+
+**Erstellung eines eigenen Tools:**
+```text
+Du: Erstelle ein Tool, das Wetterdaten für eine Stadt abruft
+Agent: 🛠️ Erstelle Wetter-Tool...
+   ✅ Erstellt: get_weather.py
+   
+   Verwendung: get_weather(city="Berlin")
+   
+   Funktionen:
+   - Aktuelle Temperatur
+   - Luftfeuchtigkeit
+   - Wetterlage
+   - 3-Tage-Vorhersage
+
+Du: Teste es mit London
+Agent: 🌤️ Wetter in London:
+   Temperatur: 14°C
+   Lage: Leichter Regen
+   Luftfeuchtigkeit: 82%
+   
+   Vorhersage:
+   - Morgen: 16°C, bewölkt
+   - Übermorgen: 18°C, sonnig
+```
+
+> [!TIP]
+> Beginne einfach und steigere die Komplexität schrittweise. AuraGo lernt deine Vorlieben und deine Arbeitsweise mit der Zeit.
+
 ## Fehlerbehebung
 
 | Problem | Mögliche Ursache | Lösung |
@@ -603,8 +1015,8 @@ Agent: 🛠️ Erstelle neues Tool "weather_check"...
 | Agent versteht nicht, was ich will | Zu komplexe Anfrage | In kleinere Schritte aufteilen |
 | Falsche Tool-Ausführung | Unklare Formulierung | Spezifischer werden, Beispiele nennen |
 | Kein Kontext aus früheren Chats | `/reset` wurde genutzt | Wichtige Infos in Notizen speichern |
-| Zu lange Antworten | Keine Format-Vorgabe | "Kurze Antwort" oder "In Stichpunkten" ergänzen |
-| Agent "halluziniert" Fakten | Kein Web-Zugriff bei Fakten | "Suche im Web nach..." explizit sagen |
+| Zu lange Antworten | Keine Format-Vorgabe | „Kurze Antwort“ oder "In Stichpunkten" ergänzen |
+| Agent „halluziniert“ Fakten | Kein Web-Zugriff bei Fakten | „Suche im Web nach...“ explizit sagen |
 
 ## Kurzreferenz
 
@@ -642,7 +1054,7 @@ Agent: 🛠️ Erstelle neues Tool "weather_check"...
 
 | ✅ Do | ❌ Don't |
 |-------|----------|
-| Sei spezifisch bei Anfragen | Sei zu vage ("Mach irgendwas mit...") |
+| Sei spezifisch bei Anfragen | Sei zu vage („Mach irgendwas mit...“) |
 | Gib Kontext bei komplexen Aufgaben | Erwarte, dass der Agent alles errät |
 | Nutze `/reset` bei neuen Themen | Den alten Kontext endlos mitführen |
 | Speichere wichtige Infos als Notizen | Alles nur im Chat erwähnen |

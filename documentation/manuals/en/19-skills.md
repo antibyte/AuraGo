@@ -95,10 +95,14 @@ The manifest describes the skill for the agent:
 | `executable` | Python file to execute (relative filename) | Yes |
 | `dependencies` | List of pip packages | No |
 | `vault_keys` | List of vault secret names | No |
-| `internal_tools` | Native AuraGo tools callable via Python Tool Bridge | No |
+| `internal_tools` | Native AuraGo tools the skill may call via the Python Tool Bridge | No |
 | `daemon` | Background daemon configuration | No |
 | `category`, `tags` | Metadata for Skill Manager | No |
 | `cheatsheet_ids` | Linked cheat sheet IDs | No |
+| `documentation` | Path to a Markdown manual relative to `skills_dir`; defaults to `<name>.md` | No |
+
+> [!NOTE]
+> `internal_tools` only works when `tools.python_tool_bridge.enabled: true` is set **and** `tools.python_tool_bridge.allowed_tools` contains at least one tool name. Both are off by default (`enabled: false`, `allowed_tools: []`). The switch lives under **Config → Agent tools → Tool Permissions**.
 
 ### The Python Code
 
@@ -201,7 +205,7 @@ Skills can access secrets from the vault to use API keys, tokens, or passwords.
 4. **Save**
 
 > [!IMPORTANT]
-> Only secrets you created yourself are available in skills. System secrets (like LLM API keys) are blocked.
+> Only secrets the agent itself created via `secrets_vault` are available in skills. Values you enter in the UI or in the secure secret dialog, and system secrets, are blocked and never passed to a skill.
 
 ### Step 2: Declare in Manifest
 
@@ -242,7 +246,7 @@ api_key = os.environ.get('AURAGO_SECRET_OPENWEATHER_API_KEY')
 - Secrets are automatically removed from all outputs (scrubbing)
 - Secrets are only available during execution
 - The process runs in an isolated environment (venv)
-- Requires **Config → Tools → Tool Permissions** → **Python Secret Injection** enabled (YAML: `tools.python_secret_injection.enabled: true`)
+- Requires **Config → Agent tools → Tool Permissions** → **Python Secret Injection** enabled (YAML: `tools.python_secret_injection.enabled: true`)
 
 ---
 
@@ -497,7 +501,7 @@ if __name__ == "__main__":
 
 Uploads, generated skills, and Agent Skill packages are scanned before activation. AuraGo always runs its built-in static checks and can optionally add VirusTotal, LLM Guardian, and NVIDIA SkillSpector.
 
-SkillSpector is disabled by default and is not installed automatically. When you enable it under **Config → Tools → Skill Manager**, AuraGo calls the configured CLI in static mode:
+SkillSpector is disabled by default and is not installed automatically. When you enable it under **Config → Agent tools → Skill Manager**, AuraGo calls the configured CLI in static mode:
 
 ```text
 skillspector scan <target> --no-llm --format json
@@ -614,7 +618,7 @@ Packages are automatically installed on first call.
 
 ## Using Predefined Templates
 
-AuraGo offers templates for common skill types:
+AuraGo offers 15 templates for common skill types.
 
 ### View Templates
 
@@ -623,12 +627,28 @@ You: What skill templates are available?
 Agent: 📋 Available templates:
        - minimal_skill: Minimal stdlib-only starter skill
        - api_client: REST API client with auth
-       - file_processor: File read and write operations
        - data_transformer: Data format conversion
-       - scraper: Web scraper with CSS selectors
+       - notification_sender: Notifications via Telegram, Discord, email, or webhook
+       - monitor_check: Health check for HTTP endpoints, TCP ports, and DNS
+       - log_analyzer: Parse log files, find errors, summarize statistics
+       - docker_manager: Manage Docker containers via the Docker Engine API
+       - backup_runner: Create compressed backups with rotation
+       - database_query: Run SQL queries against SQLite, PostgreSQL, or MySQL
+       - ssh_executor: Execute commands on remote hosts via SSH
+       - mqtt_publisher: Publish and subscribe to MQTT topics
+       - daemon_monitor: Daemon that watches a resource and wakes the agent
+       - daemon_watcher: Daemon that watches a directory for file changes
+       - daemon_listener: Daemon that listens on a Unix socket or named pipe
+       - daemon_mission: Daemon that watches a backup directory and can trigger a mission
 ```
 
 ### Create Skill from Template
+
+```text
+You: Create a skill from the minimal_skill template named my_helper
+```
+
+The agent calls the `create_skill_from_template` tool for this:
 
 ```json
 {
@@ -638,6 +658,8 @@ Agent: 📋 Available templates:
   "description": "Small custom helper skill"
 }
 ```
+
+The `list_skill_templates` tool lists the available templates.
 
 ---
 
@@ -667,7 +689,7 @@ AURAGO_SECRET_MY_KEY is None
 ```
 
 **Solution:**
-1. Enable **Config → Tools → Tool Permissions** → **Python Secret Injection** (YAML: `tools.python_secret_injection.enabled: true`)
+1. Enable **Config → Agent tools → Tool Permissions** → **Python Secret Injection** (YAML: `tools.python_secret_injection.enabled: true`)
 2. Ensure the key exists in the vault
 3. Verify that the agent itself created the value through `secrets_vault`. Values entered in the UI or secure secret dialog, system secrets, and unclassified legacy values are intentionally not exported to skills.
 
@@ -686,7 +708,7 @@ AURAGO_SECRET_MY_KEY is None
 |--------|-------------|
 | **Structure** | 2 files: `.json` (manifest) + `.py` (code) |
 | **Location** | `agent_workspace/skills/` |
-| **Secrets** | Declare via `vault_keys` in manifest, use as `AURAGO_SECRET_*` |
+| **Secrets** | Declare via `vault_keys` in manifest, use as `AURAGO_SECRET_*`; only agent-created values |
 | **Dependencies** | Specify in manifest, auto-installed |
 | **Parameters** | Passed as JSON via stdin |
 | **Return** | JSON string via stdout |
@@ -725,7 +747,7 @@ Manuals are capped at **64 KB**. This is more than enough for any real-world ski
 **Via Web-UI:**
 
 1. Open **Skills** and click on a skill
-2. Click **📖 Add manual** (or the pencil icon if one already exists)
+2. Click **📖 Add Manual** (or the pencil icon if one already exists)
 3. Write or paste Markdown content in the editor
 4. Optionally, use **Upload file** to import a `.md` or `.txt` file from disk
 5. Click **Save**
@@ -757,6 +779,29 @@ Content-Type: application/json
 }
 ```
 
+### Skills API Overview
+
+The skill management exposes the following routes:
+
+| Route | Purpose |
+|-------|---------|
+| `GET /api/skills` | List skills |
+| `POST /api/skills` | Create a skill |
+| `POST /api/skills/upload` | Upload a skill file |
+| `GET /api/skills/templates` | List templates |
+| `POST /api/skills/templates` | Create a skill from a template |
+| `GET /api/skills/stats` | Statistics about the skills |
+| `GET /api/skills/available-tools` | Tools released for the Python Tool Bridge |
+| `GET /api/skills/skillspector/status` | Status of the SkillSpector scan |
+| `GET /api/skills/{id}/documentation` | Read the manual |
+| `PUT /api/skills/{id}/documentation` | Write or replace the manual |
+| `DELETE /api/skills/{id}/documentation` | Delete the manual |
+| `POST /api/skills/{id}/documentation/upload` | Upload the manual as a file |
+| `POST /api/skills/{id}/test` | Test the skill |
+| `POST /api/skills/{id}/approve-warning` | Approve a security warning |
+| `POST /api/skills/generate` | Generate a skill draft |
+| `POST /api/skills/import` | Import a skill |
+
 ### Recommended Manual Structure
 
 ```markdown
@@ -764,14 +809,14 @@ Content-Type: application/json
 
 One-sentence description of what this skill does.
 
-## Parameters
+#### Parameters
 
 | Name     | Type   | Required | Description        |
 |----------|--------|----------|--------------------|
 | `city`   | string | yes      | Name of the city   |
 | `unit`   | string | no       | `celsius` (default) or `fahrenheit` |
 
-## Return value
+#### Return value
 
 ```json
 {
@@ -781,13 +826,13 @@ One-sentence description of what this skill does.
     "description": "partly cloudy"
   }
 }
-```text
+```
 
-## Example call
+#### Example call
 
 Ask the agent: "What is the weather in Berlin?"
 
-## Notes
+#### Notes
 
 - Requires the vault secret `openweather_api_key`
 - Rate-limited to 60 calls per minute on the free tier
@@ -822,11 +867,15 @@ directories must remain within the agent's permitted file roots to be readable.
 - `GET/POST /api/agent-skills`
 - `GET/PUT/DELETE /api/agent-skills/{id}`
 - `POST /api/agent-skills/{id}/files`
+- `POST /api/agent-skills/{id}/files/rename`
+- `POST /api/agent-skills/{id}/files/upload`
+- `GET /api/agent-skills/{id}/files/raw`
+- `POST /api/agent-skills/{id}/test`
 - `POST /api/agent-skills/{id}/verify`
 - `POST /api/agent-skills/{id}/approve-warning`
 - `POST /api/agent-skills/import`
 
-The agent loads them via `activate_agent_skill` and `run_agent_skill_script` tools.
+The agent loads them via the `list_agent_skills`, `activate_agent_skill`, and `run_agent_skill_script` tools.
 
 ---
 

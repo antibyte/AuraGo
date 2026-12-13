@@ -33,6 +33,8 @@ The root README is the postcard. This is the field guide: install it, talk to it
 | 🔌 **The workbench** | 08 → 06 → 13 → 20 |
 | 🛡️ **Run & harden** | 07 → 14 → 16 → 23 |
 | 🧠 **Automation** | 09 → 10 → 11 → 15 → 19 → 22 |
+| 🎮 **Games** | 33 → 37 → 42 → 43 → 44 |
+| 🧩 **New apps & tools** | 38 → 39 → 40 → 45 → 46 → 47 → 48 → 49 |
 | 📖 **Look it up** | 17 · 18 · 21 · FAQ |
 
 Full maps with parts and one-liners: [Deutsche Übersicht](de/README.md) · [English overview](en/README.md).
@@ -77,7 +79,21 @@ Full maps with parts and one-liners: [Deutsche Übersicht](de/README.md) · [Eng
 | 34 · Storymaker | [Storymaker](de/34-storymaker.md) | [Storymaker](en/34-storymaker.md) | Illustrated explainer videos: stage scenes, write the narration, export an MP4, and let the AI author write the film |
 | 36 · Synth Studio | [Synth Studio](de/36-synth-studio.md) | [Synth Studio](en/36-synth-studio.md) | Five workspace modes, a library drawer, 3D knobs and faders, live EQ curves, stem export and a Strudel live-coding mode |
 | 37 · StarTrader | [StarTrader](de/37-startrader.md) | [StarTrader](en/37-startrader.md) | Offline space trading game: 64 galaxies, markets, factions at war, missions, 3D flight with a 2D view and a Strudel soundtrack |
+| 38 · WasBas | [WasBas](de/38-wasbas.md) | [WasBas](en/38-wasbas.md) | Write BASIC, check it and share it as a browser app |
+| 39 · Forma Studio | [Forma Studio](de/39-forma-studio.md) | [Forma Studio](en/39-forma-studio.md) | Generate, check and hand over 3D models |
+| 40 · SystemGuard | [SystemGuard](de/40-systemguard.md) | [SystemGuard](en/40-systemguard.md) | Guardian decisions and system scan |
+| 41 · Beyond | [Beyond](de/41-beyond.md) | [Beyond](en/41-beyond.md) | Two AI experiments to watch |
+| 42 · Runenpfad | [Runenpfad](de/42-runenpfad.md) | [Runenpfad](en/42-runenpfad.md) | 2D action platformer with 30 levels in six worlds |
+| 43 · AuraGolf | [AuraGolf](de/43-auragolf.md) | [AuraGolf](en/43-auragolf.md) | Minigolf with 36 holes in six worlds |
+| 44 · AuraPinball | [AuraPinball](de/44-aurapinball.md) | [AuraPinball](en/44-aurapinball.md) | Flippers with four tables |
+| 45 · TubeWatch | [TubeWatch](de/45-tubewatch.md) | [TubeWatch](en/45-tubewatch.md) | Watching and archiving YouTube channels |
+| 46 · Unkernel | [Unkernel](de/46-unkernel.md) | [Unkernel](en/46-unkernel.md) | Linux in the browser, with agent access |
+| 47 · Chibi Sensei | [Chibi Sensei](de/47-chibi-sensei.md) | [Chibi Sensei](en/47-chibi-sensei.md) | Training studio for small models |
+| 48 · TurboFlash | [TurboFlash](de/48-turboflash.md) | [TurboFlash](en/48-turboflash.md) | Flashing firmware in the browser |
+| 49 · HomeDash | [HomeDash](de/49-homedash.md) | [HomeDash](en/49-homedash.md) | Dashboards for devices and sensors |
 | FAQ | [FAQ](de/faq.md) | [FAQ](en/faq.md) | Quick answers |
+
+Number 35 stays free: chapter 35 (Goldfish Adventure) was removed with commit `f09250232`.
 
 ## What this book is
 
@@ -85,7 +101,7 @@ AuraGo is a self-hosted Go agent for a home lab. The backend is one portable bin
 
 These chapters stay in sync with the product, not with a marketing checklist. If a sentence and the code disagree, the code wins. Deep dives for MeshCore, Game Maker, SIP, Speech Lab, Docker and web assets live next to this handbook under [`documentation/`](../).
 
-**Stand: 15 November 2026.** Both languages cover the same 36 chapters. German uses *du*.
+**Stand: 12 December 2026.** Both languages cover the same 48 chapters. German uses *du*.
 
 ## Nearby docs
 
@@ -96,4 +112,6 @@ These chapters stay in sync with the product, not with a marketing checklist. If
 - [Telegram](../telegram_setup.md)
 - [Security introduction](../security_introduction.md)
 - [Storymaker](../storymaker.md) · [Aura Drift](../aura-drift.md) · [Synth Studio](../synth-studio.md) · [StarTrader](../startrader.md)
+- [WasBas](../wasbas.md) · [Forma Studio](../forma-studio.md) · [SystemGuard](../systemguard.md) · [Beyond](../beyond.md) · [Runenpfad](../runenpfad.md) · [AuraGolf](../minigolf.md) · [AuraPinball](../pinball.md)
+- [TubeWatch](../tubewatch.md) · [Unkernel](../unkernel.md) · [Chibi Sensei](../chibi-sensei.md) · [TurboFlash](../turboflash.md) · [HomeDash](../homedash-visual-system.md)
 - [FindIt](../findit.md) · [Kaggle](../kaggle.md) · [Punk 3D pet](../desktop-punk-pet.md)

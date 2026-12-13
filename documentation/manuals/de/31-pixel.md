@@ -1,7 +1,7 @@
 # Kapitel 31: Pixel – Bilder bearbeiten im Virtual Desktop
 
 Pixel ist der Bildeditor im Virtual Desktop. Er arbeitet mit Ebenen, Mischmodi, Masken, Schnittmasken und Auswahlen. Dazu
-kommen Mal- und Retuschewerkzeuge, 80 Filter und Anpassungen, 43 Generatoren für Rauschen, Texturen, Muster und mathematische
+kommen Mal- und Retuschewerkzeuge, 84 Filter und Anpassungen, 43 Generatoren für Rauschen, Texturen, Muster und mathematische
 Bilder, ein Freistellwerkzeug und eine Befehlspalette. Projekte kannst du als geschichtete OpenRaster-Dateien (`.ora`)
 speichern, die GIMP und Krita öffnen. Pixel bearbeitet Rastergrafiken: PNG-, JPEG- und `.ora`-Projekte.
 
@@ -327,7 +327,7 @@ Kopie. **Übernehmen** schreibt das Ergebnis in die Ebene, **Zurücksetzen** und
 
 ### Reiter Filter
 
-- Das Suchfeld und die Chips (Alle, Favoriten und die acht Kategorien) grenzen die Galerie ein. Klicke auf den Stern einer
+- Das Suchfeld und die Chips (Alle, Favoriten und die neun Kategorien) grenzen die Galerie ein. Klicke auf den Stern einer
   Karte, um den Filter zu den **Favoriten** hinzuzufügen.
 - Klicke auf eine Karte, um ihre Einstellungen zu öffnen. Unter den Parametern blenden **Stärke** (0 bis 100 %) und **Modus**
   den Filter in das Original ein. Die Modi sind Normal, Multiplizieren, Negativ multiplizieren, Ineinanderkopieren, Weiches
@@ -336,10 +336,11 @@ Kopie. **Übernehmen** schreibt das Ergebnis in die Ebene, **Zurücksetzen** und
 - **Letzten Filter wiederholen** (**Strg+F**) führt den letzten Filter mit seinen letzten Einstellungen erneut aus.
   **Letzten Filter…** (**Strg+Alt+F**) öffnet zuerst den Dialog des letzten Filters.
 
-Die 80 Filter nach Kategorie:
+Die 84 Filter nach Kategorie:
 
 | Kategorie | Anzahl | Filter |
 |---|---|---|
+| Foto | 4 | Selektive HSL-Korrektur, Teiltonung, Verlaufsbelichtung, Filmlichthof |
 | Anpassen | 22 | Tonwerte, Gradationskurven, Farbton/Sättigung, Farbbalance, Dynamik, Kanalmixer, Schwarzweiß, Fotofilter, Verlaufsabbildung, Schwellenwert, Posterisieren, Invertieren, Egalisieren, Auto-Tonwerte, Auto-Kontrast, Auto-Weißabgleich, Graustufen, Monochrom, Warm, Kühl, Tönung, Hoher Kontrast |
 | Weichzeichnen | 8 | Gaußscher Weichzeichner, Box-Weichzeichner, Bewegungsunschärfe, Drehunschärfe, Zoomunschärfe, Objektivunschärfe, Oberflächenunschärfe, Median |
 | Schärfen | 4 | Scharfzeichnen, Unscharf maskieren, Hochpass, Klarheit |
@@ -670,3 +671,4 @@ blendet die aktive Ebene ein oder aus, und Enter öffnet ihre Eigenschaften.
 ---
 
 **Vorheriges Kapitel:** [Kapitel 30: RuView](./30-ruview.md)
+**Nächstes Kapitel:** [Kapitel 32: ECalc](./32-ecalc.md)

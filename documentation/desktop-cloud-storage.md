@@ -27,10 +27,12 @@ write paths; a cloud transfer cannot bypass those protections.
 
 Transfers run sequentially on the server and stream progress to their window.
 Cancel, closing that window, or revoking its grant cancels the request. Each
-operation observes the configured Desktop file-size limit, at most 10,000
-entries, 64 directory levels and 512 MiB of file content. Remote writes stage one
-bounded file privately before uploading; local writes use rooted, conditional
-Desktop publication. Temporary files are removed when the operation ends.
+operation observes the configured Desktop file-size limit
+(`virtual_desktop.max_file_size_mb`, 50 MB by default) per file, at most 10,000
+entries, 64 directory levels and 512 MiB of file content in total. Remote writes
+stage one bounded file privately before uploading; local writes use rooted,
+conditional Desktop publication. Temporary files are removed when the operation
+ends.
 Source size and metadata are rechecked before publishing a staged file, so a
 changed or incomplete source cannot replace an existing destination during staging.
 Interrupted downloads fail instead of reporting a truncated file as complete.
@@ -48,7 +50,8 @@ deletion. Failed or uncertain copies never start source cleanup. Changed or
 unversioned source files remain in place. Koofr supports conditional deletion of
 empty folders; WebDAV has no equivalent atomic condition, so empty WebDAV source
 folders are retained after a cross-location move. The File Manager explicitly
-reports retained sources and incomplete transfers. Already created destination
+reports retained sources and incomplete transfers; a retained source is reported
+as `storage_source_retained`. Already created destination
 files may remain after cancellation or failure; this is not a multi-file rollback.
 
 Deleting cloud items asks for confirmation naming their storage location.
@@ -59,7 +62,8 @@ an integration or Desktop grant cancels in-flight storage requests. New requests
 recheck current policy; provider permissions are checked before each operation.
 
 Provider authentication or permission failures are reported separately from
-read-only storage. Provider HTTP 401/403 returns Desktop HTTP 403 with
+read-only storage. Read-only storage itself answers Desktop HTTP 403 with
+`storage_readonly`. Provider HTTP 401/403 returns Desktop HTTP 403 with
 `storage_access_denied`; provider HTTP 429/5xx and offline mounts return HTTP 503
 with `storage_unavailable`. Provider HTTP status numbers remain visible in the
 translated error message. Failed mutations are never automatically retried.

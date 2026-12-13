@@ -26,24 +26,24 @@ Technical details for administrators (configuration, OAuth callback address, sto
 Mailer is a built-in Desktop app with no switch of its own. It is there whenever the Virtual Desktop is on, and it
 depends on these settings:
 
-- **Config → Virtual Desktop → "Enable Virtual Desktop"** (`virtual_desktop.enabled`; the shipped `config_template.yaml` turns it on, a config
+- **Config → Apps & workspaces → Virtual Desktop** → "Enable Virtual Desktop" (`virtual_desktop.enabled`; the shipped `config_template.yaml` turns it on, a config
   without the key leaves it off). While the desktop
   is off, Mailer refuses all changes.
 - **Mailer → Settings → Accounts → "Sync in the background"**. This is Mailer's own on/off switch. It is off on a new
   installation. While it is off, Mailer does not sync or load message bodies, and it refuses changes and sends. You can
   still link accounts. The value is stored in Mailer's database, not in `config.yaml`.
-- **Config → Virtual Desktop → "Read-only mode"** (`virtual_desktop.readonly`). Mail stays readable, but drafts, rules,
+- **Config → Apps & workspaces → Virtual Desktop** → "Read-only mode" (`virtual_desktop.readonly`). Mail stays readable, but drafts, rules,
   read marks, account changes and sends are blocked.
 
 Each account type has its own prerequisites:
 
 - **Classic IMAP or POP3 accounts** need server names and a password. Use TLS or STARTTLS; see [Email Configuration](./08-integrations.md#email-configuration).
-- **Google accounts** need the gog integration (**Config → Google Workspace via gog**) or **Config → Google Workspace**,
-  with mail permissions for the account. Gmail API accounts also need **Config → Danger Zone → "Network Requests
-  (api_request)"** (`agent.allow_network_requests`) switched on. That switch also lets the agent send arbitrary HTTP
+- **Google accounts** need the gog integration (**Config → Productivity → Google Workspace via gog**) or **Config → Productivity → Google Workspace**,
+  with mail permissions for the account. Gmail API accounts also need **Config → ⚠️ Danger Zone** → "Network Requests
+  (api_request)" (`agent.allow_network_requests`) switched on. That switch also lets the agent send arbitrary HTTP
   requests, so weigh it first. See [Google Workspace Through gog](./08-integrations.md#google-workspace-through-gog).
 - **Microsoft accounts** need your own Microsoft app registration (client ID and secret).
-- **AgentMail** needs **Config → AgentMail** with **Enabled** on and a primary inbox ID. Mailer links that inbox; it does
+- **AgentMail** needs **Config → Communication → AgentMail** with **Enabled** on and a primary inbox ID. Mailer links that inbox; it does
   not create one. See [AgentMail Integration](./08-integrations.md#agentmail-integration).
 
 ## First Steps
@@ -174,7 +174,7 @@ While **Sync in the background** is on, AuraGo syncs each account whether or not
 mailbox is checked about every five minutes. New mail, an unfinished page, a deletion or an error brings the next check
 forward to about one minute. A manual sync and the first check after startup run at once. Open windows update live.
 
-**Agent access.** The agent has its own email tools. They work with the accounts in **Config → Email** (`email_accounts`)
+**Agent access.** The agent has its own email tools. They work with the accounts in **Config → Communication → Email** (`email_accounts`)
 that allow agent access:
 
 - **Allow agent access** sets `agent_access` for an account. Accounts created in Mailer start with it off. Older IMAP
@@ -182,7 +182,7 @@ that allow agent access:
 - POP3 accounts and accounts that use OAuth or XOAUTH2 never give the agent access, even when the setting is on.
 - A read-only account lets the agent read mail, but not send it.
 
-**Inbox watcher.** Under **Config → Email → "Inbox Watcher"**, switch on **"Watch enabled"** and set **"Watch Folder"**
+**Inbox watcher.** Under **Config → Communication → Email** → "Inbox Watcher", switch on **"Watch enabled"** and set **"Watch Folder"**
 (INBOX by default) and **"Interval (seconds)"** (120 by default). The watcher checks IMAP accounts that allow agent
 access and tells the agent about new mail, which it can then fetch. Flagged messages are reported separately. In the same
 section, **"Account enabled"** switched off disables an account, and **"Allow sending emails"** switched off makes it

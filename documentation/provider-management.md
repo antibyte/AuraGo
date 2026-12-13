@@ -1,7 +1,60 @@
 # Provider management
 
-Create reusable connections under **Config → Providers**, then select their IDs in
-the main LLM, helper, router, media, SIP or other feature settings.
+Create reusable connections under **Config → AI models → Providers**, then select
+their IDs in the main LLM, helper, router, media, SIP or other feature
+settings.
+
+## Provider entry schema
+
+`providers` is a top-level list in `config.yaml`. Every feature that needs a
+connection selects one entry by its `id`; `llm.provider` references
+`providers[].id`, and the same applies to the helper, fallback, router, vision,
+embedding and media slots.
+
+```yaml
+providers:
+    - id: main
+      name: "Main provider"
+      type: openai
+      base_url: ""
+      model: "gpt-4o-mini"
+```
+
+| Key | Written to YAML | Description |
+|---|---|---|
+| `id` | yes | Unique slug of the entry, e.g. `main`, `vision`, `local-ollama`. |
+| `name` | yes | Human-readable label shown in the UI. |
+| `type` | yes | Provider type; see the list below. |
+| `base_url` | yes | API base URL. Empty means the service default. |
+| `model` | yes | Default model name. |
+| `usage` | yes | `general` (default) or `decisions`. |
+| `context_window` | yes | Optional model-context override; `0` = automatic. |
+| `max_output_tokens` | yes | Optional output-limit override; `0` = automatic. |
+| `capabilities` | yes | Stored capability flags of the entry. |
+| `account_id` | yes | Cloudflare account ID for Workers AI and Cloudflare REST. |
+| `gateway_id` | yes | Explicit Cloudflare REST gateway. |
+| `auth_type` | yes | `api_key` (default) or `oauth2`. |
+| `oauth_auth_url` | yes | OAuth authorization endpoint. |
+| `oauth_token_url` | yes | OAuth token endpoint. |
+| `oauth_client_id` | yes | OAuth client ID. |
+| `oauth_scopes` | yes | Space-separated OAuth scopes. |
+| `models` | yes | Per-provider model cost overrides used by the budget tracker. |
+| `api_key` | no — vault only | API key. Stored in the encrypted Vault, never in `config.yaml`. |
+| `oauth_client_secret` | no — vault only | OAuth client secret. Stored in the encrypted Vault, never in `config.yaml`. |
+
+`type` accepts only these values:
+
+`openai`, `openrouter`, `ollama`, `anthropic`, `google`, `workers-ai`, `custom`,
+`stability`, `ideogram`, `vision`, `minimax`, `agnes`, `glm`, `yepapi`,
+`manifest`, `omniroute`, `huggingface`, `deepseek`, `groq`, `mistral`, `xai`,
+`moonshot`, `qwen`, `zai`, `llamacpp`, `lmstudio`, `copilot`, `opencode-go`,
+`cloudflare-rest`, `cerebras`, `perplexity`.
+
+A `type` outside this list is still loaded, but the configuration log reports it
+as a possible typo.
+
+The ID `aurago-qwen-local` is reserved for AuraGo's managed local model. A
+provider entry with that ID makes the configuration fail to load.
 
 ## Credentials and drafts
 
@@ -82,8 +135,9 @@ publication and provider-credential changes.
 | `PUT /api/providers` | Full provider array plus `If-Match`. |
 | `GET /api/providers/pricing?id=main` | Read pricing candidates; no persistence. |
 | `POST /api/providers/pricing?id=main` | Existing price-application body plus `If-Match`. |
-| `GET /api/providers/status` | Authenticated passive status without probes or secrets. |
-| `POST /api/providers/test` | `{"provider_id":"main","probe_kind":"metadata"}`; kind may be `generation`, defaults to `metadata`. |
+| `GET /api/providers/status` | Administrator. Passive status without probes or secrets. |
+| `POST /api/providers/test` | Administrator. `{"provider_id":"main","probe_kind":"metadata"}`; kind may be `generation`, defaults to `metadata`. |
+| `GET /api/providers/capabilities` | Capability flags for one provider. Optional `id`, `type` and `model` query parameters; a missing type and model return 400. |
 | `PUT /api/config` with any `providers` field | 400, `provider_use_api_providers`, before any write. |
 
 Missing revisions return **428**; stale revisions return **412**. A referenced

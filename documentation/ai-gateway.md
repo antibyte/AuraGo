@@ -2,9 +2,47 @@
 
 AuraGo offers two explicit choices: route existing providers through native gateway endpoints, or select a separate Cloudflare REST provider. Neither choice automatically creates Cloudflare resources or changes other providers' billing.
 
+## Configuration
+
+The gateway settings live in the `ai_gateway` block of `config.yaml` and in
+**Config → AI models → AI Gateway**:
+
+```yaml
+ai_gateway:
+    enabled: false
+    account_id: ""
+    gateway_id: ""
+    huggingface_provider_slug: ""
+    log_mode: metadata_only
+    metadata: {}
+    request_timeout_ms: 0
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool | `false` | Rewrite supported existing providers through the gateway. An explicitly selected Cloudflare REST provider is independent of this switch. |
+| `account_id` | string | `""` | Cloudflare account ID. Required together with `gateway_id` while the gateway is enabled. |
+| `gateway_id` | string | `""` | AI Gateway name/slug. |
+| `huggingface_provider_slug` | string | `""` | Cloudflare custom provider slug used by the Hugging Face chat router. |
+| `log_mode` | string | `metadata_only` | `metadata_only`, `off` or `full`. |
+| `metadata` | map | `{}` | Up to five unique, non-empty key/value pairs sent as `cf-aig-metadata`. |
+| `request_timeout_ms` | int | `0` | Response-start limit in milliseconds, 0–300000. `0` keeps the existing client limits. |
+
+`account_id`, `gateway_id` and `huggingface_provider_slug` must each be a
+single URL-safe segment of letters, digits, `-` or `_`. `metadata` must fit
+into a 4 KiB JSON header. An invalid save is rejected before anything is
+written to the Vault.
+
+The gateway token `ai_gateway.token` is vault-only: it is never written to
+`config.yaml` and is entered through the configuration UI.
+
+The legacy fields `mode`, `max_attempts`, `retry_delay_ms` and `backoff` remain
+readable, but AuraGo ignores them. Retained values produce a diagnostic
+warning; they never enable REST routing and never change billing.
+
 ## Existing providers
 
-Enable **Config → Integrations → AI Gateway**, enter its account and gateway IDs, and save. Native routes support OpenAI, Anthropic, OpenRouter, DeepSeek, Groq, Mistral, xAI, Cerebras and Perplexity. Local providers are excluded; explicit custom endpoints remain direct. Workers AI requires its own provider account ID and API token; the gateway account is never substituted.
+Enable **Config → AI models → AI Gateway**, enter its account and gateway IDs, and save. Native routes support OpenAI, Anthropic, OpenRouter, DeepSeek, Groq, Mistral, xAI, Cerebras and Perplexity. Local providers are excluded; explicit custom endpoints remain direct. Workers AI requires its own provider account ID and API token; the gateway account is never substituted.
 
 Native requests keep their provider API key and use `cf-aig-authorization` for the optional authenticated-gateway token. That token is account-scoped, not isolated to one gateway. Store credentials through the provider/configuration UI, which keeps them in the Vault.
 

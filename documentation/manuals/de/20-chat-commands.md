@@ -6,7 +6,7 @@
 
 Slash-Commands beginnen mit `/`. Abkürzungen, keine zweite API.
 
-> Stand: 8. November 2026
+> Stand: 12. Dezember 2026
 
 ---
 
@@ -37,7 +37,7 @@ Slash-Commands beginnen mit `/`. Abkürzungen, keine zweite API.
 | `/addssh` | Registriert einen neuen SSH-Server | Operator |
 | `/credits` | Zeigt OpenRouter Credits und Verbrauch | Nur bei OpenRouter |
 
-**Operator**-Befehle ändern Host- oder Prozesszustand. Sie werden in der Web-Konsole, im Desktop-Chat, in privaten Telegram-Chats und in Discord-DMs angenommen; Telegram-Gruppen, Discord-Serverkanäle und der geteilte Rocket.Chat-Raum lehnen sie ab (Rocket.Chat nimmt sie mit `rocketchat.allow_operator_commands: true` an).
+**Operator**-Befehle ändern Host- oder Prozesszustand. Sie werden in der Web-Konsole, im Desktop-Chat, in privaten Telegram-Chats, in **WhatsApp-Owner-Chats** (eigene DMs und der Self-Chat) und in Discord-DMs angenommen; Telegram-Gruppen, Discord-Serverkanäle und der geteilte Rocket.Chat-Raum lehnen sie ab (Rocket.Chat nimmt sie mit `rocketchat.allow_operator_commands: true` an).
 
 ---
 
@@ -335,12 +335,16 @@ Verbleibend: $25.01
 
 ## Programmatische Verwendung
 
-Commands können auch programmatisch über die API ausgelöst werden:
+Commands können auch programmatisch über die API ausgelöst werden. Der Endpunkt liegt nicht im Auth-Bypass und verlangt dieselbe Authentifizierung wie die Web-UI: eine Sitzung oder ein Bearer-Token.
+
+> [!NOTE]
+> Das Beispiel nutzt `http://localhost:8088`. Bei einer HTTPS-Installation (Standard ab Neuinstallation) ersetze die Adresse durch `https://localhost` oder `https://localhost:8443` und ergänze `-k`, solange das Zertifikat selbst signiert ist.
 
 ```bash
-# Via Chat-Completion API mit speziellem Prefix
- curl -X POST http://localhost:8088/v1/chat/completions \
+# Via Chat-Completion API
+curl -X POST http://localhost:8088/v1/chat/completions \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer DEIN-API-TOKEN" \
   -d '{
     "messages": [{"role": "user", "content": "/reset"}]
   }'
@@ -353,7 +357,7 @@ Commands können auch programmatisch über die API ausgelöst werden:
 | Problem | Lösung |
 |---------|--------|
 | Command wird nicht erkannt | Stelle sicher, dass du mit `/` beginnst und keine Leerzeichen davor hast |
-| `/budget` zeigt keine Daten | **Config → Budget** aktivieren (YAML: `budget.enabled: true`) |
+| `/budget` zeigt keine Daten | **Konfiguration → KI-Modelle → Budget** aktivieren (YAML: `budget.enabled: true`) |
 | `/credits` funktioniert nicht | Nur bei OpenRouter als Provider verfügbar |
 | `/addssh` meldet Fehler | Prüfe, ob `host` und `user` angegeben sind, sowie `pass` oder `keypath` |
 

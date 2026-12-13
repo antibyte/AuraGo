@@ -60,7 +60,7 @@ Once PrintGuard requires API authentication, reading the compute device needs a
 valid saved token; before any token exists its private read-only API provides it.
 
 Install, start and replacement wait up to five minutes for the image's Docker
-health check (`/api/health`) and the web port. Updates and profile changes use the
+health check (the image's own `/api/health`, not an AuraGo route) and the web port. Updates and profile changes use the
 Store's parked-container replacement and rollback, preserving the previous image,
 configuration revision and device grants. Desired settings remain visibly pending
 after a failed replacement. Rollback restores the runtime, not a previous copy of

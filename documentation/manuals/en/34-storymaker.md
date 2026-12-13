@@ -15,8 +15,9 @@ browser. The full contract is in the [Storymaker guide](../../storymaker.md).
 3. [The AI Author](#the-ai-author)
 4. [Voice and Narration](#voice-and-narration)
 5. [Exporting](#exporting)
-6. [Continue in Video Studio](#continue-in-video-studio)
-7. [When Something Goes Wrong](#when-something-goes-wrong)
+6. [Film feel (v3)](#film-feel-v3)
+7. [Continue in Video Studio](#continue-in-video-studio)
+8. [When Something Goes Wrong](#when-something-goes-wrong)
 
 ---
 
@@ -255,7 +256,7 @@ new one is created, so your edits stay. Unsaved work is saved first.
 
 | Problem | What helps |
 |---------|------------|
-| The app is not in the start menu | `storymaker.enabled` is off. An administrator can switch it on under **Config → Virtual Desktop → Storymaker**. |
+| The app is not in the start menu | `storymaker.enabled` is off. An administrator can switch it on under **Config → Apps & workspaces → Virtual Desktop** → Storymaker. |
 | "Export is not ready yet (FFmpeg or browser missing)" | Install FFmpeg on the server, or set its path in the Video Studio settings (`video_studio.ffmpeg_path`). Without a browser the first export downloads a pinned Chromium; set `storymaker.render.browser_path` to an installed Chrome or Chromium if the download does not work, for example inside the Docker image. |
 | The export is refused | The panel names what is missing: errors in the story, a video longer than `max_duration_seconds`, narration audio that is missing, or a missing music file. The panel opens the tab that fixes it. |
 | The export is very slow or stopped by the timeout | The export draws every frame in a headless browser. On a CPU-only machine an installed Chrome is faster than the provisioned Chromium. Longer videos get more time automatically, so a higher `storymaker.render.timeout_seconds` is the fix. |

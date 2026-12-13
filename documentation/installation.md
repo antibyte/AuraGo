@@ -115,10 +115,10 @@ chmod +x aurago   # Linux/macOS only
 
 This command will:
 
-1. **Extract `resources.dat`** → creates `agent_workspace/`, `config.yaml`, `data/`, `log/`
+1. **Extract `resources.dat`** → creates `config.yaml`, `data/`, `data/vectordb/`, `log/` and the `agent_workspace/` tree with `skills/`, `tools/`, `workdir/` and `workdir/attachments/`
 2. **Generate a master key** → saved to `.env` (used for vault encryption)
 3. **Install a system service** for automatic boot start:
-   - **Linux**: systemd unit (`aurago.service`) — moves the master key to `/etc/aurago/master.key` (root-only, mode 0600)
+   - **Linux**: systemd unit (`aurago.service`) — the installer moves the master key to `/etc/aurago/master.key` (root-only, mode 0600); setup only reads that file when it exists
    - **macOS**: launchd agent (`com.aurago.agent`)
    - **Windows**: Scheduled Task (`AuraGo`, runs at logon)
 
@@ -156,6 +156,17 @@ Get-Content .env | ForEach-Object {
 > - **Manual installs**: `.env` in the AuraGo directory
 > - **Docker**: `aurago_master.key` on the Docker host (or `data/.env` inside the volume)
 
+**Where AuraGo looks for the master key.** The first source that provides a key
+wins:
+
+1. `AURAGO_MASTER_KEY` in the environment, including the systemd `EnvironmentFile=`.
+2. `AURAGO_MASTER_KEY_FILE` — a file with the raw key, not a dotenv file.
+3. `/run/secrets/aurago_master_key` — a Docker secret.
+4. `/etc/aurago/master.key` — a dotenv file with the line `AURAGO_MASTER_KEY=<hex>`.
+5. `<configDir>/.env` — the local dotenv file next to `config.yaml`.
+
+The key must consist of exactly 64 hexadecimal characters (32 bytes).
+
 ### Step 6: Start AuraGo
 
 **Manual start:**
@@ -189,23 +200,36 @@ On the same machine the setup wizard opens directly. If AuraGo is reachable from
 ```
 ~/aurago/
 ├── aurago                          # Executable
+├── bin/                            # Linux binaries (installer deployments)
+│   ├── aurago_linux                # Linux amd64 binary
+│   └── aurago_linux_arm64          # Linux arm64 binary
 ├── resources.dat                   # Resource archive (can be deleted after setup)
 ├── .env                            # Master key (only if NOT using systemd)
 ├── config.yaml                     # Your configuration
+├── prompts/                        # System prompts & personalities
 ├── agent_workspace/
-│   ├── prompts/                    # System prompts & personalities
 │   ├── skills/                     # Pre-built skills (web search, etc.)
 │   ├── tools/                      # Agent-created reusable tools
 │   └── workdir/                    # Agent's working directory
 │       └── attachments/            # Uploaded files
 ├── data/
-│   ├── core_memory.md              # Agent's persistent memory
+│   ├── core_memory.md              # Legacy file, renamed on first start
 │   ├── chat_history.json           # Conversation history
-│   ├── secrets.vault               # Encrypted secrets
+│   ├── vault.bin                   # Encrypted secrets
 │   └── vectordb/                   # Embedding storage
 └── log/
-    └── supervisor.log              # Application log
+    └── aurago.log                  # Application log
 ```
+
+The setup unpacks `resources.dat` into the installation root and creates `data/`,
+`data/vectordb/`, `log/` and the `agent_workspace/` tree with `skills/`,
+`tools/`, `workdir/` and `workdir/attachments/`. The system prompts live in the
+`prompts/` directory at the installation root (`prompts_dir: ./prompts`).
+Installer deployments keep the Linux binaries in `bin/`.
+
+`core_memory.md` is a legacy file: on the first start it is renamed to
+`core_memory.md.migrated` and holds no memory any more. The persistent memory
+lives in the SQLite database `data/short_term.db`.
 
 ---
 
@@ -269,7 +293,7 @@ rm -rf ~/aurago
 | `resources.dat not found` | Place `resources.dat` next to the `aurago` binary before running `--setup` |
 | `AURAGO_MASTER_KEY is missing` | systemd: check `sudo cat /etc/aurago/master.key`. Manual: run `export $(cat .env \| xargs)` |
 | Service install fails on Linux | Run `sudo ./aurago --setup` (systemd requires root for `/etc/systemd/system/`) |
-| Port already in use | Change `server.port` in `config.yaml` |
+| Port already in use | Change `server.https.https_port` in `config.yaml` — HTTPS is the default transport and probes 443, then 8443. `server.port` is the HTTP port |
 | Python venv creation fails | Install Python 3.9+: `sudo apt install python3 python3-venv` |
 | Page capture or the browser tools report `No usable sandbox` | See [Headless browser sandbox](#headless-browser-sandbox) |
 

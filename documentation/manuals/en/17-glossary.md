@@ -2,6 +2,8 @@
 
 A comprehensive reference of technical terms, abbreviations, and concepts used in AuraGo.
 
+> Updated: 12 December 2026
+
 ---
 
 ## Table of Contents
@@ -107,13 +109,13 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 
 | Action | Description | Example Tools |
 |--------|-------------|---------------|
-| **Analyze** | Examine content for insights | analyze_image, analyze_document |
-| **Create** | Generate new content or files | write_file, create_note |
+| **Analyze** | Examine content for insights | analyze_image, transcribe_audio |
+| **Create** | Generate new content or files | filesystem, generate_image |
 | **Execute** | Run code or commands | execute_shell, execute_python |
-| **Modify** | Change existing content | edit_file, update_memory |
-| **Query** | Request information | query_memory, web_search |
+| **Modify** | Change existing content | file_editor, manage_memory |
+| **Query** | Request information | query_memory, ddg_search |
 | **Schedule** | Set up future actions | cron_scheduler, follow_up |
-| **Transform** | Convert content format | transcribe, translate |
+| **Transform** | Convert content format | transcribe_audio, media_conversion |
 
 ---
 
@@ -137,7 +139,7 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 |-----------|-------------|------|
 | **Compression** | Reducing context size while preserving meaning | Automatic |
 | **Embedding** | Converting text to numerical vectors | query_memory |
-| **Indexing** | Adding content to searchable storage | store_memory |
+| **Indexing** | Adding content to searchable storage | remember |
 | **Query** | Requesting specific information | query_memory |
 | **Recall** | Retrieving stored information | Various |
 | **Storage** | Saving information for later | manage_memory |
@@ -165,55 +167,49 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 |------|----------|----------|
 | **execute_shell** | Execute shell commands | System |
 | **execute_python** | Run Python code | System |
-| **read_file** | Read file contents | Filesystem |
-| **write_file** | Write/create files | Filesystem |
-| **list_directory** | List directory contents | Filesystem |
-| **get_system_metrics** | Retrieve CPU, memory, disk info | System |
-| **get_current_time** | Get current date/time | System |
+| **filesystem** | Read, write, copy, move and delete files and directories | Filesystem |
+| **file_editor** | Edit text files precisely (anchors, line ranges) | Filesystem |
+| **file_search** | Search text patterns and file names | Filesystem |
+| **system_metrics** | Retrieve CPU, memory, disk info | System |
 
 ### Communication Tools
 
 | Tool | Function | Category |
 |------|----------|----------|
 | **send_email** | Send email via SMTP | Communication |
-| **telegram_send** | Send Telegram message | Communication |
-| **discord_send** | Send Discord message | Communication |
-| **tts_speak** | Text-to-Speech output | Communication |
-| **notify_push** | Send push notification | Communication |
+| **send_telegram** | Send Telegram message | Communication |
+| **send_discord** | Send Discord message | Communication |
+| **send_whatsapp** | Send WhatsApp message | Communication |
+| **tts** | Text-to-Speech output | Communication |
+| **send_notification** | Send push notification | Communication |
 
 ### Web and Search Tools
 
 | Tool | Function | Category |
 |------|----------|----------|
-| **web_search** | Search the web | Web |
-| **web_scraper** | Extract content from websites | Web |
-| **fetch_url** | Retrieve web page content | Web |
-| **wikipedia_search** | Search Wikipedia | Web |
 | **ddg_search** | DuckDuckGo search | Web |
+| **web_scraper** | Extract content from websites | Web |
+| **site_crawler** | Crawl several pages of a website | Web |
+| **web_capture** | Capture a page as PNG or PDF | Web |
+| **wikipedia_search** | Search Wikipedia | Web |
+
+> [!NOTE]
+> `web_search` is **not a native tool**: it runs as a registered skill through `execute_skill` (or comes from an MCP server). `brave_search` is not a native tool either and needs `brave_search.enabled` plus an API key in the vault.
 
 ### Smart Home Tools
 
 | Tool | Function | Category |
 |------|----------|----------|
-| **home_assistant_get_state** | Read device states | Smart Home |
-| **home_assistant_call_service** | Execute HA services | Smart Home |
-| **home_assistant_toggle** | Toggle devices on/off | Smart Home |
-| **chromecast_control** | Control Chromecast devices | Smart Home |
-| **chromecast_tts** | Send TTS to Chromecast | Smart Home |
+| **home_assistant** | Read HA states and call HA services | Smart Home |
+| **chromecast** | Control Chromecast devices and speak text | Smart Home |
 
 ### Infrastructure Tools
 
 | Tool | Function | Category |
 |------|----------|----------|
-| **docker_list** | List Docker containers | Infrastructure |
-| **docker_start** | Start containers | Infrastructure |
-| **docker_stop** | Stop containers | Infrastructure |
-| **docker_logs** | View container logs | Infrastructure |
-| **proxmox_list_vms** | List Proxmox VMs | Infrastructure |
-| **proxmox_start_vm** | Start VM | Infrastructure |
-| **proxmox_stop_vm** | Stop VM | Infrastructure |
-| **ollama_list** | List Ollama models | Infrastructure |
-| **ollama_pull** | Download Ollama model | Infrastructure |
+| **docker** | Manage containers, images, networks and volumes | Infrastructure |
+| **proxmox** | Manage Proxmox VMs and containers | Infrastructure |
+| **ollama** | Manage local Ollama models | Infrastructure |
 
 ### Memory and Knowledge Tools
 
@@ -221,7 +217,7 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 |------|----------|----------|
 | **manage_memory** | Add/update/delete memories | Memory |
 | **query_memory** | Search long-term memory | Memory |
-| **knowledge_graph_query** | Query knowledge graph | Knowledge |
+| **knowledge_graph** | Query and edit the knowledge graph | Knowledge |
 | **manage_notes** | CRUD operations on notes | Memory |
 | **manage_todos** | Manage todo items | Memory |
 
@@ -229,21 +225,17 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 
 | Tool | Function | Category |
 |------|----------|----------|
-| **git_clone** | Clone git repositories | Development |
-| **git_commit** | Commit changes | Development |
-| **github_create_issue** | Create GitHub issues | Development |
-| **github_list_repos** | List repositories | Development |
-| **code_surgery** | Modify source code | Development |
+| **github** | Manage repositories, issues, pull requests, branches and files | Development |
+| **homepage_git** | Manage git and revision history of a homepage project | Development |
+| **file_editor** | Modify source code | Development |
 
 ### Integration Tools
 
 | Tool | Function | Category |
 |------|----------|----------|
-| **webdav_list** | List WebDAV files | Storage |
-| **webdav_download** | Download from WebDAV | Storage |
-| **webdav_upload** | Upload to WebDAV | Storage |
-| **koofr_list** | List Koofr files | Storage |
-| **google_workspace_query** | Query Google services | Productivity |
+| **webdav** | List, read and write WebDAV files | Storage |
+| **koofr** | Manage Koofr files | Storage |
+| **google_workspace** | Query Google services | Productivity |
 | **mqtt_publish** | Publish MQTT message | IoT |
 | **mqtt_subscribe** | Subscribe to MQTT topic | IoT |
 
@@ -274,12 +266,22 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 | Term | Description | Default |
 |------|-------------|---------|
 | **context_window** | LLM context size in tokens | Auto-detect |
-| **max_tool_calls** | Maximum tool calls per request | `12` |
 | **step_delay_seconds** | Delay between tool calls | `0` |
+| **memory_compression_char_limit** | Character limit at which the context is compressed | `60000` |
+| **core_memory_max_entries** | Number of permanently stored core facts | `80` |
 | **system_language** | Agent response language | `English` |
-| **personality_engine** | Enable mood adaptation | `true` |
-| **core_personality** | Base personality template | `friend` |
 | **debug_mode** | Enable debug instructions | `false` |
+
+> [!NOTE]
+> There is no `agent.max_tool_calls`. The limit for tool call chains lives under `circuit_breaker.max_tool_calls`.
+
+### Personality Configuration
+
+| Term | Description | Default |
+|------|-------------|---------|
+| **personality.core_personality** | Active personality template | `neutral` |
+| **personality.engine** | Enable mood adaptation | `false` |
+| **personality.engine_v2** | Extended engine with async LLM mood analysis | `false` |
 
 ### LLM Configuration
 
@@ -296,8 +298,8 @@ A comprehensive reference of technical terms, abbreviations, and concepts used i
 
 | Term | Description | Default |
 |------|-------------|---------|
-| **max_tool_calls** | Hard limit on tool calls | `20` |
-| **llm_timeout_seconds** | LLM call timeout | `180` |
+| **max_tool_calls** | Hard limit on tool calls | `10` |
+| **llm_timeout_seconds** | LLM call timeout | `600` |
 | **retry_intervals** | Backoff between retries | `[10s, 2m, 10m]` |
 
 ---

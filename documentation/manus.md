@@ -4,7 +4,7 @@ AuraGo integrates directly with the asynchronous Manus v2 API through one native
 
 ## Setup
 
-1. Open **Config → External AI → Manus**.
+1. Open **Config → External tool sources → Manus**.
 2. Store the Manus API key in the encrypted Vault. AuraGo uses the Vault key `manus_api_key`; the key is never serialized into `config.yaml` or exported to Python tools.
 3. Enable Manus while leaving **Read-only mode** on for initial testing.
 4. Test the connection and verify the displayed credit balance.
@@ -12,6 +12,36 @@ AuraGo integrates directly with the asynchronous Manus v2 API through one native
 6. Enable only the granular operations the agent actually needs. Read-only mode overrides all of them.
 
 Manus API keys have full account access. Rotate a key immediately if it is exposed outside the Vault.
+
+## Configuration
+```yaml
+manus:
+  enabled: false
+  read_only: true
+  allow_create_tasks: false
+  allow_send_messages: false
+  allow_stop_tasks: false
+  allow_file_uploads: false
+  allow_file_downloads: false
+  allowed_project_ids: []
+  allowed_connector_ids: []
+  allowed_skill_ids: []
+  default_agent_profile: manus-1.6
+  request_timeout_seconds: 60
+  poll_interval_seconds: 5
+  max_wait_seconds: 60
+  max_result_bytes: 262144
+  max_file_size_mb: 20
+```
+
+The values above are the defaults of the `manus` section.
+
+The single native tool `manus` offers thirteen operations: `capabilities`,
+`get_credits`, `list_projects`, `list_connectors`, `list_skills`, `create_task`,
+`list_tracked_tasks`, `get_task`, `list_messages`, `wait_for_task`,
+`send_message`, `stop_task` and `download_attachments`.
+
+See [the tool manual](../prompts/tools_manuals/manus.md) for request shapes and limits.
 
 ## Security model
 

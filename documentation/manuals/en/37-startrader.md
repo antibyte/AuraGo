@@ -790,3 +790,8 @@ the goal as "Tycoon: net worth ...", and once it is reached it reads "Tycoon on"
 StarTrader is deterministic and offline. It has no multiplayer, no server-side save and no voice. Fleets and hired
 wingmen, asteroid mining, crew, and landing on planets are not in the first release. The technical guide is
 [StarTrader](../../startrader.md).
+
+---
+
+**Previous Chapter:** [Chapter 36: Synth Studio](./36-synth-studio.md)
+**Next Chapter:** [Chapter 38: WasBas](./38-wasbas.md)

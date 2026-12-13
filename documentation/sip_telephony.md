@@ -12,9 +12,10 @@ through the UI; it is written only to the encrypted Vault key
 
 SIP account, network, trust lists, destination policy, and the authenticated
 browser phone remain under **SIP Phone**. Agent-led call behavior is configured
-separately under **Agent & AI → Telephone agent**. That profile applies to
-agent-led incoming and outgoing calls, never to manual browser conversations.
-It stays visible while SIP is disabled and reports the concrete blockers.
+separately under **Speech & telephony → Telephone agent**. That profile applies
+to agent-led incoming and outgoing calls, never to manual browser
+conversations. It stays visible while SIP is disabled and reports the concrete
+blockers.
 
 Changing the guided account setup or deleting the SIP account preserves the
 Telephone agent profile and its auto-answer delay. Deletion disables SIP and
@@ -29,8 +30,10 @@ For a LAN PBX such as a FritzBox, bind signaling to the host's private address
 or `0.0.0.0` and allow the selected UDP, TCP, or TLS signaling port. Allow the
 configured RTP range (default UDP `30000-30099`) in both directions. Public
 providers usually also require explicit advertised signaling/media addresses
-and manual router port forwarding. V1 does not include STUN, ICE, WS/WSS, or
-automatic router configuration.
+and manual router port forwarding. The SIP signaling path does not include
+STUN, ICE, WS/WSS, or automatic router configuration. ICE is used only in the
+optional browser media path, where the WebRTC peer connects over host
+candidates without STUN or TURN.
 
 The normal native installation is preferred. Docker users must either publish
 the signaling port and the complete UDP RTP range or use Linux host networking:
@@ -63,13 +66,18 @@ files, and does not add SRTP media encryption or WS/WSS support.
   It accepts any caller from the trusted registrar IPs resolved during setup,
   subject to `inbound.denied_callers`. It does not bypass the source-IP/CIDR check.
 - Outgoing calls require a canonical `sip:` URI, an exact allowed domain, and
-  either an exact user or an allowed E.164 prefix. Empty lists deny all.
+  either an exact user or an allowed E.164 prefix. An empty
+  `outbound.allowed_domains` list falls back to the account domain
+  `sip.domain`; only an empty `allowed_users` and an empty
+  `allowed_e164_prefixes` list deny every destination.
 - Destination domains never include a port. FRITZ!Box internal destinations
   such as `**610` are exact users rather than wildcard patterns.
 - Incoming `00...` numbers are canonicalized to `+...`. National `0...`
   numbers are expanded only when the selected preset has one unambiguous
-  country or `inbound.number_region` explicitly names it. The same conversion
-  applies to numeric allow/deny entries, and deny rules retain precedence.
+  country or `inbound.number_region` explicitly names it. The expansion is
+  defined for the regions `DE`, `CH`, `AT`, `GB`, `UK`, `FR`, `NL`, `BE`, `IT`,
+  `AU`, and `NZ`. The same conversion applies to numeric allow/deny entries,
+  and deny rules retain precedence.
 - `readonly: true` permits registration, status, history, and explicit
   connection tests, but prevents answering or originating calls.
 - Audio, RTP packets, complete SIP headers, and authentication material are
@@ -80,15 +88,24 @@ files, and does not add SRTP media encryption or WS/WSS support.
   memory, personality, activity, journal, and reuse artifacts before the chat
   session is purged. Enabling `persist_transcripts` retains only the existing
   chat session; it does not create a call recording.
+- The optional browser media path is configured under `sip.browser_media`:
+  `enabled` (default off), `bind_host` (empty inherits `sip.bind_host`),
+  `udp_port` (default 30100), and `advertised_ip` (optional concrete
+  host-candidate IP; no STUN/TURN).
 
 ## Voice backends
 
 `classic` uses adaptive VAD, its selected ASR provider/mode, its selected agent
-LLM provider, and its selected central TTS provider. Speech during playback cancels the active agent turn
-and flushes queued audio. The allowed agent tools are an explicit list; an
-empty list means no native tools. ASR audio stays in memory. Decoded provider
-audio is normalized to the fixed telephone media rates, and continuous speech
-is bounded to 120 seconds with oldest audio discarded on overflow.
+LLM provider, and its selected central TTS provider. `voice.classic.asr_mode`
+accepts `whisper`, `multimodal`, `local`, and `speech_lab`;
+`voice.classic.tts_provider` accepts `sanotts`, `phonon`, `google`,
+`elevenlabs`, `minimax`, `mistral`, `xai`, `openai`, `stepfun`, `resemble`,
+`piper`, `supertonic`, and `speech_lab`. Speech during playback cancels the
+active agent turn and flushes queued audio. The allowed agent tools are an
+explicit list; an empty list means no native tools. ASR audio stays in memory.
+Decoded provider audio is normalized to the fixed telephone media rates, and
+continuous speech is bounded to 120 seconds with oldest audio discarded on
+overflow.
 
 `gemini_live` opens a server-side Gemini Live WebSocket using an enabled
 Realtime Speech profile and its Vault key. The browser never receives the
@@ -114,8 +131,9 @@ use the configured technical message when the failing pipeline can still speak
 and then end the call. AuraGo never switches voice pipelines or providers
 silently.
 
-Call media ends after `media.rtp_idle_timeout_seconds` without inbound RTP;
-manual incoming calls stop ringing after `inbound.ring_timeout_seconds`.
+Call media ends after `media.rtp_idle_timeout_seconds` without inbound RTP
+(default 60, accepted range 15–600 s); manual incoming calls stop ringing after
+`inbound.ring_timeout_seconds` (default 90, accepted range 15–300 s).
 `voice.turn_timeout_seconds` bounds each classic processing turn and private
 Gemini action. Spoken responses and Gemini tool results are capped by
 `voice.max_response_chars` before classic TTS chunking. DTMF uses RTP telephone
@@ -150,7 +168,8 @@ preflights before admission do not count. Incoming calls and manual browser
 calls do not consume this agent limit. The reset is midnight in the server's
 local time zone. The Telephone agent API and page report usage and reset time;
 `agent_daily_call_limit_reached` also returns `used`, `limit`,
-`retry_after_seconds`, and `resets_at`.
+`retry_after_seconds`, and `resets_at`. The response uses HTTP 429 and sets
+the `Retry-After` header to `retry_after_seconds`.
 
 ## Public interfaces and future clients
 
@@ -169,15 +188,19 @@ Use the dedicated SIP configuration/setup and Telephone agent endpoints for
 updates. A top-level `sip` field in `PUT /api/config` is rejected with HTTP 400
 and code `sip_use_dedicated_api` before configuration or Vault changes occur.
 
-Status exposes sanitized registration codes. `registration_failed_401` and
-`registration_failed_403` normally indicate account credentials or provider
+Status exposes sanitized registration codes. `registration_failed_%d` is derived
+from the status number the registrar answered with; `registration_failed_401`
+and `registration_failed_403` normally indicate account credentials or provider
 authorization, `registration_failed_404` an unknown account/address, and
 `registration_failed_408` a DNS, routing, firewall, or registrar timeout.
-AuraGo retries with exponential backoff and refreshes successful registrations
-at 75 percent of the registrar-negotiated expiry.
+Without a registrar response the generic code `registration_failed` is reported
+with status 0. AuraGo retries with exponential backoff and refreshes successful
+registrations at 75 percent of the registrar-negotiated expiry.
 
 The PCM media boundary and incoming-call handler are intentionally independent
-of SIP. A future Virtual Desktop phone can attach an authenticated WebRTC media
-peer without exposing SIP credentials or RTP to the browser. A future answering
+of SIP. The Virtual Desktop phone attaches an authenticated WebRTC media peer
+today: the browser media service owns one ICE UDP multiplexer and at most one
+peer, binds an offer to exactly one SIP call, and exchanges only 8 kHz PCMU
+audio. SIP credentials and RTP never reach the browser. A future answering
 machine can implement the same incoming-call contract and store bounded messages
 through the Media Registry without changing the SIP transport core.

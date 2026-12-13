@@ -26,10 +26,10 @@ Technische Details für Admins stehen in der [Betriebsreferenz](../../video-stud
 
 ## Einschalten
 
-Video Studio ist ab Werk ausgeschaltet. Ein Admin schaltet es unter **Config → Virtueller Desktop** ein:
+Video Studio ist ab Werk ausgeschaltet. Ein Admin schaltet es unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** ein:
 
 - **Virtuellen Desktop aktivieren** muss zuerst an sein. Erst dann erscheinen die Einstellungen von Video Studio.
-- **Config → Virtueller Desktop → Video Studio → „Video Studio aktivieren“** (`video_studio.enabled`, Voreinstellung
+- **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → Video Studio → „Video Studio aktivieren“ (`video_studio.enabled`, Voreinstellung
   `false`). Ein Neustart ist nicht nötig; der Server liest die gespeicherten Werte bei jeder Anfrage.
 - **Projekte schreibgeschützt öffnen** (`video_studio.readonly`, Voreinstellung `false`) öffnet jedes Projekt
   schreibgeschützt, wie der **Schreibgeschützte Modus** des Virtuellen Desktops. Abspielen und das Stoppen laufender
@@ -162,12 +162,58 @@ gelöschten Medien lässt sich nicht wiederherstellen.
 ## Optionale KI-Clips
 
 Der Reiter **KI** in der Bibliothek erzeugt kurze Clips aus einem Textprompt über den Anbieter unter
-**Config → Videogenerierung** (`video_generation.enabled`, Voreinstellung `false`). Der Schalter von Video Studio allein
+**Konfiguration → Medien → Videogenerierung** (`video_generation.enabled`, Voreinstellung `false`). Der Schalter von Video Studio allein
 reicht nicht: Die Videogenerierung muss eingeschaltet sein, mit einem Anbieter und seinem API-Schlüssel. Sonst erklärt der
 Reiter, was fehlt. Der Anbieter bestimmt Dauern, Auflösungen und Startbilder. Die Erzeugung nutzt das Budget der Kategorie
 `video_generation` und stoppt, wenn es aufgebraucht ist oder das Projekt seine Speichergrenze erreicht hat.
 Agnes Video 2.5 erzeugt hier Text-zu-Video-Clips mit 4 bis 12 Sekunden. Bei einem Chatmodell im Anbieterprofil
 wählt die Automatik Agnes Video 2.5 Flash mit 720p.
+
+### Planmodus
+
+Video Studio hat neben dem Reiter **KI** einen zweiten Arbeitsmodus: In der Werkzeugleiste steht ein Segmentschalter
+**Bearbeiten / Plan**. Er erscheint, sobald ein Projekt geöffnet ist und der Planmodus verfügbar ist; im Modus **Plan**
+zeigt die Mitte das **Storyboard** statt der Zeitleiste.
+
+Der Agent macht aus deiner Idee ein Storyboard aus Szenen, das du prüfst und bearbeitest. Die Planung nutzt nur das
+Sprachmodell und erzeugt keine Bilder, Stimmen oder Videos.
+
+- **Plan erstellen:** Beschreibe deine Idee (höchstens 4000 Zeichen) und wähle die **Ziellänge**. Der Agent plant; die
+  Leiste nennt dabei die Phase: *Szenenübersicht*, *Szenendetails*, *Plan wird geprüft* oder *Szene wird überarbeitet*.
+  Alle zwei Sekunden fragt die Ansicht den Stand ab. Solange der Agent arbeitet, lässt sich am Storyboard nichts ändern.
+- **Neu planen** lässt den Agenten ein neues Storyboard planen; es ersetzt den aktuellen Plan und deine Änderungen.
+- **Stoppen** beendet die laufende Planung. Der Plan behält, was bisher geplant wurde.
+- **Szene überarbeiten** gibt dem Agenten einen Auftrag für genau eine Szene und ihre Übergänge. **Szene hinzufügen**,
+  **Szene entfernen**, **Nach oben** und **Nach unten** ordnen das Storyboard.
+- **Stil und Ton**, **Figuren**, **Musik-Prompt** und **Clip-Ton** gelten für den ganzen Plan. Jede Szene hat **Titel**,
+  **Video-Prompt**, **Negativ-Prompt**, ein **Startbild**, einen **Übergang**, einen **Sprechertext** und die Längen
+  **Erzeugen** und **Verwenden (s)**.
+- Deine Änderungen speichert Video Studio kurz nach der letzten Eingabe im Plan des Projekts; **Plan speichern** speichert
+  sofort. Bearbeitet ein anderes Fenster den Plan, zeigt die Ansicht die neueste Fassung.
+- Die Leiste unten nennt die Gesamtlänge, die Zahl der Szenen und die offenen Probleme, zum Beispiel „3 Probleme zu
+  beheben“. Ein Problem steht an der betroffenen Szene, etwa ein fehlender Titel, ein zu langer Prompt oder eine Länge,
+  die der Anbieter nicht erzeugen kann.
+
+**Grenzen.** Ein Plan hat höchstens 12 Szenen und 6 Figuren. Die Idee umfasst höchstens 4000 Zeichen, der Titel 120, der
+Stil 2000, der Sprechertext 600, die Beschreibung einer Figur 600 und die Notiz einer Überarbeitung 1000 Zeichen. Die
+Ziellänge liegt zwischen 5 und 120 Sekunden; die Liste bietet 10 bis 120 Sekunden in Schritten von 5. Die Gesamtlänge
+darf höchstens 120 Sekunden betragen und höchstens 15 % vom Ziel abweichen, und höchstens 4 Szenen dürfen nahtlos
+aufeinander folgen. Das Plan-Dokument selbst fasst höchstens 256 KiB.
+
+**Konfiguration.** Unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → Video Studio → **Planmodus**:
+- **Planmodus aktivieren** (`video_studio.plan.enabled`, Voreinstellung an) schaltet den Planmodus ein.
+- **Anbieter für die Planung** (`video_studio.plan.agent_provider`) wählt das Sprachmodell; leer bedeutet das Haupt-LLM.
+- **Modell für die Planung (optional)** (`video_studio.plan.agent_model`) überschreibt dessen Modell; leer bedeutet das
+  Modell des Anbieters.
+- **Planungsaufträge pro Tag** (`video_studio.plan.max_daily_jobs`, Voreinstellung 20, 1–1000) begrenzt neue Pläne und
+  Szene-Überarbeitungen je Tag.
+- **Zeitlimit der Planung (Sekunden)** (`video_studio.plan.job_timeout_seconds`, Voreinstellung 900, 120–3600) beendet
+  einen länger laufenden Auftrag; die bis dahin geplanten Szenen bleiben erhalten.
+
+Der Planmodus braucht einen Videoanbieter, der ihn unterstützt, etwa MiniMax oder Google Veo, und eine eingerichtete
+Videogenerierung; sonst zeigt die Ansicht „Planmodus ist nicht verfügbar“. Fehlt dem Agenten das Sprachmodell, sagt sie
+„Für die Planung ist kein Sprachmodell verfügbar“, und ist das Tageslimit erreicht, „Das heutige Planungslimit ist
+erreicht“.
 
 ## Gut zu wissen: Grenzwerte
 
@@ -184,7 +230,8 @@ wählt die Automatik Agnes Video 2.5 Flash mit 720p.
 | Bildraten | 24, 25, 30, 50, 60 fps; NTSC 23,976, 29,97, 59,94 fps |
 | Geschwindigkeit | 0,25× bis 16× |
 | Effekte, Keyframes, Rampenpunkte | 8 Effekte je Clip; 64 Keyframes je Eigenschaft, 512 je Clip; 16 Rampenpunkte |
-| Rückwärts und Bereichsprüfung | bis 5 Minuten Quelle bzw. bis 60 Sekunden |
+| Rückwärts | bis 5 Minuten Quelle |
+| Bereichsprüfung | bis 60 Sekunden |
 | LUT-Dateien | 3D-`.cube`, 2–65 Punkte je Achse, 16 MB je Datei, 32 je Projekt |
 
 - Projekte werden im Format Version 3 gespeichert. Ältere AuraGo-Versionen können sie nicht öffnen. Aktualisiere deshalb
@@ -246,7 +293,8 @@ wählt die Automatik Agnes Video 2.5 Flash mit 720p.
 | „Auf dem Server ist nicht genug Speicherplatz für diesen Export frei.“ | Einen Admin bitten, Speicherplatz freizugeben. |
 | „Diese Aufgabe konnte nicht abgeschlossen werden.“ | **Aufgaben** öffnen, den Auftrag prüfen und erneut versuchen. |
 | „Dem FFmpeg des Servers fehlt ein Filter, den dieses Projekt braucht. …“ | Den Effekt oder Übergang entfernen oder einen Admin bitten, FFmpeg zu aktualisieren. |
-| „Die KI-Videoerzeugung ist nicht eingerichtet. …“ / „Das Budget für die Videoerzeugung ist vorerst aufgebraucht.“ | Ein Admin richtet die **Videogenerierung** ein. Beim Budget warten oder einen Admin bitten, es zu prüfen. |
+| „Die KI-Videoerzeugung ist nicht eingerichtet. …“ | Ein Admin richtet die **Videogenerierung** ein. |
+| „Das Budget für die Videoerzeugung ist vorerst aufgebraucht.“ | Warten oder einen Admin bitten, es zu prüfen. |
 | „Der Anbieterstatus ist unklar; … Prüfe den Status, bevor Du eine weitere kostenpflichtige Anfrage startest.“ | Den Status beim Anbieter prüfen, bevor du eine weitere kostenpflichtige Erzeugung startest. |
 | „Diese .cube-Datei kann nicht verwendet werden: Zeile … ist ungültig.“ | Eine 3D-`.cube`-Datei mit 2 bis 65 Punkten je Achse verwenden. |
 | „Vorschau-Proxy fehlgeschlagen; das Original wird abgespielt“ | Das Original läuft. Über **Vorschau-Proxy erstellen** im Menü des Eintrags erneut versuchen. |

@@ -48,11 +48,13 @@ the delivered bytes, so binary editors do not need a separate HEAD/read race.
 | PATCH `/api/desktop/file` | Conditions apply to `new_path`; body contains `old_path` and `new_path` |
 | POST `/api/desktop/copy` | Conditions apply to `dest_path` |
 
-Missing conditions return 428 (`file_precondition_required`); stale versions or
-occupied create-only targets return 412 (`file_conflict`). The JSON `conflict`
-object carries the destination `path` and, for a regular file, its current
-`version`. A directory target returns 409 (`directory_conflict`); directory merge
-or replacement is not implicit. `If-Match: *` and weak/list ETags are unsupported.
+Missing conditions return 428 (`file_precondition_required`); a malformed or
+unsupported precondition returns 400 (`file_precondition_invalid`). That covers
+both headers at once, an `If-None-Match` value other than `*`, `If-Match: *` and
+weak or list ETags. Stale versions or occupied create-only targets return 412
+(`file_conflict`). The JSON `conflict` object carries the destination `path`
+and, for a regular file, its current `version`. A directory target returns 409
+(`directory_conflict`); directory merge or replacement is not implicit.
 
 The shell shows Replace, Keep a copy, and Cancel. Replace retries with the version
 shown in the conflict; another intervening write causes another conflict. Copy

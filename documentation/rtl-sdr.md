@@ -15,7 +15,7 @@ access to Docker. No physical sound card is needed. Browser clients can run on
 Linux, Windows or macOS. Native Windows/macOS receiver setup is not supported in
 this version.
 
-1. Enable Virtual Desktop and Docker in AuraGo. Open **RTL-SDR → Receiver setup**.
+1. Enable Virtual Desktop and Docker in AuraGo. Open **RTL-SDR → Set up your receiver**.
 2. Select the dongle, enable the radio, and choose **Prepare receiver**. The
    versioned optional container image is downloaded on demand. Enabling the
    integration alone does not start a receiver.
@@ -70,12 +70,12 @@ centre; the step keys beside it and the tuning step list set the raster. Small
 knobs turn by dragging, wheel or arrow keys; a double click resets squelch.
 Available frequency limits and gain steps come from the tuner. The star saves the
 current station as a favorite and removes it again. PPM correction is part of
-**Receiver setup**. During live listening, committing a frequency entry or
+**Set up your receiver**. During live listening, committing a frequency entry or
 changing modulation, filter, gain or squelch tunes immediately. The player discards old buffered audio on
 each successful retune. AGC controls both RF tuner and digital gain; switch it
 off to choose a manual tuner gain. The runtime image includes the RF AGC fix
 against the pinned SDRangel source (upstream's AGC controls digital gain only).
-Runtime image `:3` calibrates the audio level of every analog mode; with the
+Runtime image `:4` calibrates the audio level of every analog mode; with the
 upstream demodulator volume broadcast FM played near -50 dBFS, now near -16 dBFS.
 Unsupported frequencies are rejected. DAB+ service names, radiotext and reception
 quality come from the ensemble; scanning can take several minutes.
@@ -129,18 +129,23 @@ ID; a programme title alone does not identify a receivable station.
 
 The authenticated API is under `/api/desktop/rtl-sdr/`: `state`, `devices`,
 `receiver`, `config`, `setup`, `tune`, `heartbeat`, `stop`, `stream`, `scan`,
-`favorites`, `recordings` and `schedules`. Recording IDs expose `audio` and
-`transcribe` subroutes. All native SDR/audio ports stay internal; browser traffic
-uses AuraGo's normal authenticated origin. Transcription failures never prevent
-downloading an available recording.
+`favorites`, `recordings` and `schedules`. Recording IDs expose the `audio` and
+`transcribe` subroutes, `POST /api/desktop/rtl-sdr/recordings/{id}/stop` and
+`DELETE /api/desktop/rtl-sdr/recordings/{id}`. All native SDR/audio ports stay
+internal; browser traffic uses AuraGo's normal authenticated origin. Transcription
+failures never prevent downloading an available recording.
 
 ## Runtime package and validation
 
 The native sources are pinned in `internal/rtlsdr/runtime/Dockerfile`: SDRangel
-7.27.2, welle.io 2.7 and rtl-sdr-blog 1.4.0. Sources and license notices are retained
-in the image. The worker runs without networking, Linux capabilities, a writable
-root filesystem, a host sound card or a Docker socket. Only its Unix control
-socket and the selected USB device are accessible. AuraGo remains CGO-free.
+release 7.27.2 at commit `97e9e21fe9754b363ae70caac822802d908e8acd`, welle.io
+release 2.7 at commit `512558d1f8ac4c524d3c63e97510ea36c1bd7a70` and rtl-sdr-blog
+at commit `aed0ea19f3a273370a13c9009b96313c75d54c7b`, built as version 1.4.0.
+Sources and license notices are retained in the image. The worker runs without
+networking, Linux capabilities, a writable root filesystem, a host sound card or
+a Docker socket. Only its Unix control socket and the selected USB device are
+accessible.
+AuraGo remains CGO-free.
 
 Build the currently expected image locally on the server:
 

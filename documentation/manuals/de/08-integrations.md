@@ -6,7 +6,9 @@
 
 Vom NAS bis zum Funkgerät. Jede Integration hat einen Schalter. Die gefährlichen bleiben standardmäßig aus.
 
-> **Web-UI zuerst.** Sidebar-Suche oder die Gruppen **Messenger**, **Smart Home**, **Netzwerk & Remote**, **Externe KI**, **Gefahrenzone**. YAML nur für Headless und GitOps. Verbindungstests sind POST und nur lesend.
+Die YAML-Beispiele in diesem Kapitel zeigen eine *aktive* Konfiguration. Ausgeliefert wird für die meisten Integrationen `enabled: false` — die Beispiele sind also bewusst eingeschaltet und nicht der Auslieferungszustand.
+
+> **Web-UI zuerst.** Sidebar-Suche oder die Gruppen **Kommunikation**, **Smart Home & Geräte**, **Infrastruktur & Monitoring**, **Externe Tool-Quellen**, **Gefahrenzone**. YAML nur für Headless und GitOps. Verbindungstests sind fast immer POST und nur lesend (vier Routen akzeptieren auch GET).
 
 ## Sprungmarken
 
@@ -14,7 +16,7 @@ Neun thematische Gruppen, jede Integration ein eigener Abschnitt:
 
 | Gruppe | Integrationen |
 |--------|---------------|
-| [Messaging & Telefonie](#messaging--telefonie) | [Telegram](#telegram-bot-setup), [WhatsApp](#whatsapp-einrichten), [Discord](#discord-bot-setup), [E-Mail](#e-mail-imapsmtp-konfiguration), [AgentMail](#agentmail-integration), [Rocket.Chat](#rocketchat-integration), [Telnyx](#telnyx-integration), [SIP-Telefonie](#native-sip-telefonie), [Realtime Speech](#realtime-speech), [TTS/Whisper](#tts--whisper), [Whisper](#whisper-integration), [Speech Lab](#speech-lab-integration), [Notifications](#notifications), [Web Push/PWA](#web-push--pwa-benachrichtigungen), [MeshCore](#meshcore-funk) |
+| [Messaging & Telefonie](#messaging--telefonie) | [Telegram](#telegram-bot-setup), [WhatsApp](#whatsapp-einrichten), [Discord](#discord-bot-setup), [E-Mail](#e-mail-imapsmtp-konfiguration), [AgentMail](#agentmail-integration), [Rocket.Chat](#rocketchat-integration), [Telnyx](#telnyx-integration), [SIP-Telefonie](#native-sip-telefonie), [Realtime Speech](#realtime-speech), [TTS/Whisper](#tts--whisper-integration), [Whisper](#whisper-integration), [Speech Lab](#speech-lab-integration), [Notifications](#notifications), [Web Push/PWA](#web-push--pwa-benachrichtigungen), [MeshCore](#meshcore-funk) |
 | [Smart Home, IoT & Kameras](#smart-home-iot--kameras) | [Home Assistant](#home-assistant-integration), [MQTT](#mqtt-integration), [Fritz!Box](#fritzbox-integration), [AdGuard](#adguard-home-integration), [Bluetooth](#bluetooth-integration), [Chromecast](#chromecast-integration), [Frigate](#frigate-integration), [go2rtc](#go2rtc-kameraintegration), [3D-Drucker](#3d-drucker-integration), [CYD](#cheap-yellow-display) |
 | [Infrastruktur, Storage & Netz](#infrastruktur-storage--netz) | [Docker](#docker-integration), [Package Manager](#package-manager-integration), [Proxmox](#proxmox-integration), [Ansible](#ansible-integration), [TrueNAS](#truenas-integration), [MeshCentral](#meshcentral), [Tailscale](#tailscale), [Cloudflare Tunnel](#cloudflare-tunnel), [S3 Storage](#s3-kompatible-cloud-storage), [OneDrive](#onedrive-integration), [WebDAV/Koofr](#webdavkoofr), [SMB/NFS](#lokale-smb--und-nfs-freigaben), [LDAP](#ldap-integration), [Homepage](#homepage-integration), [Grafana](#grafana-integration), [Uptime Kuma](#uptime-kuma-integration), [Netlify](#netlify-integration), [Vercel](#vercel-integration) |
 | [KI-Modelle & Generierung](#ki-modelle--generierung) | [Ollama](#ollama-integration), [HuggingFace](#huggingface-plattform-integration), [AI Gateway](#cloudflare-ai-gateway), [Fallback LLM](#fallback-llm), [LLM Guardian](#llm-guardian), [YepAPI](#yepapi-integration), [Image Generation](#image-generation), [Video Generation](#video-generation), [Music Generation](#music-generation), [MCP](#mcp-model-context-protocol), [Composio](#composio-integration), [A2A](#a2a-protocol), [Manus](#manus-integration), [OmniRoute](#omniroute-integration) |
@@ -32,9 +34,9 @@ Neun thematische Gruppen, jede Integration ein eigener Abschnitt:
 Die bevorzugte Art, Integrationen zu konfigurieren, ist die Web-UI:
 
 1. Öffne die AuraGo Web-UI im Browser.
-2. Navigiere zu **Menü → Config → Integrationen**.
+2. Navigiere zu **Menü → Konfiguration**. Die Integrationen liegen in 15 Gruppen (z. B. **Kommunikation**, **Smart Home & Geräte**, **Infrastruktur & Monitoring**).
 3. Suche die gewünschte Integration in der Liste.
-4. Aktiviere den Toggle **Aktiviert**.
+4. Aktiviere den Toggle **Aktiv**.
 5. Fülle die Pflichtfelder aus (z. B. URL, Host, Username).
 6. Speichere Credentials sicher im **Vault** – niemals direkt in der `config.yaml`!
 7. Klicke auf **Speichern** und starte AuraGo bei Bedarf neu.
@@ -62,29 +64,34 @@ Chats, Anrufe, Sprache und Push-Nachrichten: alles, mit dem AuraGo zu dir sprich
 
 ### Telegram Bot Setup
 
+Telegram ist die empfohlene mobile Oberfläche für AuraGo und unterstützt Text, Sprache und Bilder.
+
 #### Bot erstellen
 1. Öffne Telegram und suche nach **@BotFather**.
 2. Starte mit `/start` und erstelle einen neuen Bot mit `/newbot`.
 3. Gib einen Namen und einen Benutzernamen (muss mit "bot" enden) ein.
-4. **Speichere den Token** (z. B. `123456789:ABC...`).
+4. Kopiere das **HTTP API Token** und speichere es (z. B. `123456789:ABC...`).
 
 #### User-ID ermitteln
-1. Suche nach **@userinfobot** und starte ihn.
+1. Suche nach **@userinfobot** und starte ihn — er antwortet mit deiner ID.
 2. Notiere deine numerische ID.
 
+Alternativ setzt du `telegram_user_id: 0`, startest AuraGo, schreibst deinem Bot und prüfst das Log auf deine ID.
+
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Telegram**.
+1. Öffne **Konfiguration → Kommunikation → Telegram**.
 2. Aktiviere die Integration.
-3. Trage die **User-ID** ein.
-4. Speichere das **Bot-Token** im Vault.
-5. Speichern und AuraGo neu starten.
-6. Sende eine Testnachricht an deinen Bot.
+3. Trage die **User-ID** ein und speichere das **Bot-Token** im Vault (`telegram_bot_token`).
+4. Speichern und AuraGo neu starten.
+5. Sende eine Testnachricht oder `/start` an deinen Bot.
+
+> [!WARNING]
+> **Sicherheitswarnung:** Teile dein Bot-Token nie.
 
 #### YAML-Referenz
 ```yaml
 telegram:
-  bot_token: "123456789:ABC..."
-  telegram_user_id: 12345678
+  telegram_user_id: 123456789
 ```
 
 ### WhatsApp einrichten
@@ -92,7 +99,7 @@ telegram:
 AuraGo kann dich über WhatsApp erreichen. Es meldet sich als verknüpftes Gerät an deinem Konto an und antwortet nur auf deine Besitzernummern. Die vollständige Anleitung mit Statustabelle und Fehlerbehebung steht im [WhatsApp-Setup-Leitfaden](../../whatsapp_setup.md) (auf Englisch).
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Kommunikation → WhatsApp**.
+1. Öffne **Konfiguration → Kommunikation → WhatsApp**.
 2. Aktiviere **WhatsApp aktivieren**, wähle den Modus **Nummer** (empfohlen: **Eigene AuraGo-Nummer**) und trage unter **Besitzernummern** deine Nummer im internationalen Format ein, z. B. `+491701234567`. Speichere.
 3. Verknüpfe das Konto unter **Verknüpftes Gerät** mit **Per QR-Code verknüpfen** (auf dem Handy: Einstellungen → Verknüpfte Geräte → Gerät hinzufügen) oder mit **Per Telefonnummer verknüpfen** und dem angezeigten Code.
 4. Sobald der Status `healthy` zeigt, drücke **Testnachricht senden**.
@@ -120,35 +127,40 @@ Schalte `enabled` ein, bevor du verknüpfst, denn die Vorlage liefert `false` au
 
 ### Discord Bot Setup
 
+AuraGo kann in Discord-Servern mitlaufen und auf Erwähnungen antworten.
+
 #### Discord-Anwendung erstellen
-1. Besuche das [Discord Developer Portal](https://discord.com/developers/applications).
+1. Besuche das [Discord Developer Portal](https://discord.com/developers/applications) und erstelle eine neue Anwendung.
 2. Klicke auf **New Application** und gib einen Namen ein (z. B. "AuraGo").
 3. Gehe zu **Bot → Add Bot**.
 
 #### Token und Berechtigungen
-1. Kopiere den **Bot-Token**.
-2. Aktiviere unter **Privileged Gateway Intents**:
-   - **Message Content Intent**
-   - **Server Members Intent**
+1. Kopiere den **Bot-Token**. AuraGo speichert ihn im verschlüsselten Vault, niemals in der `config.yaml`.
+2. Aktiviere unter **Bot → Privileged Gateway Intents** den **Message Content Intent**. Ohne ihn liefert Discord keinen Nachrichtentext; AuraGo meldet dann „enable the Message Content Intent for the bot in the Discord Developer Portal".
 
 #### Bot zum Server einladen
 1. Gehe zu **OAuth2 → URL Generator**.
 2. Scopes: `bot`, `applications.commands`
-3. Permissions: `Send Messages`, `Read Messages`
+3. Permissions: **View Channels**, **Send Messages**, **Read Message History** für die Kanäle, in denen der Bot arbeiten soll.
 4. Öffne die generierte URL und wähle deinen Server.
 
+#### IDs ermitteln
+Aktiviere in Discord den **Developer Mode** (User Settings → Advanced). Klicke dann mit der rechten Maustaste auf den Servernamen → **Copy Server ID**, auf den Kanal → **Copy Channel ID** und auf deinen eigenen Namen → **Copy User ID**.
+
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Discord**.
+1. Öffne **Konfiguration → Kommunikation → Discord**.
 2. Aktiviere die Integration.
-3. Trage **Guild ID** und **Default Channel ID** ein.
-4. Speichere das **Bot-Token** im Vault.
+3. Trage das **Bot-Token** (im Vault als `discord_bot_token`), die **Guild ID**, die **Channel ID** und deine **User ID** ein.
+4. Speichern und neu starten.
 5. Trage eine **Allowed User ID** ein. Ohne diese ID blockiert AuraGo eingehende Discord-Nachrichten.
+
+> [!TIP]
+> Aktiviere `readonly` für einen Bot, der nur überwacht.
 
 #### YAML-Referenz
 ```yaml
 discord:
   enabled: true
-  bot_token: "DEIN-TOKEN"
   guild_id: "123456789012345678"
   allowed_user_id: "987654321098765432"
   default_channel_id: "123456789012345678"
@@ -159,18 +171,19 @@ discord:
 Verbinde AuraGo mit einem E-Mail-Konto, um E-Mails zu senden und empfangen.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → E-Mail**.
+1. Öffne **Konfiguration → Kommunikation → E-Mail**.
 2. Aktiviere die Integration.
 3. Trage IMAP-Host, IMAP-Port, SMTP-Host und SMTP-Port ein.
 4. Gib die E-Mail-Adresse als Username und From-Adresse an.
 5. Speichere das **Passwort** im Vault (nicht in der Config!).
 6. Aktiviere bei Bedarf **Watch Enabled**, um den Posteingang regelmäßig zu prüfen.
+7. Speichern und neu starten.
 
 #### Gmail App-Passwort verwenden
-Für Gmail musst du ein [App-Passwort](https://myaccount.google.com/apppasswords) erstellen:
-1. Google-Konto → Sicherheit → 2-Schritt-Verification aktivieren.
-2. App-Passwörter → Andere (benutzerdefinierter Name).
-3. Das generierte Passwort im Vault speichern.
+Für Gmail musst du ein [App-Passwort](https://myaccount.google.com/apppasswords) erstellen (nicht dein normales Passwort):
+1. Öffne [Google-Konto → Sicherheit](https://myaccount.google.com/security) und aktiviere die **Bestätigung in zwei Schritten**.
+2. Wähle **App-Passwörter** → **Andere** (benutzerdefinierter Name).
+3. Speichere das generierte Passwort im Vault.
 
 Wenn `llm_guardian.scan_emails` aktiviert ist, prüft AuraGo E-Mail-Inhalte, bevor `fetch_email`, der Watcher oder das AgentMail-Relay sie weitergeben. Nur eine ausdrückliche Freigabe lässt den Inhalt passieren. Bei verdächtiger, unvollständiger oder zu großer Prüfung sowie bei nicht verfügbarem Scanner bleibt das Original zurück; der bereits autorisierte Zustellweg erhält stattdessen einen festen Quarantänehinweis. Dieser enthält weder Absender, Betreff, Header noch Nachrichtentext oder eine Scanner-Erklärung. Quarantänisierte AgentMail-Nachrichten bleiben ungelesen und unverändert beschriftet; bei fehlgeschlagener Hinweiszustellung bleibt eine Wiederholung möglich. E-Mail- und Dokumentprüfungen durch ein LLM sind optional und standardmäßig deaktiviert.
 
@@ -190,7 +203,6 @@ Die moderne Konfiguration verwendet eine **Liste** von E-Mail-Konten unter `emai
 email_accounts:
   - id: "personal"
     name: "Privat"
-    enabled: true
     imap_host: "imap.gmail.com"
     imap_port: 993
     smtp_host: "smtp.gmail.com"
@@ -214,8 +226,12 @@ email_accounts:
 email:                         # deprecated – wird beim Start zu email_accounts migriert
   enabled: true
   imap_host: "imap.gmail.com"
+  imap_port: 993
   smtp_host: "smtp.gmail.com"
+  smtp_port: 587
   username: "dein.email@gmail.com"
+  from_address: "dein.email@gmail.com"
+  watch_enabled: true
 ```
 
 ### AgentMail Integration
@@ -223,7 +239,7 @@ email:                         # deprecated – wird beim Start zu email_account
 API-basierte E-Mail-Postfächer über [AgentMail](https://agentmail.to). Getrennt von der Legacy-IMAP/SMTP-`email`-Integration — bestehende `fetch_email`- und `send_email`-Tools behalten ihr bisheriges Verhalten.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → AgentMail**.
+1. Öffne **Konfiguration → Kommunikation → AgentMail**.
 2. Aktiviere die Integration.
 3. Trage die **Inbox-ID** ein oder aktiviere **Auto Create Inbox**.
 4. Optional: Aktiviere **Relay to Agent**, um AuraGo bei neuen Nachrichten zu wecken.
@@ -260,9 +276,13 @@ Bei aktivierter E-Mail-Prüfung ersetzt ein Quarantänehinweis den Inhalt einer 
 
 ### Rocket.Chat Integration
 
-Für selbst-gehostete Rocket.Chat-Instanzen.
+Sende Nachrichten an Channels selbst-gehosteter Rocket.Chat-Instanzen.
 
-**Web-UI:** Config → Integrationen → Rocket.Chat → URL, User-ID und Channel eingeben.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Kommunikation → Rocket.Chat**.
+2. Aktiviere die Integration.
+3. Gib URL, User-ID und Channel ein.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -284,7 +304,12 @@ Jedes Paar aus Raum und Absender hat einen eigenen Gesprächsverlauf; `/reset` u
 
 SMS senden/empfangen und Sprachanrufe über Telnyx.
 
-**Web-UI:** Config → Integrationen → Telnyx → Telefonnummer, Messaging Profile ID, Connection ID und den öffentlichen Kontoschlüssel aus Telnyx Mission Control eingeben. API-Key im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Sprache & Telefonie → Telnyx**.
+2. Aktiviere die Integration.
+3. Gib Telefonnummer, Messaging Profile ID, Connection ID und den öffentlichen Kontoschlüssel aus Telnyx Mission Control ein.
+4. Speichere den API-Key im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -292,6 +317,7 @@ telnyx:
   enabled: true
   webhook_public_key: "BASE64_ED25519_KONTOSCHLUESSEL"
   phone_number: "+491234567890"
+  messaging_profile_id: "PROFILE_ID"
   allowed_numbers:
     - "+491234567890"
 ```
@@ -305,7 +331,7 @@ AuraGo enthält einen SIP-User-Agent im Go-Prozess, ein Vault-geschütztes Konto
 
 #### Einrichtung
 
-1. Öffne **Config → SIP-Telefon** und wähle ein geführtes Provider-Preset oder die Experteneinstellungen.
+1. Öffne **Konfiguration → Sprache & Telefonie → SIP-Telefon** und wähle ein geführtes Provider-Preset oder die Experteneinstellungen.
 2. Speichere das Digest-Passwort über die UI. Es liegt ausschließlich unter dem Vault-Schlüssel `sip_endpoint_password`.
 3. Konfiguriere Signaling-Bind-Adresse, Transport, vertrauenswürdige Peer-CIDRs, Caller-Allowlist, Zielrichtlinie und RTP-Bereich.
 4. Setze in Docker vor aktiven Gesprächen `advertised_signaling_host` und `media.advertised_host` auf vom PBX erreichbare Adressen.
@@ -366,7 +392,7 @@ Realtime Speech bietet ein durchgehendes Live-Spracherlebnis in Webchat und Virt
 
 #### Einrichtung und Datenschutz
 
-1. Öffne **Config → Realtime Speech** und erstelle ein Profil mit Modell und Stimme aus dem Katalog.
+1. Öffne **Konfiguration → Sprache & Telefonie → Echtzeit-Sprache** und erstelle ein Profil mit Modell und Stimme aus dem Katalog.
 2. Speichere den Provider-Key über die UI. Keys liegen pro Profil im Vault und werden weder in `config.yaml` serialisiert noch an Python exportiert.
 3. Wähle das Standardprofil und das Inaktivitätsintervall zum Parken.
 4. Öffne **Live Speech** in Webchat oder Virtual Desktop. Pro Browser-Origin ist nur eine Mikrofon-Session erlaubt.
@@ -390,19 +416,23 @@ realtime_speech:
 
 Siehe [Realtime Speech](../../realtime_speech.md) für Provider-Katalog, VAD-Timing, Session-Leases und API-Vertrag.
 
-### TTS / Whisper
+### TTS / Whisper Integration
 
 Sprachsynthese (TTS) und Spracherkennung.
 
-**Web-UI:** Config → Integrationen → TTS → Provider (Piper, Supertonic, Mistral AI, MiniMax, ElevenLabs, Google) und Voice-Einstellungen konfigurieren. Mistral TTS benötigt zusätzlich eine voreingestellte oder eigene Stimmen-ID aus Mistral Studio.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Sprache & Telefonie → Sprachausgabe**.
+2. Aktiviere die gewünschten Provider (Piper, Supertonic, Mistral AI, MiniMax, ElevenLabs, Google).
+3. Gib API-Keys ein oder konfiguriere die Optionen des lokalen Piper-/Supertonic-Sidecars. Mistral TTS benötigt zusätzlich eine voreingestellte oder eigene Stimmen-ID aus Mistral Studio.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 tts:
-  provider: "mistral"
-  language: "de"
-  cache_retention_hours: 24
-  cache_max_files: 100
+  provider: phonon
+  language: auto
+  cache_retention_hours: 168
+  cache_max_files: 500
   mistral:
     model_id: voxtral-mini-tts-2603
     voice_id: DEINE_MISTRAL_STIMMEN_ID
@@ -432,7 +462,11 @@ Beide Mistral-API-Schlüssel werden über die Web-UI im Vault gespeichert. ASR n
 
 Spracherkennung (Speech-to-Text) über Whisper oder kompatible Provider.
 
-**Web-UI:** Config → Integrationen → Whisper → Provider und Modus konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Sprache & Telefonie → Sprach-zu-Text**.
+2. Aktiviere die gewünschten Provider.
+3. Konfiguriere den **Modus** (`whisper`, `multimodal` oder `local`).
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -447,7 +481,7 @@ Speech Lab verbindet AuraGo mit dem lokalen s2s-ASR-/TTS-Dienst. AuraGo behält 
 
 #### Web-UI und Kanalauswahl
 
-1. Öffne **Config → Media → Speech Lab**.
+1. Öffne **Konfiguration → Sprache & Telefonie → Sprachlabor**.
 2. Wähle im Managed-Modus das Hardwareprofil (`Auto`, `CUDA`, `Vulkan` oder `CPU`) und bestätige den ersten Bundle-Download. `Auto` wählt Vulkan, wenn `/dev/dri` verfügbar ist; `CPU` dient Kompatibilitätstests.
 3. Aktiviere Chat-Eingabe, Chat-Ausgabe und klassische SIP-ASR/TTS unabhängig voneinander.
 4. Öffne das **Browser Lab** aus der Einstellungsseite oder dem Chat-Integrationsdrawer. Der Browser nutzt immer die relative AuraGo-Route `/speech-lab/`, die als authentifizierter Proxy auf den konfigurationseigenen Backend-Dienst weiterleitet; die Legacy-`advanced_ui_url` wird nicht mehr verlinkt. Im External-Modus zeigt nur der serverseitige `speech_lab.browser_backend_url` auf den s2s-Web-Backend.
@@ -493,13 +527,18 @@ Akzeptiert werden nur credential-freie HTTP(S)-URLs zu Loopback- oder privaten A
 
 Push-Benachrichtigungen über ntfy oder Pushover.
 
-**Web-UI:** Config → Integrationen → Notifications → ntfy-URL/Topic oder Pushover-Credentials eingeben.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Kommunikation → Benachrichtigungen**.
+2. Aktiviere ntfy und/oder Pushover.
+3. Gib URL, Topic oder User-Key nach Bedarf ein.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 notifications:
   ntfy:
     enabled: true
+    url: "https://ntfy.sh"
     topic: "aurago-alerts"
 ```
 
@@ -524,7 +563,7 @@ AuraGo verbindet sich mit genau einem MeshCore-Companion-Funkgerät. USB funktio
 
 #### Einrichtung
 
-1. **Config → MeshCore** öffnen, Transport und Port (Dropdown erkannter serieller Anschlüsse) bzw. zuvor gekoppelte BLE-Adresse wählen, aktivieren und speichern. Eine BLE-PIN gilt nur für den aktuellen Kopplungsversuch und wird nie gespeichert.
+1. **Konfiguration → Smart Home & Geräte → MeshCore** öffnen, Transport und Port (Dropdown erkannter serieller Anschlüsse) bzw. zuvor gekoppelte BLE-Adresse wählen, aktivieren und speichern. Eine BLE-PIN gilt nur für den aktuellen Kopplungsversuch und wird nie gespeichert.
 2. Den angezeigten vollständigen Geräteschlüssel vergleichen und **Geräteidentität bestätigen**. Der Verbindungstest liest nur gespeicherte Einstellungen und sendet keine Funknachricht.
 3. Vollständige öffentliche Schlüssel (64 Zeichen) sicherer Nodes freigeben – alternativ über die durchsuchbare Nodeliste in die Vertrauens- oder Sendeliste übernehmen. Nur eindeutige synchronisierte Chat-Kontakte dürfen direkte Plain-Text-Befehle auslösen; Namen, Kanalabsender und weitergeleitete Nachrichten autorisieren nie.
 4. Kanäle zuordnen und pro Kanal Empfang, Präfix (`!aura`) oder automatische Frageerkennung wählen. Die Frageerkennung beantwortet auch offene Kanalfragen und Empfangstests wie „hört mich jemand“ – ohne Websuche; gemessene SNR-Werte und bekannte Hopzahlen dürfen genannt werden.
@@ -545,7 +584,7 @@ Die Desktop-App zeigt unter **Mein Knoten** Firmware, Kapazität, Position, Funk
 
 Unter **Einstellungen** gibt es getrennte Bereiche mit je Speichern/Verwerfen: App-Verlaufslimits und zwei Freigaben liegen in der AuraGo-Konfiguration, Gerätewerte auf dem Funkgerät. Name, Koordinaten und Standortfreigabe zur Werbung, Kontakt-Zulassung/Filterung, Telemetrie-Modi, Frequenz, Bandbreite, SF/CR, Sendeleistung, zusätzliche ACKs und Repeat-Optionen sind editierbar; die Zeitsynchronisation ist eine eigene explizite Aktion. Funk-Änderungen verlangen den Vergleich Alt/Neu; jeder Speichervorgang prüft Identität, Sitzung und Settings-Revision erneut und liest die Werte zurück.
 
-Die beiden Freigaben `meshcore.allow_device_settings` und `meshcore.allow_remote_diagnostics` sind standardmäßig `false` und geben dem Agenten keine zusätzlichen Fähigkeiten. Verwaltung läuft über `/api/meshcore/settings`, `/api/meshcore/device`, `POST /api/meshcore/device-settings` (Abschnitte `identity`, `contacts`, `radio`, `clock`, `reconcile`) und `POST /api/meshcore/diagnostics` (`telemetry` oder `path`, HTTP 202 mit Job-ID, Abholung über `GET /api/meshcore/diagnostics?id=...`). Firmware-Flashing und Repeater-Verwaltung bleiben ausgeschlossen.
+Die beiden Freigaben `meshcore.allow_device_settings` und `meshcore.allow_remote_diagnostics` sind standardmäßig `false` und geben dem Agenten keine zusätzlichen Fähigkeiten. Verwaltung läuft über `POST /api/meshcore/messenger/settings`, `GET /api/meshcore/messenger/device`, `POST /api/meshcore/messenger/device-settings` (Abschnitte `identity`, `contacts`, `radio`, `clock`, `reconcile`) und `POST /api/meshcore/messenger/diagnostics` (`telemetry` oder `path`, HTTP 202 mit Job-ID, Abholung über `GET /api/meshcore/messenger/diagnostics?id=...`). Firmware-Flashing und Repeater-Verwaltung bleiben ausgeschlossen.
 
 Details stehen in der [MeshCore-Anleitung](../../meshcore-de.md). Die praktische Hardwareabnahme steht auf allen unterstützten Plattformen noch aus.
 
@@ -560,11 +599,15 @@ Hausautomation, Sensoren, Kameras und Kleingeräte am Schreibtisch.
 Steuere Smart-Home-Geräte über AuraGo.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Home Assistant**.
-2. Aktiviere die Integration und trage die URL ein (z. B. `http://homeassistant.local:8123`).
-3. Erstelle in Home Assistant ein **Long-Lived Access Token**:
-   - Home Assistant → Profil (unten links) → Long-Lived Access Tokens → Create Token.
-4. Speichere den Token im AuraGo-Vault.
+1. Erstelle in Home Assistant ein **Long-Lived Access Token**: Profil (unten links) → Long-Lived Access Tokens → Create Token. Benenne ihn „AuraGo" und kopiere den Token.
+2. Öffne **Konfiguration → Smart Home & Geräte → Home Assistant**.
+3. Aktiviere die Integration.
+4. Trage die URL ein (z. B. `http://homeassistant.local:8123`).
+5. Speichere das **Access Token** im AuraGo-Vault.
+6. Speichern und neu starten.
+
+> [!TIP]
+> Aktiviere `readonly` für einen reinen Monitoring-Zugriff.
 
 #### Verwendung im Chat
 - "Schalte das Licht im Wohnzimmer an."
@@ -586,29 +629,53 @@ home_assistant:
 
 ### MQTT Integration
 
-Für IoT-Geräte und Smart-Home-Automation.
+Verbinde AuraGo mit einem MQTT-Broker für IoT-Geräte und Smart-Home-Automation. AuraGo kann Topics abonnieren, Nachrichten puffern, Ereignisse an den Agenten weiterleiten und den Verfügbarkeitsstatus per Last Will and Testament (LWT) veröffentlichen.
 
-**Web-UI:** Config → Integrationen → MQTT → Broker-URL, Client-ID und optional Username/Passwort eingeben. Topics zur Subscription hinzufügen.
-
-MQTT-Einstellungen und Passwortänderungen im Vault werden ohne Serverneustart
-übernommen. Der Verbindungstest verwendet den gespeicherten Stand und einen
-eigenen kurzlebigen Client.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Smart Home & Geräte → MQTT**.
+2. Aktiviere die Integration.
+3. Gib die **Broker-URL** ein (z. B. `tcp://localhost:1883` oder `mqtts://broker:8883`), dazu die Client-ID und optional Username/Passwort.
+4. Füge **Topics** hinzu, auf die AuraGo abonniert.
+5. Aktiviere optional **Relay to Agent** oder die Veröffentlichung der **Availability**.
+6. Speichere Zugangsdaten bei Bedarf im Vault.
+7. Speichern. MQTT-Einstellungen und Passwortänderungen im Vault werden ohne Serverneustart übernommen. Der Verbindungstest verwendet den gespeicherten Stand und einen eigenen kurzlebigen Client.
 
 #### YAML-Referenz
 ```yaml
 mqtt:
   enabled: true
   broker: "mqtts://mqtt.example.com:8883"
+  client_id: aurago
+  username: ""
   topics:
     - "home/+/sensors"
+  qos: 0
+  relay_to_agent: false
+  allow_unauthenticated_relay: false
+  allow_untrusted_transport: false
+  connect_timeout: 15
+  clean_session: true
+  trigger_min_interval_seconds: 0
+  tls:
+    enabled: false
+    ca_file: ""
+    cert_file: ""
+    key_file: ""
+    insecure_skip_verify: false
+  buffer:
+    max_messages: 500
+    max_age_hours: 0
+    max_payload_bytes: 262144
+  availability:
+    enabled: false
+    topic: aurago/status
+    online_payload: online
+    offline_payload: offline
+    qos: 1
+    retain: true
 ```
 
-Sichere URL-Schemata verwenden immer TLS. Der TLS-Schalter zusammen mit einer
-Klartext-URL wird abgelehnt; Schema und Port werden nicht automatisch geändert.
-CA-Dateien müssen gültig sein, Client-Zertifikate benötigen den passenden Schlüssel.
-Passwörter werden einschließlich Leerzeichen gespeichert. Die Reihenfolge ist
-Vault → `MQTT_PASSWORD` → leer; nach Löschen des Vault-Eintrags gilt wieder der
-Umgebungswert. Weitere Details: [MQTT-Betrieb](../../mqtt.md).
+`trigger_min_interval_seconds` begrenzt, wie oft MQTT-Ereignisse Missionen starten können (0 = deaktiviert).
 
 Die Weiterleitung an den Agenten, die Frigate-Weiterleitungen und MQTT-ausgelöste
 Missionen starten Agentenläufe nur, wenn sich AuraGo mit Benutzernamen oder
@@ -621,11 +688,23 @@ ohne Authentifizierung laufen weiter (das Update schreibt
 Ein Benutzername schützt die Weiterleitung nur, wenn der Broker anonyme Clients
 ablehnt (bei Mosquitto `allow_anonymous false`).
 
+Sichere URL-Schemata verwenden immer TLS. Der TLS-Schalter zusammen mit einer
+Klartext-URL wird abgelehnt; Schema und Port werden nicht automatisch geändert.
+CA-Dateien müssen gültig sein, Client-Zertifikate benötigen den passenden Schlüssel.
+Passwörter werden einschließlich Leerzeichen gespeichert. Die Reihenfolge ist
+Vault → `MQTT_PASSWORD` → leer; nach Löschen des Vault-Eintrags gilt wieder der
+Umgebungswert. Weitere Details: [MQTT-Betrieb](../../mqtt.md).
+
 ### FritzBox Integration
 
 Steuere AVM Fritz!Box-Router über TR-064.
 
-**Web-UI:** Config → Integrationen → FritzBox → Host, Username und gewünschte Module (System, Netzwerk, Smart-Home, etc.) aktivieren. Passwort im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Fritz!Box**.
+2. Aktiviere die Integration.
+3. Gib **Host**, **Port** und **Username** ein und speichere das **Passwort** im Vault.
+4. Schalte die gewünschten Teilsysteme um (System, Netzwerk mit Hosts/WLAN, Smart Home, Telefonie etc.).
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -651,13 +730,19 @@ Das Widget zeigt nur Bereiche, deren Funktionsgruppen in der Fritz!Box-Konfigura
 
 DNS-Filterung und -Blockierung verwalten.
 
-**Web-UI:** Config → Integrationen → AdGuard → URL und Username eingeben. Passwort im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → AdGuard Home**.
+2. Aktiviere die Integration.
+3. Gib **URL** und **Username** ein.
+4. Speichere das **Passwort** im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 adguard:
   enabled: true
   url: "http://adguard.local:3000"
+  username: "admin"
 ```
 
 ### Bluetooth-Integration
@@ -669,7 +754,7 @@ erfordert einen deaktivierten Nur-Lesen-Modus; die Wiedergabe durch den Agenten
 benötigt zusätzlich eine erreichbare PipeWire- oder PulseAudio-Benutzersitzung
 und `allow_playback`.
 
-Unter **Konfiguration → Smart Home → Bluetooth** kannst du neu erkennen, Geräte
+Unter **Konfiguration → Smart Home & Geräte → Bluetooth** kannst du neu erkennen, Geräte
 suchen, koppeln, verbinden und einen lokalen Testton abspielen. AuraGo routet
 nur seinen eigenen Audiostream und ändert das Standard-Ausgabegerät des Systems
 nicht. Pakete, Konfiguration, Docker-Einschränkungen und Fehlerdiagnose stehen
@@ -683,7 +768,12 @@ den Agenten ein; Admins in der Desktop-App und auf der Config-Seite nicht.
 
 Sende Text-to-Speech und Medien an Chromecast-Geräte.
 
-**Web-UI:** Config → Integrationen → Chromecast → TTS-Port konfigurieren. Für private LAN-Medienquellen kannst du erlaubte Medien-Hosts eintragen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Smart Home & Geräte → Chromecast**.
+2. Aktiviere die Integration.
+3. Stelle den **TTS-Port** ein.
+4. Trage bei Bedarf private Medien-Hosts unter **Erlaubte Medien-Hosts** ein (LAN-Video-/Audioquellen).
+5. Speichern und neu starten.
 
 > [!TIP]
 > Voraussetzung: Chromecast-Gerät im gleichen Netzwerk und TTS konfiguriert.
@@ -709,7 +799,11 @@ Private Medien-URLs sind standardmäßig blockiert. Von AuraGo erzeugte `/tts/`-
 
 Videoüberwachung und NVR-Management über Frigate.
 
-**Web-UI:** Config → Integrationen → Frigate → URL und API-Token eingeben. Optional: Event-Relay, Review-Relay und Media-Speicherung aktivieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Smart Home & Geräte → Frigate NVR**.
+2. Aktiviere die Integration.
+3. Gib URL und API-Token ein. Optional: Event-Relay, Review-Relay und Media-Speicherung aktivieren.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -728,7 +822,7 @@ frigate:
 
 ### go2rtc-Kameraintegration
 
-AuraGo kann einen fest gekoppelten und gehärteten go2rtc-Docker-Sidecar für Kamerastreams betreiben. Kameraquellen bleiben ausschließlich im Vault. Unter **Config → Netzwerk & Remote → go2rtc-Kameras** kannst du die gespeicherte Konfiguration testen und den Container verwalten. Die Virtual-Desktop-App **Netzwerkkameras** (`/desktop?app=network-cameras`) bietet Kameraansichten, begrenzte ONVIF-Suche, manuelle Einrichtung und Snapshots. Die originale go2rtc-Weboberfläche ist optional und schreibgeschützt.
+AuraGo kann einen fest gekoppelten und gehärteten go2rtc-Docker-Sidecar für Kamerastreams betreiben. Kameraquellen bleiben ausschließlich im Vault. Unter **Konfiguration → Smart Home & Geräte → go2rtc-Kameras** kannst du die gespeicherte Konfiguration testen und den Container verwalten. Die Virtual-Desktop-App **Netzwerkkameras** (`/desktop?app=network-cameras`) bietet Kameraansichten, begrenzte ONVIF-Suche, manuelle Einrichtung und Snapshots. Die originale go2rtc-Weboberfläche ist optional und schreibgeschützt.
 
 Kameravorschauen starten ohne Ton. Der Tonschalter in der App-Toolbar schaltet den Ton der laufenden Vorschauen ein und aus, ohne den Stream neu zu starten, und AuraGo merkt sich diese Wahl für den nächsten Start der App.
 
@@ -762,7 +856,13 @@ Im Modus **Erkennung** erkennt die App **Netzwerkkameras** Personen in den Kamer
 
 Überwache und steuere 3D-Drucker mit dem `three_d_printer`-Tool. Unterstützt **Elegoo Centauri Carbon** (SDCP WebSocket) und **Klipper/Moonraker** (HTTP API).
 
-**Web-UI:** Config → Integrationen → 3D Printers → Drucker hinzufügen, optionale Klipper-Moonraker-API-Keys im Vault speichern, `readonly: true` für Nur-Monitor.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Smart Home & Geräte → 3D-Drucker**.
+2. Aktiviere die Integration.
+3. Füge Drucker unter **Elegoo Centauri Carbon** oder **Klipper** mit `id`, `name` und `url` hinzu.
+4. Gib optionale Klipper-Moonraker-API-Keys in der UI ein; sie liegen nur im Vault und werden nicht in der `config.yaml` gespeichert.
+5. Setze `readonly: true` für einen reinen Monitoring-Zugriff (blockiert Start, Pause und Abbruch).
+6. Test: `POST /api/3d-printers/test` (nur Status, keine Mutation).
 
 #### YAML-Referenz
 ```yaml
@@ -776,6 +876,7 @@ three_d_printers:
       - id: "lab-printer"
         name: "Elegoo Centauri Carbon"
         url: "ws://192.168.1.50/websocket"
+        mainboard_id: ""
         timeout_seconds: 10
   klipper:
     enabled: false
@@ -784,11 +885,14 @@ three_d_printers:
         name: "Voron 2.4"
         url: "http://192.168.1.60:7125"
         timeout_seconds: 10
+        webcam_name: ""
 ```
 
-**API:** `POST /api/3d-printers/test` (nur Status, keine Mutation), Kamera-Snapshot/Stream pro `printer_id`.
+**Kamera-APIs:**
+- `GET /api/3d-printers/{printer_id}/camera/snapshot`
+- `GET /api/3d-printers/{printer_id}/camera/stream`
 
-**Agent-Tool:** `three_d_printer` — u. a. `status`, `camera_snapshot`, `show_live_stream`, `start_print`, `pause_print` (Schreibzugriff erfordert `readonly: false`).
+**Agent-Tool:** `three_d_printer` — Operationen: `list_printers`, `test_connection`, `status`, `attributes`, `files`, `history`, `camera_url`, `camera_snapshot`, `analyze_camera`, `show_live_stream`, `start_print`, `pause_print`, `resume_print`, `cancel_print`, `set_camera_light`, `enable_camera`, `disable_camera` (Schreibzugriff erfordert `readonly: false`).
 
 ### Cheap Yellow Display
 
@@ -796,7 +900,7 @@ Ein gekoppeltes ESP32-2432S028R (Cheap Yellow Display) zeigt AuraGo-Status auf d
 
 Firmware: [antibyte/aurago-cyd](https://github.com/antibyte/aurago-cyd).
 
-1. **Config → Smart Home → Cheap Yellow Display** öffnen.
+1. **Konfiguration → Smart Home & Geräte → Cheap Yellow Display** öffnen.
 2. Integration aktivieren und speichern.
 3. **Display-Token erzeugen**. Den 9-Zeichen-Code (`XXX XXX XXX`) einmal kopieren. `aura_` steht auf dem Glas schon.
 4. Display flashen, `agocyd-XXXX` beitreten und die **Display-URL** aus dieser Config-Seite eintragen (`https://<lan-ip>:8443` bei HTTPS). Dann die 9 Zeichen auf dem Glas eintippen. Host oder Port falsch: auf dem Verbindungsscreen **Edit** tippen.
@@ -815,9 +919,13 @@ Server, Container, Storage, Netzwerk, Dashboards und Hosting.
 
 ### Docker Integration
 
-Verwalte Docker-Container über AuraGo.
+Verwalte Docker-Container, Images und Netzwerke über AuraGo.
 
-**Web-UI:** Config → Integrationen → Docker → Host-URL eingeben (z. B. `unix:///var/run/docker.sock`).
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Docker**.
+2. Aktiviere die Integration.
+3. Setze den **Docker-Host** (`unix:///var/run/docker.sock` unter Linux/macOS, `npipe:////./pipe/docker_engine` unter Windows oder eine entfernte `tcp://`-Adresse).
+4. Speichern und neu starten.
 
 > [!WARNING]
 > **Sicherheit:** Der Docker-Zugriff ermöglicht volle Host-Kontrolle. Aktiviere `readonly` für mehr Sicherheit.
@@ -840,7 +948,7 @@ Der Agent kann `docker compose` für Dateien in seinem Workspace ausführen. Vor
 
 Mit einem Docker Compose älter als v2.35 löst AuraGo einen genannten Service eines inaktiven Profils mit `docker compose config -- <service>` auf. Schlägt das fehl (etwa weil eine env-Datei fehlt), lehnt es `up` und `create` ab; `build` und `pull`, die keine env-Dateien brauchen, laufen mit Hostzugriff ungeprüft (außer die Compose-Datei selbst nennt AuraGos eigene Dateien oder den Master-Key) und werden ohne ihn abgelehnt. Die Pfade von env-Dateien kann es dort nicht auflisten: Ohne Hostzugriff lehnt es `up`/`create` für Dateien mit `env_file`, `include:` oder `extends:` ab. Bekannte Einschränkung: `down`, `start`, `stop`, `restart` und `rm` können bei so einem Compose die Provider und Hooks eines genannten Profil-Service nicht prüfen.
 
-Traefik, Portainer, Watchtower, Home Assistant, Frigate, node-exporter oder Medienserver mit Host-Ordnern brauchen den Hostzugriff. Konfigurationen, die es vor dieser Einstellung schon gab, haben ihn automatisch eingeschaltet (das Update schreibt `allow_host_access: true`); neue Installationen starten mit `false`. Du schaltest ihn unter **Config → Gefahrenzone → Docker-Hostzugriff für Compose-Stacks des Agenten** um. Der Sicherheitscheck warnt, solange er eingeschaltet ist.
+Traefik, Portainer, Watchtower, Home Assistant, Frigate, node-exporter oder Medienserver mit Host-Ordnern brauchen den Hostzugriff. Konfigurationen, die es vor dieser Einstellung schon gab, haben ihn automatisch eingeschaltet (das Update schreibt `allow_host_access: true`); neue Installationen starten mit `false`. Du schaltest ihn unter **Konfiguration → ⚠️ Gefahrenzone → Docker-Hostzugriff für Compose-Stacks des Agenten** um. Der Sicherheitscheck warnt, solange er eingeschaltet ist.
 
 > [!WARNING]
 > Mit eingeschaltetem Hostzugriff legt ein Bind eines übergeordneten Verzeichnisses wie `/` (node-exporter) AuraGos Vault, `config.yaml` und Master-Key trotzdem für diesen Container offen. Gesperrt sind nur AuraGos eigene Pfade selbst.
@@ -871,7 +979,7 @@ Beide Schalter müssen aktiv sein:
 Linux-Mutationen erfordern zusätzlich `agent.sudo_enabled: true`, `agent.sudo_unrestricted: true`, das Vault-Secret `sudo_password` und eine Service-Umgebung ohne `NoNewPrivileges` oder `ProtectSystem=strict`. Der Host braucht außerdem sudo-Timestamp-Caching (`timestamp_timeout` ≠ 0) oder eine NOPASSWD-Regel für den AuraGo-Benutzer, weil das Passwort nur einen sudo-Timestamp validiert und die Paketverwaltung mit `sudo -n` läuft. Leseoperationen bleiben verfügbar, wenn systemweite Schreibzugriffe gesperrt sind.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Gefahrenzone** und aktiviere **Paketverwaltung (package_manager)**.
+1. Öffne **Konfiguration → ⚠️ Gefahrenzone** und aktiviere **Paketverwaltung (package_manager)**.
 2. Setze `package_manager.enabled` und Detail-Optionen (`readonly`, `allow_install`, …) in der `config.yaml` (kein eigener Config-Menüpunkt für den `package_manager`-Block).
 3. Speichern und AuraGo neu starten.
 
@@ -898,7 +1006,12 @@ agent:
 
 VM- und Container-Verwaltung.
 
-**Web-UI:** Config → Integrationen → Proxmox → URL, Node-Name und Token-ID eingeben. Das Token wird im Vault gespeichert.
+#### Einrichtung in der Web-UI
+1. Gehe in Proxmox zu **Datacenter → Permissions → API Tokens** und erstelle ein Token für einen Benutzer (z. B. `root@pam`).
+2. Öffne **Konfiguration → Infrastruktur & Monitoring → Proxmox**.
+3. Aktiviere die Integration und gib **URL**, **Token-ID** und **Node**-Namen ein.
+4. Speichere das Token-Secret im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -915,21 +1028,32 @@ proxmox:
 
 Playbook-Ausführung.
 
-**Web-UI:** Config → Integrationen → Ansible → Modus (sidecar/remote), URL, Timeout und Verzeichnisse konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Ansible**.
+2. Aktiviere die Integration.
+3. Wähle den Modus (`sidecar` oder `local`).
+4. Gib im Sidecar-Modus die **API-URL** ein und speichere das **API-Token** im Vault.
+5. Konfiguriere Timeout und Verzeichnisse (`playbooks_dir`, `default_inventory`).
+6. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 ansible:
   enabled: true
   mode: sidecar
-  url: "http://localhost:5000"
+  url: "http://127.0.0.1:5001"
 ```
 
 ### TrueNAS Integration
 
 Verwalte ZFS-Storage-Pools, Datasets, Snapshots und Shares.
 
-**Web-UI:** Config → Integrationen → TrueNAS → Host, Port und HTTPS aktivieren. API-Key im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Erstelle in TrueNAS unter **System → API Keys** einen Schlüssel mit dem Namen „AuraGo".
+2. Öffne **Konfiguration → Infrastruktur & Monitoring → TrueNAS**.
+3. Aktiviere die Integration, gib **Host** und **Port** ein und aktiviere **HTTPS**.
+4. Speichere den API-Key im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -961,7 +1085,12 @@ Fehlt `allow_power_actions` in einer schon aktiven, beschreibbaren Konfiguration
 
 Die Integration bildet bewusst nicht die gesamte MeshCtrl-Oberfläche ab. Benutzer-/Gruppenverwaltung, Datei-Upload/-Download, interaktive Shell, Desktop-Relay, WebRelay, Invite-Links, Device Sharing, Reports und weitere Relay-Funktionen brauchen zusätzliche Command- oder `meshrelay.ashx`-Unterstützung.
 
-**Web-UI:** Config → Integrationen → MeshCentral. URL, Benutzername und entweder Passwort oder Login-Token plus Geheimnis eintragen. Nur-Lesen und Stromaktionen stellst du getrennt ein. Der Verbindungstest ist nur für Administratoren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → MeshCentral**.
+2. Aktiviere die Integration und stell Nur-Lesen-Modus und Stromaktionen getrennt ein.
+3. Gib Server-URL, Benutzernamen und entweder ein Passwort oder ein Login-Token plus Geheimnis ein.
+4. Für eine eigene CA setze `ca_file` und lass `insecure` aus.
+5. Speichern. Der Verbindungstest ist nur für Administratoren.
 
 #### YAML-Referenz
 ```yaml
@@ -980,7 +1109,13 @@ meshcentral:
 
 VPN-Status und -Verwaltung.
 
-**Web-UI:** Config → Integrationen → Tailscale → Tailnet-Name eingeben. Für den eingebetteten tsnet-Node können Hostname, Ports und Funnel separat aktiviert werden.
+#### Einrichtung in der Web-UI
+1. Erzeuge im [Tailscale Admin Console](https://login.tailscale.com/admin/settings/keys) einen API-Key.
+2. Öffne **Konfiguration → Infrastruktur & Monitoring → Tailscale**.
+3. Aktiviere die Integration und gib den **Tailnet**-Namen ein.
+4. Speichere den API-Key im Vault.
+5. Speichern und neu starten.
+6. Für den eingebetteten tsnet-Node können Hostname, Ports und Funnel separat aktiviert werden.
 
 #### YAML-Referenz
 ```yaml
@@ -1023,15 +1158,22 @@ tsnet-Zustand und prüft einen zuvor gesunden Knoten nach dem Neustart erneut.
 Sicherer Tunnel für Remote-Zugriff ohne öffentliche IP oder Port-Forwarding.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Cloudflare Tunnel**.
-2. Wähle den Modus (`auto`, `docker`, `native`) und die Auth-Methode (`token`, `named`, `quick`).
-3. Trage **Account ID** und optional **Tunnel Name** ein.
-4. Speichere den **Connector Token** im Vault.
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → Cloudflare Tunnel**.
+2. Aktiviere die Integration.
+3. Wähle den Laufzeitmodus (`auto`, `docker`, `native`) und die Authentifizierungsmethode (`token`, `named`, `quick`).
+4. Trage die **Konto-ID** ein (für benannte Tunnel und API-basiertes `noTLSVerify` nötig) und bei einem benannten Tunnel zusätzlich den **Tunnel-Namen**.
+5. Wähle die freizulegenden Dienste (**AuraGo Web-UI exponieren**, **Homepage-Webserver exponieren**).
+6. Speichere den **Connector-Token** im Vault (`cloudflared_token`).
+7. Speichern und neu starten.
 
 #### Connector Token erhalten
 1. [Cloudflare Zero Trust](https://one.dash.cloudflare.com) → Networks → Tunnels.
 2. "Create a tunnel" → Cloudflared → Name vergeben.
 3. Kopiere den Token und speichere ihn im Vault unter `cloudflared_token`.
+
+AuraGo kann den `cloudflared`-Container automatisch verwalten.
+
+Token-Tunnel verwenden den im Cloudflare-Dashboard verwalteten Connector-Token und starten `cloudflared tunnel run`; im Token-Modus hängt AuraGo keine lokale `--url` an. Quick-Tunnel nutzen weiterhin eine lokale Origin-URL und respektieren einen expliziten Quick-Tunnel-Port, bevor sie auf Loopback, HTTPS, Homepage oder Web-UI-Ports aus der Laufzeitkonfiguration zurückfallen.
 
 #### YAML-Referenz
 ```yaml
@@ -1039,35 +1181,50 @@ cloudflare_tunnel:
   enabled: true
   mode: auto
   auth_method: token
+  account_id: "DEIN_ACCOUNT_ID"
+  tunnel_name: "aurago"
+  tunnel_id: "DEIN_TUNNEL_ID"
+  expose_web_ui: true
+  expose_homepage: false
+  loopback_port: 18080
+  metrics_port: 0
+  log_level: info
 ```
 
-Token-Tunnel verwenden den im Cloudflare-Dashboard verwalteten Connector-Token und starten `cloudflared tunnel run`; im Token-Modus hängt AuraGo keine lokale `--url` an. Quick-Tunnel nutzen weiterhin eine lokale Origin-URL und respektieren einen expliziten Quick-Tunnel-Port, bevor sie auf Loopback, HTTPS, Homepage oder Web-UI-Ports aus der Laufzeitkonfiguration zurückfallen.
+> 🔒 Der Connector-Token wird im Vault als `cloudflared_token` gespeichert.
 
 ### S3-kompatible Cloud Storage
 
 Zugriff auf S3, MinIO, Wasabi und andere S3-kompatible Speicher.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → S3**.
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → S3-Speicher**.
 2. Aktiviere die Integration.
-3. Trage Endpoint, Region und optional Standard-Bucket ein.
+3. Trage **Endpoint**, **Region**, **Bucket** und **Access Key** ein.
 4. Aktiviere **Path Style** für MinIO.
-5. Speichere Access Key und Secret Key im Vault.
+5. Speichere den **Secret Key** im Vault.
+6. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 s3:
   enabled: true
+  readonly: false
   endpoint: "https://s3.amazonaws.com"
   region: "us-east-1"
+  bucket: "mein-bucket"
+  use_path_style: false
+  insecure: false
 ```
+
+> 🔒 Access Key und Secret Key werden im Vault als `s3_access_key` und `s3_secret_key` gespeichert.
 
 ### OneDrive Integration
 
 Zugriff auf Microsoft OneDrive über Microsoft Graph API.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → OneDrive**.
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → OneDrive**.
 2. Aktiviere die Integration.
 3. Trage **Client ID** und **Tenant ID** ein.
 4. Starte die OAuth2-Authentifizierung über die Web-UI.
@@ -1079,22 +1236,23 @@ onedrive:
   enabled: true
   client_id: "YOUR_CLIENT_ID"
   tenant_id: "common"
-  client_secret_vault_key: "onedrive_client_secret"
-  graph_scopes:
-    - "Files.Read"
-    - "Files.ReadWrite"
-  upload_folder: "AuraGo"
+  allow_public_share: false
+  readonly: false
 ```
 
 ### WebDAV/Koofr
 
-#### WebDAV
-**Web-UI:** Config → Integrationen → WebDAV → URL und Username eingeben. Passwort im Vault speichern.
+Zugriff auf Cloud-Speicher über WebDAV-kompatible Dienste.
 
-#### Koofr
-**Web-UI:** Config → Integrationen → Koofr → Username und App-Passwort eingeben.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → WebDAV** (oder **Koofr**).
+2. Aktiviere die Integration.
+3. Gib bei WebDAV **URL** und **Username** ein und speichere das **Passwort** im Vault; bei Koofr Username und **App-Passwort**.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
+
+**WebDAV:**
 ```yaml
 webdav:
   enabled: true
@@ -1102,18 +1260,22 @@ webdav:
   auth_type: basic
   url: "https://cloud.example.com/remote.php/dav/files/username/"
   username: "user@example.com"
+```
 
+**Koofr:**
+```yaml
 koofr:
   enabled: true
   readonly: false
   username: "user@example.com"
+  base_url: "https://app.koofr.net"
 ```
 
-> Passwörter und Tokens werden im Vault gespeichert, nicht als `password` oder `token` in der `config.yaml`.
+> 🔒 Passwörter und Tokens werden im Vault gespeichert, nicht als `password` oder `token` in der `config.yaml`.
 
 ### Lokale SMB- und NFS-Freigaben
 
-AuraGo kann Shares auf dem eigenen Linux- oder Windows-Host prüfen und verwalten. Öffne **Config → Netzwerk & Remote → Netzwerkfreigaben** und verwende **Neu erkennen** für eine passive Capability-Prüfung. Dabei werden keine Pakete installiert, Dienste gestartet, Samba-Registry-Shares aktiviert oder globale Serverkonfigurationen verändert. Die Integration mountet keine Remote-Shares und verwaltet keine Benutzer oder Passwörter.
+AuraGo kann Shares auf dem eigenen Linux- oder Windows-Host prüfen und verwalten. Öffne **Konfiguration → System → Lokale Netzwerkfreigaben** und verwende **Neu erkennen** für eine passive Capability-Prüfung. Dabei werden keine Pakete installiert, Dienste gestartet, Samba-Registry-Shares aktiviert oder globale Serverkonfigurationen verändert. Die Integration mountet keine Remote-Shares und verwaltet keine Benutzer oder Passwörter.
 
 #### Ownership und Berechtigungen
 
@@ -1146,19 +1308,27 @@ Die Standard-Docker-Bereitstellung meldet Host-Mutationen als nicht verfügbar, 
 
 ### LDAP Integration
 
-Authentifizierung und Benutzerverwaltung über LDAP/Active Directory.
+Abfragen und Authentifizierung über LDAP/Active Directory. Das Tool `ldap` kann Benutzer und Gruppen suchen, Details abrufen, Gruppen auflisten und Zugangsdaten prüfen. Schreiboperationen sind gesperrt, solange der LDAP-Lesemodus aktiv ist.
 
-**Web-UI:** Config → Integrationen → LDAP → Server-URL, Base DN und Bind-Credentials konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → LDAP / AD**.
+2. Aktiviere die Integration.
+3. Gib **Server-URL**, **Base DN** und Bind-DN ein.
+4. Speichere das Bind-Passwort im Vault.
+5. Aktiviere, wo verfügbar, TLS oder LDAPS.
+6. Nutze die Test-Schaltfläche, bevor du nicht nur lesende Operationen erlaubst.
 
 #### YAML-Referenz
 ```yaml
 ldap:
   enabled: true
-  url: "ldap://ldap.example.com:389"
+  host: "ldap.example.com"
+  port: 636
   base_dn: "dc=example,dc=com"
   bind_dn: "cn=admin,dc=example,dc=com"
   use_tls: true
   insecure_skip_verify: false
+  readonly: true
 ```
 
 ### Homepage Integration
@@ -1166,7 +1336,7 @@ ldap:
 Erstelle und deploye persönliche Startseiten/Dashboards.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Homepage**.
+1. Öffne **Konfiguration → Apps & Arbeitsbereiche → Homepage**.
 2. Aktiviere die Integration.
 3. Konfiguriere Deployment-Host, Benutzer und Zielpfad.
 4. Optional: Aktiviere lokalen Webserver (`allow_local_server`).
@@ -1179,7 +1349,10 @@ homepage:
   deploy_host: "server.example.com"
   deploy_user: "deploy"
   deploy_path: "/var/www/homepage"
-  webserver_config_path: "/etc/nginx/sites-available/homepage"
+  webserver_enabled: true
+  webserver_port: 8080
+  webserver_domain: "homepage.example.com"
+  webserver_internal_only: false
   allow_deploy: true
   allow_local_server: false
 ```
@@ -1188,23 +1361,32 @@ homepage:
 
 Monitoring und Observability über Grafana.
 
-**Web-UI:** Config → Integrationen → Grafana → Base-URL eingeben. API-Key im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Grafana**.
+2. Aktiviere die Integration.
+3. Gib die Base-URL ein und speichere den API-Key im Vault.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 grafana:
   enabled: true
   base_url: "http://grafana.local:3000"
-  readonly: false
+  readonly: true
   insecure_ssl: false
-  request_timeout: 30
+  request_timeout: 15
 ```
 
 ### Uptime Kuma Integration
 
 Überwache die Erreichbarkeit von Diensten mit Uptime Kuma.
 
-**Web-UI:** Config → Integrationen → Uptime Kuma → Base-URL eingeben. API-Key im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Uptime Kuma**.
+2. Aktiviere die Integration.
+3. Gib die **Base-URL** ein.
+4. Speichere den API-Key im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1217,7 +1399,12 @@ uptime_kuma:
 
 Deploye statische Webseiten direkt auf Netlify.
 
-**Web-UI:** Config → Integrationen → Netlify → Site-ID und Team-Slug eingeben. Personal Access Token im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → Netlify**.
+2. Aktiviere die Integration.
+3. Gib den **Team-Slug** und optional die **Site-ID** ein.
+4. Speichere das Personal Access Token im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1226,13 +1413,19 @@ netlify:
   allow_deploy: false
   allow_site_management: false
   allow_env_management: false
+  team_slug: "dein-team"
 ```
 
 ### Vercel Integration
 
 Deploye Web-Projekte direkt auf Vercel.
 
-**Web-UI:** Config → Integrationen → Vercel → Team-Slug eingeben. API-Token im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → Vercel**.
+2. Aktiviere die Integration.
+3. Gib den **Team-Slug** ein (optional zusätzlich die Team-ID).
+4. Speichere das API-Token im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1251,7 +1444,12 @@ Lokale und gehostete Modelle, Fallbacks, Guardian-Prüfungen und generative Medi
 
 Lokale LLM-Verwaltung.
 
-**Web-UI:** Config → Integrationen → Ollama → URL eingeben (z. B. `http://localhost:11434`). Optional: Verwaltung eines lokalen Docker-Containers aktivieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → KI-Modelle → Ollama**.
+2. Aktiviere die Integration.
+3. Gib die **URL** deiner Ollama-Instanz ein (z. B. `http://localhost:11434`).
+4. Aktiviere optional **Verwaltete Instanz**, damit AuraGo Ollama in Docker ausführt.
+5. Speichern und neu starten.
 
 #### Managed Ollama
 
@@ -1270,7 +1468,7 @@ ollama:
     container_port: 11434
     use_host_gpu: false
     gpu_backend: "auto"
-    default_models: ["llama3.1"]
+    default_models: []
     memory_limit: ""
     volume_path: ""
 ```
@@ -1280,7 +1478,7 @@ ollama:
 Zugang zum Hugging Face Hub für Modelle, Datasets, Papers und Jobs. Ermöglicht Suche, Download und Verwaltung von KI-Ressourcen direkt aus AuraGo.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → HuggingFace** (falls verfügbar).
+1. Öffne **Konfiguration → Externe Tool-Quellen → Hugging Face** (falls verfügbar).
 2. Aktiviere die Integration.
 3. Konfiguriere Berechtigungen (Read-Only, Schreibzugriff, Job-Zugriff, geplante Jobs und optionale Job-Token-Injektion).
 4. Optional: Definiere erlaubte Namespaces und Repositorys für zusätzliche Sicherheit.
@@ -1345,7 +1543,7 @@ huggingface:
 Routing für unterstützten LLM-Traffic über Cloudflare AI Gateway, ohne dass Statusprüfungen Tokens verbrauchen.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → AI Gateway**.
+1. Öffne **Konfiguration → KI-Modelle → KI-Gateway**.
 2. Aktiviere die Integration und trage **Account ID** sowie **Gateway ID** ein.
 3. Das Routing nutzt sichere native Anbieter-Routen und erhält eigene Endpunkte. Einen allgemeinen `/openai`-Fallback gibt es nicht.
 4. Wähle den Logging-Modus. `metadata_only` respektiert Cloudflares Logging-Schalter und unterdrückt Payloads; `full` speichert ausdrücklich Prompts und Antworten; `off` unterdrückt sämtliche Logs.
@@ -1372,20 +1570,30 @@ ai_gateway:
 
 Failover-LLM, der automatisch aktiviert wird, wenn der Haupt-Provider ausfällt.
 
-**Web-UI:** Config → Integrationen → Fallback LLM → Modell und Schwellenwert konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → KI-Modelle → Fallback-LLM**.
+2. Aktiviere die Integration.
+3. Gib **API-Key**, **Base-URL** und **Modell** ein.
+4. Stelle den Fehlerschwellenwert (`error_threshold`) ein.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 fallback_llm:
   enabled: true
-  model: ""
+  api_key: "DEIN_API_KEY"
+  model: "llama3.1"
 ```
 
 ### LLM Guardian
 
 Sicherheits- und Policy-Engine für eingehende und ausgehende Inhalte.
 
-**Web-UI:** Config → Integrationen → LLM Guardian → Provider, Modell und Stärke-Level konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Vernetzung & Sicherheit → LLM Wächter**.
+2. Aktiviere die Integration.
+3. Wähle **Provider**, **Modell** und **Standard-Level**.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1399,7 +1607,7 @@ llm_guardian:
 Einheitliche API für SEO, SERP, Web-Scraping und Social-Media-Daten (YouTube, TikTok, Instagram, Amazon).
 
 #### Web-UI Einrichtung
-1. Öffne **Config → Integrationen → YepAPI**.
+1. Öffne **Konfiguration → Externe Tool-Quellen → YepAPI**.
 2. Aktiviere die Integration.
 3. Speichere den API-Key im Vault (Schlüssel: `yepapi_api_key`).
 4. Konfiguriere bei Bedarf einzelne Dienste ein/aus.
@@ -1441,13 +1649,19 @@ yepapi:
 
 Generiere Bilder über unterstützte Provider.
 
-**Web-UI:** Config → Integrationen → Image Generation → Provider, Modell und Limits einstellen. API-Key im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Bildgenerierung**.
+2. Aktiviere die Integration.
+3. Wähle **Provider** und **Modell** und stelle die Limits ein.
+4. Speichere den API-Key im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 image_generation:
   enabled: true
-  provider: ""
+  provider: "openai"
+  model: "dall-e-3"
 ```
 
 ### Video Generation
@@ -1465,7 +1679,13 @@ Generiere kurze Videos aus Text-Prompts oder Bildvorlagen. Unterstützte Provide
 | Media Registry | Generierte MP4-Dateien werden automatisch registriert |
 | Tageslimits | Kosten und Provider-Nutzung mit `max_daily` begrenzen |
 
-**Web-UI:** Config → Integrationen → Video Generation → Provider (`minimax` oder `google`), Modell, Dauer, Auflösung, Seitenverhältnis und Tageslimit konfigurieren. Zugangsdaten im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Videogenerierung**.
+2. Aktiviere die Integration.
+3. Wähle einen **Provider** (`minimax` oder `google`) und ein Modell.
+4. Stelle Dauer, Auflösung, Seitenverhältnis und Tageslimits ein.
+5. Speichere die Provider-Zugangsdaten im Vault.
+6. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1473,10 +1693,10 @@ video_generation:
   enabled: true
   provider: "minimax"
   model: "hailuo-02"
-  duration_seconds: 6
-  resolution: "720p"
-  aspect_ratio: "16:9"
-  max_daily: 5
+  default_duration_seconds: 6
+  default_resolution: "768P"
+  default_aspect_ratio: "16:9"
+  max_daily: 0
 ```
 
 Im Chat nutzt der Agent dafür `generate_video`. Bereits vorhandene Videodateien kann `send_video` mit Inline-Player an den Benutzer senden.
@@ -1485,7 +1705,10 @@ Im Chat nutzt der Agent dafür `generate_video`. Bereits vorhandene Videodateien
 
 KI-Musik-Generierung über unterstützte Provider.
 
-**Web-UI:** Config → Integrationen → Music Generation → Provider und Limits einstellen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Musikgenerierung**.
+2. Aktiviere die Integration und stelle Provider und Tageslimits ein.
+3. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1493,14 +1716,19 @@ music_generation:
   enabled: true
   provider: ""
   model: ""
-  max_daily: 10
+  max_daily: 0
 ```
 
 ### MCP (Model Context Protocol)
 
 Verbinde externe MCP-Server (Client) oder stelle AuraGo selbst als MCP-Server bereit.
 
-**Web-UI:** Config → Integrationen → MCP → Client/Server konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Externe Tool-Quellen → MCP-Server**.
+2. Aktiviere Client und/oder Server nach Bedarf.
+3. Füge lokale stdio-Befehle oder Netzwerk-Server-URLs, optionale Header und optionale Tool-Limits pro Server hinzu.
+4. Nutze **Verbindung testen**, um Initialize und Tool-Discovery vor dem Speichern auszuführen.
+5. Speichern und neu starten.
 
 #### MCP-Client
 Erlaubt dem Agenten, Tools von externen MCP-Servern zu nutzen.
@@ -1534,9 +1762,11 @@ Beim MCP-Client ist `allowed_tools` pro Server optional. Leer lassen oder weglas
 #### MCP-Server
 Stellt AuraGo-Tools für externe Clients bereit.
 
-**Web-UI:** **Config → Externe KI → MCP-Server** — aktivieren, Auth und `allowed_tools` setzen. Zusätzlich **Config → Gefahrenzone** → **MCP** für Client-Zugriff (`agent.allow_mcp`).
-
-Der Endpunkt `/mcp` handelt MCP `2025-11-25` aus und bleibt zu `2024-11-05` kompatibel. Native Clients dürfen `Origin` weglassen; Browser-Anfragen müssen zum effektiven AuraGo-Host passen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Vernetzung & Sicherheit → MCP-Server**.
+2. Aktiviere den Server, setze **Auth erforderlich** und wähle **Erlaubte Tools**.
+3. Öffne **Konfiguration → ⚠️ Gefahrenzone** und aktiviere **MCP Server-Verbindungen (mcp_call)** (`agent.allow_mcp`).
+4. Speichern und bei Bedarf neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1549,7 +1779,9 @@ mcp_server:
   vscode_debug_bridge: false
 ```
 
-> Der MCP-Server teilt sich den Haupt-HTTP-Server — es gibt kein separates `port`-Feld. MCP-Client-Zugriff erfordert zusätzlich **Config → Gefahrenzone** → MCP (`agent.allow_mcp: true`).
+> Der MCP-Server teilt sich den Haupt-HTTP-Server — es gibt kein separates `port`-Feld. MCP-Client-Zugriff erfordert zusätzlich **Konfiguration → ⚠️ Gefahrenzone** → **MCP Server-Verbindungen (mcp_call)** (`agent.allow_mcp: true`).
+
+Der Endpunkt `/mcp` handelt MCP `2025-11-25` aus und bleibt zu `2024-11-05` kompatibel. Native Clients dürfen `Origin` weglassen; Browser-Anfragen müssen zum effektiven AuraGo-Host passen.
 
 `allowed_tools` ist eine explizite serverseitige Freigabeliste. Eine leere Liste veröffentlicht keine Tools, auch im IDE-Modus. Das Öffnen der Einstellungen und Umschalten der Bridge ergänzt keine Berechtigungen. Mit **Empfohlene Tools hinzufügen** kannst du das IDE-Preset des Backends ausdrücklich übernehmen und anschließend speichern. Die Auswahl aller Tools speichert deren aktuelle Namen.
 
@@ -1561,7 +1793,7 @@ Verbinde AuraGo mit [Composio](https://composio.dev)-Toolkits (GitHub, Slack, Gm
 
 #### Einrichtung in der Web-UI
 1. Registriere dich bei [Composio](https://composio.dev) und erstelle einen API-Key.
-2. Öffne **Config → Integrationen → Composio**.
+2. Öffne **Konfiguration → Externe Tool-Quellen → Composio**.
 3. Aktiviere die Integration.
 4. Setze die **User ID** und konfiguriere Toolkit-Richtlinien.
 5. Speichere den API-Key im Vault (`composio_api_key`).
@@ -1574,7 +1806,7 @@ composio:
   enabled: true
   base_url: https://backend.composio.dev/api/v3.1
   user_id: aurago-default
-  readonly: true
+  read_only: true
   allow_destructive: false
   allow_natural_language_input: false
   request_timeout_seconds: 60
@@ -1583,7 +1815,7 @@ composio:
   toolkits: []
   # - slug: github
   #   enabled: true
-  #   readonly: true
+  #   read_only: true
   #   allow_destructive: false
   #   allowed_tool_slugs: []
   #   blocked_tool_slugs: []
@@ -1591,7 +1823,7 @@ composio:
 
 > 🔒 Der API-Key wird im Vault als `composio_api_key` gespeichert, nicht in der `config.yaml`.
 
-Standardmäßig blockiert `readonly: true` mutierende Aktionen. Setze `allow_destructive: true` nur, wenn Delete/Remove/Revoke-Operationen explizit benötigt werden. Pro Toolkit steuern `allowed_tool_slugs` und `blocked_tool_slugs` die Feingranularität.
+Standardmäßig blockiert `read_only: true` mutierende Aktionen. Setze `allow_destructive: true` nur, wenn Delete/Remove/Revoke-Operationen explizit benötigt werden. Pro Toolkit steuern `allowed_tool_slugs` und `blocked_tool_slugs` die Feingranularität.
 
 #### Tool Preview Funktion
 
@@ -1613,7 +1845,11 @@ AuraGo unterstützt das Google A2A (Agent-to-Agent) Protokoll für die Kommunika
 
 A2A eignet sich, wenn mehrere autonome Agenten Aufgaben austauschen sollen, ohne eine gemeinsame Chat-Session zu teilen. AuraGo unterstützt REST-, JSON-RPC- und gRPC-Bindings, Streaming und Push Notifications, sofern aktiviert.
 
-**Web-UI:** Config → Integrationen → A2A → Server-Port, Agent Card und Remote Agents konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Vernetzung & Sicherheit → A2A-Protokoll**.
+2. Aktiviere den Server und konfiguriere die Agent Card (Name, Server-Port und weitere Angaben).
+3. Füge Remote Agents für die Zusammenarbeit zwischen Agenten hinzu.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1623,19 +1859,19 @@ a2a:
     port: 0
     base_path: "/a2a"
     agent_name: "AuraGo"
-    streaming: true
-    push_notifications: true
+    streaming: false
+    push_notifications: false
     bindings:
       rest: true
-      json_rpc: true
-      grpc: true
+      json_rpc: false
+      grpc: false
       grpc_port: 50051
   client:
     enabled: true
     remote_agents: []
   auth:
     api_key_enabled: true
-    bearer_enabled: true
+    bearer_enabled: false
 ```
 
 Die öffentliche Agent Card bleibt für Discovery ohne Authentifizierung erreichbar. Alle anderen A2A-Endpunkte benötigen mindestens eine konfigurierte Auth-Methode; API-Key oder Bearer-Secret müssen vor dem Exponieren im Vault liegen.
@@ -1646,7 +1882,7 @@ Das native `manus`-Tool delegiert private asynchrone Recherche- oder Ausführung
 
 #### Einrichtung und Richtlinien
 
-1. Öffne **Config → External AI → Manus**.
+1. Öffne **Konfiguration → Externe Tool-Quellen → Manus**.
 2. Speichere den API-Key im Vault und teste die Verbindung.
 3. Wähle erlaubte Projekte, Connectoren und Skills.
 4. Aktiviere nur die benötigten Aufgaben- und Datei-Berechtigungen; Read-only überschreibt sie alle.
@@ -1698,7 +1934,12 @@ Webhooks, Such- und Code-Dienste, Browser-Steuerung und eigene Websites.
 
 Webhooks ermöglichen es externen Diensten, AuraGo zu benachrichtigen.
 
-**Web-UI:** Config → Integrationen → Webhooks → aktivieren und Limits konfigurieren. Einzelne Webhooks werden über die API oder das Dashboard verwaltet.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Kommunikation → Webhooks**.
+2. Aktiviere die Integration.
+3. Erstelle im Web-UI (oder über die API) einen neuen Webhook, wähle ein Preset (Generic JSON, GitHub, GitLab, Home Assistant, Uptime, Dograh, Plain Text) und kopiere die erzeugte URL.
+4. Füge die URL im externen Dienst ein (z. B. in den Repository-Einstellungen von GitHub).
+5. Konfiguriere bei Bedarf die Limits.
 
 Eingehende Authentifizierung nutzt `Authorization: Bearer <Token>`; ein Query-Parameter `?token=<Token>` wird mit 401 abgelehnt, weil er in Zugriffslogs, Zwischenservern und im Browserverlauf landen würde. Provider ohne frei konfigurierbare Header können stattdessen einen nur signierten Webhook (Signatur-Header und Secret) nutzen. Nur `signature_algo: sha256` funktioniert ohne Token; ein `sha1`-Webhook muss zusätzlich sein Bearer-Token senden (die Signatur wird weiterhin geprüft), und AuraGo warnt beim Start im Log, dass sha1 veraltet ist. Die Zustellung erfolgt asynchron. Das Rate-Limit arbeitet als Token-Bucket pro Webhook-Token (bei nur signierten Webhooks pro Webhook und Quell-IP); der Wert pro Minute ist zugleich die Burst-Kapazität. Neue Installationen starten mit 60 Anfragen pro Minute; bestehende Konfigurationen behalten ihren `rate_limit`-Wert (`0` = unbegrenzt), und fehlt der Schlüssel, schreibt ein Update `0`, das bisherige Verhalten. Die Webhooks-Seite zeigt den aktuellen Wert, und der Sicherheitscheck warnt bei aus dem Internet erreichbaren Instanzen vor einem unbegrenzten Limit.
 
@@ -1718,13 +1959,16 @@ webhooks:
 
 Erweiterte Websuche über Brave Search API.
 
-**Web-UI:** Config → Integrationen → Brave Search → API-Key eingeben (wird im Vault gespeichert).
+#### Einrichtung in der Web-UI
+1. Registriere dich bei der [Brave Search API](https://api.search.brave.com) und erzeuge einen Key.
+2. Öffne **Konfiguration → Agent-Werkzeuge → Brave Suche**.
+3. Aktiviere die Integration und füge den API-Key ein (wird im Vault als `brave_search_api_key` gespeichert).
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 brave_search:
   enabled: true
-  api_key: "BS..."
 ```
 
 ### GitHub Integration
@@ -1732,13 +1976,13 @@ brave_search:
 GitHub-Repositories, Issues, Pull Requests, Branches, Dateien, Commits und Workflow-Runs über das native Tool `github` verwalten. Eingehende GitHub-Webhooks werden separat konfiguriert.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → GitHub**.
+1. Öffne **Konfiguration → Produktivität → GitHub**.
 2. Aktiviere die Integration und trage den Standard-**owner** (Benutzername oder Organisation) ein.
 3. Für GitHub Enterprise: **base_url** setzen (z. B. `https://github.example.com/api/v3`).
 4. Personal Access Token im Vault speichern (`github_token`).
-5. Optional **read-only** aktivieren, um Schreiboperationen zu blockieren.
+5. Optional **read-only** aktivieren, um Erstellen, Ändern und Löschen zu blockieren.
 6. Erlaubte Repositories auswählen. Neue Auswahlen werden als `owner/repo` gespeichert; alte reine Repo-Namen gelten nur für den konfigurierten Owner.
-7. Für eingehende Webhooks: **Config → Integrationen → Webhooks**.
+7. Für eingehende Webhooks: **Konfiguration → Kommunikation → Webhooks**.
 8. Speichern und neu starten.
 
 #### YAML-Referenz
@@ -1772,7 +2016,7 @@ github:
 #### Webhooks (separat)
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Webhooks**.
+1. Öffne **Konfiguration → Kommunikation → Webhooks**.
 2. Aktiviere Webhooks und konfiguriere Limits.
 3. Speichern.
 
@@ -1786,7 +2030,13 @@ webhooks:
 
 Dateien und URLs auf Malware prüfen.
 
-**Web-UI:** Config → Integrationen → VirusTotal → API-Key eingeben.
+#### Einrichtung in der Web-UI
+1. Registriere dich bei [VirusTotal](https://www.virustotal.com) und kopiere deinen API-Key.
+2. Öffne **Konfiguration → Vernetzung & Sicherheit → VirusTotal**.
+3. Aktiviere die Integration und füge den API-Key ein (oder speichere ihn im Vault).
+4. Speichern und neu starten.
+
+> 🔒 Der API-Key wird im Vault als `virustotal_api_key` gespeichert, nicht in der `config.yaml`.
 
 #### YAML-Referenz
 ```yaml
@@ -1798,7 +2048,11 @@ virustotal:
 
 Headless-Browser-Automatisierung für Formulare, Screenshots und Web-Interaktionen.
 
-**Web-UI:** Config → Integrationen → Browser Automation → aktivieren, Headless-Modus und Screenshot-Verzeichnis konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Werkzeuge → Browser-Automation**.
+2. Aktiviere die Integration.
+3. Konfiguriere **Headless-Modus** und Screenshot-Verzeichnis.
+4. Speichern und neu starten.
 
 Der Browser-Automation-Sidecar verlangt standardmäßig `AURAGO_BROWSER_AUTOMATION_TOKEN`. AuraGo setzt es bei verwalteten Sidecars automatisch; bei manuell gestarteten Sidecars muss es explizit gesetzt werden. Nutze `AURAGO_BROWSER_AUTOMATION_ALLOW_UNAUTH=1` nur für isolierte lokale Entwicklung.
 
@@ -1816,7 +2070,10 @@ browser_automation:
 
 here.now hostet permanente statische Sites unter der festen API-Basis `https://here.now`. Der Agent kann Sites listen, beschreiben, veröffentlichen, aktualisieren, duplizieren, Versionen wiederherstellen und Zugriffsregeln verwalten. Der API-Key liegt ausschließlich im Vault-Schlüssel `here_now_api_key`; anonyme oder nicht authentifizierte Pfade werden bewusst nicht unterstützt.
 
-**Web-UI:** Config → Integrationen → here.now → Integration aktivieren und API-Key im Vault speichern. Wähle dann die benötigten granularen Berechtigungen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Speicher & Veröffentlichen → here.now**.
+2. Aktiviere die Integration und speichere den API-Key im Vault.
+3. Aktiviere nur die granularen Berechtigungen, die du brauchst.
 
 #### Agent-Tools
 
@@ -1854,7 +2111,9 @@ golangci_lint:
 
 AuraGo kann **statische Sites / Homepages** per Agent-Tools anlegen, bearbeiten, bauen, deployen und in einer Registry nachverfolgen.
 
-**Web-UI:** Config → Integrationen → Homepage → aktivieren und Pfade setzen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Apps & Arbeitsbereiche → Homepage**.
+2. Aktiviere die Integration und setze bei Bedarf die Projektpfade.
 
 | Bereich | Tools |
 |---------|-------|
@@ -1863,7 +2122,7 @@ AuraGo kann **statische Sites / Homepages** per Agent-Tools anlegen, bearbeiten,
 | Build & Deploy | `homepage_deploy`, `homepage_quality` |
 | Design-Regeln | Globales `prompts/rules/homepage/DESIGN.md`; projekt-eigenes `DESIGN.md` nur als Design-Kontext |
 
-**Docker-Socket-Proxy:** Das Homepage-Tool baut sein Dev-Image `aurago-homepage:latest` bei der ersten Nutzung. Der optionale Compose-Socket-Proxy lehnt Builds ab (`BUILD=0`); `init` scheitert dann mit `homepage_image_build_forbidden`, und **Config → Homepage** zeigt den Befehl, mit dem du das Image auf dem Docker-Host baust: `docker exec aurago /app/aurago --print-homepage-dockerfile | docker build -t aurago-homepage:latest -`. Siehe [Docker-Socket-Sicherheit](../../docker_installation.md#4-docker-socket-security).
+**Docker-Socket-Proxy:** Das Homepage-Tool baut sein Dev-Image `aurago-homepage:latest` bei der ersten Nutzung. Der optionale Compose-Socket-Proxy lehnt Builds ab (`BUILD=0`); `init` scheitert dann mit `homepage_image_build_forbidden`, und **Konfiguration → Apps & Arbeitsbereiche → Homepage** zeigt den Befehl, mit dem du das Image auf dem Docker-Host baust: `docker exec aurago /app/aurago --print-homepage-dockerfile | docker build -t aurago-homepage:latest -`. Siehe [Docker-Socket-Sicherheit](../../docker_installation.md#4-docker-socket-security).
 
 Vor größeren Änderungen `list_history`, danach `add_history`. Bei `init_project` automatische Registrierung.
 
@@ -1883,12 +2142,22 @@ Externe Datenquellen, Dokumentenarchive und lokale Wissensspeicher.
 
 Zugriff auf Gmail, Kalender, Drive, Docs und Sheets.
 
-**Web-UI:** Config → Integrationen → Google Workspace → Gewünschte Dienste aktivieren und OAuth2-Client-ID eintragen. Die Authentifizierung läuft über die Web-UI, das Token wird im Vault gespeichert.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Produktivität → Google Workspace**.
+2. Aktiviere die Integration und wähle die gewünschten Dienste (Gmail, Kalender, Drive, Docs, Sheets).
+3. Trage deine **OAuth Client ID** ein.
+4. Speichern und neu starten.
+5. Löse eine Google-Operation im Chat aus; AuraGo liefert eine Autorisierungs-URL. Bestätige sie im Browser und sende die umgeleitete URL an AuraGo zurück.
+
+Die Authentifizierung läuft über die Web-UI, das Token wird im Vault gespeichert.
 
 #### YAML-Referenz
 ```yaml
 google_workspace:
   enabled: true
+  gmail: true
+  calendar: true
+  drive: true
   client_id: ""
 ```
 
@@ -1896,13 +2165,17 @@ google_workspace:
 
 Neben der nativen Google-Workspace-Integration kann AuraGo den verwalteten **gog**-Helfer nutzen. Konten, Zugangsdaten und Berechtigungen beider Wege sind unabhängig; es wird keine Mail-App installiert — Gmail läuft über den Agenten.
 
-**Web-UI:** **Config → Google Workspace über gog** — Helfer ausdrücklich installieren (geprüftes Paket mit SHA-256-Manifest), Integration aktivieren, Konto hinzufügen, Dienste mit Read/Create/Update/Delete-Grants wählen, dann OAuth-Login starten. Docs-, Sheets- und Slides-Tests brauchen die ID eines existierenden Testobjekts. Das bloße Öffnen der Config kontaktiert Google nie.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Produktivität → Google Workspace über gog**.
+2. Installiere den Helfer ausdrücklich (geprüftes Paket gegen das eingebettete SHA-256-Manifest von AuraGo), aktiviere die Integration, füge ein Konto hinzu, wähle Dienste mit Read/Create/Update/Delete-Grants und starte dann den OAuth-Login.
+3. Docs-, Sheets- und Slides-Tests brauchen die ID eines existierenden Testobjekts.
+4. Das bloße Öffnen der Config kontaktiert Google nie.
 
 **Wichtig:**
 - Die Integration startet deaktiviert und read-only; Schreibzugriff erfordert eine explizite Konfigurationsänderung. Gmail-Senden hat einen eigenen Grant.
-- OAuth braucht weiterhin ein Google-Cloud-Projekt, aktivierte APIs und Nutzereinwilligung. Secrets liegen nur in den Vault-Keys `oauth_gog_client_<id>` und `oauth_gog_<id>` (Export-Deny).
+- OAuth braucht weiterhin ein Google-Cloud-Projekt, aktivierte APIs und Nutzereinwilligung. Secrets liegen nur in den Vault-Keys `oauth_gog_client_<id>` und `oauth_gog_token:<id>` (Export-Deny).
 - Prozesse erhalten ein kurzlebiges Access-Token, ein isoliertes `GOG_HOME` und eine minimale Umgebung.
-- Die Agent-Tools (`gog_accounts` plus `gog_gmail`, `gog_calendar`, `gog_drive`, `gog_docs`, `gog_sheets`, `gog_slides`, `gog_contacts`, `gog_tasks`) kennen 68 festgelegte Operationen — keine beliebige CLI, keine Flags, keine freien URLs. Details: Kapitel 22 und der [gog-Deep-Dive](../../gog.md).
+- Die Agent-Tools (`gog_accounts` plus `gog_gmail`, `gog_calendar`, `gog_drive`, `gog_docs`, `gog_sheets`, `gog_slides`, `gog_contacts`, `gog_tasks`) kennen 68 festgelegte Operationen — keine beliebige CLI, keine Flags, keine freien URLs. Details: [Kapitel 22](22-internal-tools.md) und der [gog-Deep-Dive](../../gog.md).
 
 #### YAML-Referenz
 ```yaml
@@ -1916,11 +2189,12 @@ gog:
 Verbinde AuraGo mit PostgreSQL, MySQL/MariaDB oder SQLite.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → SQL Connections**.
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → SQL-Verbindungen**.
 2. Aktiviere die Integration.
-3. Lege Verbindungen an: Name, Datenbank-Typ, Host, Port, Datenbank, Benutzer. Neue PostgreSQL-/MySQL-Verbindungen brauchen einen ausdrücklichen **SSL-Modus** (`ssl_mode`; das Formular wählt **Erforderlich** vor); **Deaktiviert** ist nur für lokale Container gedacht. Bereits gespeicherte Verbindungen behalten ihren Modus. Bei MySQL prüft auch **Erforderlich** (wie die Prüfmodi) das Serverzertifikat gegen den Zertifikatsspeicher des AuraGo-Hosts; ein selbstsignierter MySQL-Server braucht deshalb seine CA in diesem Speicher oder einen anderen Modus.
-4. Speichere Passwörter im Vault.
+3. Lege eine Verbindung mit **Treiber**, **Host**, **Port**, **Datenbank**, **Name** und **Benutzer** an. Neue PostgreSQL-/MySQL-Verbindungen brauchen einen ausdrücklichen **SSL-Modus** (`ssl_mode`; das Formular wählt **Erforderlich** vor); **Deaktiviert** ist nur für lokale Container gedacht. Bereits gespeicherte Verbindungen behalten ihren Modus. Bei MySQL prüft auch **Erforderlich** (wie die Prüfmodi) das Serverzertifikat gegen den Zertifikatsspeicher des AuraGo-Hosts; ein selbstsignierter MySQL-Server braucht deshalb seine CA in diesem Speicher oder einen anderen Modus.
+4. Speichere die Zugangsdaten im Vault.
 5. Passe bei Bedarf `max_result_rows` und Timeouts an.
+6. Speichern und neu starten.
 
 > [!WARNING]
 > **Sicherheit:** Verwende nach Möglichkeit dedizierte Read-Only-Benutzer.
@@ -1929,30 +2203,27 @@ Verbinde AuraGo mit PostgreSQL, MySQL/MariaDB oder SQLite.
 ```yaml
 sql_connections:
   enabled: true
+  readonly: false            # global: blockiert alle schreibenden Queries
+  allow_management: false    # Agent darf Verbindungen anlegen, ändern oder löschen
+  max_pool_size: 5
+  connection_timeout_sec: 30
+  query_timeout_sec: 120
   max_result_rows: 1000
-  connections:
-    - name: "produktion"
-      driver: "postgres"
-      host: "db.example.com"
-      port: 5432
-      database: "aurago"
-      username: "aurago_readonly"
-      password_vault_key: "sql_prod_password"
-      readonly: true
-      max_pool_size: 5
-      connect_timeout: 10
-      query_timeout: 30
+  rate_limit_window_sec: 1
+  idle_ttl_sec: 600
 ```
+
+Die einzelnen Verbindungen stehen **nicht** in der YAML: Sie liegen in SQLite (`sqlite.sql_connections_path`, Standard `./data/sql_connections.db`) und werden über die Config-UI oder die API angelegt. Passwörter kommen aus dem Vault.
 
 ### Paperless NGX
 
 Dokumentenverwaltung und Suche.
 
-**Web-UI:** Config → Integrationen → Paperless NGX.
-
-1. Schalte die Integration ein. Mit `readonly` darf der Agent nur suchen und lesen.
-2. Trag die URL ein, zum Beispiel `https://paperless.example.com`, und speichere die Konfiguration. URL und Schalter gelten nach dem Speichern der Konfiguration.
-3. Speichere den API-Token im Vault unter `paperless_ngx_api_token`. Der Token gilt sofort nach dem Speichern im Vault.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Produktivität → Paperless-ngx**.
+2. Schalte die Integration ein. Mit `readonly` darf der Agent nur suchen und lesen.
+3. Trag die URL ein, zum Beispiel `https://paperless.example.com`, und speichere die Konfiguration. URL und Schalter gelten nach dem Speichern der Konfiguration.
+4. Speichere den API-Token im Vault unter `paperless_ngx_api_token`. Der Token gilt sofort nach dem Speichern im Vault.
 
 Das Werkzeug nimmt `correspondent` oder `name` und `document_type` oder `category`. Wenn beide Namen gesetzt sind, gewinnen `correspondent` und `document_type`. Die Tag-Suche verlangt exakte Namen und verknüpft sie mit UND. Der Upload sendet Text und liefert eine Task-ID, während Paperless noch verarbeitet. Das Update fügt Tags hinzu und behält vorhandene. Tags, die schon am Dokument stehen, werden nicht erneut geschrieben. Fehlt die Tag-Liste in der Antwort, bleiben die Tags unverändert. Get und Download liefern OCR-Text, gekürzt bei 8000 Zeichen, und sagen das, wenn Text gekürzt wurde. `readonly` sperrt Upload, Update und Löschen.
 
@@ -1968,7 +2239,11 @@ paperless_ngx:
 
 Verknüpfe AuraGo mit deinem Obsidian-Vault für Notizen und Wissensmanagement.
 
-**Web-UI:** Config → Integrationen → Obsidian → Local-REST-API Host/Port und `obsidian_api_key` im Vault.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Produktivität → Obsidian**.
+2. Aktiviere die Integration.
+3. Gib Host/Port der **Local REST API** ein und speichere `obsidian_api_key` im Vault.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -1986,7 +2261,7 @@ Eine komplette Wikipedia-Ausgabe auf deinem AuraGo-Host – offline lesbar für 
 
 #### Einrichtung in der Web-UI
 
-1. Öffne **Config** und wähle **Lokale Wikipedia** in der Gruppe **Agent-Tools** (oder suche in der Sidebar danach).
+1. Öffne **Konfiguration** und wähle **Lokale Wikipedia** in der Gruppe **Agent-Werkzeuge** (oder suche in der Sidebar danach).
 2. Schalte **Lokale Wikipedia aktivieren** ein, wähle die **Sprache** (Standard: Systemsprache) und die **Variante** (**Ohne Medien** oder **Mit Medien**) und klicke auf **Speichern**.
 3. Prüfe die Infobox (Ausgabedatum, Größe, Artikelzahl, freier Speicher), klicke auf **Installieren** und bestätige. Der Download läuft im Hintergrund; du kannst die Seite schließen.
 4. Nach Prüfsumme und Archivprüfung steht der Status auf **Bereit**. Das Agenten-Tool `local_wikipedia` und die Desktop-App sind dann verfügbar.
@@ -2017,7 +2292,12 @@ Medienserver, Konvertierung, Downloads, Radio und Spiele.
 
 Media-Server-Verwaltung.
 
-**Web-UI:** Config → Integrationen → Jellyfin → Host und Port eintragen. API-Key im Vault speichern.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Jellyfin**.
+2. Aktiviere die Integration.
+3. Gib **Host** und **Port** ein und aktiviere bei Bedarf **HTTPS**.
+4. Speichere den API-Key im Vault.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2027,7 +2307,7 @@ jellyfin:
   allow_destructive: false
   host: "jellyfin.local"
   port: 8096
-  use_https: true
+  use_https: false
   insecure_ssl: false
 ```
 
@@ -2035,7 +2315,9 @@ jellyfin:
 
 Zentrale Verwaltung von Mediendateien mit Metadaten-Tracking.
 
-**Web-UI:** `media_registry.enabled` primär per YAML (kein eigener Config-Menüpunkt). Verwaltung über **Galerie** (`/gallery`).
+#### Einrichtung in der Web-UI
+1. Setze `media_registry.enabled` in der `config.yaml` — der Block hat keinen eigenen Config-Menüpunkt. Verwaltung über **Galerie** (`/gallery`).
+2. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2047,7 +2329,9 @@ media_registry:
 
 Medienkonvertierung über FFmpeg und ImageMagick. Konvertiert Audio-, Video- und Bilddateien zwischen Formaten.
 
-**Web-UI:** Config → Integrationen → Media Conversion → Pfade zu FFmpeg/ImageMagick konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Medienkonvertierung**.
+2. Konfiguriere die Pfade zu FFmpeg/ImageMagick.
 
 #### YAML-Referenz
 ```yaml
@@ -2057,15 +2341,17 @@ tools:
     readonly: false
     ffmpeg_path: ""
     imagemagick_path: ""
-    timeout_seconds: 0
-    max_file_size_mb: 0
+    timeout_seconds: 120
+    max_file_size_mb: 500
 ```
 
 ### Video Download Integration
 
 Video-Download über yt-dlp (YouTube und andere Plattformen). Unterstützt Docker- und Native-Modus. `default_format` unten ist der 720p-Selektor neuer Installationen. Ein leerer Wert wählt beim Download `best`.
 
-**Web-UI:** Config → Integrationen → Video Download → Modus (docker/native) und Download-Verzeichnis konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Video und YouTube**.
+2. Konfiguriere den Modus (docker/native) und das Download-Verzeichnis.
 
 #### YAML-Referenz
 ```yaml
@@ -2073,24 +2359,26 @@ tools:
   video_download:
     enabled: true
     readonly: false
-    allow_download: true
+    allow_download: false
     allow_transcribe: false
     mode: "docker"
     yt_dlp_path: ""
-    download_dir: ""
-    max_file_size_mb: 0
-    timeout_seconds: 0
+    download_dir: "data/downloads"
+    max_file_size_mb: 500
+    timeout_seconds: 300
     default_format: "bestvideo[height<=720]+bestaudio/best[height<=720]/best"
-    max_search_results: 0
-    container_image: ""
-    auto_pull: false
+    max_search_results: 10
+    container_image: "ghcr.io/jauderho/yt-dlp@sha256:90cd9016efc4451153c8bc35cc7a0d9a8cba0e796818e52f3b4d28b9736ac91c"
+    auto_pull: true
 ```
 
 ### Send YouTube Video Integration
 
 Ermöglicht das Senden von YouTube-Videos als eingebettete Player in Chat-Nachrichten.
 
-**Web-UI:** Config → Integrationen → Send YouTube Video → aktivieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Video und YouTube**.
+2. Aktiviere die Integration.
 
 #### YAML-Referenz
 ```yaml
@@ -2108,7 +2396,7 @@ Zwei weitere Desktop-Features mit Integrationsberührung:
 
 ### Game Maker Studio
 
-Game Maker Studio ist der isolierte Virtual-Desktop-Arbeitsbereich für offlinefähige Einzelspieler-Browser-Spiele. Die Funktion ist standardmäßig deaktiviert und schreibgeschützt. Aktiviere sie unter **Config → Game Maker Studio** und öffne danach **Game Maker Studio** im Virtual Desktop.
+Game Maker Studio ist der isolierte Virtual-Desktop-Arbeitsbereich für offlinefähige Einzelspieler-Browser-Spiele. Die Funktion ist standardmäßig deaktiviert und schreibgeschützt. Aktiviere sie unter **Konfiguration → Apps & Arbeitsbereiche → Game Maker Studio** und öffne danach **Game Maker Studio** im Virtual Desktop.
 
 #### Workflow und Laufzeiten
 
@@ -2137,7 +2425,11 @@ Entfernte Steuerung, gehärtete Ausführungsumgebungen und virtuelle Arbeitsplä
 
 Empfange Fernsteuerungs-Befehle von anderen AuraGo-Instanzen.
 
-**Web-UI:** Config → Integrationen → Remote Control → Discovery-Port und erlaubte Pfade konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Fernsteuerung**.
+2. Aktiviere die Integration.
+3. Setze den **Discovery-Port** und die **erlaubten Pfade**.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2171,7 +2463,7 @@ AuraGo kann sich mit dem **AgoDesk**-Desktop-Client per WebSocket koppeln. Bei v
 2. Mit AuraGo koppeln (`pairing_token` oder gespeichertes `device_id` + `shared_key_proof`).
 3. Das Gerät erscheint im Agent-Kontext als **REACHABLE CHAT CHANNEL** mit `device_id`.
 
-**Agent-Tool:** `send_agodesk_chat`
+**Agent-Tool:** `send_agodesk_chat` — sendet proaktiven Text an ein gekoppeltes Gerät.
 
 ```json
 {
@@ -2182,7 +2474,7 @@ AuraGo kann sich mit dem **AgoDesk**-Desktop-Client per WebSocket koppeln. Bei v
 ```
 
 > [!NOTE]
-> Vollständiges Protokoll: [`documentation/agodesk_backend_protocol.md`](../../agodesk_backend_protocol.md)
+> Vollständiges Protokoll: [`documentation/agodesk_backend_protocol.md`](../../agodesk_backend_protocol.md) (Kopplungsablauf, Fähigkeiten, Desktop-Befehle).
 
 **API:** `GET /api/remote/devices` listet verbundene RemoteHub/AgoDesk-Geräte.
 
@@ -2190,7 +2482,11 @@ AuraGo kann sich mit dem **AgoDesk**-Desktop-Client per WebSocket koppeln. Bei v
 
 Isolierte Ausführung von Python-Code und externen Befehlen.
 
-**Web-UI:** Config → Integrationen → Sandbox → Backend, Timeout und Netzwerkzugriff konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Werkzeuge → Sandkasten**.
+2. Aktiviere die Integration.
+3. Wähle ein **Backend** (z. B. `docker`), stelle das Timeout und bei Bedarf den Netzwerkzugriff ein.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2203,7 +2499,9 @@ sandbox:
 
 Linux-Landlock-basierte Sandbox für Shell-Befehle. Sie schränkt Dateisystemzugriffe, CPU-Zeit und Speicher für Shell-Operationen ein, wenn sie explizit aktiviert und verfügbar ist.
 
-**Web-UI:** **Config → Tools → Sandkasten** — Shell-Sandbox aktivieren und Limits konfigurieren (unterhalb der Docker-Sandbox-Einstellungen).
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Werkzeuge → Sandkasten**.
+2. Aktiviere die Shell-Sandbox und konfiguriere ihre Limits (unterhalb der Docker-Sandbox-Einstellungen).
 
 > [!TIP]
 > Die optionale Landlock-Schicht ist nur unter Linux verfügbar; `shell_sandbox.enabled` ist standardmäßig `false`. Der normale Ausführungs-Supervisor verweigert die Ausführung, wenn die erforderliche Isolation fehlt. Die Linux-/macOS-Host-Shell ohne Isolation braucht ausdrücklich `agent.allow_unsandboxed_shell: true` oder `agent.allow_unsafe_host_execution: true`, auch innerhalb von Docker. Fehlendes oder leeres `allow_unsandboxed_shell` bleibt beim Laden und bei Updates `false`; ausdrücklich gesetzte Werte bleiben erhalten, auch von älteren Updatern geschriebene `true`-Werte. Prüfe diese Freigaben vor dem Einschalten der Host-Ausführung. Die frühere implizite Ausnahme und ihr Hinweis `shell_unsafe_host_legacy` wurden entfernt.
@@ -2228,7 +2526,12 @@ shell_sandbox:
 
 Erlaubt **Python-Skills**, ausgewählte native AuraGo-Tools über eine an den Lauf gebundene Bridge aufzurufen. Isolierte Vordergrund-Worker und Daemon-Skills nutzen den Broker ihres Supervisors und erhalten weder Bridge-Token noch URL. Standard: deaktiviert. Transport, Laufzeit- und Berechtigungsgrenzen beschreibt die [Dokumentation zur isolierten Codeausführung](../../isolated-executor.md#tool-bridge).
 
-**Web-UI:** **Config → Tools → Fähigkeiten-Manager** — Python Tool Bridge aktivieren und `allowed_tools`-Whitelist pflegen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Werkzeuge → Skill-Manager**.
+2. Aktiviere die Bridge.
+3. Füge Tool-Namen zur **Whitelist `allowed_tools`** hinzu (leer = keine Tools aufrufbar).
+4. Erlaube optional benannte SQL-Verbindungen für `sql_query` über die Bridge.
+5. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2239,7 +2542,7 @@ tools:
     allowed_sql_connections: []    # SQL-Verbindungsnamen; leer = SQL-Bridge blockiert
 ```
 
-Skills deklarieren Bridge-Nutzung im Manifest über `internal_tools`.
+Skills deklarieren Bridge-Nutzung im Manifest über `internal_tools`. Der Agent ruft die Bridge nicht direkt auf — die Skills nutzen sie zur Laufzeit.
 
 > [!WARNING]
 > **Sicherheit:** Nur wirklich benötigte Tools whitelisten; Secret- und Vault-Tools aus der Liste lassen. Shell-, Python- und Skill-Ausführung sowie der Wiedereinstieg über `invoke_tool` bleiben auch mit Allowlist-Eintrag gesperrt. Genehmigungspflichtige Hintergrundaktionen brauchen passende Aktionsregeln.
@@ -2248,7 +2551,11 @@ Skills deklarieren Bridge-Nutzung im Manifest über `internal_tools`.
 
 Verwalte hochgeladene Python-Skills.
 
-**Web-UI:** **Config → Tools → Fähigkeiten-Manager** → Uploads erlauben und Guardian-Scan aktivieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Werkzeuge → Skill-Manager**.
+2. Aktiviere die Integration.
+3. Konfiguriere Upload-Limits und Scan-Optionen.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2263,7 +2570,7 @@ tools:
 Langlaufende Python-Skills, die im Hintergrund aktiv bleiben und den Agent bei Ereignissen wecken können (z. B. Datei-Watcher, Polling-Schleifen). Verwaltung über das Tool `manage_daemon` und die Dashboard-Karte **Daemon Skills**.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Tools → Daemon Skills**.
+1. Öffne **Konfiguration → Agent-Werkzeuge → Daemon-Skills**.
 2. Daemon Skills aktivieren (Opt-in, standardmäßig deaktiviert).
 3. Parallelität und Wake-up-Kostenlimits konfigurieren.
 4. Skill mit `daemon: true` im Manifest hochladen oder aktivieren.
@@ -2297,7 +2604,9 @@ tools:
 
 Workspace-basierter Browser-Desktop für lokale Apps, generierte Apps, Dateiarbeit, Code Studio und verwaltete Docker-Software.
 
-**Web-UI:** Config → Integrationen → Virtual Desktop → Workspace aktivieren, Agent-Control konfigurieren und Code-Studio-Limits anpassen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop**.
+2. Aktiviere den Workspace, konfiguriere die Agent-Steuerung und passe die Code-Studio-Limits an.
 
 #### Zugehörige Tool-Toggles
 
@@ -2320,7 +2629,7 @@ tools:
     readonly: false
 
 virtual_desktop:
-  enabled: false
+  enabled: true
   readonly: false
   allow_agent_control: false
   allow_generated_apps: true
@@ -2389,7 +2698,8 @@ Details: der [System-World-Deep-Dive](../../system-world-2.md).
 
 **Layerling** ist ein optionaler, lokal mitgelieferter Browser-CAD-Editor im Virtual Desktop. Zur Laufzeit braucht es keinen Docker-Container, Node-Server oder separaten Skill — nur beim Neubauen der gepinnten Vendor-Assets kommt Node zum Einsatz.
 
-**Web-UI:** **Config → Virtual Desktop → Layerling** aktivieren. Der Editor öffnet sich über die Kategorie *Kreativ*; das Fenster folgt Sprache und Theme des Desktops (im Editor: Deutsch bei deutschem Desktop, sonst Englisch). Vollbild versteckt Browser-Chrome und Desktop-Rahmen (`Esc` kehrt zurück).
+#### Einrichtung in der Web-UI
+1. Aktiviere **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop**. Der Editor öffnet sich über die Kategorie *Kreativ*; das Fenster folgt Sprache und Theme des Desktops (im Editor: Deutsch bei deutschem Desktop, sonst Englisch). Vollbild versteckt Browser-Chrome und Desktop-Rahmen (`Esc` kehrt zurück).
 
 **Wichtig:**
 - Projekte werden als `.lyl` gespeichert (Vorschlag: `Documents/Layerling`); STL, OBJ, 3MF, STEP/STP und SVG lassen sich aus dem Dateimanager mit Layerling öffnen. Export: STL, OBJ, 3MF, STEP oder PNG.
@@ -2412,7 +2722,12 @@ virtual_desktop:
 
 **RuView** integriert Wi-Fi-Sensing ([RuView v3122](https://github.com/ruvnet/RuView)) inklusive Dashboard, Observatory, Pose Fusion, Kalibrierung, Aufnahme und Training. Die Verwaltung durch AuraGo spricht alle 16 Sprachen; die Upstream-Ansichten behalten ihre Originalsprache. Wi-Fi-Sensing ist experimentell — Verbindung bedeutet keine Aussage über Mess-, Präsenz- oder Posen-Genauigkeit.
 
-**Web-UI:** **Config → RuView** — Integration aktivieren, Runtime und Quelle wählen, speichern. Start und Agent-Zugriff sind standardmäßig aus; Read-only startet aktiviert. **RuView öffnen** öffnet die Desktop-App; dort verwalten der nächste Schritt in der Status-Ansicht (**Installieren** oder **Dienst starten**) und das Menü **⋯** (**Dienst installieren**) eine verwaltete Runtime. **Board einrichten** flasht ESP32-Firmware über USB (Web Serial) und richtet Wi-Fi ein. Anleitung: [Kapitel 30](30-ruview.md).
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Smart Home & Geräte → RuView**.
+2. Aktiviere die Integration, wähle Runtime und Quelle und speichere.
+3. Start und Agent-Zugriff sind standardmäßig aus; Read-only startet aktiviert.
+4. **RuView öffnen** öffnet die Desktop-App; dort verwalten der nächste Schritt in der Status-Ansicht (**Installieren** oder **Dienst starten**) und das Menü **⋯** (**Dienst installieren**) eine verwaltete Runtime.
+5. **Board einrichten** flasht ESP32-Firmware über USB (Web Serial) und richtet Wi-Fi ein. Anleitung: [Kapitel 30](30-ruview.md).
 
 **Runtimes:**
 
@@ -2444,7 +2759,9 @@ ruview:
 
 Verwalteter Docker-Sidecar für [Space Agent](https://github.com/agent0ai/space-agent), einen eigenständigen Browser-Workspace für isolierte Aufgaben. Seine Provider-Zugangsdaten werden getrennt von AuraGo im Space Agent eingerichtet.
 
-**Web-UI:** Config → Integrationen → Space Agent → Repository-URL, Host, Port und HTTPS konfigurieren. Admin-Passwort und AuraGo-Bridge-Token liegen im Vault.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Apps & Arbeitsbereiche → Space Agent**.
+2. Konfiguriere Repository-URL, Host, Port und HTTPS. Admin-Passwort und AuraGo-Bridge-Token liegen im Vault.
 
 Wenn die Integration aktiviert ist, baut AuraGo den konfigurierten Space-Agent-Git-Ref mit dem authentifizierten Anweisungsendpunkt `/api/message_async`. Der Standard-Ref ist auf den Upstream-Commit `10f4ffdaf50a8136cf8450d17c11286178fd58e6` festgelegt; ausdrücklich konfigurierte Refs wie `main` bleiben gültig. **Neu erstellen** ruft den Ref ab und baut das neue Image, bevor der laufende Container ersetzt wird. Bei Fehlern beim Abruf oder Build bleibt der bisherige Container erhalten. Die automatische Release-Aktualisierung von Space Agent ist deaktiviert, damit sie den von AuraGo eingebundenen Endpunkt nicht ersetzt. Auth-Schlüssel und Customware bleiben unter `data_path` und `customware_path` erhalten.
 
@@ -2453,17 +2770,17 @@ Wenn die Integration aktiviert ist, baut AuraGo den konfigurierten Space-Agent-G
 space_agent:
   enabled: true
   auto_start: true
-  repo_url: ""
+  repo_url: "https://github.com/agent0ai/space-agent"
   git_ref: "10f4ffdaf50a8136cf8450d17c11286178fd58e6"
-  container_name: ""
-  image: ""
-  host: ""
-  port: 0
-  https_enabled: false
-  https_port: 0
-  customware_path: ""
-  data_path: ""
-  admin_user: ""
+  container_name: aurago_space_agent
+  image: aurago-space-agent:main
+  host: "0.0.0.0"
+  port: 3100
+  https_enabled: true
+  https_port: 3101
+  customware_path: data/sidecars/space-agent/customware
+  data_path: data/sidecars/space-agent/data
+  admin_user: admin
   public_url: ""
 ```
 
@@ -2497,13 +2814,17 @@ Plattformfunktionen, die keine klassische Integration sind, aber wie eine konfig
 
 Überwache die Kosten für LLM-API-Aufrufe.
 
-**Web-UI:** Config → Integrationen → Budget → Tageslimit, Warnschwelle und Durchsetzungsmodus einstellen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → KI-Modelle → Budget**.
+2. Aktiviere die Integration.
+3. Stelle das **Tageslimit**, die **Warnschwelle** und den **Durchsetzungsmodus** (`warn`, `partial` oder `full`) ein.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
 budget:
   enabled: true
-  daily_limit_usd: 1.0
+  daily_limit_usd: 5
   enforcement: "warn"
 ```
 
@@ -2512,7 +2833,7 @@ budget:
 Geräteregistrierung mit SSH-Credential-Verwaltung und Wake-on-LAN-Unterstützung.
 
 #### Web-UI Einrichtung
-1. Öffne **Config → Integrationen → Inventar**.
+1. Öffne **Konfiguration → Infrastruktur & Monitoring → Geräte**.
 2. Aktiviere die Integration.
 3. Konfiguriere `inventory_path` für einen benutzerdefinierten Datenbankspeicherort.
 4. Aktiviere **Wake-on-LAN** falls benötigt.
@@ -2543,7 +2864,7 @@ Nutze die Tools `register_device`, `query_inventory` und `wake_on_lan` im Chat.
 Hintergrund-Wake-up-Scheduler für autonome Statusprüfungen in konfigurierbaren Intervallen.
 
 #### Web-UI Einrichtung
-1. Öffne **Config → Integrationen → Heartbeat**.
+1. Öffne **Konfiguration → Agent-Verhalten → Heartbeat-Überwachung**.
 2. Aktiviere die Integration.
 3. Konfiguriere **Tagesfenster** (Standard: 08:00–22:00, alle 1h) und **Nachtfenster** (Standard: 22:00–08:00, alle 4h).
 4. Wähle was geprüft werden soll: Aufgaben, Termine, E-Mails.
@@ -2552,7 +2873,7 @@ Hintergrund-Wake-up-Scheduler für autonome Statusprüfungen in konfigurierbaren
 
 #### YAML-Referenz
 
-Der Loader und der Scheduler lesen den `heartbeat:`-Block in `config.yaml`. Du kannst ihn über **Config → Integrationen → Heartbeat** oder direkt in YAML konfigurieren. `config_template.yaml` enthält alle Felder. `heartbeat.enabled` aktiviert den Zeitplan; `day_time_window` und `night_time_window` enthalten jeweils `start`, `end` und `interval`. Der gespeicherte Laufzeitstatus ersetzt diese Konfiguration nicht.
+Der Loader und der Scheduler lesen den `heartbeat:`-Block in `config.yaml`. Du kannst ihn über **Konfiguration → Agent-Verhalten → Heartbeat-Überwachung** oder direkt in YAML konfigurieren. `config_template.yaml` enthält alle Felder. `heartbeat.enabled` aktiviert den Zeitplan; `day_time_window` und `night_time_window` enthalten jeweils `start`, `end` und `interval`. Der gespeicherte Laufzeitstatus ersetzt diese Konfiguration nicht.
 
 Die Standardeinstellungen sind:
 
@@ -2571,7 +2892,7 @@ Die Standardeinstellungen sind:
 LLM-basierte Entity- und Beziehungsextraktion aus Konversationen und Dateien.
 
 #### Web-UI Einrichtung
-1. Öffne **Config → Integrationen → Knowledge Graph**.
+1. Öffne **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen**.
 2. Aktiviere die Integration.
 3. Konfiguriere **Auto Extraction** für nächtliche Batch-Entity-Extraktion.
 4. Aktiviere **Prompt Injection** um KG-Kontext in System-Prompts einzubinden.
@@ -2601,7 +2922,11 @@ tools:
 
 Spezialisierte Sub-Agenten für Recherche, Coding, Design und mehr.
 
-**Web-UI:** Config → Integrationen → Co-Agents → Spezialisten einzeln aktivieren und eigene Provider zuweisen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Verhalten → Co-Agenten**.
+2. Aktiviere die Integration.
+3. Wähle die zu aktivierenden Spezialisten (Forscher, Programmierer, Designer, Sicherheitsexperte, Autor) und weise ihnen eigene Provider zu.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2616,7 +2941,11 @@ Analysiert Missionen vor der Ausführung. Der Dienst lässt ein LLM vor geplante
 
 Mission Preparation kann benötigte Tools, Schrittpläne, mögliche Fallstricke, Entscheidungspunkte, Preload-Hinweise und einen Confidence-Score erzeugen. Ergebnisse werden anhand eines Mission-Checksums gecacht und bei Änderungen invalidiert. Geplante Missionen können automatisch vorbereitet werden.
 
-**Web-UI:** Config → Integrationen → Mission Preparation → aktivieren und Timeout/Confidence-Level einstellen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Verhalten → Missionsvorbereitung**.
+2. Aktiviere die Integration.
+3. Stelle Timeout und Confidence-Level ein.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2624,14 +2953,18 @@ mission_preparation:
   enabled: true
   timeout_seconds: 120
   auto_prepare_scheduled: true
-  min_confidence: 0.6
+  min_confidence: 0.5
 ```
 
 ### Firewall
 
 Linux-Firewall-Überwachung und -Verwaltung (iptables/ufw).
 
-**Web-UI:** Config → Integrationen → Firewall → Modus und Polling-Intervall konfigurieren.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Vernetzung & Sicherheit → Firewall**.
+2. Aktiviere die Integration und wähle den Modus (`readonly` oder `guard`).
+3. Konfiguriere das Polling-Intervall.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2645,7 +2978,10 @@ firewall:
 
 Remote-Deployment-System für AuraGo-Worker (Eggs) in verschiedenen Nests.
 
-**Web-UI:** Config → Invasion Control → Nests und Eggs verwalten.
+#### Einrichtung in der Web-UI
+1. Öffne **Invasion**.
+2. Verwalte Nests und deploye Eggs.
+3. Überwache den Status und sende Aufgaben remote.
 
 #### YAML-Referenz
 ```yaml
@@ -2666,17 +3002,21 @@ Verbinde mehrere AuraGo-Instanzen zu einem verteilten Nest (Cluster). Einzelne I
 ```yaml
 egg_mode:
   enabled: false
+  security_policy_version: 1
   master_url: "https://master.aurago.local:8088"
   egg_id: "egg-01"
   nest_id: "nest-main"
-  api_key_vault_key: "egg_api_key"
 ```
 
 ### Document Creator (Gotenberg)
 
 PDF-Erstellung und Dokumenten-Konvertierung. Unterstützt den eingebauten Maroto-Backend oder einen externen Gotenberg-Sidecar.
 
-**Web-UI:** Config → Integrationen → Document Creator → Backend wählen (maroto/gotenberg).
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Medien → Dokument-Ersteller**.
+2. Wähle das Backend (maroto oder gotenberg).
+3. Konfiguriere bei Bedarf das Ausgabeverzeichnis und die Sidecar-URL.
+4. Speichern und neu starten.
 
 #### YAML-Referenz
 ```yaml
@@ -2695,7 +3035,7 @@ tools:
 Schutzschicht für öffentlich erreichbare AuraGo-Instanzen: TLS (Let's Encrypt für eine Domain), Ratenbegrenzung, IP-Filter und Basic Auth vor AuraGo. AuraGo verwaltet den Proxy als Caddy-Docker-Container (`aurago-security-proxy`), schreibt sein Caddyfile nach `data/proxy/` und stellt Lifecycle-Aktionen sowie Logs per API bereit. Geo-Blocking ist geplant, aber noch nicht umgesetzt.
 
 #### Einrichtung in der Web-UI
-1. Öffne **Config → Integrationen → Security Proxy**.
+1. Öffne **Konfiguration → Vernetzung & Sicherheit → Security-Proxy**.
 2. Aktiviere den Proxy und trage Domain, ACME-E-Mail und Ports ein.
 3. Aktiviere bei Bedarf Ratenbegrenzung, IP-Filter oder Basic Auth.
 4. Speichere. Das Aktivieren startet den Proxy. Einstellungen aus der Config-UI oder dem Vault gelten beim nächsten Start oder Neuladen, ohne AuraGo neu zu starten. Nach Änderungen an Domain, E-Mail, Werten der Ratenbegrenzung, IP-Filter, Basic Auth oder zusätzlichen Routen drückst du **Neu laden**. Nach Änderungen an den Ports oder an der Platzierung des Containers drückst du **Starten**. Um den Proxy auf einen anderen `docker_host` zu verlegen, drückst du zuerst **Entfernen**, speicherst dann den neuen `docker_host` und drückst **Starten**. Neu laden wendet nur das Caddyfile neu an und erstellt den Container nicht neu (siehe [Neu laden](#neu-laden)).
@@ -2774,7 +3114,12 @@ security_proxy:
 
 Reduziert den Token-Verbrauch durch Filterung und Deduplizierung von Tool-Ausgaben, bevor sie in den LLM-Kontext gelangen.
 
-**Web-UI:** Config → Agent → Output Compression → aktivieren, Schwellenwerte anpassen und Shell-/Python-/API- sowie Advanced-Filter setzen.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Agent-Verhalten → Output-Kompression**.
+2. Aktiviere die Integration.
+3. Passe die Schwellenwerte an (mindestens Zeichen, Fehler erhalten).
+4. Schalte die Komprimierung für Shell-, Python- und API-Ausgaben sowie die Advanced-Filter um.
+5. Speichern und neu starten.
 
 #### Erweiterte Modi
 
@@ -2796,7 +3141,6 @@ agent:
     repetitive_substitution:
       enabled: false
       lzw_enabled: true
-      ltsc_lite_enabled: false
       min_phrase_chars: 15
       min_occurrences: 3
       min_savings_percent: 15
@@ -2812,16 +3156,22 @@ agent:
 
 [Manifest](https://manifest.build) ist ein OpenAI-kompatibles LLM-Gateway mit verwaltetem Dashboard. AuraGo kann Manifest als **managed Docker-Sidecar** (Manifest + Postgres) oder als externe Instanz betreiben.
 
-**Web-UI:** Config → Integrationen → Manifest → Modus wählen, Secrets im Vault speichern, Test: `POST /api/manifest/test`.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → KI-Modelle → Manifest**.
+2. Aktiviere die Integration und wähle den Modus **managed** oder **external**.
+3. Im Managed-Modus startet AuraGo automatisch `manifestdotbuild/manifest` und einen Postgres-Container.
+4. Speichere die Secrets im Vault (nie in der `config.yaml`): `manifest_api_key`, `manifest_postgres_password`, `manifest_better_auth_secret`.
+5. Test über **Konfiguration → KI-Modelle → Manifest → Verbindung testen** (`POST /api/manifest/test`).
 
 #### Provider-Routing
+Füge einen Provider-Eintrag mit `type: manifest` hinzu, um LLM-Aufrufe über Manifest zu routen:
+
 ```yaml
 providers:
   - id: manifest-main
     type: manifest
     name: Manifest Gateway
-    base_url: http://127.0.0.1:2099
-    api_key: ""                    # Vault: manifest_api_key
+    base_url: http://127.0.0.1:2099    # managed local URL
     model: gpt-4o
 ```
 
@@ -2830,25 +3180,36 @@ providers:
 manifest:
   enabled: false
   auto_start: true
-  mode: managed
-  url: "http://127.0.0.1:2099"
+  mode: managed                       # managed | external
+  url: "http://127.0.0.1:2099"        # managed dashboard/API URL
   external_base_url: "https://app.manifest.build/v1"
   host: "127.0.0.1"
   port: 2099
   host_port: 2099
   image: manifestdotbuild/manifest:5
   container_name: aurago_manifest
+  network_name: aurago_manifest
   postgres_container_name: aurago_manifest_postgres
   postgres_image: postgres:15-alpine
+  postgres_user: manifest
+  postgres_database: manifest
 ```
 
-Vault-Keys: `manifest_api_key`, `manifest_postgres_password`, `manifest_better_auth_secret`. Tailscale: `tailscale.tsnet.expose_manifest`.
+Manifest steht auch im Katalog des **Software Stores** im Virtuellen Desktop. Vault-Keys: `manifest_api_key`, `manifest_postgres_password`, `manifest_better_auth_secret`. Tailscale: `tailscale.tsnet.expose_manifest`.
 
 ### Dograh-Integration
 
 [Dograh](https://dograh.com) ist eine Voice/Telephony-AI-Plattform. AuraGo deployt einen **managed Multi-Container-Stack** und verbindet ihn per MCP — es gibt kein natives `dograh`-Agent-Tool.
 
-**Web-UI:** Config → Integrationen → Dograh → aktivieren, Vault-Keys setzen, Test: `GET /api/dograh/test`.
+#### Einrichtung in der Web-UI
+1. Öffne **Konfiguration → Sprache & Telefonie → Dograh**.
+2. Aktiviere die Integration (`dograh.enabled: true`).
+3. AuraGo startet den Managed-Stack, wenn `auto_start: true` gesetzt ist.
+4. Speichere die API-Keys im Vault: `dograh_api_key`, `dograh_super_api_key`, `dograh_encryption_key`, `dograh_postgres_password`, `dograh_minio_secret_key`.
+5. Test: `POST /api/dograh/test`, Status: `GET /api/dograh/status`.
+
+#### MCP Bridge
+Dograh stellt AuraGo über das Standardwerkzeug `mcp_call` MCP-Werkzeuge bereit, wenn Dograh als MCP-Server/-Client-Bridge konfiguriert ist. AuraGo nimmt außerdem eingehende Dograh-MCP-Verbindungen auf `/mcp` an, wenn `mcp_server.enabled: true` gesetzt ist.
 
 #### YAML-Referenz
 ```yaml
@@ -2860,17 +3221,51 @@ dograh:
   allow_test_calls: false
   api_url: "http://127.0.0.1:8000"
   ui_url: "http://127.0.0.1:3010"
+  api_port: 8000
+  ui_port: 3010
   telemetry_enabled: false
   turn_enabled: false
 ```
 
+> [!NOTE]
+> Die Sidecar-URLs hängen von der Deployment-Form ab: Im Docker-Betrieb lauten die Standardwerte `http://dograh-api:8000` und `http://dograh-ui:3010`, auf Bare Metal `http://127.0.0.1:8000` und `http://127.0.0.1:3010` (im Beispiel oben gesetzt).
+
 Vault-Keys: `dograh_api_key`, `dograh_super_api_key`, `dograh_encryption_key`, `dograh_postgres_password`, `dograh_minio_secret_key`. MCP-Bridge über `mcp_call` / `/mcp`.
+
+> [!NOTE]
+> Siehe auch `prompts/tools_manuals/manifest.md` für Details zum Manifest-Sidecar.
+
+### Weitere Config-Sektionen
+
+Die Config-UI führt 15 Gruppen mit 131 Sektionen. Neun davon sind in diesem Kapitel nicht als eigene Integration beschrieben:
+
+| Config-Sektion | Gruppe | Funktion |
+|----------------|--------|----------|
+| Lokale Modelle (`local_llm`) | KI-Modelle | Verwaltet ein kleines lokales Modell, das auf AuraGo-Toolaufrufe trainiert ist. |
+| Kaggle (`kaggle`) | Externe Tool-Quellen | Kaggle-Ressourcen, Notebooks und optionale lokale Python-Ausführung. |
+| treg (`treg`) | Externe Tool-Quellen | Lässt den Agenten kostenpflichtige Dienste aus dem treg-Katalog innerhalb eines Ausgabenlimits nutzen. |
+| SVG Generator (`svg_generator`) | Medien | Wandelt Bilder mit automatischer Einrichtung von Laufzeit und Modell in bearbeitbare SVGs um. |
+| Forma Studio (`forma`) | Apps & Arbeitsbereiche | Erstellt 3D-Modelle aus Text, prüft Revisionen und exportiert Dateien — siehe [Kapitel 39](39-forma-studio.md). |
+| CYD Creator (`cyd_creator`) | Apps & Arbeitsbereiche | Baut Apps für Cheap-Yellow-Display-Boards mit Designer und Agent — siehe [Kapitel 25](25-cyd-creator.md). |
+| Chibi Sensei (`chibi_sensei`) | Apps & Arbeitsbereiche | Trainiert kleine Modelle mit eigenen Beispielen — siehe [Kapitel 47](47-chibi-sensei.md). |
+| Detektiv (`detective`) | Apps & Arbeitsbereiche | Lässt den Agenten ein Thema recherchieren und die verwendeten Quellen belegen. |
+| Zeitung (`newspaper`) | Apps & Arbeitsbereiche | Erstellt eine persönliche Tageszeitung aus belegter Recherche. |
 
 ---
 
 ## Integrationen testen
 
-Config-Verbindungstests sind **POST** und nur lesend. Es gibt keine `/api/health/telegram`, `/api/health/email`, `/api/health/homeassistant` oder `/api/health/docker`. Ausnahme: `GET /api/health/discord` – erfordert eine angemeldete Sitzung oder ein API-Token mit `admin`-Scope, weil die Antwort den Bot-Account und den letzten Verbindungsfehler nennt (`/api/health` und `/api/ready` bleiben öffentlich).
+### Health-Status
+Für Discord gibt es eine eigene Live-Health-Route. Sie verlangt eine angemeldete Browser-Sitzung oder ein API-Token mit `admin`-Scope, weil die Antwort den Bot-Account und den letzten Verbindungsfehler nennt (`/api/health` und `/api/ready` bleiben öffentlich):
+
+> [!NOTE]
+> Das Beispiel nutzt `http://localhost:8088`. Auf einer HTTPS-Installation (Standard für frische Installationen) ersetze die Adresse durch `https://localhost` oder `https://localhost:8443` und ergänze `-k`, solange das Zertifikat selbstsigniert ist.
+
+```bash
+curl -H "Authorization: Bearer <admin-token>" http://localhost:8088/api/health/discord
+```
+
+Telegram-, E-Mail-, Home-Assistant-, Proxmox- und ähnliche Config-Tests sind **POST**-Routen auf ihren eigenen Integrations-APIs. Vier Routen akzeptieren zusätzlich **GET**: `/api/google-workspace/test`, `/api/onedrive/test`, `/api/video-generation/test` und `/api/image-generation/test` — GET prüft die gespeicherte Konfiguration, POST testet einen Entwurf. Die Tests dürfen keine Nachrichten senden und keinen entfernten Zustand ändern. Es gibt keine `/api/health/telegram`, `/api/health/email`, `/api/health/homeassistant` oder `/api/health/docker`.
 
 ### Test über Chat
 - "Zeige meine Telegram-Config."
@@ -2880,22 +3275,35 @@ Config-Verbindungstests sind **POST** und nur lesend. Es gibt keine `/api/health
 ### Test über Dashboard
 1. Öffne die Web-UI und klicke auf **Dashboard**.
 2. Scrolle zu **Integrationen**.
-3. Grüner Punkt = Verbindung OK.
+3. Der Status-Indikator zeigt den Zustand:
+   - 🟢 Grün: verbunden und funktionsfähig
+   - 🟡 Gelb: konfiguriert, aber nicht verbunden
+   - 🔴 Rot: Fehler oder deaktiviert
 
 ### Debug-Logging
 
-**Web-UI:** **Config → Agent → KI-Agent** → Debug Mode aktivieren.
+#### Einrichtung in der Web-UI
+- Aktiviere **Debug-Modus** unter **Konfiguration → Agent-Verhalten → KI-Agent**.
+
+1. **Logs prüfen:** `tail -f log/aurago.log | grep -i telegram`
+2. **Konfiguration prüfen:** `./aurago -check-config`
+3. **Mit ausführlicher Ausgabe testen:** `./aurago -debug`
 
 ### YAML-Referenz
 ```yaml
 agent:
-  debug_mode: true
+    debug_mode: true
 ```
 
-Logs prüfen:
-```bash
-tail -f log/aurago.log | grep -i telegram
-```
+### Häufige Probleme
+| Problem | Lösung |
+|--------|--------|
+| Telegram-Bot antwortet nicht | `telegram_user_id` mit deinem Konto abgleichen |
+| Discord-Verbindung schlägt fehl | Bot-Token prüfen und Intents aktivieren |
+| E-Mail-Authentifizierung schlägt fehl | App-Passwort statt regulärem Passwort verwenden |
+| Home Assistant 401-Fehler | Zugriffstoken neu erzeugen |
+| Docker: Berechtigung verweigert | Benutzer zur Docker-Gruppe hinzufügen oder sudo verwenden |
+| Webhook erhält keine Nachrichten | Firewall und URL-Format prüfen |
 
 ---
 

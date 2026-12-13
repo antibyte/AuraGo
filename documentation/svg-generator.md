@@ -38,7 +38,7 @@ tooltips.
 - **Zoom** (`−`, `%`, `+`) scales both plates up to 400 % and keeps their
   scroll positions in sync; the percentage fits them back into the window.
 - **Background** switches both plates between transparency grid, light and dark.
-- **Copy** puts the SVG on the clipboard.
+- **Copy SVG** puts the SVG on the clipboard.
 - Shortcuts: `Ctrl+Enter` converts, `Ctrl+S` saves, `Ctrl+O` opens an image and
   `Esc` cancels a running conversion.
 

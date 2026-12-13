@@ -25,7 +25,7 @@ findings and publishing the report do not consume research tool calls; they
 remain subject to the iteration, time and optional token limits. Existing global
 provider/spending limits still apply.
 
-- **Finish now** ends new retrieval and asks for a report from existing findings.
+- **Finish with current findings** ends new retrieval and asks for a report from existing findings.
   It stays unavailable while Detective or Virtual Desktop is read-only.
 - **Stop** cancels the current run and retains its sources, findings and private
   continuation, and disables automatic updates. During initial research,
@@ -99,8 +99,8 @@ run. Recurring research incurs model costs.
 
 - **Dated additions** (default) preserves the published report and adds new,
   evidenced sections with a server-generated date.
-- **Rewrite the full report** creates a new complete edition. Older editions
-  stay available unchanged under **History**.
+- **Revise the full report** creates a new complete edition. Older editions
+  stay available unchanged under **Archive**.
 
 Scheduling begins after the first completed report. The next interval starts
 when a check finishes, including a failed check; failures do not retry early.
@@ -179,12 +179,14 @@ stay unchanged. The Virtual Desktop and its agent control must also be enabled.
 Select a report revision and download **Markdown**, **PDF**, or **Word**. Exports
 use that immutable revision and are cached by format and checksum. Re-exporting
 does not call the model. Source links and editable tables are preserved.
-**Open in Autor** creates a separate DOCX copy without replacing an edited file.
-**History** and **Sources** load older records in pages. For an appended revision,
-load previous sections to read its base; all export formats include the complete
-selected edition and its additions. Export assembly is limited to 4096 segments
-and 16 MiB of report data, output to 32 MiB, and requests to 60 seconds. Oversized
-editions return an explicit error; choose an earlier edition or a new full rewrite.
+**Open copy in Autor** creates a separate DOCX copy without replacing an edited file.
+**Archive** and **Sources** load older records in pages: 20 entries per page by
+default, at most 50, and a search term of at most 200 characters. For an appended
+revision, load previous sections to read its base; all export formats include the
+complete selected edition and its additions. Export assembly is limited to 4096
+segments and 16 MiB of report data, output to 32 MiB, and requests to 60 seconds.
+Oversized editions return an explicit error; choose an earlier edition or a new
+full rewrite.
 
 A continue, deepen or update that ends without a full report may keep its findings as a
 **provisional** partial revision. It is listed in the revision selector, can be

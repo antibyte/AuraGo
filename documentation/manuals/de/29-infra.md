@@ -32,9 +32,9 @@ Technische Details für Admins (API, Fehlercodes, Entwicklung) stehen in der [Be
 Infra ist nur für Administratoren. Jede Infra-Anfrage braucht eine Desktop-Sitzung mit Administratorrechten. Zwei
 Schalter müssen an sein:
 
-- **Config → Virtueller Desktop → „Virtuellen Desktop aktivieren“** (`virtual_desktop.enabled`; die mitgelieferte `config_template.yaml` schaltet ihn ein,
+- **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Virtuellen Desktop aktivieren“ (`virtual_desktop.enabled`; die mitgelieferte `config_template.yaml` schaltet ihn ein,
   eine Config ohne den Schlüssel lässt ihn aus).
-- **Config → Virtueller Desktop → „Infra aktivieren“** (`virtual_desktop.infra.enabled`, ab Werk an). Er steht in der
+- **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Infra aktivieren“ (`virtual_desktop.infra.enabled`, ab Werk an). Er steht in der
   Gruppe **Infra** auf dieser Seite. Schaltest du ihn aus, ist Infra für alle geschlossen. Die gespeicherte Karte
   bleibt auf der Platte.
 
@@ -44,7 +44,7 @@ Drei weitere Schalter stehen in derselben Gruppe. Sie sind bewusst getrennt:
 |---|---|---|---|
 | „Schreibgeschützt“ | `virtual_desktop.infra.read_only` | aus | Nur ansehen. Sperrt lokale Änderungen, Quellenänderungen und Gerätesteuerung. |
 | „Quellenänderungen erlauben“ | `virtual_desktop.infra.allow_source_edit` | aus | Unterstützte Felder im Geräteregister, bei Docker, Proxmox und FRITZ!Box ändern. |
-| „Gerätesteuerung erlauben“ | `virtual_desktop.infra.allow_control` | aus | Energieaktionen: Starten, Stoppen, Neu starten, Herunterfahren und Aufwecken (Wake-on-LAN). |
+| „Gerätesteuerung erlauben“ | `virtual_desktop.infra.allow_control` | aus | Energieaktionen: Starten, Stoppen, Neu starten, Herunterfahren und Aufwecken (Wake-on-LAN). Der Server kennt sechs Aktionen: `start`, `stop`, `restart`, `shutdown`, `reboot` und `wake`; die deutsche Oberfläche nennt `restart` und `reboot` beide „Neu starten“. |
 
 Quellenänderungen und Gerätesteuerung brauchen jeweils mehr als ihren eigenen Schalter:
 
@@ -133,18 +133,17 @@ dieser Name bekannt ist. Sonst zählen sie als **Docker 1** und **Docker 2**. Pr
 - **Per Ziehen importieren:** Ziehst du einen Fund auf die Karte, wird er in einem Schritt importiert und platziert.
   Landet er über einem Ort, gehört er danach zu diesem Ort; über dem Ort steht dann **In Serverraum ablegen**. Eine VM oder
   ein Container wird in seinen Host importiert.
+- **Verborgene Namen:** Registry- und FRITZ!Box-Funde, deren Name leer ist, einen Standardnamen (`unnamed device`, `Fritz!Box host`) hat oder nur
+  aus einer Hex-ID, UUID oder MAC-Adresse besteht, werden nicht als Funde angeboten. Gib ihnen in ihrer Quelle einen
+  erkennbaren Namen, dann stehen sie zur Verfügung. Dieser Filter blendet auch unberührte, nicht platzierte Importe mit
+  solchen Namen aus. Registrierungsdaten und gespeicherte Assets bleiben erhalten; bearbeitete, platzierte, gruppierte und
+  verbundene Assets bleiben sichtbar.
 - **Manuelles Asset:** **Neues Asset** öffnet einen Dialog mit dem Titel **Neues Asset** (für einen Ort **Neuer Ort**).
   Gib Namen, Typ und Symbol ein und wähle **Erstellen**. Fehlt der Name, erscheint **Gib einen Namen ein** unter dem
   Feld, und der Cursor springt dorthin. Ein manuelles **Gerät** legt außerdem eine Zeile im Geräteregister mit dem
   Protokoll `none` an. SSH, VNC und Zugangsdaten trägst du dort bewusst ein. Die anderen Typen legen keine Registergeräte an.
   Ein Klick neben den Dialog schließt ihn nur, solange du noch nichts eingetippt hast. Esc schließt ihn immer. Ist Infra
   schreibgeschützt, ist **Erstellen** deaktiviert, und der Dialog zeigt **Nur Lesezugriff: Speichern ist gerade nicht möglich**.
-
-Registry- und FRITZ!Box-Funde, deren Name leer ist, einen Standardnamen (`unnamed device`, `Fritz!Box host`) hat oder nur
-aus einer Hex-ID, UUID oder MAC-Adresse besteht, werden nicht als Funde angeboten. Gib ihnen in ihrer Quelle einen
-erkennbaren Namen, dann stehen sie zur Verfügung. Dieser Filter blendet auch unberührte, nicht platzierte Importe mit
-solchen Namen aus. Registrierungsdaten und gespeicherte Assets bleiben erhalten; bearbeitete, platzierte, gruppierte und
-verbundene Assets bleiben sichtbar.
 
 ---
 
@@ -266,15 +265,15 @@ Name bleibt immer sichtbar.
   (anklicken, um ihn umzubenennen), den Ortspfad, Zustand und Betriebszustand sowie die Hauptaktion: **In Schnellverbindung öffnen** bei einer
   verknüpften App, sonst **Bearbeiten**.
 - Der Detailbereich hat vier Reiter: **Übersicht**, **Details**, **Quellen** und **Verbindungen**.
-- **Gäste im Reiter Übersicht:** Ein Host listet seine Gäste mit ihrem Betriebszustand. Ab acht Gästen blendet
-  **+3 weitere** die übrigen in der Bibliothek ein.
-- **Prüfung:** Ungültige CIDR-, Link-, IP-, MAC- oder VLAN-Angaben und fehlende Pflichtfelder meldet Infra unter dem Feld,
-  sobald du das Feld verlässt oder speichern willst. **In Infra speichern** bleibt aktiv, solange etwas geändert ist. Ein Speichern
-  mit ungültigen Feldern setzt den Cursor auf das erste und speichert nichts.
 - **Gruppen im Reiter Details:** **Identität**, **Netzwerk**, **Hardware**, **Links und Apps**, **Notizen** und
   **Benutzerdefinierte Felder**. Leere Gruppen starten eingeklappt.
 - **Speicherleiste:** Bei Änderungen erscheint **Ungespeicherte Änderungen** mit **Verwerfen** und **In Infra speichern**
   (oder Strg+S). Geänderte Felder sind markiert.
+- **Gäste im Reiter Übersicht:** Ein Host listet seine Gäste mit ihrem Betriebszustand. Ab dem neunten Gast blendet
+  **+N weitere** (N = Anzahl der verdeckten Gäste) die übrigen in der Bibliothek ein.
+- **Prüfung:** Ungültige CIDR-, Link-, IP-, MAC- oder VLAN-Angaben und fehlende Pflichtfelder meldet Infra unter dem Feld,
+  sobald du das Feld verlässt oder speichern willst. **In Infra speichern** bleibt aktiv, solange etwas geändert ist. Ein Speichern
+  mit ungültigen Feldern setzt den Cursor auf das erste und speichert nichts.
 - **App-Verknüpfungen:** **App verknüpfen…** öffnet eine Suche. MeshCore-Unterhaltungen erscheinen nur bei Funk- und
   Mesh-Assets oder nachdem du zwei Zeichen eingegeben hast.
 - **Konflikte:** Hat jemand dasselbe Asset inzwischen gespeichert, lehnt Infra dein Speichern ab und behält deinen Entwurf.
@@ -283,7 +282,7 @@ Name bleibt immer sichtbar.
 - **Aus Infra entfernen** löscht nur das Infra-Asset. Das Quellgerät, der Container oder die VM bleiben bestehen, ebenso ein
   Registergerät, das ein manuelles Asset angelegt hat. Lösche es im Geräteregister, wenn du es nicht mehr brauchst. Ein
   Asset mit untergeordneten Assets lässt sich erst entfernen, wenn du sie verschoben oder entfernt hast.
-- Schließt du Infra mit ungespeicherten Änderungen, fragt es, ob du sie verwerfen (**Verwerfen**) oder weiter bearbeiten
+- **Infra schließen** mit ungespeicherten Änderungen fragt Infra, ob du sie verwerfen (**Verwerfen**) oder weiter bearbeiten
   willst.
 - Wechselst du das Asset oder schließt den Detailbereich mit ungespeicherten Änderungen, bleibt der Entwurf erhalten.
   Infra meldet das einmal: **Entwurf für TheBrain bleibt erhalten**.
@@ -324,8 +323,9 @@ Quellenzeile und wähle **Infrastrukturaktionen**. Der Dialog heißt **Quellakti
 | Proxmox-VM oder Container | Herunterfahren, Neu starten | Ja | außerdem `proxmox.allow_destructive: true` |
 | FRITZ!Box-Host | Aufwecken | Nein | `fritzbox.network.sub_features.wake_on_lan` an, Netzwerk nicht schreibgeschützt |
 
-Stoppen, Neu starten und Herunterfahren fragen vorher nach („Stoppen für web bestätigen?“); der Server erzwingt das
-ebenfalls. Von AuraGo verwaltete Container (zum Beispiel go2rtc, RuView, Security Proxy, Decisions, lokales LLM, ACE-Step,
+Vier Aktionen fragen vorher nach: Stoppen, Neu starten, Herunterfahren und der Neustart einer virtuellen Maschine (in der
+deutschen Oberfläche ebenfalls „Neu starten“). Die Rückfrage lautet „Stoppen für web bestätigen?“; der Server erzwingt
+das ebenfalls. Von AuraGo verwaltete Container (zum Beispiel go2rtc, RuView, Security Proxy, Decisions, lokales LLM, ACE-Step,
 Garage, Homepage, CYD Creator, Ollama, Piper, Browser Automation und AuraGo selbst) werden angezeigt, lassen sich aber nicht
 starten, stoppen, neu starten oder umbenennen.
 
@@ -437,9 +437,9 @@ die Karte nicht lesen oder ändern. Seine Docker- und Proxmox-Werkzeuge behalten
 
 | Meldung | Was hilft |
 |---|---|
-| „Infra ist deaktiviert oder nicht verfügbar. Ein Administrator kann es unter Konfiguration → Virtueller Desktop → Infra aktivieren.“ | Infra ist ausgeschaltet. Ein Admin schaltet **Virtuellen Desktop aktivieren** und **Infra aktivieren** unter **Config → Virtueller Desktop** ein. |
+| „Infra ist deaktiviert oder nicht verfügbar. Ein Administrator kann es unter Konfiguration → Virtueller Desktop → Infra aktivieren.“ | Infra ist ausgeschaltet. Ein Admin schaltet **Virtuellen Desktop aktivieren** und **Infra aktivieren** unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** ein. |
 | „Infra steht nur Administratoren zur Verfügung.“ | Deine Browser-Sitzung ist abgelaufen, oder das verwendete API-Token hat nicht den Scope `desktop:admin`. Melde dich neu an oder nutze ein Token mit diesem Scope. |
-| „Infra ist schreibgeschützt.“ | Ein Admin schaltet **Schreibgeschützt** unter **Config → Virtueller Desktop** aus und prüft, dass **Schreibgeschützter Modus** ebenfalls aus ist. |
+| „Infra ist schreibgeschützt.“ | Ein Admin schaltet **Schreibgeschützt** unter **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** aus und prüft, dass **Schreibgeschützter Modus** ebenfalls aus ist. |
 | „Der Infra-Speicher ist nicht verfügbar.“ | Die Inventar-Datenbank lässt sich nicht nutzen. Ein Admin prüft `sqlite.inventory_path` und das AuraGo-Protokoll. |
 | „Dieses Asset wurde anderswo geändert. Dein Entwurf ist noch da; aktualisiere, um die neueste Version zu prüfen.“ | **Aktualisieren** klicken, unter **Aktuelle Asset-Werte prüfen** vergleichen, dann **Entwurf erneut anwenden** wählen. |
 | „Dieses Asset wurde an anderer Stelle entfernt. Dein lokaler Entwurf bleibt erhalten.“ | Den Entwurf verwerfen oder das Asset mit denselben Angaben neu anlegen. |

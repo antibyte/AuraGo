@@ -120,7 +120,7 @@ In a [3D Game Maker project](game-maker-studio.md#custom-3d-models), select
 specific Forma revisions before sending the game request. The agent can also
 create its own models in the current draft. The game receives local GLBs and
 manifests. The private library, prompt history and model source stay outside
-the game export.
+the game export. A job accepts at most eight Forma revisions.
 
 ## Storage and troubleshooting
 
@@ -134,8 +134,9 @@ saves a current validated final build when available. Otherwise it can retry onc
 with less context. For an overly
 complex model, reduce repeated details or use fewer curve segments and retry.
 The engine accepts up to 64 KiB of self-contained source, 64 parts and
-250,000 triangles per build. Each isolated WebAssembly instance has a 12-second
-deadline, up to 128 MiB of linear memory and no filesystem or network access.
+250,000 triangles per build. A GLB, 3MF or STL artifact is limited to 16 MiB.
+Each isolated WebAssembly instance has a 12-second deadline, up to 128 MiB of
+linear memory and no filesystem or network access.
 Two instances can run at once. A busy engine can be retried after a running
 model finishes. A configured language or vision provider may receive your
 request, the current model source or a preview when asked for feedback.

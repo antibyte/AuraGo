@@ -4,9 +4,10 @@ Authenticated incoming-mail events have independent, persistent duplicate protec
 Routine notifications and attachments require explicit relay instructions; urgent
 notifications still obey the existing tool and integration grants.
 
-Under **Config → Notifications → Mail delivery receipts**, administrators see only
-channel occupancy, attempt time, status and expiry. Message text, subjects,
-recipients, event identities and provider errors are never included.
+Under **Config → Communication → Notifications → Mail delivery receipts**,
+administrators see only channel occupancy, attempt time, status and expiry.
+Message text, subjects, recipients, event identities and provider errors are
+never included.
 
 - Each of ntfy, Pushover, Telegram, WhatsApp, Discord, Web Push, Telnyx and CYD has
   2,000 slots. A full channel does not block another channel.
@@ -33,10 +34,14 @@ delivery receipts remain intact.
 `GET /api/mail-notifications/receipts?channel=telegram&limit=50&cursor=...` returns
 `receipts`, `channels` (counts/limits) and optional `next_cursor`. Omit the channel
 for all channels, or use `legacy` for the old pool. Page sizes are 1–50. Responses
-are `no-store`; IDs, revisions and cursors are opaque metadata.
+are `no-store`; IDs, revisions and cursors are opaque metadata. The `status` of a
+receipt is `active` (attempt in flight), `unknown` (delivery uncertain), or `sent`
+(delivery confirmed).
 
 `POST /api/mail-notifications/receipts/{id}/resolve` accepts exactly
 `{"revision":"<current revision>","resolution":"sent"}` or `not_sent`.
 Administrator authority and existing browser CSRF checks apply. Success is 204;
 active attempts or stale revisions return 409, missing records 404 and invalid
-arguments 400. No resolution endpoint invokes a sender.
+arguments 400. A wrong HTTP method returns 405 with an `Allow` header naming the
+permitted method, and an unavailable receipt store returns 500. No resolution
+endpoint invokes a sender.

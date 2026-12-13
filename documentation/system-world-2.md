@@ -48,10 +48,10 @@ tracks, and drones respect roof heights and each other. The visitor slides along
 obstacles; tours and overview flights also use checked paths. Only the vehicle
 currently carrying the visitor is exempted from their collision checks.
 
-The 41-design expansion has 123 exported GLBs. New installations start at LOD2;
+The 42-design expansion has 126 exported GLBs. New installations start at LOD2;
 medium and fine detail load within 55 and 32 metres, subject to quality. Exported
-workpoints, collider boxes and interaction markers remain invariant. Model assets
-have a 12 MiB ceiling; first display remains 12 MiB and the full app 48 MiB. Local
+workpoints, collider boxes and interaction markers remain invariant. Model files
+stay below 40 MiB and the whole System World runtime below 80 MiB. Local
 effects use reusable bounded pools. Reduced motion keeps a quiet state and
 localized feedback; hiding and closing release encounters and pending effects.
 
@@ -192,6 +192,8 @@ an enabled Virtual Desktop and `Cache-Control: no-store`:
 | `history` | Last 24 hours of minute aggregates, including sample counts |
 | `events?since=<epoch-ms>&after=<id>` | At most 200 typed state changes per page |
 | `actions` (POST) | Validated target/action request using existing service handlers |
+| `voice` (POST) | One transient spoken phrase per request, with the same effective TTS selection as chat |
+| `memory-artifacts` | A small random batch of short memory excerpts for the hologram above the memory archive |
 
 The model retains at most 1,000 entities and 1,000 pending deltas. Container/mission
 inventories keep bounded details with complete total counts. The existing search
@@ -244,8 +246,8 @@ is bundled with the isolated Three.js renderer, and the verbatim licence travels
 the payload and in `licences/texts/`. A failed load only hides the companion. It is
 scenery: no traffic, telemetry or foley voice, and reduced motion freezes it.
 
-All System World runtime files together must remain below 48 MiB; first display
-must remain below 12 MiB. Interior furnishings and alternate LODs load on demand. Static
+All System World runtime files together must remain below 80 MiB; the model files
+must remain below 40 MiB. Interior furnishings and alternate LODs load on demand. Static
 repetition is instanced, model clones share geometry/materials, mixers are owned
 per actor, and all animation uses the existing render loop. Disposal cancels loads
 and releases mixers, textures, GPU resources, listeners, timers and audio. A lost

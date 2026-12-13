@@ -20,7 +20,7 @@ Every frame uses this envelope:
 }
 ```
 
-AuraGo accepts `desktop.result` WebSocket messages up to 16 MiB because screenshot results can include `data_base64`. All other control frames, including `local.agent.*`, are limited to 256 KiB. Clients must downscale or compress desktop screenshots when necessary. File payloads use a stricter v1 inline limit of 8 MiB or the smaller limit negotiated in `session.start.file_access`.
+AuraGo accepts `desktop.result` WebSocket messages up to 16 MiB because screenshot results can include `data_base64`. All other control frames, including `local.agent.*`, are limited to 256 KiB. `vault.secret.submit` is the second exception: it accepts up to 392 KiB per frame (`6 × 64 KiB + 8 KiB`), while the secret value inside it stays limited to 64 KiB. Clients must downscale or compress desktop screenshots when necessary. File payloads use a stricter v1 inline limit of 8 MiB or the smaller limit negotiated in `session.start.file_access`.
 
 ## Connection Flow
 
@@ -48,6 +48,8 @@ deadline. AgoDesk keeps its own local permission management; the device API's
 - `session.start`: client pairing or reconnect request.
 - `session.accepted`: server approval. Fresh pairing includes `shared_key` once so the client can store it securely. The returned `session_id` replaces the temporary ID from `system.connected` and must be used in every subsequent `chat.message`.
 - `chat.message`: user prompt.
+- `chat.attachment.prepare` / `chat.attachment.prepared`: reserve one file for upload as a chat attachment and return its signed HTTP upload URL.
+- `chat.attachment.accepted`: server acknowledgement of the attachments accepted from a `chat.message`.
 - `chat.response`: full assistant response with `request_id`; may also be server-initiated when `metadata.server_push=true`.
 - `chat.error`: machine-readable error.
 - `chat.response.chunk`: reserved for streaming support; may carry optional metadata when streaming is enabled.
@@ -59,7 +61,7 @@ deadline. AgoDesk keeps its own local permission management; the device API's
 - `chat.audio`: server-generated TTS audio event for clients that negotiate `chat.audio_events`.
 - `chat.media`: non-TTS chat artifacts for clients that negotiate `chat.media_events`.
 - `chat.voice_output.status`: client status update and server acknowledgement for the same `speaker_mode` preference used by AuraGo Web Chat.
-- `integrations.webhosts.list` / `integrations.webhosts`: list integrations with their own web UI, matching the Web Chat integrations drawer.
+- `integrations.webhosts.list` / `integrations.webhosts`: list integrations with their own web UI. The list is the unfiltered webhost API list and therefore also contains `boring_computers`, which the Web Chat integrations drawer hides.
 - `system.warnings.list` / `system.warnings`: list current system warnings shown in Web Chat.
 - `system.warning.acknowledge`: acknowledge one warning or all warnings.
 - `persona.assets.request`: client request for the currently active AuraGo persona's visual assets and prompt.
@@ -84,7 +86,7 @@ deadline. AgoDesk keeps its own local permission management; the device API's
 
 ## Client Capabilities
 
-Clients must include `payload.client_capabilities` in `session.start`. AuraGo treats `session.accepted.capabilities` as the server-side feature list, and `session.start.client_capabilities` as the client's advertised feature list for that WebSocket session.
+Clients may include `payload.client_capabilities` in `session.start`; the field is optional in the wire format and AuraGo does not require it. AuraGo treats `session.accepted.capabilities` as the server-side feature list, and `session.start.client_capabilities` as the client's advertised feature list for that WebSocket session. A client that omits the field negotiates no capabilities, so every gated request is answered with `UNSUPPORTED_CAPABILITY`.
 
 `session.accepted` also includes `advertised_capabilities`, the negotiated intersection of the client capabilities and AuraGo server policy. AgoDesk should use this field for UI registration and status display:
 
@@ -114,10 +116,14 @@ Desktop commands are dispatched only when the matching client capability is pres
 - `chat.cancel`: enables Stop for active AgoDesk agent turns.
 - `chat.audio_events`: enables `chat.audio` frames for server-generated TTS playback.
 - `chat.media_events`: enables `chat.media` frames for non-TTS images, audio/music, documents, videos, STL, links, and YouTube embeds.
+- `chat.media_upload`: enables the chat attachment upload path described below. AuraGo offers it only when the attachment upload service is enabled.
+- `chat.attachments`: enables `chat.message` payloads that reference uploaded attachments.
 - `chat.voice_output`: server-offered only when AuraGo TTS is configured; lets AgoDesk request server-side voice output with `chat.message.payload.voice_output=true`.
 - `chat.voice_output_status`: enables AgoDesk to report the current chat speech-output state with `chat.voice_output.status`.
-- `integrations.webhosts`: enables the Web Chat integrations drawer list over WebSocket.
+- `integrations.webhosts`: enables the integrations webhost list over WebSocket.
 - `system.warnings`: enables the Web Chat system warnings list and acknowledgement flow over WebSocket.
+- `pairing.remotehub`: advertised by AuraGo for RemoteHub-backed pairing. AuraGo always offers it; pairing itself is not gated by it.
+- `persona.assets`: required for `persona.assets.request`. Without it the server answers `UNSUPPORTED_CAPABILITY`.
 - `local.agent`: enables the local-agent backend messages documented below. It is negotiated only when the client offers it, remains available to read-only paired devices, and does not grant any permission outside the existing Memory, Provider, Vault, and Budget policies.
 - `config.providers.read`: enables provider catalog, configured-provider list, provider detail, and OAuth status reads.
 - `config.providers.write`: enables provider create, update, delete, and test commands. AuraGo offers this only when Web Config is enabled, the Vault is available, and the paired AgoDesk device is not read-only.
@@ -135,7 +141,7 @@ Desktop commands are dispatched only when the matching client capability is pres
 - `remote.shell.exec`: required for `shell_exec`; AgoDesk must advertise it only when remote shell is enabled in the local AgoDesk config, and AuraGo must offer/dispatch it only when its own `agent.allow_remote_shell` policy permits remote shell usage.
 - `remote.shell.session`: required for `shell_session_start`, `shell_session_read`, `shell_session_input`, `shell_session_stop`, and `shell_session_list`; AgoDesk must advertise it only when persistent local shell sessions are enabled, and AuraGo offers it only when `agent.allow_remote_shell=true`.
 
-If a client omits these capabilities, pairing, heartbeat, persona assets, and chat can still work, but remote commands return `UNSUPPORTED_CAPABILITY` immediately instead of waiting for a `desktop.result` timeout. A client that sends keepalives but does not advertise the desktop, file, or shell capabilities is connected, but only capable of the features it advertised.
+If a client omits these capabilities, pairing, heartbeat, and chat can still work, but every gated request returns `UNSUPPORTED_CAPABILITY` immediately instead of waiting for a `desktop.result` timeout. Persona assets are gated as well: `persona.assets.request` without the `persona.assets` capability is rejected with `UNSUPPORTED_CAPABILITY`. A client that sends keepalives but does not advertise the desktop, file, or shell capabilities is connected, but only capable of the features it advertised.
 
 ## Secure Vault Secret Prompt
 
@@ -482,6 +488,156 @@ Rules:
 - AuraGo stores only sanitized session metadata from `file_access` and includes available `root_id`, display labels, permissions, and inline byte limits in the AgoDesk agent context.
 - AuraGo caps `file_read` / `file_write` / `file_patch` inline command limits to 8 MiB or the smaller negotiated `max_read_bytes` / `max_write_bytes`, rejects known disabled or denied `root_id` cases for `file_list`, `file_read`, `file_search`, `file_write`, and `file_patch`, and still requires AgoDesk to enforce canonical path checks and permissions locally for every command.
 
+## Chat Attachments
+
+Chat attachments let a paired AgoDesk client upload a small file and reference it in a later `chat.message`. They are separate from knowledge archive uploads and from `remote.files.*`: an attachment is bound to one WebSocket session and one conversation, is not indexed, and is handed to the agent as bounded external data.
+
+AgoDesk must advertise `chat.media_upload` to prepare an attachment, and `chat.attachments` to reference an uploaded file in `chat.message`. AuraGo offers both only when the attachment upload service is enabled. When at least one of them is negotiated, `session.accepted` includes:
+
+```json
+{
+  "attachment_limits": {
+    "max_file_bytes": 8388608,
+    "max_files": 5,
+    "max_total_bytes": 25165824,
+    "allowed_mime": [
+      "image/*",
+      "text/*",
+      "application/pdf"
+    ]
+  }
+}
+```
+
+The field is omitted when neither capability was negotiated.
+
+### Prepare
+
+AgoDesk sends one prepare request per file:
+
+```json
+{
+  "type": "chat.attachment.prepare",
+  "payload": {
+    "session_id": "agodesk:device-123",
+    "conversation_id": "sess-abc",
+    "filename": "notes.txt",
+    "mime_type": "text/plain",
+    "size_bytes": 18342,
+    "sha256": "<64 hex characters>"
+  }
+}
+```
+
+AuraGo replies:
+
+```json
+{
+  "type": "chat.attachment.prepared",
+  "payload": {
+    "session_id": "agodesk:device-123",
+    "conversation_id": "sess-abc",
+    "prepare_id": "prepare-1",
+    "attachment_id": "att-...",
+    "upload_url": "/api/agodesk/media/upload/att-...?agodesk_exp=1784455500&agodesk_sig=...",
+    "method": "POST",
+    "upload_field": "file",
+    "expires_at": "2026-07-19T12:05:00Z",
+    "max_bytes": 8388608
+  }
+}
+```
+
+`filename` is reduced to its safe base name and must not use an active content extension (`.html`, `.htm`, `.js`, `.mjs`, `.svg`, `.xml`, `.xhtml`). `size_bytes` must be positive and at most `max_file_bytes`, `mime_type` must match `allowed_mime`, and an optional `sha256` must be hex-encoded. The prepared reservation is valid for five minutes. `conversation_id` is optional; AuraGo resolves it exactly as it resolves the conversation of a `chat.message`.
+
+### Signed HTTP upload
+
+Upload the file with:
+
+```http
+POST /api/agodesk/media/upload/{attachment_id}?agodesk_exp=...&agodesk_sig=...
+Content-Type: multipart/form-data; boundary=...
+```
+
+The single file part must use the returned `upload_field` (`file`). The signed URL stays valid for 15 minutes, but the prepared reservation itself expires after five minutes, so the upload must start inside that window. The signature is AuraGo's path-bound HMAC-SHA256 over `escaped_path + "\n" + canonical_query_without_agodesk_sig`; AgoDesk never receives the key and must not alter or reconstruct the signed query. The response is `201 Created`:
+
+```json
+{
+  "attachment_id": "att-...",
+  "status": "ready",
+  "path": "/api/agodesk/media/attachments/agodesk/sess-abc/att-.../notes.txt?agodesk_exp=...&agodesk_sig=...",
+  "mime_type": "text/plain",
+  "size_bytes": 18342,
+  "sha256": "<64 hex characters>",
+  "filename": "notes.txt",
+  "kind": "text"
+}
+```
+
+The upload rejects a missing `file` part, an empty body, a body whose length differs from the declared `size_bytes`, a SHA-256 mismatch, an active content extension, and a MIME type outside `allowed_mime` or incompatible with the sniffed content type.
+
+### Reference in a chat message
+
+Send the uploaded file in `chat.message`:
+
+```json
+{
+  "type": "chat.message",
+  "payload": {
+    "session_id": "agodesk:device-123",
+    "conversation_id": "sess-abc",
+    "text": "Please review the attached file(s).",
+    "role": "user",
+    "attachments": [
+      {
+        "attachment_id": "att-..."
+      }
+    ]
+  }
+}
+```
+
+AuraGo answers with `chat.attachment.accepted` before the agent turn starts:
+
+```json
+{
+  "type": "chat.attachment.accepted",
+  "payload": {
+    "session_id": "agodesk:device-123",
+    "conversation_id": "sess-abc",
+    "attachments": [
+      {
+        "attachment_id": "att-...",
+        "kind": "text",
+        "path": "/api/agodesk/media/attachments/agodesk/sess-abc/att-.../notes.txt?agodesk_exp=...&agodesk_sig=...",
+        "mime_type": "text/plain",
+        "filename": "notes.txt",
+        "size_bytes": 18342,
+        "sha256": "<64 hex characters>",
+        "metadata": {
+          "storage_filename": "notes.txt"
+        }
+      }
+    ]
+  }
+}
+```
+
+`text/*` attachments are inlined into the agent turn as bounded external data of at most 12 KiB. The agent receives the file through `agent_path`; `filename` is display-only and may not exist in the working directory. An attachment that belongs to a different session or conversation is rejected.
+
+### Attachment errors
+
+Stable attachment error codes:
+
+- `ATTACHMENT_REJECTED`
+- `ATTACHMENT_TOO_LARGE`
+- `ATTACHMENT_MIME_NOT_ALLOWED`
+- `ATTACHMENT_NOT_FOUND`
+- `ATTACHMENT_NOT_READY`
+- `ATTACHMENT_EXPIRED`
+
+Prepare errors use `chat.error`. The HTTP upload answers with `401` for a bad signature, `404` for an unknown attachment, `409` for an attachment that is not prepared, `410` for an expired reservation, `413` for an oversized body, and `400` for a malformed or mismatching upload.
+
 ## Knowledge Archive Uploads
 
 Knowledge archive uploads are separate from chat attachments and `remote.files.*`. They write accepted documents into AuraGo's first configured knowledge directory and index them with the same extraction, chunking, embedding, fingerprint, retry, and collection logic used by normal knowledge-directory scans. AgoDesk must advertise `knowledge.archive.upload`; AuraGo does not offer it to read-only devices.
@@ -810,8 +966,6 @@ When `chat.agent_activity` is negotiated, AuraGo can send transparent run and to
 
 Run-level activities use `activity_id="agent:<request_id>"` and phases `started`, `completed`, `failed`, or `cancelled`. Tool activities use the stable AuraGo agent-action id and map action states to `queued`, `started`, `waiting_approval`, `completed`, `failed`, or `cancelled`. Summaries are deliberately short and scrubbed; AgoDesk must not expect full shell output, tool arguments, secrets, or file contents in these events.
 
-For the concrete AgoDesk client implementation checklist, see [`agodesk_coding_agent_mood_plan.md`](./agodesk_coding_agent_mood_plan.md).
-
 ## Chat Sessions, Stop, And TTS
 
 AgoDesk chat now uses the same AuraGo chat sessions as the Web UI. The WebSocket session id (`agodesk:<device>`) remains the transport/auth session. The active chat conversation is a shared AuraGo session id such as `sess-...`, carried as `conversation_id`.
@@ -917,6 +1071,8 @@ Both return `chat.session`. A load response includes visible, non-internal messa
 ```
 
 `voice_output` is optional. Send it only when the local TTS mode wants AuraGo voice output and `chat.voice_output` was offered by the server.
+
+If the agent turn exceeds the server request deadline, AuraGo answers with `chat.error` and the code `AGENT_TIMEOUT`.
 
 Assistant responses, chunks, and plan updates echo `conversation_id` when a conversation is active:
 
@@ -1066,7 +1222,7 @@ When `integrations.webhosts` is negotiated, send:
 }
 ```
 
-AuraGo replies with the same list the Web Chat integrations drawer uses:
+AuraGo replies with the unfiltered webhost API list:
 
 ```json
 {
@@ -1089,6 +1245,9 @@ AuraGo replies with the same list the Web Chat integrations drawer uses:
 ```
 
 Resolve relative URLs against the AuraGo origin. Treat external URLs as normal browser/WebView targets.
+Resolve relative URLs against the AuraGo origin. Treat external URLs as normal browser/WebView targets.
+
+The list is not identical to the Web Chat integrations drawer: the drawer hides the `boring_computers` entry, while this response includes it.
 
 ### System warnings
 
@@ -1117,8 +1276,6 @@ When `system.warnings` is negotiated, send `system.warnings.list` with the accep
 ```
 
 To acknowledge, send `system.warning.acknowledge` with either `id` or `all:true`. AuraGo responds with a fresh `system.warnings` snapshot and also broadcasts snapshots to connected AgoDesk clients that negotiated `system.warnings` when warnings change.
-
-For concrete AgoDesk client implementation checklists, see [`agodesk_coding_agent_chat_controls.md`](./agodesk_coding_agent_chat_controls.md) for Stop/New Chat/History/TTS and [`agodesk_coding_agent_media_integrations_warnings.md`](./agodesk_coding_agent_media_integrations_warnings.md) for media artifacts, integration webhosts, and system warnings.
 
 ## Provider Management And Desktop OAuth
 
@@ -1552,8 +1709,6 @@ When modifying the AgoDesk desktop client, use the persona asset protocol instea
 6. Use `persona_prompt` as the current local persona instruction for AgoDesk-controlled UI/agent behavior. Replace the previous cached prompt atomically when a new `persona.assets` response arrives.
 7. Store `asset_version` with the cached URLs and prompt; refresh the cache after reconnect, after an explicit persona-change event, or when `asset_version` changes.
 8. If the request returns `chat.error` with `PAIRING_REQUIRED` or `SESSION_NOT_FOUND`, do not guess a persona. Retry only after a fresh `session.accepted`.
-
-For a concrete client-side implementation checklist, see [`agodesk_coding_agent_persona_prompt.md`](./agodesk_coding_agent_persona_prompt.md).
 
 ## Desktop Control
 
@@ -2035,5 +2190,3 @@ The existing RemoteHub command protocol supports these agodesk-capable operation
 Read-only policy permits screenshot, permission status requests, discovery, UI tree reads, browser connect/snapshot/disconnect, file listing, file reading, and file search. It denies desktop input, `desktop_ui_action`, `desktop_browser_action`, file writing, `file_patch`, `shell_exec`, and every `shell_session_*` operation before dispatch.
 
 `desktop_stream_start`, `desktop_stream_stop`, and `shell_exec_stream` remain reserved for a later backend version and are not available in v1.
-
-For concrete client-side implementation checklists, see [`agodesk_coding_agent_file_access.md`](./agodesk_coding_agent_file_access.md) and [`agodesk_coding_agent_remote_shell.md`](./agodesk_coding_agent_remote_shell.md).

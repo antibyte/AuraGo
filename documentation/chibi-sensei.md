@@ -14,7 +14,7 @@ A project has a name, a goal text and one of three recipes:
 | `specialist` | Chat rows for one task kind: `classify` (with labels), `extract`, `rewrite` or `to_json`. | A small model that does exactly one job. |
 | `free` | Text rows (`{"text": "..."}`). | Continued pre-training on plain text. |
 
-Every project is linked to a model profile. The three shipped profiles (Gemma 3 270M, Qwen 3.5 0.8B and LFM 2.5 1.2B) are **verified**: each passed a full training run on Kaggle with a Tesla T4, and its speed, memory and size figures are measured (see [What to expect](#what-to-expect)). A profile carries the **experimental** badge until it has passed such a run. When you do not pick a profile, the app suggests one from the recipe, the length of the inputs and the language, and shows the reason. Archived projects are read-only until restored: jobs (imports, exports, generation, cleaning) and training runs are refused (`409 conflict`) while archived.
+Every project is linked to a model profile. The three shipped profiles (Gemma 3 270M, Qwen3.5 0.8B and LFM2.5 1.2B) are **verified**: each passed a full training run on Kaggle with a Tesla T4, and its speed, memory and size figures are measured (see [What to expect](#what-to-expect)). A profile carries the **experimental** badge until it has passed such a run. When you do not pick a profile, the app suggests one from the recipe, the length of the inputs and the language, and shows the reason. Archived projects are read-only until restored: jobs (imports, exports, generation, cleaning) and training runs are refused (`409 conflict`) while archived.
 
 ## The dataset table
 
@@ -44,7 +44,7 @@ Up to 20 TXT or Markdown files (1,000,000 characters each) can be attached to a 
 
 ## Checks
 
-A check run reads the whole dataset and reports findings on three levels: `block` stops you from going on, `warn` is advice, and the rest is information. The checks are `count_min` (too few rows for the profile), `structure`, `short_answer`, `duplicates`, `conflicts` (the same prompt with different answers), `too_long` (rows above the profile's context), `label_balance` (a classifier needs at least two labels; a ratio above 5 to 1 warns), `json_valid` (for `to_json`) and `split_sizes`. A finding with row ids can be shown in the table with the matching `flag` filter. Row-level flags (`structure`, `short_answer`, `invalid_json`) are set on every write; the cross-row flags (`duplicate`, `conflict`, `too_long`, `rare_label`) are set only by a check run, and a result is marked stale as soon as the rows change. Dedupe keeps the first row of each group of identical rows and ignores excluded rows, like the `duplicates` check, so it never deletes a training row because of an excluded copy.
+A check run reads the whole dataset and reports findings on three levels: `block` stops you from going on, `warn` is advice, and the rest is information. The checks are `count_min` (too few rows for the profile), `structure`, `short_answer`, `duplicates`, `conflicts` (the same prompt with different answers), `too_long` (rows above the profile's context), `label_balance` (a classifier needs at least two labels; a ratio above 5 to 1 warns), `json_valid` (for `to_json`) and `split_sizes`. `language_fit` detects the language of the data and compares it with the languages of the profile; when the detected language is not one of them, the finding is on the information level (`info`) and says that some examples use a script the base model may not know well. The check runs only for a profile that lists its languages (of the shipped profiles that is LFM2.5 1.2B) and is left out when no language can be detected. A finding with row ids can be shown in the table with the matching `flag` filter. Row-level flags (`structure`, `short_answer`, `invalid_json`) are set on every write; the cross-row flags (`duplicate`, `conflict`, `too_long`, `rare_label`) are set only by a check run, and a result is marked stale as soon as the rows change. Dedupe keeps the first row of each group of identical rows and ignores excluded rows, like the `duplicates` check, so it never deletes a training row because of an excluded copy.
 
 ## Split and plan
 
@@ -94,7 +94,7 @@ Training runs on a GPU in your own Kaggle account. AuraGo prepares the data and 
 
 The three shipped profiles each passed a full training run on Kaggle with a Tesla T4. These are the measured values:
 
-| Measure | Gemma 3 270M | Qwen 3.5 0.8B | LFM 2.5 1.2B |
+| Measure | Gemma 3 270M | Qwen3.5 0.8B | LFM2.5 1.2B |
 |---|---|---|---|
 | default method | full fine-tuning (LoRA also works) | LoRA | LoRA |
 | training speed on the T4 | about 2100 tokens per second | about 500 tokens per second | about 390 tokens per second |
@@ -103,7 +103,7 @@ The three shipped profiles each passed a full training run on Kaggle with a Tesl
 | quick preset with 200 short rows, whole run | about 5 minutes | about 7 minutes | about 11 minutes |
 | GPU quota used by that run | about 2.5 minutes | about 4 minutes | about 4 minutes |
 
-A profile has a maximum row length in tokens. Longer rows are cut off at the end, and the run shows the hint `rows_truncated`. Gemma 3 270M and LFM 2.5 1.2B take 2048 tokens. Qwen 3.5 0.8B takes 1024 tokens, because one longer Qwen row does not fit into the memory of a T4.
+A profile has a maximum row length in tokens. Longer rows are cut off at the end, and the run shows the hint `rows_truncated`. Gemma 3 270M and LFM2.5 1.2B take 2048 tokens. Qwen3.5 0.8B takes 1024 tokens, because one longer Qwen row does not fit into the memory of a T4.
 
 If the planned batch does not fit into the GPU's memory, the trainer halves the batch by itself and goes on. The run shows the hint `batch_reduced`; training takes a little longer and the result is the same kind. This happened in the test runs with long rows for Qwen and LFM. Only a single row that does not fit makes the run fail, with `oom`. Such a run ends after about three minutes, is cleaned up on Kaggle and shows the reason, for example: "one sequence of 1834 tokens does not fit into the memory of Tesla T4 (method lora)".
 
@@ -126,7 +126,7 @@ Data leaves only after you confirm the start dialog. It names the private datase
 
 The monitor shows the run's phase (prepare, upload, start, train, download, cleanup) and the trainer's stages. Kaggle serves the notebook log while the session runs. AuraGo reads it every minute while it grows and every three minutes while it does not, and shows the progress and the loss chart as far as the log has reached. The first trainer lines arrive 20 to 40 seconds after the start. A stage that takes less than a minute, such as the training of a tiny dataset, can pass between two reads, and its progress bar is then never seen. The loss chart is complete after the run in every case.
 
-After the last trainer stage, Kaggle saves the notebook's files before it reports the session as finished. For the largest model, LFM 2.5 1.2B, that took about three minutes. The run stays in `train`, with all stages done, during that time, and then moves to `download`. Downloading two model files of 1.25 GB took another two and a half minutes on the test server.
+After the last trainer stage, Kaggle saves the notebook's files before it reports the session as finished. For the largest model, LFM2.5 1.2B, that took about three minutes. The run stays in `train`, with all stages done, during that time, and then moves to `download`. Downloading two model files of 1.25 GB took another two and a half minutes on the test server.
 
 AuraGo's Kaggle operations show up in the Kaggle app's job list under `chibi-` names. A restart of AuraGo resumes the run; nothing is sent twice. If the status read fails after the run's deadline (its time limit plus 20 minutes), AuraGo waits up to 30 more minutes for a successful read before the run ends with `remote_timeout`; a successful read decides at once. A single "not found" answer from Kaggle does not end the run; the run ends as failed only after Kaggle gave that answer three times in a row over at least a minute. After an upgrade that changes a model profile, a run that was prepared or running with the previous version fails with `profile_changed`, so do not upgrade while a run is active.
 
@@ -160,11 +160,18 @@ A successful run stores `data/chibi_sensei/models/<run>/model-q8_0.gguf` (q8_0) 
 |---|---|---|
 | `env_no_gpu`, `env_unsupported_gpu` | the notebook got no usable GPU | check the machine shape and the allow-list; try again later |
 | `env_no_internet` | the notebook had no internet | verify the Kaggle account by phone |
+| `env_low_disk` | the notebook ran out of disk space | choose a smaller base model or the quick preset and start again |
+| `env_unsupported_python` | the notebook runs a Python version the training tools do not support | start again later, because Kaggle changes its environment from time to time; if it keeps failing, update AuraGo |
 | `install_failed`, `base_download_failed` | pip or the model download failed | usually temporary: start again |
+| `job_invalid` | Kaggle could not use the training job AuraGo sent | start again; if it fails every time, the events below show what Kaggle answered |
+| `base_load_failed` | the base model could not be loaded | start again; if it fails again, choose another base model |
 | `data_changed`, `data_mismatch` | the data changed after the start | start again |
 | `oom` | one row is too long for the GPU's memory | lower `max_seq_len` or shorten the longest rows; the quick preset does not help when a single row is too long |
 | `train_diverged` | the loss became NaN | lower the learning rate |
+| `train_failed` | training stopped with an error | start again; if it fails again, choose the quick preset or a shorter maximum length under Advanced |
+| `eval_failed` | testing the model failed | start again; the Kaggle log below shows details |
 | `lora_targets_missing`, `merge_failed`, `gguf_failed`, `gguf_arch_mismatch` | the model could not be adapted, saved or converted | report it with the log tail; try another profile |
+| `output_failed` | the notebook could not write its result files | start again; the Kaggle log below shows details |
 | `kaggle_submit_unknown` | AuraGo cannot tell whether the notebook started | look at the notebook on Kaggle and stop it if it runs |
 | `remote_timeout` | the session passed its time limit | stop it on Kaggle; raise `kaggle.remote_timeout_minutes` or use `quick` |
 | `time_budget` | too little time was left to train after the base evaluation and the converter | raise `kaggle.remote_timeout_minutes` or choose a smaller preset |
@@ -176,7 +183,10 @@ A successful run stores `data/chibi_sensei/models/<run>/model-q8_0.gguf` (q8_0) 
 | `kaggle_refused` | a Kaggle setting the run needs was switched off before the notebook was submitted | switch the missing setting on in the Training step's list "Before you start" and start again |
 | `kaggle_transfer_refused` | Kaggle refused the training data for its size or for its storage; the run fails at once, before the notebook starts, instead of waiting | free some Kaggle storage or raise the transfer limit in the Kaggle settings, then start again |
 | `profile_changed`, `packaging_failed`, `internal_error` | AuraGo could not build or continue the run | start again; report it with the log |
+| `interrupted` | the run was interrupted, for example because AuraGo restarted | start a new run |
 | `cancelled_by_user` | you cancelled | – |
+
+The trainer and the job runner also report the code `internal` for a failure without a more specific cause; the app shows it the same way as `internal_error`.
 
 The run can show these hints while it runs and after it has ended. A hint alone does not fail a run. `kaggle_unavailable`, `desktop_readonly`, `kaggle_refused` and `remote_timeout` also appear in the table above: the run fails with that code when the condition lasts too long. The meaning column gives the text the app shows (English locale).
 
@@ -199,6 +209,11 @@ The run can show these hints while it runs and after it has ended. A hint alone 
 | `smoke_failed` | The quick check after training got no answer from the model. The model file is kept and the run still succeeds. Try the chat in the Test step; if it fails there too, train again. |
 | `base_eval_skipped` | Too little session time was left for the base model's answers, so they were shortened or skipped to keep the training time. The comparison with the base model may be missing. |
 | `tuned_eval_failed` | The evaluation after training failed. The model is saved anyway; the comparison numbers and example answers are missing for this run. |
+| `eval_loss_partial` | The evaluation stopped early for lack of time, after part of the examples; the finding names how many it measured. |
+| `adapter_rescue_failed` | The training checkpoint could not be saved after the abort. |
+| `output_skipped` | A result file was not taken over; the finding names the file and the reason. |
+| `notebook_still_running` | The Kaggle notebook is still running, so AuraGo kept it. Stop or delete it on Kaggle when you no longer need it. |
+| `submit_unknown_kept` | AuraGo found the notebook on Kaggle after an uncertain start, so the Kaggle compute slot stays reserved until an administrator releases it in the Kaggle app. |
 
 A run that waits for Kaggle or the desktop shows a note for `kaggle_unavailable`, `desktop_readonly` or `kaggle_refused` until the wait ends. `cleanup_failed` means a Kaggle dataset or notebook could not be deleted; the run then lists it as a leftover. `staged_left` means temporary files of the run could not be removed from AuraGo's local Kaggle project folder after five attempts; the warning names the files. Cleaning retries those removals and waits while a local transfer of the run is active or cannot be read. Neither warning changes the result.
 

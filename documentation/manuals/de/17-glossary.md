@@ -2,6 +2,8 @@
 
 Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 
+> Stand: 12. Dezember 2026
+
 ---
 
 ## Inhaltsverzeichnis
@@ -108,13 +110,13 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 
 | Aktion | Beschreibung | Beispiel-Tools |
 |--------|--------------|----------------|
-| **Analyze** | Inhalte auf Erkenntnisse untersuchen | analyze_image, analyze_document |
-| **Create** | Neue Inhalte oder Dateien erzeugen | write_file, create_note |
+| **Analyze** | Inhalte auf Erkenntnisse untersuchen | analyze_image, transcribe_audio |
+| **Create** | Neue Inhalte oder Dateien erzeugen | filesystem, generate_image |
 | **Execute** | Code oder Befehle ausführen | execute_shell, execute_python |
-| **Modify** | Bestehende Inhalte ändern | edit_file, update_memory |
-| **Query** | Informationen abfragen | query_memory, web_search |
+| **Modify** | Bestehende Inhalte ändern | file_editor, manage_memory |
+| **Query** | Informationen abfragen | query_memory, ddg_search |
 | **Schedule** | Künftige Aktionen einplanen | cron_scheduler, follow_up |
-| **Transform** | Format von Inhalten umwandeln | transcribe, translate |
+| **Transform** | Format von Inhalten umwandeln | transcribe_audio, media_conversion |
 
 ---
 
@@ -138,7 +140,7 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 |-----------|--------------|------|
 | **Compression** | Verkleinern des Kontexts bei erhaltenem Sinn | Automatisch |
 | **Embedding** | Umwandlung von Text in numerische Vektoren | query_memory |
-| **Indexing** | Aufnahme von Inhalten in den durchsuchbaren Speicher | store_memory |
+| **Indexing** | Aufnahme von Inhalten in den durchsuchbaren Speicher | remember |
 | **Query** | Gezieltes Abfragen von Informationen | query_memory |
 | **Recall** | Abruf gespeicherter Informationen | Verschiedene |
 | **Storage** | Speichern von Informationen für später | manage_memory |
@@ -166,55 +168,49 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 |------|----------|-----------|
 | **execute_shell** | Shell-Befehle ausführen | System |
 | **execute_python** | Python-Code ausführen | System |
-| **read_file** | Dateiinhalte lesen | Dateisystem |
-| **write_file** | Dateien schreiben/erstellen | Dateisystem |
-| **list_directory** | Verzeichnisinhalt auflisten | Dateisystem |
-| **get_system_metrics** | CPU-, Speicher- und Platteninformationen abrufen | System |
-| **get_current_time** | Aktuelles Datum und Uhrzeit abrufen | System |
+| **filesystem** | Dateien und Verzeichnisse lesen, schreiben, kopieren, verschieben, löschen | Dateisystem |
+| **file_editor** | Textdateien gezielt bearbeiten (Anker, Zeilenbereiche) | Dateisystem |
+| **file_search** | Textmuster und Dateinamen durchsuchen | Dateisystem |
+| **system_metrics** | CPU-, Speicher- und Platteninformationen abrufen | System |
 
 ### Kommunikations-Tools
 
 | Tool | Funktion | Kategorie |
 |------|----------|-----------|
 | **send_email** | E-Mail per SMTP senden | Kommunikation |
-| **telegram_send** | Telegram-Nachricht senden | Kommunikation |
-| **discord_send** | Discord-Nachricht senden | Kommunikation |
-| **tts_speak** | Sprachausgabe (Text-to-Speech) | Kommunikation |
-| **notify_push** | Push-Benachrichtigung senden | Kommunikation |
+| **send_telegram** | Telegram-Nachricht senden | Kommunikation |
+| **send_discord** | Discord-Nachricht senden | Kommunikation |
+| **send_whatsapp** | WhatsApp-Nachricht senden | Kommunikation |
+| **tts** | Sprachausgabe (Text-to-Speech) | Kommunikation |
+| **send_notification** | Push-Benachrichtigung senden | Kommunikation |
 
 ### Web- und Such-Tools
 
 | Tool | Funktion | Kategorie |
 |------|----------|-----------|
-| **web_search** | Im Web suchen | Web |
-| **web_scraper** | Inhalte von Websites extrahieren | Web |
-| **fetch_url** | Inhalt einer Webseite abrufen | Web |
-| **wikipedia_search** | Wikipedia durchsuchen | Web |
 | **ddg_search** | DuckDuckGo-Suche | Web |
+| **web_scraper** | Inhalte von Websites extrahieren | Web |
+| **site_crawler** | Mehrere Seiten einer Website crawlen | Web |
+| **web_capture** | Seite als PNG oder PDF aufnehmen | Web |
+| **wikipedia_search** | Wikipedia durchsuchen | Web |
+
+> [!NOTE]
+> `web_search` ist **kein natives Tool**: Es läuft als registrierter Skill über `execute_skill` (oder kommt von einem MCP-Server). `brave_search` ist ebenfalls kein natives Tool und braucht `brave_search.enabled` sowie einen API-Key im Vault.
 
 ### Smart-Home-Tools
 
 | Tool | Funktion | Kategorie |
 |------|----------|-----------|
-| **home_assistant_get_state** | Gerätezustände lesen | Smart Home |
-| **home_assistant_call_service** | HA-Services ausführen | Smart Home |
-| **home_assistant_toggle** | Geräte ein-/ausschalten | Smart Home |
-| **chromecast_control** | Chromecast-Geräte steuern | Smart Home |
-| **chromecast_tts** | Sprachausgabe an Chromecast senden | Smart Home |
+| **home_assistant** | HA-Zustände lesen und Services ausführen | Smart Home |
+| **chromecast** | Chromecast-Geräte steuern und Text ansagen | Smart Home |
 
 ### Infrastruktur-Tools
 
 | Tool | Funktion | Kategorie |
 |------|----------|-----------|
-| **docker_list** | Docker-Container auflisten | Infrastruktur |
-| **docker_start** | Container starten | Infrastruktur |
-| **docker_stop** | Container stoppen | Infrastruktur |
-| **docker_logs** | Container-Logs ansehen | Infrastruktur |
-| **proxmox_list_vms** | Proxmox-VMs auflisten | Infrastruktur |
-| **proxmox_start_vm** | VM starten | Infrastruktur |
-| **proxmox_stop_vm** | VM stoppen | Infrastruktur |
-| **ollama_list** | Ollama-Modelle auflisten | Infrastruktur |
-| **ollama_pull** | Ollama-Modell herunterladen | Infrastruktur |
+| **docker** | Container, Images, Netzwerke und Volumes verwalten | Infrastruktur |
+| **proxmox** | Proxmox-VMs und -Container verwalten | Infrastruktur |
+| **ollama** | Lokale Ollama-Modelle verwalten | Infrastruktur |
 
 ### Gedächtnis- und Wissens-Tools
 
@@ -222,7 +218,7 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 |------|----------|-----------|
 | **manage_memory** | Erinnerungen hinzufügen/ändern/löschen | Gedächtnis |
 | **query_memory** | Langzeitgedächtnis durchsuchen | Gedächtnis |
-| **knowledge_graph_query** | Knowledge Graph abfragen | Wissen |
+| **knowledge_graph** | Knowledge Graph abfragen und bearbeiten | Wissen |
 | **manage_notes** | Notizen verwalten (CRUD) | Gedächtnis |
 | **manage_todos** | Aufgaben verwalten | Gedächtnis |
 
@@ -230,21 +226,17 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 
 | Tool | Funktion | Kategorie |
 |------|----------|-----------|
-| **git_clone** | Git-Repositories klonen | Entwicklung |
-| **git_commit** | Änderungen committen | Entwicklung |
-| **github_create_issue** | GitHub-Issues erstellen | Entwicklung |
-| **github_list_repos** | Repositories auflisten | Entwicklung |
-| **code_surgery** | Quellcode gezielt ändern | Entwicklung |
+| **github** | Repositories, Issues, Pull Requests, Branches und Dateien verwalten | Entwicklung |
+| **homepage_git** | Git- und Revisionshistorie eines Homepage-Projekts verwalten | Entwicklung |
+| **file_editor** | Quellcode gezielt ändern | Entwicklung |
 
 ### Integrations-Tools
 
 | Tool | Funktion | Kategorie |
 |------|----------|-----------|
-| **webdav_list** | WebDAV-Dateien auflisten | Speicher |
-| **webdav_download** | Von WebDAV herunterladen | Speicher |
-| **webdav_upload** | Nach WebDAV hochladen | Speicher |
-| **koofr_list** | Koofr-Dateien auflisten | Speicher |
-| **google_workspace_query** | Google-Dienste abfragen | Produktivität |
+| **webdav** | WebDAV-Dateien listen, lesen und schreiben | Speicher |
+| **koofr** | Koofr-Dateien verwalten | Speicher |
+| **google_workspace** | Google-Dienste abfragen | Produktivität |
 | **mqtt_publish** | MQTT-Nachricht veröffentlichen | IoT |
 | **mqtt_subscribe** | MQTT-Topic abonnieren | IoT |
 
@@ -275,12 +267,22 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 | Begriff | Beschreibung | Standard |
 |---------|--------------|----------|
 | **context_window** | Kontextgröße des LLM in Tokens | Automatische Erkennung |
-| **max_tool_calls** | Maximale Tool-Aufrufe pro Anfrage | `12` |
 | **step_delay_seconds** | Pause zwischen Tool-Aufrufen | `0` |
-| **system_language** | Antwortsprache des Agenten | `Englisch` |
-| **personality_engine** | Stimmungsanpassung aktivieren | `true` |
-| **core_personality** | Basis-Persönlichkeitsvorlage | `friend` |
+| **memory_compression_char_limit** | Zeichengrenze, ab der der Kontext komprimiert wird | `60000` |
+| **core_memory_max_entries** | Anzahl dauerhaft gespeicherter Kernfakten | `80` |
+| **system_language** | Antwortsprache des Agenten | `English` |
 | **debug_mode** | Debug-Anweisungen aktivieren | `false` |
+
+> [!NOTE]
+> Unter `agent` gibt es kein `max_tool_calls`. Das Limit für Tool-Aufrufketten liegt unter `circuit_breaker.max_tool_calls`.
+
+### Persönlichkeits-Konfiguration
+
+| Begriff | Beschreibung | Standard |
+|---------|--------------|----------|
+| **personality.core_personality** | Aktive Persönlichkeitsvorlage | `neutral` |
+| **personality.engine** | Stimmungsanpassung aktivieren | `false` |
+| **personality.engine_v2** | Erweiterte Engine mit asynchroner LLM-Stimmungsanalyse | `false` |
 
 ### LLM-Konfiguration
 
@@ -297,8 +299,8 @@ Dieses Glossar erklärt alle Fachbegriffe, Abkürzungen und Konzepte von AuraGo.
 
 | Begriff | Beschreibung | Standard |
 |---------|--------------|----------|
-| **max_tool_calls** | Harte Grenze für Tool-Aufrufe | `20` |
-| **llm_timeout_seconds** | Zeitlimit für LLM-Aufrufe | `180` |
+| **max_tool_calls** | Harte Grenze für Tool-Aufrufe | `10` |
+| **llm_timeout_seconds** | Zeitlimit für LLM-Aufrufe | `600` |
 | **retry_intervals** | Wartezeiten zwischen Wiederholungen | `[10s, 2m, 10m]` |
 
 ---

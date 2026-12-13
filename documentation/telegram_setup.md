@@ -31,7 +31,8 @@ AuraGo is a personal agent. You MUST restrict access so it only responds to you.
 ## Step 3: Configure AuraGo
 
 Open **Configuration → Telegram**, enter the bot token and your numeric user ID,
-then save. The token is stored in the encrypted Vault; never put it in YAML.
+then save. The token is stored in the encrypted Vault under the key `telegram_bot_token`;
+never put it in YAML.
 The non-secret settings in `config.yaml` look like this:
 
 ```yaml

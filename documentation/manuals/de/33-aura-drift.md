@@ -67,12 +67,12 @@ verglichen.
 | --- | --- | --- | --- | --- |
 | Vektor | Keil | 1,00 | 1,00 | Der Allrounder mit Haifisch-Nase. Der Windschatten wirkt 25 % stärker, du klebst hinter den anderen wie Kaugummi. |
 | Kobalt | GT | 0,96 | 1,06 | Eleganter Reisewagen mit Regenschirm-Seele. 6 % mehr Grip auf nasser Straße. Pfützen sind Freunde. |
-| Lumen | Muscle-Car | 1,08 | 0,95 | Ein Muscle-Car mit Sonnenbrille. Der Drift-Turbo hält 20 % länger. Der Auspuff gibt nie auf. |
+| Lumen | Muscle-Car | 1,08 | 0,99 | Ein Muscle-Car mit Sonnenbrille. Der Drift-Turbo hält 20 % länger. Der Auspuff gibt nie auf. |
 | Tundra | Rallye | 0,92 | 1,04 | Rallye-Flitzer, der Dreck als Einladung versteht. 18 % mehr Grip auf losem Untergrund. Matsch? Gern. |
-| Softeis | Transporter | 1,10 | 0,92 | Eiswagen mit Waffeltüte auf dem Dach. Boost-Pads wirken 40 % länger, und die Hupe spielt die Eiswagen-Melodie. |
-| Mähkönig | Aufsitzmäher | 0,72 | 1,12 | Aufsitzmäher mit Größenwahn. Zerbrechliches bremst ihn kaum. Zäune sind für ihn nur hohes Gras. |
-| Couch-Potato | Sofa | 0,90 | 0,88 | Sofa mit Stehlampe und Rennlizenz. Fährt wie ein Sofa, weil es eins ist. Trickpunkte zählen mehr. |
-| Big Bertha | Lkw | 1,25 | 0,98 | Vierzig Tonnen Charme. Minen und Schocks schieben sie nur etwa 40 % weniger. Kisten und kleine Tiere bremsen sie nicht. |
+| Softeis | Transporter | 1,10 | 0,99 | Eiswagen mit Waffeltüte auf dem Dach. Boost-Pads wirken 40 % länger, und die Hupe spielt die Eiswagen-Melodie. |
+| Mähkönig | Aufsitzmäher | 0,72 | 1,10 | Aufsitzmäher mit Größenwahn. Zerbrechliches bremst ihn kaum. Zäune sind für ihn nur hohes Gras. |
+| Couch-Potato | Sofa | 0,90 | 0,98 | Sofa mit Stehlampe und Rennlizenz. Fährt wie ein Sofa, weil es eins ist. Trickpunkte zählen mehr. |
+| Big Bertha | Lkw | 1,25 | 1,02 | Vierzig Tonnen Charme. Minen und Schocks schieben sie nur etwa 40 % weniger. Kisten und kleine Tiere bremsen sie nicht. |
 
 Die Verfolgerkamera steigt bei den hohen Autos an und setzt sich etwas weiter zurück, damit
 Bertha und Softeis nicht die halbe Strecke verdecken.
@@ -125,18 +125,25 @@ im Feld liegst. Munition, Abklingzeit und Reichweite stehen in der Tabelle. Waff
 | Schutzblase | 1 | 1,2 | 0 | nein | Blockt vier Sekunden lang Treffer und flickt dein Auto ein wenig. |
 | Quietscheenten | 1 | 1,4 | 80 | nein | Fünf Enten jagen einen Gegner. Sehr niedlich, sehr nervig. |
 | Railgun | 1 | 2,0 | 220 | nein | Lädt kurz auf, dann ein Strahl durch alles. Bricht Schutzblasen. |
-| Toast-Werfer | 1 | 0,5 | 18 | ja | Ein Feuerstoß nach vorn. Brät einen Gegner lange genug, ist er Toast. |
+| Toast-Werfer | 1 | 0,5 | 24 | ja | Ein Feuerstoß nach vorn. Brät einen Gegner lange genug, ist er Toast. |
 | Frostgranate | 1 | 1,2 | 30 | nein | Landet als Eisfläche und friert Autos kurz ein. Flammen schmelzen sie. |
 | Presslufthorn | 1 | 1,0 | 18 | nein | Schiebt Gegner weg und räumt Geschosse ab. Höflichkeit wird überschätzt. |
 | Schwarzes Loch | 1 | 1,8 | 45 | nein | Saugt alles in der Nähe ein, dich eingeschlossen. Nitro hilft beim Entkommen. |
 | Disco-Kugel | 1 | 1,4 | 20 | nein | Gegner wackeln beim Lenken im Takt. Du bist der DJ. |
-| Boxhandschuh | 1 | 1,0 | 7 | nein | Schlägt zu, wer direkt vor dir ist. Kurze Reichweite, lange Beschwerde. |
+| Boxhandschuh | 1 | 1,0 | 11 | nein | Schlägt zu, wer direkt vor dir ist. Kurze Reichweite, lange Beschwerde. |
 | Harpune | 1 | 1,6 | 60 | nein | Zieht dich an einem Seil zum nächsten Gegner. Wenn das Seil hält. |
 | Kuh-Katapult | 1 | 2,0 | 180 | nein | Schleudert eine Kuh vor einen Gegner. Sie landet weich, er nicht. |
 | Tarnumhang | 1 | 1,2 | 0 | nein | Drei Sekunden unsichtbar und unantastbar, aber ohne Schießen. |
 | Überdrehmodus | 1 | 1,2 | 0 | nein | Drei Sekunden fast doppelter Schub. Wände haben keinen Sinn für Humor. |
 | Popcornkanone | 2 | 0,7 | 24 | nein | Mit jedem Schuss hüpfen die Autos direkt vor dir wie Maiskörner. |
 | Reifenkaugummi | 1 | 0,9 | 4 | nein | Lass hinter dir eine rosa Blase fallen. Wer sie zuerst überfährt, verliert rund die Hälfte seines Tempos. |
+| Stinkbombe | 1 | 1,3 | 40 | nein | Wirft eine grüne Wolke nach vorn. Wer hindurchfährt, lenkt nur noch mit Zittern, verliert Nitro und wird langsamer. |
+| Nitrodieb | 1 | 1,4 | 34 | nein | Hängt einen Schlauch an den Vordermann und saugt bis zu 0,6 seines Nitrotanks ab. Schild oder Tarnung stoppen den Schlauch. |
+| Klebebombe | 1 | 1,5 | 70 | nein | Sucht sich ihr Ziel, klebt am ersten Auto fest und zündet nach einem Moment. Ein Schild lässt sie abprallen. |
+| Bananenschale | 2 | 0,7 | 3,2 | nein | Wirft 2 rutschige Schalen hinter dich. Wer sie streift, dreht sich wild weg. |
+| Sprungmatte | 1 | 1,0 | 4,0 | nein | Legt ein Sprungkissen aus. Gegner fliegen hoch und stolpern, du federst frei ab. |
+| Himmels-Amboss | 1 | 1,8 | 175 | nein | Lässt einen schweren Amboss vor dir fallen. Macht jeden im Schatten platt. |
+| Schrumpfstrahl | 1 | 1,5 | 95 | nein | Feuert einen violetten Strahl ab, der Gegner auf Mini-Format schrumpft. |
 
 Halte in jeder zweiten Kistenreihe nach einem goldenen Päckchen Ausschau. Die Nitrobrause
 füllt den Tank und gibt kurz Extraschub, die Schutzblase fängt Treffer ab und die Boxenfee
@@ -256,3 +263,8 @@ Ingenieure. Die 3D-Optik wurde nach Plan gebaut und von automatischen Tests gepr
 hat sie aber noch niemand auf einem echten Bildschirm; Fahrgefühl, Balance und Klang werden
 noch beurteilt. Es gibt kein Mehrspieler und keine Online-Rangliste. Details stehen im
 [technischen Handbuch](../../aura-drift.md).
+
+---
+
+**Vorheriges Kapitel:** [Kapitel 32: ECalc](./32-ecalc.md)
+**Nächstes Kapitel:** [Kapitel 34: Storymaker](./34-storymaker.md)

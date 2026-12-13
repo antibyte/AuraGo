@@ -103,12 +103,13 @@ When the integration, agent access, and authenticated API are all available, Aur
 - `status`
 - `list_streams`
 - `stream_status`
+- `diagnose_stream` (bounded stream diagnosis of one configured stream)
 - `snapshot`
 - `analyze_snapshot`
 - `show_live_stream`
 - `detection_status`, `set_arm_mode`, `list_detection_events`, `analyze_detection_event`, `show_detection_event` (person detection; only while `go2rtc.detection.enabled` is on)
 
-The agent accepts stable stream IDs and detection event IDs only and cannot start or stop the service or modify stream or detection configuration; `set_arm_mode` (`off`, `on`, `schedule`) is its only state change and is recorded in the arm log with the actor `agent`. Autonomous runs (camera wake-ups, cron, heartbeat, relay messages) may only arm (`on`); `off` and `schedule` answer `not_allowed`. Mission runs are not covered by this gate and can still switch the mode to `off` or `schedule`. Snapshot and detection-event analysis use AuraGo's existing Vision provider and budget accounting.
+The agent accepts stable stream IDs and detection event IDs only and cannot start or stop the service or modify stream or detection configuration; `set_arm_mode` (`off`, `on`, `schedule`) is its only state change and is recorded in the arm log with the actor `agent`. Autonomous runs (camera wake-ups, cron, heartbeat, relay messages) and mission runs may only arm (`on`); `off` and `schedule` answer `not_allowed` and stay reserved for the user. Snapshot and detection-event analysis use AuraGo's existing Vision provider and budget accounting.
 
 Snapshots stored under `data/go2rtc/snapshots` are prepared as bounded private Vision inputs; only the private copies are removed after analysis. General `analyze_image` calls can use the exact local or `/files/...` path of an existing image in the Media Registry. Neither path grants general agent access to the data directory; unregistered paths and root-escaping symlinks remain blocked.
 
@@ -128,7 +129,7 @@ The **Network Cameras** app can detect people in the camera images on the AuraGo
 - **Arming:** `Off`, `On` or `Schedule`. Detection and storage always run for enabled cameras; the message, agent and desktop alerts fire only while the system is armed. The alert pause `cooldown_seconds` (0–86,400, default 300) counts per camera **and** per action from that action's last *sent* alert; a failed or skipped alert does not start it, and a restart resets the pauses. The arm mode is runtime state in `detections.db`, not configuration: it survives a restart, and a new database starts with `Off`. Every change is logged with who made it (user, agent, schedule) and shown in the app's timeline.
 - **Schedule:** a list of weekday windows in the **server's time zone**; a window that ends before it starts runs past midnight, and one whose start equals its end lasts 24 hours. Switching is instant-based: a repeated autumn hour switches only once, and a spring time that does not exist switches at the jump. Docker images run in UTC unless `TZ` is set — uncomment `- TZ=Europe/Berlin` (or your zone) in the `environment` block of `docker-compose.yml`; the image ships the time zone database. The app shows the server zone next to the schedule (a UTC server reads "UTC") and in the arm status when it differs from the browser's.
 - **Alerts** per camera: a desktop notice; a message with photo through the chosen notification channel (Telegram, Discord and WhatsApp receive the cover frame with the boxes drawn in; WhatsApp is skipped, as `skipped: channel unavailable`, while WhatsApp is disabled, read-only or not linked); waking the agent with an optional instruction of at most 500 characters; and the mission/flow trigger `person_detected`. The trigger fires at every event start, armed or not, with `armed` in its data and without the camera's alert pause: missions react to armed events only unless `person_include_disarmed` is set, and their own `min_interval_seconds` applies. Each event records the result per action (`sent`, `failed: …`, `skipped: …`).
-- **Agent and arming:** an agent run woken by a detection, like other autonomous runs, may arm (`set_arm_mode` `on`) but not disarm: `off` and `schedule` answer `not_allowed`. Mission runs are not covered by this gate.
+- **Agent and arming:** an agent run woken by a detection, like other autonomous runs, may arm (`set_arm_mode` `on`) but not disarm: `off` and `schedule` answer `not_allowed`. Mission runs are covered by the same gate.
 
 ### Models, runtime and GPU
 
@@ -200,7 +201,7 @@ go2rtc:
 
 ### Person detection API
 
-Base `/api/go2rtc/detection/`, also reachable as `/api/desktop/integrations/go2rtc/detection/`. Reads need `go2rtc.view`; writes need an administrator and a same-origin request (otherwise 403 `forbidden`). Errors are `{"error", "code"}`. Lists are always JSON arrays, never `null`; times are UTC RFC 3339 with millisecond precision; event, frame and arm-log ids are large int64 numbers (around 1.8 × 10¹², still safe JavaScript integers — never parse them through a float path that rounds).
+Base `/api/go2rtc/detection/`, also reachable as `/api/desktop/integrations/go2rtc/detection/`. Reads need `go2rtc.view`; writes need an administrator and a same-origin request (otherwise 403 `forbidden`). Errors are `{"error", "code"}`. Lists are always JSON arrays, never `null`; times are UTC RFC 3339 with millisecond precision; event, frame and arm-log ids are consecutive SQLite row ids (`INTEGER PRIMARY KEY AUTOINCREMENT`), not Unix milliseconds; they start small and grow with the database, so never parse them through a float path that rounds.
 
 | Method | Path | Answer |
 |---|---|---|
@@ -223,7 +224,7 @@ With agent access, the `go2rtc` tool also offers `detection_status`, `set_arm_mo
 
 ## Configuration
 
-Configure the integration under **Config → Network & Remote → go2rtc Cameras**, or use the administrator onboarding in **Network Cameras**. Connection tests, container controls, snapshots, and viewers intentionally use only the last saved configuration.
+Configure the integration under **Config → Smart home & devices → go2rtc Cameras**, or use the administrator onboarding in **Network Cameras**. Connection tests, container controls, snapshots, and viewers intentionally use only the last saved configuration.
 
 The optional administrator Web UI is a read-only subset of the original go2rtc interface. Configuration, logs, publishing, process control, and stream mutation routes remain blocked.
 

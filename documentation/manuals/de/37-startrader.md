@@ -800,3 +800,8 @@ die Nachrichten es. Der Reiter Schiff zeigt das Ziel als „Tycoon: Vermögen {c
 StarTrader ist deterministisch und läuft offline. Es hat kein Mehrspielermodus, keinen Speicher auf dem Server und keine Sprachausgabe.
 Flotten und angeheuerte Wingmen, Asteroidenbergbau, Besatzung und Landungen auf Planeten gehören nicht zur ersten Version. Der technische
 Leitfaden ist [StarTrader](../../startrader.md).
+
+---
+
+**Vorheriges Kapitel:** [Kapitel 36: Synth Studio](./36-synth-studio.md)
+**Nächstes Kapitel:** [Kapitel 38: WasBas](./38-wasbas.md)

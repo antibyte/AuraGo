@@ -268,7 +268,9 @@ limit requires a smaller request or another compatible model.
 ## Consumers
 
 Consumers are optional subsystems that ask Decisions one question. Each is off
-by default and has its own switch. They all call through one hub
+by default and has its own switch, except the helper consumers `helper_rag` and
+`helper_turn`: they have no switch of their own and follow a configured Helper
+LLM with a local backend. They all call through one hub
 (`internal/server/decisions_consumers.go`), which first takes a passive snapshot
 of saved settings and status. A snapshot never installs, starts or probes the
 runtime.
@@ -297,6 +299,8 @@ yes of 0.15 or less, and webhook missions still run.
 | Consumer | Class | Input | Cost category | Timeout |
 | --- | --- | --- | --- | --- |
 | `router` | Interactive | Text | `routing` | 1.5 s |
+| `helper_rag` | Interactive | Text | `decisions_helper_rag` | 900 ms |
+| `helper_turn` | Background | Text | `decisions_helper_turn` | 900 ms |
 | `memory_rerank` | Interactive | Text | `decisions_memory_rerank` | 1.2 s |
 | `appraisal` | Background | Text | `decisions_appraisal` | 10 s |
 | `salience_gate` | Background | Text | `decisions_salience_gate` | 10 s |
@@ -309,9 +313,10 @@ yes of 0.15 or less, and webhook missions still run.
 The router's switch is `llm_router.decisions_fallback`. The other consumers use the
 top-level `decision_consumers` key, deliberately outside `decisions`: a switch
 change there does not rotate the Decisions provider generation. Each entry has
-`enabled`; image consumers also have `allow_external_images`. The Consumers card
-in **Configuration → Decisions** shows image permissions only for the external
-backend. A consumer's own switch change revokes only its pending results.
+`enabled`; image consumers also have `allow_external_images`. The two helper
+consumers have no entry there. The Consumers card in **Configuration → Decisions**
+shows image permissions only for the external backend. A consumer's own switch
+change revokes only its pending results.
 
 ### Images
 
@@ -362,9 +367,12 @@ falls back to the ordinary route.
   allowlists, tool checks and storage rules run first and are unchanged.
 - Off, unavailable, deferred or failing means exactly today's behaviour.
   Probabilities are uncalibrated.
-- `GET /api/decisions/status` adds `capabilities` and `consumers` (`id`,
-  `enabled`, `available`, `code`, `images_allowed`, `stats`). The webhook entry is
-  `webhook_question`; its config key is `webhook_questions`.
+- `GET /api/decisions/status` adds `capabilities`, `consumers` (`id`,
+  `enabled`, `available`, `code`, `images_allowed`, `stats`) and `helper_profiles`
+  (`id`, `enabled`, `available`, `code`, `samples`, `probe_calls`,
+  `last_response_ms`, `max_response_ms`, `offloaded_evaluations`,
+  `helper_calls_avoided`). The webhook entry is `webhook_question`; its config
+  key is `webhook_questions`.
 - Stats are in-memory counters since restart (attempts, successes, failures,
   deferred, preempted, timeouts, tokens, `cost_usd`, `cost_missing`, `last_code`).
   `uncertain` is reserved and stays 0.

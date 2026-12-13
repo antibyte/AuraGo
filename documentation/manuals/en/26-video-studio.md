@@ -26,10 +26,10 @@ Technical details for administrators are in the [operator reference](../../video
 
 ## Switching It On
 
-Video Studio is off by default. An administrator switches it on under **Config → Virtual Desktop**:
+Video Studio is off by default. An administrator switches it on under **Config → Apps & workspaces → Virtual Desktop**:
 
 - **Enable Virtual Desktop** must be on first. The Video Studio settings appear only then.
-- **Config → Virtual Desktop → Video Studio → "Enable Video Studio"** (`video_studio.enabled`, default `false`). The
+- **Config → Apps & workspaces → Virtual Desktop** → Video Studio → "Enable Video Studio" (`video_studio.enabled`, default `false`). The
   configuration page asks for no restart; the server reads the saved values on each request.
 - **Read-only projects** (`video_studio.readonly`, default `false`) opens every project read-only, as does the Virtual
   Desktop's **Read-only mode**. You can still play and stop running tasks, but nothing changes.
@@ -154,12 +154,57 @@ your changes first. A version that uses media you have since removed cannot be r
 ## Optional AI Clips
 
 The **AI** tab in the library creates short clips from a text prompt through the provider set under
-**Config → Video Generation** (`video_generation.enabled`, default `false`). Video Studio's own switch is not enough: the
+**Config → Media → Video Generation** (`video_generation.enabled`, default `false`). Video Studio's own switch is not enough: the
 integration must be on, with a provider and its API key. Otherwise the tab explains what is missing. The provider decides
 which durations, resolutions and start images you can pick. Generation uses the existing `video_generation` budget and
 stops when the budget is used up or the project is at its storage limit. Finished clips appear in the library.
 Agnes Video 2.5 generates text-to-video clips from 4 to 12 seconds here. If the provider profile uses a chat model,
 the automatic choice is Agnes Video 2.5 Flash at 720p.
+
+### Plan Mode
+
+Next to the **AI** tab, Video Studio has a second mode of work: the toolbar carries a segmented switch **Edit / Plan**.
+It appears as soon as a project is open and plan mode is available; in **Plan** mode the middle shows the **Storyboard**
+instead of the timeline.
+
+The agent turns your idea into a storyboard of scenes that you review and edit. Planning only uses the language model;
+it generates no images, voices or videos.
+
+- **Create plan**: describe your idea (at most 4000 characters) and pick the **Target length**. The agent plans; the bar
+  names the phase: *Scene outline*, *Scene details*, *Checking the plan* or *Revising a scene*. Every two seconds the
+  view asks for the current state. While the agent works, nothing on the storyboard can be changed.
+- **Plan again** has the agent plan a new storyboard; it replaces the current plan and your edits.
+- **Stop** ends the running planning. The plan keeps what was planned so far.
+- **Revise scene** gives the agent a job for exactly one scene and its transitions. **Add scene**, **Remove scene**,
+  **Move up** and **Move down** reorder the storyboard.
+- **Style and sound**, **Characters**, **Music prompt** and **Clip sound** apply to the whole plan. Every scene has a
+  **Title**, a **Video prompt**, a **Negative prompt**, a **Start image**, a **Transition**, a **Narration** and the lengths
+  **Generate** and **Use (s)**.
+- Video Studio saves your edits in the project's plan shortly after the last input; **Save plan** saves at once. If
+  another window edits the plan, the view shows the latest version.
+- The bar at the bottom names the total length, the number of scenes and the open problems, for example "3 problems to
+  fix". A problem stands at the scene it belongs to, such as a missing title, a prompt that is too long or a length the
+  provider cannot generate.
+
+**Limits.** A plan holds at most 12 scenes and 6 characters. The idea takes at most 4000 characters, the title 120, the
+style 2000, the narration 600, a character's description 600 and the note of a revision 1000. The target length lies
+between 5 and 120 seconds; the list offers 10 to 120 seconds in steps of 5. The total length may reach 120 seconds and
+deviate from the target by at most 15 %, and at most 4 scenes may follow each other seamlessly. The plan document itself
+holds at most 256 KiB.
+
+**Configuration.** Under **Config → Apps & workspaces → Virtual Desktop** → Video Studio → **Plan mode**:
+- **Enable plan mode** (`video_studio.plan.enabled`, on by default) switches plan mode on.
+- **Planning provider** (`video_studio.plan.agent_provider`) picks the language model; empty means the main LLM.
+- **Planning model (optional)** (`video_studio.plan.agent_model`) replaces its model; empty means the model of the
+  provider.
+- **Planning jobs per day** (`video_studio.plan.max_daily_jobs`, 20 by default, 1–1000) limits new plans and scene
+  revisions per day.
+- **Planning time limit (seconds)** (`video_studio.plan.job_timeout_seconds`, 900 by default, 120–3600) ends a planning
+  job that runs longer; the scenes planned so far stay.
+
+Plan mode needs a video provider that supports it, such as MiniMax or Google Veo, and a configured video generation;
+otherwise the view shows "Plan mode is not available". If the agent has no language model, it says "No language model is
+available for planning", and if the daily limit is reached, "Today's planning limit is reached".
 
 ## Good to Know: Limits
 

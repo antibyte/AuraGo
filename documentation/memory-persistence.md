@@ -1,8 +1,11 @@
 # Memory persistence and maintenance
 
-AuraGo keeps durable documents in `documents.sqlite`. JSON vectors remain the
-on-disk format. Chromem holds a derived index in RAM; starting the index loads
-the corpus in pages and makes it available only after the load succeeds.
+AuraGo keeps durable documents in `documents.sqlite`. The file lives at
+`<directories.vectordb_dir>/documents.sqlite`, which is
+`./data/vectordb/documents.sqlite` with the default configuration. JSON vectors
+remain the on-disk format. Chromem holds a derived index in RAM; starting the
+index loads the corpus in pages and makes it available only after the load
+succeeds.
 
 The dashboard's memory health details and embedding status report the corpus
 document count, stored vector dimensions, SQLite file size and WAL size.
@@ -15,12 +18,28 @@ RAM therefore grows with document count and dimensions, plus that overhead.
 Changing the JSON representation or adding ANN indexing requires separate
 measurements and is not part of this repair.
 
+## Storage locations
+
+| Setting | Default | Contents |
+|---|---|---|
+| `directories.data_dir` | `./data` | Root of the managed data directory |
+| `directories.vectordb_dir` | `./data/vectordb` | Chromem vector directory |
+| `sqlite.short_term_path` | `./data/short_term.db` | Conversation short-term memory |
+| `sqlite.long_term_path` | `./data/long_term.db` | Deprecated legacy path |
+| `logging.log_dir` | `./log` | File log directory |
+
+`sqlite.long_term_path` is deprecated: long-term memory uses
+`directories.vectordb_dir` (chromem), not SQLite. The legacy file is kept for old
+installs and enters a backup only while it still exists.
+
 ## Corpus capacity
 
 `embeddings.corpus_max_size_mb` limits the entire document database, including
 file chunks. The default is 1024 MiB (1 GiB); valid integers are 1 through
 1048576. Set it in YAML or Config > Embeddings, including when the provider is
 disabled. Changes require a restart and do not reset or re-embed documents.
+The limit covers `documents.sqlite` only; the short-term memory database
+`short_term.db` is a separate SQLite file outside it.
 
 Every SQLite pool connection receives the native
 [`max_page_count`](https://www.sqlite.org/pragma.html#pragma_max_page_count)

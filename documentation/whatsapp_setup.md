@@ -102,7 +102,10 @@ Out of AuraGo, to the owners:
 
 ## Status and troubleshooting
 
-The **Linked device** panel on the Config page shows the current state. `GET /api/whatsapp/status` (administrators only) returns the same snapshot as JSON. The `integration:whatsapp` self-test reads that status only and never sends a message. The nightly maintenance briefing adds a `whatsapp` line to its integration checks (see "The morning briefing line" below).
+The **Linked device** panel on the Config page shows the current state. `GET /api/whatsapp/status` (administrators only) returns the same snapshot as JSON. Three more administrator-only endpoints
+belong to the panel: `/api/whatsapp/link` (GET returns the link snapshot, POST
+starts a link session), `/api/whatsapp/logout` unlinks the device, and
+`/api/whatsapp/test` sends the test message. The `integration:whatsapp` self-test reads that status only and never sends a message. The nightly maintenance briefing adds a `whatsapp` line to its integration checks (see "The morning briefing line" below).
 
 | State | What it means | What to do |
 |-------|---------------|------------|

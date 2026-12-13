@@ -41,7 +41,7 @@ Die Illustrationen sind Anleitungszeichnungen, keine UI-Screenshots. Klicke ein 
 |:--------:|:---------:|:--------:|:--------:|
 | [![Cyberwar](../../screenshots/theme1.png)](../../screenshots/theme1.png) | [![Retro CRT](../../screenshots/theme2.png)](../../screenshots/theme2.png) | [![Dark Sun](../../screenshots/theme3.png)](../../screenshots/theme3.png) | [![Lollipop](../../screenshots/theme4.png)](../../screenshots/theme4.png) |
 
-Es gibt 13 Chat-Themes, darunter auch Standard und Hell. Virtual Desktop kennt **Fruity** und **Standard**.
+Es gibt 13 Chat-Themes, darunter auch Standard und Hell. Der Virtual Desktop kennt **16 Themes**, darunter **Standard** und **Fruity**.
 
 </details>
 
@@ -81,7 +81,7 @@ sha256sum -c --ignore-missing SHA256SUMS && bash install.sh
 curl -fsSL https://raw.githubusercontent.com/antibyte/AuraGo/main/install.sh | bash
 ```
 
-Der Installer startet AuraGo und druckt URL plus Erstpasswort. Meist **http://localhost:8088**. Passwort ändern, `/setup` zu Ende bringen, ein Modell wählen, dann etwas Harmloses wie **„Zeig mir Systeminformationen.“**
+Der Installer startet AuraGo und druckt URL plus Erstpasswort. Bei einer Neuinstallation ist das **https://localhost** oder **https://localhost:8443** (selbstsigniertes Zertifikat), bei bestehenden Installationen ohne HTTPS weiterhin **http://localhost:8088**. Passwort ändern, `/setup` zu Ende bringen, ein Modell wählen, dann etwas Harmloses wie **„Zeig mir Systeminformationen.“**
 
 Daten liegen bei deiner Installation. **Gehostete Modelle sehen trotzdem ihre Request-Inhalte.** Self-hosted heißt nicht automatisch offline. Nach außen: Login, HTTPS, optional 2FA. Mehr in [Kapitel 14](14-security.md).
 
@@ -93,7 +93,7 @@ Daten liegen bei deiner Installation. **Gehostete Modelle sehen trotzdem ihre Re
 1. [Einführung](01-introduction.md) — Was das Ding ist, und was nicht
 2. [Installation](02-installation.md) — Binary, Docker, Build, Ressourcenpaket
 3. [Schnellstart](03-quickstart.md) — Die ersten fünf Minuten
-4. [Web-Oberfläche](04-webui.md) — Chat, Desktop, Config, Themes
+4. [Web-Oberfläche](04-webui.md) — Chat, Desktop, Konfiguration, Themes
 5. [Chat-Grundlagen](05-chat-basics.md) — Wie du mit dem Agenten redest
 
 ### Teil 2 — Die Spielzeuge
@@ -130,24 +130,42 @@ Daten liegen bei deiner Installation. **Gehostete Modelle sehen trotzdem ihre Re
 28. [Mailer](28-mailer.md) — Mail-Client für IMAP-, POP3- und SMTP-Konten, Google über gog und AgentMail
 29. [Infra](29-infra.md) — Die gemeinsame Homelab-Karte: Karten-, Topologie- und Listenansicht mit Live-Stromwerten
 30. [RuView](30-ruview.md) — Experimentelles Wi-Fi-Sensing mit ESP32-Boards (erweitert Kapitel 8)
-31. [Pixel](31-pixel.md) — Ebenen-Bildeditor mit Masken, 80 Filtern, 43 Generatoren, KI-Freistellen und OpenRaster-Projekten
+31. [Pixel](31-pixel.md) — Ebenen-Bildeditor mit Masken, 84 Filtern, 43 Generatoren, KI-Freistellen und OpenRaster-Projekten
 32. [ECalc](32-ecalc.md) — Elektronik-Formelsammlung: Rechner mit Schaltplänen, Live-Ergebnissen und E-Reihen-Werten für Widerstände
 33. [Aura Drift](33-aura-drift.md) — 3D-Rennspiel mit 2D-Ersatzansicht: deterministische Reifenphysik, acht Strecken und Autos, sieben Modi, Live-Wetter, Style-Punkte und Waffen
 34. [Storymaker](34-storymaker.md) — Illustrierte Erklärvideos: Szenen inszenieren, Sprechtext schreiben, MP4 mit Untertiteln und Tonspuren exportieren und den Film vom KI-Autor schreiben lassen
 36. [Synth Studio](36-synth-studio.md) — Fünf Arbeitsmodi, Library-Drawer, 3D-Knobs und Fader, Live-EQ- und Filterkurven, Stem-Export und ein Strudel-Livecoding-Modus
 37. [StarTrader](37-startrader.md) — Offline-Weltraum-Handelsspiel: 64 Galaxien mit Zufalls-Seed, lebendige Märkte, Fraktionen im Krieg, Aufträge, das Gesetz und 3D-Flug mit taktischer 2D-Ansicht
 
+### Teil 7 — Neue Apps, Werkzeuge und Spiele
+38. [WasBas](38-wasbas.md) — BASIC schreiben, prüfen und als Browser-App teilen
+39. [Forma Studio](39-forma-studio.md) — 3D-Modelle erzeugen, prüfen und übergeben
+40. [SystemGuard](40-systemguard.md) — Guardian-Entscheidungen und Systemscan
+41. [Beyond](41-beyond.md) — Zwei KI-Experimente zum Zuschauen
+42. [Runenpfad](42-runenpfad.md) — 2D-Action-Plattformer mit 30 Leveln in sechs Welten
+43. [AuraGolf](43-auragolf.md) — Minigolf mit 36 Löchern in sechs Welten
+44. [AuraPinball](44-aurapinball.md) — Flipper mit vier Tischen
+45. [TubeWatch](45-tubewatch.md) — YouTube-Kanäle beobachten und archivieren
+46. [Unkernel](46-unkernel.md) — Linux im Browser, mit Zugriff für den Agenten
+47. [Chibi Sensei](47-chibi-sensei.md) — Trainingsstudio für kleine Modelle
+48. [TurboFlash](48-turboflash.md) — Firmware im Browser flashen
+49. [HomeDash](49-homedash.md) — Dashboards für Geräte und Sensoren
+
+> Die Nummer 35 bleibt frei: Kapitel 35 (Goldfish Adventure) wurde mit Commit `f09250232` entfernt.
+
 [FAQ](faq.md) · [Handbuch-Start](../README.md) · [Release Notes](../../release-notes-2026-10-audit-remediation.md)
 
 ## Lesepfade
 
-Fünf Routen durchs Handbuch — je nachdem, was du vorhast:
+Sieben Routen durchs Handbuch — je nachdem, was du vorhast:
 
 - 🌱 **Erstkontakt:** [Einführung](01-introduction.md) → [Installation](02-installation.md) → [Schnellstart](03-quickstart.md) → [Web-Oberfläche](04-webui.md) → [Chat-Grundlagen](05-chat-basics.md)
 - 🔌 **Werkbank:** [Integrationen](08-integrations.md) → [Werkzeuge](06-tools.md) → [Dashboard](13-dashboard.md) → [Chat-Commands](20-chat-commands.md)
 - 🛡️ **Betrieb & Absicherung:** [Konfiguration](07-configuration.md) → [Sicherheit](14-security.md) → [Troubleshooting](16-troubleshooting.md) → [Interna](23-internals.md)
 - 🧠 **Automatisierer:** [Gedächtnis](09-memory.md) → [Persönlichkeit](10-personality.md) → [Mission Control](11-missions.md) → [Co-Agenten](15-coagents.md) → [Skills](19-skills.md) → [Interne Tools](22-internal-tools.md)
 - 📖 **Nachschlagen:** [Glossar](17-glossary.md) · [Anhang](18-appendix.md) · [API-Referenz](21-api-reference.md) · [FAQ](faq.md)
+- 🎮 **Spiele:** [Aura Drift](33-aura-drift.md) → [StarTrader](37-startrader.md) → [Runenpfad](42-runenpfad.md) → [AuraGolf](43-auragolf.md) → [AuraPinball](44-aurapinball.md)
+- 🧩 **Neue Apps und Werkzeuge:** [WasBas](38-wasbas.md) → [Forma Studio](39-forma-studio.md) → [SystemGuard](40-systemguard.md) → [TubeWatch](45-tubewatch.md) → [Unkernel](46-unkernel.md) → [Chibi Sensei](47-chibi-sensei.md) → [TurboFlash](48-turboflash.md) → [HomeDash](49-homedash.md)
 
 ## Chat-Kurzbefehle
 
@@ -166,7 +184,7 @@ Fünf Routen durchs Handbuch — je nachdem, was du vorhast:
 /credits       OpenRouter-Guthaben
 ```
 
-Die native Tool-Liste ist groß und feature-gated — nicht jede Installation sieht dieselben 100+ Namen. Maßgeblich sind [Kapitel 22](22-internal-tools.md) und das, was Config gerade erlaubt.
+Die native Tool-Liste ist groß und feature-gated — rund 250 Namen sind dokumentiert, und nicht jede Installation sieht alle davon. Maßgeblich sind [Kapitel 22](22-internal-tools.md) und das, was Config gerade erlaubt.
 
 ## Wichtige Hinweise
 
@@ -176,8 +194,8 @@ Die native Tool-Liste ist groß und feature-gated — nicht jede Installation si
 
 **Exponieren nur mit Absicht.** AuraGo kann Shell und Dateien anfassen. Nach außen: VPN, Reverse-Proxy oder eingebaute Auth plus 2FA.
 
-Die UI spricht **16 Sprachen**. Pick your company in **Config → Personality**.
+Die UI spricht **16 Sprachen**. Pick your company in **Konfiguration → Agent-Verhalten → Persönlichkeit**.
 
 [![Flaggen der 16 UI-Sprachen](../../../assets/readme/language-flags.webp)](../../../assets/readme/language-flags.webp)
 
-*Stand: 8. November 2026. Die englische Fassung ist [hier](../en/README.md).*
+*Stand: 12. Dezember 2026. Die englische Fassung ist [hier](../en/README.md).*

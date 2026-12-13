@@ -8,13 +8,15 @@ check timestamp and detached model metadata. Model responses add `usable`,
 `unavailable_code`, `checked_at`, `canonical_slug`, `alias_target`,
 `expiration_date` and `media_limits`. Missing/non-positive effective context is
 `model_context_unverified`; absence from a successfully loaded catalog is
-`model_not_available`. Saved unavailable IDs remain visible for repair.
+`model_not_available`. Expired or missing catalog metadata reports `unknown` with
+`model_unverified`. Saved unavailable IDs remain visible for repair.
 
 The catalog expires after five minutes. Passive status does not refresh it:
 expired/missing metadata is unverified. An explicit evaluation may refresh within
 its own request budget before inference. Provider, credential and model changes
 revoke their generation and metadata. The active provider shares one catalog
-cache with the selector.
+cache with the selector. Its HTTP transport has a 30-second timeout and accepts
+at most 8 MiB of catalog response and 1 MiB of model response.
 
 Aliases remain supported. **Use fixed version** explicitly changes the draft to
 the catalog-backed version; save to apply it. Stored selections are never

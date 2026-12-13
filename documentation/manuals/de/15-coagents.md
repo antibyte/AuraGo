@@ -71,10 +71,13 @@ Co-Agenten sind eigenständige Helfer-Agenten, die der Haupt-Agent (Main Agent) 
 
 | Szenario | Beispiel | Warum Co-Agenten? |
 |----------|----------|-------------------|
-| **Parallele Recherche** | "Recherchiere gleichzeitig: Go 1.26 Features, Docker Best Practices, Python CVEs" | 3x schneller als sequenziell |
-| **Datenaggregation** | "Analysiere Logs von 5 verschiedenen Servern" | Isolierte Fehlerbehandlung pro Server |
-| **Vergleichsstudie** | "Vergleiche Preise von 4 verschiedenen Anbietern" | Keine Beeinflussung durch vorherige Ergebnisse |
-| **Multi-Source-Analyse** | "Extrahiere Daten aus PDF, Website und API" | Spezialisierte Tools pro Quelle |
+| **Parallele Recherche** | „Recherchiere gleichzeitig: Go 1.26 Features, Docker Best Practices, Python CVEs“ | 3x schneller als sequenziell |
+| **Datenaggregation** | „Analysiere Logs von 5 verschiedenen Servern“ | Isolierte Fehlerbehandlung pro Server |
+| **Vergleichsstudie** | „Vergleiche Preise von 4 verschiedenen Anbietern“ | Keine Beeinflussung durch vorherige Ergebnisse |
+| **Multi-Source-Analyse** | „Extrahiere Daten aus PDF, Website und API“ | Spezialisierte Tools pro Quelle |
+| **Datenverarbeitung** | „Verarbeite 10 Dateien unabhängig“ | Keine Blockierung des Main-Agenten |
+| **Code-Review** | „Syntax, Sicherheit, Performance-Prüfungen“ | Verschiedene Modelle pro Aspekt |
+| **A/B-Test** | „Vergleiche zwei Ansätze“ | Gleichzeitige Ausführung |
 
 ### Wann NICHT nutzen
 
@@ -84,16 +87,22 @@ Co-Agenten sind eigenständige Helfer-Agenten, die der Haupt-Agent (Main Agent) 
 > - **Kontext-sensitive Operationen** (wo jeder Schritt auf dem vorherigen aufbaut)
 > - **Sehr einfache Aufgaben** (Overhead zu hoch)
 > - **Echtzeit-Interaktionen** (kein User-Feedback während der Ausführung)
+> - **Speicherintensive Operationen** (Ressourcenkonkurrenz)
 
 ---
 
 ## Konfiguration
 
+> [!TIP]
+> **Zuerst die Web-UI:** Öffne **Konfiguration → Agent-Verhalten → Co-Agenten**, um das System zu aktivieren, Parallelitätsgrenzen zu setzen, einen Provider zuzuweisen und Spezialisten zu konfigurieren. Die YAML-Referenz unten gilt für Installationen ohne Web-UI oder für fortgeschrittene Setups.
+
 ### Einrichtung in der Web-UI
-1. Öffne **Config → Agent → Co-Agenten**.
-2. Aktiviere Co-Agenten und konfiguriere Parallelität, Budget und Spezialisten.
-3. Weise optional einen eigenen Provider für Co-Agenten zu.
-4. Speichern und bei Bedarf neu starten.
+1. Öffne **Konfiguration → Agent-Verhalten → Co-Agenten**.
+2. Aktiviere Co-Agenten und setze **Max Concurrent** (maximal gleichzeitige Agenten).
+3. Konfiguriere den LLM-Provider der Co-Agenten (leer lassen = Haupt-Provider).
+4. Passe Circuit-Breaker-Grenzen und optional **Budget Quota Percent** an.
+5. Aktiviere oder deaktiviere Spezialisten (researcher, coder, designer, security, writer).
+6. Speichere und starte AuraGo bei Bedarf neu.
 
 ### YAML-Referenz
 
@@ -102,25 +111,59 @@ Co-Agenten sind eigenständige Helfer-Agenten, die der Haupt-Agent (Main Agent) 
 co_agents:
   enabled: false                   # System aktivieren
   max_concurrent: 3                # Max. gleichzeitig laufende Co-Agenten
+  queue_when_busy: true            # In Warteschlange, wenn alle Slots belegt sind
   max_context_hints: 6             # Max Kontext-Hinweise pro Co-Agent
   max_context_hint_chars: 180      # Max Zeichen pro Kontext-Hinweis
   max_result_bytes: 100000         # Max Ergebnisgröße in Bytes (~100 KB)
-  budget_quota_percent: 25         # Max. Budget-Anteil für Co-Agenten (%)
+  budget_quota_percent: 25         # Max. Budget-Anteil für Co-Agenten (%) (0 = deaktiviert)
   cleanup_interval_minutes: 10     # Automatische Aufräum-Intervall
   cleanup_max_age_minutes: 30      # Max Alter abgeschlossener Co-Agenten
-  
+
   # LLM-Konfiguration für Co-Agenten (Provider-Referenz)
   llm:
-    provider: ""                   # Provider-ID (Referenz auf providers-Eintrag)
+    provider: ""                   # Provider-ID (Referenz auf providers-Eintrag, z. B. "openrouter")
     base_url: ""                   # Leer = Haupt-Provider
     api_key: ""                    # Leer = Haupt-Provider API-Key
     model: ""                      # Leer = Haupt-Modell; z.B. "meta-llama/llama-3.1-8b-instruct:free"
-  
+
   # Eigene Limits pro Co-Agent
   circuit_breaker:
     max_tool_calls: 12             # Max Tool-Calls pro Co-Agent-Auftrag
     timeout_seconds: 300           # Max Laufzeit pro Co-Agent (5 Min.)
     max_tokens: 0                  # Token-Budget (0 = unbegrenzt)
+
+  # Wiederholungen bei fehlgeschlagenem Start
+  retry_policy:
+    max_retries: 1                 # Anzahl der Wiederholungen
+    retry_delay_seconds: 5         # Wartezeit zwischen den Versuchen
+    retryable_error_patterns:      # Teilstring-Muster für wiederholbare Fehler
+      - deadline exceeded
+      - timeout
+      - timed out
+      - temporarily unavailable
+      - temporary failure
+      - rate limit
+      - too many requests
+      - connection reset
+      - connection refused
+      - connection aborted
+      - broken pipe
+      - eof
+      - unavailable
+      - network is unreachable
+
+  # Spezialisten-Rollen (je Rolle: enabled, additional_prompt, cheatsheet_id, llm.provider, circuit_breaker)
+  specialists:
+    researcher:
+      enabled: false
+    coder:
+      enabled: false
+    designer:
+      enabled: false
+    security:
+      enabled: false
+    writer:
+      enabled: false
 ```
 
 ### Standardwerte
@@ -129,6 +172,7 @@ co_agents:
 |-----------|---------|--------------|
 | `enabled` | `false` | Deaktiviert – muss explizit aktiviert werden |
 | `max_concurrent` | `3` | Gleichzeitige Co-Agenten |
+| `queue_when_busy` | `true` | Warteschlange, wenn alle Slots belegt sind |
 | `max_context_hints` | `6` | Max Kontext-Hinweise |
 | `max_context_hint_chars` | `180` | Max Zeichen pro Hinweis |
 | `max_result_bytes` | `100000` | Max Ergebnisgröße (~100 KB) |
@@ -180,7 +224,7 @@ Der Main-Agent spawnnt Co-Agenten über das `co_agent`-Tool mit der Operation `s
 {
   "action": "co_agent",
   "operation": "spawn",
-  "task": "Recherchiere die neuesten Go 1.26 Features. Nutze web_search.",
+  "task": "Recherchiere die neuesten Go 1.26 Features. Nutze web_search und fasse die 5 wichtigsten Änderungen zusammen.",
   "context_hints": ["Wir arbeiten an einem Backend-Projekt", "Fokus auf Performance"]
 }
 ```
@@ -191,10 +235,13 @@ Der Main-Agent spawnnt Co-Agenten über das `co_agent`-Tool mit der Operation `s
 {
   "status": "ok",
   "co_agent_id": "coagent-1",
+  "state": "running",
   "available_slots": 2,
-  "message": "Co-Agent gestartet. Nutze 'list' für schnellen Status und 'get_result', um auf das Ergebnis zu warten."
+  "message": "Co-Agent started. Use operation 'list' to check status and 'get_result' when completed."
 }
 ```
+
+Der Text in `message` stammt unverändert aus dem Code. Steht der Co-Agent in der Warteschlange, meldet AuraGo stattdessen `Co-Agent queued because all slots are busy. Use operation 'list' to monitor queue position.`
 
 ### Status-Überprüfung
 
@@ -214,14 +261,15 @@ Der Main-Agent spawnnt Co-Agenten über das `co_agent`-Tool mit der Operation `s
   "co_agents": [
     {
       "id": "coagent-1",
-      "task": "Go 1.26 Features...",
+      "task": "Go 1.26 features...",
       "state": "completed",
       "runtime": "34.2s",
-      "tokens_used": 2100
+      "tokens_used": 2100,
+      "tool_calls": 5
     },
     {
       "id": "coagent-2",
-      "task": "Docker Multi-Stage...",
+      "task": "Docker multi-stage best practices...",
       "state": "running",
       "runtime": "28.5s"
     }
@@ -246,7 +294,7 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 {
   "status": "ok",
   "co_agent_id": "coagent-1",
-  "result": "## Go 1.26 Features\n1. Verbesserter Garbage Collector..."
+  "result": "## Go 1.26 Features\n1. Improved garbage collector..."
 }
 ```
 
@@ -258,7 +306,8 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 
 | Operation | Parameter | Beschreibung |
 |-----------|-----------|--------------|
-| `spawn` | `task`, `context_hints` | Startet neuen Co-Agenten |
+| `spawn` | `task`, `context_hints`, `priority`, `output_schema` | Startet einen allgemeinen Co-Agenten |
+| `spawn_specialist` | `task`, `specialist`, `context_hints`, `priority`, `output_schema` | Startet einen Spezialisten (`researcher`, `coder`, `designer`, `security`, `writer`) |
 | `list` | — | Zeigt alle Co-Agenten mit Status |
 | `get_result` | `co_agent_id` | Wartet kurz und holt Ergebnis oder aktuellen Terminal-Status |
 | `stop` | `co_agent_id` | Bricht laufenden Co-Agenten ab |
@@ -285,6 +334,7 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 
 | Status | Bedeutung | Aktion möglich |
 |--------|-----------|----------------|
+| `queued` | Wartet auf einen freien Slot | `list` |
 | `running` | Läuft noch | `list`, `get_result`, `stop` nur bei explizitem Abbruchwunsch |
 | `completed` | Erfolgreich beendet | `get_result` |
 | `failed` | Fehler aufgetreten | `get_result` (zeigt Fehler) |
@@ -297,7 +347,7 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 ### Use Case 1: Parallele Recherche
 
 **User-Anfrage:**
-> "Recherchiere parallel: 1) Neueste Go 1.26 Features, 2) Docker Multi-Stage Best Practices, 3) Python 3.12 CVEs"
+> „Recherchiere parallel: 1) Neueste Go 1.26 Features, 2) Docker Multi-Stage Best Practices, 3) Python 3.12 CVEs“
 
 **Ausführung durch Main-Agent:**
 
@@ -328,7 +378,7 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 
 ```json
 // Für jeden Server einen Co-Agenten
-{"action": "co_agent", "operation": "spawn", 
+{"action": "co_agent", "operation": "spawn",
  "task": "Analysiere /var/log/syslog auf server01 auf Fehler. Nutze ssh_execute."}
 
 {"action": "co_agent", "operation": "spawn",
@@ -337,6 +387,8 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 {"action": "co_agent", "operation": "spawn",
  "task": "Analysiere /var/log/syslog auf server03 auf Fehler. Nutze ssh_execute."}
 ```
+
+**Ergebnis:** ein kombinierter Fehlerbericht aller Server
 
 ### Use Case 3: Daten-Extraktion aus verschiedenen Quellen
 
@@ -354,6 +406,8 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
  "task": "Rufe REST-API ab: GET api.example.com/v2/stats"}
 ```
 
+**Beispiel:** 10 PDFs auf 3-4 Co-Agenten verteilen, die Ergebnisse zusammenführen.
+
 ---
 
 ## Limitierungen und Constraints
@@ -367,6 +421,9 @@ Wenn der Co-Agent noch queued oder running ist, wartet `get_result` serverseitig
 | **Memory Writes** | Verboten | Co-Agenten können Memory/Notes/KG nicht verändern |
 | **Cron-Jobs** | Verboten | Kein Zugriff auf Scheduler |
 | **User-Interaktion** | Keine | Fortschritt und Ergebnisse gehen an die Registry |
+| **Max Tool-Calls** | 12 | Konfigurierbar |
+| **Max Laufzeit** | 300s | Konfigurierbar |
+| **Max Tokens** | Unbegrenzt (0) | Konfigurierbar |
 
 ### Tool-Blacklist für Co-Agenten
 
@@ -374,15 +431,31 @@ Co-Agenten können folgende Tools **NICHT** nutzen:
 
 | Tool | Einschränkung |
 |------|---------------|
-| `manage_memory` | Kein Schreiben (add/update/delete) |
-| `knowledge_graph` | Keine Write-Operationen |
-| `manage_notes` | Kein Erstellen/Ändern von Notizen |
-| `co_agent` | Keine Rekursion (keine Sub-Co-Agenten) |
+| `correct_memory`, `remember_learning` | Nur der Main-Agent darf Gedächtnis korrigieren |
+| `manage_memory`, `core_memory` | Kein Schreiben (nur `read`, `query`, `list`, `get`, `view_profile`) |
+| `remember` | Kein Speichern neuer Fakten |
+| `manage_knowledge`, `knowledge_graph` | Keine Write-Operationen (nur `query`, `search`, `get`, `get_node`, `get_neighbors`, `subgraph`) |
+| `get_secret`, `secrets_vault` | Kein Zugriff auf den Secret-Vault |
+| `manage_notes`, `notes`, `todo` | Nur `list` |
+| `manage_journal`, `journal` | Nur `list`, `search`, `get_summary` |
+| `manage_plan` | Nur `list`, `get` |
+| `manage_appointments` | Nur `list`, `get` |
+| `manage_todos` | Nur `list`, `get` |
+| `co_agent`, `co_agents` | Keine Rekursion (keine Sub-Co-Agenten) |
+| `virtual_workspace`, `virtual_browser`, `virtual_computer_ui` | Kein Zugriff (Workspaces und virtueller Desktop gehören dem Main-Agenten) |
+| `browser_linux` | Kein Zugriff auf den Browser Linux des Main-Agenten |
+| `code_studio_workspace` | Kein Zugriff auf Code-Studio-SSH-Workspaces |
+| `tubewatch` | Nur `list_new`, `list_channels` |
 | `follow_up` | Kein Self-Scheduling |
+| `wait_for_event` | Kein Zugriff auf Warteschlüssel-Ereignisse |
+| `question_user`, `request_vault_secret` | Keine Rückfragen an den Benutzer |
 | `cron_scheduler`, `manage_schedule`, `schedule_cron` | Kein Cron-Zugriff |
 | `manage_missions` | Nur `list`, `get` und `status` |
 | `manage_webhooks` | Keine Webhook-Verwaltung |
+| `manage_outgoing_webhooks` | Nur `list` |
+| `manage_updates` | Nur `check` |
 | `save_tool`, `create_skill_from_template`, `set_skill_documentation` | Keine neuen persistenten Tools oder Skills |
+| `manage_daemon` | Nur `list`, `status` |
 
 A2A-Anfragen laufen ebenfalls als Co-Agenten, mit weiteren Grenzen: Sie dürfen mit den Datei-Tools und den Editoren keine Dateien schreiben, die Archiv-, PDF-, Bild- und Medien-Tools verlieren ihre Schreiboperationen, und den virtuellen Desktop sowie die Homepage-Projekte dürfen sie nicht ändern (diese Tools behalten nur ihre Lese-Operationen), keine Shell-Befehle, kein Python, keine Skills und keine gespeicherten Tools ausführen, und ihr Text erreicht den Agenten als isolierte externe Daten, nie als Anfrage des Besitzers. Lesezugriffe auf Gedächtnis, Wissensgraph, Journal und Notizen, Web-Tools und die übrigen Lese-Operationen bleiben einem entfernten Agenten offen; andere Tools ohne Einschränkung, etwa die Office-Tools, Desktop-Notizen und QR-Codes, bleiben einer Gegenstelle ebenfalls offen; aktiviere den A2A-Server deshalb nur für Gegenstellen, denen du diesen Zugriff anvertraust.
 
@@ -390,9 +463,15 @@ A2A-Gegenstellen können Docker-Ressourcen einsehen, Ansible-Status und Inventar
 abfragen und MCP-Server und -Tools auflisten. Docker Compose, Ansible-Ausführung
 und Aufrufe von MCP-Tools brauchen einen lokalen Agenten.
 
+Co-Agenten **dürfen**:
+- Leseoperationen (`query_memory`, `search`)
+- Dateisystem-Tools
+- Web-Tools
+- Ausführungswerkzeuge (mit denselben Einschränkungen)
+
 ### Zeitliche Limits
 
-Unter **Config → Agent → Co-Agenten** → Circuit Breaker:
+Unter **Konfiguration → Agent-Verhalten → Co-Agenten** → Circuit Breaker:
 
 ### YAML-Referenz
 ```yaml
@@ -417,21 +496,32 @@ circuit_breaker:
 | Goroutine-Stack | ~2 KB | ~6 KB |
 | **Gesamt** | ~3-12 MB | ~9-36 MB |
 
+Jeder Co-Agent:
+- bekommt seinen eigenen In-Memory-Verlauf (ephemeral)
+- teilt sich den Nur-Lesen-Zugriff auf die Datenbanken
+- nutzt dieselbe Python-Venv
+
+**Empfehlung:** Beobachte den RAM-Verbrauch mit `max_concurrent: 3` auf Systemen mit 4 GB+ RAM.
+
 ### CPU-Nutzung
 
-- Co-Agenten laufen in eigenen Goroutinen
+- Co-Agenten laufen in eigenen Goroutinen (leichte Threads)
 - Parallelität durch Go-Scheduler verwaltet
+- Die CPU-Last skaliert mit der Zahl gleichzeitiger Co-Agenten, der Komplexität der Aufgaben und den LLM-Antwortzeiten
 - LLM-Calls sind Netzwerk-bound, nicht CPU-bound
 
 ### Token-Budget
 
-> 🖥️ **Web-UI:** **Config → Agent → Co-Agenten** → Circuit Breaker → **Max Tokens**.
+Setze `max_tokens`, damit die Kosten nicht explodieren.
+
+> 🖥️ **Web-UI:** **Konfiguration → Agent-Verhalten → Co-Agenten** → Circuit Breaker → **Max Tokens**.
 
 ### YAML-Referenz
 ```yaml
 # Optional: Token-Limit pro Co-Agent
-circuit_breaker:
-  max_tokens: 8000          # Kumulatives Budget für alle Modellantworten
+co_agents:
+  circuit_breaker:
+    max_tokens: 8000          # Kumulatives Budget für alle Modellantworten
 ```
 
 > [!TIP]
@@ -460,7 +550,7 @@ circuit_breaker:
 2. **Slot-Limit:** Begrenzt parallele Ausführung
 3. **Timeout:** Hartes Zeitlimit pro Co-Agent
 4. **Token-Budget:** Optional begrenzbar
-5. **Kein User-Kontakt:** Fortschritt wird intern erfasst; keine Rückfragen an Dich
+5. **Kein User-Kontakt:** Fortschritt wird intern erfasst; keine Rückfragen an dich
 6. **Memory-Isolation:** Write-Ops per Tool-Blacklist blockiert
 
 ### Risiko-Analyse
@@ -473,6 +563,14 @@ circuit_breaker:
 | Injection-Payload im Ergebnis | Niedrig | Main-Agent parsed als Plain-Text |
 | Rate-Limiting durch parallele LLM-Calls | Mittel | `max_concurrent` begrenzen |
 
+### Best Practices
+
+- Nutze für Co-Agenten ein günstigeres/schnelleres Modell
+- Setze vernünftige Timeouts
+- Überwache den Token-Verbrauch
+- Überschreite nicht 3-5 gleichzeitige Agenten
+- Nutze nach Möglichkeit den Nur-Lesen-Modus
+
 ---
 
 ## Monitoring paralleler Agenten
@@ -480,6 +578,9 @@ circuit_breaker:
 ### Über die Web-UI
 
 Das Dashboard zeigt Co-Agenten im Bereich **Tools** auf der Karte **Aktivität** an:
+- Auftrag (oder ID), mit Spezialisten-Symbol, wenn eines gesetzt ist
+- Zustand: queued, running, completed, failed oder cancelled
+- Laufzeit, Warteschlangenposition und Anzahl der Wiederholungen
 
 ```text
 ┌─────────────────────────────────────────┐
@@ -496,6 +597,9 @@ Das Dashboard zeigt Co-Agenten im Bereich **Tools** auf der Karte **Aktivität**
 ### Über die API
 
 Co-Agenten haben **keine** eigenen `/api/co-agents`-Routen. Überwache sie so:
+
+> [!NOTE]
+> Das Beispiel nutzt `http://localhost:8088`. Bei einer HTTPS-Installation (Standard ab Neuinstallation) ersetze die Adresse durch `https://localhost` oder `https://localhost:8443` und ergänze `-k`, solange das Zertifikat selbst signiert ist.
 
 ```bash
 # Dashboard-Aktivität (Feld coagents)
@@ -515,6 +619,18 @@ Co-Agent-Aktivitäten werden mit `component=co-agent` geloggt:
 2026-03-08T10:30:34Z [co-agent] [co_id=coagent-1] Co-Agent completed tokens=2100
 2026-03-08T10:30:34Z [co-agent] [co_id=coagent-2] Co-Agent stopped (timeout)
 ```
+
+### Operative Grenzen und Sicherheit
+
+| Bereich | Empfehlung |
+|---------|------------|
+| Parallelität | `max_concurrent` niedrig halten, bis Token- und CPU-Effekt klar sind |
+| Budgets | Je Co-Agenten ein explizites Token-Limit setzen und Circuit Breaker nutzen |
+| Werkzeugzugriff | Memory-Schreibzugriff, destruktive Werkzeuge und verschachtelte Co-Agenten nur bei Bedarf erlauben |
+| Ergebnisbehandlung | Co-Agenten-Ergebnisse als Hinweis behandeln, nicht als automatisch verlässliche Wahrheit |
+| Lange Aufgaben | Für Aufgaben, die lange Wartezeiten überstehen müssen, Mission Control, Daemon-Skills oder `wait_for_event` nutzen |
+
+Spezialisten eignen sich am besten für abgegrenzte, unabhängig prüfbare Aufgaben: Recherche, Code-Review, Sicherheitsprüfungen, Textentwürfe und parallele Datensammlung. Vermeide sie für Aufgaben, die eine unmittelbare Interaktion mit dem Benutzer oder privilegierte Änderungen brauchen.
 
 ### Metriken
 
@@ -567,7 +683,7 @@ Main-Agent                          Co-Agent Goroutine
 
 ## Troubleshooting
 
-### Problem: "all 3 co-agent slots are occupied"
+### Problem: „all 3 co-agent slots are occupied“
 
 **Lösung:**
 ```json
@@ -578,7 +694,7 @@ Main-Agent                          Co-Agent Goroutine
 {"action": "co_agent", "operation": "stop_all"}
 ```
 
-**Prävention:** Erhöhe `max_concurrent` unter **Config → Agent → Co-Agenten**:
+**Prävention:** Erhöhe `max_concurrent` unter **Konfiguration → Agent-Verhalten → Co-Agenten**:
 ```yaml
 co_agents:
   max_concurrent: 5
@@ -594,7 +710,7 @@ co_agents:
 {"action": "co_agent", "operation": "stop", "co_agent_id": "coagent-X"}
 ```
 
-**Prävention:** Reduziere `timeout_seconds` oder `max_tool_calls` unter **Config → Agent → Co-Agenten**:
+**Prävention:** Reduziere `timeout_seconds` oder `max_tool_calls` unter **Konfiguration → Agent-Verhalten → Co-Agenten**:
 ```yaml
 circuit_breaker:
   timeout_seconds: 120

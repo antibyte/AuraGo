@@ -31,11 +31,14 @@ execution is separate and the existing AdGuard read-only gate still applies.
 An existing configuration using admin port **80** requires a Store update to
 add its port mapping. Select that admin port and test it. The verified endpoint
 is then used when opening the app. No existing AdGuard configuration is reset.
+The dialog field is `admin_port` and accepts `main` or `admin`: `main` uses the
+published primary port, `admin` the additional "Existing admin UI" port.
 
-Optional DNS publishing takes a specific LAN address and an explicit Store
-update. Both **53/TCP and 53/UDP** use that exact address and port. A Docker bind
-conflict fails the update and retains rollback; no random DNS port is chosen.
-Router, DHCP and operating-system DNS settings are never changed automatically.
+Optional DNS publishing takes a specific LAN address in the `dns_address` field
+and an explicit Store update. Both **53/TCP and 53/UDP** use that exact address
+and port. A Docker bind conflict fails the update and retains rollback; no random
+DNS port is chosen. Router, DHCP and operating-system DNS settings are never
+changed automatically.
 
 ## Uptime Kuma
 
@@ -60,9 +63,11 @@ The relay serves only DeepTutor and Open WebUI, with independent Vault tokens,
 model alias `aurago`, streaming, budget accounting and optional embeddings. It
 never executes AuraGo tools. The main HTTPS server and login remain unchanged.
 Port `store_llm_relay.port` defaults to 8099 and can be changed in Open WebUI's
-connection dialog. Native Linux binds the Docker bridge address, Docker Desktop
-binds loopback, and containerized AuraGo binds its selected application network
-IP. No LAN, Tailscale or Desktop proxy publication is added. A remote Docker
+connection dialog. `store_llm_relay.docker_network` names the shared
+application bridge for a containerized AuraGo. Native Linux binds the Docker
+bridge address, Docker Desktop binds loopback, and containerized AuraGo binds
+its selected application network IP. No LAN, Tailscale or Desktop proxy
+publication is added. A remote Docker
 Engine, missing shared network or occupied port produces an explicit error.
 
 New Open WebUI installs receive initial provider defaults. Complete its normal
@@ -151,8 +156,9 @@ Tool results go to the agent. They do not open in an editor.
 Beszel uses a normal `users` account, never PocketBase superuser credentials.
 Limit that account to the intended systems. `beszel` lists systems and reads the
 latest one-minute host/container records, with timestamps, units and stale flags
-(older than five minutes, missing or invalid time). Existing optional Store agent
-setup remains the only agent provisioning path; no new polling or alerts are added.
+(older than five minutes, missing or invalid time, or a timestamp more than one
+minute in the future). Existing optional Store agent setup remains the only agent
+provisioning path; no new polling or alerts are added.
 
 FileBrowser Quantum uses a dedicated API user with exactly one selected source
 backed by the Store `/folder` volume. Configure only View/Download source rights,

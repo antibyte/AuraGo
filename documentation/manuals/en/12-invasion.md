@@ -6,7 +6,7 @@
 
 Eggs hatch on nests. The names are serious.
 
-> **Web UI** and **REST API** only. Agent tools: `invasion_nests`, `invasion_tasks`, `invasion_artifacts`. The older name `invasion_control` stays compatible.
+> **Web UI** and **REST API** only. Agent tools: `invasion_nests`, `invasion_tasks`, `invasion_artifacts`. The older name `invasion_control` stays compatible. There is no extra CLI.
 
 Invasion Control deploys **AuraGo sub-agents** (Eggs) to remote or local targets (Nests). The master pushes a worker binary plus generated `config.yaml`, the Egg starts in **egg mode**, and connects back to the master over WebSocket.
 
@@ -34,7 +34,7 @@ Invasion Control deploys **AuraGo sub-agents** (Eggs) to remote or local targets
 15. [Troubleshooting](#troubleshooting)
 16. [Protocol Upgrade](#protocol-upgrade)
 17. [Security Notes](#security-notes)
-18. [Next Steps](#next-steps)
+18. [Summary](#summary)
 
 ---
 
@@ -67,6 +67,9 @@ An **Egg** describes *how* the deployed worker behaves:
 | `api_key_ref` | Vault reference for the Egg's API key |
 | `inherit_llm` | Use the master's LLM config instead of Egg-specific fields (default: true) |
 | `allowed_tools` | JSON array of tool IDs, e.g. `["shell","python"]` (empty = shell + python) |
+| `allow_filesystem_write` | Egg filesystem write permission |
+| `allow_network_requests` | Egg network access |
+| `allow_unsandboxed_shell` | Egg shell execution without sandbox |
 | `egg_port` | HTTP port on the target (default: `8099`) |
 | `permanent` | Install as systemd service (`true`) or run once (`false`) |
 | `include_vault` | Ship an encrypted vault export to the target: the Egg's API key and, for nests with **Copy this nest's secret into the egg vault**, the nest's own secret (use only on trusted hosts) |
@@ -94,10 +97,10 @@ An **Egg** describes *how* the deployed worker behaves:
 ## Prerequisites
 
 ### Web UI Setup
-1. Open **Config → Web Config & Login** and ensure the Web UI/API is enabled (`web_config.enabled`).
-2. Open **Config → Databases** and verify the invasion database path (`sqlite.invasion_path`).
-3. To expose `invasion_nests`, `invasion_tasks` and `invasion_artifacts`, set `invasion_control.enabled: true` in YAML (no dedicated Config sidebar section yet).
-4. Manage nests and eggs at **Invasion Control** (`/invasion`) from the radial menu.
+1. Open **Config → Networking & security → Web Config & Login** and ensure the Web UI/API is enabled (`web_config.enabled`).
+2. Open **Invasion Control** at `/invasion` (radial menu) to manage nests and eggs.
+3. To enable the REST API and the agent tools `invasion_nests`, `invasion_tasks` and `invasion_artifacts`, set `invasion_control.enabled: true` in YAML (no dedicated Config sidebar section yet).
+4. Optionally adapt the database path `invasion_path` under **Config → System → Databases**.
 
 ### YAML Reference
 ```yaml
@@ -106,14 +109,14 @@ web_config:
   enabled: true          # required for /api/invasion/* REST endpoints
 
 invasion_control:
-  enabled: false         # exposes the focused Invasion Control agent tools (default: false)
+  enabled: false         # master switch for the Invasion REST API and the agent tools (default: false)
   readonly: false        # true = block hatch/stop/send_task/send_secret and other mutations
 
 sqlite:
   invasion_path: ./data/invasion.db   # nests, eggs, tasks, deployment history
 ```
 
-The Web UI page is always registered at `/invasion`. REST API routes are available when `web_config.enabled` is true and the invasion database initialized successfully.
+The Web UI page is always registered at `/invasion`. The REST API routes answer only with `invasion_control.enabled: true` (default `false`); otherwise they return HTTP 503 `Invasion Control is disabled` — including read requests. They also need `web_config.enabled` to be true and the invasion database to have initialized successfully.
 
 When `invasion_control.readonly` is `true`, mutating API calls (hatch, stop, send-task, send-secret, safe-reconfigure, rollback, rotate-key, etc.) return HTTP 403.
 
@@ -175,6 +178,9 @@ There is **no Deployments tab**. Deployment history is available via the REST AP
 3. Save, then use **Test Connection** (edit mode only) to validate reachability
 
 ### Via REST API
+
+> [!NOTE]
+> The examples use `http://localhost:8088`. On an HTTPS installation (the default for fresh installs) replace the address with `https://localhost` or `https://localhost:8443` and add `-k` while the certificate is self-signed. The routes require a session or a bearer token with the `admin` scope.
 
 ```bash
 curl -X POST http://localhost:8088/api/invasion/nests \
@@ -454,7 +460,7 @@ curl -X POST http://localhost:8088/api/invasion/nests/{nest-id}/send-secret \
   -d '{"key": "openrouter_api_key", "value": "sk-..."}'
 ```
 
-Secrets are encrypted with the nest's shared key before transmission.
+Secrets are encrypted with the nest's shared key before transmission; the Egg decrypts them with the same key and stores them in its vault.
 
 ### Artifacts
 
@@ -491,10 +497,12 @@ Allowed patch fields:
 
 | Field | Description |
 |-------|-------------|
+| `inherit_llm` | Use the master's LLM config instead of the Egg's own fields (not combinable with `provider`, `base_url`, `model`) |
 | `provider`, `base_url`, `model` | LLM settings (not combinable with `inherit_llm: true`) |
 | `allowed_tools` | `shell`, `execute_shell_command`, `python`, `python_execute` |
 | `allow_filesystem_write` | Agent filesystem write permission |
 | `allow_network_requests` | Agent network access |
+| `allow_unsandboxed_shell` | Unsandboxed shell permission |
 | `allow_remote_shell` | Remote shell permission |
 | `allow_self_update` | Self-update permission |
 
@@ -551,7 +559,7 @@ On an SSH nest the Egg lives in `~/.aurago-egg-<first 8 characters of the nest I
 
 ## Egg Mode (Worker Configuration)
 
-Deployed Eggs run with `egg_mode` enabled in their generated `config.yaml`:
+Deployed Eggs run with `egg_mode` enabled in their generated `config.yaml`. On worker instances: `egg_mode` only via YAML (`config.yaml`: master URL, egg/nest ID) — on the master, egg mode is set automatically during the hatch.
 
 ### YAML Reference
 ```yaml
@@ -690,7 +698,19 @@ and reconfiguration send private files over encrypted stdin and publish them ato
 
 ---
 
-## Next Steps
+## Summary
+
+| Feature | Availability |
+|---------|--------------|
+| **Web UI** (`/invasion`) | ✅ Nests + Eggs tabs |
+| **REST API** | ✅ Complete |
+| **CLI commands** | ❌ Not implemented |
+| **SSH deployment** | ✅ `access_type: ssh`, `deploy_method: ssh` |
+| **Docker deployment** | ✅ `docker_remote`, `docker_ssh`, `docker_local` |
+| **Kubernetes** | ❌ Not implemented |
+| **Deployments tab** | ❌ API only (`/api/invasion/nests/{id}/deployments`) |
+
+### Next Steps
 
 - **[Chapter 11: Mission Control](11-missions.md)** — Schedule agent tasks; remote missions can target connected Eggs
 - **[Chapter 13: Dashboard](13-dashboard.md)** — Overview of system health

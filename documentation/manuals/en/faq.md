@@ -27,7 +27,7 @@ No. The core is a binary. Docker is the cleaner isolation and brings sidecars. S
 The full UI is a **versioned resource set**, not the whole binary. An unpinned `go build` or a missing `aurago-web-assets-*.tar.gz` lands in recovery. Run `./aurago --check-assets`, `--install-assets` if needed, or rebuild with the asset flags. [Web assets](../../web-assets.md).
 
 ### Which URL?
-Default is **http://127.0.0.1:8088** / **http://localhost:8088**. Docker and LAN often bind `0.0.0.0:8088`.
+The installer prints the finished address at the end. Fresh installations run HTTPS with a locally generated certificate: natively `https://localhost` (port 443) or `https://localhost:8443`, in Docker `https://localhost:8443` (changeable via `AURAGO_HTTPS_PORT`). Existing installations without HTTPS still reach the UI at `http://localhost:8088`; Docker and LAN often bind `0.0.0.0:8088`.
 
 ## Security
 
@@ -46,7 +46,7 @@ On purpose. File tools live in `agent_workspace`. `../../config.yaml` and `data/
 ## Toys
 
 ### How Many Tools Are There Really?
-The catalog is large and **feature-gated**. The manuals say “100+” because that is the documented native-tool ballpark. Your install only shows what Config and integrations allow. [Chapter 6](06-tools.md) · [Chapter 22](22-internal-tools.md).
+The catalog is large and **feature-gated**. Around 250 native tools are documented; your install only shows what Config and integrations allow. [Chapter 6](06-tools.md) · [Chapter 22](22-internal-tools.md).
 
 ### Telegram, Discord, MeshCore, SIP?
 All in [Chapter 8](08-integrations.md). Telegram extra: [telegram_setup.md](../../telegram_setup.md). MeshCore: [meshcore-en.md](../../meshcore-en.md).
