@@ -20,7 +20,7 @@ for (const pet of Object.keys(catalog)) {
     let mesh;
     scene.traverse(object => { if (object.isSkinnedMesh) mesh = object; });
     const neutral = T.AnimationClip.parse(json(path + 'motions.json').clips.find(c => c.id === 'idle-subtle').clip);
-    const gestures = window.AuraPetGestures.build(T, scene, bones, mesh, neutral);
+    const gestures = window.AuraPetGestures.build(T, scene, bones, mesh, neutral, pet);
     assert.deepEqual(Array.from(gestures, g => g.id), names, pet);
     skeleton.bones.forEach((bone, i) => {
         assert.ok(bone.position.equals(rest[i].p) && bone.quaternion.equals(rest[i].q), pet + ' must leave the bind pose intact');
@@ -41,7 +41,11 @@ for (const pet of Object.keys(catalog)) {
             for (let i = 0; i < track.values.length; i += 4) {
                 q.fromArray(track.values, i);
                 assert.ok(Math.abs(1 - q.length()) < .0001, label + ' normalized rotations');
-                if (q.normalize().angleTo(start) > .05) moving.add(track.name);
+                const angle = q.normalize().angleTo(start);
+                if (angle > .05) moving.add(track.name);
+                if (pet.startsWith('chess-') && track.name.startsWith('DEF-thigh')) {
+                    assert.ok(angle < .34, label + ' keep steps inside the robe');
+                }
             }
             // A full turn can end at the negated quaternion of the same rotation.
             assert.ok(q.angleTo(start) < .002, label + ' continuous endpoints');

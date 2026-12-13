@@ -83,7 +83,7 @@
         });
         let renderer;
         try {
-            for (const gesture of window.AuraPetGestures.build(T, model, bones, skinMesh, clips.get('idle-subtle').clip)) {
+            for (const gesture of window.AuraPetGestures.build(T, model, bones, skinMesh, clips.get('idle-subtle').clip, folder)) {
                 clips.set(gesture.id, gesture);
             }
             renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });

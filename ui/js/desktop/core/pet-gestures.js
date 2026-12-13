@@ -126,7 +126,7 @@
         return pose;
     }
 
-    function poseRig(bones, rotate, root, id, t) {
+    function poseRig(bones, rotate, root, id, t, legRange) {
         const a = choreography(id, t);
         const human = bones.has('defthumb01l');
         const quadruped = bones.has('defftoel');
@@ -150,10 +150,8 @@
             const step = sign * a.step;
             const knee = Math.max(0, step);
             if (!soft) {
-                // Rexi's broad haunches overlap the feet in projection. Keep
-                // the ankle under the knee instead of folding it into the hip.
-                const flex = (a.crouch + .62 * knee) * (dinosaur ? .43 : 1);
-                const stride = skip ? (dinosaur ? .15 : .4) * step : 0;
+                const flex = (a.crouch + .62 * knee) * legRange;
+                const stride = skip ? .4 * step * legRange : 0;
                 rotate('defthigh' + side, -flex - stride);
                 rotate('defshin' + side, 1.8 * flex);
                 rotate('deffoot' + side, stride - .8 * flex);
@@ -206,7 +204,10 @@
         return a.lift;
     }
 
-    function build(T, model, bones, mesh, neutral) {
+    function build(T, model, bones, mesh, neutral, folder) {
+        // Keep both feet under the chess robes and Rexi's ankles clear of its
+        // broad haunches. Preserve the arm swing, lift and timing of each step.
+        const legRange = folder.startsWith('chess-') ? .23 : bones.has('tail04') ? .43 : 1;
         const mixer = new T.AnimationMixer(model);
         mixer.clipAction(neutral).play();
         mixer.update(0);
@@ -252,7 +253,7 @@
                     const t = frame / count;
                     times.push(duration * t);
                     for (const { bone, home } of joints.values()) bone.quaternion.copy(home);
-                    const lift = poseRig(bones, rotate, root, id, t);
+                    const lift = poseRig(bones, rotate, root, id, t, legRange);
                     model.updateMatrixWorld(true);
                     positions.push(base.x, base.y + ground - floor() + lift, base.z);
                     for (const { bone, home } of joints.values()) {

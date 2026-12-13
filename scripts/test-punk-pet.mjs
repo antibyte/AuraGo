@@ -124,7 +124,7 @@ if(['hana','vampire'].includes(pet)){
     const window={};
     vm.runInNewContext(readFileSync(resolve(ui,'js/desktop/core/pet-gestures.js'),'utf8'),{window});
     const clips=pack.clips.map(({id,clip})=>({id,clip:THREE.AnimationClip.parse(clip)}));
-    clips.push(...window.AuraPetGestures.build(THREE,target.gltf.scene,bones,surface,clips.find(c=>c.id==='idle-subtle').clip));
+    clips.push(...window.AuraPetGestures.build(THREE,target.gltf.scene,bones,surface,clips.find(c=>c.id==='idle-subtle').clip,pet));
     const geometry=surface.geometry,index=geometry.index,point=new THREE.Vector3();
     const skin=()=>{target.gltf.scene.updateMatrixWorld(true);surface.skeleton.update();const positions=new Float32Array(geometry.attributes.position.count*3);for(let i=0;i<geometry.attributes.position.count;i++){point.fromBufferAttribute(geometry.attributes.position,i);surface.applyBoneTransform(i,point).applyMatrix4(surface.matrixWorld);point.toArray(positions,i*3);}return positions;};
     reset(target);const rest=skin(),edgeChecks=[];

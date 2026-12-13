@@ -53,7 +53,8 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 - `ui/js/desktop/core/pet-gestures.js` builds seven Desktop-only clips from the
   selected skeleton's `idle-subtle` pose. Keep their joint axes relative to that
   pose, ground them against skinned soles and preserve the bind pose. Keep
-  generated tracks out of the packaged motions and their derivatives.
+  generated tracks out of the packaged motions and their derivatives. Limit
+  knee flexion and stride for the long chess robes and Rexi's broad haunches.
 
 ## Local Contracts
 
