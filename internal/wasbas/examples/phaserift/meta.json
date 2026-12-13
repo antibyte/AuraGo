@@ -1,0 +1,13 @@
+{
+  "id": "phaserift",
+  "order": 46,
+  "tags": ["game", "graphics", "sound", "showcase"],
+  "title": {
+    "en": "Phase Rift",
+    "de": "Phasenriss"
+  },
+  "description": {
+    "en": "A dual-dimension 2D+3D cyber-arcade shooter over an endless crystalline orbital trench. Steer an animated Sprite2D interceptor with glowing plasma trails, dodge and graze 2D Bezier phase-orbs launched from projected 3D enemies, and flip between Solar and Void phases (Space or Right-Click) to absorb matching orbs, surf 3D Phase Gates, and shatter shields into bouncing Rapier 3D physics debris. Features procedural SetPixel textures and built meshes, bloom, fog, 2,400 cosmic points, 3 cameras including isometric Ortho (C), SIMD128 energy ribbon, adaptive 8-channel Synthwave, 3D HRTF Bfxr audio, live spectrum visualizer, and optional voice announcements.",
+    "de": "Ein zweidimensional-dreidimensionaler Cyber-Arcade-Shooter über einem endlosen Kristallgraben im Orbit. Steuere einen animierten Sprite2D-Abfangjäger mit Leuchtspur, streife oder absorbiere 2D-Bézier-Phasenkugeln aus projizierten 3D-Gegnern und wechsle blitzschnell zwischen Solar- und Void-Phase (Leertaste oder Rechtsklick), um Tore zu durchfliegen und Schilde in abprallende Rapier-3D-Trümmer zu sprengen. Mit prozeduralen SetPixel-Texturen und Meshes, Bloom, Nebel, 2.400 Sternen, 3 Kameras inklusive isometrischer Ortho-Sicht (C), SIMD128-Energieband, adaptivem 8-Kanal-Synthwave, 3D-HRTF-Bfxr-Audio, Spektrum-Anzeige und optionaler Sprachausgabe."
+  }
+}

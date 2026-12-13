@@ -13,7 +13,7 @@
         sprites: ['koigarden', 'prismpass', 'silksky'],
         network: ['webjson', 'webxml', 'socketlab'],
         performance: ['pulse', 'swarm', 'cascade'],
-        games: ['snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
+        games: ['phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
         world: ['orrery', 'neoncity', 'voxelflight', 'raytracer'],
         graphics: ['mandelbrot', 'life', 'stargarden', 'zxspectrum'],
         retro: [],

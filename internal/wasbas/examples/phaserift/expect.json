@@ -1,0 +1,14 @@
+{
+  "frames": 120,
+  "key_events": [
+    {"frame": 5, "key": "SPACE", "hold": 1},
+    {"frame": 20, "key": "D", "hold": 16},
+    {"frame": 22, "key": "J", "hold": 10},
+    {"frame": 45, "key": "SPACE", "hold": 1},
+    {"frame": 60, "key": "C", "hold": 1},
+    {"frame": 75, "key": "C", "hold": 1},
+    {"frame": 85, "key": "F", "hold": 1},
+    {"frame": 95, "key": "SPACE", "hold": 1},
+    {"frame": 110, "key": "M", "hold": 1}
+  ]
+}
