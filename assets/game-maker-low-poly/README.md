@@ -1,6 +1,6 @@
 # AuraGo Low Poly production
 
-Original MIT designs, Blender 5.2.1 LTS. No third-party meshes, texture artwork,
+Original MIT designs, Blender 5.2 LTS. No third-party meshes, texture artwork,
 rigs or animations are included. The common palette and deliberately faceted
 silhouettes connect transport, aviation, space, architecture, nature and FPS.
 `catalog.py` is the authoritative 220-model inventory; variants and LODs are not
@@ -22,13 +22,21 @@ The generator retains ten compressed, editable category `.blend` files in
 `production/`. Geometry, vertex colors, bones, sockets, NLA clips and LOD inputs
 are authored through Blender Python. `--only id,id` is useful while iterating,
 but overwrites that category's source scene: perform a full final build before
-shipping. The preview renderer imports the exported GLB, not the source scene.
-It excludes Blender's hidden bone-display Icosphere from camera bounds.
+shipping. The preview renderer imports the exported GLB and fits the camera to
+the evaluated visible mesh vertices. Use the same Blender version for all steps
+of a production run (5.2.2 LTS for the current model refresh).
+
+`forms.py` provides cross sections and folded surfaces. `flora.py` builds
+plants and trees, `terrain.py` owns continuous tiles and roads, and `orbit.py`
+owns the space designs. Check the maritime pack when changing shared helpers.
 
 The runtime directory is
 `internal/gamemaker/asset_packs/aurago-low-poly/`. It contains only GLBs, small
 WEBP previews, metadata and MIT license. The shared humanoid animation library
-is stored once. No source Blender files or Python code enter the web resource set.
+is stored once. The builder keeps the existing animation library during geometry
+updates. To intentionally replace it, build into a clean output directory and
+validate every dependent rig, clip and hash before publishing the replacement.
+No source Blender files or Python code enter the web resource set.
 All runtime files, including every LOD/preview/clip/license, count toward 100 MiB.
 The separate Three.js engine/helper is an existing Game Maker runtime dependency.
 
@@ -84,6 +92,6 @@ is suppressed. Runtime transforms and independent skeleton behavior are checked
 in Three.js. New errors must fail the validator command.
 
 `reference-game.ts` is original executable fixture source, not a runtime service.
-The Go fixture runs the normal planning/import/build/export path and supplies only
-selected per-model metadata. It does not invoke an LLM or fabricate a normal
-agent job's gameplay acceptance.
+The Go fixture selects the Three.js template, imports the selected per-model
+metadata, explicitly finishes the job and exports its published revision.
+It does not invoke an LLM or fabricate a normal agent job's gameplay acceptance.

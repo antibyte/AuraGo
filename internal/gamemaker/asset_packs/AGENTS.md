@@ -25,8 +25,10 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
   layers. This is distinct from the older sheet's content version number.
   Both old sheets and new atlases remain supported. Never guess paths from IDs.
 
-- Catalog `kind` distinguishes `sprite2d` and `model3d`. The 3D catalog is
-  `aurago-low-poly@1.0.0` and its complete uncompressed runtime is at most 100 MiB.
+- Catalog `kind` distinguishes `sprite2d` and `model3d`. The 3D packs are
+  `aurago-pirates-3d` and `aurago-low-poly` (100 MiB uncompressed for the latter).
+  Geometry refreshes preserve IDs and existing project copies. Update all affected
+  LODs, bounds, previews and content hashes together.
   GLBs use metres, +Y up/+Z forward, exact local dependency hashes and declared
   clips/sockets. Shared humanoid animation data is stored once.
 - `import_pack` requires 1–64 explicit `asset_ids` for 3D. Publish the verified
@@ -84,6 +86,8 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
 - Studio Assets previews and an exported game using locally packaged Phaser 4.2.1.
 - `python assets/game-maker-low-poly/verify.py --boards`
 - `node scripts/validate-game-maker-glbs.mjs`
+- `python assets/game-maker-worlds/verify.py` and
+  `node scripts/validate-game-maker-glbs.mjs aurago-pirates-3d`
 - `GAMEMAKER_MODEL_BROWSER=1 go test ./internal/gamemaker -run 'TestModel(PackBrowser|ReferenceExports)' -timeout 8m`
 
 # Child DOX Index

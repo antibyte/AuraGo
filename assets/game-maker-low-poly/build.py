@@ -130,7 +130,9 @@ def build_asset(entry,scene):
                 reduced=obj.data;obj.data=original[obj];bpy.data.meshes.remove(reduced)
     if category=='humans':
         library=OUT/'animations/humanoid-v1.glb'
-        if not library.exists() or entry['design']=='civilian-a':
+        # A geometry revision must not replace the shared, pinned animation
+        # dependency of characters already imported into a project.
+        if not library.exists():
             clips=animate(rig,bones,HUMAN_ACTIONS,human_pose,'humanoid')
             result,doc=export(objects,library,True)
             exported={a['name'] for a in doc.get('animations',[])}
@@ -200,9 +202,9 @@ def build(only=None):
     manifest=dict(id=PACK_ID,version=VERSION,schema_version=1,kind='model3d',name='AuraGo Low Poly',
         description='220 original low-poly models: vehicles, worlds, modular interiors, animated people, animals and FPS equipment.',
         tags=['3d','low-poly','vehicles','space','buildings','nature','characters','fps'],
-        license='MIT',generator='Blender 5.2.1 LTS / assets/game-maker-low-poly/build.py',
+        license='MIT',generator='Blender '+bpy.app.version_string+' / assets/game-maker-low-poly/build.py',
         units='metres',up='+Y',forward='+Z',budget_bytes=100*1024*1024,
-        categories=[dict(id=k,name=v) for k,v in CATEGORY_NAMES.items()],assets=all_metadata)
+        categories=[dict(id=k,name=v) for k,v in CATEGORY_NAMES.items()],assets=sorted(all_metadata,key=lambda a:a['id']))
     json_write(metadata_path,manifest)
     (OUT/'LICENSE.txt').write_text((ROOT/'LICENSE').read_text(encoding='utf-8'),encoding='utf-8',newline='\n')
     total=sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())

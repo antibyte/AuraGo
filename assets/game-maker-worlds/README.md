@@ -1,9 +1,14 @@
 # Maritime and isometric authoring
 
-Original MIT assets, authored using Blender 5.2.1 LTS. The authoritative motif
+Original MIT assets, authored using Blender 5.2 LTS. The authoritative motif
 lists are `catalog.py`: 120 maritime motifs in three representations and 240
 isometric entries. Editable compressed `.blend` files remain in `production/`.
 Only GLBs, PNG/WEBP previews, manifests and licenses are runtime data.
+
+For 3D-only revisions run steps 1, 2 and 6 with Blender 5.2.2 LTS, then run
+`node scripts/validate-game-maker-glbs.mjs aurago-pirates-3d`. Preserve the
+shared animation library, existing IDs and pixel atlases. Inspect hulls,
+waterlines and animated parts in the runtime as well as the preview sheets.
 
 Production order (from repository root, using the installed Blender executable):
 

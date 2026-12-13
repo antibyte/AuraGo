@@ -14,25 +14,41 @@ SHIP_DIMENSIONS = {
 def ship(entry):
     g=Mesh(entry['id']); d=entry['design']; w,l,masts=SHIP_DIMENSIONS[d]
     steam=d in ('paddle-steamer','ocean-steamer','ironclad'); wood='steel' if steam else 'bark'
-    # Watertight faceted hull, broad transom, tapered keel and pointed bow.
-    stations=[(-.5,.55),(-.36,.9),(0,1),(.3,.85),(.5,.03)]
-    vertices=[]
-    for z,width in stations:
-        vertices.extend([(-w*width*.5,.55,z*l),(w*width*.5,.55,z*l),
-            (w*width*.32,-.65,z*l),(0,-1.05,z*l),(-w*width*.32,-.65,z*l)])
-    faces=[]
-    for i in range(len(stations)-1):
-        for j in range(5):faces.append((i*5+j,i*5+(j+1)%5,(i+1)*5+(j+1)%5,(i+1)*5+j))
-    faces.extend([(4,3,2,1,0),(20,21,22,23,24)])
-    g.add(vertices,faces,wood)
-    # Top is a usable deck; planks do not conceal a solid collision obstruction.
-    for i in range(len(stations)-1):
-        z0,a=stations[i];z1,b=stations[i+1]
-        g.add([(-w*a*.47,.58,z0*l),(w*a*.47,.58,z0*l),(w*b*.47,.58,z1*l),(-w*b*.47,.58,z1*l)],[(0,1,2,3)],'wood')
+    # Each vessel has its own sheer, freeboard and livery. Deck height,
+    # crew anchors, waterline and all named moving pivots remain fixed.
+    colors={
+        'rowboat':('teal','cream'), 'dinghy':('blue','white'), 'cutter':('navy','yellow'),
+        'sloop':('#8b352c','cream'), 'schooner':('#1c5555','ivory'), 'brig':('ink','orange'),
+        'frigate':('navy','ivory'), 'galleon':('#622c24','yellow'), 'carrack':('bark','red'),
+        'junk':('#6c2826','yellow'), 'fishing-boat':('teal','red'),
+        'paddle-steamer':('red','white'), 'ocean-steamer':('ink','ivory'), 'ironclad':('navy','steel')}
+    hull,trim=colors[d]
+    draft=min(1.05,w*.215)
+    stations=[(-.5,.57),(-.425,.82),(-.27,.97),(-.05,1),(.2,.96),(.34,.79),(.446,.42),(.5,.028)]
+    for (z0,a),(z1,b) in zip(stations,stations[1:]):
+        g.add([(x*w*r,.577,z*l) for x,r,z in [(-.5,a,z0),(.5,a,z0),(.5,b,z1),(-.5,b,z1)]],
+              [(0,1,2,3)],'wood' if not steam else 'steel')
         for side in (-1,1):
-            g.beam((side*w*a*.49,.85,z0*l),(side*w*b*.49,.85,z1*l),.07,'yellow' if steam else 'wood')
-    for z in range(int(-l*.42),int(l*.38),2):
-        g.box((0,.595,z),(w*.84,.022,.025),'bark',0)
+            def profile(z,r):
+                sheer=(abs(z)*2)**4*min(w*.105,.61)
+                return [(side*w*r*k,h,z*l) for k,h in [
+                    (.003,-draft),(.32,-draft*.62),(.44,-.055),(.485,.27),(.495,.378),
+                    (.5,.61+sheer),(.472,.61+sheer),(.472,.57)]]
+            p,q=profile(z0,a),profile(z1,b)
+            for k,c in enumerate(('hair','bark' if not steam else 'red',hull,trim,hull,trim,hull)):
+                g.add([p[k],q[k],q[k+1],p[k+1]],[(0,1,2,3)],c)
+            for t in (0,.5):
+                x,y,z=Vector(p[5]).lerp(Vector(q[5]),t)
+                g.cylinder((x,y-.06,z),(x,y+.196,z),.035,'bark' if not steam else 'ivory',sides=5)
+            g.beam(Vector(p[5])+Vector((0,.19,0)),Vector(q[5])+Vector((0,.19,0)),.066,trim,bevel=0)
+            if z0==-.5 or z1==.5:
+                end=p if z0==-.5 else q
+                for j in range(5):
+                    u,v=end[j:j+2]
+                    g.add([u,v,(0,v[1],v[2]),(0,u[1],u[2])],[(0,1,2,3)],trim if j==3 else hull)
+        for t in (.15,.45,.75):
+            g.box((0,.581,(z0+(z1-z0)*t)*l),(w*(a+(b-a)*t)*.93,.008,.019),'soil',0)
+    g.box((0,-draft*.51,0),(.058,draft*.995,l),'hair',0)
     g.colliders.append(dict(type='box',center=[0,.48,0],size=[w*.76,.2,l*.7]))
     g.moving_part('rudder',(0,-.3,-l*.47),'rotate',(0,1,0))
     g.box((0,-.52,-l*.52),(.12,.9,l*.12),'steel' if steam else 'bark')
@@ -40,15 +56,38 @@ def ship(entry):
     g.socket('bow',(0,.3,l*.5));g.socket('stern',(0,0,-l*.5));g.socket('wake',(0,-.04,-l*.53))
     g.socket('helm',(0,.65,-l*.31));g.socket('crew-port',(-w*.25,.65,-l*.1));g.socket('crew-starboard',(w*.25,.65,-l*.1))
     for index in range(masts):
-        z=(index-(masts-1)/2)*l*.26;h=w*(2.3 if d!='junk' else 1.8)
-        g.cylinder((0,.6,z),(0,h,z),.13,'bark',.055)
-        g.beam((-w*.54,h*.72,z),(w*.54,h*.72,z),.075,'bark')
+        z=(index-(masts-1)/2)*l*.26
+        h=w*(1.8 if d=='junk' else 2.3)*(1.12 if index==1 else .91 if index==2 else 1)
+        g.cylinder((0,.55,z),(0,h,z),.115,'bark',.04)
+        g.cylinder((0,h*.69,z),(0,h*.705,z),w*.087,hull,w*.109,10)
         g.moving_part('sail-'+str(index),(0,h*.72,z),'sway',(0,0,1))
-        # Curved cloth panels retain a clearly faceted low-poly silhouette.
-        points=[(x*w*.52,h*(.38+y*.34),z+sin((x+1)*pi/2)*.28*w) for y in (0,1) for x in (-1,-.5,0,.5,1)]
-        g.add(points,[(j,j+1,j+6,j+5) for j in range(4)],'cream' if d!='junk' else 'red')
+        tiers=3 if d in ('frigate','galleon','carrack','junk') else 2 if l>12 else 1
+        bottom=max(1.09,h*(.235 if l>14 else .32))
+        for tier in range(tiers):
+            y=bottom+(h*.899-bottom)*tier/tiers
+            height=(h*.899-bottom)/tiers
+            reach=w*(.59-.095*tier)
+            cloth='red' if d=='junk' else 'ivory' if d in ('frigate','sloop','schooner') else 'cream'
+            if d=='fishing-boat':cloth='orange'
+            g.beam((-reach*1.1,y+height,z),(reach*1.1,y+height,z),.069,'bark',bevel=0)
+            def panel(u,v):
+                bulge=cos(u*pi*.5)*(.17+.37*sin(v*pi))*reach
+                tilt=.19*u if d=='junk' else -.063*u*u
+                return (u*reach*(1-.12*v),y+height*(v+tilt),z+bulge)
+            for j in range(8):
+                for k in range(4):
+                    c=hull if d=='cutter' and j%2 else trim if d=='junk' and k==0 else cloth
+                    if d in ('galleon','carrack') and tier==0 and (j in (3,4) or k==2 and j in range(2,6)):
+                        c='#ae342a'
+                    p=[panel(-1+(j+x)/4,(k+v)/4) for x,v in ((0,0),(1,0),(1,1),(0,1))]
+                    g.add(p,[(0,1,2,3)],c)
+                    if k==0 or k==3:g.beam(p[0 if k==0 else 3],p[1 if k==0 else 2],.04,'bark',bevel=0)
         g.part='body'
-        for side in (-1,1):g.beam((side*w*.43,.68,z-l*.08),(0,h*.94,z),.025,'soil')
+        for side in (-1,1):
+            for dz in (-.086,.075):
+                g.beam((side*w*.43,.68,z+l*dz),(0,h*.94,z),.033,'hair',bevel=0)
+        if index:
+            g.beam((0,h*.94,z),(0,w*(1.8 if d=='junk' else 2.3)*.89,z-.26*l),.033,'soil',bevel=0)
     if d=='rowboat':
         for z in (-l*.24,0,l*.24):g.box((0,.64,z),(w*.87,.08,.3),'wood')
         for side in (-1,1):
@@ -56,18 +95,34 @@ def ship(entry):
             g.beam((side*.4,.7,0),(side*2.1,.55,-.65),.075,'wood');g.box((side*2.1,.55,-.65),(.48,.07,.2),'wood')
         g.part='body'
     if steam:
-        g.box((0,1.2,-l*.18),(w*.55,1.3,l*.24),'navy')
-        for side in (-1,1):
-            for z in (-l*.23,-l*.15):g.box((side*w*.28,1.42,z),(.05,.36,.45),'window')
+        decks=3 if d=='ocean-steamer' else 2 if d=='paddle-steamer' else 1
+        for level in range(decks):
+            y=.58+level*1.04
+            length=l*(.36-.064*level)
+            width=w*(.68-.108*level)
+            z=-l*.2
+            g.box((0,y+.51,z),(width,1.02,length),'steel' if d=='ironclad' else 'ivory',.086)
+            g.box((0,y+1,z),(width+.41,.135,length+.29),trim if d=='ironclad' else hull,.03)
+            for side in (-1,1):
+                for j in range(9):
+                    g.box((side*width*.5,y+.636,z+(j-4)*length*.102),(.035,.41,length*.075),'glass',0,material=2)
+                for x in (-.32,-.16,0,.16,.32):
+                    g.box((x*width,y+.655,z+side*length*.5),(width*.126,.42,.04),'glass',0,material=2)
+        for x in (-w*.29,w*.29):
+            g.ellipsoid((x,1.07,l*.19),(.43,.38,1.92),'orange' if decks==3 else 'ink',10,5)
+        g.cylinder((0,.59,l*.32),(0,w*.71,l*.32),.077,'bark',.042,8)
+        g.beam((0,w*.71,l*.32),(0,.86,l*.49),.04,'ink',bevel=0)
         for z in ([0,l*.16] if d=='ocean-steamer' else [l*.12]):
-            g.cylinder((0,.6,z),(0,3.7,z),w*.13,'ink');g.cylinder((0,3.3,z),(0,3.6,z),w*.14,'red')
+            g.cylinder((0,.54,z),(0,3.7,z),w*.094,'ink' if decks==1 else 'orange')
+            for y in (1.3,2.9,3.47):g.cylinder((0,y,z),(0,y+.19,z),w*.104,'ink')
             g.socket('smoke-'+str(z),(0,3.7,z))
         if d=='paddle-steamer':
             for side in (-1,1):
                 g.moving_part('paddle-'+str(side),(side*w*.55,.3,0),'rotate',(1,0,0))
                 for k in range(10):
                     a=k*tau/10;g.box((side*w*.55,.3+sin(a)*1.35,cos(a)*1.35),(.65,.18,.55),'wood',rotation=Matrix.Rotation(a,3,'X'))
-                g.ring((side*w*.55,.3,0),1.35,.1,'steel','X')
+                    g.beam((side*w*.59,.3,0),(side*w*.59,.3+sin(a)*1.35,cos(a)*1.35),.099,'ivory',bevel=0)
+                g.ring((side*w*.59,.3,0),1.35,.1,'red','X')
             g.part='body'
         else:
             g.moving_part('propeller',(0,-.6,-l*.52),'rotate',(0,0,1))
@@ -81,9 +136,12 @@ def ship(entry):
         g.beam((0,.7,l*.38),(0,1.1,l*.65),.07,'bark')
         g.add([(0,1.1,l*.65),(0,w*1.7,l*.06),(0,1.1,l*.1)],[(0,1,2)],'ivory')
     if d=='galleon':
+        g.box((0,2.88,-l*.33),(w*.724,1.53,l*.21),hull)
         for s in (-1,1):
-            for z in (-.36,-.28):g.box((s*w*.37,2.9,z*l),(.3,1.6,.4),'yellow')
-        g.box((0,3.7,-l*.33),(w*.85,.18,l*.25),'bark')
+            for j in range(6):
+                g.box((s*w*.366,2.86,(-.409+.031*j)*l),(.086,.89,.67),'window',.025)
+                g.box((s*w*.38,2.86,(-.424+.031*j)*l),(.14,1.53,.1),'yellow',0)
+        g.box((0,3.7,-l*.33),(w*.85,.18,l*.25),'yellow')
     if d=='carrack':
         g.box((0,1.15,l*.27),(w*.54,1.1,l*.18),'bark');g.box((0,1.75,l*.27),(w*.6,.12,l*.18),'wood')
         g.box((0,2.9,-l*.33),(w*.65,1.65,l*.2),'wood')
@@ -91,6 +149,12 @@ def ship(entry):
         g.box((0,1.3,-l*.33),(w*.72,1.4,l*.24),'bark')
         g.box((0,2.05,-l*.33),(w*.82,.15,l*.26),'wood')
         for x in (-.27,0,.27):g.box((x*w,1.42,-l*.455),(.7,.45,.06),'window')
+        for s in (-1,1):
+            for j in range(6):
+                g.box((s*w*.364,1.34,(-.425+.037*j)*l),(.1,.62,.47),'window',.01)
+            g.box((s*w*.378,1.94,-l*.33),(.12,.14,l*.25),trim,.01)
+        g.beam((0,.64,l*.31),(0,2.4,l*.62),.146,'bark',bevel=0)
+        g.beam((0,2.4,l*.62),(0,w*1.72,l*.26),.046,'hair',bevel=0)
     if l>10:
         for side in (-1,1):
             for i in range(2 if l<24 else 4):
@@ -117,7 +181,7 @@ def ship(entry):
 
 def person(entry):
     role=entry['design']; source=dict(entry,design=('security-a' if role.startswith('naval') else 'pilot-b' if role.startswith('diver') else 'civilian-a'))
-    g,bones=humanoid(source);g.bone='head'
+    g,bones=humanoid(dict(source,wardrobe=role));g.bone='head'
     if role=='diver-brass':
         g.ellipsoid((0,1.68,0),(.2,.22,.2),'yellow',16,10,1)
         g.cylinder((0,1.68,.18),(0,1.68,.23),.125,'steel',sides=12,material=1)
@@ -125,8 +189,19 @@ def person(entry):
         for side in (-1,1):g.ellipsoid((side*.195,1.68,0),(.018,.09,.09),'steel',8,6,1)
     elif role.startswith('pirate'):
         if role=='pirate-captain':
-            g.add([(-.24,1.79,0),(0,1.99,0),(.24,1.79,0),(0,1.77,.17)],[(0,1,3),(1,2,3),(2,0,3),(0,2,1)],'ink')
-        else:g.ellipsoid((0,1.77,0),(.12,.045,.11),'red',12,5)
+            g.cylinder((0,1.766,0),(0,1.921,0),.145,'ink',.117,10)
+            for i in range(3):
+                a=i*tau/3
+                p=Vector((.137*sin(a),1.839,.137*cos(a)))
+                v=Vector((.208*cos(a),0,-.208*sin(a)))
+                g.add([p-v,p+v,p+v*.45+Vector((0,.091,0)),p-v*.45+Vector((0,.091,0)),
+                       Vector((0,1.758,0))],[(0,1,2,3),(0,1,4)],'ink')
+                g.beam(p-v,p+v,.014,'yellow',bevel=0)
+            g.ellipsoid((0,1.875,.14),(.034,.04,.01),'yellow',7,4)
+        else:
+            g.ellipsoid((0,1.77,0),(.133,.065,.132),'red',12,5)
+            for x in (-.03,.026):
+                g.beam((.118,1.76,0),(.159+x,1.582,-.134),.043,'red',bevel=0)
         g.box((-.047,1.687,.125),(.045,.025,.012),'ink')
         if role=='pirate-scout':
             g.ellipsoid((0,1.64,-.14),(.08,.08,.16),'red',8,5)
@@ -150,9 +225,12 @@ def person(entry):
         if role=='naval-gunner':g.box((.25,1.12,.1),(.13,.15,.1),'bark')
     elif role=='fisherman':
         g.cylinder((0,1.76,0),(0,1.79,0),.22,'sand',sides=12)
+        g.cylinder((0,1.78,0),(0,1.866,0),.129,'wood',.104,12)
         g.bone='chest';g.box((0,1.23,.15),(.22,.26,.06),'wood')
     elif role=='merchant':
-        g.cylinder((0,1.77,0),(0,1.95,0),.12,'ink',sides=12)
+        g.cylinder((0,1.77,0),(0,1.95,0),.12,'ink',.142,12)
+        g.cylinder((0,1.758,0),(0,1.781,0),.173,'ink',sides=12)
+        g.cylinder((0,1.781,0),(0,1.812,0),.13,'red',sides=12)
         g.bone='chest';g.beam((-.2,1.45,.14),(.2,1.08,.12),.055,'bark');g.box((.23,1.03,.02),(.18,.25,.16),'bark')
     if role.startswith('diver'):
         if role=='diver-light':
@@ -190,30 +268,62 @@ def fish(entry):
     slender=d in ('dolphin','tuna','schooling-fish')
     width=.115 if slender else .13 if shark else .13
     height=.125 if slender else .14 if shark else .24
-    g.ellipsoid((0,0,.02),(length*width,length*height,length*.46),paint,16,10)
-    g.ellipsoid((0,-length*height*.45,length*.02),(length*width*.88,length*height*.6,length*.42),'ivory',12,7)
+    # Close each cross section around the spine. Blend the last stations
+    # onto the tail so the fluke can sweep without opening a seam.
+    from geometry import color
+    from forms import vane
+    paint={'dolphin':'#568ea7','tuna':'#235677','reef-fish':'#f28234','schooling-fish':'#67b7b2',
+           'hammerhead':'#537289','reef-shark':'#486479'}[d]
+    l=length
+    sections=[(-.465,.12),(-.39,.24),(-.29,.49),(-.215,.71),(-.17,.81),(-.09,.94),
+              (0,1),(.055,1),(.108,.994),(.19,.966),(.245,.895),(.31,.77),(.37,.58),(.43,.32),(.46,.052)]
+    if d=='dolphin':sections[-3:]=[(.372,.63),(.421,.35),(.437,.19)]
+    verts=[];weights=[]
+    for z,r in sections:
+        for j in range(12):
+            a=j*tau/12
+            verts.append((l*width*r*cos(a),l*height*r*sin(a),l*z))
+            w=max(0,min(1,(-z-.09)/.25))
+            weights.append({k:v for k,v in [('body',1-w),('tail',w)] if v>0})
+    faces=[];colors=[]
+    for i in range(len(sections)-1):
+        for j in range(12):
+            a=12*i+j;b=12*i+(j+1)%12
+            faces.append((a,b,b+12,a+12))
+            c='ivory' if 7<=j<=10 else 'silver' if j in (6,11) and d!='reef-fish' else paint
+            if d=='reef-fish':c='cream' if i in (3,6,9) else 'ink' if i in (4,7,10) else paint
+            if d=='schooling-fish' and j in (0,5):c='yellow'
+            colors.append(color(c))
+    faces.extend((tuple(reversed(range(12))),tuple(range(len(verts)-12,len(verts)))))
+    g.add(verts,faces,paint,weights=weights)
+    g.parts['body']['colors'][:len(colors)]=colors
     if d=='dolphin':
-        g.ellipsoid((0,-length*.02,length*.43),(length*.055,length*.047,length*.18),paint,12,6)
-        g.ellipsoid((0,length*.07,length*.28),(length*.11,length*.095,length*.16),paint,12,7)
-    if d=='reef-fish':
-        for z in (-.2,0,.2):
-            for side in (-1,1):g.ellipsoid((side*length*.123,0,length*z),(length*.012,length*.2,length*.035),'cream',8,6)
-    if d=='tuna':
-        for z in (-.3,-.38):g.add([(0,length*.1,length*z),(0,length*.17,length*(z-.03)),(0,length*.07,length*(z-.065))],[(0,1,2)],'yellow')
-    for side in (-1,1):
-        g.ellipsoid((side*length*width*.75,length*.04,length*.32),(length*.018,)*3,'ink',8,5)
-        g.add([(side*length*.1,0,0),(side*length*.42,-length*.11,-length*.14),(side*length*.15,-length*.06,-length*.23)],[(0,1,2)],paint)
-        if shark:
-            for z in (.08,.12,.16):g.beam((side*length*.163,-length*.03,z*length),(side*length*.15,length*.06,z*length),length*.006,'ink')
-    fin=.27 if shark else .23 if d=='dolphin' else .2 if d=='tuna' else .28 if d=='reef-fish' else .16
-    g.add([(0,length*height*.7,-length*.07),(0,length*fin,-length*.15),(0,length*height*.7,-length*.32)],[(0,1,2)],paint)
+        g.ellipsoid((0,-l*.025,l*.445),(l*.048,l*.029,l*.111),paint,10,5)
     if d=='hammerhead':
-        g.ellipsoid((0,.025,length*.37),(length*.35,length*.06,length*.085),paint,12,6)
-        for side in (-1,1):g.ellipsoid((side*length*.32,.04,length*.4),(length*.02,)*3,'ink',8,5)
-    g.bone='tail';g.cylinder((0,0,-length*.1),(0,0,-length*.44),length*.13,paint,length*.04)
+        g.ellipsoid((0,.025,l*.37),(l*.32,l*.057,l*.083),paint,14,6)
+    for s in (-1,1):
+        eye=Vector((s*.301,.025,.386) if d=='hammerhead' else (s*width*.73,.029,.314))*l
+        r=l*(.036 if d in ('reef-fish','schooling-fish') else .018)
+        g.ellipsoid(eye,(r,)*3,'#151921',8,5)
+        g.ellipsoid(eye+Vector((s*.62,.58,.38))*r,(r*.32,)*3,'white',5,3)
+        if shark:
+            for z in (.087,.124,.16):
+                g.cylinder((s*l*.124,0,z*l),(s*l*.113,l*.054,(z-.02)*l),l*.005,'ink',sides=5)
+        wing=.32 if shark or d=='dolphin' else .2
+        vane(g,[Vector(p)*l for p in [(s*.07,-.025,.105),(s*.166,-.068,.042),(s*wing,-.114,-.106)]],
+             Vector((0,0,1)),[l*.079,l*.058,l*.006],'yellow' if d=='tuna' else paint)
+        if d=='tuna':
+            for j in range(5):
+                z=-.21-j*.045;y=s*(.088-j*.014)
+                g.add([(0,y*l,z*l),(0,(y+.03*s)*l,(z-.033)*l),(0,(y-.02*s)*l,(z-.049)*l)],[(0,1,2)],'yellow')
+    fin=.267 if shark else .225 if d=='dolphin' else .2 if d=='tuna' else .31 if d=='reef-fish' else .16
+    g.add([(0,y*l,z*l) for y,z in [(height*.65,.05),(fin*.82,-.036),(fin,-.13),
+           (fin*.61,-.102),(height*.59,-.234)]],[(0,1,3,4),(1,2,3)],paint)
     g.bone='fluke'
-    if d=='dolphin':g.add([(0,0,-length*.41),(length*.29,0,-length*.66),(0,0,-length*.59),(-length*.29,0,-length*.64)],[(0,1,2),(0,2,3)],paint)
-    else:g.add([(0,0,-length*.41),(0,length*.29,-length*.66),(0,0,-length*.59),(0,-length*.23,-length*.64)],[(0,1,2),(0,2,3)],paint)
+    for s in (-1,1):
+        tip=.267 if shark or d=='dolphin' else .179
+        flap=[(0,-.415),(.54*tip,-.506),(tip,-.638),(.48*tip,-.574),(0,-.542)]
+        g.add([(l*s*y,0,l*z) if d=='dolphin' else (0,l*s*y,l*z) for y,z in flap],[(0,1,3,4),(1,2,3)],paint)
     g.bone=None
     return g,bones,dolphin_pose if d=='dolphin' else fish_pose
 
@@ -225,7 +335,8 @@ def dolphin_pose(bones,action,t):
     for n,a,b,parent in bones:
         factor=0 if n=='body' else 1 if n=='tail' else 1.8
         rot=Matrix.Rotation(sin(t*tau)*(.05 if action=='idle' else .2)*factor,3,'X')
-        points[n]=(rot@Vector(a),rot@Vector(b))
+        pivot=points[parent][1] if n=='fluke' else Vector(a)
+        points[n]=(pivot,pivot+rot@(Vector(b)-Vector(a)))
     return points
 
 def fish_pose(bones,action,t):
@@ -233,7 +344,9 @@ def fish_pose(bones,action,t):
     amp=.12 if action=='idle' else .35 if action in ('swim','turn') else .6
     for n,(a,b) in list(points.items()):
         factor=0 if n=='body' else 1 if n=='tail' else 1.8
-        rot=Matrix.Rotation(sin(t*tau)*amp*factor,3,'Y');points[n]=(rot@a,rot@b)
+        rot=Matrix.Rotation(sin(t*tau)*amp*factor,3,'Y')
+        pivot=points['tail'][1] if n=='fluke' else a
+        points[n]=(pivot,pivot+rot@(b-a))
     if action=='death':
         rot=Matrix.Rotation(pi*t,3,'Z');points={n:(rot@a,rot@b) for n,(a,b) in points.items()}
     if action=='hit':
@@ -269,19 +382,35 @@ def sea_animal(entry):
         for i in range(8):
             a=i*tau/8;p=(cos(a)*.17,0,sin(a)*.17);q=(cos(a)*.6,-.15,sin(a)*.6);r=(cos(a)*1,-.08,sin(a)*1)
             name='arm'+str(i);bones.extend([(name,p,q,'body'),(name+'tip',q,r,name)])
-            g.bone=name;g.cylinder(p,q,.075,'purple',.04,sides=8);g.bone=name+'tip';g.cylinder(q,r,.04,'pink',.012,sides=7)
+            g.bone=name
+            mid=(cos(a+.14)*.37,-.128,sin(a+.14)*.37)
+            g.cylinder(p,mid,.096,'purple',.076,8);g.cylinder(mid,q,.076,'purple',.051,8)
+            g.bone=name+'tip'
+            m=(cos(a-.09)*.842,-.144,sin(a-.09)*.842)
+            g.cylinder(q,m,.051,'pink',.028,7)
+            g.cylinder(m,r,.028,'pink',.013,7)
+            g.cylinder(r,(cos(a+.108)*.976,.021,sin(a+.108)*.976),.013,'pink',.006,6)
             for j in range(3):
-                v=Vector(q).lerp(Vector(r),j/3);g.ellipsoid((v.x,v.y-.035,v.z),(.03,.015,.03),'cream',6,4)
+                v=Vector(q).lerp(Vector(m),j/3);g.ellipsoid((v.x,v.y-.035,v.z),(.028,.015,.028),'cream',6,4)
     elif d=='ray':
         g.bone='body';g.ellipsoid((0,0,0),(.33,.08,.6),'navy',12,6)
         for s in (-1,1):
             name='wing'+str(s);bones.append((name,(s*.2,0,0),(s*1.1,0,-.15),'body'));g.bone=name
-            g.add([(s*.2,0,.5),(s*1.2,-.02,-.05),(s*.35,0,-.55)],[(0,1,2)],'blue')
+            from forms import vane
+            vane(g,[(s*.1,0,0),(s*.45,.041,0),(s*.91,0,-.02),(s*1.17,-.135,-.114)],
+                 Vector((0,0,1)),[.52,.411,.182,.018],'#285477',.105)
+            for i in range(7):
+                x=.36+i*.085
+                g.ellipsoid((s*x,.084-.098*(x-.36),.065*sin(i*2)),(.03,.012,.038),'cyan',6,4)
+            g.bone='body'
+            g.ellipsoid((s*.169,.061,.347),(.042,.03,.044),'ink',8,5)
+            g.cylinder((s*.15,0,.45),(s*.24,.046,.68),.076,'navy',.02,7)
         g.bone='body';g.cylinder((0,0,-.4),(0,0,-1.6),.045,'ink',.005,sides=7)
     else:
         g.bone='body';g.ellipsoid((0,.05,0),(.4,.23,.58),'leaf_dark',14,8);g.ellipsoid((0,-.055,0),(.38,.09,.55),'sand',12,6)
         for i in range(6):
-            a=i*tau/6;g.ellipsoid((cos(a)*.24,.24,sin(a)*.3),(.13,.018,.16),'leaf',6,4)
+            a=i*tau/6;g.ellipsoid((cos(a)*.234,.186,sin(a)*.319),(.144,.063,.17),'leaf' if i%2 else 'green',6,4)
+        g.ellipsoid((0,.25,0),(.173,.061,.231),'#a4b456',6,4)
         g.ellipsoid((0,0,.65),(.14,.12,.22),'green',12,6)
         for s in (-1,1):
             g.ellipsoid((s*.1,.045,.76),(.025,)*3,'ink',8,4)
@@ -299,5 +428,7 @@ def sea_pose(bones,action,t):
     for index,(n,a,b,parent) in enumerate(bones):
         if n=='body':continue
         p,q=points[n];angle=sin(t*tau+index*.55)*(.06 if action=='idle' else .32)
-        rot=Matrix.Rotation(angle,3,'Z');points[n]=(p,p+rot@(q-p))
+        rot=Matrix.Rotation(angle,3,'Z')
+        pivot=points[parent][1] if n.endswith('tip') else p
+        points[n]=(pivot,pivot+rot@(q-p))
     return points

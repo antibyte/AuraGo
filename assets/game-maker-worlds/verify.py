@@ -22,6 +22,8 @@ def verify():
         if m['kind']=='model3d':
             for a in m['assets']:
                 assert a['units']=='metres' and a['up']=='+Y' and a['forward']=='+Z'
+                assert a['preview_file']['file']==a['preview'],a['id']
+                checked(root,a['preview_file'])
                 docs=[gltf(checked(root,f)) for f in a['lods']]
                 nodes={n.get('name') for n in docs[0]['nodes']}
                 assert all(s['node'] in nodes for s in a['sockets']),a['id']

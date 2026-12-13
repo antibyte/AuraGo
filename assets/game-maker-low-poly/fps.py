@@ -28,7 +28,12 @@ def weapon(entry):
     pistol=n in ('pistol','energy-pistol');long=n in ('rifle','shotgun','sniper','plasma-rifle','heavy-blaster')
     length={'pistol':.22,'smg':.52,'rifle':.85,'shotgun':1.02,'sniper':1.15,
             'energy-pistol':.27,'plasma-rifle':.8,'heavy-blaster':.95}[n]
-    paint='ivory' if energy else 'navy';accent='cyan' if energy else 'steel'
+    paint,accent={
+        'pistol':('ink','steel'), 'energy-pistol':('ivory','teal'),
+        'smg':('navy','orange'), 'rifle':('green','ink'),
+        'sniper':('sand','ink'), 'shotgun':('bark','ink'),
+        'heavy-blaster':('orange','ink'), 'plasma-rifle':('ivory','purple')
+    }[n]
     bones=[('weapon',(0,0,0),(0,0,.1),None),('magazine',(0,-.13,.12),(0,-.25,.12),'weapon'),
            ('bolt',(0,.07,.03),(0,.07,.14),'weapon'),('trigger',(0,-.045,.03),(0,-.08,.03),'weapon')]
     g.bone='weapon'
@@ -61,11 +66,29 @@ def weapon(entry):
             g.box((s*.095,.04,.13),(.08,.14,.3),'ivory')
     if energy:
         for s in (-1,1):
-            g.box((s*.061,.065,.15),(.012,.035,length*.28),'cyan',.006,material=3)
-            g.cylinder((s*.062,.04,.27),(s*.08,.04,.27),.04,'cyan',sides=10,material=3)
+            x=.042 if pistol else .139 if n=='heavy-blaster' else .068
+            z=.061 if pistol else .198
+            g.box((s*x,.051,z),(.028,.102,length*.47),accent,.009)
+            g.box((s*(x+.013),.067,z),(.015,.021,length*.32),'cyan',.005)
+            for j in range(3):
+                g.box((s*(x+.016),.021,z+(j-1)*length*.095),(.015,.025,.021),'yellow',.004)
+        if not pistol:
+            for j in range(4):
+                g.ring((0,.055,.447+j*.035),.073 if n=='plasma-rifle' else .127,.012,accent,'Z',10)
+    else:
+        for s in (-1,1):
+            x=.038 if pistol else .061
+            g.box((s*x,.043,.042),(.016,.052,.086 if pistol else .166),accent,.006)
+            for j in range(3):
+                g.box((s*(x+.01),.044,.027+.016*j),(.006,.029,.009),'orange' if n!='smg' else 'ink',0)
+        if long:
+            g.box((0,.083,-.211),(.119,.041,.19),'bark' if n=='shotgun' else 'ink',.014)
     g.bone='magazine'
     g.box((0,-.19,.11 if not pistol else -.025),(.068,.23,.095),'teal' if energy else 'steel',.014,Matrix.Rotation(.13,3,'X'))
-    for j in range(4):g.box((.036,-.12-j*.04,.11),(.008,.008,.075),'ink',.002)
+    for j in range(4):
+        y=-.12-j*.04
+        z=(-.025 if pistol else .11)+(y+.19)*.13
+        g.box((.036,y,z),(.008,.008,.075),'ink',.002)
     g.bone='bolt'
     g.box((0,.084,.045),(.078,.045,.18 if pistol else .13),accent,.01)
     g.box((.072,.06,.01),(.06,.02,.025),'silver',.006)
@@ -107,10 +130,17 @@ def arms(entry):
         g.bone='arm_'+side;g.ellipsoid(shoulder,(.079,.074,.085),'ivory' if scifi else 'green',10,6)
         limb(g,elbow,hand,.057,.034,'ivory' if scifi else 'skin','fore_'+side,12)
         g.bone='fore_'+side
+        a,b=Vector(elbow),Vector(hand)
+        g.ellipsoid(a,(.064,.063,.071),'navy' if scifi else 'green',9,5)
+        for t,r,c in [(.102,.062,'navy' if scifi else 'green'),(.248,.055,'teal' if scifi else 'bark'),
+                      (.759,.048,'navy' if scifi else 'ink'),(.884,.044,'teal' if scifi else 'steel')]:
+            g.cylinder(a.lerp(b,t),a.lerp(b,t+.115),r,c,r*.971,9)
         if scifi:
-            g.box((s*.245,-.22,.21),(.075,.055,.17),'navy',.015)
-            g.box((s*.245,-.19,.22),(.045,.008,.08),'cyan',.006,material=3)
+            g.cylinder(a.lerp(b,.261),a.lerp(b,.698),.059,'ivory',.054,9)
+            g.cylinder(a.lerp(b,.479),a.lerp(b,.551),.061,'cyan',sides=9)
         g.bone='hand_'+side;g.box((hand[0],hand[1],hand[2]+.045),(.084,.042,.11),'ink',.015)
+        g.ellipsoid((hand[0],hand[1],hand[2]+.013),(.046,.039,.037),'ink',9,5)
+        g.box((hand[0],hand[1]+.021,hand[2]+.049),(.061,.014,.052),'teal' if scifi else 'steel',.007)
         for j in range(5):
             x=hand[0]+(j-2)*.017
             a=(x,hand[1]-.007,hand[2]+.08);b=(x,hand[1]-.046,hand[2]+.102);c=(x,hand[1]-.065,hand[2]+.075)
@@ -159,17 +189,28 @@ def equipment(entry):
     elif n in ('medkit','ammo-box','energy-cell'):
         if n=='energy-cell':
             g.cylinder((0,.02,0),(0,.22,0),.075,'steel',sides=10)
-            for y in (.06,.11,.16):g.ring((0,y,0),.077,.018,'cyan',segments=10,material=3)
+            for y in (.06,.11,.16):g.ring((0,y,0),.077,.014,'cyan',segments=10)
+            for y in (.016,.193):g.cylinder((0,y,0),(0,y+.031,0),.096,'ink',sides=10)
+            for j in range(3):
+                a=tau*j/3;g.box((.085*cos(a),.12,.085*sin(a)),(.027,.164,.027),'orange',.005)
+            g.cylinder((0,.214,0),(0,.247,0),.043,'yellow',sides=8)
         else:
             g.box((0,.14,0),(.38,.28,.2),'white' if n=='medkit' else 'green',.025)
             if n=='medkit':
-                for size in ((.15,.05,.008),(.05,.15,.008)):g.box((0,.14,.105),size,'red',.004)
+                g.box((0,.14,.105),(.171,.055,.012),'red',.004)
+                for y in (.085,.195):g.box((0,y,.105),(.055,.055,.012),'red',0)
             else:
                 for x in (-.12,.12):g.box((x,.145,.105),(.045,.23,.012),'yellow',.004)
-            g.box((0,.3,0),(.16,.04,.05),'ink',.006)
+            for x in (-.148,.148):
+                g.box((x,.141,0),(.035,.289,.218),'red' if n=='medkit' else 'ink',.007)
+                g.box((x,.249,.109),(.049,.04,.016),'steel',.004)
+            for x in (-.073,.073):g.box((x,.296,0),(.023,.055,.045),'ink',.004)
+            g.box((0,.325,0),(.164,.022,.045),'ink',.006)
     elif n=='armor-plate':
         g.box((0,.2,0),(.3,.4,.045),'navy',.045)
         for x in (-.09,.09):g.box((x,.2,.028),(.05,.28,.02),'steel',.01)
+        for y in (.11,.18,.25):g.box((0,y,.027),(.245,.039,.036),'ink',.008)
+        g.box((0,.336,.031),(.106,.025,.013),'orange',.005)
     elif n=='reflex-sight':
         g.box((0,.015,0),(.065,.03,.08),'ink',.007)
         for x in (-.028,.028):g.box((x,.055,0),(.009,.07,.018),'steel',.003)
@@ -180,10 +221,17 @@ def equipment(entry):
         radius=.035 if n=='scope' else .025;length=.24 if n=='scope' else .19
         g.cylinder((0,radius,-length/2),(0,radius,length/2),radius,'ink',sides=12)
         for z in (-length*.4,length*.4):g.ring((0,radius,z),radius+.002,.008,'steel','Z',12)
-        if n=='scope':g.cylinder((0,radius,length/2),(0,radius,length/2+.003),radius*.9,'glass',sides=12,material=2)
+        if n=='scope':
+            g.cylinder((0,radius,length*.166),(0,radius,length*.49),.034,'navy',.047,12)
+            g.cylinder((0,radius,length/2),(0,radius,length/2+.003),radius*.976,'window',sides=12,material=2)
+            g.ring((0,radius,length*.493),radius*.987,.006,'yellow','Z',12)
+        else:
+            for i in range(5):g.ring((0,radius,-.042+.021*i),.025,.003,'navy','Z',10)
     elif n=='shield-generator':
         g.cylinder((0,0,0),(0,.2,0),.3,'navy',sides=12)
-        g.ellipsoid((0,.28,0),(.23,.16,.23),'cyan',12,7,3)
+        g.ellipsoid((0,.28,0),(.23,.16,.23),'cyan',12,7,2)
+        g.ring((0,.12,0),.292,.017,'teal',segments=12)
+        g.ring((0,.28,0),.256,.019,'orange',segments=16)
         for i in range(4):
             a=i*pi/2;g.box((.22*sin(a),.22,.22*sin(a+pi/2)),(.09,.35,.09),'ivory',.02)
     else:raise ValueError(n)

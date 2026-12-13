@@ -104,6 +104,8 @@ def build_one(entry):
                 mod=obj.modifiers.new('LOD','DECIMATE');mod.ratio=ratio
                 if len(obj.modifiers)>1:bpy.ops.object.modifier_move_up(modifier=mod.name)
                 bpy.ops.object.modifier_apply(modifier=mod.name)
+                # Clean collapsed edges on the LOD copy before glTF extraction.
+                obj.data.validate(verbose=False)
         record,doc=base.export(objects,OUT/'models'/f"{entry['id']}.lod{level}.glb",bool(clips) and not human)
         if not human:assert {c['id'] for c in clips}<={c['name'] for c in doc.get('animations',[])},entry['id']
         record['level']=level;desc['lods'].append(record)

@@ -38,8 +38,8 @@ func prepareModelReference(t *testing.T, mode, destination string) {
 	project := createTestProject(t, s, "3d")
 	ids := modelReferenceSelections[mode]
 	s.SetRunner(planningRunner(func(ctx context.Context, run JobRun) error {
-		if run.Stage == "visual" {
-			return nil
+		if err := s.UseTemplate(ctx, run.Job.ID, "three"); err != nil {
+			return err
 		}
 		pack, err := s.ImportAssetPack(ctx, run.Job.ID, ModelPackID, ids...)
 		if err != nil {
@@ -54,7 +54,13 @@ func prepareModelReference(t *testing.T, mode, destination string) {
 		imports = append(imports, "const MODEL_DATA=["+strings.Join(names, ",")+"];")
 		code := strings.Replace(string(source), "// MODEL_IMPORTS", strings.Join(imports, "\n"), 1)
 		code = strings.Replace(code, "const MODE = 'transport';", "const MODE = '"+mode+"';", 1)
-		return s.WriteJobFile(ctx, run.Job.ID, "src/main.ts", diagnosticsPrelude+code)
+		if err := s.WriteJobFile(ctx, run.Job.ID, "src/main.ts", diagnosticsPrelude+code); err != nil {
+			return err
+		}
+		if built := s.FinishJob(ctx, run.Job.ID); !built.OK {
+			return fmt.Errorf("finish %s: %v", mode, built.Diagnostics)
+		}
+		return nil
 	}))
 	job, err := s.StartJob(context.Background(), project.ID, StartJobRequest{ModelAssetIDs: ids})
 	if err != nil {

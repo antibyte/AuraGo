@@ -1,10 +1,11 @@
 # Purpose
-Original MIT low-poly Game Maker model collection, authored in Blender 5.2.1 LTS.
+Original MIT low-poly Game Maker model collection, authored in Blender 5.2 LTS.
 
 # Ownership
 This directory owns the deterministic Blender sources, model catalog and retained
 compressed production scenes. Runtime outputs belong to
-`internal/gamemaker/asset_packs/aurago-low-poly/`.
+`internal/gamemaker/asset_packs/aurago-low-poly/`. The maritime pack also uses
+the profiles in `forms.py`, vegetation in `flora.py`, and the rig and preview helpers.
 
 # Local Contracts
 - Exactly 220 designs in the ten categories fixed in `catalog.py`. Variants,
@@ -16,6 +17,10 @@ compressed production scenes. Runtime outputs belong to
 - Retain Blender sources, reproducible generation inputs and MIT license.
 
 # Work Guidance
+- Rebuild complete categories for retained scenes. Preserve the shared animation
+  library on geometry passes and keep asset IDs, sockets, clips and joins stable.
+- Generate previews from the exported GLBs using evaluated mesh bounds and
+  review all category sheets, including thin, very tall and animated designs.
 - Review exported geometry and animations in the actual Three.js renderer.
 - Foot contact, grip alignment, moving pivots and modular connections are part
   of acceptance. Passing a parser alone is insufficient.
