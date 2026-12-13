@@ -1685,7 +1685,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 ## Child DOX Index
 
 - `js/desktop/apps/voxel-territory/AGENTS.md` — Offline FPS simulation, presentation and verification.
-- `3d/voxel-territory/AGENTS.md` — Shipped figure kit, local audio and credits.
+- `3d/voxel-territory/AGENTS.md` — Shipped figure kit, poster atlas, local audio and credits.
 
 <!-- pinball:start -->
 - `js/desktop/apps/pinball/AGENTS.md` — Pinball simulation, rules, controls, browser storage and window lifecycle.

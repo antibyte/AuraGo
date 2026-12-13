@@ -44,7 +44,7 @@ function hits() {
     assert.ok(enemy.down);
     for (let i = 0; i < 3; i++) hit(0.19);
     assert.equal(enemy.down, 0);
-    assert.equal(enemy.respawn, 16);
+    assert.equal(enemy.respawn, 10);
     assert.equal(p.kills, 1, 'already downed players give no extra credit');
     Object.assign(enemy, { height: 1.18 });
     assert.equal(contactZone(p, enemy, 1, (1.17 - 1.575) / 6, 0, 10)?.zone, 'head');
@@ -145,7 +145,8 @@ function casualties() {
     assert.equal(p.hp, 0);
     g.tick = 17 * 120;
     step(g);
-    assert.equal(p.hp, 0, 'can wait through a wave');
+    assert.equal(p.hp, 0, 'medic window stays open');
+    assert.equal(p.down, 30);
     giveOrder(g, 'medic');
     const responder = g.actors[g.order.ids[0]];
     Object.assign(responder, { x: -55, z: 0, charge: 0 });
@@ -167,15 +168,42 @@ function casualties() {
     damage(g, p, enemy, 'body', 5);
     step(g, { jump: true });
     assert.equal(p.down, 0);
-    assert.equal(p.respawn, 32);
+    assert.equal(p.respawn, g.time + 10);
     assert(!revive(g, medic));
-    g.tick = 32 * 120 - 1;
+    g.tick += 1198;
+    step(g, { jump: true });
+    assert.equal(p.hp, 0);
     g.role = 4;
     step(g);
     assert.equal(p.role, 4);
     assert.equal(p.hp, p.max);
     assert.equal(p.life, 2);
     assert.equal(p.helmet, true);
+}
+
+function deadlines() {
+    for (const mode of ['objective', 'stopwatch', 'survival']) {
+        const { g, p, medic, enemy } = setup({ mode });
+        p.hp = enemy.hp = 1;
+        damage(g, p, enemy, 'body', 4);
+        damage(g, enemy, p, 'body', 4);
+        assert.equal(enemy.down, 30);
+        g.tick = 30 * 120 - 2;
+        step(g);
+        assert.ok(p.down && enemy.down);
+        step(g);
+        assert.equal(p.down, 0);
+        assert.equal(p.respawn, mode === 'survival' ? 0 : 40);
+        assert.equal(enemy.respawn, p.respawn);
+        Object.assign(medic, { x: p.x, z: p.z });
+        assert.ok(!revive(g, medic));
+        g.tick = 40 * 120 - 2;
+        step(g);
+        assert.equal(p.hp, 0);
+        step(g);
+        assert.equal(p.hp > 0, mode !== 'survival');
+        assert.equal(enemy.hp > 0, mode !== 'survival');
+    }
 }
 
 function progression() {
@@ -308,6 +336,7 @@ export function checkTeamRules() {
     locations();
     packs();
     casualties();
+    deadlines();
     progression();
     motionAndKit();
     supportAndRoutes();

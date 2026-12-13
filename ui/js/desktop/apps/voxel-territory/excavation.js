@@ -1,0 +1,137 @@
+import * as T from 'three';
+import { random } from './maps.js';
+import { applyCut, overlaps, subtract } from './erosion.js';
+
+// Original static geometry stays resident. Remove the affected box's triangles
+// from its index and remesh just its surviving pieces in a small local batch.
+// This also updates shadow casters. No render-target mask is needed.
+export function excavation(world, Batch, scene) {
+    const cracks = new Map();
+    const tiles = new Map(),
+        dirty = new Set();
+    function visit(box, fn) {
+        for (let i = Math.floor(box[0] / 6); i <= Math.floor(box[3] / 6); i++)
+            for (let j = Math.floor(box[2] / 6); j <= Math.floor(box[5] / 6); j++) fn(i * 512 + j);
+    }
+    function register(mesh, boxes) {
+        const groups = new Map();
+        for (let i = 0; i < boxes.length; i++) {
+            const box = boxes[i];
+            if (box[0] > 61 || box[3] < -61 || box[2] > 39 || box[5] < -39 || box[1] > 18) continue;
+            const key = Math.floor((box[0] + box[3]) / 12) * 512 + Math.floor((box[2] + box[5]) / 12);
+            let group = groups.get(key);
+            if (!group) {
+                group = { mesh, changed: new Map(), patches: [] };
+                groups.set(key, group);
+            }
+            const entry = { box, group, i };
+            visit(box, (id) => {
+                if (!tiles.has(id)) tiles.set(id, []);
+                tiles.get(id).push(entry);
+            });
+        }
+    }
+    function remove(cut) {
+        const seen = new Set();
+        visit(cut, (id) => {
+            const entries = tiles.get(id);
+            if (!entries) return;
+            for (const e of entries) {
+                if (!overlaps(e.box, cut) || seen.has(e)) continue;
+                seen.add(e);
+                const { mesh, changed } = e.group;
+                const current = changed.get(e);
+                if (!current) {
+                    const index = mesh.geometry.index;
+                    index.array.fill(0, e.i * 36, (e.i + 1) * 36);
+                    index.addUpdateRange(e.i * 36, 36);
+                    index.needsUpdate = true;
+                }
+                changed.set(e, subtract(current || [e.box.slice(0, 6)], cut));
+                dirty.add(e.group);
+            }
+        });
+    }
+    function refresh({ mesh, changed, patches }) {
+        const parent = mesh.parent;
+        for (const m of patches) {
+            parent.remove(m);
+            m.geometry.dispose();
+        }
+        patches.length = 0;
+        const batch = new Batch();
+        for (const [e, pieces] of changed) {
+            for (const b of pieces) {
+                const w = b[3] - b[0],
+                    h = b[4] - b[1],
+                    d = b[5] - b[2];
+                batch.box(b[0] + w * 0.5, b[1] + h * 0.5, b[2] + d * 0.5, w, h, d, e.box[6], e.box[7]);
+            }
+        }
+        const start = parent.children.length;
+        batch.finish(parent, mesh.material, mesh.castShadow);
+        patches.push(...parent.children.slice(start));
+    }
+    // Hairline fractures sit on the actual pane, even for an interior hit.
+    function glass(c) {
+        for (const [mesh, box] of cracks) {
+            if (overlaps(box, c)) {
+                scene.remove(mesh);
+                mesh.geometry.dispose();
+                mesh.material.dispose();
+                cracks.delete(mesh);
+            }
+        }
+        const b = c[8];
+        if (!b) return;
+        const wall = world.walls[c[6]],
+            block = world.site.blocks[wall.block];
+        const axis = wall.w < wall.d ? 0 : 2,
+            u = 2 - axis;
+        const side = Math.sign(axis ? wall.z - block[1] : wall.x - block[0]);
+        const depth = (axis ? wall.z : wall.x) + side * 0.329;
+        const x = (c[u] + c[u + 3]) / 2,
+            y = (c[1] + c[4]) / 2;
+        const rnd = random(6637 + wall.serial * 113),
+            lines = [];
+        const point = (a, h) => lines.push(axis ? a : depth, h, axis ? depth : a);
+        for (let i = 0; i < 11; i++) {
+            const angle = i * 0.571 + rnd() * 0.4;
+            let a = x,
+                h = y;
+            const size = 0.034 + rnd() * 0.035;
+            for (let j = 0; j < 7; j++) {
+                const turn = angle + (rnd() - 0.5) * 0.81;
+                const end = a + Math.cos(turn) * size,
+                    top = h + Math.sin(turn) * size;
+                if (end <= b[u] + 0.02 || end >= b[u + 3] - 0.02 || top <= b[1] + 0.02 || top >= b[4] - 0.02) break;
+                if (j > 0) {
+                    point(a, h);
+                    point(end, top);
+                }
+                a = end;
+                h = top;
+                if (j >= 3 && rnd() < 0.35) break;
+            }
+        }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(lines, 3));
+        const shards = new T.LineSegments(
+            geo,
+            new T.LineBasicMaterial({ color: 0xb1d1d6, transparent: true, opacity: 0.81, depthWrite: false }),
+        );
+        cracks.set(shards, b);
+        scene.add(shards);
+    }
+    function sync(log) {
+        if (!log || world.cuts.length === log.length) return;
+        for (let i = world.cuts.length; i < log.length; i++) {
+            applyCut(world, log[i]);
+            remove(log[i]);
+            if (scene && (log[i][8] || log[i][7])) glass(log[i]);
+        }
+        for (const group of dirty) refresh(group);
+        dirty.clear();
+    }
+    return { register, sync };
+}

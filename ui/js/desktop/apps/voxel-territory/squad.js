@@ -187,7 +187,9 @@ export function think(g, a) {
 export function steer(g, a, dt) {
     if (!a.goal) return;
     const goal = a.recover || a.goal;
-    a.height = a.job === 'cover' && dist(a, goal) < 1.25 ? 1.15 : 1.75;
+    // Do not bob up and down when separation nudges a guard past the same waypoint.
+    const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
+    a.height = holding ? 1.15 : 1.75;
     if (a.recover && dist(a, goal) < 0.55) {
         a.recover = null;
         a.way = null;
@@ -254,7 +256,8 @@ export function steer(g, a, dt) {
     }
     // Neighbours yield within doorways; no actor can permanently block a path.
     for (const b of g.actors) {
-        if (b === a || !b.hp || Math.abs(b.x - a.x) > 1 || Math.abs(b.z - a.z) > 1) continue;
+        if (b === a || !b.hp || Math.abs(b.y - a.y) > 1.65 || Math.abs(b.x - a.x) > 1 || Math.abs(b.z - a.z) > 1)
+            continue;
         const d = dist(a, b);
         if (d < 0.82 && d > 0.001) {
             dx += ((a.x - b.x) * (0.82 - d) * 4) / d;

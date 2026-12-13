@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Ship the same-origin figure kit, effects, faction voices and score.
+Ship the same-origin figure kit, printed artwork, effects, faction voices and score.
 
 ## Ownership
 
@@ -14,6 +14,9 @@ preparation live in `assets/voxel-territory/`.
 
 - Figure quads encode axis, normal sign, plane, two offsets, width, height and
   palette index in that order. The runtime converts centimetres into metres.
+- `posters.webp` is the 1536 × 1024 sRGB poster atlas from the authoring area.
+  Preserve its 3 × 2 layout for the UVs in `inscriptions.js` and its digest in
+  the runtime manifest. The same module paints site-specific enamel plates.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
   Both factions have the same call set. Ship the necessary credits with the files.
 - The 201-second `music/theme.ogg` includes the entire YuE2 Studio performance

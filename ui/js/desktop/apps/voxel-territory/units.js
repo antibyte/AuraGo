@@ -259,11 +259,10 @@ export function armory(kit) {
             root.position.set(a.x, a.y, a.z);
             root.rotation.order = 'YXZ';
             root.rotation.y = -a.yaw - Math.PI / 2;
-            const flat = a.height < 1,
-                duck = !flat && a.height < 1.6;
+            const flat = a.height < 1;
             root.rotation.x = flat ? -Math.PI / 2 : 0;
             if (flat) root.position.y += 0.24;
-            const bend = duck ? 0.42 : 0;
+            const bend = flat ? 0 : 0.42 * clamp((1.75 - a.height) / 0.57, 0, 1);
             body.position.set(0, 0.9 - bend + Math.abs(cycle) * 0.037, 0);
             body.rotation.set(-0.05 - weight * 0.085 - (using ? 0.19 : 0), cycle * 0.055, 0, 'XYZ');
             head.rotation.set(a.pitch + 0.04, -cycle * 0.055, 0);

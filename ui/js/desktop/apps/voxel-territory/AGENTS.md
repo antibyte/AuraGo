@@ -13,7 +13,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
   builds the static detail. `landview.js` draws structures and reversible break states.
-  `aftermath.js` draws bounded impact marks and translucent blast effects.
+  `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
+  `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
+  posters and enamel signs. `aftermath.js` draws shards, marks and blast effects.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `match.js` owns the match clock, formats, objectives and seeded state.
@@ -21,6 +23,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
+  `playback.js` samples the bots' staggered 30 Hz poses and selects the spectator camera.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
   through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
   `vegetation.js` and `plumes.js` supply Ultra foliage and atmospheric effects.
@@ -73,8 +76,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and payload split. There is no app-specific size cap. Check packaging with assetpack
   after adding media. Keep pack integrity and recovery checks intact.
 - Follow the multiplayer handbook for team interactions. Use cumulative damage
-  and first-hit helmet protection. Players can wait for revival across waves or
-  opt into the next wave. Pack effects and credit require a valid pickup. Keep
+  and first-hit helmet protection. Give players and bots 30 seconds for a revival.
+  Outside single-life rounds, death or giving up with the jump key starts a personal
+  ten-second respawn timer. Cycle living teammates with left and right clicks.
+  Keep the local identity, input and simulation clock independent of the camera.
+  Pack effects and credit require a valid pickup. Keep
   charge, inventory, range and obstruction checks in the simulation for both teams.
 - Only scout sightings publish an opposing mine to the team. A level-four battle
   sense outline is private. Exclude private and pending contacts from the map.
@@ -82,6 +88,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Use the nearest visible surface for impact wear. Clear marks on destroyed objects
   and update routes on a breach. Respect reduced motion for flashes, debris and shake.
   Keep bot-to-bot revivals off the radio. Share a 35-second cooldown for personal revivals.
+- Transfer only new cuts per snapshot. Replay the local log after a quality change
+  and reset it for a new leg or match. Keep physical cuts in sync with collisions,
+  glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
+  A second glass hit opens the pane. Preserve open windows and printed wall bays.
 - Keep facade fires on sealed decorative windows. Leave arches, upper window
   openings and breach centres clear. Only simulation break IDs create temporary
   debris fires. Bound them to five, preserve their ages across tier changes and
@@ -99,11 +109,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
-  The rule checks cover hit zones, shared supplies, revive and wave selection,
+  The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair and format transitions. Specialist tests
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
   fall damage, revival radio and sight lines. Presentation checks cover facade clearance,
-  district geometry, motion settings, fire lifetimes, climbing, falling, revival,
+  mesh subtraction, camera cycling, pose interpolation, district geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic quality and effects across switches.
   Browser checks exercise the graphics selector and report the active scale and tier
   with `AURAGO_VT_BENCHMARK=1`.

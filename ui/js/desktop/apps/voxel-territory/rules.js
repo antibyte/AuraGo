@@ -3,7 +3,8 @@ import { profile } from './loadout.js';
 
 export const ACCURACY = 5,
     SENSE = 6,
-    WAVE = 16;
+    REVIVE_TIME = 30,
+    RESPAWN_DELAY = 10;
 export const chargeTimes = [20, 45, 30, 40, 30];
 export const emptySkills = () => [0, 0, 0, 0, 0, 0, 0];
 
@@ -36,21 +37,19 @@ export function refresh(g, a) {
     if (a.role === 1 && a.hp < a.max) a.hp = Math.min(a.max, a.hp + (a.hp < a.base ? 3 : 2));
 }
 
-export function waveAt(t) {
-    return (Math.floor(t / WAVE) + 1) * WAVE;
-}
-
+// Death starts an individual clock. Repeated inputs cannot move the deadline.
 export function joinWave(g, a) {
+    if (!a.down) return;
+    const at = Math.min(a.down, g.time);
     a.down = 0;
-    a.respawn = g.mode === 'survival' ? 0 : waveAt(g.time);
+    a.respawn = g.mode === 'survival' ? 0 : at + RESPAWN_DELAY;
     if (a.human && g.order?.code === 'medic') g.order = null;
 }
 
 export function incapacitate(g, b, attacker, head) {
     b.hp = 0;
     b.fall = { from: b.hitYaw, speed: b.speed, vy: b.vy, using: b.using };
-    // A human may wait for a medic across waves. Bots give up if assistance is late.
-    b.down = b.human ? g.duration + 1 : g.time + 10;
+    b.down = g.time + REVIVE_TIME;
     b.respawn = 0;
     b.deaths++;
     b.speed = 0;

@@ -15,7 +15,12 @@ import { sites, rank } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
 function checkContent() {
     const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
-    const data = locales.map((lang) => JSON.parse(readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8')));
+    const data = locales.map((lang) => {
+        const source = readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8');
+        const names = [...source.matchAll(/^\s*"(voxel_territory\.[^"]+)"\s*:/gm)].map((m) => m[1]);
+        assert.equal(new Set(names).size, names.length, 'duplicate game translation in ' + lang);
+        return JSON.parse(source);
+    });
     const keys = (o) =>
         Object.keys(o)
             .filter((k) => k.startsWith('voxel_territory.'))

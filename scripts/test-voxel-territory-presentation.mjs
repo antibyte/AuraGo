@@ -8,7 +8,9 @@ import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
-import { machinery, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
+import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
+import { Batch, machinery, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -363,7 +365,79 @@ async function sound() {
     }
 }
 
+function cameras() {
+    const s = snapshot(createMatch({index: 0}));
+    const self = s.actors[s.player];
+    const mates = s.actors.filter(a => a.id !== self.id && a.team === self.team);
+    assert.equal(follow(s), -1);
+    self.hp = 0;
+    self.down = 30;
+    assert.equal(follow(s), -1);
+    self.down = 0;
+    const first = follow(s);
+    assert.equal(first, mates[0].id);
+    assert.equal(follow(s, first, -1), mates.at(-1).id);
+    assert.equal(follow(s, first, 1), mates[1].id);
+    mates[0].hp = 0;
+    assert.equal(follow(s, first), mates[1].id);
+    for (const a of mates) a.hp = 0;
+    assert.equal(follow(s), -1);
+    const m = playback();
+    const g = createMatch({index: 0});
+    const bot = g.actors[1];
+    let last = 0;
+    for (let tick = 0; tick <= 40; tick++) {
+        const now = tick * 1000 / 120;
+        if (!(tick % 2)) {
+            g.tick = tick;
+            const update = Math.max(0, tick - (tick + 3) % 4);
+            bot.x = .05 * update;
+            bot.yaw = update % 8 < 4 ? 3.13 : -3.13;
+            g.actors[0].x = tick;
+            m.push(snapshot(g), now);
+        }
+        const frame = m.sample(now);
+        const pose = frame.actors[1];
+        assert.equal(frame.actors[0].x, g.actors[0].x);
+        if (tick >= 10) {
+            assert.ok(Math.abs(pose.x - last - .05) < .001, 'staggered bot motion');
+            assert.ok(Math.abs(pose.yaw) > 3, 'long rotation around angle wrap');
+        }
+        last = pose.x;
+    }
+    bot.hp = 0;
+    m.push(snapshot(g), 345);
+    assert.equal(m.sample(345).actors[1].hp, 0);
+    bot.hp = 100;
+    bot.x = 37;
+    m.push(snapshot(g), 350);
+    assert.equal(m.sample(350).actors[1].x, 37, 'blended past revive');
+}
+function meshCuts() {
+    const scene = new Scene(), material = new MeshBasicMaterial();
+    const w = createMatch({index: 0}).world;
+    const carving = excavation(w, Batch);
+    const b = new Batch(null, carving);
+    b.box(1, 1, 1, 2, 2, 2, 0xaaaaaa);
+    b.box(4, 1, 1, 1, 1, 1, 0x444444);
+    b.finish(scene, material);
+    const original = scene.children[0].geometry.index.array;
+    const log = [[.8, .8, -.1, 1.2, 1.2, .125, -1, 0]];
+    carving.sync(log);
+    assert.ok(original.slice(0, 36).every(n => n === 0));
+    assert.ok(original.slice(36).every(n => n >= 24));
+    assert.equal(scene.children[1].geometry.index.count, 5 * 36);
+    carving.sync(log);
+    assert.equal(w.cuts.length, 1);
+    log.push([0, 0, 0, 2, 2, 2, -1, 2]);
+    carving.sync(log);
+    assert.equal(scene.children.length, 1);
+    scene.traverse(m => m.geometry?.dispose());
+    material.dispose();
+}
 export async function checkPresentation() {
+    cameras();
+    meshCuts();
     graphics();
     facades();
     architecture();

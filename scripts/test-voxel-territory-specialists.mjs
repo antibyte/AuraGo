@@ -304,13 +304,51 @@ function surfaceDamage() {
     assert.equal(hit.facing, -1);
     assert.ok(wall.wear > 0 && !wall.gone);
     assert.equal(old, w.walk);
-    for (let i = 0; i < 45 && !wall.gone; i++) attempt();
+    const d = trace(w, p.x, 1.575, p.z, 1, 0, 0, 5);
+    assert.ok(Math.abs(d - (wall.x0 - p.x + 0.125)) < 1e-5, 'one missing cell');
+    for (let i = 0; i < 45 && !wall.gone; i++) {
+        // Once a hole is through, only its solid neighbours can take more wear.
+        p.pitch = (i % 9 - 4) * 0.059;
+        attempt();
+    }
     assert.ok(wall.gone && w.broken.includes(wall.id));
     assert.notEqual(w.walk, old);
     assert.ok(clear(w, wall.x, wall.z));
     assert.ok(trace(w, p.x, 1, p.z, 1, 0, 0, 5) > 3.2);
 }
+function materialLoss() {
+    const {g, p, w} = setup();
+    Object.assign(p, {x: -42.53, y: 0, z: -9, yaw: -Math.PI / 2, pitch: 0, slot: 2});
+    const ray = (x, y) => trace(w, x, y, -9, 0, 0, -1, 5);
+    const shoot = () => {
+        p.next = 0;
+        fire(g, p);
+        return g.events.at(-1).cut;
+    };
+    assert.equal(shoot(), 'cracked');
+    assert.equal(w.cuts.length, 1);
+    assert.ok(ray(p.x, 1.575) > 2.9 && ray(p.x, 1.575) < 3);
+    assert.ok(ray(p.x, 2.1) < 2.8);
+    assert.equal(shoot(), 'shattered');
+    assert.equal(ray(p.x, 2.1), 5, 'glass still blocked after shattering');
+    assert.ok(ray(-41.98, 2.1) < 2.8, 'frame removed with pane');
+    assert.equal(snapshot(g, 1).cuts.length, 1, 'duplicated edit log');
+    assert.equal(snapshot(g, 2).cuts.length, 0);
+    p.x = -53.25;
+    assert.equal(shoot(), 'chip', 'poster treated as glass');
+    assert.equal(shoot(), 'chip');
+    assert.ok(ray(p.x, 1.575) > 3 && ray(p.x, 1.575) < 3.1);
+    const before = w.walk;
+    assert.equal(clear(w, -51.4, -12), false);
+    blast(g, {owner: p.id, team: p.team, x: -51.4, y: 1.15, z: -11.65, kind: 'launcher'});
+    assert.ok(clear(w, -51.4, -12), 'breach still blocked');
+    assert.ok(!clear(w, -54.4, -12), 'undamaged wall lost');
+    assert.notEqual(w.walk, before);
+    assert.equal(ray(-51.4, 1.4), 5);
+    assert.ok(ray(-51.4, 3.2) < 2.8, 'opening too tall');
+}
 export function checkSpecialists() {
+    materialLoss();
     automaticClimbing();
     landings();
     lettingGo();

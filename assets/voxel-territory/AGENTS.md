@@ -6,6 +6,11 @@ Maintain offline source material and reproducible preparation for the original g
 
 ## Ownership
 
+- `posters.png` is the original OpenAI ImageGen master for six fictional wartime
+  posters, arranged in two rows of three 512 px squares. The themes of factory
+  work, discretion and civilian service draw on the US National Archives
+  [Powers of Persuasion](https://www.archives.gov/exhibits/powers-of-persuasion) exhibit.
+  The illustrations and printed wear were created for this game.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
 - `foley/`, `radio/` and `music/` own effect sources, synthetic voice preparation,
   the YuE2 title master and sample-based result cues. Keep their source records and credits
@@ -27,6 +32,9 @@ Maintain offline source material and reproducible preparation for the original g
 Run Blender in background mode with `--factory-startup --python-exit-code 1 --python assets/voxel-territory/figures.py`.
 Use `-- --review` only with an existing ignored `disposable/_vt` directory. Run the
 audio preparation and verification described in each source area when changing audio.
+
+Keep the original paper texture and tile order. Encode the runtime poster atlas with
+`ffmpeg -i assets/voxel-territory/posters.png -c:v libwebp -quality 91 -compression_level 6 ui/3d/voxel-territory/posters.webp`.
 
 ## Verification
 

@@ -1,3 +1,4 @@
+import { solidEntry } from './erosion.js';
 import { sites, clamp } from './maps.js';
 
 import { streetPlan } from './street.js';
@@ -15,7 +16,20 @@ export function makeWorld(index) {
         ladders = [];
     const bins = Array.from({ length: WIDTH * HEIGHT }, () => []);
     function box(x, z, w, d, h, kind, y = 0) {
-        const a = { x, z, w, d, h, y, kind, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 };
+        const a = {
+            serial: walls.length,
+            x,
+            z,
+            w,
+            d,
+            h,
+            y,
+            kind,
+            x0: x - w / 2,
+            x1: x + w / 2,
+            z0: z - d / 2,
+            z1: z + d / 2,
+        };
         walls.push(a);
         for (let i = Math.max(-60, Math.floor(a.x0 - 1)); i <= Math.min(60, a.x1 + 1); i++)
             for (let j = Math.max(-40, Math.floor(a.z0 - 1)); j <= Math.min(40, a.z1 + 1); j++)
@@ -24,6 +38,7 @@ export function makeWorld(index) {
     }
     for (const [i, [x, z, w, d, h]] of site.blocks.entries()) {
         if (terrainFor(index).homes.includes(i)) continue;
+        const start = walls.length;
         for (const k of [-1, 1]) {
             for (const sign of [-1, 1]) {
                 box(x + (k * w) / 2, z + (sign * (d + 3)) / 4, 0.42, (d - 3) / 2, h, 'wall');
@@ -32,6 +47,7 @@ export function makeWorld(index) {
             box(x + (k * w) / 2, z, 0.42, 3, h - 2.65, 'arch', 2.65);
             box(x, z + (k * d) / 2, 3, 0.42, h - 2.65, 'arch', 2.65);
         }
+        for (let n = start; n < walls.length; n++) walls[n].block = i;
         box(x, z, w, d, 0.18, 'loft', 3.3);
     }
     for (const [x, z] of site.cover) box(x, z, 2.4, 1.55, 1.48, 'crate');
@@ -59,6 +75,8 @@ export function makeWorld(index) {
         street,
         fragile,
         broken: [],
+        cuts: [],
+        glass: new Map(),
         smoke: [],
         site,
         index,
@@ -93,7 +111,16 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
         )
             continue;
         if (a.kind === 'stairs' && y + 0.37 >= ceiling * clamp((x - a.x0) / 6, 0, 1)) continue;
-        if (x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r) return false;
+        if (x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r) {
+            if (
+                !a.solids ||
+                a.solids.some(
+                    (b) =>
+                        x > b[0] - r && x < b[3] + r && y + h > b[1] && y + 0.06 < b[4] && z > b[2] - r && z < b[5] + r,
+                )
+            )
+                return false;
+        }
     }
     return true;
 }
@@ -131,12 +158,23 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
             f = (a.y + a.h - y) * ay;
         lo = Math.max(lo, Math.min(e, f));
         hi = Math.min(hi, Math.max(e, f));
+        if (lo <= hi && a.holes) {
+            if (impact) impact.innerAxis = undefined;
+            lo = solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact);
+        }
         if (lo <= hi) {
             reach = lo;
             if (impact) {
                 impact.box = a;
                 impact.distance = lo;
-                impact.axis = lo === Math.min(e, f) ? 1 : lo === Math.min(l, r) ? 0 : 2;
+                impact.axis =
+                    a.holes && impact.innerAxis !== undefined
+                        ? impact.innerAxis
+                        : lo === Math.min(e, f)
+                          ? 1
+                          : lo === Math.min(l, r)
+                            ? 0
+                            : 2;
             }
         }
     };

@@ -2,12 +2,14 @@ import { primary, items, gear } from './loadout.js';
 import { mineLimit, costFor } from './devices.js';
 import { terrainFor } from './landscape.js';
 import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
+import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
 import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible } from './world.js';
-function keyName(code) {
+function keyName(code, tr) {
+    if (code === 'Space') return tr('space');
     return (
-        { ShiftLeft: '⇧ L', ShiftRight: '⇧ R', ControlLeft: 'Ctrl L', ControlRight: 'Ctrl R', Space: '␣' }[code] ||
+        { ShiftLeft: '⇧ L', ShiftRight: '⇧ R', ControlLeft: 'Ctrl L', ControlRight: 'Ctrl R' }[code] ||
         code.replace(/^(Key|Digit)/, '')
     );
 }
@@ -297,7 +299,7 @@ export function createPanels(root, tr, actions, profile) {
         const keys = el('div', 'keys');
         for (const name of Object.keys(bindings)) {
             const key = button(
-                keyName(opts.keys[name]),
+                keyName(opts.keys[name], tr),
                 () => {
                     key.textContent = '…';
                     key.onkeydown = (e) => {
@@ -311,11 +313,11 @@ export function createPanels(root, tr, actions, profile) {
                         }
                         key.onkeydown = null;
                         for (const [i, n] of Object.keys(bindings).entries())
-                            keys.children[i].lastChild.textContent = keyName(opts.keys[n]);
+                            keys.children[i].lastChild.textContent = keyName(opts.keys[n], tr);
                     };
                     key.onblur = () => {
                         key.onkeydown = null;
-                        key.textContent = keyName(opts.keys[name]);
+                        key.textContent = keyName(opts.keys[name], tr);
                     };
                 },
                 'bind',
@@ -426,7 +428,7 @@ export function createPanels(root, tr, actions, profile) {
                 'roleDesc',
                 kitText(m.role, tr, true) +
                     '\n' +
-                    ([1, 2, 3].includes(m.role) ? '' : keyName(opts.keys.skill) + '  /  ') +
+                    ([1, 2, 3].includes(m.role) ? '' : keyName(opts.keys.skill, tr) + '  /  ') +
                     tr(roles[m.role] + 'Info'),
             ),
             toggles,
@@ -514,10 +516,9 @@ export function createPanels(root, tr, actions, profile) {
             );
             if (s.mode !== 'survival') {
                 base.onchange = () => actions.role(s.role, base.checked);
-                panel.append(
-                    label(tr('baseSpawn'), base),
-                    el('div', 'hint', tr('wave') + '   ' + Math.ceil(s.wave - s.time) + ' s'),
-                );
+                panel.append(label(tr('baseSpawn'), base));
+                const until = s.actors[s.player].respawn;
+                if (until) panel.append(el('div', 'hint', tr('wave') + '  ' + Math.ceil(until - s.time) + ' s'));
             }
         } else if (which === 'scores') {
             if (s.mode !== 'survival') {
@@ -617,7 +618,9 @@ export function createHud(root, tr, opts) {
         queue.push({ ...e, from: e.time + delay, until: e.time + delay + 2.35 });
     }
     function update(s, view, zoom = false) {
-        const a = s.actors[s.player],
+        const self = s.actors[s.player],
+            following = s.watching >= 0,
+            a = following ? s.actors[s.watching] : self,
             o = s.objective;
         const d = Math.hypot(o.x - a.x, o.z - a.z);
         const angle = wrap(Math.atan2(o.z - a.z, o.x - a.x) - a.yaw);
@@ -637,24 +640,26 @@ export function createHud(root, tr, opts) {
         labels.marker.hidden = labels.meter.hidden = survival;
         labels.meter.style.setProperty('--progress', s.progress * 100 + '%');
         write('timer', clockText(Math.ceil(s.remaining)));
-        const key = (name) => keyName(opts.keys[name]);
-        const hint = key('radio') + '  ' + tr('medic');
-        const wave = tr('wave') + '  ' + Math.ceil((a.respawn || s.wave) - s.time) + ' s';
-        const down = tr('downed') + (a.headshot ? '  ·  ' + tr('headshot') : '');
-        write(
-            'status',
-            a.hp
-                ? ''
-                : a.down
-                  ? down +
-                    '   /   ' +
-                    hint +
-                    (survival ? '' : '\n' + key('jump') + '  ' + tr('giveUp') + '   ·   ' + wave)
-                  : survival
-                    ? tr('survival') + '   ·   ' + tr('downed')
-                    : wave + '   ·   ' + key('classes') + '  ' + tr('classes'),
-        );
-        labels.reticle.hidden = !a.hp;
+        const key = (name) => keyName(opts.keys[name], tr);
+        const hint = '[' + key('radio') + ']  ' + tr('medic');
+        const left = (until) => Math.max(0, Math.ceil(until - s.time)) + ' s';
+        const watching = !self.hp && !self.down;
+        root.classList.toggle('vt-watching', watching);
+        const info = survival ? tr('survival') : tr('wave') + '  ' + left(self.respawn);
+        let status = '';
+        if (self.down) {
+            const down = tr('downed') + (self.headshot ? '  ·  ' + tr('headshot') : '');
+            status = down + '  ·  ' + tr('reviveTime') + '  ' + left(self.down) + '\n' + hint;
+            if (!survival) status += '   /   [' + key('jump') + ']  ' + tr('giveUp') + '  ·  ' + RESPAWN_DELAY + ' s';
+        } else if (watching) {
+            status =
+                info +
+                '\n' +
+                (following ? tr('watching') + '  ' + a.name + '    ·    ' + tr('watchSwitch') : tr('noActive'));
+        }
+        write('status', status);
+        labels.reticle.hidden = !self.hp;
+        labels.guide.hidden = labels.vitals.hidden = watching && !following;
         write(
             'vitals',
             '✚ ' +
@@ -697,7 +702,7 @@ export function createHud(root, tr, opts) {
                     ? tr('reload') + '…'
                     : tr(item) + '   ' + (a.slot === 2 ? a.pistol + ' / ' + a.spare : a.ammo + ' / ' + a.reserve),
         );
-        labels.count.hidden = !a.hp;
+        labels.count.hidden = !self.hp;
         const slots = specialties(a.role, tr);
         write(
             'ability',
@@ -710,7 +715,7 @@ export function createHud(root, tr, opts) {
                       '★'.repeat(rank(s.xp[a.role]))
                 : '',
         );
-        labels.ability.hidden = !a.hp;
+        labels.ability.hidden = !self.hp;
         labels.ability.style.setProperty('--charge', 100 * a.charge + '%');
         const got = a.received;
         const delta = got?.hp
@@ -742,15 +747,15 @@ export function createHud(root, tr, opts) {
         write(
             'guide',
             ([3, 4].includes(a.role) || rank(s.xp[6]) >= 1 ? 'B ' + tr('optics') + '    ' : '') +
-                keyName(opts.keys.radio) +
+                keyName(opts.keys.radio, tr) +
                 ' ' +
                 tr('radio') +
                 '    ' +
-                keyName(opts.keys.map) +
+                keyName(opts.keys.map, tr) +
                 ' ' +
                 tr('map') +
                 '    ' +
-                keyName(opts.keys.classes) +
+                keyName(opts.keys.classes, tr) +
                 ' ' +
                 tr('classes'),
         );
@@ -838,7 +843,8 @@ export function createHud(root, tr, opts) {
             if (item === 'mine' && s.mineCount >= mineLimit)
                 action = tr('mine') + '   ' + mineLimit + ' / ' + mineLimit;
         }
-        write('notice', action);
+        write('notice', self.hp ? action : '');
+        if (watching) write('guide', survival ? '' : key('classes') + '  ' + tr('classes'));
         for (const actor of s.actors) {
             const tag = tags[actor.id],
                 friendly = actor.team === a.team;
@@ -875,7 +881,7 @@ export function createHud(root, tr, opts) {
         );
         if (s.time >= next) {
             next = s.time + 0.15;
-            mapView(map, s.index, s, true);
+            mapView(map, s.index, following ? { ...s, player: a.id } : s, true);
             write(
                 'roster',
                 s.actors

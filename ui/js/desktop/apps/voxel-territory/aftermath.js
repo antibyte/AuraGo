@@ -26,7 +26,8 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
     const transient = [dust, smoke, amber, core];
     // Retain visual events across a quality switch. Geometry is rebuilt on first draw.
     let { marks = [], bursts = [], last = 0 } = history;
-    let broken = -1;
+    let broken = -1,
+        splinters = [];
     function scar(e) {
         const { tx: x, ty: y, tz: z, surface, axis, facing } = e;
         const wood = surface === 'crate' || surface === 'prop' || surface === 'landing';
@@ -152,6 +153,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         let dirty = false;
         if (t < last || menu) {
             bursts = [];
+            splinters = [];
             marks = [];
             cuts.count = 0;
             broken = -1;
@@ -170,11 +172,36 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         }
         for (const e of events) {
             if (e.type === 'blast') bursts.push(e);
-            if (e.type === 'shot' && e.surface && (e.cover === undefined || !world.fragile[e.cover].gone)) {
+            if (e.cut === 'shattered' || e.cut === 'cracked') splinters.push(e);
+            if (e.type === 'shot' && !e.cut && e.surface && (e.cover === undefined || !world.fragile[e.cover].gone)) {
                 marks.push(e);
                 dirty = true;
             }
         }
+        splinters = splinters.filter((e) => t - e.time < 1.38).slice(-8);
+        if (!reduced)
+            for (const e of splinters) {
+                const age = Math.max(0, t - e.time);
+                for (let j = 0; j < (e.cut === 'shattered' ? 35 : 6); j++) {
+                    const angle = j * 2.39996;
+                    const depth = e.facing * (0.18 + age * (0.55 + (j % 8) * 0.21));
+                    const lateral = Math.cos(angle) * (0.06 + age * 1.95);
+                    const y = e.ty + age * (1.9 + Math.sin(angle) * 2.1) - 5.9 * age * age;
+                    if (y < 0.03) continue;
+                    const size = 0.025 + (j % 4) * 0.009;
+                    voxel(
+                        j % 3 ? solid : lights,
+                        e.tx + (e.axis ? lateral : depth),
+                        y,
+                        e.tz + (e.axis ? depth : lateral),
+                        size,
+                        size * 1.83,
+                        0.012,
+                        j % 2 ? 0x8db5bf : 0xe6fcff,
+                        j + age * 11,
+                    );
+                }
+            }
         if (dirty) {
             if (marks.length > 512) marks = marks.slice(-512);
             cuts.count = 0;

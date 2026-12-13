@@ -1,0 +1,233 @@
+import { clamp } from './maps.js';
+import { damagedFront } from './ruins.js';
+
+// Fit complete storeys between the balcony slab and the eaves. Frame, shutters,
+// lintel and sill share one opening even on the shorter, irregular town blocks.
+export function windowRows(height) {
+    const rows = [{ y: 1.84, half: 0.85 }];
+    const base = 3.39,
+        room = height - 0.32 - base;
+    const count = Math.floor(room / 2.1);
+    for (let i = 0; i < count; i++) {
+        rows.push({ y: base + ((i + 0.5) * room) / count, half: Math.min(0.85, room / (2 * count) - 0.48) });
+    }
+    return rows;
+}
+
+// [minX,minY,minZ,maxX,maxY,maxZ] is shared by the ray solver and the mesh cutter.
+// Split only intersected boxes. Each slice has a real back and four return faces.
+export function overlaps(a, b) {
+    return a[0] < b[3] && a[3] > b[0] && a[1] < b[4] && a[4] > b[1] && a[2] < b[5] && a[5] > b[2];
+}
+export function subtract(pieces, hole) {
+    const next = [];
+    for (const piece of pieces) {
+        if (!overlaps(piece, hole)) {
+            next.push(piece);
+            continue;
+        }
+        const core = piece.slice();
+        for (const i of [1, 0, 2]) {
+            if (core[i] < hole[i] - 0.00001) {
+                const edge = core.slice();
+                edge[i + 3] = core[i] = hole[i];
+                next.push(edge);
+            }
+            if (core[i + 3] > hole[i + 3] + 0.00001) {
+                const edge = core.slice();
+                edge[i] = core[i + 3] = hole[i + 3];
+                next.push(edge);
+            }
+        }
+    }
+    return next;
+}
+export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
+const brick = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel']);
+const chip = new Set([
+    ...brick,
+    'tree',
+    'crate',
+    'prop',
+    'vehicle',
+    'pillar',
+    'rail',
+    'base',
+    'landing',
+    'loft',
+    'hill',
+    'support',
+]);
+const key = (x, y, z) => Math.floor(x * 2) + Math.floor(z * 2) * 512 + Math.floor(y * 2) * 262144;
+
+function indexHole(a, c) {
+    // Only solid volumes that have taken damage need a sparse half-metre index.
+    const cells = (a.holes ??= new Map());
+    for (let i = Math.floor(2 * Math.max(c[0], a.x0)); i <= 2 * Math.min(c[3], a.x1); i++)
+        for (let j = Math.floor(2 * Math.max(c[1], a.y)); j <= 2 * Math.min(c[4], a.y + a.h); j++)
+            for (let k = Math.floor(2 * Math.max(c[2], a.z0)); k <= 2 * Math.min(c[5], a.z1); k++) {
+                const id = i + 512 * k + 262144 * j;
+                if (!cells.has(id)) cells.set(id, []);
+                cells.get(id).push(c);
+            }
+}
+
+// Walk across adjacent missing cells until the ray re-enters solid matter.
+export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact) {
+    while (lo <= hi) {
+        const t = lo + 1e-6,
+            px = x + t * dx,
+            py = y + t * dy,
+            pz = z + t * dz;
+        const holes = a.holes.get(key(px, py, pz));
+        if (!holes) break;
+        let far = lo,
+            axis = 0;
+        for (const c of holes) {
+            if (px < c[0] || px >= c[3] || py < c[1] || py >= c[4] || pz < c[2] || pz >= c[5]) continue;
+            const tx = dx ? (c[dx > 0 ? 3 : 0] - x) / dx : Infinity;
+            const ty = dy ? (c[dy > 0 ? 4 : 1] - y) / dy : Infinity;
+            const tz = dz ? (c[dz > 0 ? 5 : 2] - z) / dz : Infinity;
+            const end = Math.min(tx, ty, tz);
+            if (end > far) {
+                far = end;
+                axis = tx === end ? 0 : ty === end ? 1 : 2;
+            }
+        }
+        if (far <= lo) break;
+        if (impact) impact.innerAxis = axis;
+        if (far >= hi - 1e-7) return Infinity;
+        lo = far;
+    }
+    return lo;
+}
+
+// The compact edit log belongs to this match and leg. The worker transfers
+// only its new tail. A rebuilt view can replay the full sequence locally.
+export function applyCut(w, c) {
+    const a = w.walls[c[6]];
+    if (a) {
+        indexHole(a, c);
+        if (c[7] === 2) a.solids = subtract(a.solids || [bounds(a)], c);
+    }
+    w.cuts.push(c);
+}
+
+// A billposting bay replaces one complete ground-floor window in both worlds.
+export function posterBay(w, i, axis, side) {
+    const [x, z, width, depth, h] = w.site.blocks[i];
+    const len = axis ? depth : width;
+    if (len < 9.5 || side !== ((axis ? x : z) < 0 ? 1 : -1)) return false;
+    if (axis && i % 2) return false;
+    const fire = damagedFront(w, i, windowRows(h));
+    return !(fire && fire.axis === axis && fire.side === side);
+}
+
+function glassAt(w, a, p) {
+    if (a.block === undefined) return null;
+    const [x, z, width, depth, h] = w.site.blocks[a.block];
+    const axis = a.w < a.d ? 0 : 2,
+        across = 2 - axis;
+    const len = axis ? width : depth;
+    const center = axis ? x : z;
+    const n = Math.floor(len / 3.15);
+    const j = Math.floor(((p[across] - center) / len + 0.5) * n);
+    const u = len * ((j + 0.5) / n - 0.5);
+    if (Math.abs(p[across] - center - u) > 0.573) return null;
+    const rows = windowRows(h);
+    const row = rows.find((r) => Math.abs(p[1] - r.y) <= r.half - 0.12);
+    if (!row || (row.y < 3 && Math.abs(u) < 2.35)) return null;
+    const normal = axis ? Math.sign(a.z - z) : Math.sign(a.x - x);
+    if (!j && row.y < 3 && posterBay(w, a.block, axis ? 0 : 1, normal)) return null;
+    const burnt = damagedFront(w, a.block, rows);
+    if (
+        burnt &&
+        burnt.axis === (axis ? 0 : 1) &&
+        burnt.side === normal &&
+        Math.abs(u - burnt.u) < 0.001 &&
+        burnt.y === row.y
+    )
+        return null;
+    const id = [a.block, axis, normal, j, row.y].join('/');
+    const count = w.glass.get(id) || 0;
+    w.glass.set(id, count + 1);
+    const c = bounds(a);
+    c[axis] -= 0.27;
+    c[axis + 3] += 0.27;
+    c[1] = row.y - row.half + 0.11;
+    c[4] = row.y + row.half - 0.11;
+    c[across] = center + u - 0.58;
+    c[across + 3] = center + u + 0.58;
+    return { bounds: c, shatter: count > 0, axis, normal };
+}
+
+const voxel = 0.125;
+export function chipAt(w, a, contact, axis, facing) {
+    if (a && !chip.has(a.kind)) return;
+    const p = [contact.tx, contact.ty, contact.tz];
+    if (!a && Math.abs(p[1]) > 0.001) return;
+    const pane = a && glassAt(w, a, p);
+    if (pane?.shatter) {
+        applyCut(w, [...pane.bounds, a.serial, 1]);
+        return 'shattered';
+    }
+    // Align the depth to the struck face, even on a wall off the world grid.
+    const c = p.map((v) => Math.floor((v + 0.000001) / voxel) * voxel);
+    c.push(c[0] + voxel, c[1] + voxel, c[2] + voxel);
+    c[axis] = p[axis] - (facing > 0 ? voxel : 0.001);
+    c[axis + 3] = p[axis] + (facing > 0 ? 0.001 : voxel);
+    const side = axis + (facing > 0 ? 3 : 0);
+    // Include the outward render skin without consuming another solid cell.
+    if (!a || Math.abs(p[axis] - bounds(a)[side]) < 0.003) c[side] += facing * (a?.block !== undefined ? 0.32 : 0.12);
+    const back = axis + (facing < 0 ? 3 : 0);
+    if (a && (c[back] - bounds(a)[back]) * facing <= 0) c[back] -= facing * 0.22;
+    const change = [...c, a?.serial ?? -1, 0];
+    if (pane) change.push(pane.bounds);
+    applyCut(w, change);
+    return pane ? 'cracked' : 'chip';
+}
+
+// Through-cuts have stepped edges. They extend through the trim on both
+// faces, and through each adjoining masonry section touched by the opening.
+export function breach(w, p) {
+    const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 1.34, grenade: 0.69 }[p.kind];
+    if (!radius) return false;
+    let walk = false;
+    for (const a of w.walls) {
+        if (a.gone || !brick.has(a.kind) || a.kind === 'panel') continue;
+        const axis = a.w < a.d ? 0 : 2,
+            across = 2 - axis;
+        const lateral = axis ? p.x : p.z;
+        const plane = axis ? p.z : p.x;
+        const b = bounds(a);
+        const dist = plane - clamp(plane, b[axis], b[axis + 3]);
+        if (
+            Math.abs(dist) > radius ||
+            lateral + radius <= b[across] ||
+            lateral - radius >= b[across + 3] ||
+            p.y + radius <= b[1] ||
+            p.y - radius >= b[4]
+        )
+            continue;
+        const pitch = 0.2;
+        for (let j = Math.floor((p.y - radius) / pitch); j <= (p.y + radius) / pitch; j++) {
+            const low = j * pitch,
+                high = (j + 1) * pitch;
+            if (high <= b[1] || low >= b[4]) continue;
+            const r2 = radius ** 2 - dist ** 2 - (low + 0.1 - p.y) ** 2;
+            if (r2 <= 0) continue;
+            const span = Math.ceil(Math.sqrt(r2) / pitch) * pitch;
+            if (lateral + span <= b[across] || lateral - span >= b[across + 3]) continue;
+            const c = b.slice();
+            c[axis] -= 0.37;
+            c[axis + 3] += 0.37;
+            c[1] = Math.max(0, low);
+            c[4] = high;
+            c[across] = lateral - span;
+            c[across + 3] = lateral + span;
+            applyCut(w, [...c, a.serial, 2]);
+            if (low < 1.8) walk = true;
+        }
+    }
+    return walk;
+}

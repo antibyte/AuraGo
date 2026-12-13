@@ -11,8 +11,8 @@ const dark = 0x343b3c,
     brass = 0xe6a13e,
     cream = 0xf4dab3;
 export function highGround(w, scene, mat, light, lamps, field = null, history = {}) {
-    const land = new Batch(field),
-        lit = new Batch(),
+    const land = new Batch(field, w.carving),
+        lit = new Batch(null, w.carving),
         rand = random(746 + w.index);
     const B = (...v) => land.box(...v);
     const L = (...v) => lit.box(...v);

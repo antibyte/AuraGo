@@ -1,3 +1,4 @@
+import { chipAt, breach } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
 import { gear } from './loadout.js';
@@ -51,11 +52,12 @@ export function blast(g, p) {
         if (Math.hypot(x - p.x, z - p.z, y - p.y) > range * 0.65 || !endpoint(w, p, x, y, z)) continue;
         destroyed.push(b);
     }
-    breakCover(g, destroyed);
+    const opened = breach(w, p);
+    breakCover(g, destroyed, opened);
 }
 
-function breakCover(g, destroyed) {
-    if (!destroyed.length) return;
+function breakCover(g, destroyed, opened = false) {
+    if (!destroyed.length && !opened) return;
     const w = g.world;
     for (const b of destroyed) {
         b.gone = true;
@@ -72,7 +74,7 @@ export function impactCover(g, hit, contact, dx, dy, dz, power) {
     const axis = wall ? hit.axis : 1;
     const facing = -Math.sign([dx, dy, dz][axis]) || 1;
     const surface = wall ? b.kind : 'floor';
-    const mark = { surface, axis, facing };
+    const mark = { surface, axis, facing, cut: chipAt(g.world, wall ? b : null, contact, axis, facing) };
     if (wall && b.id !== undefined) {
         mark.cover = b.id;
         const strength = b.kind === 'panel' ? 530 : b.kind === 'crate' ? 215 : 125;

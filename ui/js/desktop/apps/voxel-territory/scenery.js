@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
+import { windowRows, posterBay } from './erosion.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
@@ -57,7 +58,8 @@ export function masonry(ultra = false) {
     return m;
 }
 export class Batch {
-    constructor(field = null) {
+    constructor(field = null, carving = null) {
+        this.carving = carving;
         this.field = field;
         this.cells = new Map();
         this.palette = new Map();
@@ -77,6 +79,8 @@ export class Batch {
         }
         const p = [x, y, z],
             s = [w / 2, h / 2, d / 2];
+        if (this.carving)
+            (b.boxes ??= []).push([x - s[0], y - s[1], z - s[2], x + s[0], y + s[1], z + s[2], color, shade]);
         for (let axis = 0; axis < 3; axis++)
             for (const sign of [-1, 1]) {
                 const u = (axis + 1) % 3,
@@ -112,6 +116,7 @@ export class Batch {
             mesh.castShadow = shadow;
             mesh.receiveShadow = shadow;
             parent.add(mesh);
+            this.carving?.register(mesh, b.boxes);
         }
         this.cells.clear();
         // Batches reused later for destructible cover must not occlude the light field.
@@ -124,22 +129,11 @@ const stone = 0x93806d,
     iron = 0x47565a,
     brass = 0xc38d49;
 
-// Fit complete storeys between the balcony slab and the eaves. Frame, shutters,
-// lintel and sill share one opening even on the shorter, irregular town blocks.
-export function windowRows(height) {
-    const rows = [{ y: 1.84, half: 0.85 }];
-    const base = 3.39,
-        room = height - 0.32 - base;
-    const count = Math.floor(room / 2.1);
-    for (let i = 0; i < count; i++) {
-        rows.push({ y: base + ((i + 0.5) * room) / count, half: Math.min(0.85, room / (2 * count) - 0.48) });
-    }
-    return rows;
-}
+export { windowRows } from './erosion.js';
 
 export function town(w, root, mat, lightMat, field = null, fires = []) {
-    const land = new Batch(field),
-        lit = new Batch(),
+    const land = new Batch(field, w.carving),
+        lit = new Batch(null, w.carving),
         rnd = random(391 + w.index),
         site = w.site;
     const south = w.index < 3,
@@ -225,6 +219,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                         const hit = scarred && y === damage.y && Math.abs(u - damage.u) < 0.001;
                         if (y < 3 && Math.abs(u) < 2.35 && !hit) continue;
                         const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
+                        if (j === 0 && y < 3 && posterBay(w, i, axis, side)) continue;
                         if (hit) {
                             burnedWindow(face, damage, 3917 + i * 47 + w.index, !!field);
                             continue;
@@ -474,7 +469,13 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
     }
     const maxZ = site.water || 40;
-    B(0, -0.4, (maxZ - 40) / 2, 122, 0.8, maxZ + 40, site.ground);
+    // Bounded paving slabs keep a single cut local.
+    for (let x = -61; x < 61; x += 10)
+        for (let z = -40; z < maxZ; z += 10) {
+            const width = Math.min(10, 61 - x),
+                depth = Math.min(10, maxZ - z);
+            B(x + width / 2, -0.4, z + depth / 2, width, 0.8, depth, site.ground);
+        }
     for (let j = 0; j < 1750; j++) {
         const x = rnd() * 118 - 59,
             z = rnd() * (maxZ + 38) - 38;

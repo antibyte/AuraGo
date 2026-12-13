@@ -3,7 +3,9 @@ import { sites, random, clamp } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
 import { storey } from './landscape.js';
 import { fallMotion } from './fall.js';
-import { town, machinery, masonry } from './scenery.js';
+import { excavation } from './excavation.js';
+import { inscriptions } from './inscriptions.js';
+import { Batch, town, machinery, masonry } from './scenery.js';
 import { highGround } from './landview.js';
 import { armory } from './units.js';
 import { graphicsControl, ULTRA } from './graphics.js';
@@ -17,6 +19,7 @@ function disposeTree(root) {
     root.traverse((n) => {
         if (n.geometry) list.add(n.geometry);
         if (n.material) list.add(n.material);
+        if (n.material?.map) list.add(n.material.map);
         if (n.shadow) list.add(n.shadow);
         if (n.isInstancedMesh) list.add(n);
     });
@@ -255,7 +258,7 @@ const tours = [
     [19, 9, 7, 31, 11, 22],
     [-44, 2.1, 0, -35, 3.8, -5],
 ];
-export function createView(canvas, kit) {
+export function createView(canvas, kit, posters) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     const graphics = graphicsControl(supportsUltra(renderer), softwareRenderer(renderer));
     let post = null,
@@ -298,9 +301,9 @@ export function createView(canvas, kit) {
         spots = [];
     const floor = (x, z, y) => floorAt(world, x, z, y);
     const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
-    function load(index, ultra) {
-        if (world?.index === index && !!post === ultra) return;
-        if (world?.index !== index) history = {};
+    function load(index, ultra, reset) {
+        if (!reset && world?.index === index && !!post === ultra) return;
+        if (reset || world?.index !== index) history = {};
         if (scene) {
             scene.remove(unitRoot);
             disposeTree(scene);
@@ -313,8 +316,10 @@ export function createView(canvas, kit) {
         const field = ultra ? lightField() : null;
         rig.detail(ultra);
         world = makeWorld(index);
+
         const site = sites[index];
         scene = new T.Scene();
+        world.carving = excavation(world, Batch, scene);
         const density = ultra
             ? [0.016, 0.0105, 0.014, 0.021, 0.016, 0.018]
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022];
@@ -325,6 +330,7 @@ export function createView(canvas, kit) {
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
         const sources = [];
         const lights = town(world, scene, mat, light, field, sources);
+        world.prints = inscriptions(world, scene, posters);
         fires = conflagration(scene, world, sources, history, ultra);
         land = highGround(world, scene, mat, light, lights, field, history);
         if (field) {
@@ -397,7 +403,13 @@ export function createView(canvas, kit) {
             menu,
         );
         resize(level, scale);
-        load(s.index, level === ULTRA);
+        const reset = world?.cuts.length > 0 && (menu || s.leg !== world.leg || s.cuts?.length < world.cuts.length);
+        load(s.index, level === ULTRA, reset);
+        world.leg = s.leg;
+        if (!menu && s.cuts?.length > world.cuts.length) {
+            world.prints(s.cuts, world.cuts.length);
+            world.carving.sync(s.cuts);
+        }
         const climbing = !menu && s.actors[s.player].climbing;
         if (climbing) zoom = false;
         const binoculars = !menu && !climbing && s.actors[s.player].slot === 7;

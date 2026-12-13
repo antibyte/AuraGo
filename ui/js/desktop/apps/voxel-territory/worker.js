@@ -5,13 +5,15 @@ let game,
     remainder = 0,
     keys = {},
     tap = false,
-    lastForward = -1;
+    lastForward = -1,
+    cutOffset = 0;
 self.onmessage = ({ data }) => {
     if (data.kind === 'start') {
         game = createMatch(data.options);
         paused = true;
         remainder = 0;
         keys = {};
+        cutOffset = 0;
         postMessage(snapshot(game));
     } else if (data.kind === 'pause') {
         paused = data.paused;
@@ -49,14 +51,16 @@ setInterval(() => {
         const leg = game.leg;
         step(game, keys);
         if (game.leg !== leg) {
+            cutOffset = 0;
             keys = {};
             tap = false;
             remainder = 0;
             break;
         }
-        keys.shoot = held;
+        keys.shoot = game.actors[game.player].hp ? held : false;
         tap = false;
         remainder--;
     }
-    postMessage(snapshot(game));
+    postMessage(snapshot(game, cutOffset));
+    cutOffset = game.world.cuts.length;
 }, 1000 / 60);

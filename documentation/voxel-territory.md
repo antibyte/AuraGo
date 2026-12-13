@@ -75,17 +75,23 @@ Each team can have ten active mines. Allied mines appear on the map. A scout hol
 
 Gold ladder symbols on **G** lead to two lookout towers and two houses per map. Each house has three upper floors, accessible from a ladder in the corner. Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. The steps in the landscape are walkable. Contour squares identify three hills per mission.
 
-Parked vehicles are fixed cover. Repeated hits leave marks and can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Broken brickwork remains visible around the opening. Small debris fires fade after eight seconds on props and thirteen seconds at breaches. Burned-out windows, roof damage and chimney smoke are part of the scenery. These fires are visual and do not damage players or change bot perception. Other walls, structural supports, mission gates and terrain remain intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
+Weathered printed posters occupy wall bays and interiors. Painted enamel signs identify local buildings. Both follow holes in their supporting walls.
+
+A pistol hit takes a 12.5 cm cell out of an ordinary wall. Repeated hits deepen the opening. The first hit on a sealed pane chips and cracks the glass. The second shatters it, opening a sight line. Existing open windows stay open. Parked vehicles remain fixed cover. Repeated hits can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts cut stepped openings through masonry and can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Broken brickwork remains visible around the opening. Small debris fires fade after eight seconds on props and thirteen seconds at breaches. Burned-out windows, roof damage and chimney smoke are part of the scenery. These fires are visual and do not damage players or change bot perception. Mission gates still follow the objective sequence. Small chips in walking surfaces leave the movement plane intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
 
 ### Damage and reinforcement
 
-Drops of up to 1.65 metres are safe. Longer drops cost health according to the distance from the highest point to the landing. A fall of 7.6 metres or more always leaves you down. From 9.4 metres the fall is fatal and you join the next reinforcement wave or leave the round in single-life mode.
+Drops of up to 1.65 metres are safe. Longer drops cost health according to the distance from the highest point to the landing. A fall of 7.6 metres or more always leaves you down. From 9.4 metres the fall is fatal and you respawn after ten seconds or leave the round in single-life mode.
 
 The health and stamina bars are separate. Sprinting and jumping spend stamina. Crouch or lie still while prone to improve accuracy. Double-tap forward while crouching to lie down. Crawling prevents shooting, equipment changes and reloading.
 
 Each medic adds ten team health points, up to 125 before skill bonuses. Damage depends on the selected item, range and hit zone. Leg hits do less damage. Head hits apply double damage with a minimum of 50 points. The first hit on a helmet reduces that value by 20% before temporary protection. A medic regenerates three points per second below regular health and two per second up to 112% of it. Other classes need a pack.
 
-At zero health, wait for a medic or use **V** to call for one. The red cross marks a teammate who can be revived. Press the jump key to give up and join the next 16-second reinforcement wave. Further damage can also end the opportunity to revive. A human can wait across waves. Bots give up after ten seconds. A revive keeps the current class and equipment. Regular deployment restores the helmet and applies the selected class. A lost forward position falls back to the available spawn.
+At zero health, you and the bots have 30 seconds for a medic to revive you. Use **V** to call for help. A red cross marks a teammate who can be revived. Further damage can finish a casualty sooner. To give up, press the jump key (**Space** by default).
+
+Death or giving up starts a personal ten-second countdown. Watch a living teammate during the wait. Left and right clicks switch to the next or previous teammate. The view switches automatically when that teammate falls. Last team standing keeps the single-life rule, so there is no surrender or respawn.
+
+A revive keeps the current class and equipment. Regular deployment restores the helmet and applies the selected class. A lost forward position falls back to the available spawn.
 
 ### Supplies and teamwork
 
@@ -125,7 +131,7 @@ go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1 -v
 ```
 
-The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises hit zones, revives, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
+The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises hit zones, casualty clocks, spectator selection, bot frame interpolation, window and wall damage, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer, drawing-buffer size, active level, render scale and frame intervals. After this sample the test deliberately slows frame callbacks to verify downshifting and the pause-screen readout. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
 

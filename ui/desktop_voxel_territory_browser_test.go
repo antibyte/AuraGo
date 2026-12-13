@@ -41,6 +41,19 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 <script type="module">
 window.errors=[];
 window.menuTracks=[];
+// Inject only the displayed casualty state. The live worker keeps simulating,
+// and the rule suite covers its exact surrender, revival and respawn ticks.
+window.Worker=class extends Worker {
+    constructor(...args){
+        super(...args);
+        this.addEventListener('message',({data:s})=>{
+            if(!window.casualty)return;
+            const p=s.actors[s.player], down=window.casualty==='down';
+            Object.assign(p,{hp:0,down:down?s.time+30:0,respawn:down?0:s.time+10,hit:s.time-2});
+            window.teammates=s.actors.filter(a=>a.hp&&a.team===p.team).map(a=>a.id);
+        });
+    }
+};
 const startSource=AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start=function(...args){
     if(this.loop&&this.buffer.duration>30)menuTracks.push({source:this,at:this.context.currentTime});
@@ -207,6 +220,20 @@ await start();window.loaded=true;
 	page.MustWait(`()=>vt().mode==='radio'`)
 	page.MustEval(`()=>click('.vt-modal button')`)
 	page.MustWait(`()=>vt().order?.code==='medic'`)
+	page.MustEval(`()=>{window.casualty='down'}`)
+	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&/30 s[\s\S]*Leertaste/.test(document.querySelector('.vt-status').textContent)`)
+	shot("wounded")
+	page.MustEval(`()=>{window.casualty='out'}`)
+	page.Timeout(8 * time.Second).MustWait(`()=>window.teammates.includes(vt().watching)&&/10 s/.test(document.querySelector('.vt-status').textContent)`)
+	shot("watch")
+	page.MustEval(`()=>{window.firstMate=vt().watching;window.cycle=button=>document.querySelector('.vt-canvas')
+        .dispatchEvent(new MouseEvent('mousedown',{button,bubbles:true}));cycle(0)}`)
+	page.Timeout(6 * time.Second).MustWait(`()=>vt().watching!==firstMate&&teammates.includes(vt().watching)`)
+	page.MustEval(`()=>cycle(2)`)
+	page.Timeout(6 * time.Second).MustWait(`()=>vt().watching===firstMate`)
+	page.MustEval(`()=>{window.casualty=null}`)
+	page.Timeout(8 * time.Second).MustWait(`()=>vt().watching===-1&&vt().player.hp>0&&!document.querySelector('.vt-status').textContent`)
+	check()
 	page.MustEval(`()=>{window.active=false}`)
 	page.MustWait(`()=>vt().mode==='pause'`)
 	page.MustEval(`()=>{window.active=true;click('.vt-modal button')}`)

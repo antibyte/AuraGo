@@ -11,7 +11,6 @@ import {
     damage,
     refresh,
     joinWave,
-    waveAt,
     ACCURACY,
     SENSE,
     incapacitate,
@@ -621,7 +620,7 @@ function objectiveTick(g, dt) {
     o.contested = enemies > 0 && allies > 0;
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
-    const pacing = [8.35, 7.44, 10.8, 8.85, 8.9, 12.25][g.index];
+    const pacing = [10.45, 8.85, 10.8, 11.3, 11.15, 17.4][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -678,12 +677,13 @@ export function step(g, c = {}) {
     for (const a of g.actors) {
         if (!a.hp) {
             if (a.human) {
-                if (c.jump && a.down) joinWave(g, a);
+                if (c.jump && a.down && g.mode !== 'survival') joinWave(g, a);
                 c.jump = c.reload = c.skill = c.prone = false;
                 c.lookX = c.lookY = c.slot = 0;
+                c.shoot = c.zoom = c.use = false;
             }
-            if (a.down && g.time >= a.down) joinWave(g, a);
-            if (a.respawn && g.time >= a.respawn) {
+            if (a.down && g.time + 1e-8 >= a.down) joinWave(g, a);
+            if (a.respawn && g.time + 1e-8 >= a.respawn) {
                 if (a.human && a.role !== g.role) {
                     a.role = g.role;
                     for (const b of g.actors) if (b.team === a.team) health(g, b);
@@ -720,7 +720,7 @@ export function step(g, c = {}) {
         }
     }
 }
-export function snapshot(g) {
+export function snapshot(g, cutOffset = 0) {
     const player = g.actors[g.player];
     const actors = g.actors.map((a) => ({
         id: a.id,
@@ -785,7 +785,7 @@ export function snapshot(g) {
         mode: g.mode,
         leg: g.leg,
         first: g.first,
-        wave: waveAt(g.time),
+        cuts: g.world.cuts.slice(cutOffset),
         baseSpawn: g.baseSpawn,
         post: { ...g.post },
         packs: g.packs.map((p) => ({ ...p })),

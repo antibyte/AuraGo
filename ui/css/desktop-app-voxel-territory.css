@@ -586,6 +586,18 @@
     line-height: 1.4;
     color: #ffcfad;
 }
+.vt-game .vt-watching .vt-status {
+    top: auto;
+    bottom: 10%;
+    padding: 8px 18px;
+    background: #0c1519e8;
+    color: #ffda84;
+    border-top: 2px solid #dca855;
+    font-size: .96em;
+}
+.vt-game .vt-watching .vt-radioText {
+    bottom: 27%;
+}
 .vt-game .vt-radioText {
     bottom: 18%;
     color: #c1e4dc;

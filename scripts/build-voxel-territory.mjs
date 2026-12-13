@@ -92,6 +92,7 @@ for (const [entry, name] of [
 }
 const kit = await fs.readFile('ui/3d/voxel-territory/kit.json');
 manifest.kit = digest(kit);
+manifest.posters = digest(await fs.readFile(root + 'posters.webp'));
 await emit(
     out + 'LICENSE.txt',
     ('Three.js (MIT)\n\n' + (await fs.readFile('node_modules/three/LICENSE', 'utf8'))).replace(/\r\n?/g, '\n'),

@@ -3,19 +3,22 @@ import { createView } from './scene.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { createPanels, createHud, el } from './panels.js';
-import { wrap, clamp } from './maps.js';
+import { playback, follow } from './playback.js';
 
 export async function mountGame(host, ctx) {
     const prefix = 'voxel_territory.';
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
+    const posters = new Image();
+    posters.src = asset('posters.webp');
     const [kit, store] = await Promise.all([
         fetch(asset('kit.json'), { signal }).then((r) => {
             if (!r.ok) throw Error('Missing figure kit');
             return r.json();
         }),
         profile(),
+        posters.decode(),
     ]);
     if (signal.aborted) {
         store.close();
@@ -33,7 +36,7 @@ export async function mountGame(host, ctx) {
         sound = createAudio(asset, opts);
     let view;
     try {
-        view = createView(canvas, kit);
+        view = createView(canvas, kit, posters);
     } catch (error) {
         store.close();
         sound.dispose();
@@ -43,7 +46,8 @@ export async function mountGame(host, ctx) {
     const m = { team: 0, role: 0, index: 0, campaign: true, mode: 'objective', stage: 0, objective: {}, progress: 0 };
     let frame = 0,
         mode = 'menu',
-        last = null,
+        motion = playback(),
+        watching = -1,
         state = null,
         worker = null,
         active = true,
@@ -52,7 +56,6 @@ export async function mountGame(host, ctx) {
     let pending = [],
         ended = false,
         dead = false,
-        received = 0,
         pointerWanted = false,
         pointerBound = false,
         attempt = 0;
@@ -102,7 +105,9 @@ export async function mountGame(host, ctx) {
         mode = 'menu';
         ended = false;
         pending = [];
-        state = last = null;
+        state = null;
+        watching = -1;
+        motion = playback();
         hudRoot.hidden = true;
         panels.menu(m);
         menuFrame = 0;
@@ -149,7 +154,10 @@ export async function mountGame(host, ctx) {
                 mode: 'objective',
             });
         else if (m.campaign) m.index -= m.index % 3;
-        last = state = null;
+        state = null;
+        watching = -1;
+        motion = playback();
+        let cuts = [];
         ended = false;
         pending = [];
         hud.reset();
@@ -161,11 +169,16 @@ export async function mountGame(host, ctx) {
             if (state && state.leg !== e.data.leg) {
                 hud.reset();
                 pending = [];
-                last = null;
+                cuts = [];
+                watching = -1;
                 zoom = false;
-            } else last = state;
+            }
             state = e.data;
-            received = performance.now();
+            for (const cut of state.cuts) cuts.push(cut);
+            state.cuts = cuts;
+            watching = follow(state, watching);
+            if (!state.actors[state.player].hp) zoom = false;
+            motion.push(state, performance.now());
             pending.push(...state.events);
             if (state.winner !== -1) end();
         };
@@ -270,7 +283,8 @@ export async function mountGame(host, ctx) {
         if (mode === 'play' && !action && (/^Digit[0234567]$/.test(e.code) || e.code === 'KeyB')) {
             e.preventDefault();
             e.stopPropagation();
-            if (down && !e.repeat) send('slot', { slot: e.code === 'KeyB' ? 9 : Number(e.code.slice(5)) || 3 });
+            if (down && !e.repeat && state?.actors[state.player].hp)
+                send('slot', { slot: e.code === 'KeyB' ? 9 : Number(e.code.slice(5)) || 3 });
             return;
         }
         if (!action) return;
@@ -286,7 +300,7 @@ export async function mountGame(host, ctx) {
         if (e.repeat) return;
         if (['map', 'scores', 'radio', 'classes'].includes(action)) {
             if (down) show(action);
-        } else send('input', { action, down });
+        } else if (!down || action === 'jump' || state?.actors[state.player].hp) send('input', { action, down });
     }
     on(window, 'keydown', (e) => keyboard(e, true), { capture: true });
     on(window, 'keyup', (e) => keyboard(e, false), { capture: true });
@@ -297,6 +311,7 @@ export async function mountGame(host, ctx) {
             if (mode !== 'play' || !state) return;
             e.preventDefault();
             const p = state.actors[state.player];
+            if (!p.hp) return;
             const slots = itemSlots(p.role, state.xp);
             const i = slots.indexOf(p.slot === 8 ? 5 : p.slot);
             const slot = slots[(i + slots.length + Math.sign(e.deltaY)) % slots.length];
@@ -315,6 +330,11 @@ export async function mountGame(host, ctx) {
     );
     on(canvas, 'mousedown', (e) => {
         if (mode !== 'play') return;
+        if (!state) return;
+        if (!state.actors[state.player].hp) {
+            if (e.button === 0 || e.button === 2) watching = follow(state, watching, e.button === 0 ? 1 : -1);
+            return;
+        }
         if (e.button === 0) send('input', { action: 'shoot', down: true });
         if (e.button === 2) {
             zoom = true;
@@ -332,6 +352,7 @@ export async function mountGame(host, ctx) {
     on(document, 'mousemove', (e) => {
         if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
         const p = state?.actors[state.player];
+        if (!p?.hp) return;
         const factor =
             0.0022 *
             opts.sensitivity *
@@ -366,10 +387,12 @@ export async function mountGame(host, ctx) {
         if (visible && mode === 'play' && state) {
             const events = pending;
             pending = [];
-            const s = interpolate(last, state, now - received);
-            view.draw(s, opts, now / 1000, events, false, zoom || s.actors[s.player].slot === 7);
+            const s = motion.sample(now);
+            s.watching = watching;
+            const pov = watching < 0 ? s : { ...s, player: watching };
+            view.draw(pov, opts, now / 1000, events, false, zoom || pov.actors[pov.player].slot === 7);
             frames++;
-            sound.consume(events, s, view.world(), hud.caption);
+            sound.consume(events, pov, view.world(), hud.caption);
             if (events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
             hud.update(s, view, zoom);
         }
@@ -412,30 +435,12 @@ export async function mountGame(host, ctx) {
                       packCount: state.packs.length,
                       mineCount: state.mineCount,
                       broken: state.broken.length,
+                      watching,
+                      cuts: state.cuts.length,
                       player: state.actors[state.player],
                       order: state.order,
                   }
                 : {}),
-        }),
-    };
-}
-// Interpolate remote motion only. The local view consumes the latest input pose.
-function interpolate(prev, s, elapsed) {
-    if (!prev || prev.stage !== s.stage || prev.tick === s.tick) return s;
-    const t = clamp((elapsed * 0.12) / (s.tick - prev.tick), 0, 1);
-    return {
-        ...s,
-        actors: s.actors.map((a, i) => {
-            const b = prev.actors[i];
-            if (i === s.player || b.life !== a.life || !a.hp || !b.hp) return a;
-            return {
-                ...a,
-                x: b.x + (a.x - b.x) * t,
-                y: b.y + (a.y - b.y) * t,
-                z: b.z + (a.z - b.z) * t,
-                yaw: b.yaw + wrap(a.yaw - b.yaw) * t,
-                pace: b.pace + (a.pace - b.pace) * t,
-            };
         }),
     };
 }
