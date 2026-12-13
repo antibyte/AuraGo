@@ -97,6 +97,12 @@ func buildVercelDeployCommand(deploySubdir, projectRef, target string, cfg Verce
 }
 
 func HomepageDeployVercel(cfg HomepageConfig, vcfg VercelConfig, projectDir, buildDir, projectID, target, alias, domain string, allowProjectManagement, allowDomainManagement bool, logger *slog.Logger) string {
+	return homepageDeployVercel(cfg, vcfg, cfg.WorkspacePath, projectDir, buildDir, projectID, target, alias, domain, allowProjectManagement, allowDomainManagement, logger)
+}
+
+// The CLI can only read its own workspace mount. Studio supplies a separate,
+// prevalidated static input instead of the editable project as its source.
+func homepageDeployVercel(cfg HomepageConfig, vcfg VercelConfig, cliWorkspace, projectDir, buildDir, projectID, target, alias, domain string, allowProjectManagement, allowDomainManagement bool, logger *slog.Logger) string {
 	if msg := vercelDeployError(vcfg); msg != "" {
 		return msg
 	}
@@ -191,7 +197,7 @@ func HomepageDeployVercel(cfg HomepageConfig, vcfg VercelConfig, projectDir, bui
 	if staticOutputDeploy {
 		// The Vercel CLI runs in the dev container, so its temporary upload
 		// directory must be visible there. Never use it for local serving.
-		snapshot, _, err := homepageStaticSnapshot(cfg, projectDir, candidate.BuildDir, cfg.WorkspacePath, ".aurago/published")
+		snapshot, _, err := homepageStaticSnapshot(cfg, projectDir, candidate.BuildDir, cliWorkspace, ".aurago/published")
 		if err != nil {
 			return errJSON("Cannot prepare a private Vercel publication: %v", err)
 		}
@@ -206,13 +212,13 @@ func HomepageDeployVercel(cfg HomepageConfig, vcfg VercelConfig, projectDir, bui
 			return errJSON("Cannot hash Vercel publication: %v", err)
 		}
 		publicationHash = manifest.ArtifactHash
-		deploySubdir, err = filepath.Rel(cfg.WorkspacePath, snapshot.root)
+		deploySubdir, err = filepath.Rel(cliWorkspace, snapshot.root)
 		if err != nil {
 			return errJSON("Cannot resolve Vercel publication: %v", err)
 		}
 		deploySubdir = filepath.ToSlash(deploySubdir)
 	}
-	deployPath := filepath.Join(cfg.WorkspacePath, filepath.FromSlash(deploySubdir))
+	deployPath := filepath.Join(cliWorkspace, filepath.FromSlash(deploySubdir))
 	if _, err := os.Stat(deployPath); err != nil {
 		return errJSON("Deploy path does not exist: %s", deployPath)
 	}

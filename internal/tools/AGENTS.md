@@ -478,6 +478,16 @@ Agent filesystem, external service and Docker tool safety boundaries.
   admin writes in `ExecuteHomepageOperation` with actor `user`. The digest
   detects external changes and grants no trust to file content. Verify the
   server's `TestHomepageStudioPage*` and static-preview tests.
+- `homepage_studio_publish.go` stages only reviewed, version-matched builder
+  HTML (300 pages, 64 MiB total) in a private directory under the workspace
+  operation lock. `homepage_studio_providers.go` uses the selected account
+  and destination for a single user action. Keep creation separate from
+  existing-site updates. Use the real workspace only for Caddy publication
+  state and Vercel CLI access. Tie recorded uploads to the source revision
+  and staged manifest. Preserve preview, SFTP and uncertain outcomes without
+  automatic retries. Use `remote.DialSSH` for SFTP, close the connection on
+  cancellation and require successful file closes. Verify `TestHomepageStudioPublish*`
+  with isolated hosts.
 
 - Homepage `status` reports `local_preview` separately from container/TCP state.
   Probe only the configured loopback root with the caller context, a two-second

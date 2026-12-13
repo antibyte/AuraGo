@@ -24,7 +24,6 @@ import (
 	"aurago/internal/remote"
 
 	"github.com/pkg/sftp"
-	"golang.org/x/crypto/ssh"
 )
 
 // webserverStateFile stores the last-used project/build directory so that
@@ -506,6 +505,12 @@ func shellSingleQuote(value string) string {
 
 // HomepageWebServerStart starts the Caddy container serving the build output.
 func HomepageWebServerStart(cfg HomepageConfig, projectDir, buildDir string, logger *slog.Logger) string {
+	return homepageWebServerStart(cfg, projectDir, buildDir, "", logger)
+}
+
+// A Studio publication has a private input directory. Keep Caddy's identity,
+// protected snapshots, rollback and restart state in the original workspace.
+func homepageWebServerStart(cfg HomepageConfig, projectDir, buildDir, studioInput string, logger *slog.Logger) string {
 	publicationDir, err := homepagePublicationDir(cfg.WorkspacePath)
 	if err != nil {
 		return ErrorJSON(err.Error())
@@ -599,7 +604,12 @@ func HomepageWebServerStart(cfg HomepageConfig, projectDir, buildDir string, log
 	// Bundle them only after the source has been copied to the protected snapshot.
 	var snapshot *hereNowPublishSnapshot
 	if publishedPath == "" {
-		snapshot, indexHash, err = homepageLocalSnapshot(cfg, projectDir, buildDir)
+		if studioInput == "" {
+			snapshot, indexHash, err = homepageLocalSnapshot(cfg, projectDir, buildDir)
+		} else {
+			source := HomepageConfig{WorkspacePath: studioInput}
+			snapshot, indexHash, err = homepageStaticSnapshot(source, "site", ".", publicationDir, homepagePublicationsFolder)
+		}
 		if err != nil {
 			return errJSON("Local publication failed integrity checks: %v. Homepage editors work in the dev workspace. Use homepage build/publish_local/webserver_start to serve a snapshot at /srv in %q instead of copying files to /var/www/html.", err, homepageWebContainer)
 		}
@@ -1389,25 +1399,13 @@ func sftpUploadDir(ctx context.Context, deployCfg HomepageDeployConfig, localDir
 		return errJSON("Upload cancelled before start: %v", ctx.Err())
 	}
 
-	sshCfg, err := remote.GetSSHConfig(deployCfg.User, secret)
+	client, err := remote.DialSSH(ctx, deployCfg.Host, deployCfg.Port, deployCfg.User, secret)
 	if err != nil {
-		return errJSON("SSH config failed: %v", err)
+		return errJSON("SSH connection failed: %v", err)
 	}
-
-	addr := fmt.Sprintf("%s:%d", deployCfg.Host, deployCfg.Port)
-	var d net.Dialer
-	conn, err := d.DialContext(ctx, "tcp", addr)
-	if err != nil {
-		return errJSON("Failed to connect: %v", err)
-	}
-
-	sshConn, chans, reqs, err := ssh.NewClientConn(conn, addr, sshCfg)
-	if err != nil {
-		conn.Close()
-		return errJSON("SSH handshake failed: %v", err)
-	}
-	client := ssh.NewClient(sshConn, chans, reqs)
 	defer client.Close()
+	stop := context.AfterFunc(ctx, func() { _ = client.Close() })
+	defer stop()
 
 	sftpClient, err := sftp.NewClient(client)
 	if err != nil {
@@ -1457,17 +1455,17 @@ func sftpUploadDir(ctx context.Context, deployCfg HomepageDeployConfig, localDir
 			return fmt.Errorf("failed to create remote %s: %w", remotePath, err)
 		}
 
-		// Copy with context awareness: check cancellation periodically.
 		_, copyErr := remoteFile.ReadFrom(localFile)
-		// Check context after copy operation.
-		cancelErr := ctx.Err()
-		remoteFile.Close()
+		closeErr := remoteFile.Close()
 		localFile.Close()
-		if cancelErr != nil {
+		if cancelErr := ctx.Err(); cancelErr != nil {
 			return fmt.Errorf("upload cancelled during file %s: %w", relPath, cancelErr)
 		}
 		if copyErr != nil {
 			return fmt.Errorf("failed to upload %s: %w", relPath, copyErr)
+		}
+		if closeErr != nil {
+			return fmt.Errorf("failed to close remote file %s: %w", relPath, closeErr)
 		}
 		uploaded++
 		return nil

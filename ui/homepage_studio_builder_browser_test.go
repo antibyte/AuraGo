@@ -26,7 +26,7 @@ func TestHomepageStudioBuilderLocales(t *testing.T) {
 			if len(keys) < 80 {
 				t.Fatal("missing visual editor locale")
 			}
-			for _, key := range strings.Fields("spread ai aiPrompt aiNotice aiGenerate aiInsert aiWorking aiLimit aiFailed typography checks scan responsive zip outline copy paste pasteStyle") {
+			for _, key := range strings.Fields("spread ai aiPrompt aiNotice aiGenerate aiInsert aiWorking aiLimit aiFailed typography checks scan responsive zip outline copy paste pasteStyle publish pub_service pub_review pub_notice pub_replace pub_unconfirmed") {
 				if dict["homepage_studio.builder_"+key] == "" {
 					t.Errorf("missing builder translation for %s", key)
 				}
@@ -40,7 +40,7 @@ func TestHomepageStudioBuilderLocales(t *testing.T) {
 	}
 	source := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
 	last := -1
-	for _, file := range []string{"homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-inspector.js", "homepage-studio-workspace.js", "homepage-studio-templates.js", "homepage-studio-gallery.js", "homepage-studio-builder.js", "homepage-studio.js"} {
+	for _, file := range []string{"homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-inspector.js", "homepage-studio-workspace.js", "homepage-studio-templates.js", "homepage-studio-gallery.js", "homepage-studio-publish.js", "homepage-studio-builder.js", "homepage-studio.js"} {
 		i := strings.Index(source, "/js/desktop/apps/"+file)
 		if i <= last {
 			t.Fatalf("missing or misplaced %s", file)
@@ -58,7 +58,7 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	defer page.MustClose()
 	page.MustSetViewport(1240, 760, 1, false)
 	page.MustSetDocumentContent(`<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="margin:0"><div id="hp-host"></div></body></html>`)
-	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-blocks", "-canvas", "-inspector", "-workspace", "-templates", "-gallery", "-builder", ""} {
+	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-blocks", "-canvas", "-inspector", "-workspace", "-templates", "-gallery", "-publish", "-builder", ""} {
 		if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio"+suffix+".js")); err != nil {
 			t.Fatal(err)
 		}

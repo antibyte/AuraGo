@@ -223,6 +223,33 @@ sites and externally changed files are protected. If a save reports a
 conflict, download the draft before reloading the project. Open that download
 to continue in a new site. Closing without saving discards in-memory edits.
 
+### Publish a website from the page builder
+
+Choose **Publish**, select a service and review the included pages, warnings,
+account and destination. The final **Publish** saves the active draft if needed
+and sends all reviewed builder pages, including embedded images. Other workspace
+files stay local. The ZIP limits apply. A changed page or destination stops the
+upload. A saved draft remains available even if the transfer fails.
+
+Publishing requires a writable Desktop administrator session, an enabled
+Homepage workspace and permission to deploy with the selected service. Configure
+credentials in Settings. Existing destinations can be overwritten and preview
+links can be publicly accessible.
+
+| Service | Choices and prerequisites |
+| --- | --- |
+| Netlify | Choose an existing site or enable site management to create one by name. Select production or a draft preview. |
+| Vercel | Use the configured `default_project_id` or, with no bound project, enable project management to create one. Configure the team ID for team deployments. Select production or preview. The CLI uses the managed Homepage development container. |
+| here.now | Give a new site a display name and let the service assign the address, or select an existing site in the configured account. |
+| SFTP | Enable Homepage deployment and configure host, port, user, path and a key or password. Matching files are overwritten. Other files on the server remain. Check the website on the server after upload. |
+| Local server | Enable the Homepage web server. The selected site replaces the current Caddy publication at the configured address. |
+
+Vercel and Caddy require writable Docker access and Homepage container
+management. To update a newly created Vercel project later, bind its returned
+`prj_` ID in the Vercel settings. For SFTP, make sure the server's SSH host
+key is trusted by the AuraGo service account. If the result is unconfirmed,
+check the provider before retrying. A site may already have been created.
+
 ### Studio chat and design selection
 
 Homepage Studio chat sends the selected site's `managed_site_id`. The agent is

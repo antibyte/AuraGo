@@ -1,4 +1,4 @@
-/* Manual Homepage Studio editor. Only explicit image creation calls a provider. */
+/* Manual Homepage Studio editor. External actions require an explicit user choice. */
 (function () {
     'use strict';
     const B = window.HomepageStudioBlocks;
@@ -37,7 +37,7 @@
         let undo = [], redo = [], group = '', lastInput = 0;
         let shell, canvas, lifetime, busy = false, lock = !!readonly;
         let imageReady = false, imageJob = null;
-        let clipboard, refreshPanel, hideFormat, dismissGallery;
+        let clipboard, refreshPanel, hideFormat, dismissGallery, publication;
         let reports = new Map();
         const names = () => [...new Set([name, ...pages])];
         function sidebar() {
@@ -69,9 +69,8 @@
             shell.classList.toggle('is-preview', state.preview);
             shell.classList.toggle('is-busy', busy);
             shell.setAttribute('aria-busy', String(busy && !imageJob));
-            q('.hpb-work').inert = busy;
-            q('.hpb-tools').inert = busy;
-            q('.hpb-new').inert = busy;
+            q('.hpb-work').inert = q('.hpb-tools').inert = q('.hpb-new').inert = busy || !!publication;
+            q('[data-do="publish"]').disabled = lock || !state.page.blocks.length;
             q('[data-do="undo"]').disabled = !undo.length || state.preview;
             q('[data-do="redo"]').disabled = !redo.length || state.preview;
             q('[data-do="save"]').disabled = lock || !state.page.blocks.length || (!edits && !!version);
@@ -361,9 +360,9 @@
                 downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), name);
             } catch (_) { message('invalid', true); }
         }
-        async function website(exportZip) {
-            const { signal } = lifetime;
+        async function collect(exportZip, signal) {
             const files = [], results = new Map();
+            const versions = {};
             const encoder = new TextEncoder();
             let size = 0;
             async function fetchPage(file) {
@@ -372,26 +371,31 @@
                 if (signal.aborted || data?.site_id !== id || data.page !== file || !data.version) throw new Error();
                 return data;
             }
+            // Include the active draft even when it has never been saved.
+            const first = id ? await fetchPage('index.html') : null;
+            if (first?.pages) pages = first.pages;
+            const list = names();
+            if (list.length > 300) throw new Error();
+            for (const file of list) {
+                const current = file === name;
+                const data = current ? null : file === 'index.html' ? first : await fetchPage(file);
+                const page = current ? state.page : B.parse(data.html);
+                const bytes = encoder.encode(current ? B.serialize(page) : data.html);
+                versions[file] = current ? version : data.version;
+                size += bytes.length;
+                if (size > 64 * 1024 * 1024) throw new Error();
+                if (exportZip) files.push([file,bytes]);
+                else results.set(file, W.check(page, list, pageLimit));
+            }
+            return { files, results, versions, size };
+        }
+        async function website(exportZip) {
+            const { signal } = lifetime;
             busy = true;
             update();
             message('loading');
             try {
-                // Refresh the directory before collecting pages, including when
-                // the active page is a draft that has never been saved.
-                const first = id ? await fetchPage('index.html') : null;
-                if (first?.pages) pages = first.pages;
-                const list = names();
-                if (list.length > 300) throw new Error();
-                for (const file of list) {
-                    const current = file === name;
-                    const html = current ? B.serialize(state.page) : (file === 'index.html' ? first : await fetchPage(file)).html;
-                    const page = current ? state.page : B.parse(html);
-                    const bytes = encoder.encode(html);
-                    size += bytes.length;
-                    if (size > 64 * 1024 * 1024) throw new Error();
-                    if (exportZip) files.push([file,bytes]);
-                    else results.set(file, W.check(page, list, pageLimit));
-                }
+                const {files, results} = await collect(exportZip,signal);
                 if (signal.aborted) return;
                 if (exportZip) downloadBlob(W.zip(files), 'website.zip');
                 else reports = results;
@@ -400,6 +404,34 @@
             } catch (_) {
                 if (!signal.aborted) message('collectFailed', true);
             } finally { if (!signal.aborted) { busy = false; update(); } }
+        }
+        function publish() {
+            if (lock || busy || publication || !state.page.blocks.length) return;
+            hideFormat();
+            const expected = revision();
+            publication = window.HomepageStudioPublish.open({
+                shell, api, label, tr, title:state.page.title, lifetime:lifetime.signal,
+                collect:signal => collect(false,signal),
+                done() { publication = null; update(); },
+                async submit(submitRequest, versions, signal) {
+                    if (busy || lock || expected !== revision() || signal.aborted) return {state:'changed'};
+                    if ((!version || dirty()) && !await save(expected)) {
+                        return {state:'saveFailed',saveError:shell && q('.hpb-message').textContent};
+                    }
+                    if (signal.aborted || lock || !shell || expected !== revision()) return {state:'changed'};
+                    busy = true;
+                    update();
+                    try {
+                        const result = await submitRequest({site_id:id,versions:{...versions,[name]:version}});
+                        if (!signal.aborted) studioSites?.load()?.catch(() => {});
+                        return result;
+                    } finally {
+                        busy = false;
+                        if (shell) update();
+                    }
+                }
+            });
+            update();
         }
         async function prepareImage(file) {
             let bitmap;
@@ -589,6 +621,7 @@
                 case 'blocks': case 'props': panel(key); break;
                 case 'close': if (await canLeave()) close(); break;
                 case 'save': await save(); break;
+                case 'publish': publish(); break;
                 case 'undo': step(undo, redo); break;
                 case 'redo': step(redo, undo); break;
                 case 'page': choose(''); break;
@@ -731,6 +764,7 @@
                         `<button type="button" aria-pressed="${key === 'fluid'}" aria-label="${esc(label(key))}" title="${esc(label(key))}" data-device="${key}">${glyph}</button>`).join('')}</div>
                     ${button('import','⇧')}<input type="file" hidden data-import accept=".html,text/html">
                     ${button('export','⇩')}${button('zip','ZIP')}${button('preview','◉','preview',true)}${button('save','✓','save',true)}
+                    ${button('publish','↗','publish',true)}
                 </div>
                 <div class="hpb-new" hidden>
                     <label>${esc(label('newPage'))} <input data-slug placeholder="studio" maxlength="63">.html</label>
@@ -828,6 +862,7 @@
             launch.disabled = lock;
             if (shell) {
                 dismissGallery?.();
+                if (lock) publication?.();
                 if (lock) dismissImage();
                 else checkImages();
                 state.preview = lock;

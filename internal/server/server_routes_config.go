@@ -192,6 +192,7 @@ func (s *Server) registerConfigAPIRoutes(mux *http.ServeMux, sse *SSEBroadcaster
 	mux.HandleFunc("/api/homepage/sites/", handleHomepageSiteByID(s))
 	mux.HandleFunc("/api/homepage/studio-preview", handleHomepageStudioPreviewLink(s))
 	mux.HandleFunc("/api/homepage/studio-page", handleHomepageStudioPage(s))
+	mux.HandleFunc("/api/homepage/studio-publish", handleHomepageStudioPublish(s))
 	mux.HandleFunc("/api/homepage/studio-image", handleHomepageStudioImage(s, tools.GenerateImageContext))
 	mux.HandleFunc(homepageStudioPreviewPrefix, handleHomepageStudioPreview(s))
 	mux.HandleFunc("/api/homepage/designs", handleHomepageDesigns(s))

@@ -1033,6 +1033,13 @@ Server-owned HTTP and cross-component integration contracts.
   builder file validation, version checks and journaled writes. Never pass
   a client-supplied project directory to this endpoint. Verify
   `TestHomepageStudioPage` and `TestHomepageStudioPageRenderer`.
+- `/api/homepage/studio-publish` and its Desktop alias use the same admin
+  boundary. GET reports local readiness. Only an explicit Netlify or here.now
+  selector lists remote sites. POST requires execute access, confirmation,
+  versions and a matching server binding. Re-resolve the account, grants,
+  workspace and Vault credentials under the operation lock. Never accept a
+  remote path, token or command from the client. Verify `TestHomepageStudioPublishRoute`
+  and `TestHomepageStudioPublishSFTP` using the local SSH fixture.
 - `GET /api/homepage/studio-image` reports local readiness only. Its POST
   accepts a prompt from a writable Desktop admin and uses the saved image
   provider and defaults directly, independently of project storage and chat.
