@@ -18,6 +18,8 @@ func TestDesktopInfraLiveIndicatorBrowser(t *testing.T) {
 		switch index {
 		case 2:
 			node["live"] = "live"
+			node["power"] = "running"
+			node["sources"] = []any{fixture.source("registry", "lab", "host", "Atlas hypervisor")}
 		case 3:
 			node["live"] = "offline"
 		case 4:
@@ -40,6 +42,28 @@ func TestDesktopInfraLiveIndicatorBrowser(t *testing.T) {
 		return !!live&&!!offline&&!!unknown&&!quiet&&live.getAttribute('aria-hidden')==='true';
 	}`).Bool() {
 		t.Fatal("the map card must show the live dot of every asset that has a signal and none for an asset without")
+	}
+
+	// The full-size lens extends beyond the frame, including its clickable area.
+	// The reachability, source and power marks share its rim with the west handle.
+	page.MustEval(`()=>document.querySelector('[data-action="zoom-reset"]').click()`)
+	infraPolishSettle(page)
+	if !page.MustEval(`()=>{
+		const card=document.querySelector('[data-node="fixture-node-0002"]'), frame=card.getBoundingClientRect();
+		const lens=card.querySelector('.infra-card-icon'), r=lens.getBoundingClientRect();
+		const cx=r.left+r.width/2, cy=r.top+r.height/2;
+		const badge=document.querySelector('[data-toggle-host-services="fixture-node-0002"]').getBoundingClientRect();
+		return frame.width===216 && frame.height===64 && r.width===r.height && r.top<frame.top && r.bottom>frame.bottom && r.left<frame.left &&
+			getComputedStyle(lens).borderRadius==='50%' && lens.querySelector('img').offsetWidth>=60 &&
+			document.elementFromPoint(cx,(r.top+frame.top)/2)?.closest('.infra-card')===card &&
+			r.right<card.querySelector('.infra-card-text').getBoundingClientRect().left &&
+			['.infra-live-dot','.infra-card-status','.infra-card-power','[data-connect-handle="w"]'].every(selector=>{
+				const mark=card.querySelector(selector).getBoundingClientRect();
+				const distance=Math.hypot(mark.left+mark.width/2-cx,mark.top+mark.height/2-cy);
+				return Math.abs(distance-r.width/2)<3 && mark.bottom<=badge.top;
+			});
+	}`).Bool() {
+		t.Fatal("the full map lens must overhang the card, keep the icon large and leave its rim indicators clear of the guest badge")
 	}
 
 	// The List shows the same dot next to the name and names the state for a screen reader.

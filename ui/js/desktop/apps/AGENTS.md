@@ -508,6 +508,11 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - World coordinates: an asset placement is the centre of its 216×64 card; a place placement is the top-left of its
   region plus `w`/`h`. Cards sit at `left`/`top` world px inside `[data-scene]`, which carries the only transform
   (`translate(x, y) scale(z)`, zoom 0.25–2).
+- On the Map and in Topology, the full card's round 76 px glass lens projects above, below and to the left of the
+  frame. Keep the 66 px artwork under the reflection and the indicators and west handle on the rim. Only the artwork
+  and reflection move on hover or keyboard focus. Long names may wrap to two lines. Keep compact zoom's centred
+  28 px lens, the one-line label and the world bounds unchanged. Verify `TestDesktopInfraLiveIndicatorBrowser`
+  and `TestDesktopInfraSemanticZoomBrowser`.
 - Every position, parent or size change goes through `store.dispatch` with an `InfraAppStore.commands` object. The
   store keeps one `PUT /layout` in flight per view, coalesces later moves, rebases once on 409 (fresh snapshot, same
   intents) and leaves a second failure unsaved behind `[data-action="retry-layout"]`. A conflict clears that view's

@@ -38,20 +38,39 @@
 .infra-viewport.is-zoom-low .infra-edge-label, .infra-edge.is-label-clash .infra-edge-label { visibility: hidden; }
 .infra-edge:hover .infra-edge-label, .infra-edge.is-selected .infra-edge-label { visibility: visible; fill: var(--vd-text); }
 .infra-edge-preview { fill: none; stroke: var(--vd-accent); stroke-width: 2px; stroke-dasharray: 4 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.infra-card { position: absolute; z-index: 1; width: 216px; height: 64px; transform: translate(-50%, -50%); display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 7px; padding: 0 4px 0 7px; border: 1px solid var(--vd-mat-card-border, var(--vd-theme-border)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: var(--vd-mat-card, var(--vd-theme-panel-bg)); color: var(--vd-text); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--infra-kind, var(--vd-accent)) 72%, transparent), inset 0 1px 0 color-mix(in srgb, var(--vd-text) 7%, transparent), var(--vd-mat-card-shadow, var(--vd-theme-shadow-panel)); font: inherit; text-align: left; cursor: default; --infra-state: transparent; }
+.infra-card { position: absolute; z-index: 1; width: 216px; height: 64px; transform: translate(-50%, -50%); display: grid; grid-template-columns: 62px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 7px; padding: 0 6px 0 0; border: 1px solid var(--vd-mat-card-border, var(--vd-theme-border)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: var(--vd-mat-card, var(--vd-theme-panel-bg)); color: var(--vd-text); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--infra-kind, var(--vd-accent)) 72%, transparent), inset 0 1px 0 color-mix(in srgb, var(--vd-text) 7%, transparent), var(--vd-mat-card-shadow, var(--vd-theme-shadow-panel)); font: inherit; text-align: left; cursor: default; --infra-state: transparent; }
+.infra-viewport:not(.is-compact) .infra-card { border-top-left-radius: 32px; border-bottom-left-radius: 32px; }
 .infra-card[data-state="current"] { --infra-state: var(--infra-ok-ring); }
 .infra-card[data-state="stale"] { --infra-state: var(--infra-warn-ring); }
 .infra-card[data-state="removed"] { --infra-state: var(--infra-bad-ring); }
 .infra-card[data-state="unknown"] { --infra-state: var(--vd-theme-muted); }
 .infra-card:has(.infra-live-dot[data-live="offline"]) { border-color: color-mix(in srgb, var(--infra-bad) 42%, var(--vd-mat-card-border, var(--vd-theme-border))); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--infra-bad) 85%, transparent), inset 0 1px 0 color-mix(in srgb, var(--vd-text) 7%, transparent), var(--vd-mat-card-shadow, var(--vd-theme-shadow-panel)); }
-.infra-card-icon { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--ds-radius-sm); background: linear-gradient(145deg, color-mix(in srgb, var(--infra-kind, var(--vd-accent)) 18%, var(--infra-field-color)), var(--infra-field-color)); box-shadow: 0 0 0 2px var(--infra-state), inset 0 1px 0 color-mix(in srgb, var(--vd-text) 10%, transparent); --infra-live-ring: var(--infra-card-color); }
-.infra-card-icon img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+/* The lens overhangs the fixed card on three sides. Keep the glass clear over the artwork. */
+.infra-card-icon {
+  --infra-glint: light-dark(var(--infra-card-strong), var(--vd-text));
+  --infra-shade: light-dark(var(--vd-text), var(--vd-bg));
+  position: relative; justify-self: end; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
+  background: radial-gradient(circle at 54% 70%, color-mix(in srgb, var(--infra-kind, var(--vd-accent)) 26%, var(--infra-field-color)), var(--infra-well-color) 85%);
+  box-shadow: 0 0 0 2px var(--infra-state), 0 0 0 3px var(--infra-card-strong), 0 4px 9px color-mix(in srgb, var(--infra-shade) 46%, transparent);
+}
+.infra-card-icon img { width: 66px; height: 66px; object-fit: contain; pointer-events: none; }
+.infra-card-icon::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transform: rotate(-24deg);
+  background:
+    radial-gradient(ellipse 23% 6% at 48% 8%, color-mix(in srgb, var(--infra-glint) 54%, transparent), transparent 92%),
+    radial-gradient(ellipse 64% 46% at 48% 1%, color-mix(in srgb, var(--infra-glint) 46%, transparent), color-mix(in srgb, var(--infra-glint) 9%, transparent) 65%, transparent 70%),
+    radial-gradient(ellipse 50% 24% at 62% 103%, color-mix(in srgb, var(--infra-glint) 28%, transparent), transparent 82%);
+  box-shadow: inset 0 1.5px 1px color-mix(in srgb, var(--infra-glint) 60%, transparent), inset 0 -1px 1px color-mix(in srgb, var(--infra-glint) 32%, transparent), inset 0 0 5px 2px color-mix(in srgb, var(--infra-shade) 38%, transparent);
+}
+.infra-card-icon .infra-live-dot { left: 14%; top: 14%; transform: translate(-50%, -50%); z-index: 1; }
 .infra-card-text { display: grid; min-width: 0; }
 /* A1 semantic zoom: --infra-name-k / --infra-header-k / --infra-lane-k come from paintLevels (infra-canvas.js). A label is counter-scaled with a transform, never by font size, and its box shrinks by the same factor so it keeps the width it had in the card. */
-.infra-card-name { max-width: calc(100% / var(--infra-name-k, 1)); overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; transform: scale(var(--infra-name-k, 1)); transform-origin: 0 50%; }
-.infra-card-meta { overflow: hidden; color: var(--vd-theme-muted); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
-.infra-card-status { position: absolute; right: -6px; top: -6px; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 50%; background: var(--infra-card-color); color: var(--infra-state); font-size: 10px; line-height: 1; }
-.infra-card-power { position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border: 2px solid var(--infra-card-color); border-radius: 50%; background: var(--vd-theme-muted); }
+.infra-card-name { max-width: calc(100% / var(--infra-name-k, 1)); overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-overflow: ellipsis; transform: scale(var(--infra-name-k, 1)); transform-origin: 0 50%; }
+.infra-viewport:not(.is-compact) .infra-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; overflow-wrap: anywhere; line-height: 1.1; }
+.infra-card-meta { overflow: hidden; color: var(--vd-theme-muted); font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.infra-viewport:not(.is-compact) .infra-card:has(+ .infra-card-badge) .infra-card-text { margin-bottom: 8px; }
+.infra-card-status { position: absolute; right: 14%; top: 14%; transform: translate(50%, -50%); z-index: 1; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 50%; background: var(--infra-card-color); color: var(--infra-state); font-size: 10px; line-height: 1; }
+.infra-card-power { position: absolute; right: 3%; bottom: 31%; transform: translate(50%, 50%); z-index: 1; width: 11px; height: 11px; border: 2px solid var(--infra-card-color); border-radius: 50%; background: var(--vd-theme-muted); }
 .infra-card-power[data-power="running"], .infra-guest-chip[data-power="running"] i { background: var(--ds-color-success-fg); }
 .infra-card-power[data-power="running"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-color-success-fg) 24%, transparent); }
 .infra-card-power[data-power="stopped"], .infra-guest-chip[data-power="stopped"] i { background: var(--ds-color-danger-fg); }
@@ -66,8 +85,9 @@
 /* Compact card (zoom below 0.65): the box and its hit area stay 216x64; it shows the icon (28 px, counter-scaled by --infra-icon-k to about 20 px on screen, A24; status ring kept) and the name under it on one line with an ellipsis, at most as wide as its card (216 px, so it never touches a neighbour in the row). A name that would cover another card's icon is hidden (is-name-clash, paintNameClash in infra-canvas.js) until its card is hovered, focused or selected; those cards rise by z-index, never by transform. */
 .infra-viewport.is-compact .infra-card { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 0; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--vd-text) 7%, transparent), var(--vd-mat-card-shadow, var(--vd-theme-shadow-panel)); }
 .infra-viewport.is-compact .infra-card[aria-pressed="true"] { box-shadow: 0 0 0 5px color-mix(in srgb, var(--vd-accent) 22%, transparent), var(--vd-theme-shadow-modal); }
-.infra-viewport.is-compact .infra-card-icon { width: 28px; height: 28px; box-shadow: 0 0 0 var(--infra-icon-ring, 2px) var(--infra-state); transform: scale(var(--infra-icon-k, 1)); }
+.infra-viewport.is-compact .infra-card-icon { justify-self: center; width: 28px; height: 28px; box-shadow: 0 0 0 var(--infra-icon-ring, 2px) var(--infra-state); transform: scale(var(--infra-icon-k, 1)); }
 .infra-viewport.is-compact .infra-card-icon img { width: 24px; height: 24px; }
+.infra-viewport.is-compact .infra-card-power { right: 14%; bottom: 14%; }
 .infra-viewport.is-compact .infra-card-meta, .infra-viewport.is-compact .infra-card-status, .infra-viewport.is-compact .infra-card-badge { display: none; }
 .infra-viewport.is-compact .infra-card-text { position: absolute; left: 50%; top: calc(100% + 4px); width: 216px; transform: translateX(-50%); text-align: center; }
 .infra-viewport.is-compact .infra-card-name { box-sizing: border-box; width: fit-content; margin: 0 auto; padding: 1px 6px; border-radius: var(--ds-radius-sm); background: color-mix(in srgb, var(--infra-well-color) 86%, transparent); display: block; white-space: nowrap; text-overflow: ellipsis; transform-origin: 50% 0; text-shadow: 0 0 3px var(--infra-well-color), 0 0 3px var(--infra-well-color), 0 0 6px var(--infra-well-color); }
@@ -79,8 +99,10 @@
 .infra-card-handle[data-connect-handle="s"] { bottom: -6px; left: calc(50% - 5px); }
 .infra-card-handle[data-connect-handle="e"] { right: -6px; top: calc(50% - 5px); }
 .infra-card-handle[data-connect-handle="w"] { left: -6px; top: calc(50% - 5px); }
+.infra-viewport:not(.is-compact) .infra-card-handle[data-connect-handle="w"] { left: -20px; }
 .infra-card:hover .infra-card-handle, .infra-card[aria-pressed="true"] .infra-card-handle, .infra-viewport[data-tool="connect"] .infra-card-handle { opacity: 1; }
-.infra-card-badge { position: absolute; z-index: 3; transform: translate(-50%, 22px); display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--infra-outline) 90%, transparent); border-radius: var(--ds-radius-full); background: var(--infra-card-strong); box-shadow: var(--vd-theme-shadow-panel); color: var(--vd-text); font: 600 13px/22px var(--vd-font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+/* Shift a centred badge clear of the lens only as far as the right edge allows. */
+.infra-card-badge { position: absolute; z-index: 3; transform: translate(clamp(-50%, -54px, 104px - 100%), 22px); display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--infra-outline) 90%, transparent); border-radius: var(--ds-radius-full); background: var(--infra-card-strong); box-shadow: var(--vd-theme-shadow-panel); color: var(--vd-text); font: 600 13px/22px var(--vd-font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
 .infra-card-badge:hover { border-color: var(--vd-theme-accent-border); background: color-mix(in srgb, var(--vd-accent) 12%, var(--infra-card-strong)); }
 .infra-card-badge[aria-expanded="true"] { border-color: var(--vd-theme-accent-border); background: color-mix(in srgb, var(--vd-accent) 18%, var(--infra-card-strong)); }
 .infra-badge-glyph { display: inline-grid; place-items: center; color: var(--infra-link); }
@@ -207,6 +229,10 @@
 @keyframes infra-form-in { from { opacity: .35; } }
 @keyframes infra-dash-flow { to { stroke-dashoffset: -22; } }
 @media (prefers-reduced-motion: no-preference) {
+  body:not([data-animations="false"]) .infra-viewport:not(.is-compact) .infra-card-icon img,
+  body:not([data-animations="false"]) .infra-viewport:not(.is-compact) .infra-card-icon::after { transition: transform var(--ds-motion-duration-base) var(--ds-motion-ease-decel); }
+  body:not([data-animations="false"]) .infra-viewport:not(.is-compact) .infra-card:is(:hover, :focus-visible) .infra-card-icon img { transform: scale(1.06); }
+  body:not([data-animations="false"]) .infra-viewport:not(.is-compact) .infra-card:is(:hover, :focus-visible) .infra-card-icon::after { transform: rotate(-12deg); }
   body:not([data-animations="false"]) .infra-viewport.is-form-switching .infra-card-icon, body:not([data-animations="false"]) .infra-viewport.is-form-switching .infra-card-text { animation: infra-form-in var(--ds-motion-duration-fast) var(--ds-motion-ease-decel); }
   body:not([data-animations="false"]) .infra-card { transition: box-shadow var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), opacity var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
   body:not([data-animations="false"]) .infra-card-handle, body:not([data-animations="false"]) .infra-card-badge, body:not([data-animations="false"]) .infra-region-header, body:not([data-animations="false"]) .infra-tools button { transition: opacity var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
