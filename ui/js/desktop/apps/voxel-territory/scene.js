@@ -5,6 +5,9 @@ import { fallMotion } from './fall.js';
 import { town, machinery, masonry } from './scenery.js';
 import { highGround } from './landview.js';
 import { armory } from './units.js';
+import { graphicsControl, ULTRA } from './graphics.js';
+import { lightField } from './lighting.js';
+import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { fieldStores, handTools } from './equipment.js';
 
 function disposeTree(root) {
@@ -18,9 +21,10 @@ function disposeTree(root) {
     for (const entry of list) entry.dispose();
     root.clear();
 }
-function skyDome(s, scene) {
+function skyDome(s, scene, ultra) {
     const uniforms = {
         top: { value: new T.Color(s.sky) },
+        lightDir: { value: new T.Vector3(0.79, 0.42, -0.33).normalize() },
         base: { value: new T.Color(s.fog) },
         night: { value: +(s.mood === 'night') },
         time: { value: 0 },
@@ -29,11 +33,12 @@ function skyDome(s, scene) {
         new T.SphereGeometry(160, 32, 18),
         new T.ShaderMaterial({
             uniforms,
+            defines: ultra ? { VT_ULTRA: 1 } : {},
             side: T.BackSide,
             depthWrite: false,
             vertexShader: `varying vec3 pt;
         void main(){pt=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-            fragmentShader: `varying vec3 pt;uniform vec3 top,base;uniform float night,time;
+            fragmentShader: `varying vec3 pt;uniform vec3 top,base,lightDir;uniform float night,time;
         float hash(vec2 p){return fract(sin(dot(p,vec2(17.13,71.77)))*4134.27);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -42,9 +47,16 @@ function skyDome(s, scene) {
           vec3 col=mix(base,top,t);vec2 uv=ray.xz/(abs(ray.y)+.08)*1.25+vec2(time*.004,0.);
           float cloud=n(uv)*.6+n(uv*2.7)*.25+n(uv*6.)*.15;
           col=mix(col,base*1.14,smoothstep(.43,.88,cloud)*.68*t);
-          vec3 dir=normalize(vec3(.79,.42,-.33));float a=max(0.,dot(ray,dir));
+          float a=max(0.,dot(ray,lightDir));
+          #ifdef VT_ULTRA
+          col+=mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,8.)*.26+pow(a,75.)*.91+smoothstep(.9993,.99967,a)*4.3);
+          #else
           col+=mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,24.)*.25+smoothstep(.9982,.9986,a)*1.6);
+          #endif
           col+=night*step(.998,hash(floor(ray.xz/(ray.y+.09)*180.)))*t*.63;
+          #ifdef VT_ULTRA
+          col*=mix(1.46,.92,night);
+          #endif
           gl_FragColor=vec4(col,1.);
           #include <colorspace_fragment>
         }`,
@@ -185,6 +197,9 @@ const tours = [
 ];
 export function createView(canvas, kit) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const graphics = graphicsControl(supportsUltra(renderer), softwareRenderer(renderer));
+    let post = null,
+        history;
     renderer.autoClear = false;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
@@ -194,7 +209,8 @@ export function createView(canvas, kit) {
         tools = handTools(overlay),
         rig = armory(kit),
         unitRoot = new T.Group();
-    overlay.add(new T.HemisphereLight(0xfff6df, 0x8295a6, 2.1));
+    const fill = new T.HemisphereLight(0xfff6df, 0x8295a6, 2.1);
+    overlay.add(fill);
     const key = new T.DirectionalLight(0xffdea6, 2.45);
     key.position.set(3, 5, 4);
     overlay.add(key);
@@ -204,7 +220,8 @@ export function createView(canvas, kit) {
     const lamp = new T.PointLight(0xffaf4f, 0, 2);
     overlay.add(lamp);
     lamp.position.set(0.23, 0.05, -0.8);
-    let impactShake = 0;
+    let impactShake = 0,
+        lightFlash = 0;
     let scene,
         world,
         weather,
@@ -220,46 +237,71 @@ export function createView(canvas, kit) {
         spots = [];
     const floor = (x, z, y) => floorAt(world, x, z, y);
     const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
-    function load(index) {
-        if (world?.index === index) return;
+    function load(index, ultra) {
+        if (world?.index === index && !!post === ultra) return;
+        if (world?.index !== index) history = {};
         if (scene) {
             scene.remove(unitRoot);
             disposeTree(scene);
         }
+        if (ultra) post ??= lens(renderer);
+        else {
+            post?.dispose();
+            post = null;
+        }
+        const field = ultra ? lightField() : null;
+        rig.detail(ultra);
         world = makeWorld(index);
         const site = sites[index];
         scene = new T.Scene();
-        scene.fog = new T.FogExp2(site.fog, [0.019, 0.014, 0.017, 0.024, 0.021, 0.022][index]);
-        sky = skyDome(site, scene);
-        const mat = masonry(),
+        const density = ultra
+            ? [0.016, 0.0105, 0.014, 0.021, 0.016, 0.018]
+            : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022];
+        scene.fog = new T.FogExp2(site.fog, density[index]);
+        sky = skyDome(site, scene, ultra);
+        const mat = masonry(ultra),
             light = new T.MeshBasicMaterial({ vertexColors: true });
-        const lights = town(world, scene, mat, light);
-        land = highGround(world, scene, mat, light, lights);
+        if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
+        const lights = town(world, scene, mat, light, field);
+        land = highGround(world, scene, mat, light, lights, field, history);
+        if (field) sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
         glows(lights, scene);
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index);
         weather = atmosphere(world, scene);
         const night = index === 0 || index === 4;
-        scene.add(new T.HemisphereLight(night ? 0xaacbfc : 0xfff6e8, night ? 0x71606a : 0xb1a397, night ? 1.06 : 1.75));
-        sun = new T.DirectionalLight(night ? 0xbedaff : site.sun, night ? 1.25 : 2.16);
+        key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
+        key.intensity = ultra ? (night ? 1.32 : 1.88) : 2.45;
+        rim.intensity = ultra ? (night ? 1.26 : 2.28) : 2.5;
+        fill.intensity = ultra ? (night ? 1.19 : 1.84) : 2.1;
+        lightFlash = lamp.intensity = 0;
+        rim.color.setHex(ultra ? 0xa8d7fc : 0x9fe0ff);
+        const ambient = ultra
+            ? new T.HemisphereLight(night ? 0xb3d2ff : 0xbddeff, night ? 0x796268 : 0xe9bc9c, night ? 1.09 : 1.32)
+            : new T.HemisphereLight(night ? 0xaacbfc : 0xfff6e8, night ? 0x71606a : 0xb1a397, night ? 1.06 : 1.75);
+        scene.add(ambient);
+        const strength = ultra ? [1.18, 3.85, 4.75, 2.54, 1.18, 3.85][index] : night ? 1.25 : 2.16;
+        sun = new T.DirectionalLight(night ? 0xbedaff : ultra && index === 1 ? 0xffdda2 : site.sun, strength);
         sun.castShadow = true;
-        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.mapSize.setScalar(ultra ? 3072 : 2048);
         Object.assign(sun.shadow.camera, { left: -38, right: 38, bottom: -38, top: 38, near: 0.5, far: 170 });
-        sun.shadow.bias = -0.00032;
-        sun.shadow.normalBias = 0.034;
+        sun.shadow.radius = ultra ? 2.3 : 1;
+        sun.shadow.bias = ultra ? -0.00015 : -0.00032;
+        sun.shadow.normalBias = ultra ? 0.019 : 0.034;
         sun.shadow.camera.updateProjectionMatrix();
         scene.add(sun, sun.target, unitRoot);
         spots = Array.from({ length: 4 }, () => {
-            const l = new T.PointLight(0xffaf58, night ? 13 : 5.7, 8, 1.5);
+            const l = ultra
+                ? new T.PointLight(0xffaf58, night ? 24 : 9.3, 10, 1.46)
+                : new T.PointLight(0xffaf58, night ? 13 : 5.7, 8, 1.5);
             scene.add(l);
             return l;
         });
         world.lights = lights;
     }
-    function resize(quality) {
+    function resize(quality, ratio) {
         const w = Math.max(2, canvas.clientWidth),
             h = Math.max(2, canvas.clientHeight);
-        const ratio = quality === 0 ? 0.73 : quality === 1 ? 1 : Math.min(1.6, window.devicePixelRatio || 1);
         if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
             renderer.setPixelRatio(ratio);
             renderer.setSize(w, h, false);
@@ -279,8 +321,16 @@ export function createView(canvas, kit) {
     function draw(s, options, clock, events, menu, zoom = false) {
         const dt = clamp(clock - last, 0, 0.1);
         last = clock;
-        resize(options.quality);
-        load(s.index);
+        const { level, scale } = graphics.frame(
+            options.quality,
+            clock,
+            canvas.clientWidth,
+            canvas.clientHeight,
+            window.devicePixelRatio,
+            menu,
+        );
+        resize(level, scale);
+        load(s.index, level === ULTRA);
         const climbing = !menu && s.actors[s.player].climbing;
         if (climbing) zoom = false;
         const binoculars = !menu && !climbing && s.actors[s.player].slot === 7;
@@ -297,7 +347,8 @@ export function createView(canvas, kit) {
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
         if (menu) {
-            impactShake = 0;
+            impactShake = lightFlash = lamp.intensity = 0;
+            if (post) rim.color.setHex(0xa8d7fc);
             let [x, y, z, tx, ty, tz] = tours[s.index];
             camera.position.set(x, y + (reduced ? 0 : Math.sin(clock * 0.39) * 0.07), z);
             camera.lookAt(tx, ty, tz + (reduced ? 0 : Math.sin(clock * 0.19) * 1.8));
@@ -332,11 +383,17 @@ export function createView(canvas, kit) {
             camera.position.set(p.x, (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob), p.z);
             camera.position.x -= Math.sin(p.yaw) * p.lean;
             camera.position.z += Math.cos(p.yaw) * p.lean;
+            lightFlash = reduced ? 0 : lightFlash * Math.exp(-dt * 5.4);
             impactShake *= Math.exp(-dt * 9.1);
             if (!reduced && p.hp)
                 for (const e of events) {
                     if (e.type === 'blast') {
                         const d = Math.hypot(p.x - e.x, p.z - e.z, p.y - e.y);
+                        if (post)
+                            lightFlash = Math.max(
+                                lightFlash,
+                                1.95 * Math.exp(-Math.max(0, s.time - e.time) * 4.2) * Math.max(0, 1 - d / 13),
+                            );
                         impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
                     }
                     if (e.type === 'land' && e.id === p.id)
@@ -353,7 +410,8 @@ export function createView(canvas, kit) {
             arms = display(arms, p.team, p.role, 0, true);
             arms.root.visible = !tools(climbing ? null : p, s.time, bob) && !!p.hp && !binoculars && !scoped;
             arms.update(p, s.time, zoom);
-            lamp.intensity = s.time - p.shot < 0.055 ? 1.2 : 0;
+            lamp.intensity = lightFlash + (s.time - p.shot < 0.055 ? 1.2 : 0);
+            if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
             for (const a of s.actors) {
                 if (a.id === s.player) {
                     if (units[a.id]) units[a.id].root.visible = false;
@@ -375,7 +433,8 @@ export function createView(canvas, kit) {
         sky.position.copy(eye);
         sky.material.uniforms.time.value = t;
         sun.position.copy(eye);
-        sun.position.add(new T.Vector3(36, 48, -17));
+        if (post) sun.position.addScaledVector(post.uniforms.dir.value, 59);
+        else sun.position.add(new T.Vector3(36, 48, -17));
         sun.target.position.set(eye.x, 0, eye.z);
         const byDist = (v) => (v[0] - eye.x) ** 2 + (v[2] - eye.z) ** 2;
         world.lights.sort((a, b) => byDist(a) - byDist(b));
@@ -386,8 +445,11 @@ export function createView(canvas, kit) {
         stores(s, t);
         stage(s, t);
         weather(t, dt, camera, events, reduced, s.stage);
-        renderer.clear();
-        renderer.render(scene, camera);
+        if (post) post.draw(scene, camera);
+        else {
+            renderer.clear();
+            renderer.render(scene, camera);
+        }
         renderer.clearDepth();
         renderer.render(overlay, hud);
     }
@@ -401,8 +463,9 @@ export function createView(canvas, kit) {
         if (scene) disposeTree(scene);
         rig.dispose();
         disposeTree(overlay);
+        post?.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
     }
-    return { draw, project, dispose, world: () => world };
+    return { draw, project, dispose, world: () => world, suspend: graphics.suspend, graphics: graphics.status };
 }

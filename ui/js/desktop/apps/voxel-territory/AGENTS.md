@@ -21,6 +21,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `supplies.js` owns racks, packs, revives and radio posts. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
+  `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
+  through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
+  `vegetation.js` and `plumes.js` supply Ultra foliage and atmospheric effects.
   `fall.js` samples the hit time and last movement from the match snapshot for
   articulated falls and camera descent. Keep collision and revive rules in the simulation.
   `panels.js` owns menus, radio captions and HUD. Styles live in
@@ -51,6 +54,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Store settings, aggregate stats and the campaign mission checkpoint locally in
   IndexedDB `aurago.voxel-territory`. Storage denial leaves the session playable.
   Translate every key in the sixteen desktop dictionaries, including captions.
+- Keep quality IDs 0–2 for existing manual choices, 3 for Ultra and 4 for Automatic
+  (new profile default). Persist only the choice. Sample active gameplay at the real
+  frame cadence. Ignore pauses, menus and isolated stalls. Reduce resolution before
+  dropping effects and wait for sustained recovery before increasing quality.
+  Keep HUD text at display resolution and gameplay independent of rendering.
+  For software renderers start Automatic at minimum load and allow normal recovery.
+  Fall back to High when Ultra is unavailable. Release render targets and the light
+  volume on shutdown or downgrade. Keep movable and breakable props out of the bake.
 
 ## Work Guidance
 
@@ -82,7 +93,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   class progression, mobility, vehicle repair and format transitions. Specialist tests
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
   fall damage, revival radio and sight lines. Presentation checks cover facade clearance,
-  climbing, falling, revival and audio priority.
+  climbing, falling, revival, audio priority, automatic quality and effects across switches.
+  Browser checks exercise the graphics selector and report the active scale and tier
+  with `AURAGO_VT_BENCHMARK=1`.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.

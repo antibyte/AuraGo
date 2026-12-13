@@ -3,10 +3,54 @@ import { readFileSync } from 'node:fs';
 import { Box3, Vector3, Scene, MeshBasicMaterial } from 'three';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
+
+function graphics() {
+    const controller = graphicsControl(true);
+    let time = 0;
+    function run(seconds, fps, selected = AUTO, menu = false, device = controller, dpr = 1) {
+        for (let i = 0; i < seconds * fps; i++) device.frame(selected, (time += 1 / fps), 1600, 900, dpr, menu);
+        return device.status();
+    }
+    const best = { choice: AUTO, level: ULTRA, scale: 1, fps: 0, ultraAvailable: true };
+    assert.deepEqual(run(12, 3, AUTO, true), best, 'menu timing affected play');
+    assert.deepEqual(run(8, 60), { ...best, fps: 60 });
+    time += 1.4;
+    assert.equal(run(3, 60).scale, 1, 'one isolated stall lowered detail');
+    assert.equal(run(1, 50).scale, 1, 'short slow section lowered detail');
+    controller.suspend();
+    time += 50;
+    assert.equal(run(0.5, 25).scale, 1, 'pause or warm-up affected quality');
+    const trimmed = run(2.7, 51);
+    assert.equal(trimmed.level, ULTRA);
+    assert.ok(trimmed.scale < 1, 'resolution did not respond to sustained load');
+    assert.equal(run(3, 60).scale, trimmed.scale, 'quality oscillated');
+    assert.equal(run(11, 60).scale, 1, 'no recovery at 60 Hz');
+    const floor = run(16, 22);
+    assert.equal(floor.level, 0);
+    assert.equal(floor.scale, 0.5);
+    assert.equal(floor.choice, AUTO);
+    assert.equal(run(120, 90).level, ULTRA, 'no recovery after load cleared');
+    assert.equal(run(9, 90, AUTO, false, controller, 1.5).scale, 1.5, 'unused high-DPI headroom');
+    assert.equal(run(1, 90).scale, 1, 'stale density after display change');
+    for (const [level, scale] of [0.73, 1, 1.6, 1.6].entries()) {
+        const fixed = run(10, 20, level, false, controller, 2);
+        assert.equal(fixed.level, level, 'manual level was overridden');
+        assert.equal(fixed.scale, scale);
+    }
+    const cpu = graphicsControl(true, true);
+    assert.equal(run(3, 3, AUTO, true, cpu).level, 0, 'heavy first frame on software renderer');
+    assert.equal(run(12, 90, AUTO, false, cpu).scale, 0.73, 'software hint blocks recovery');
+    assert.equal(run(2, 20, ULTRA, false, cpu).level, ULTRA, 'software hint overrides a manual choice');
+    const fallback = graphicsControl(false);
+    assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
+    assert.equal(run(2, 60, ULTRA, false, fallback).level, 2);
+    assert.equal(controller.status().level, ULTRA, 'controllers shared state');
+}
 
 function facades() {
     for (const site of sites) {
@@ -76,7 +120,8 @@ function effects() {
     const g = createMatch({ index: 1 }),
         scene = new Scene(),
         material = new MeshBasicMaterial();
-    const render = highGround(g.world, scene, material, material, []);
+    const history = {};
+    const render = highGround(g.world, scene, material, material, [], null, history);
     const pools = scene.children.filter((m) => m.isInstancedMesh);
     const count = () => pools.reduce((n, m) => n + m.count, 0);
     const s = snapshot(g);
@@ -102,6 +147,19 @@ function effects() {
     assert.ok(glow.intensity < peak, 'reduced effects still at full intensity');
     render(s, 7.6, [], false);
     assert.ok(count() > baseline, 'missing smoke');
+    const upgraded = new Scene();
+    const field = { matter() {} };
+    const redraw = highGround(g.world, upgraded, material, material, [], field, history);
+    redraw(s, 7.61, [], false);
+    assert.ok(upgraded.children.some((m) => m.isInstancedMesh && m.material.isShaderMaterial && m.count),
+        'lost active smoke on quality change');
+    upgraded.traverse((m) => {
+        m.geometry?.dispose();
+        if (m.isInstancedMesh) {
+            m.material.dispose();
+            m.dispose();
+        }
+    });
     render(s, 10, [], false);
     assert.equal(count(), baseline);
     assert.equal(glow.intensity, 0);
@@ -189,6 +247,7 @@ async function sound() {
 }
 
 export async function checkPresentation() {
+    graphics();
     facades();
     falls();
     climbing();

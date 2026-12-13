@@ -1,15 +1,17 @@
 import * as T from 'three';
+import { wisps } from './plumes.js';
 import { clamp } from './maps.js';
 
 // One bounded set of instances per material. Marks are separate from the
 // transient effects so quiet scenes do not upload every old scar every frame.
-export function aftermath(scene, world, pool, voxel, solid, lights) {
+export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history) {
+    const clock = { value: 0 };
     const cuts = pool(1536);
     const smoke = pool(1160),
         dust = pool(768),
         amber = pool(860, true),
         core = pool(624, true);
-    const glow = new T.PointLight(0xff9f4b, 0, 13, 1.64);
+    const glow = ultra ? new T.PointLight(0xffad52, 0, 17, 1.53) : new T.PointLight(0xff9f4b, 0, 13, 1.64);
     scene.add(glow);
     for (const [mesh, opacity, layer] of [
         [dust, 0.23, 1],
@@ -18,13 +20,13 @@ export function aftermath(scene, world, pool, voxel, solid, lights) {
         [core, 0.85, 4],
     ]) {
         Object.assign(mesh.material, { transparent: true, opacity, depthWrite: false });
+        if (ultra) wisps(mesh, layer, clock);
         mesh.renderOrder = layer;
     }
     const transient = [dust, smoke, amber, core];
-    let marks = [],
-        bursts = [],
-        last = 0,
-        broken = -1;
+    // Retain visual events across a quality switch. Geometry is rebuilt on first draw.
+    let { marks = [], bursts = [], last = 0 } = history;
+    let broken = -1;
     function scar(e) {
         const { tx: x, ty: y, tz: z, surface, axis, facing } = e;
         const wood = surface === 'crate' || surface === 'prop' || surface === 'landing';
@@ -59,7 +61,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights) {
         const heat = Math.max(0, 1 - phase);
         const seed = e.x * 4 + e.z * 7;
         if (heat > 0) {
-            const strength = scale * heat ** 3 * (reduced ? 18 : 86);
+            const strength = scale * heat ** 3 * (reduced ? 18 : ultra ? 159 : 86);
             if (strength > glow.intensity) {
                 glow.position.set(e.x, e.y + 0.84, e.z);
                 glow.intensity = strength;
@@ -126,7 +128,10 @@ export function aftermath(scene, world, pool, voxel, solid, lights) {
             }
             if (reduced || age > 1.55) continue;
             const spark = i % 3 === 0;
-            const r = scale * age * (1.2 + variation * 5.3 + (spark ? 4.2 : 0));
+            const r =
+                scale *
+                age *
+                (ultra ? 1.6 + variation * 7.5 + (spark ? 5.15 : 0) : 1.2 + variation * 5.3 + (spark ? 4.2 : 0));
             const y = e.y + 0.1 + age * (2.5 + (i % 9) * 1.03 + (spark ? 2.4 : 0)) - 8.6 * age * age;
             if (y < 0) continue;
             const size = (spark ? 0.041 : 0.064 + (i % 6) * 0.033) * scale * (1 - age * 0.49);
@@ -151,10 +156,13 @@ export function aftermath(scene, world, pool, voxel, solid, lights) {
             cuts.count = 0;
             broken = -1;
         }
-        last = t;
+        clock.value = last = t;
         glow.intensity = 0;
         for (const m of transient) m.count = 0;
-        if (menu) return;
+        if (menu) {
+            Object.assign(history, { marks, bursts, last });
+            return;
+        }
         if (broken !== world.broken.length) {
             broken = world.broken.length;
             marks = marks.filter((e) => e.cover === undefined || !world.fragile[e.cover].gone);
@@ -175,6 +183,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights) {
             if (cuts.instanceColor) cuts.instanceColor.needsUpdate = true;
         }
         bursts = bursts.filter((e) => t - e.time < 3.65).slice(-12);
+        Object.assign(history, { marks, bursts, last });
         for (const e of bursts) burst(e, t, reduced);
         for (const m of transient)
             if (m.count) {

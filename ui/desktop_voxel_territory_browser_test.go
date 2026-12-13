@@ -144,7 +144,29 @@ await start();window.loaded=true;
 	check()
 	page.MustEval(`()=>click('.vt-gear')`)
 	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===17`)
-	page.MustEval(`()=>click('.vt-launch')`)
+	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
+        return q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('60 FPS')&&
+            q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0}`).Bool() {
+		t.Fatal("automatic graphics, renderer capabilities or menu timing mismatch")
+	}
+	shot("graphics")
+	quality := func(value, level int) {
+		t.Helper()
+		page.MustEval(`value=>{const q=document.querySelector('.vt-quality');
+            q.value=value;q.dispatchEvent(new Event('change'));click('.vt-launch')}`, value)
+		page.Timeout(20*time.Second).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
+		check()
+	}
+	initial := page.MustEval(`()=>vt().graphics.level`).Int()
+	quality(1, 1)
+	page.MustEval(`()=>click('.vt-gear')`)
+	if initial == 3 {
+		quality(3, 3)
+		shot("ultra")
+		page.MustEval(`()=>click('.vt-gear')`)
+	}
+	quality(4, initial)
+	t.Logf("Initial rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
 	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
 		t.Fatal("settings or class selection restarted the title")
@@ -280,13 +302,34 @@ await start();window.loaded=true;
                 if(t-start<10000)return requestAnimationFrame(sample);
                 const last=vt();
                 if(last.tick<=first.tick||last.frames<=first.frames||last.mode!=='play')return reject(Error('no active render loop'));
-                resolve(JSON.stringify({device,width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames:last.frames-first.frames,
+                resolve(JSON.stringify({device,graphics:last.graphics,width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames:last.frames-first.frames,
                     ticks:last.tick-first.tick,ms:t-start,fps:(last.frames-first.frames)*1000/(t-start),
                     p95:delays.sort((a,b)=>a-b)[Math.floor(.95*delays.length)]}));
             }
             requestAnimationFrame(sample);
         })`).Str()
 		t.Logf("1080p sample %s", result)
+		// Limit presentation only after the hardware sample. Keep the simulation
+		// and input clocks live while exercising the full Ultra-to-classic switch.
+		page.MustEval(`()=>{window.originalRAF=window.requestAnimationFrame;
+            window.requestAnimationFrame=cb=>setTimeout(()=>window.originalRAF(cb),55)}`)
+		page.Timeout(16 * time.Second).MustWait(`()=>{
+            const g=vt().graphics;
+            return g.choice===4 && g.fps>0 && g.fps<30 && g.level<3 && g.scale<1;
+        }`)
+		page.MustEval(`()=>{window.requestAnimationFrame=window.originalRAF;window.active=false}`)
+		page.MustWait(`()=>vt().mode==='pause'`)
+		page.MustEval(`()=>{window.active=true;click('.vt-modal button',2)}`)
+		if !page.MustEval(`()=>{
+            const g=vt().graphics,q=document.querySelector('.vt-quality');
+            return q.value==='4'&&document.querySelector('.vt-dialog .vt-hint').textContent.includes(
+                q.options[g.level].text+' · '+Math.round(g.scale*100)+' % · '+g.fps+' FPS');
+        }`).Bool() {
+			t.Fatal("automatic quality changed the saved selection or lost the active frame rate")
+		}
+		t.Logf("Throttled rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
+		shot("adaptive")
+		check()
 	}
 	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
 	check()

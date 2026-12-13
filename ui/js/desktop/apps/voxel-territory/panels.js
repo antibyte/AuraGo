@@ -3,6 +3,7 @@ import { mineLimit, costFor } from './devices.js';
 import { terrainFor } from './landscape.js';
 import { roles, sites, teams, clamp, rank, wrap, dist, spawns } from './maps.js';
 import { bindings } from './store.js';
+import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible } from './world.js';
 function keyName(code) {
     return (
@@ -254,12 +255,37 @@ export function createPanels(root, tr, actions, profile) {
             r.onchange = () => profile.save();
             panel.append(label(tr(id), r, value));
         }
-        panel.append(
-            label(
-                tr('quality'),
-                select(['low', 'normal', 'high'].map(tr), opts.quality, (i) => (opts.quality = i)),
-            ),
-        );
+        const current = actions.graphics();
+        const choices = qualityNames.map(tr);
+        choices[AUTO] += ' · ' + TARGET_FPS + ' FPS';
+        const quality = select(choices, opts.quality, (i) => {
+            opts.quality = i;
+            describeQuality();
+        });
+        quality.classList.add('vt-quality');
+        quality.setAttribute('aria-label', tr('quality'));
+        quality.options[ULTRA].disabled = !current.ultraAvailable;
+        const description = el('p', 'hint');
+        function describeQuality() {
+            const lines = [];
+            if (opts.quality === AUTO) {
+                lines.push(tr('autoInfo'));
+                if (current.choice === AUTO && current.fps)
+                    lines.push(
+                        choices[current.level] +
+                            ' · ' +
+                            Math.round(current.scale * 100) +
+                            ' % · ' +
+                            current.fps +
+                            ' FPS',
+                    );
+            }
+            if (!current.ultraAvailable && opts.quality >= ULTRA) lines.push(tr('qualityFallback'));
+            description.textContent = lines.join(' ');
+            description.hidden = !lines.length;
+        }
+        describeQuality();
+        panel.append(label(tr('quality'), quality), description);
         const reduce = el('input');
         reduce.type = 'checkbox';
         reduce.checked = opts.reduced;

@@ -1,10 +1,12 @@
 import * as T from 'three';
+import { canopy } from './vegetation.js';
 import { random, clamp } from './maps.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
 // The shader adds stone, grain and plaster detail on a fixed world-space grid.
-export function masonry() {
+export function masonry(ultra = false) {
     const m = new T.MeshLambertMaterial({ vertexColors: true });
+    if (ultra) m.defines = { VT_ULTRA: 1 };
     m.onBeforeCompile = (shader) => {
         shader.vertexShader =
             'varying vec3 vtPoint;\n' +
@@ -18,10 +20,18 @@ export function masonry() {
                 '#include <color_fragment>',
                 `
             #include <color_fragment>
+            #ifdef VT_ULTRA
+            vec3 q=floor(vtPoint*12.);
+            #else
             vec3 q=floor(vtPoint*18.);
+            #endif
             float a=vtNoise(q), b=vtNoise(floor(q/4.)), c=vtNoise(floor(q/14.));
             float fade=1.-smoothstep(8.,45.,distance(cameraPosition,vtPoint));
+            #ifdef VT_ULTRA
+            float patina=.72+.33*b+.191*c+.37*(a-.5)*fade;
+            #else
             float patina=0.82+.24*b+.09*c+.28*(a-.5)*fade;
+            #endif
             vec2 tile=vec2(vtPoint.x+vtPoint.z,vtPoint.y)*vec2(1.38,3.8);
             tile.x+=.5*mod(floor(tile.y),2.);
             if(vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
@@ -31,7 +41,11 @@ export function masonry() {
                 vec2 uv=abs(fract(stones)-.5);
                 float bevel=smoothstep(.417,.495,max(uv.x,uv.y));
                 float wear=smoothstep(-.4,.32,sin(vtPoint.x*.28)+cos(vtPoint.z*.62)+c*.49);
+                #ifdef VT_ULTRA
+                patina*=mix(1.,(.77+.43*vtNoise(vec3(floor(stones),1.))-.32*bevel),fade*wear);
+                #else
                 patina*=mix(1.,(.94+.26*vtNoise(vec3(floor(stones),1.))-.37*bevel),fade*wear);
+                #endif
             }
             diffuseColor.rgb*=mix(1.,patina,.5+.5*fade);
         `,
@@ -40,11 +54,13 @@ export function masonry() {
     return m;
 }
 export class Batch {
-    constructor() {
+    constructor(field = null) {
+        this.field = field;
         this.cells = new Map();
         this.palette = new Map();
     }
     box(x, y, z, w, h, d, color, shade = 1) {
+        this.field?.matter(x, y, z, w, h, d);
         const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
         let b = this.cells.get(id);
         if (!b) {
@@ -95,6 +111,8 @@ export class Batch {
             parent.add(mesh);
         }
         this.cells.clear();
+        // Batches reused later for destructible cover must not occlude the light field.
+        this.field = null;
     }
 }
 const stone = 0x93806d,
@@ -116,8 +134,8 @@ export function windowRows(height) {
     return rows;
 }
 
-export function town(w, root, mat, lightMat) {
-    const land = new Batch(),
+export function town(w, root, mat, lightMat, field = null) {
+    const land = new Batch(field),
         lit = new Batch(),
         rnd = random(391 + w.index),
         site = w.site;
@@ -125,10 +143,14 @@ export function town(w, root, mat, lightMat) {
         snow = w.index === 5,
         industrial = w.index === 4;
     const wallColors = south
-        ? [0xe1bf8c, 0xcca27c, 0xf1d6a5, 0xb87d5c]
+        ? field
+            ? [0xf3cb84, 0xd18c66, 0xefd4a3, 0xc07b53]
+            : [0xe1bf8c, 0xcca27c, 0xf1d6a5, 0xb87d5c]
         : industrial
           ? [0x804d3f, 0x69625b, 0x975748]
-          : [0xa6a098, 0xc0ad8e, 0x948979, 0x867b6e];
+          : field
+            ? [0xbeb9a3, 0xe2bf71, 0xb47654, 0x829193]
+            : [0xa6a098, 0xc0ad8e, 0x948979, 0x867b6e];
     const lamps = [];
     const B = (...v) => land.box(...v);
     const L = (...v) => lit.box(...v);
@@ -400,7 +422,8 @@ export function town(w, root, mat, lightMat) {
                 }
             }
     };
-    for (const [x, z] of site.trees) tree(x, z, 1);
+    if (field) canopy(w, B);
+    else for (const [x, z] of site.trees) tree(x, z, 1);
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
     for (let i = 0; i < 64; i++) {
         const angle = (i * Math.PI) / 32,

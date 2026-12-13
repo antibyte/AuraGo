@@ -1,0 +1,110 @@
+// Storage IDs 0–2 predate Ultra and automatic selection. Only the user's
+// choice belongs to the profile. A window's measurements stay local to it.
+export const ULTRA = 3,
+    AUTO = 4,
+    TARGET_FPS = 60;
+export const qualityNames = ['low', 'normal', 'high', 'ultra', 'automatic'];
+// Begin at one internal pixel per CSS pixel. High-DPI displays can use their
+// native density after the first stable interval, up to the manual Ultra cap.
+const steps = [
+    { level: ULTRA, scale: 1.6 },
+    { level: ULTRA, scale: 1 },
+    { level: ULTRA, scale: 0.86 },
+    { level: ULTRA, scale: 0.73 },
+    { level: 2, scale: 1 },
+    { level: 1, scale: 0.84 },
+    { level: 0, scale: 0.73 },
+    { level: 0, scale: 0.6 },
+    { level: 0, scale: 0.5 },
+];
+const firstClassic = steps.findIndex((step) => step.level !== ULTRA);
+
+export function graphicsControl(ultraAvailable, software = false) {
+    const standard = ultraAvailable ? 1 : firstClassic;
+    const initial = software ? steps.length - 1 : standard;
+    // Back off only at the boundary that proved too expensive.
+    const failures = new Uint8Array(steps.length);
+    let best = standard;
+    let choice,
+        step = initial,
+        fps = 0,
+        scale = 1,
+        level = steps[initial].level;
+    let start, previous, warmup, frames, longest, slow, fast;
+    let width,
+        height,
+        density,
+        promoted = -Infinity;
+
+    function suspend() {
+        start = previous = warmup = undefined;
+        frames = longest = slow = fast = 0;
+    }
+    function measure(now) {
+        if (warmup === undefined) warmup = now + 0.65;
+        if (now < warmup) return;
+        if (previous === undefined || now < previous) {
+            start = previous = now;
+            return;
+        }
+        const dt = now - previous;
+        previous = now;
+        longest = Math.max(longest, dt);
+        frames++;
+        const elapsed = now - start;
+        if (elapsed < 1 || frames < 2) return;
+        fps = frames / elapsed;
+        // A single shader compile or other isolated stall must not lower detail.
+        const sustained = (frames - 1) / Math.max(0.001, elapsed - longest);
+        start = now;
+        frames = longest = 0;
+        if (choice !== AUTO) return;
+        slow = sustained < TARGET_FPS * 0.945 ? slow + 1 : 0;
+        fast = fps >= TARGET_FPS * 0.978 ? fast + 1 : 0;
+        if (now - promoted > 25) failures[step] = 0;
+        if (slow >= 2 || sustained < TARGET_FPS * 0.68) {
+            if (step >= steps.length - 1) return;
+            if (now - promoted < 6) failures[step] = Math.min(5, failures[step] + 1);
+            // Under acute pressure skip an intermediate resolution.
+            step = Math.min(steps.length - 1, step + (sustained < 32 ? 2 : 1));
+            promoted = -Infinity;
+            suspend();
+        } else if (step > best && fast >= (fps > 75 ? 5 : 10) + 10 * failures[step - 1]) {
+            // Also probe on 60 Hz displays where vsync hides excess headroom.
+            step--;
+            promoted = now;
+            suspend();
+        }
+    }
+    function frame(selected, now, w, h, dpr, menu) {
+        if (choice !== selected) {
+            choice = selected;
+            step = initial;
+            fps = 0;
+            failures.fill(0);
+            promoted = -Infinity;
+            suspend();
+        }
+        if (w !== width || h !== height || density !== dpr) {
+            density = dpr;
+            best = ultraAvailable && density > 1 ? 0 : standard;
+            step = Math.max(step, best);
+            failures.fill(0);
+            width = w;
+            height = h;
+            suspend();
+        }
+        if (menu) suspend();
+        else measure(now);
+        if (choice === AUTO) {
+            ({ level, scale } = steps[step]);
+            if (step === 0) scale = Math.min(scale, density);
+        } else {
+            level = selected === ULTRA && !ultraAvailable ? 2 : selected;
+            scale = level === 0 ? 0.73 : level === 1 ? 1 : Math.min(1.6, dpr || 1);
+        }
+        return { level, scale };
+    }
+    const status = () => ({ choice, level, scale, fps: Math.round(fps), ultraAvailable });
+    return { frame, status, suspend };
+}

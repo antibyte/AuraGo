@@ -9,8 +9,8 @@ const dark = 0x343b3c,
     beam = 0x67452e,
     brass = 0xe6a13e,
     cream = 0xf4dab3;
-export function highGround(w, scene, mat, light, lamps) {
-    const land = new Batch(),
+export function highGround(w, scene, mat, light, lamps, field = null, history = {}) {
+    const land = new Batch(field),
         lit = new Batch(),
         rand = random(746 + w.index);
     const B = (...v) => land.box(...v);
@@ -211,7 +211,7 @@ export function highGround(w, scene, mat, light, lamps) {
         land.finish(rubble, mat, false);
         return { intact, rubble, a };
     });
-    const fx = effects(scene, w);
+    const fx = effects(scene, w, !!field, history);
     return (s, t, events, menu, reduced = false) => {
         syncBreaks(w, menu ? [] : s.broken);
         for (const { intact, rubble, a } of barriers) {
@@ -222,7 +222,7 @@ export function highGround(w, scene, mat, light, lamps) {
     };
 }
 
-function effects(scene, w) {
+function effects(scene, w, ultra, history) {
     const geometry = new T.BoxGeometry();
     function pool(limit, lit = false) {
         const mesh = new T.InstancedMesh(
@@ -253,7 +253,7 @@ function effects(scene, w) {
         group.setMatrixAt(group.count, dummy.matrix);
         group.setColorAt(group.count++, color.set(c));
     }
-    const battle = aftermath(scene, w, pool, voxel, solid, lights);
+    const battle = aftermath(scene, w, pool, voxel, solid, lights, ultra, history);
     return (s, t, events, menu, reduced = false) => {
         for (const g of groups) g.count = 0;
         if (!menu) {

@@ -1,3 +1,5 @@
+import { AUTO } from './graphics.js';
+
 export const bindings = {
     up: 'KeyW',
     down: 'KeyS',
@@ -21,7 +23,7 @@ export function defaults() {
     return {
         version: 1,
         options: {
-            quality: 1,
+            quality: AUTO,
             volume: 0.7,
             fov: 78,
             sensitivity: 1,
@@ -56,11 +58,16 @@ export async function profile() {
                 ['volume', 0, 1],
                 ['sensitivity', 0.15, 3],
                 ['fov', 55, 108],
-                ['quality', 0, 2],
+                ['quality', 0, AUTO],
                 ['difficulty', 0, 2],
             ]) {
                 const value = options[id];
-                if (Number.isFinite(value) && value >= lo && value <= hi && (hi !== 2 || Number.isInteger(value)))
+                if (
+                    Number.isFinite(value) &&
+                    value >= lo &&
+                    value <= hi &&
+                    (!['quality', 'difficulty'].includes(id) || Number.isInteger(value))
+                )
                     initial.options[id] = value;
             }
             for (const id of ['friendly', 'reduced'])

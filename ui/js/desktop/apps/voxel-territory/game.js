@@ -60,6 +60,7 @@ export async function mountGame(host, ctx) {
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
     const focus = () => !ctx.isActive || ctx.isActive();
     function stopInput() {
+        view.suspend();
         zoom = false;
         pointerWanted = false;
         attempt++;
@@ -219,6 +220,7 @@ export async function mountGame(host, ctx) {
             play,
             settings,
             volume: sound.volume,
+            graphics: view.graphics,
             classes: () => show('classes'),
             fullscreen: () => {
                 (document.fullscreenElement ? document.exitFullscreen() : game.requestFullscreen()).catch(() => {});
@@ -391,6 +393,7 @@ export async function mountGame(host, ctx) {
     return {
         dispose,
         inspect: () => ({
+            graphics: view.graphics(),
             mode,
             index: m.index,
             team: m.team,

@@ -47,6 +47,14 @@ Attackers must complete all three objectives before time expires. Defenders win 
 
 The map, radio, scores and class screens pause the local match. Use the same key or the return button to continue. Losing focus pauses the game. Click **Resume** to recapture the pointer. In settings, click a binding and press the desired key. Reusing an assigned key swaps the bindings. Escape cancels a binding change. Graphics quality, motion, volume, mouse sensitivity and field of view are adjustable.
 
+### Graphics and performance
+
+New profiles start with **Automatic · 60 FPS**. Select it in **Settings → Graphics** to enable it for an existing profile. The game keeps your previous manual setting until you change it.
+
+Automatic measures active play in one-second windows. Software renderers start at the lowest setting. On high-density screens, sustained headroom allows extra resolution up to 160% of the window dimensions. It first adjusts the internal rendering resolution, then reduces effects if performance stays low. After a sustained recovery it tries a higher setting. Menus and pauses do not count. Open Settings from the pause screen to see the current quality, render scale and latest measured frame rate. The 60 FPS target depends on the display refresh rate and available hardware. The controller leaves faster displays uncapped.
+
+**Ultra** adds light filtered through the voxel scenery, contact shading, sunbeams, highlights, denser foliage and layered smoke. It needs a compatible WebGL 2 device with floating-point render targets and large 3D textures. If unavailable, a saved Ultra setting runs at High. Selecting a fixed level disables automatic changes. Graphics settings leave simulation speed, visibility rules and the HUD layout unchanged.
+
 ### Class equipment
 
 The numbers in the class panel select items. Left click activates the selected item. Equipment, charge and ammunition are separate. The sidearm and primary keep independent magazines when you switch.
@@ -117,7 +125,7 @@ AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -c
 
 The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises hit zones, revives, pickup eligibility, class progression, mode transitions, convoy service, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
-Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer name and frame intervals. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
+Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer, drawing-buffer size, active level, render scale and frame intervals. After this sample the test deliberately slows frame callbacks to verify downshifting and the pause-screen readout. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
 
 Set `AURAGO_VT_FULL_THEME=1` to let the browser test play through the full title before exercising the music button and deploying.
 

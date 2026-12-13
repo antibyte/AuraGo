@@ -127,6 +127,22 @@ function climbingHands(arms, a) {
     }
 }
 
+// Grain follows the articulated parts even when they rotate.
+function unitGrain(shader) {
+    shader.vertexShader =
+        'varying vec3 localPos;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlocalPos=position;');
+    shader.fragmentShader =
+        'varying vec3 localPos;\n' +
+        shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+        vec3 cell=floor(localPos*52.);
+        float wear=fract(sin(dot(cell,vec3(14.31,7.991,69.17)))*131.5);
+        diffuseColor.rgb*=.87+.23*wear;`,
+        );
+}
+
 export function armory(kit) {
     const cache = new Map(),
         material = new T.MeshLambertMaterial({ vertexColors: true });
@@ -280,6 +296,12 @@ export function armory(kit) {
     }
     return {
         soldier,
+        detail(enabled) {
+            const shader = enabled ? unitGrain : T.Material.prototype.onBeforeCompile;
+            if (material.onBeforeCompile === shader) return;
+            material.onBeforeCompile = shader;
+            material.needsUpdate = true;
+        },
         dispose: () => {
             cache.forEach((g) => g.dispose());
             cache.clear();
