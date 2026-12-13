@@ -61,6 +61,16 @@ func FindItAvailableFor(runConfig *config.Config) bool {
 // database while a read is in progress. Both the run's captured grant and live
 // config are checked so stale runs cannot gain a grant after they start.
 func ExecuteFindIt(ctx context.Context, cfg *config.Config, req findit.QueryRequest) string {
+	return executeFindItRead(ctx, cfg, req, false)
+}
+
+// ExecuteFlowFindIt adds the location-scoped read for a schema-bound flow.
+// Both policy snapshots and all output limits are shared with ExecuteFindIt.
+func ExecuteFlowFindIt(ctx context.Context, cfg *config.Config, req findit.QueryRequest) string {
+	return executeFindItRead(ctx, cfg, req, true)
+}
+
+func executeFindItRead(ctx context.Context, cfg *config.Config, req findit.QueryRequest, flow bool) string {
 	runConfig := cfg
 	if !findItAgentAllowed(runConfig) {
 		return findItFailure("policy_denied", "FindIt is not enabled for this agent run.")
@@ -79,7 +89,8 @@ func ExecuteFindIt(ctx context.Context, cfg *config.Config, req findit.QueryRequ
 	if !findItAgentAllowed(liveConfig) {
 		return findItFailure("policy_denied", "FindIt is not enabled for agent access.")
 	}
-	if !validFindItReadRequest(req) {
+	location := flow && req.Operation == "location_contents" && req.Entity == "locations" && req.ID != "" && len(req.ID) <= 128 && len(req.Query) <= 512 && req.Limit >= 0 && req.Limit <= 200 && req.Offset >= 0 && req.Offset <= 1_000_000
+	if !location && !validFindItReadRequest(req) {
 		return findItFailure("invalid", "Use FindIt search or get for items, locations, projects, or templates; availability is for items and shortages is for projects.")
 	}
 

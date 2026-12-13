@@ -296,7 +296,7 @@ func TestNotifySinkFlags(t *testing.T) {
 	sinks := map[string][]string{
 		TypeTelegram: {"file"},
 		TypeWhatsApp: {"file"},
-		TypeEmail:    {"to", "attachment", "account"},
+		TypeEmail:    {"to", "attachment", "account", "attachments"},
 		TypePush:     {"channel"},
 		TypeDiscord:  {"channel_id"},
 	}

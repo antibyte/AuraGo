@@ -247,7 +247,7 @@ func TestLintOutputIndependentKeepsTheCapConservative(t *testing.T) {
 	b.edge(mail, PortOut, wr)
 	got := lintSummary(LintUntrustedData(b.build(), reg))
 	// The capped node warns on every sink parameter, in definition order, and what it feeds is flagged.
-	want := []string{mail + ".to", mail + ".attachment", mail + ".account", wr + ".path"}
+	want := []string{mail + ".to", mail + ".attachment", mail + ".account", mail + ".attachments", wr + ".path"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("cap: %v, want %v", got, want)
 	}

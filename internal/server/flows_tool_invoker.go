@@ -76,7 +76,7 @@ type flowToolInvoker struct {
 }
 
 func newFlowToolInvoker(s *Server, env *flowCatalogEnv) *flowToolInvoker {
-	return &flowToolInvoker{s: s, names: env.toolNames,
+	return &flowToolInvoker{s: s, names: func(cfg *config.Config) map[string]bool { names, _ := env.snapshot(cfg); return names },
 		dispatch: func(ctx context.Context, tc *agent.ToolCall, dc *agent.DispatchContext) agent.ToolDispatchResult {
 			return agent.DispatchToolCallResult(ctx, tc, dc, "")
 		}}

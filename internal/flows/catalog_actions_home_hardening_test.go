@@ -285,7 +285,7 @@ func TestHomeAssistantServiceData(t *testing.T) {
 }
 
 func TestHomeAssistantOperationIsStrict(t *testing.T) {
-	for _, v := range []any{"get_states", "toggle", "service", "state", "call-service", "{{x.y}}", 5.0, true, []any{"get_state"}, map[string]any{}} {
+	for _, v := range []any{"get_unknown", "toggle", "service", "state", "call-service", "{{x.y}}", 5.0, true, []any{"get_state"}, map[string]any{}} {
 		tools, _, err := homeRun(t, TypeHomeAssistant, map[string]any{"operation": v})
 		homeWantInvalid(t, fmt.Sprintf("operation %v", v), tools, err, homeEchoOf(v))
 	}
@@ -313,7 +313,7 @@ func TestHomeAssistantEffects(t *testing.T) {
 		{"default", &Node{Params: map[string]any{}}, controls},
 		{"call_service", &Node{Params: map[string]any{"operation": "call_service"}}, controls},
 		{"template", &Node{Params: map[string]any{"operation": "{{x.op}}"}}, controls},
-		{"unknown word", &Node{Params: map[string]any{"operation": "get_states"}}, controls},
+		{"unknown word", &Node{Params: map[string]any{"operation": "get_unknown"}}, controls},
 		{"wrong type", &Node{Params: map[string]any{"operation": []any{"get_state"}}}, controls},
 		{"null", &Node{Params: map[string]any{"operation": nil}}, controls},
 		{"no params", &Node{}, controls},

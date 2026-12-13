@@ -51,7 +51,7 @@ func runRetryProbe(t *testing.T, err error, delaySeconds int) (int32, RunResult)
 // the same refusal again (an ai.step under Retry 5 could otherwise make 12 model calls).
 func TestEngineDoesNotRetryHopelessErrors(t *testing.T) {
 	hopeless := []string{
-		"FLOW_PARAM_INVALID", "FLOW_BUDGET_EXCEEDED", "FLOW_TOOL_DENIED", "FLOW_NODE_UNAVAILABLE",
+		"FLOW_PARAM_INVALID", "FLOW_BUDGET_EXCEEDED", "FLOW_TOOL_DENIED", "FLOW_TOOL_UNCERTAIN", "FLOW_NODE_UNAVAILABLE",
 		"FLOW_TOOLS_UNAVAILABLE", "FLOW_AI_UNAVAILABLE", "FLOW_OUTPUT_TOO_LARGE", "FLOW_CONDITION_INVALID", "FLOW_SECRET_UNAVAILABLE", "FLOW_ACTION_RULE_REQUIRED",
 		"FLOW_CONDITION_FAILED", "FLOW_WAIT_TOO_LONG", "FLOW_VALUE_TYPE", "FLOW_AI_OUTPUT_CUT",
 	}
@@ -110,6 +110,7 @@ func TestEngineStillRetriesTransientErrors(t *testing.T) {
 func TestNonRetryableCodesAreTheDocumentedSet(t *testing.T) {
 	want := map[string]bool{
 		"FLOW_PARAM_INVALID": true, "FLOW_BUDGET_EXCEEDED": true, "FLOW_TOOL_DENIED": true,
+		"FLOW_TOOL_UNCERTAIN":   true,
 		"FLOW_NODE_UNAVAILABLE": true, "FLOW_TOOLS_UNAVAILABLE": true, "FLOW_AI_UNAVAILABLE": true,
 		"FLOW_OUTPUT_TOO_LARGE": true, "FLOW_CONDITION_INVALID": true, "FLOW_SECRET_UNAVAILABLE": true,
 		"FLOW_ACTION_RULE_REQUIRED": true, "FLOW_CONDITION_FAILED": true, "FLOW_WAIT_TOO_LONG": true,

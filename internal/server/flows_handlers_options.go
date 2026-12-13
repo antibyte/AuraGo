@@ -67,7 +67,8 @@ func (s *Server) flowOptions(ctx context.Context, source, lang string) ([]flowOp
 //     disabled one says so (its trigger fires only once the webhook is enabled again).
 //   - email_accounts: the default account, then the accounts that may send (neither
 //     disabled nor read-only).
-//   - notification_channels: "all" and "push", then the channels tools.SendNotification
+//   - email_watch_accounts: active IMAP accounts permitted to notify the agent.
+//   - notification_channels: "all", subscribed Web Push, CYD, paid SMS and the channels tools.SendNotification
 //     sends to: Telegram with a bot token and a user, WhatsApp when it is enabled, not
 //     read-only and a linked device runs, Discord when it is enabled, not read-only and
 //     has a default channel (SendNotification refuses the others), ntfy and Pushover when
@@ -104,6 +105,18 @@ func (s *Server) flowOptionList(ctx context.Context, source, lang string) (flowO
 				out = append(out, flowOption{Value: h.ID, Label: label, Hint: hint})
 			}
 		}
+	case "email_watch_accounts":
+		out = append(out, flowOption{Value: "", Label: tr("easydrag.option.watched_accounts")})
+		for _, a := range cfg.EmailAccounts {
+			if a.ID == "" || a.Disabled || !a.WatchEnabled || !a.AllowsAgentAccess() || a.IMAPHost == "" || a.Username == "" || a.Password == "" {
+				continue
+			}
+			label := a.Name
+			if label == "" {
+				label = a.ID
+			}
+			out = append(out, flowOption{Value: a.ID, Label: label, Hint: a.WatchFolder})
+		}
 	case "email_accounts":
 		out = append(out, flowOption{Value: "", Label: tr("easydrag.option.email_account_default")})
 		for _, a := range cfg.EmailAccounts {
@@ -116,9 +129,30 @@ func (s *Server) flowOptionList(ctx context.Context, source, lang string) (flowO
 			}
 			out = append(out, flowOption{Value: a.ID, Label: label, Hint: a.FromAddress})
 		}
+	case "node_red_nodes", "olivetin_actions":
+		id := "node-red"
+		if source == "olivetin_actions" {
+			id = "olivetin"
+		}
+		if s.storeApplicationEnabled(id) {
+			s.storeIntegrations.Lock()
+			for _, value := range s.storeIntegrations.bindings[id].settings.AllowedIDs {
+				out = append(out, flowOption{Value: value, Label: value})
+			}
+			s.storeIntegrations.Unlock()
+		}
 	case "notification_channels":
-		out = append(out, flowOption{Value: "all", Label: tr("easydrag.option.channel_all")},
-			flowOption{Value: "push", Label: tr("easydrag.option.channel_push")})
+		out = append(out, flowOption{Value: "all", Label: tr("easydrag.option.channel_all")})
+		if flowPushReady() {
+			out = append(out, flowOption{Value: "push", Label: tr("easydrag.option.channel_push")})
+		}
+		if cfg.Cyd.Enabled {
+			out = append(out, flowOption{Value: "cyd", Label: "CYD"})
+		}
+		if cfg.Telnyx.Enabled && !cfg.Telnyx.ReadOnly && cfg.Telnyx.PhoneNumber != "" && len(cfg.Telnyx.AllowedNumbers) > 0 && cfg.Telnyx.AllowedNumbers[0] != "" {
+			out[0].Label += " · " + tr("easydrag.option.paid_sms")
+			out = append(out, flowOption{Value: "telnyx", Label: tr("easydrag.option.paid_sms")})
+		}
 		if cfg.Telegram.BotToken != "" && cfg.Telegram.UserID != 0 && !cfg.Telegram.ReadOnly {
 			out = append(out, flowOption{Value: "telegram", Label: "Telegram"})
 		}

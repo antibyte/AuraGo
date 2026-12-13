@@ -41,7 +41,7 @@ func TestFlowsAPICatalog(t *testing.T) {
 	if w := flowsCall(t, s, http.MethodGet, "/api/desktop/flows/node-types/bogus/options/x", token, ""); w.Code != http.StatusNotFound {
 		t.Fatalf("unknown type = %d", w.Code)
 	}
-	if tpls := flowsBody(t, flowsCall(t, s, http.MethodGet, "/api/desktop/flows/templates", token, ""))["templates"].([]any); len(tpls) != 12 {
+	if tpls := flowsBody(t, flowsCall(t, s, http.MethodGet, "/api/desktop/flows/templates", token, ""))["templates"].([]any); len(tpls) != 14 {
 		t.Fatalf("templates = %+v", tpls)
 	} else if first := tpls[0].(map[string]any); first["id"] != "local_first_result" || first["effects_known"] != true || first["local_only"] != true {
 		t.Fatalf("local template metadata = %+v", first)
@@ -57,7 +57,7 @@ func TestFlowOptionsFromConfiguration(t *testing.T) {
 	s, _ := newFlowsTestServer(t)
 	s.Cfg.Telegram.BotToken, s.Cfg.Telegram.UserID = "1:x", 7
 	opts, err := s.flowOptions(context.Background(), "notification_channels", "en")
-	if err != nil || len(opts) != 3 || opts[2].Value != "telegram" {
+	if err != nil || len(opts) != 2 || opts[1].Value != "telegram" {
 		t.Fatalf("channels = %+v, %v", opts, err)
 	}
 	if _, err := s.flowOptions(context.Background(), "bogus", "en"); err == nil {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"sync"
@@ -10,6 +11,8 @@ import (
 	"aurago/internal/agent"
 	"aurago/internal/config"
 	"aurago/internal/flows"
+	"aurago/internal/push"
+	"aurago/internal/tools"
 )
 
 // flowCatalogEnv answers tool availability for the node catalog and keeps the generic
@@ -34,17 +37,22 @@ import (
 // The cached names and generic tools are shared by all callers and read-only. The
 // schemas inside them are the agent's cached schema maps, also read-only.
 type flowCatalogEnv struct {
+	observerOnce    sync.Once
+	observerCancel  context.CancelFunc
+	observerDone    chan struct{}
 	decisionsServer *Server
 	schemas         func(cfg *config.Config) []openai.Tool
 	current         func() *config.Config
 
 	refreshMu sync.Mutex
+	regCaps   flowCapabilities
 	regCfg    *config.Config // the configuration whose tools the registry holds; guarded by refreshMu
 
-	mu       sync.Mutex
-	namesCfg *config.Config
-	names    map[string]bool
-	generic  []flows.GenericTool
+	mu        sync.Mutex
+	namesCfg  *config.Config
+	namesCaps flowCapabilities
+	names     map[string]bool
+	generic   []flows.GenericTool
 }
 
 func newFlowCatalogEnv(s *Server) *flowCatalogEnv {
@@ -57,6 +65,15 @@ func newFlowCatalogEnv(s *Server) *flowCatalogEnv {
 
 // toolNames returns the names of the tools the agent may use with cfg.
 func (e *flowCatalogEnv) toolNames(cfg *config.Config) map[string]bool {
+	// Describing every node uses one coherent snapshot without probing services
+	// hundreds of times. The request boundary and the invoker recheck readiness.
+	e.mu.Lock()
+	if e.namesCfg == cfg && e.names != nil {
+		names := e.names
+		e.mu.Unlock()
+		return names
+	}
+	e.mu.Unlock()
 	names, _ := e.snapshot(cfg)
 	return names
 }
@@ -65,11 +82,53 @@ func (e *flowCatalogEnv) toolNames(cfg *config.Config) map[string]bool {
 // holds cfg. A new snapshot is built without a lock held and cached when cfg is the
 // current configuration (or nothing is cached yet).
 func (e *flowCatalogEnv) snapshot(cfg *config.Config) (map[string]bool, []flows.GenericTool) {
+	return e.snapshotWith(cfg, e.capabilities(cfg))
+}
+
+type flowCapabilities struct {
+	flags  agent.ToolFeatureFlags
+	grants [4]bool
+}
+
+func (e *flowCatalogEnv) capabilities(cfg *config.Config) (c flowCapabilities) {
+	s := e.decisionsServer
+	if s == nil || cfg == nil {
+		return
+	}
+	c.flags = agent.RuntimeToolFeatureFlags(agent.RunConfig{Config: cfg, MessageSource: agent.MessageSourceFlow,
+		InvasionDB: s.InvasionDB, RemoteHub: s.RemoteHub, MediaRegistryDB: s.MediaRegistryDB,
+		HomepageRegistryDB: s.HomepageRegistryDB, ContactsDB: s.ContactsDB, PlannerDB: s.PlannerDB,
+		SQLConnectionsDB: s.SQLConnectionsDB, SQLConnectionPool: s.SQLConnectionPool, ShortTermMem: s.ShortTermMem})
+	s.storeIntegrations.Lock()
+	defer s.storeIntegrations.Unlock()
+	// An external Store adapter (including a test adapter) owns its own grants.
+	c.grants = [4]bool{true, true, true, true}
+	if b, ok := s.storeIntegrations.bindings["node-red"]; ok {
+		c.grants[0] = b.settings.Execute && !cfg.VirtualDesktop.ReadOnly
+	}
+	if b, ok := s.storeIntegrations.bindings["olivetin"]; ok {
+		c.grants[1] = b.settings.Execute && !cfg.VirtualDesktop.ReadOnly
+	}
+	if b, ok := s.storeIntegrations.bindings["stirling-pdf"]; ok {
+		writable := cfg.Agent.AllowFilesystemWrite && !cfg.VirtualDesktop.ReadOnly
+		c.grants[2], c.grants[3] = b.settings.Process && writable, b.settings.Sign && writable
+		if !c.grants[2] && !c.grants[3] {
+			c.flags.StirlingPDFEnabled = false
+		}
+	}
+	return
+}
+
+func flowPushReady() bool {
+	return push.GlobalManager != nil && push.GlobalManager.GetPublicKey() != "" && push.GlobalManager.CountSubscriptions() > 0
+}
+
+func (e *flowCatalogEnv) snapshotWith(cfg *config.Config, caps flowCapabilities) (map[string]bool, []flows.GenericTool) {
 	if cfg == nil {
 		return map[string]bool{}, nil
 	}
 	e.mu.Lock()
-	if cfg == e.namesCfg && e.names != nil {
+	if cfg == e.namesCfg && e.namesCaps == caps && e.names != nil {
 		names, generic := e.names, e.generic
 		e.mu.Unlock()
 		return names, generic
@@ -78,7 +137,13 @@ func (e *flowCatalogEnv) snapshot(cfg *config.Config) (map[string]bool, []flows.
 
 	names := map[string]bool{}
 	var generic []flows.GenericTool
-	for _, tool := range e.schemas(cfg) {
+	var schemas []openai.Tool
+	if e.decisionsServer != nil {
+		schemas = agent.BuildNativeToolSchemas(cfg.Directories.SkillsDir, tools.NewManifest(cfg.Directories.ToolsDir), caps.flags, e.decisionsServer.Logger)
+	} else {
+		schemas = e.schemas(cfg)
+	}
+	for _, tool := range schemas {
 		if tool.Function == nil || tool.Function.Name == "" {
 			continue
 		}
@@ -87,13 +152,22 @@ func (e *flowCatalogEnv) snapshot(cfg *config.Config) (map[string]bool, []flows.
 		if flowToolSpends(name) {
 			continue
 		}
+		schema := flowSchemaMap(tool.Function.Parameters)
+		if e.decisionsServer != nil {
+			schema = caps.restrict(name, schema)
+			if schema == nil {
+				delete(names, name)
+				continue
+			}
+		}
 		generic = append(generic, flows.GenericTool{Name: name, Description: tool.Function.Description,
-			Category: flowToolCategory(name), Schema: flowSchemaMap(tool.Function.Parameters)})
+			Category: flowToolCategory(name), Schema: schema})
 	}
 
 	current := e.current()
 	e.mu.Lock()
 	if cfg == current || e.names == nil {
+		e.namesCaps = caps
 		e.namesCfg, e.names, e.generic = cfg, names, generic
 	}
 	e.mu.Unlock()
@@ -110,14 +184,18 @@ func (e *flowCatalogEnv) refreshRegistry(reg *flows.Registry, cfg *config.Config
 	}
 	e.refreshMu.Lock()
 	defer e.refreshMu.Unlock()
-	if e.regCfg == cfg {
+	caps := e.capabilities(cfg)
+	// An invoker may have observed a temporary binding change between two
+	// catalog refreshes. Reconcile its name cache even when the registry is current.
+	_, generic := e.snapshotWith(cfg, caps)
+	if e.regCfg == cfg && e.regCaps == caps {
 		return
 	}
-	_, generic := e.snapshot(cfg)
-	if cfg != e.current() {
+	if cfg != e.current() || caps != e.capabilities(cfg) {
 		return
 	}
 	flows.RefreshGenericTools(reg, generic, e)
+	e.regCaps = caps
 	e.regCfg = cfg
 }
 

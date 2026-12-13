@@ -120,8 +120,15 @@ func fetchLegacyMessages(c *imapclient.Client, set *imap.SeqSet, byUID bool) ([]
 		if raw, err := readLegacyIMAPSection(remote.GetBody(body)); err != nil {
 			return nil, err
 		} else {
-			subject, _, _, _, text, html, _, _, parseErr := mailer.ParseMIME(append(rawHeaders, raw...), 2*maxLegacyEmailBodyBytes)
+			subject, _, _, _, text, html, attachments, _, parseErr := mailer.ParseMIME(append(rawHeaders, raw...), 2*maxLegacyEmailBodyBytes)
 			if parseErr == nil {
+				message.attachmentsKnown = true
+				for _, part := range attachments {
+					if !part.Inline {
+						message.attachmentCount++
+						message.attachmentBytes += part.Size
+					}
+				}
 				if subject != "" {
 					message.Subject = subject
 				}

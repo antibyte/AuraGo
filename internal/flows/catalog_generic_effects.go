@@ -207,6 +207,9 @@ func genericIsRead(tool, op string) bool {
 // other text) gives genericAllEffects.
 func genericEffects(tool, category, op string) []Effect {
 	op = strings.ToLower(strings.TrimSpace(op))
+	if effects, ok := reviewedEffects(tool, op); ok {
+		return effects
+	}
 	if op != "" && !isOperationName(op) {
 		return genericAllEffects(tool, category)
 	}
@@ -246,6 +249,14 @@ func genericEffects(tool, category, op string) []Effect {
 // operation: genericEffects never returns more for any op.
 func genericAllEffects(tool, category string) []Effect {
 	set := effectSet{EffectRunsCode: true, EffectDeletes: true}
+	if tool == "virtual_computer_ui" {
+		set[EffectControlsDevices], set[EffectSystemChange] = true, true
+	}
+	for _, effects := range operationEffects[tool] {
+		for _, e := range effects {
+			set[e] = true
+		}
+	}
 	if systemChangingTools[tool] {
 		set[EffectSystemChange] = true
 	}

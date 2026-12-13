@@ -1,0 +1,256 @@
+activate_agent_skill excluded
+address_book generic add delete list search update
+adguard generic
+agentmail_drafts generic create_draft delete_draft get_draft list_drafts send_draft update_draft
+agentmail_inboxes generic create_inbox delete_inbox get_inbox list_inboxes test_connection update_inbox
+agentmail_messages generic delete_message forward_message get_attachment get_message get_raw_message list_messages reply_all_message reply_message send_message update_message_labels
+agentmail_threads generic get_thread list_threads
+analyze_image cost
+ansible generic adhoc check facts inventory list_playbooks ping playbook status
+api_request dedicated
+archive generic create extract list
+beszel generic container_metrics host_metrics list_systems
+bluetooth generic connect disconnect discover list pair play playback_status speak status stop
+browser_automation generic click close_session create_session current_state extract get_download list_downloads navigate press screenshot select type upload_file wait_for
+browser_linux generic exec read_file status write_file
+call_webhook generic
+certificate_manager generic check_remote generate_self_signed info
+cheatsheet generic attach create delete detach get list update
+chromecast generic discover mute pause play resume seek speak status stop volume
+cloudflare_tunnel generic install list_routes logs quick_tunnel restart start status stop
+co_agent excluded get_result list spawn spawn_specialist stop stop_all
+code_graph generic callees callers impact outline rescan search status
+code_studio_workspace excluded list_files patch_file read_file read_file_excerpt run_command search write_file
+composio_call excluded capabilities execute_tool get_tool list_connected_accounts search_toolkits search_tools
+context_manager excluded compact drop status
+context_memory excluded
+correct_memory generic apply preview status
+create_skill_from_template excluded
+cron_scheduler excluded add disable enable list remove
+cyd_display generic brightness clear led notify page show status
+ddg_search dedicated
+desktop_notes generic create list read search
+detect_file_type generic
+discover_tools excluded get_manual get_tool_info list_categories list_family search
+dns_lookup generic
+docker generic compose connect cp create create_network create_volume disconnect exec info inspect list_containers list_images list_networks list_volumes logs pause port pull remove remove_image remove_network remove_volume restart run start stats stop top unpause
+document_creator dedicated convert_document create_pdf health html_to_pdf markdown_to_pdf merge_pdfs screenshot_html screenshot_url url_to_pdf
+ecalc generic calculate decode describe encode open pinout search table
+evomap generic claim_bounty fetch_capsules get_asset heartbeat kg_ingest kg_query publish_bundle register_node status submit_report
+execute_python generic
+execute_sandbox generic
+execute_shell generic
+execute_skill excluded
+execute_sudo generic
+explore_kg generic
+fetch_discord generic
+fetch_email generic
+file_editor generic append delete_lines hashline_delete hashline_insert_after hashline_insert_before hashline_replace insert_after insert_before prepend str_replace str_replace_all
+file_reader_advanced generic count_lines head read_lines search_context tail
+file_search generic find grep grep_recursive
+filebrowser generic list read search
+filesystem both copy copy_batch create_dir create_dir_batch delete delete_batch list_dir move move_batch read_file stat write_file
+findit generic availability get search shortages
+firewall generic get_rules modify_rule
+follow_up excluded
+form_automation generic click fill_submit get_fields
+forma_model excluded create export inspect list read reference revise
+frigate generic cameras config config_raw event event_clip event_snapshot events export_recording health latest_frame recordings_summary review_activity review_summary reviews status
+fritzbox_network generic add_port_forward delete_port_forward get_hosts get_port_forwards get_wlan set_wlan wake_on_lan
+fritzbox_smarthome generic apply_template get_devices get_templates set_brightness set_heating set_switch
+fritzbox_storage generic get_ftp_status get_media_server_status get_storage_info set_ftp
+fritzbox_system generic get_info get_log reboot
+fritzbox_telephony generic -transcribe_tam_message download_tam_message get_call_list get_phonebook_entries get_phonebooks get_tam_message_url get_tam_messages mark_tam_message_read
+fritzbox_tv generic get_channels
+game_maker_asset excluded describe_asset describe_pack generate import_pack list_packs search_assets
+game_maker_file excluded read replace replace_many search write
+game_maker_preview excluded close input logs open probe reload screenshot
+game_maker_project excluded add_library build finish inspect list_files reference use_template
+generate_image cost
+generate_music cost
+generate_video cost
+get_skill_documentation excluded
+github generic close_issue create_issue create_or_update_file create_repo delete_repo get_file get_repo list_branches list_commits list_issues list_projects list_pull_requests list_repos list_workflow_runs search_repos track_project untrack_project
+go2rtc generic -analyze_detection_event -analyze_snapshot detection_status diagnose_stream list_detection_events list_streams set_arm_mode show_detection_event show_live_stream snapshot status stream_status
+gog_accounts generic
+gog_calendar generic calendars create delete events freebusy get update
+gog_contacts generic create delete get list search update
+gog_docs generic create export info read replace_text
+gog_drive generic copy download get import_office list mkdir move rename replace search trash upload
+gog_gmail generic archive attachment create_draft create_label delete_draft delete_label draft drafts label labels read rename_label search send send_draft trash update_draft
+gog_sheets generic append create export info read update
+gog_slides generic create export list read read_slide replace_text
+gog_tasks generic complete create create_list delete get list lists reopen update
+golangci_lint generic
+google_workspace generic calendar_create calendar_list calendar_update docs_create docs_get docs_update drive_get_content drive_search gmail_list gmail_modify_labels gmail_read gmail_send sheets_create sheets_get sheets_update
+grafana generic get_dashboard get_org health list_alerts list_dashboards list_datasources query
+here_now_site generic delete_site delete_version duplicate publish remove_password restore_version set_password update update_access update_metadata
+here_now_sites generic get_access get_site list_accounts list_sites list_versions search_sites
+home_assistant dedicated call_service get_state get_states list_services
+homepage_deploy generic build deploy deploy_here_now deploy_netlify deploy_vercel dev publish_local test_connection tunnel webserver_start webserver_status webserver_stop
+homepage_file generic edit_file json_edit list_files optimize_images read_file write_file xml_edit yaml_edit
+homepage_git generic diff_revision get_revision git_commit git_diff git_init git_log git_rollback git_status list_revisions restore_revision revision_status save_revision
+homepage_project generic build compile_tailwind destroy dev exec init init_project install_deps install_library publish_local rebuild start status stop test_connection tunnel webserver_start webserver_status webserver_stop
+homepage_quality generic check_js lighthouse lint optimize_images screenshot
+homepage_registry generic add_history adopt audit_revisions delete delete_history discover_workspace get get_history get_site list list_events list_history log_deploy log_edit log_problem overview register relocate resolve_problem search search_history update update_history
+huggingface cost comment_discussion create_discussion create_repo daily_papers dataset_filter dataset_parquet dataset_rows dataset_search dataset_splits dataset_statistics delete_repo download_file get_dataset get_model get_paper get_space job_cancel job_get job_logs job_run_container job_run_python job_run_uv_script jobs_list list_files paper_links search_datasets search_models search_papers search_spaces upload_file whoami
+image_processing generic compress convert crop info resize rotate
+invasion_artifacts generic get_artifact list_artifacts read_artifact upload_artifact
+invasion_nests generic assign_egg egg_status hatch_egg list_eggs list_nests nest_status stop_egg
+invasion_tasks generic -send_secret -send_task ack_egg_message get_result list_egg_messages send_host_message task_status
+invoke_tool excluded
+jellyfin generic activity_log delete_item health item_details library_list library_refresh playback_control recent_items search sessions
+json_editor generic delete format get keys set validate
+kaggle_benchmarks generic api_cancel_benchmark_task_runs api_get_benchmark_scheduler_status batch_schedule_benchmark_task_runs create_benchmark_task download_benchmark_task_run_output get_benchmark_leaderboard get_benchmark_task get_benchmark_task_quota get_benchmark_task_run_logs list_benchmark_models list_benchmark_task_runs list_benchmark_tasks publish_benchmark_task update_benchmark_task update_benchmark_task_version
+kaggle_competitions generic create_code_submission create_submission download_data_file download_data_files download_leaderboard download_submission get_competition get_competition_data_files_summary get_leaderboard get_submission get_submission_limits list_competition_pages list_competition_topics list_competitions list_data_files list_submissions list_team_public_submissions list_topic_messages start_submission_upload
+kaggle_datasets generic create_dataset create_dataset_version delete_dataset download_dataset get_dataset get_dataset_files_summary get_dataset_metadata get_dataset_status list_dataset_files list_datasets update_dataset_metadata upload_dataset_file
+kaggle_forums generic get_topic list_benchmark_topics list_comments list_dataset_topics list_forums list_kernel_topics list_model_topics list_topics
+kaggle_models generic create_model create_model_instance create_model_instance_version delete_model delete_model_instance delete_model_instance_version download_model_instance_version get_model get_model_instance list_model_instance_version_files list_model_instance_versions list_model_instances list_models update_model update_model_instance upload_model_file
+kaggle_notebooks generic cancel_kernel_session delete_kernel download_kernel_output download_kernel_output_zip get_accelerator_quota_statistics get_kernel get_kernel_session_logs_stream get_kernel_session_status list_kernel_files list_kernel_session_output list_kernels save_kernel
+kaggle_runtime generic cancel_job complete create_project events execute files interrupt jobs load_notebook projects read_file restart save_notebook sessions start status stop
+knowledge_graph generic -optimize -optimize_graph add_edge add_node delete_edge delete_node explain_edge explore export_jsonld get_neighbors get_node graph_health list_conflicts merge_nodes resolve_conflict retract_edge search subgraph suggest_inferred_relations suggest_relations supersede_edge update_edge update_node
+koofr generic copy delete download list mkdir move read rename upload write
+layerling generic add_reference_points align_objects apply_edge_treatment array_objects boolean_cut bundle_objects capture_image close_group create_shape delete_custom_shape delete_objects describe estimate_print export_model export_section_svg get_scene group_objects hollow_object import_mesh import_model insert_custom_shape inspect_errors intersect_objects lay_flat list_custom_shapes list_edges list_editors list_objects list_reference_points mate_faces measure_section open_group open_project place_on_face remove_reference_points save_custom_shape save_project scale_objects select_objects separate_parts set_history_view set_section_view set_workplane show_overhangs show_workplane simplify_mesh split_objects ungroup_objects update_object wrap_around_cylinder
+ldap generic add_group add_user authenticate delete_group delete_user get_group get_user list_groups list_users search test_connection update_group update_user
+list_agent_skills excluded
+list_discord_channels generic
+list_email_accounts generic
+list_skill_templates excluded
+list_skills excluded
+local_wikipedia generic read search
+mac_lookup generic
+manage_appointments both add cancel complete delete get list update
+manage_daemon excluded list reenable refresh start status stop
+manage_journal generic add delete get_summary list search
+manage_memory generic add delete list remove update
+manage_missions excluded add delete history list run update
+manage_notes generic add delete list toggle update
+manage_outgoing_webhooks generic create delete list update
+manage_plan excluded advance append_note archive_completed attach_artifact clear_blocker create delete get list reorder_tasks set_blocker set_status split_task update_task
+manage_sql_connections generic get list test update
+manage_todos both add add_item complete delete delete_item get list reorder_items set_status toggle_item update update_item
+manage_updates generic check install
+manage_webhooks generic create delete get list logs update
+manus cost capabilities create_task download_attachments get_credits get_task list_connectors list_messages list_projects list_skills list_tracked_tasks send_message stop_task wait_for_task
+mcp_call excluded
+mdns_scan generic
+media_conversion generic audio_convert image_convert info video_convert
+media_registry generic delete get list register search stats tag update
+memory_reflect cost
+meshcentral generic device_info list_devices list_events list_groups power_action run_command server_info wake
+meshcore generic channels contacts send_channel send_direct status
+mqtt_get_messages generic
+mqtt_publish dedicated
+mqtt_subscribe generic
+mqtt_unsubscribe generic
+netlify generic -set_env cancel_deploy check_connection create_hook create_site delete_env delete_hook delete_site get_deploy get_env get_site get_submissions list_deploys list_env list_files list_forms list_hooks list_sites provision_ssl rollback update_site
+network_ping generic
+network_shares generic create delete get list status update
+node_red generic list_flows trigger
+obsidian generic create_note daily_note delete_note document_map execute_command health list_commands list_files list_tags open_in_obsidian patch_note periodic_note read_note search search_dataview update_note
+office_document generic export insert_image patch read write
+office_workbook generic evaluate_formula export insert_image read set_cell set_range write
+olivetin generic execute get_execution list_actions
+ollama generic copy delete list load pull running show unload
+onedrive generic copy delete download info list mkdir move quota read search share upload write
+openscad_render generic
+package_manager generic detect info install list_installed remove search update upgrade
+paperless_ngx generic delete download get list_correspondents list_document_types list_tags search update upload
+pdf_operations generic compress decrypt encrypt export_form fill_form form_fields lock_form merge metadata page_count reset_form split watermark
+port_scanner generic
+process_analyzer generic find info top_cpu top_memory tree
+process_management generic kill list status
+proxmox generic cluster_resources create_snapshot list_containers list_nodes list_snapshots list_vms node_status overview reboot reset resume shutdown start status stop storage suspend task_log
+qr_code generic batch_generate generate presets scan
+query_inventory generic
+query_memory generic
+question_user excluded
+read_tool_output excluded
+recall_memory generic
+register_device generic
+remember generic
+remember_learning generic
+remote_control_desktop generic desktop_active_window desktop_browser_action desktop_browser_connect desktop_browser_disconnect desktop_browser_snapshot desktop_host_info desktop_input desktop_list_displays desktop_list_windows desktop_permission_request desktop_screenshot desktop_ui_action desktop_ui_tree
+remote_control_devices generic device_status list_devices revoke_device sysinfo
+remote_control_files generic edit_file file_patch file_read_advanced file_search json_edit list_files read_file write_file xml_edit yaml_edit
+remote_control_shell generic execute_command shell_session_input shell_session_list shell_session_read shell_session_start shell_session_stop
+remote_execution generic
+request_vault_secret excluded
+retrieve_original_output excluded
+retro_games generic play search
+rtl_sdr generic -transcribe delete_schedule record recordings result scan schedule schedules stations status stop_recording
+run_agent_skill_script excluded
+run_tool excluded
+ruview generic model_info nodes presence recordings sensing status
+s3_storage generic copy delete download list_buckets list_objects move upload
+save_tool excluded
+secrets_vault excluded delete get list set
+send_agodesk_chat generic
+send_audio generic
+send_discord dedicated
+send_document generic
+send_email dedicated
+send_image generic
+send_notification dedicated
+send_telegram dedicated
+send_video generic
+send_whatsapp dedicated
+send_youtube_video generic
+set_skill_documentation excluded
+sip_phone generic -dial answer hangup list_calls reject send_dtmf status
+site_crawler generic
+site_monitor generic add_monitor check_all check_now get_history list_monitors remove_monitor
+smart_file_read generic -summarize analyze sample structure
+space_agent cost
+sql_query generic describe list_tables query
+stirling_pdf generic cert_sign merge ocr split
+storymaker generic create list open render revise status
+system_metrics generic
+tailscale generic acl device devices disable_routes dns enable_routes local_status routes
+telnyx_call cost gather_dtmf hangup initiate list_active play_audio record_start record_stop speak transfer
+telnyx_manage cost call_history check_balance list_numbers message_history
+telnyx_sms cost send send_mms status
+text_diff generic diff_files diff_strings
+three_d_printer generic -analyze_camera attributes camera_snapshot camera_url cancel_print disable_camera enable_camera files history list_printers pause_print resume_print set_camera_light show_live_stream start_print status test_connection
+toml_editor generic delete get keys set validate
+transcribe_audio cost
+transfer_remote_file generic
+treg_call cost create delete read update
+treg_catalog generic allowed details search
+treg_status generic accounting balance poll resources tasks
+truenas generic truenas_dataset_create truenas_dataset_delete truenas_dataset_list truenas_fs_space truenas_health truenas_nfs_create truenas_nfs_delete truenas_nfs_list truenas_pool_list truenas_pool_scrub truenas_smb_create truenas_smb_delete truenas_smb_list truenas_snapshot_create truenas_snapshot_delete truenas_snapshot_list truenas_snapshot_rollback
+tts generic
+tubewatch generic add_channel list_channels list_new remove_channel set_mode summarize_video
+upnp_scan generic
+uptime_kuma generic get_monitor list_monitors summary
+vercel generic -set_env add_domain assign_alias cancel_deploy check_connection create_project delete_env delete_project get_deployment get_env get_project list_aliases list_deployments list_domains list_env list_projects rollback update_project verify_domain
+video_download generic -transcribe download info search
+virtual_browser generic click click_xy close credential_fill drag inspect list_downloads list_tabs navigate open press screenshot scroll select switch_tab type upload_file wait
+virtual_computer_ui generic click click_xy close_app collapse double_click drag expand find focus_window launch list_apps list_surfaces list_windows press right_click screenshot scroll scroll_to select set_value snapshot status toggle type wait
+virtual_computers generic -run_desktop_task -run_shell_task cancel_agent_task create_volume delete_volume destroy download exec extend fork get_agent_task get_machine get_volume launch list_agent_tasks list_machines list_templates list_volumes publish save_machine screenshot status upload
+virtual_desktop_app_install generic
+virtual_desktop_apps generic diagnose_app get_app list_apps open_app open_in_app
+virtual_desktop_files generic bootstrap delete delete_file delete_path export_file list_files patch_file read_file read_file_excerpt search_file status write_file
+virtual_desktop_widgets generic diagnose_widget get_widget list_widgets show_notification upsert_widget
+virtual_workspace generic cancel_job checkpoint close download exec get job_input job_output job_status list list_files list_grantable_credentials open read_file request_credential_grant revoke_credential_grant start_job upload write_file
+virustotal_scan generic
+wait_for_event excluded
+wake_on_lan generic
+wasbas generic check docs open run save
+web_capture generic pdf screenshot
+web_performance_audit generic
+web_scraper dedicated
+webdav generic delete info list mkdir move read write
+whois_lookup generic
+wikipedia_search generic
+workspace_search generic find glob grep recent rescan status
+xml_editor generic add_element delete format get set_attribute set_text validate
+yaml_editor generic delete get keys set validate
+yepapi_amazon cost best_sellers categories deals influencer product product_offers products_by_category reviews search seller seller_reviews
+yepapi_instagram cost hashtag media_id post post_comments post_likers profile search user user_about user_followers user_highlights user_info user_posts user_profile user_reels user_similar user_stories user_tagged userinfo
+yepapi_scrape cost ai_extract extract js scrape screenshot search_google stealth
+yepapi_seo cost backlinks competitors domain_keywords domain_overview keyword_ideas keywords onpage trends
+yepapi_serp cost baidu bing google google_ads google_ai_mode google_autocomplete google_datasets google_finance google_images google_maps google_news yahoo youtube
+yepapi_tiktok cost challenge challenge_videos comment_replies comments music music_videos search search_challenge search_photo search_user user user_favorites user_followers user_following user_posts user_reposts user_story video
+yepapi_youtube cost channel channel_about channel_channels channel_community channel_live channel_livestreams channel_playlists channel_search channel_shorts channel_store channel_videos comments hashtag home hype metadata playlist playlist_info post post_comments related resolve screenshot search shorts shorts_info subtitles suggest transcript trending video video_info
+ziro_export generic manufacturing netlist

@@ -80,7 +80,7 @@ type NodeTypeInfo struct {
 	Risky          bool        `json:"risky,omitempty"`
 	Untrusted      bool        `json:"untrusted,omitempty"`
 	// Simulatable: Service.Simulate accepts a draft step of this type (see simulatableType).
-	// It is false for generic tool types and durable steps, and always present.
+	// Schema-backed generic types support fixtures only. Durable steps are excluded.
 	Simulatable  bool           `json:"simulatable"`
 	Availability Availability   `json:"availability"`
 	Sample       map[string]any `json:"sample,omitempty"`
@@ -309,7 +309,7 @@ func describeNodeType(def *NodeDef, tr func(string) string, sample func(*Node) m
 		PrimaryInput:   def.PrimaryInput,
 		Tool:           def.Tool,
 		Untrusted:      def.UntrustedOutput,
-		Simulatable:    simulatableType(def.Type),
+		Simulatable:    def.genericSource != nil || simulatableType(def.Type),
 		Availability:   hookFailedAvailability,
 	}
 

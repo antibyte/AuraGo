@@ -230,6 +230,7 @@ var nonRetryableCodes = map[string]bool{
 	"FLOW_AI_OUTPUT_CUT":               true,
 	"FLOW_BUDGET_EXCEEDED":             true,
 	"FLOW_TOOL_DENIED":                 true,
+	"FLOW_TOOL_UNCERTAIN":              true,
 	"FLOW_ACTION_RULE_REQUIRED":        true,
 	"FLOW_NODE_UNAVAILABLE":            true,
 	"FLOW_TOOLS_UNAVAILABLE":           true,
@@ -312,6 +313,9 @@ func (e *Engine) executeNode(ctx context.Context, def *NodeDef, n *Node, in Exec
 	// The run log never keeps a typed-in credential header (S6); the node still gets the value.
 	step.Params, step.ParamsTruncated, d.stored = storedParams(redactCredentialParams(n.Type, params, false))
 	attempts := 1 + clampInt(n.Settings.Retry.Count, 0, MaxRetryCount)
+	if singleAttempt(n.Type, params) {
+		attempts = 1
+	}
 	// Clamp before multiplying: a huge value would overflow the duration.
 	delay := time.Duration(clampInt(n.Settings.Retry.DelaySeconds, 0, MaxRetryDelaySeconds)) * time.Second
 	timeout := def.Timeout(n)
@@ -338,6 +342,9 @@ func (e *Engine) executeNode(ctx context.Context, def *NodeDef, n *Node, in Exec
 		d.executed = true
 		nodeCtx, cancel := context.WithTimeout(ctx, timeout)
 		res, runErr = safeExecute(nodeCtx, def.Execute, in)
+		if runErr != nil && asNodeError(runErr).Code == "FLOW_TOOL_UNCERTAIN" {
+			step.EffectUncertain = true
+		}
 		timedOut := errors.Is(nodeCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 		cancel()
 		if runErr == nil || ctx.Err() != nil {

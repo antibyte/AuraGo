@@ -106,6 +106,24 @@ var starterTemplates = []templateDef{
 		},
 	},
 	{
+		info: newTemplateInfo("stock_alert", 1, "trigger", "notify"),
+		build: func(text func(int) string) ([]templateNode, []templateEdge) {
+			return []templateNode{
+				{"stock", TypeTriggerAppEvent, map[string]any{"event": "stock_low"}, templateCol(0), 200},
+				{"notify", TypePush, map[string]any{"channel": "push", "message": text(1) + " {{trigger.data.item_id}}"}, templateCol(1), 200},
+			}, chainEdges("stock", "notify")
+		},
+	},
+	{
+		info: newTemplateInfo("infra_alert", 1, "trigger", "notify"),
+		build: func(text func(int) string) ([]templateNode, []templateEdge) {
+			return []templateNode{
+				{"monitor", TypeTriggerAppEvent, map[string]any{"event": "infra_down", "observations": 2.0}, templateCol(0), 200},
+				{"notify", TypePush, map[string]any{"channel": "push", "message": text(1) + " {{trigger.data.resource_id}}"}, templateCol(1), 200},
+			}, chainEdges("monitor", "notify")
+		},
+	},
+	{
 		info: newTemplateInfo("ai_news_pdf_telegram", 4, "trigger", "web", "ai", "documents", "notify"),
 		build: func(text func(int) string) ([]templateNode, []templateEdge) {
 			return []templateNode{

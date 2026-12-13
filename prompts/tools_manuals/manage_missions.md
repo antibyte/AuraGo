@@ -31,6 +31,7 @@ For a saved durable flow run, history may report `status: "unknown"` when its au
 A flow starts from its trigger nodes. These are the types (type id, name, what starts the flow). The triggers of a flow are set in EasyDrag; this tool cannot add or change them.
 
 <!-- BEGIN GENERATED: flows-triggers -->
+- `trigger.app_event` (App event): React to incidents, stock changes and finished jobs.
 - `trigger.startup` (AuraGo start): Starts every time AuraGo starts.
 - `trigger.budget` (Budget alert): Starts when the AI budget reaches its warning level or is used up.
 - `trigger.datetime` (Date & time): Starts once at a date and time, or every year.

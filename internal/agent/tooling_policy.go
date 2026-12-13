@@ -8,6 +8,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/llm"
 	"aurago/internal/prompts"
+	"aurago/internal/push"
 	"aurago/internal/security"
 	"aurago/internal/tools"
 )
@@ -395,7 +396,8 @@ func buildToolFlagsFromConfig(cfg *config.Config) ToolFeatureFlags {
 		CydEnabled:                 cfg.Cyd.Enabled,
 		NotificationEnabled: cfg.Cyd.Enabled || cfg.Notifications.Ntfy.Enabled || cfg.Notifications.Pushover.Enabled ||
 			(cfg.Telegram.BotToken != "" && cfg.Telegram.UserID != 0) || cfg.Discord.Enabled || cfg.Telnyx.Enabled ||
-			(cfg.WhatsApp.Enabled && !cfg.WhatsApp.ReadOnly),
+			(cfg.WhatsApp.Enabled && !cfg.WhatsApp.ReadOnly) ||
+			(push.GlobalManager != nil && push.GlobalManager.GetPublicKey() != "" && push.GlobalManager.CountSubscriptions() > 0),
 		NodeREDEnabled:               cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled && cfg.Agent.AllowNetworkRequests && tools.StoreApplicationEnabled("node-red"),
 		OliveTinEnabled:              cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled && cfg.Agent.AllowNetworkRequests && tools.StoreApplicationEnabled("olivetin"),
 		BeszelEnabled:                cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled && cfg.Agent.AllowNetworkRequests && tools.StoreApplicationEnabled("beszel"),

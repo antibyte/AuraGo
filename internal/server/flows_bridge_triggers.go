@@ -19,25 +19,28 @@ import (
 // webhook, email, MQTT) and the ones it starts flows for through notifyFlowsLocked (the
 // Notify* events, person_detected included, and mission_completed).
 // MissionManagerV2.SyncFlowMission checks only the node ids, so a spec of any other type
-// would be stored and never fire. Egg, nest and
-// planner_operational_issue events start no flows; schedule, datetime and manual are
+// would be stored and never fire. Schedule, datetime and manual are
 // separate binding kinds. TestC15CatalogTriggerConfigsDecode keeps the catalog and this
 // set in step.
 var flowMissionTriggerTypes = map[tools.TriggerType]bool{
-	tools.TriggerWebhook:               true,
-	tools.TriggerEmailReceived:         true,
-	tools.TriggerMQTTMessage:           true,
-	tools.TriggerSystemStartup:         true,
-	tools.TriggerDeviceConnected:       true,
-	tools.TriggerDeviceDisconnected:    true,
-	tools.TriggerFritzBoxCall:          true,
-	tools.TriggerBudgetWarning:         true,
-	tools.TriggerBudgetExceeded:        true,
-	tools.TriggerHomeAssistantState:    true,
-	tools.TriggerPlannerAppointmentDue: true,
-	tools.TriggerPlannerTodoOverdue:    true,
-	tools.TriggerMissionCompleted:      true,
-	tools.TriggerPersonDetected:        true,
+	tools.TriggerPlannerOperationalIssue: true,
+	tools.TriggerEggHatched:              true,
+	tools.TriggerNestCleared:             true,
+	tools.TriggerAppEvent:                true,
+	tools.TriggerWebhook:                 true,
+	tools.TriggerEmailReceived:           true,
+	tools.TriggerMQTTMessage:             true,
+	tools.TriggerSystemStartup:           true,
+	tools.TriggerDeviceConnected:         true,
+	tools.TriggerDeviceDisconnected:      true,
+	tools.TriggerFritzBoxCall:            true,
+	tools.TriggerBudgetWarning:           true,
+	tools.TriggerBudgetExceeded:          true,
+	tools.TriggerHomeAssistantState:      true,
+	tools.TriggerPlannerAppointmentDue:   true,
+	tools.TriggerPlannerTodoOverdue:      true,
+	tools.TriggerMissionCompleted:        true,
+	tools.TriggerPersonDetected:          true,
 }
 
 // flowTriggerSpecs converts published trigger bindings into Mission Control trigger specs.

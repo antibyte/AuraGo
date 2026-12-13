@@ -151,6 +151,9 @@ func (s *Server) startFlows(ctx context.Context) {
 	if s.Flows == nil {
 		return
 	}
+	if s.flowsCatalog != nil && s.MissionManagerV2 != nil {
+		s.startFlowObservations(ctx)
+	}
 	svc, logger := s.Flows, s.Logger
 	if err := flowsStart(ctx, svc); err != nil {
 		if errors.Is(err, flows.ErrRunnerClosed) || ctx.Err() != nil {
@@ -284,6 +287,13 @@ func (s *Server) shutdownFlows(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flowsShutdownBudget(ctx))
 	defer cancel()
+	if env := s.flowsCatalog; env != nil && env.observerCancel != nil {
+		env.observerCancel()
+		select {
+		case <-env.observerDone:
+		case <-ctx.Done():
+		}
+	}
 	svc := s.Flows
 	var retryDone <-chan struct{}
 	// A start retry that is still going would call Start (and reconcile) against the

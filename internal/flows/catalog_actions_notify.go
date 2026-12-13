@@ -215,6 +215,7 @@ func emailDef(env CatalogEnv) *NodeDef {
 		{Name: "body", Kind: ParamTextarea, LabelKey: "easydrag.param.email_body", Required: true, Templatable: true, OutputIndependent: true},
 		{Name: "attachment", Kind: ParamFile, LabelKey: "easydrag.param.attachment", Templatable: true, SensitiveSink: true},
 		{Name: "account", Kind: ParamSelect, LabelKey: "easydrag.param.email_account", OptionsSource: "email_accounts", SensitiveSink: true},
+		{Name: "attachments", Kind: ParamTags, LabelKey: "easydrag.param.attachments", Templatable: true, SensitiveSink: true},
 	}
 	def.OutputFields = append(def.OutputFields, FieldSpec{Name: "to", Type: "text"})
 	def.Validate = func(n *Node, _ ValidateContext) []Issue {
@@ -251,8 +252,12 @@ func emailDef(env CatalogEnv) *NodeDef {
 		args := map[string]any{"to": to, "body": body}
 		setArg(args, "subject", subject)
 		setArg(args, "account", account)
-		if attachment != "" {
-			args["attachments"] = []any{attachment}
+		files, err := emailFiles(attachment, in.Params["attachments"])
+		if err != nil {
+			return ExecResult{}, err
+		}
+		if len(files) > 0 {
+			args["attachments"] = files
 		}
 		out, err := callTool(ctx, in, "send_email", args)
 		if err != nil {

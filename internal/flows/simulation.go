@@ -176,6 +176,24 @@ func (s *Service) simulate(ctx context.Context, id string, req SimulationRequest
 	if err != nil {
 		return nil, err
 	}
+	for _, n := range rec.Draft.Nodes {
+		if _, ok := reg.Lookup(n.Type); ok {
+			continue
+		}
+		if live, ok := s.reg.Lookup(n.Type); ok && live.genericSource != nil && n.Type == GenericTypePrefix+live.genericSource.Name {
+			// Only reconstruct schema metadata. No runtime registry hooks,
+			// credentials, clients or production Execute function cross over.
+			d := genericToolDef(*live.genericSource, nil)
+			if d == nil {
+				return nil, ErrInvalidSimulationFixture
+			}
+			d.AvailabilityFunc = nil
+			d.Execute = nil
+			if err := reg.Register(d); err != nil {
+				return nil, err
+			}
+		}
+	}
 	if plan != nil {
 		if _, ok := reg.Lookup(blockCallType); !ok {
 			if err := reg.Register(blockCallDef()); err != nil {
@@ -319,7 +337,7 @@ func validateSimulationFixtures(doc *Flow, reg *Registry, fixtures map[string]Si
 	}
 	for id, fixture := range fixtures {
 		switch fixture.ErrorCode {
-		case "", "FLOW_NODE_UNAVAILABLE", "FLOW_NODE_TIMEOUT", "FLOW_NODE_FAILED", "FLOW_TOOL_ERROR":
+		case "", "FLOW_NODE_UNAVAILABLE", "FLOW_NODE_TIMEOUT", "FLOW_NODE_FAILED", "FLOW_TOOL_ERROR", "FLOW_TOOL_UNCERTAIN":
 		default:
 			return ErrInvalidSimulationFixture
 		}

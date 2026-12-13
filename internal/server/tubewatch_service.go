@@ -83,10 +83,13 @@ func (s *Server) tubeWatchPolicy() tubewatch.Policy {
 }
 
 // notifyTubeWatch is the Desktop notification-center sink, shaped like notifyDetective.
-func (s *Server) notifyTubeWatch(_ context.Context, n tubewatch.Notification) {
+func (s *Server) notifyTubeWatch(ctx context.Context, n tubewatch.Notification) {
 	cfg := s.ConfigSnapshot()
 	if cfg == nil || !cfg.VirtualDesktop.Enabled {
 		return
+	}
+	if ctx.Err() == nil && s.MissionManagerV2 != nil && cfg.Flows.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled && (n.Kind == "new_video" || n.Kind == "summary_ready") {
+		s.MissionManagerV2.NotifyFlowAppEvent("tubewatch_"+n.Kind, n.ChannelID, n.VideoID, 0, map[string]string{"channel_id": n.ChannelID, "video_id": n.VideoID})
 	}
 	s.DesktopMu.Lock()
 	hub := s.DesktopHub

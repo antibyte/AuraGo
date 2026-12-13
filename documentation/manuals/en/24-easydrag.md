@@ -313,6 +313,25 @@ A month without the chosen day skips that run. *Day of month* 29, 30 or 31 does 
 
 ## Testing
 
+The email trigger can watch one configured IMAP account or all monitored accounts. Check `attachments_known` before using `attachment_count` or `attachment_bytes`. These totals exclude inline parts. An outgoing email can include up to ten attachments totalling at most 20 MiB.
+
+Search by an operation ID such as `list_flows` or `ocr`, then select the matching result.
+EasyDrag inserts the step with that operation selected. Generic tools require sample outputs in
+simulation. For example, use `{"status":"ok","systems":[]}` as the output for Beszel's system list.
+
+**App event** can start a separate flow for an incident, an inventory change, a device outage
+or recovery, a TubeWatch notification, an export or a newspaper delivery. Leave the resource
+ID blank for all resources, or enter an item, device, channel, project, edition or nest ID.
+Local observations run every 30 seconds while subscribed. The first reading sets the baseline.
+Brief changes between polls can be missed. Restarting clears observation and deduplication history.
+An unknown device state cannot confirm recovery. A stale render never supplies a ready event.
+An incident handler cannot trigger another handler by failing.
+
+**Store actions** get one submission attempt. Check `outcome` and `completed` before using a result.
+If delivery is unconfirmed, check the target first. For OliveTin, use the execution ID shown in
+the error with `get_execution`. Storymaker jobs and TubeWatch summary requests require an explicit
+cost grant and use their own service limits. Revise saved flows before using these operations.
+
 The dialog separates **Real test** from **Simulation**. A real test can perform the
 listed actions. A simulation runs pure processing steps locally and replaces other
 supported steps with the sample outputs you provide. Missing or incompatible samples
@@ -337,7 +356,7 @@ the AuraGo server and excluded from flow exports. A complete backup also needs t
 password-protected Vault export; the matching key is required to recover these data.
 
 - **Test** saves the draft first; a draft that cannot be saved is not tested. The flow needs a trigger that is turned on.
-- The dialog opens in **Simulation** when the steps it would run have effects outside AuraGo (named ones, or a risky step whose effects cannot be named) and every step of the flow can be simulated. A flow without such steps opens as a **Real test**, and so does a flow with a step that cannot be simulated: a generic tool step, *Persistent wait* or *Request approval*. Which steps have effects is checked for the steps that would run (with *Test step*, that step and the steps before it that the chosen trigger reaches); whether they can be simulated is checked for every step of the flow. The mode you pick stays: EasyDrag never switches a test you chose, or one already in Simulation, back to a real test.
+- The dialog opens in **Simulation** when the steps it would run have effects outside AuraGo (named ones, or a risky step whose effects cannot be named) and every step of the flow can be simulated. A flow without such steps opens as a **Real test**, and so does a flow with a step that cannot be simulated: *Persistent wait* or *Request approval*. Which steps have effects is checked for the steps that would run (with *Test step*, that step and the steps before it that the chosen trigger reaches); whether they can be simulated is checked for every step of the flow. The mode you pick stays: EasyDrag never switches a test you chose, or one already in Simulation, back to a real test.
 - The test dialog shows the trigger data the test starts with. With several triggers, pick one under *Start from*. Change the JSON to try other cases; *Remember this data for later tests* keeps your edit.
 - Stored test data shows secret values as `[redacted]`. Left unchanged, the test uses the real stored data. Replace exact redaction and omission placeholders in edited data before a real test; incomplete edited data is refused.
 - A test has real effects. The dialog lists each kind (*Sends messages*, *Writes files*, *Controls devices*, …) with the steps that may cause it. Each step counts with what its step type does by default and with what its actual settings do, so an HTTP request with POST counts as sending, although the step type alone does not. If AuraGo cannot check the settings, or a step type cannot name its effects, the dialog says that the effects could not be fully checked. **Run test** confirms the listed kinds once the test has started, while the flow stays open; *Don't ask again for this flow* remembers them on this device. A test that does not start (AuraGo refuses it or cannot be reached) confirms nothing. A kind you have not confirmed yet is asked again.
@@ -588,6 +607,7 @@ Names, descriptions and effects come from the building-block catalog. *Effects* 
 <!-- BEGIN GENERATED: flows-triggers -->
 | Name | Category | What it does | Effects (default settings) | In Simulation |
 |---|---|---|---|---|
+| App event | Triggers | React to incidents, stock changes and finished jobs. | None | Supplies the test data |
 | AuraGo start | Triggers | Starts every time AuraGo starts. | None | Supplies the test data |
 | Budget alert | Triggers | Starts when the AI budget reaches its warning level or is used up. | None | Supplies the test data |
 | Date & time | Triggers | Starts once at a date and time, or every year. | None | Supplies the test data |

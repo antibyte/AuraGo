@@ -90,6 +90,10 @@ const MissionCancelledOutput = "Cancelled by user"
 
 // TriggerConfig holds configuration for mission triggers
 type TriggerConfig struct {
+	AppEvent        string `json:"app_event,omitempty"`
+	AppResource     string `json:"app_resource,omitempty"`
+	AppObservations int    `json:"app_observations,omitempty"`
+	EmailAccount    string `json:"email_account,omitempty"`
 	// For all event triggers
 	MinIntervalSeconds int `json:"min_interval_seconds,omitempty"` // Minimum seconds between trigger fires (0 = disabled)
 
@@ -223,6 +227,7 @@ type MissionManagerV2 struct {
 	registeredTriggers   map[string]string
 	lastTriggerFire      map[string]time.Time
 	flowHooks            FlowHooks         // EasyDrag flow service; nil until wired
+	flowSignals          map[string]string // bounded last event per resource, guarded by mu
 	flowActive           map[string]int    // flow missionID → live runs in progress
 	durableFlowActive    map[string]string // durable run ID → owning mission ID
 	durableHistorySource func(context.Context, string, string) (bool, error)
@@ -1460,6 +1465,9 @@ func (m *MissionManagerV2) TriggerMissionWithOptions(missionID, triggerType, tri
 func (m *MissionManagerV2) NotifyInvasionEvent(eventType, nestID, nestName, eggID, eggName string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if eventType == string(TriggerEggHatched) || eventType == string(TriggerNestCleared) {
+		m.notifyFlowsLocked(TriggerType(eventType), flowEvent{resource: nestID}, map[string]string{"event": eventType, "nest_id": nestID, "egg_id": eggID})
+	}
 
 	queued := false
 	now := time.Now()
@@ -1833,6 +1841,10 @@ func (m *MissionManagerV2) NotifyPlannerTodoOverdue(todoID, title, dueDate strin
 func (m *MissionManagerV2) NotifyPlannerOperationalIssue(issueID, source, severity, title string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	// Flow failures carry an explicit origin through NotifyFlowIssue below.
+	if source != "flow" {
+		m.notifyIssueLocked(issueID, source, severity, "", false)
+	}
 
 	now := time.Now()
 	queued := false

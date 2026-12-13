@@ -48,7 +48,7 @@ const (
 
 // Choices of the enumerated parameters; the definitions say which one is the default.
 var (
-	haOperations   = []string{"call_service", "get_state"}
+	haOperations   = []string{"call_service", "get_state", "get_states", "list_services"}
 	todoPriorities = []string{"low", "medium", "high"}
 )
 

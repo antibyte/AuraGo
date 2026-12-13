@@ -250,6 +250,27 @@
         return null;
     }
 
+    // Only completed live events can offer navigation. Project the known
+    // identifiers into a local app request. Never open a URL from event data.
+    function appTarget(record) {
+        if (!record || record.mode !== 'live' || record.trigger_type !== 'app_event') return null;
+        const data = record.trigger_data || {};
+        const valid = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+        switch (data.event) {
+            case 'stock_low': case 'stock_recovered':
+                return valid(data.item_id) ? ['findit', 'FindIt', { item_id: data.item_id }] : null;
+            case 'storymaker_ready': case 'storymaker_failed':
+                return valid(data.project_id) ? ['storymaker', 'Storymaker', { projectId: data.project_id }] : null;
+            case 'tubewatch_new_video': case 'tubewatch_summary_ready':
+                return valid(data.video_id) ? ['tubewatch', 'TubeWatch', { video_id: data.video_id }] : null;
+            case 'edition_ready': case 'delivery_failed':
+                return valid(data.edition_id) ? ['newspaper', 'Newspaper', { edition_id: data.edition_id }] : null;
+            case 'infra_down': case 'infra_recovered':
+                return valid(data.node_id) ? ['infra', 'Infra', { node_id: data.node_id }] : null;
+            default: return null;
+        }
+    }
+
     function createResults(ed, canvas) {
         const core = ED.core, bag = core.bag(), { t, esc } = ed;
         const el = ED.kit.disclosure({ className: 'ed-run-results', body: '<div class="ed-run-results-body"></div>' }); el.setAttribute('hidden', '');
@@ -286,8 +307,10 @@
             const stopped = stoppedBy({ run, steps }, ed.model); el.querySelector('.ed-disclosure-head').title = stopped ? t('easydrag.ui.run_stopped_by', { step: stopped.label }) : '';
             const complete = steps.filter(step => step.status === 'success');
             const preview = ed.isBlock && run.outputs ? null : contentResult(ed, complete);
+            const target = !simulation && ed.ctx && ed.ctx.openApp && appTarget(run.record);
             const label = step => { const n = ed.model.node(step.node_id); return n ? n.label || (ed.model.info(n.type) || {}).label || n.type : step.node_key || step.node_id; };
             el.querySelector('.ed-run-results-body').innerHTML =
+                (target ? '<button type="button" class="ed-btn" data-ed-event-app>' + esc(target[1]) + ' ↗</button>' : '') +
                 (durable ? ED.durable.markup(ed, run) : '') +
                 (simulation ? '<p class="ed-hint">' + esc(t(ed.isBlock ? 'easydrag.ui.block_simulation_hint' : 'easydrag.ui.simulation_hint')) + '</p>' : '') +
                 (simulation && ed.isBlock && run.status === 'success' ? ED.blocks.outputMarkup(ed, run.outputs) : '') +
@@ -303,6 +326,11 @@
         bag.listen(el, 'click', event => {
             if (event.target.closest('.ed-disclosure-head')) durableTouched = true;
             if (event.target.closest('[data-ed-durable-check]')) { ed.bus.emit('refresh-durable-run'); return; }
+            if (event.target.closest('[data-ed-event-app]')) {
+                const target = appTarget(ed.run && ed.run.record);
+                if (target && ed.ctx && ed.ctx.openApp) ed.ctx.openApp(target[0], target[2]);
+                return;
+            }
             const button = event.target.closest('[data-ed-result-node]');
             if (!button) return;
             ed.bus.emit('focus-node', button.dataset.edResultNode);

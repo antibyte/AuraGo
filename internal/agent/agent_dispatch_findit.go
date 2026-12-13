@@ -18,5 +18,8 @@ func dispatchFindIt(ctx context.Context, tc ToolCall, dc *DispatchContext) strin
 		return `Tool Output: {"status":"error","code":"invalid","message":"FindIt arguments are invalid."}`
 	}
 	var cfg = dc.Cfg
+	if dc.FlowID != "" && dc.MessageSource == MessageSourceFlow {
+		return tools.ExecuteFlowFindIt(ctx, cfg, req)
+	}
 	return tools.ExecuteFindIt(ctx, cfg, req)
 }

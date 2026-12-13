@@ -294,6 +294,7 @@
             if (i.dynamic_fields === 'operation') {
                 const raw = n.params ? n.params.operation : undefined;
                 const op = raw === undefined || raw === null ? 'call_service' : typeof raw === 'string' ? (raw.trim().toLowerCase() || 'call_service') : '';
+                if (op === 'get_states' || op === 'list_services') return [{ name: 'items', type: 'list', primary: true }, { name: 'count', type: 'number' }, { name: 'truncated', type: 'bool' }];
                 const list = op === 'get_state' ? HA_STATE_FIELDS : op === 'call_service' ? HA_SERVICE_FIELDS : HA_ALL_FIELDS;
                 return list.map(f => Object.assign({}, f));
             }
@@ -695,7 +696,7 @@
         // insertOnEdge places a node (new type or existing id) between the two ends of an edge. It
         // returns null and changes nothing for a node without an input or without an output: the
         // wire would end at it and cut off the node behind it.
-        function insertOnEdge(edgeId, typeOrId, position) {
+        function insertOnEdge(edgeId, typeOrId, position, params) {
             const e = edge(edgeId);
             if (!e) return null;
             let id = node(typeOrId) ? typeOrId : null;
@@ -707,7 +708,7 @@
                     id = newNodeID();
                     const label = i.label || typeOrId;
                     rec.addNode({ id, key: keyFromLabel(label, keys()), type: typeOrId, type_version: i.version || 1, label,
-                        position: { x: Math.round(position.x), y: Math.round(position.y) }, params: defaults(i), settings: {} });
+                        position: { x: Math.round(position.x), y: Math.round(position.y) }, params: Object.assign(defaults(i), clone(params) || {}), settings: {} });
                 } else if (position) {
                     rec.node(id).position = { x: Math.round(position.x), y: Math.round(position.y) };
                 }

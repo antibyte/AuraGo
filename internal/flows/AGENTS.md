@@ -129,6 +129,8 @@ the contracts below describe the implemented behavior of each delivered slice.
 - `simulation.go` owns synchronous, nonpersistent draft simulation. Construct a fresh built-in
   registry and an engine with no production tool, LLM, secret or notification service. Only the
   explicit pure-logic allowlist executes; other known steps require bounded, typed fixtures.
+  A schema-backed tool is reconstructed from its immutable source in the isolated registry.
+  Never import its live callbacks. Require fixture data for every executed tool.
   Unknown types and invalid ports fail closed. File fixtures accept path strings or typed
   FileRef objects; these references are never opened by simulation. A production engine refuses `ModeSimulation`.
   Snapshot requests, require a positive exact draft revision, and freeze one explicit simulation time
@@ -173,7 +175,7 @@ the contracts below describe the implemented behavior of each delivered slice.
 ## Boundaries
 - Never import `internal/agent`, `internal/server` or `internal/tools`. Tool calls go through
   `ToolInvoker`, LLM calls through `LLMStepper`, time through `Clock` (`services.go`).
-- Node types live in a `Registry`. `RegisterCatalog(reg, env)` registers the 42 curated types (see Catalog);
+- Node types live in a `Registry`. `RegisterCatalog(reg, env)` registers the 43 curated types (see Catalog);
   the server wiring (`internal/server`, see Integration) supplies the `CatalogEnv` and the `GenericTool` list for
   `RefreshGenericTools`.
 
@@ -185,14 +187,14 @@ the contracts below describe the implemented behavior of each delivered slice.
   `FLOW_TEMPLATE_ERROR`, `FLOW_NODE_FAILED`, `FLOW_NODE_TIMEOUT`, `FLOW_NODE_PANIC`, `FLOW_OUTPUT_INVALID`,
   `FLOW_OUTPUT_TOO_LARGE`, `FLOW_PORT_INVALID`. A plain error becomes `FLOW_NODE_FAILED`, one wrapping
   `context.DeadlineExceeded` becomes `FLOW_NODE_TIMEOUT`; a `NodeError` with an empty code gets `FLOW_NODE_FAILED`.
-- Every error is retried per the node's `Retry` settings, so side effects must tolerate a re-run.
+- Most errors follow the node’s `Retry` settings. `singleAttempt` disables replay of Store submissions and external jobs.
   Honour `ctx`; the timeout applies per attempt. Exception: a failure with a code in `nonRetryableCodes`
   (`engine.go`) is final at once, because a retry cannot fix it and would only pay for the same refusal
   again (an `ai.step` under Retry 5 could make 12 model calls). The set: `FLOW_PARAM_INVALID`,
   `FLOW_CONDITION_INVALID` (the node's own parameters), `FLOW_AI_UNAVAILABLE`, `FLOW_TOOLS_UNAVAILABLE`,
   `FLOW_NODE_UNAVAILABLE`, `FLOW_TOOL_DENIED`, `FLOW_ACTION_RULE_REQUIRED`, `FLOW_SECRET_UNAVAILABLE` (missing, refused or unusable
   capability, a vault entry included), `FLOW_BUDGET_EXCEEDED`,
-  `FLOW_OUTPUT_TOO_LARGE`, `FLOW_SIMULATION_FIXTURE_REQUIRED`, `FLOW_BATCH_ITEM_FAILED`, and the failures that follow from the input alone (params are resolved once, so every
+  `FLOW_TOOL_UNCERTAIN`, `FLOW_OUTPUT_TOO_LARGE`, `FLOW_SIMULATION_FIXTURE_REQUIRED`, `FLOW_BATCH_ITEM_FAILED`, and the failures that follow from the input alone (params are resolved once, so every
   attempt sees the same): `FLOW_CONDITION_FAILED` (a condition that cannot be evaluated: two dates needed, a bad
   or too complex pattern), `FLOW_VALUE_TYPE` (a `logic.set` value that does not fit its type) and
   `FLOW_WAIT_TOO_LONG` (a `logic.wait` until time more than an hour away; it reads the clock, but a retry delay is
@@ -647,9 +649,9 @@ the contracts below describe the implemented behavior of each delivered slice.
   overlap keeps its wall-clock time; which of the two instants is not defined.
 
 ## Catalog
-- Counts: `RegisterCatalog(reg, env)` registers 42 curated types, 14 triggers and 28 others: logic 10 (`logic.if`, `switch`, `merge`, `wait`,
+- Counts: `RegisterCatalog(reg, env)` registers 43 curated types, 15 triggers and 28 others: logic 10 (`logic.if`, `switch`, `merge`, `wait`,
   `durable_wait`, `durable_approval`, `set`, `stop`, `component.call`, `component.each`), AI 2 (`ai.step`, `ai.decision`) and actions 16 (web 3, documents 4, notify 5, smart home 2,
-  planner 2); `TestRegisterCatalogCounts` pins the total (42) and the trigger count (14). Generic `tool.<name>` nodes are
+  planner 2); `TestRegisterCatalogCounts` pins the total (43) and the trigger count (15). Generic `tool.<name>` nodes are
   separate: `RefreshGenericTools(reg, tools, env)` replaces all of them in one atomic `Registry.ReplaceWhere`
   step (a concurrent `Lookup` never sees a half-built set) and returns how many it registered. Call it again
   when the tool configuration changes.
@@ -710,13 +712,14 @@ the contracts below describe the implemented behavior of each delivered slice.
   `result`, `chain_depth`, `output` (the source's answer, at most 2000 bytes) and, for a flow source, `outputs`
   (its leaf outputs by key, bounded to 64 KiB of JSON, else `{"_truncated": true, "_preview": <first 4 KiB>}`),
   as the sample promises. Agent missions waiting for the same source get `outputs` capped at 8 KiB instead.
-- Taint: untrusted outputs are the triggers webhook, email, mqtt, ha_state, fritzbox_call, planner and
+- Taint: untrusted outputs are the triggers webhook, email, mqtt, ha_state, fritzbox_call, app_event, planner and
   mission_completed; the actions web.search, web.read, http.request, file.read, doc.pdf_read and home.assistant;
   `ai.step` (a model that reads untrusted data can be prompt-injected); and every generic node. The other triggers
   (manual, schedule, datetime, device, startup, budget, person_detected) are trusted. `trigger.ha_state` and
   `home.assistant` agree: an entity state or attribute can be set by integrations, MQTT, mail or RSS.
 - `home.assistant` has `OutputFieldsFunc` (`homeAssistantFields`) per operation: get_state gives state, attributes,
-  entity_id, last_changed; call_service gives ok, service, affected_entities; an operation the document does not
+  entity_id, last_changed. Both list operations give items, count and truncated, capped at 2,000 rows.
+  call_service gives ok, service, affected_entities. An operation the document does not
   settle gives all of them. The editor mirrors it in `easydrag-model.js` (`fieldsOf`).
 - Sinks are search queries, paths and file names, URLs, headers and bodies, recipients, attachments, accounts,
   channels, MQTT topic and payload, Home Assistant entity and service data, the planner title, the `ai.step`
@@ -740,7 +743,7 @@ the contracts below describe the implemented behavior of each delivered slice.
 - Effects of the web and smart home nodes (`IsRisky` is what makes the publish dialog ask): `http.request` has none
   for a GET (also an absent or blank method), `sends_message` for POST, PUT and PATCH, and `sends_message` plus
   `deletes` for DELETE; a method that is a template or no method gets the DELETE worst case. `home.assistant`
-  `get_state` has none; a service call is `controls_devices`, plus `runs_code` for a literal `shell_command` or
+  `get_state`, `get_states` and `list_services` have none. A service call is `controls_devices`, plus `runs_code` for a literal `shell_command` or
   `python_script` domain and `system_change` for `hassio` and `homeassistant.restart`/`stop`. When the domain is
   not settled by the document (a service that is a template or no service text, a plain service on an entity that
   is a template or no entity id) the effects are the worst case, all three. Nothing written yet (no service, or no
@@ -784,7 +787,16 @@ the contracts below describe the implemented behavior of each delivered slice.
     (`genericAllEffects`: `runs_code` and `deletes` always, `system_change`, `sends_message`, `writes_files` and
     `controls_devices` by tool or category). `Execute` refuses an operation the schema does not list
     (`FLOW_PARAM_INVALID`), so the effects shown before publishing hold at run time.
-  - Labels are literal (no i18n keys), and `CatalogI18nKeys` skips these nodes.
+  - Native names stay literal. Reviewed operation options, cost consent and app events have translations
+    in every EasyDrag locale. Preserve original option values for search and execution.
+  - `catalog_operation_forms.go` defines conditional parameters, required fields and output aliases.
+    Enforce the selected operation after resolving templates. Cost consent is a literal node boolean,
+    never a tool argument or a runtime expression. Storymaker jobs and TubeWatch summaries keep
+    service-specific budgets. Never forward a stale render path.
+  - `catalog_operation_policy.go` overrides verb guesses. Store submissions and external jobs get
+    one attempt. A Store envelope with unconfirmed delivery yields `FLOW_TOOL_UNCERTAIN`, sets
+    `effect_uncertain` and retains the bounded tracking ID. Acceptance is distinct from completion.
+    Keep `genericAllEffects` an upper bound and never trust arbitrary HTTP status fields.
   - Known limit: plaintext secrets nested in JSON params are not dropped (`manage_outgoing_webhooks` `headers`,
     the attribute maps of `ldap`).
 - Catalog description: `DescribeNodeTypes(reg, tr)` orders by `CategoryOrder` (generic categories last, then
@@ -1060,11 +1072,11 @@ the contracts below describe the implemented behavior of each delivered slice.
     the scrubber ignores values under 8 bytes (the node's `secretScrubber` still removes them from the node's
     own result), and a value of only whitespace is not registered.
   - `CatalogEnv` (`flowCatalogEnv`, `flows_catalog_env.go`): tool availability and the generic tools
-    (`agent.ConfiguredToolSchemas`) per configuration snapshot, cached; the API refreshes the registry when the
-    snapshot changed (`refreshRegistry`). Tools that spend outside the flow budget never become generic nodes
+    use runtime feature flags, the current configuration snapshot and Store grants. Changes refresh
+    the registry and its generation. Always-billed families stay excluded
     (`flowSpendingTools`: `analyze_image`, `manus`, `huggingface`, `memory_reflect`, `space_agent`,
     `treg_call`, `transcribe_audio`; the families `generate_`, `yepapi_`, `telnyx_`); spending operations of
-    other tools are dropped here (`genericDroppedOperations`, under Catalog).
+    other tools are dropped here (`genericDroppedOperations`, under Catalog) or require the explicit cost grant described above.
   - `MissionBridge` (`flowMissionBridge`, `flows_bridge*.go`, with the optional `MissionReconciler` and
     `RunGate`) and the `tools.FlowHooks` that lead back into the Service (`flowMissionHooks`). Both ask the
     server's `automaticFlowRunsAllowed` (`flows_service.go`) before a run that nobody asked for starts:

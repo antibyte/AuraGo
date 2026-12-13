@@ -346,6 +346,27 @@ Hat ein Monat den gewählten Tag nicht, entfällt der Lauf in diesem Monat. *Tag
 
 ## Testen
 
+Beim E-Mail-Eingang kannst Du ein überwachtes IMAP-Konto auswählen. Ohne Auswahl gelten alle überwachten Konten. Prüfe `attachments_known`, bevor Du die Anzahl (`attachment_count`) oder Gesamtgröße in Bytes (`attachment_bytes`) der Anhänge verwendest. Eingebettete Bilder zählen nicht mit. Beim Versand sind insgesamt zehn Anhänge mit zusammen höchstens 20 MiB möglich.
+
+Suche nach einer Operation wie `list_flows` oder `ocr` und wähle den Treffer aus.
+EasyDrag fügt den Schritt mit dieser Operation ein. In der Simulation brauchen generische Werkzeuge
+Beispielausgaben. Für die Systemliste von Beszel kannst Du etwa `{"status":"ok","systems":[]}` eingeben.
+
+Mit **App-Ereignis** startest Du einen eigenen Flow bei Störungen, Bestandsänderungen, Ausfällen,
+Wiederherstellungen, TubeWatch-Meldungen, Exporten und Zeitungszustellungen. Lass die Ressourcen-ID
+für alle leer oder gib die ID eines Artikels, Geräts, Kanals, Projekts, einer Ausgabe oder eines Nests an.
+EasyDrag prüft abonnierte lokale Zustände alle 30 Sekunden. Die erste Messung legt den Ausgangswert fest.
+Kurze Änderungen zwischen den Messungen können unbemerkt bleiben. Nach einem Neustart beginnt die
+Beobachtung einschließlich der Erkennung von Duplikaten neu. Ein unbekannter Gerätezustand bestätigt
+keine Wiederherstellung. Veraltete Exporte lösen keine Fertigmeldung aus. Fehler eines Flows zur
+Störungsbehandlung starten keinen weiteren solchen Flow.
+
+**Store-Aktionen** werden nur einmal übermittelt. Prüfe `outcome` und `completed`, bevor Du
+das Ergebnis weiterverwendest. Bei unklarer Zustellung prüfst Du zuerst das Ziel. Bei OliveTin
+kannst Du die Ausführungs-ID aus der Fehlermeldung mit `get_execution` abfragen. Storymaker-Aufträge
+und TubeWatch-Zusammenfassungen erfordern eine ausdrückliche Kostenfreigabe. Die Grenzen des
+jeweiligen Dienstes gelten weiterhin. Prüfe bestehende Flows vor dem nächsten Einsatz dieser Schritte.
+
 Der Dialog unterscheidet **Echter Test** und **Simulation**. Ein echter Test kann die
 aufgeführten Aktionen ausführen. In der Simulation laufen reine Verarbeitungsschritte
 lokal; andere unterstützte Schritte verwenden nur deine Beispielausgaben. Fehlende
@@ -377,7 +398,7 @@ Eine vollständige Sicherung braucht auch den passwortgeschützten Vault-Export;
 den zugehörigen Schlüssel können diese Daten nicht wiederhergestellt werden.
 
 - **Testen** speichert zuerst den Entwurf; einen Entwurf, der sich nicht speichern lässt, testet EasyDrag nicht. Der Flow braucht einen eingeschalteten Auslöser.
-- Der Dialog öffnet in der **Simulation**, wenn die Schritte, die er ausführen würde, Auswirkungen außerhalb von AuraGo haben (benannte oder ein riskanter Schritt, dessen Auswirkungen sich nicht benennen lassen) und sich jeder Schritt des Flows simulieren lässt. Ein Flow ohne solche Schritte öffnet als **Echter Test**, ebenso ein Flow mit einem Schritt, der sich nicht simulieren lässt: einem generischen Werkzeug-Schritt, *Fortsetzbare Wartezeit* oder *Freigabe anfordern*. Welche Schritte Auswirkungen haben, wird für die Schritte geprüft, die laufen würden (bei *Schritt testen* dieser Schritt und die Schritte davor, die der gewählte Auslöser erreicht); ob sie sich simulieren lassen, wird für jeden Schritt des Flows geprüft. Eine Auswahl von dir bleibt bestehen: EasyDrag schaltet einen gewählten oder bereits simulierten Test nie auf einen echten Test zurück.
+- Der Dialog öffnet in der **Simulation**, wenn die Schritte, die er ausführen würde, Auswirkungen außerhalb von AuraGo haben (benannte oder ein riskanter Schritt, dessen Auswirkungen sich nicht benennen lassen) und sich jeder Schritt des Flows simulieren lässt. Ein Flow ohne solche Schritte öffnet als **Echter Test**, ebenso ein Flow mit einem Schritt, der sich nicht simulieren lässt: *Fortsetzbare Wartezeit* oder *Freigabe anfordern*. Welche Schritte Auswirkungen haben, wird für die Schritte geprüft, die laufen würden (bei *Schritt testen* dieser Schritt und die Schritte davor, die der gewählte Auslöser erreicht); ob sie sich simulieren lassen, wird für jeden Schritt des Flows geprüft. Eine Auswahl von dir bleibt bestehen: EasyDrag schaltet einen gewählten oder bereits simulierten Test nie auf einen echten Test zurück.
 - Der Testdialog zeigt die Daten, mit denen der Auslöser den Test startet. Hat der Flow mehrere Auslöser, wählst du einen unter *Starten mit*. Ändere das JSON, um andere Fälle auszuprobieren; *Diese Daten für spätere Tests merken* behält deine Änderung.
 - Gespeicherte Testdaten zeigen geheime Werte als `[redacted]`. Unverändert nutzt der Test die echten gespeicherten Daten. Ersetze exakte Platzhalter für ausgeblendete oder ausgelassene Werte in bearbeiteten Daten vor einem echten Test; unvollständige bearbeitete Daten werden abgelehnt.
 - Ein Test hat echte Auswirkungen. Der Dialog nennt jede Art (*Sendet Nachrichten*, *Schreibt Dateien*, *Steuert Geräte*, …) mit den Schritten, die sie auslösen können. Jeder Schritt zählt mit dem, was sein Schritttyp standardmäßig tut, und mit dem, was seine tatsächlichen Einstellungen tun; eine HTTP-Anfrage mit POST zählt deshalb als Senden, obwohl der Schritttyp allein das nicht tut. Kann AuraGo die Einstellungen nicht prüfen oder kann ein Schritttyp seine Auswirkungen nicht nennen, sagt der Dialog, dass sich die Auswirkungen nicht vollständig prüfen ließen. **Test starten** bestätigt die genannten Arten, sobald der Test gestartet ist, solange der Flow offen bleibt; *Für diesen Flow nicht mehr fragen* merkt sie auf diesem Gerät. Ein Test, der nicht startet (AuraGo lehnt ihn ab oder ist nicht erreichbar), bestätigt nichts. Eine Art, die du noch nicht bestätigt hast, fragt EasyDrag wieder ab.
@@ -654,6 +675,7 @@ Namen, Beschreibungen und Wirkungen stammen aus dem Schrittkatalog. *Wirkungen* 
 <!-- BEGIN GENERATED: flows-triggers -->
 | Name | Kategorie | Was er tut | Wirkungen (Standardeinstellungen) | In der Simulation |
 |---|---|---|---|---|
+| App-Ereignis | Auslöser | Reagiere auf Störungen, Bestandsänderungen und fertige Aufträge. | Keine | Liefert die Testdaten |
 | AuraGo-Start | Auslöser | Startet bei jedem Start von AuraGo. | Keine | Liefert die Testdaten |
 | Budget-Warnung | Auslöser | Startet, wenn das KI-Budget die Warnschwelle erreicht oder aufgebraucht ist. | Keine | Liefert die Testdaten |
 | Datum & Uhrzeit | Auslöser | Startet einmal zu einem Zeitpunkt oder jedes Jahr. | Keine | Liefert die Testdaten |

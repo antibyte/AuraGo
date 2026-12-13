@@ -30,7 +30,7 @@ func TestC15TriggerConfigsAreStrict(t *testing.T) {
 		{"long key", mission("webhook", map[string]any{long: "x"}), `trigger n_aaaaaaaa: unknown setting "` + strings.Repeat("k", flowNameEchoRunes) + `…"`},
 		{"wrong type", mission("webhook", map[string]any{"min_interval_seconds": "soon"}), `trigger n_aaaaaaaa: the setting "min_interval_seconds" has the wrong type`},
 		{"fraction", mission("mqtt_message", map[string]any{"mqtt_topic": "a", "mqtt_min_interval_seconds": 1.5}), `the setting "mqtt_min_interval_seconds" has the wrong type`},
-		{"egg event", mission("egg_hatched", nil), `waits for the event "egg_hatched", which Mission Control cannot start flows for`},
+		{"unknown event", mission("unknown_event", nil), `waits for the event "unknown_event", which Mission Control cannot start flows for`},
 		{"flow-only type", mission("schedule", nil), `waits for the event "schedule"`},
 		{"unknown type", mission("bogus", nil), `waits for the event "bogus"`},
 		{"long node id", []flows.TriggerBinding{{NodeID: strings.Repeat("n", 500), Kind: "bogus"}}, `trigger ` + strings.Repeat("n", flowNameEchoRunes) + `… has an unknown binding "bogus"`},
@@ -173,8 +173,8 @@ func TestC15CatalogTriggerConfigsDecode(t *testing.T) {
 			}
 		}
 	}
-	if len(missionTypes) != 11 {
-		t.Fatalf("mission trigger node types = %v, want 11", missionTypes)
+	if len(missionTypes) != 12 {
+		t.Fatalf("mission trigger node types = %v, want 12", missionTypes)
 	}
 	if len(seen) != len(flowMissionTriggerTypes) {
 		t.Fatalf("the catalog uses %v; the bridge accepts %v", seen, flowMissionTriggerTypes)

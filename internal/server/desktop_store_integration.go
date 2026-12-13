@@ -59,6 +59,7 @@ type storeIntegrationUpdate struct {
 }
 
 func (s *Server) revokeStoreIntegration(id string) {
+	defer s.refreshFlowCapabilities()
 	s.revokeStoreRelay(id, false)
 	revokeStoreMCP(id)
 	s.storeIntegrations.Lock()
@@ -137,6 +138,7 @@ func (s *Server) startStoreIntegrations() {
 	tools.SetStoreAccess(s.acquireStoreAccess)
 	tools.SetStoreApplications(s.executeStoreApplication, s.storeApplicationEnabled)
 	s.refreshStoreIntegrations()
+	s.refreshFlowCapabilities()
 	if s.ShutdownCh != nil {
 		go func() { <-s.ShutdownCh; s.stopStoreIntegrations() }()
 	}
@@ -570,6 +572,7 @@ func validateStoreIntegrationGrants(id string, p desktopstore.IntegrationSetting
 }
 
 func (s *Server) testStoreIntegration(ctx context.Context, store *desktopstore.Service, id string, settings desktopstore.IntegrationSettings) (testErr error) {
+	defer s.refreshFlowCapabilities()
 	defer func() {
 		s.storeIntegrations.Lock()
 		defer s.storeIntegrations.Unlock()

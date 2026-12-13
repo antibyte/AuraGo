@@ -33,6 +33,10 @@ type EmailMessage struct {
 	Date    string `json:"date"`
 	Body    string `json:"body"`
 	Snippet string `json:"snippet,omitempty"`
+	// Watcher metadata only. Never copy MIME names, attachment content or paths to a flow.
+	attachmentsKnown bool
+	attachmentCount  int
+	attachmentBytes  int64
 }
 
 // EmailResult is the structured JSON returned to the LLM.

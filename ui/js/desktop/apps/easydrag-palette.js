@@ -12,14 +12,25 @@
     function search(list, query) {
         const q = String(query || '').trim().toLowerCase();
         if (!q) return list.slice();
-        return list.map(info => {
+        const normalize = value => String(value || '').toLowerCase().replace(/[_-]+/g, ' ');
+        const term = normalize(q);
+        return list.flatMap(info => {
             const label = String(info.label || '').toLowerCase();
             const desc = String(info.description || '').toLowerCase();
             let score = 0;
             if (label.startsWith(q)) score = 3;
             else if (label.includes(q)) score = 2;
             else if (desc.includes(q) || info.type.includes(q)) score = 1;
-            return { info, score };
+            const params = info.params || [];
+            const selector = params.find(p => p.name === 'operation') || params.find(p => p.name === 'action' || p.name === 'event');
+            const choices = selector && selector.options || [];
+            const hits = choices.filter(o => [o.value, o.label].some(v => normalize(v).includes(term)));
+            if (hits.length) return hits.map(o => ({
+                info: Object.assign({}, info, { label: info.label + ' · ' + (o.label || o.value), selectedParam: selector.name, selectedValue: o.value }),
+                score: normalize(o.value) === term || normalize(o.label) === term ? 5 : score || 2
+            }));
+            if (!score && params.some(p => [p.name, p.label, ...(p.options || []).flatMap(o => [o.value, o.label])].some(v => normalize(v).includes(term)))) score = 1;
+            return [{ info, score }];
         }).filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.info.label.localeCompare(b.info.label)).map(x => x.info);
     }
 
@@ -46,7 +57,7 @@
 
     function itemMarkup(core, t, esc, info, tag) {
         const unavailable = (info.availability || {}).state !== 'available';
-        const item = '<' + tag + ' class="ed-palette-item' + (unavailable ? ' is-unavailable' : '') + '" data-ed-type="' + esc(info.type) + '" data-cat="' + esc(core.catOf(info)) + '"' +
+        const item = '<' + tag + ' class="ed-palette-item' + (unavailable ? ' is-unavailable' : '') + '" data-ed-type="' + esc(info.type) + '" data-ed-param="' + esc(info.selectedParam || '') + '" data-ed-value="' + esc(info.selectedValue || '') + '" data-cat="' + esc(core.catOf(info)) + '"' +
             (tag === 'li' ? ' role="option"' : ' role="button" tabindex="0"') + ' title="' + esc(info.description ? info.label + '\n' + info.description : info.label) + '">' +
             '<span class="ed-palette-tile">' + core.icon(info.icon) + '</span>' +
             '<span class="ed-palette-text"><span class="ed-palette-name">' + esc(info.label) + '</span>' +
@@ -94,19 +105,22 @@
             return null;
         }
         rememberType(type);
+        const choice = opts && opts.choice;
+        const field = choice && (info.params || []).find(p => p.name === choice.selectedParam);
+        const initial = field && (field.options || []).some(o => o.value === choice.selectedValue) ? { [field.name]: choice.selectedValue } : null;
         const pos = { x: G.snap(at.x), y: G.snap(at.y) };
         let id = null;
         let after = null; // the step the new one follows, for the quick-add's history
         if (opts && opts.edge && ed.model.edge(opts.edge) && (info.inputs || []).length) {
             after = ed.model.node(ed.model.edge(opts.edge).source.node);
-            id = ed.model.insertOnEdge(opts.edge, type, pos);
+            id = ed.model.insertOnEdge(opts.edge, type, pos, initial);
         }
         // insertOnEdge refuses a step without outputs (it would cut the wire off): that step is added beside the wire.
         if (!id && opts && opts.from && !info.trigger) {
-            id = ed.model.addNode(type, pos, null, opts.from);
+            id = ed.model.addNode(type, pos, initial, opts.from);
             after = id ? ed.model.node(opts.from.node) : null;
         } else if (!id) {
-            id = ed.model.addNode(type, pos);
+            id = ed.model.addNode(type, pos, initial);
             after = null;
         }
         if (id) {
@@ -123,7 +137,7 @@
     // placeStep adds a step of type where a quick-add request puts it: after scope.from, on the wire scope.edge,
     // or at the point scope.world() names. The quick-add and the palette's scope both call it, so a step lands in
     // the same spot either way. It returns {gone: true} when the step or wire is gone by now, else {id} (null: refused).
-    function placeStep(ed, canvas, scope, type) {
+    function placeStep(ed, canvas, scope, type, choice) {
         const G = ED.geometry;
         if ((scope.from && !ed.model.node(scope.from.node)) || (scope.edge && !ed.model.edge(scope.edge))) return { gone: true };
         let at;
@@ -145,7 +159,7 @@
         const info = ed.catalog.types.get(type) || {};
         const onWire = !!scope.edge && (info.inputs || []).length > 0 && (info.outputs || []).length > 0; // a wire takes only steps with both
         const rects = ed.model.doc.nodes.map(n => canvas.nodeRect(n.id));
-        return { id: place(ed, type, onWire ? at : G.freeSpot(at, rects), { from: scope.from, edge: scope.edge }) };
+        return { id: place(ed, type, onWire ? at : G.freeSpot(at, rects), { from: scope.from, edge: scope.edge, choice }) };
     }
 
     // requestInsert asks the editor for the quick-add popover that puts a step into a connection. The
@@ -240,7 +254,11 @@
         // appends it, a drop places it); a cancel (pointercancel, lost capture, a release
         // missed outside the window, dispose) only cleans up. The pointer is captured on the
         // list, which outlives a re-render of its items (search, catalog refresh).
-        function startDrag(event, type) {
+        function selected(item) {
+            return { selectedParam: item.dataset.edParam, selectedValue: item.dataset.edValue };
+        }
+
+        function startDrag(event, type, choice) {
             if (drag || ed.readonly || ed.runView) return;
             const info = ed.catalog.types.get(type);
             const start = { x: event.clientX, y: event.clientY };
@@ -281,19 +299,19 @@
                 ed.dragging = false;
                 canvas.el.querySelectorAll('.ed-edge.is-drop-target').forEach(g => g.classList.remove('is-drop-target'));
                 if (cancelled) { if (ghost) ghost.remove(); return; }
-                if (!ghost) { addByClick(type); return; }
+                if (!ghost) { addByClick(type, choice); return; }
                 ghost.remove();
                 const hit = document.elementFromPoint(ev.clientX, ev.clientY);
                 if (!hit || !hit.closest('.ed-canvas')) return;
                 const p = canvas.clientToWorld(ev.clientX, ev.clientY);
-                if (place(ed, type, { x: p.x - G.NODE_W / 2, y: p.y - G.NODE_H / 2 }, { edge: overEdge })) endScope();
+                if (place(ed, type, { x: p.x - G.NODE_W / 2, y: p.y - G.NODE_H / 2 }, { edge: overEdge, choice })) endScope();
                 closeOverlay();
             };
             drag = core.capturePointer(list, event, move, up);
         }
 
         // addByClick appends after the single selected node, or places the node in free space.
-        function addByClick(type) {
+        function addByClick(type, choice) {
             const info = ed.catalog.types.get(type);
             if (scope) {
                 // A step that cannot follow the source is refused and the scope stays.
@@ -301,7 +319,7 @@
                 // One step ends the scope, also when its source is gone by now (nothing is added then).
                 const there = scope;
                 endScope();
-                const result = placeStep(ed, canvas, there, type);
+                const result = placeStep(ed, canvas, there, type, choice);
                 closeOverlay();
                 if (typeof there.restoreFocus === 'function') there.restoreFocus();
                 if (result.gone) core.say(ed, t('easydrag.ui.quick_target_gone'));
@@ -312,7 +330,7 @@
             if (sel && !info.trigger && ed.model.outputs(sel).length) {
                 const rects = ed.model.doc.nodes.map(n => canvas.nodeRect(n.id));
                 const at = G.freeSpot({ x: sel.position.x + G.NODE_W + 96, y: sel.position.y }, rects);
-                const id = place(ed, type, at, { from: { node: sel.id, port: ed.model.outputs(sel)[0] } });
+                const id = place(ed, type, at, { from: { node: sel.id, port: ed.model.outputs(sel)[0] }, choice });
                 closeOverlay();
                 if (id) canvas.centerOn(id, { animate: true });
                 return;
@@ -320,7 +338,7 @@
             const s = canvas.size();
             const center = G.toWorld(ed.view, { x: s.w / 2, y: s.h / 2 });
             const rects = ed.model.doc.nodes.map(n => canvas.nodeRect(n.id));
-            place(ed, type, G.freeSpot({ x: center.x - G.NODE_W / 2, y: center.y - G.NODE_H / 2 }, rects));
+            place(ed, type, G.freeSpot({ x: center.x - G.NODE_W / 2, y: center.y - G.NODE_H / 2 }, rects), { choice });
             closeOverlay();
         }
 
@@ -420,11 +438,11 @@
             const item = event.target.closest('[data-ed-type]');
             if (!item || event.button !== 0) return;
             event.preventDefault();
-            startDrag(event, item.dataset.edType);
+            startDrag(event, item.dataset.edType, selected(item));
         });
         bag.listen(list, 'keydown', (event) => {
             const item = event.target.closest('[data-ed-type]');
-            if (item && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); addByClick(item.dataset.edType); }
+            if (item && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); addByClick(item.dataset.edType, selected(item)); }
         });
         bag.listen(el.querySelector('[data-ed-palette-close]'), 'click', () => setOpen(false));
         bag.listen(el.querySelector('[data-ed-palette-size]'), 'click', event => {
@@ -457,7 +475,7 @@
             if (event.key !== 'Enter' || !scope || event.isComposing || !input.value.trim()) return;
             // The match is computed now, from the steps that may follow the source, not read from the debounced list.
             const first = search(ed.catalog.list.filter(i => fits(i, scope)), input.value)[0];
-            if (first) { event.preventDefault(); addByClick(first.type); }
+            if (first) { event.preventDefault(); addByClick(first.type, first); }
         });
 
         render();
@@ -587,7 +605,7 @@
         function choose(idx) {
             const info = items[idx];
             if (!info) return;
-            const result = placeStep(ed, canvas, { from: req.from, edge: req.edge, world: () => canvas.clientToWorld(req.x, req.y) }, info.type);
+            const result = placeStep(ed, canvas, { from: req.from, edge: req.edge, world: () => canvas.clientToWorld(req.x, req.y) }, info.type, info);
             close();
             // The wire or the step quick-add was opened for can be gone by now (an undo, a delete
             // elsewhere): nothing is added, the popover closes and says why.

@@ -323,11 +323,13 @@ func notifyCheckArgs(c ToolRequest) string {
 		}
 		if raw := c.Args["attachments"]; raw != nil {
 			list, ok := raw.([]any)
-			if !ok || len(list) != 1 {
+			if !ok || len(list) < 1 || len(list) > 10 {
 				return "bad attachments"
 			}
-			if p, _ := list[0].(string); len(p) == 0 || len(p) > maxFilePathBytes || strings.Contains(p, notifyNUL) || !utf8.ValidString(p) {
-				return "bad attachments"
+			for _, file := range list {
+				if p, _ := file.(string); len(p) == 0 || len(p) > maxFilePathBytes || strings.Contains(p, notifyNUL) || !utf8.ValidString(p) {
+					return "bad attachments"
+				}
 			}
 		}
 	case "send_telegram":

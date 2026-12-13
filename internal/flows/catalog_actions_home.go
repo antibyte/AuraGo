@@ -69,8 +69,9 @@ func homeAssistantDef(env CatalogEnv) *NodeDef {
 	callService := &Visibility{Param: "operation", Equals: []string{"call_service"}}
 	def.Params = []ParamSpec{
 		{Name: "operation", Kind: ParamSegmented, LabelKey: "easydrag.param.ha_operation", Default: "call_service",
-			Options: []Option{option("call_service", "ha_call_service"), option("get_state", "ha_get_state")}},
-		{Name: "entity", Kind: ParamSelect, LabelKey: "easydrag.param.ha_entity", Required: true, Templatable: true, OptionsSource: "ha_entities", SensitiveSink: true},
+			Options: []Option{option("call_service", "ha_call_service"), option("get_state", "ha_get_state"), option("get_states", "ha_get_states"), option("list_services", "ha_list_services")}},
+		{Name: "entity", Kind: ParamSelect, LabelKey: "easydrag.param.ha_entity", Required: true, Templatable: true, OptionsSource: "ha_entities", SensitiveSink: true, VisibleIf: &Visibility{Param: "operation", Equals: []string{"call_service", "get_state"}}},
+		{Name: "domain", Kind: ParamText, LabelKey: "easydrag.param.ha_domain", VisibleIf: &Visibility{Param: "operation", Equals: []string{"get_states", "list_services"}}},
 		{Name: "service", Kind: ParamText, LabelKey: "easydrag.param.ha_service", HelpKey: "easydrag.help.ha_service", Required: true, VisibleIf: callService},
 		{Name: "service_data", Kind: ParamJSON, LabelKey: "easydrag.param.ha_service_data", Templatable: true, SensitiveSink: true, VisibleIf: callService},
 	}
@@ -82,6 +83,9 @@ func homeAssistantDef(env CatalogEnv) *NodeDef {
 			return nil
 		}
 		issues := choiceIssue(n, "operation", "call_service", haOperations)
+		if op, ok := choiceParam(n.Params["operation"], "call_service", haOperations...); ok && (op == "get_states" || op == "list_services") {
+			return append(issues, literalIssueIfSet(n, "domain", haListDomain)...)
+		}
 		issues = append(issues, literalIssueIfSet(n, "entity", haEntityID)...)
 		// The service and its data only matter for a service call. A get_state that is
 		// written out ignores them (they may still be in the document, hidden).
@@ -104,6 +108,9 @@ func homeAssistantDef(env CatalogEnv) *NodeDef {
 		operation, ok := choiceParam(in.Params["operation"], "call_service", haOperations...)
 		if !ok {
 			return ExecResult{}, choiceError("operation", haOperations)
+		}
+		if operation == "get_states" || operation == "list_services" {
+			return homeList(ctx, in, operation)
 		}
 		entity, err := haEntityID(in.Params["entity"])
 		if err != nil {
@@ -171,6 +178,8 @@ func homeAssistantFields(n *Node) []FieldSpec {
 		return slices.Clone(haAllFields)
 	case op == "get_state":
 		return slices.Clone(haStateFields)
+	case op == "get_states" || op == "list_services":
+		return []FieldSpec{{Name: "items", Type: "list", Primary: true}, {Name: "count", Type: "number"}, {Name: "truncated", Type: "bool"}}
 	}
 	return slices.Clone(haServiceFields)
 }
@@ -193,7 +202,7 @@ func homeAssistantEffects(n *Node) []Effect {
 	if n == nil {
 		return effects
 	}
-	if op, ok := choiceParam(n.Params["operation"], "call_service", haOperations...); ok && op == "get_state" {
+	if op, ok := choiceParam(n.Params["operation"], "call_service", haOperations...); ok && op != "call_service" {
 		return nil
 	}
 	worst := []Effect{EffectControlsDevices, EffectRunsCode, EffectSystemChange}

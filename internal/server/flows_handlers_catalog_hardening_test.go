@@ -504,7 +504,7 @@ func TestC19NotificationChannelOptions(t *testing.T) {
 	s.Cfg.Telegram.BotToken, s.Cfg.Telegram.UserID = "1:x", 7
 	s.Cfg.Notifications.Ntfy.Enabled, s.Cfg.Notifications.Pushover.Enabled = true, true
 	s.Cfg.Discord.Enabled, s.Cfg.Discord.ReadOnly, s.Cfg.Discord.DefaultChannelID = true, true, "123"
-	if got := channels(); slices.Contains(got, "discord") || !slices.Equal(got, []string{"all", "push", "telegram", "ntfy", "pushover"}) {
+	if got := channels(); slices.Contains(got, "discord") || !slices.Equal(got, []string{"all", "telegram", "ntfy", "pushover"}) {
 		t.Fatalf("read-only Discord: %v", got)
 	}
 	s.Cfg.Discord.ReadOnly, s.Cfg.Discord.DefaultChannelID = false, " "
@@ -521,7 +521,7 @@ func TestC19NotificationChannelOptions(t *testing.T) {
 	fake := &fakeWhatsAppOwner{ready: true}
 	useFakeWhatsAppOwner(t, fake)
 	s.Cfg.WhatsApp.Enabled = true
-	if got := channels(); !slices.Equal(got, []string{"all", "push", "telegram", "whatsapp", "ntfy", "pushover"}) {
+	if got := channels(); !slices.Equal(got, []string{"all", "telegram", "whatsapp", "ntfy", "pushover"}) {
 		t.Fatalf("ready WhatsApp: %v", got)
 	}
 	s.Cfg.WhatsApp.ReadOnly = true

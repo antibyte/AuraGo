@@ -710,13 +710,37 @@ func (m *MissionManagerV2) registerFlowEmailLocked(missionID string, spec FlowTr
 	nodeID := spec.NodeID
 	folder, subject, from := cfg.EmailFolder, cfg.EmailSubjectContains, cfg.EmailFromContains
 	// %q keeps filters that contain "|" apart.
-	if !m.markPermanentFlowRegistrationLocked(flowSlot(missionID, nodeID, TriggerEmailReceived), fmt.Sprintf("email|%q|%q|%q", folder, subject, from)) {
+	account := cfg.EmailAccount
+	if !m.markPermanentFlowRegistrationLocked(flowSlot(missionID, nodeID, TriggerEmailReceived), fmt.Sprintf("email|%q|%q|%q|%q", folder, subject, from, account)) {
+		return
+	}
+	if watcher, ok := m.emailWatcher.(interface {
+		RegisterFlowMail(string, string, string, func(string, EmailMessage))
+	}); ok {
+		watcher.RegisterFlowMail(folder, subject, from, func(id string, msg EmailMessage) {
+			if account != "" && account != id {
+				return
+			}
+			fields := flowEmailEventData(msg.Subject, msg.From, msg.Body)
+			fields["account"], fields["uid"] = id, msg.UID
+			fields["attachments_known"] = msg.attachmentsKnown
+			if msg.attachmentsKnown {
+				fields["attachment_count"], fields["attachment_bytes"] = msg.attachmentCount, msg.attachmentBytes
+			}
+			data, _ := json.Marshal(fields)
+			m.fireFlowEvent(missionID, nodeID, TriggerEmailReceived, "email", string(data), func(c *TriggerConfig) bool {
+				return c.EmailAccount == account && c.EmailFolder == folder && c.EmailSubjectContains == subject && c.EmailFromContains == from
+			})
+		})
+		return
+	}
+	if account != "" {
 		return
 	}
 	m.emailWatcher.RegisterMissionTrigger(folder, subject, from, func(subj, sender, body string) {
 		data, _ := json.Marshal(flowEmailEventData(subj, sender, body))
 		m.fireFlowEvent(missionID, nodeID, TriggerEmailReceived, "email", string(data), func(c *TriggerConfig) bool {
-			return c.EmailFolder == folder && c.EmailSubjectContains == subject && c.EmailFromContains == from
+			return c.EmailAccount == "" && c.EmailFolder == folder && c.EmailSubjectContains == subject && c.EmailFromContains == from
 		})
 	})
 }
@@ -1043,15 +1067,17 @@ func (m *MissionManagerV2) NoteFlowRunRefused(missionID string, reason error) bo
 
 // flowEvent carries the values that event trigger specs filter on.
 type flowEvent struct {
-	DeviceID, DeviceName string
-	CallType             string
-	EntityID, NewState   string
-	Title                string
-	SourceMissionID      string
-	Result               string
-	CameraID             string   // person_detected
-	Zones                []string // person_detected
-	Armed                bool     // person_detected
+	appEvent, resource, source, severity string
+	observations                         int
+	DeviceID, DeviceName                 string
+	CallType                             string
+	EntityID, NewState                   string
+	Title                                string
+	SourceMissionID                      string
+	Result                               string
+	CameraID                             string   // person_detected
+	Zones                                []string // person_detected
+	Armed                                bool     // person_detected
 }
 
 // flowEventMatches mirrors the filters of the Notify* methods for one flow spec.
@@ -1064,6 +1090,12 @@ func flowEventMatches(spec FlowTriggerSpec, trigger TriggerType, ev flowEvent) b
 		cfg = &TriggerConfig{}
 	}
 	switch trigger {
+	case TriggerPlannerOperationalIssue:
+		return (cfg.PlannerIssueSource == "" || cfg.PlannerIssueSource == ev.source) && (cfg.PlannerIssueSeverity == "" || cfg.PlannerIssueSeverity == ev.severity) && (cfg.AppResource == "" || cfg.AppResource == ev.resource)
+	case TriggerEggHatched, TriggerNestCleared:
+		return cfg.AppResource == "" || cfg.AppResource == ev.resource
+	case TriggerAppEvent:
+		return cfg.AppEvent != "" && cfg.AppEvent == ev.appEvent && (cfg.AppResource == "" || cfg.AppResource == ev.resource) && (ev.observations == 0 || max(1, cfg.AppObservations) == ev.observations)
 	case TriggerDeviceConnected, TriggerDeviceDisconnected:
 		return (cfg.DeviceID == "" || cfg.DeviceID == ev.DeviceID) && (cfg.DeviceName == "" || cfg.DeviceName == ev.DeviceName)
 	case TriggerFritzBoxCall:

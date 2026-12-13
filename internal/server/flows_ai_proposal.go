@@ -98,6 +98,7 @@ func (s *Server) generateFlowProposal(ctx context.Context, id, goal string, step
 	reg.RemoveWhere(func(def *flows.NodeDef) bool {
 		return def.Type == "component.call" || def.Type == "component.each"
 	})
+	registerFlowProposalReads(reg)
 	type nodeSchema struct {
 		Type    string            `json:"type"`
 		Trigger bool              `json:"trigger"`
@@ -124,7 +125,7 @@ func (s *Server) generateFlowProposal(ctx context.Context, id, goal string, step
 	}
 	doc.ID, doc.Kind = id, flows.KindFlow
 	for _, node := range doc.Nodes {
-		if _, ok := reg.Lookup(node.Type); !ok {
+		if _, ok := reg.Lookup(node.Type); !ok || !flowProposalReadAllowed(node) {
 			return nil, nil, flows.NewNodeError("FLOW_AI_OUTPUT_INVALID", "the proposal uses an unsupported step type")
 		}
 	}

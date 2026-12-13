@@ -50,8 +50,10 @@ func (s *Server) flowIssue(info flows.RunFinishedInfo, failed bool, message stri
 	}
 	fingerprint := "flow|" + info.Record.FlowID
 	if !failed {
-		if _, err := planner.ResolveOperationalIssue(s.PlannerDB, fingerprint, "The flow ran successfully.", time.Now()); err != nil {
+		if resolved, err := planner.ResolveOperationalIssue(s.PlannerDB, fingerprint, "The flow ran successfully.", time.Now()); err != nil {
 			s.Logger.Warn("Flow operational issue could not be resolved", "flow", info.Record.FlowID, "error", err)
+		} else if resolved && s.MissionManagerV2 != nil {
+			s.MissionManagerV2.NotifyFlowIssue(info.Record.FlowID, "", true)
 		}
 		return
 	}
@@ -70,6 +72,7 @@ func (s *Server) flowIssue(info flows.RunFinishedInfo, failed bool, message stri
 	// the mission queue, which holds at most one entry per mission.
 	if s.MissionManagerV2 != nil {
 		s.MissionManagerV2.NotifyPlannerOperationalIssue(issueID, issue.Source, issue.Severity, issue.Title)
+		s.MissionManagerV2.NotifyFlowIssue(info.Record.FlowID, issueID, false)
 	}
 }
 

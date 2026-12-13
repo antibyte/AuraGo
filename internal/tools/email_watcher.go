@@ -43,6 +43,7 @@ type EmailWatcher struct {
 }
 
 type missionTriggerCallback struct {
+	flow            func(account string, message EmailMessage)
 	folder          string
 	subjectContains string
 	fromContains    string
@@ -395,7 +396,11 @@ func (ew *EmailWatcher) collectMessages(ctx context.Context, acct config.EmailAc
 			if mt.fromContains != "" && !containsCI(msg.From, mt.fromContains) {
 				continue
 			}
-			mt.callback(msg.Subject, msg.From, msg.Body)
+			if mt.flow != nil {
+				mt.flow(acct.ID, msg)
+			} else {
+				mt.callback(msg.Subject, msg.From, msg.Body)
+			}
 		}
 	}
 	return items, quarantined, processedUIDs

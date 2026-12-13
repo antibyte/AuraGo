@@ -1185,6 +1185,7 @@ if (failures) {
     console.log(failures + ' failure(s)');
     process.exit(1);
 }
+await import('./test-easydrag-coverage.mjs');
 await import('./test-easydrag-authoring.mjs');
 await import('./test-easydrag-compare.mjs');
 // C15: durable approval DTO bounds and review wire safety.

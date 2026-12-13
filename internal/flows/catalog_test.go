@@ -27,8 +27,8 @@ func catalogRegistry(t *testing.T, env CatalogEnv) *Registry {
 
 func TestRegisterCatalogCounts(t *testing.T) {
 	reg := catalogRegistry(t, fullEnv())
-	if n := len(reg.All()); n != 42 {
-		t.Fatalf("catalog has %d node types, want 42 (14 triggers + 28 others)", n)
+	if n := len(reg.All()); n != 43 {
+		t.Fatalf("catalog has %d node types, want 43 (15 triggers + 28 others)", n)
 	}
 	triggers := 0
 	for _, def := range reg.All() {
@@ -42,7 +42,7 @@ func TestRegisterCatalogCounts(t *testing.T) {
 			t.Errorf("%s has no label key", def.Type)
 		}
 	}
-	if triggers != 14 {
+	if triggers != 15 {
 		t.Fatalf("triggers = %d", triggers)
 	}
 }
@@ -107,7 +107,7 @@ func TestDescribeNodeTypesSimulatable(t *testing.T) {
 		byType[info.Type] = info
 	}
 	for typ, want := range map[string]bool{TypeSet: true, TypeTelegram: true, TypeTriggerManual: true,
-		GenericTypePrefix + "docker": false, durableWaitType: false, durableApprovalType: false} {
+		GenericTypePrefix + "docker": true, durableWaitType: false, durableApprovalType: false} {
 		info, ok := byType[typ]
 		if !ok {
 			t.Fatalf("%s is not described", typ)

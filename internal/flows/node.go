@@ -244,6 +244,9 @@ func asNodeError(err error) *NodeError {
 // down the caller, but the run then fails or the node is reported. Any other
 // caller of a hook must go through catchPanic as well.
 type NodeDef struct {
+	// Only the schema adapter supplies this immutable source. Simulation
+	// reconstructs a fresh definition without copying live callbacks.
+	genericSource    *GenericTool
 	Type             string
 	Version          int
 	Category         string

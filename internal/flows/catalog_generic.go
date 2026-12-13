@@ -39,6 +39,7 @@ var genericExcluded = map[string]bool{
 	"wait_for_event": true, "question_user": true, "follow_up": true, "co_agent": true,
 	"context_manager": true, "context_memory": true,
 	// bound to an agent session
+	"forma_model": true, "code_studio_workspace": true,
 	"manage_plan": true, "cron_scheduler": true, "manage_missions": true, "manage_daemon": true,
 	// skill and tool management
 	"create_skill_from_template": true, "save_tool": true, "run_tool": true, "execute_skill": true,
@@ -142,6 +143,8 @@ func genericToolDef(tool GenericTool, env CatalogEnv) *NodeDef {
 		Params: params, Tool: tool.Name, UntrustedOutput: true, AvailabilityFunc: availabilityOf(env, tool.Name),
 	}
 	opName, choices := genericOperation(params)
+	def.genericSource = &tool
+	configureOperations(def, choices)
 	for _, p := range params {
 		if (p.Kind == ParamText || p.Kind == ParamTextarea) && p.Name != opName {
 			def.PrimaryInput = p.Name
@@ -175,8 +178,8 @@ func genericToolDef(tool GenericTool, env CatalogEnv) *NodeDef {
 					return nil
 				}
 				if len(s) <= maxOperationBytes {
-					if _, ok := choiceParam(s, "", choices...); ok {
-						return nil
+					if op, ok := choiceParam(s, "", choices...); ok {
+						return operationIssues(tool.Name, op, n)
 					}
 				}
 			}
@@ -191,10 +194,23 @@ func genericToolDef(tool GenericTool, env CatalogEnv) *NodeDef {
 		if err := genericCheckOperation(args, opName, choices); err != nil {
 			return ExecResult{}, err
 		}
+		if op, _ := args[opName].(string); op != "" {
+			// A resolved template is never a grant to spend.
+			if err := prepareOperation(tool.Name, op, args, in); err != nil {
+				return ExecResult{}, err
+			}
+		}
 		out, err := callTool(ctx, in, tool.Name, args)
+		if op, _ := args["operation"].(string); storeSubmission(tool.Name, op) || tool.Name == "olivetin" && op == "get_execution" {
+			if err != nil && ctx.Err() != nil && !hopeless(err) {
+				err = ctx.Err()
+			}
+			err = storeOutcome(tool.Name, op, out, err)
+		}
 		if err != nil {
 			return ExecResult{}, err
 		}
+		projectOperationResult(tool.Name, args, out)
 		items := 0
 		if list, ok := out["items"].([]any); ok {
 			items = len(list)

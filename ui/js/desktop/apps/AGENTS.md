@@ -137,6 +137,12 @@
 
 ## EasyDrag editor and run stream
 
+- Palette and quick-add search match literal operation IDs and translated choices. Preserve the selected
+  operation in a single undoable insertion by click, keyboard, drag and wire split. Use conditional
+  inputs from the catalog. Generic tools are fixture-only in simulation.
+- Run results offer explicit app navigation for live app events. Only pass known identifiers to fixed
+  local apps, never an event URL. Check `node scripts/test-easydrag.mjs` and the quick-add smoke test.
+
 - `easydrag-mapping.js` owns bounded plain-text data previews; the inspector retains `ED.detail.previewText` as the same function for existing consumers. Keep the 8,000-character cap and primary output-field selection.
 - `easydrag-core.js` owns the app-local SVG dictionary, including the library's
   pause and folder actions. Shared window/context menus use Desktop icon keys.

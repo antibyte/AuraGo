@@ -27,6 +27,7 @@ const (
 	TypeTriggerBudget         = "trigger.budget"
 	TypeTriggerMission        = "trigger.mission_completed"
 	TypeTriggerPersonDetected = "trigger.person_detected"
+	TypeTriggerAppEvent       = "trigger.app_event"
 )
 
 const (
@@ -282,6 +283,7 @@ func buildTriggerTypes() []triggerType {
 	minInterval := ParamSpec{Name: "min_interval_seconds", Kind: ParamNumber, LabelKey: "easydrag.param.min_interval_seconds",
 		HelpKey: "easydrag.help.min_interval_seconds", Default: 0.0}
 	return []triggerType{
+		appEventTrigger(minInterval),
 		newTriggerType(TypeTriggerManual, "hand-click", false,
 			[]ParamSpec{{Name: "data", Kind: ParamJSON, LabelKey: "easydrag.param.manual_data", HelpKey: "easydrag.help.manual_data"}},
 			func(n *Node, _ *time.Location, _ time.Time) (TriggerBinding, error) {
@@ -322,6 +324,7 @@ func buildTriggerTypes() []triggerType {
 			return "webhook", map[string]any{"webhook_id": id}, nil
 		}, map[string]any{"raw": `{"text":"Hello"}`, "payload": map[string]any{"text": "Hello"}}),
 		missionTriggerType(TypeTriggerEmail, "mail", true, []ParamSpec{
+			{Name: "account", Kind: ParamSelect, OptionsSource: "email_watch_accounts", LabelKey: "easydrag.param.email_account"},
 			{Name: "folder", Kind: ParamText, LabelKey: "easydrag.param.email_folder", Default: defaultEmailFolder},
 			{Name: "subject_contains", Kind: ParamText, LabelKey: "easydrag.param.email_subject_contains"},
 			{Name: "from_contains", Kind: ParamText, LabelKey: "easydrag.param.email_from_contains"},
@@ -332,11 +335,12 @@ func buildTriggerTypes() []triggerType {
 				folder = defaultEmailFolder
 			}
 			return "email_received", map[string]any{
+				"email_account":          textParam(p, "account"),
 				"email_folder":           folder,
 				"email_subject_contains": textParam(p, "subject_contains"),
 				"email_from_contains":    textParam(p, "from_contains"),
 			}, nil
-		}, map[string]any{"subject": "October invoice", "from": "shop@example.com", "body": "Hello, please find the invoice attached."}),
+		}, map[string]any{"account": "sample", "uid": 42.0, "attachments_known": true, "attachment_count": 1.0, "attachment_bytes": 2048.0, "subject": "October invoice", "from": "shop@example.com", "body": "Hello, please find the invoice attached."}),
 		missionTriggerType(TypeTriggerMQTT, "broadcast", true, []ParamSpec{
 			{Name: "topic", Kind: ParamText, LabelKey: "easydrag.param.mqtt_topic", Required: true},
 			{Name: "payload_contains", Kind: ParamText, LabelKey: "easydrag.param.mqtt_payload_contains"},
