@@ -1,0 +1,87 @@
+import * as T from 'three';
+import { trace } from './world.js';
+import { clamp } from './maps.js';
+
+// One half-metre, single-channel stain field for the whole district. Sample
+// it on the surviving geometry, so a new breach never leaves a floating decal.
+const width = 256,
+    depth = 176,
+    height = 40;
+const cell = (x, y, z) => x + width * (z + depth * y);
+
+function deposit(data, world, e) {
+    const radius = e.radius * (e.code === 'fuel' ? 0.96 : 0.79);
+    const reach = 2 * radius;
+    const cx = width / 2 + e.x * 2,
+        cy = 2 + e.y * 2,
+        cz = depth / 2 + e.z * 2;
+    const seed = e.x * 2.67 + e.z * 5.2;
+    for (let j = Math.max(0, Math.floor(cy - reach)); j < Math.min(height, cy + reach * 1.65); j++) {
+        const dy = (j + 0.5 - cy) * 0.5;
+        const rise = Math.max(0, dy / radius);
+        const shift = rise * (0.32 + Math.sin(seed + dy * 1.3) * 0.24);
+        for (let k = Math.max(0, Math.floor(cz - reach)); k < Math.min(depth, cz + reach); k++)
+            for (let i = Math.max(0, Math.floor(cx - reach)); i < Math.min(width, cx + reach); i++) {
+                const dx = (i + 0.5 - cx) * 0.5,
+                    dz = (k + 0.5 - cz) * 0.5;
+                const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                const x = dx - shift,
+                    z = dz + 0.16 * rise;
+                const plume = Math.sqrt(x * x + z * z + 0.27 * dy * dy);
+                const trail = Math.sin(x * 4.7 + seed + dy * 0.6) * Math.sin(z * 4.3 + dy * 0.31);
+                const intensity = Math.max(1 - d / radius, dy > 0 ? 0.91 - plume / radius + 0.13 * trail : 0);
+                if (intensity <= 0) continue;
+                // Stop deposition at the first receiving surface. Allow a
+                // fraction of a cell so thin walls darken on the exposed side.
+                if (d > 0.34 && trace(world, e.x, e.y, e.z, dx / d, dy / d, dz / d, d) < d - 0.28) continue;
+                const n = cell(i, j, k);
+                data[n] += Math.round((255 - data[n]) * clamp(intensity * 1.57, 0, 1));
+            }
+    }
+}
+
+export function sootField(world, material, history) {
+    const data = (history.soot ??= new Uint8Array(width * depth * height));
+    const map = new T.Data3DTexture(data, width, depth, height);
+    map.format = T.RedFormat;
+    map.minFilter = map.magFilter = T.LinearFilter;
+    map.needsUpdate = true;
+    material.addEventListener('dispose', () => map.dispose());
+    const before = material.onBeforeCompile;
+    material.onBeforeCompile = function (shader, renderer) {
+        before(shader, renderer);
+        shader.uniforms.vtSoot = { value: map };
+        shader.fragmentShader =
+            'uniform highp sampler3D vtSoot;\n' +
+            shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `
+            vec3 outside = transformDirectionByInverseViewMatrix(normal, viewMatrix);
+            vec3 point = vtPoint + outside * .16;
+            vec3 sootUV = point.xzy / vec3(128.,88.,20.) + vec3(.5,.5,.05);
+            float film = texture(vtSoot,sootUV).r;
+            if(film>.005 && all(lessThan(abs(sootUV-.5),vec3(.5)))) {
+                float flecks = vtNoise(floor(vtPoint*17.));
+                float ash = vtNoise(floor(vtPoint*vec3(3.1,1.3,3.1)));
+                float charred = smoothstep(.02,.93,film*(.86+.25*ash+.24*flecks));
+                outgoingLight *= mix(vec3(1.),vec3(.085,.062,.047),charred);
+                outgoingLight += vec3(.013,.010,.008)*flecks*charred;
+            }
+            #include <opaque_fragment>
+        `,
+            );
+    };
+    return (events, reset) => {
+        if (reset && history.stained) {
+            data.fill(0);
+            history.stained = false;
+            map.needsUpdate = true;
+        }
+        for (const e of events)
+            if (e.type === 'blast') {
+                deposit(data, world, e);
+                map.needsUpdate = true;
+                history.stained = true;
+            }
+    };
+}

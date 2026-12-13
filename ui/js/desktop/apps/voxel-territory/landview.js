@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { streetscape } from './streetview.js';
 import { aftermath } from './aftermath.js';
-import { smokeScreens } from './smoke.js';
+import { smokeScreens, turbulenceTexture } from './smoke.js';
 import { Batch } from './scenery.js';
 import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
@@ -161,6 +161,8 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     for (const obj of w.street) if (['tank', 'lorry', 'car'].includes(obj.model)) streetscape(obj, w.index, land, lit);
     land.finish(scene, mat);
     lit.finish(scene, light, false);
+    // Breakable objects must not cast baked shadows after removal.
+    land.field = null;
     const barriers = w.fragile.map((a) => {
         const intact = new T.Group(),
             rubble = new T.Group();
@@ -169,12 +171,68 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         else if (a.kind === 'crate') {
             for (const sign of [-1, 1]) {
                 const x = a.x + sign * 0.6;
-                B(x, 0.73, a.z, 1.18, 1.46, 1.5, 0x805136);
-                for (const k of [-1, 1]) {
-                    B(x + k * 0.46, 0.75, a.z, 0.115, 1.5, 1.61, brass);
-                    B(x, 0.75, a.z + k * 0.74, 1.16, 0.13, 0.12, 0xb58654);
+                const wood = sign > 0 ? 0x97643e : 0x885631;
+                const edge = [0, 0.16, 0.33, 0.51, 0.68, 0.92, 1.16, 1.4];
+                for (let j = 1; j < edge.length; j++) {
+                    const y = (edge[j] + edge[j - 1]) / 2;
+                    // Splintered planks sit just beneath the break planes.
+                    const split = j % 2 === 0 ? 0.062 : 0;
+                    B(
+                        x,
+                        y - split / 2,
+                        a.z,
+                        1.174,
+                        edge[j] - edge[j - 1] - split - 0.009,
+                        1.508,
+                        wood,
+                        0.78 + (j % 4) * 0.098,
+                    );
+                    if (split) {
+                        B(x, edge[j] - 0.061, a.z, 1.17, 0.02, 1.5, 0x321f18);
+                        for (let k = -3; k <= 3; k++) {
+                            const snag = Math.sin(k * 77 + j * 41 + x);
+                            const h = 0.036 + snag * 0.014;
+                            B(
+                                x,
+                                edge[j] - 0.052 + h / 2,
+                                a.z + k * 0.215,
+                                1.17,
+                                h,
+                                0.204,
+                                0xad7442,
+                                0.82 + snag * 0.21,
+                            );
+                            B(x + snag * 0.32, edge[j] - 0.052 + h, a.z + k * 0.215, 0.41, 0.003, 0.017, 0x6f3c24);
+                        }
+                    }
+                    for (const k of [-1, 1]) {
+                        B(x, edge[j] - 0.005, a.z + k * 0.736, 1.15, 0.01, 0.024, 0x392215);
+                        B(
+                            x + 0.16 * Math.sin(j * 41),
+                            y + 0.024,
+                            a.z + k * 0.756,
+                            0.14 + (j % 4) * 0.085,
+                            0.015,
+                            0.006,
+                            0x754427,
+                        );
+                    }
                 }
-                for (let j = 1; j < 6; j++) B(x, j * 0.24, a.z, 1.185, 0.018, 1.52, 0x482f23);
+                for (let k = -2; k <= 2; k++) B(x, 1.44, a.z + k * 0.306, 1.178, 0.08, 0.299, wood, 1 + k * 0.07);
+                for (const k of [-1, 1]) {
+                    B(x + k * 0.46, 0.75, a.z, 0.117, 1.5, 1.59, 0xbb8652);
+                    B(x, 0.102, a.z + k * 0.771, 1.172, 0.15, 0.062, 0x61422a);
+                    B(x + k * 0.375, 0.748, a.z, 0.037, 1.496, 1.562, 0x53504a);
+                    for (const side of [-1, 1])
+                        for (const y of [0.105, 0.65, 1.315])
+                            B(x + side * 0.46, y, a.z + k * 0.799, 0.037, 0.041, 0.018, 0x524637);
+                    for (const side of [-1, 1]) {
+                        const u = x + side * 0.11;
+                        B(u, 0.99, a.z + k * 0.756, 0.042, 0.201, 0.012, 0xe7d0a6);
+                        for (let j = 0; j < 3; j++)
+                            B(u, 1.037 + j * 0.031, a.z + k * 0.758, 0.153 - 0.052 * j, 0.032, 0.011, 0xd4be9a);
+                    }
+                }
             }
         } else {
             solid(a, 0x8c5141);
@@ -208,9 +266,27 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                 rand() * 0.32 + 0.06,
                 h,
                 rand() * 0.31 + 0.07,
-                a.kind === 'panel' ? 0xaa614b : 0x805136,
+                a.kind === 'panel' ? 0xaa614b : a.fuel ? 0x473b37 : 0x805136,
                 0.6 + rand() * 0.58,
             );
+        }
+        if (a.kind === 'crate' || a.fuel) {
+            for (let j = 0; j < 14; j++) {
+                const x = a.x + Math.sin(j * 1.86) * a.w * 0.45;
+                const z = a.z + Math.cos(j * 5.3) * a.d * 0.51;
+                const h = 0.048 + (j % 4) * 0.043;
+                const plank = 0.23 + (j % 6) * (a.fuel ? 0.035 : 0.117);
+                B(
+                    x,
+                    h,
+                    z,
+                    j % 3 ? 0.113 : plank,
+                    0.074,
+                    j % 3 ? plank : 0.083,
+                    a.fuel ? (j % 3 ? 0x483534 : 0x772d20) : j % 4 ? 0x39271f : 0x956039,
+                );
+                B(x, h + 0.04, z, 0.112, 0.018, 0.081, 0x231e1c);
+            }
         }
         if (a.kind === 'panel') fracture(a, B);
         land.finish(rubble, mat, false);
@@ -242,7 +318,8 @@ function effects(scene, w, ultra, history) {
     }
     const solid = pool(1200),
         lights = pool(1024, true),
-        smoke = smokeScreens(scene, w.site, ultra);
+        field = turbulenceTexture(),
+        smoke = smokeScreens(scene, w.site, ultra, field);
     const dummy = new T.Object3D(),
         color = new T.Color(),
         groups = [solid, lights];
@@ -255,7 +332,7 @@ function effects(scene, w, ultra, history) {
         group.setMatrixAt(group.count, dummy.matrix);
         group.setColorAt(group.count++, color.set(c));
     }
-    const battle = aftermath(scene, w, pool, voxel, solid, lights, ultra, history);
+    const battle = aftermath(scene, w, pool, voxel, solid, lights, ultra, history, field);
     return (s, t, events, menu, reduced = false) => {
         for (const g of groups) g.count = 0;
         if (!menu) {

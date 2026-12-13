@@ -138,6 +138,72 @@ function mines() {
     assert.ok(foe.hp < foe.max);
     assert.equal(g.devices.length, mineLimit - 1);
 }
+function advanceReactions(g, ticks = 18) {
+    for (let n = 0; n < ticks; n++) {
+        g.time += 1 / 30;
+        equipmentTick(g, 1 / 30);
+    }
+}
+
+function cargoDamage() {
+    const { g, p, w } = setup();
+    const c = w.fragile.find((b) => b.kind === 'crate');
+    const sight = (x) => trace(w, x, 1.3, c.z - 3, 0, 0, 1, 6);
+    assert.ok(sight(c.x - 0.6) < 3);
+    const stages = new Set();
+    Object.assign(p, { x: c.x0 - 3, yaw: 0, pitch: Math.atan2(0.22 - 1.575, 3) });
+    for (let i = 0; i < 14 && !c.gone; i++) {
+        p.z = c.z - 0.65 + i * 0.11;
+        fire(g, p);
+        advanceReactions(g, 6);
+        if (!c.gone) {
+            assert.equal(w.debris.length, 0, 'fire before collapse');
+            assert.ok(!clear(w, c.x, c.z), 'lost the base of a damaged crate');
+            if (c.stage) stages.add(c.stage);
+            if (c.stage === 1) {
+                assert.equal(sight(c.x - 0.6), 6);
+                assert.ok(sight(c.x + 0.6) < 3, 'both lids removed at once');
+            }
+        }
+    }
+    assert.deepEqual([...stages], [1, 2, 3]);
+    assert.ok(c.gone && clear(w, c.x, c.z) && w.debris.length === 1);
+    assert.deepEqual(
+        g.events.filter((e) => e.type === 'splinter').map((e) => e.stage),
+        [1, 2, 3, 4],
+    );
+
+    const drums = w.fragile.filter((b) => b.fuel);
+    const b = drums[0];
+    Object.assign(p, { x: b.x + 7, z: b.z, yaw: Math.PI, pitch: Math.atan2(0.47 - 1.575, 7) });
+    const target = g.actors[12];
+    Object.assign(target, { x: b.x + 1.6, z: b.z - 0.86, team: 1 - p.team, hp: 100 });
+    const offset = w.cuts.length;
+    fire(g, p);
+    const fuel = () => g.events.filter((e) => e.type === 'blast' && e.code === 'fuel');
+    assert.ok(b.gone && target.hp < 100 && clear(w, b.x, b.z));
+    assert.equal(fuel()[0].id, p.id);
+    assert.ok(
+        snapshot(g, offset).cuts.some((c) => c[7] === 2),
+        'no masonry loss near a drum',
+    );
+    const adjacent = w.fragile.find((b) => b.kind === 'crate' && b.x === -23);
+    assert.ok(adjacent.stage && !adjacent.gone);
+    advanceReactions(g);
+    assert.ok(adjacent.gone);
+    const d = drums[2];
+    Object.assign(p, { x: d.x - 7, z: d.z, yaw: 0 });
+    fire(g, p);
+    assert.equal(fuel().length, 1, 'the prior snapshot already drained the first blast');
+    assert.ok(d.gone && !drums[3].gone && !drums[4].gone);
+    advanceReactions(g, 40);
+    assert.equal(fuel().length, 3, 'one event per drum in this group');
+    assert.equal(new Set(w.broken).size, w.broken.length);
+    assert.ok(drums.slice(2, 5).every((d) => d.gone));
+    assert.equal(w.reactions.length, 0);
+    assert.equal(w.debris.length, 5);
+}
+
 function positions() {
     for (let i = 0; i < 6; i++) {
         const { g, p, w } = setup(4, i);
@@ -169,10 +235,16 @@ function positions() {
             for (let k = 0; k < 120; k++) move(g, p, 6, 0, 1 / 120);
             assert.ok(p.y >= 2.3, 'hill ' + i + ' ' + x + ',' + z + ' blocked at ' + p.x);
         }
+        assert.equal(w.fragile.filter((b) => b.fuel).length, 8);
+        for (const b of w.fragile) assert.equal(clear(w, b.x, b.z), false);
         for (const b of w.fragile) {
-            assert.equal(clear(w, b.x, b.z), false);
+            if (b.gone) {
+                assert.ok(w.broken.includes(b.id));
+                continue;
+            }
             const old = w.walk;
             blast(g, { kind: 'bomb', owner: 0, team: 0, x: b.x, y: 1, z: b.z });
+            advanceReactions(g);
             assert.ok(b.gone && w.broken.includes(b.id));
             if (old !== w.walk) assert.equal(w.fields.size, 0);
         }
@@ -527,6 +599,8 @@ function heatDamage() {
     const crate=w.fragile.find(b=>b.kind==='crate');
     const before=w.debris.length;
     blast(g,{owner:0,team:0,kind:'launcher',x:crate.x-1.25,z:crate.z,y:.4});
+    assert.ok(!crate.gone && crate.stage === 1 && w.debris.length === before);
+    advanceReactions(g);
     assert.ok(w.debris.length>before);
     const debris=snapshot(g).debris[0];
     const other=g.actors[3];
@@ -586,6 +660,7 @@ function equipmentDecisions() {
         } else g.time=5;
         equipmentTick(g,1/30);
         assert.equal(g.devices.length,0);
+        advanceReactions(g);
         assert.equal(crate.gone,true);
     }
     const engineer=setup(2);
@@ -607,6 +682,20 @@ function equipmentDecisions() {
 }
 
 function blockedSight() {
+    {
+        const { g, w, p } = setup();
+        const b = g.actors[12];
+        Object.assign(p, { x: -56, z: 0 });
+        Object.assign(b, { x: -44, z: 0 });
+        assert.ok(visible(w, p, b));
+        blast(g, { owner: p.id, team: p.team, x: -50, z: 0, y: 0.24, kind: 'grenade' });
+        advanceReactions(g, 9);
+        assert.equal(visible(w, p, b), false, 'fresh blast failed to mask a contact');
+        assert.equal(visible(w, b, p), false);
+        assert.equal(snapshot(g).smoke.length, 0, 'duplicated the explosion as a smoke screen');
+        advanceReactions(g, 63);
+        assert.ok(visible(w, p, b) && !w.blasts.length);
+    }
     // All travelling wagons, including both turns and damaged tilt. Verify
     // the old position is free as soon as the wagon moves on.
     for (let index = 0; index < 6; index++) {
@@ -719,6 +808,7 @@ function blockedSight() {
 }
 
 export function checkSpecialists() {
+    cargoDamage();
     blockedSight();
     heatDamage();
     equipmentDecisions();

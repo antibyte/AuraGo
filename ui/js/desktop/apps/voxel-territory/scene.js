@@ -6,6 +6,7 @@ import { fallMotion } from './fall.js';
 import { excavation } from './excavation.js';
 import { inscriptions } from './inscriptions.js';
 import { Batch, town, machinery, masonry } from './scenery.js';
+import { sootField } from './soot.js';
 import { highGround } from './landview.js';
 import { armory } from './units.js';
 import { graphicsControl, ULTRA } from './graphics.js';
@@ -300,6 +301,7 @@ export function createView(canvas, kit, posters) {
         stage,
         stores,
         land,
+        soot,
         preview,
         arms,
         units = [],
@@ -336,6 +338,7 @@ export function createView(canvas, kit, posters) {
             light = new T.MeshBasicMaterial({ vertexColors: true });
         if (ultra) light.color.setRGB(2.55, 2.38, 1.9);
         const sources = [];
+        soot = sootField(world, mat, history);
         const lights = town(world, scene, mat, light, field, sources);
         world.prints = inscriptions(world, scene, posters);
         fires = conflagration(scene, world, sources, ultra);
@@ -415,7 +418,9 @@ export function createView(canvas, kit, posters) {
             menu,
         );
         resize(level, scale);
-        const reset = world?.cuts.length > 0 && (menu || s.leg !== world.leg || s.cuts?.length < world.cuts.length);
+        const reset =
+            (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
+            (!menu && world?.leg !== undefined && s.leg !== world.leg);
         load(s.index, level === ULTRA, reset);
         world.leg = s.leg;
         if (!menu && s.cuts?.length > world.cuts.length) {
@@ -555,6 +560,8 @@ export function createView(canvas, kit, posters) {
         world.open = s.stage >= 2 || s.mode === 'survival';
         world.smoke = menu ? [] : s.smoke;
         land(s, t, events, menu, reduced);
+        soot(events, menu || t < (history.sootTime ?? 0));
+        history.sootTime = t;
         world.debris = menu ? [] : s.debris;
         fires(t, eye, menu, reduced);
         stores(s, t);

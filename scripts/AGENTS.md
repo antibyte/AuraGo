@@ -68,6 +68,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
+  Check drum chains, staged crate openings, soot persistence, volumetric
+  fire and the recovery of bot sight after a blast.
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite.
   Run `npm run test:voxel-territory` for the short gate and

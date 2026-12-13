@@ -17,11 +17,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
-  posters and enamel signs. `aftermath.js` draws shards, marks and blast effects.
+  posters and enamel signs. `aftermath.js` draws shards, sparks and impact marks.
+  `soot.js` deposits occlusion-tested stains on surviving scenery. Retain the
+  field across graphics changes and clear it for a new leg or match.
   `impact.js` places droplets, blood pools and masonry fragments from the live hit
   events, fall poses and the removed pieces recorded by `excavation.js`.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
-  team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
+  queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
   `heat.js` simulates exposure, debris fires and avoidance independently of the GPU.
   `match.js` owns the match clock, formats, objectives and seeded state.
@@ -37,8 +39,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
   through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
-  `vegetation.js` and `plumes.js` supply Ultra foliage and atmospheric effects.
-  `smoke.js` draws depth-tested grenade volumes on every tier. Preserve
+  `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
+  and dust through 3D volumes on every tier, including the overhead spectator view.
+  `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
+  Keep blast centres and extents aligned with bot visibility via `heat.js`. Preserve
   transmittance in HDR alpha so hidden edges stay hidden after compositing.
   `district.js` and `landmarks.js` supply original procedural street furniture,
   trade signs, distant ridges and site models. `ruins.js` owns facade damage,
@@ -126,6 +130,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
   A second glass hit opens the pane. Preserve open windows and printed wall bays.
+  Match crate break heights to the three physical cuts (kind 3). Ignite the
+  rubble only on the fourth stage, even when one event exceeds all thresholds.
+  Resolve each fuel drum once and keep the original owner through the chain.
 - Tint only the local view for 0.3 seconds on damage. Match pool height to the
   rendered pavement or storey and clear the pool when the casualty returns.
   Suppress droplets and flying masonry with reduced motion. Replay existing
@@ -154,7 +161,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   class progression, mobility, vehicle repair and format transitions. Specialist tests
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
   bot arrivals, ladder exits in both directions, fall damage, revival radio,
-  wagon sight lines and smoke occlusion. Presentation checks cover facade clearance,
+  wagon sight lines, blast occlusion, drum chains and staged crate damage.
+  Presentation checks cover facade clearance, volumetric blasts, soot persistence,
   mesh subtraction, camera cycling, pose interpolation, planted feet, ramps,
   rapid reversals, stepping off ledges, turning during recovery, synchronized step sounds, district
   geometry, motion settings, fire lifetimes, climbing, falling, revival,

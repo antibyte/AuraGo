@@ -2,6 +2,23 @@ import { clamp } from './maps.js';
 import { trace, floorAt } from './world.js';
 import { suffer } from './rules.js';
 
+// Track the visible core in the worker and the full plume in the renderer.
+// The faint drifting fringe never hides an actor on its own.
+export const blastCore = 0.47;
+export function blastCloud(source, age, out) {
+    const scale = (source.radius / 5.6) * (source.code === 'fuel' ? 1.19 : 1);
+    const roll = 1 - Math.exp(-age * 10);
+    const wind = age * age * scale;
+    out.width = scale * (0.61 + 2.55 * roll + 0.73 * Math.sqrt(age));
+    out.height = out.width * (0.83 + 0.28 * Math.min(1, age));
+    out.x = source.x + wind * 0.22;
+    out.y = source.y + out.height * 0.29 + age * scale * 1.64;
+    out.z = source.z + wind * 0.069;
+    out.radius = out.width * blastCore * clamp((2.35 - age) / 0.91, 0, 1);
+    out.scale = scale;
+    return out;
+}
+
 // Only broken pieces and burning windows emit heat. All positions, birth times
 // and expiry times come from the simulation, including after a graphics change.
 export const fireLimit = 5;
@@ -16,9 +33,10 @@ export function ignite(world, part, time) {
         y: floorAt(world, x, z, part.y) + 0.075,
         nx: panel ? side : 0,
         nz: 0,
-        size: panel ? 0.55 : 0.41,
+        fuel: !!part.fuel,
+        size: part.fuel ? 0.73 : panel ? 0.55 : 0.41,
         born: time,
-        life: panel ? 13 : 8,
+        life: part.fuel ? 14 : panel ? 13 : 8,
     });
     if (world.debris.length > fireLimit) world.debris.shift();
 }

@@ -108,7 +108,7 @@ export function applyCut(w, c) {
     const a = w.walls[c[6]];
     if (a) {
         indexHole(a, c);
-        if (c[7] === 2) a.solids = subtract(a.solids || [bounds(a)], c);
+        if (c[7] === 2 || c[7] === 3) a.solids = subtract(a.solids || [bounds(a)], c);
     }
     w.cuts.push(c);
 }
@@ -190,7 +190,7 @@ export function chipAt(w, a, contact, axis, facing) {
 // Through-cuts have stepped edges. They extend through the trim on both
 // faces, and through each adjoining masonry section touched by the opening.
 export function breach(w, p) {
-    const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 1.34, grenade: 0.69 }[p.kind];
+    const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 1.34, grenade: 0.69, fuel: 1.56 }[p.kind];
     if (!radius) return false;
     let walk = false;
     for (const a of w.walls) {

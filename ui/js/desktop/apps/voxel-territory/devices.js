@@ -1,5 +1,5 @@
-import { ignite } from './heat.js';
-import { chipAt, breach } from './erosion.js';
+import { ignite, blastCloud } from './heat.js';
+import { applyCut, chipAt, breach } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
 import { gear } from './loadout.js';
@@ -10,6 +10,7 @@ export const mineCount = (g, team) => g.devices.filter((m) => m.kind === 'mine' 
 export const personal = (a, m) => rank(a.xp[SENSE]) >= 4 && dist(a, m) < 4 && Math.abs(a.y - m.y) < 1.25;
 export const known = (a, m) => a.team === m.team || m.marked || personal(a, m);
 const effects = {
+    fuel: [5.4, 122],
     grenade: [4.8, 104],
     launcher: [6, 150],
     bomb: [7, 155],
@@ -35,9 +36,11 @@ export function blast(g, p) {
         owner = g.actors[p.owner];
     const [range, power] = effects[p.kind];
     // Resolve the event before casualties, then attach the actual cuts and hit positions.
-    const masonry = p.kind === 'launcher' ? { first: w.cuts.length } : null;
+    const masonry = p.kind === 'launcher' || p.kind === 'fuel' ? { first: w.cuts.length } : null;
     const strikes = [];
-    event(g, 'blast', owner, p.kind, { x: p.x, y: p.y, z: p.z, radius: range, masonry, strikes });
+    const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
+    event(g, 'blast', owner, p.kind, { ...source, masonry, strikes });
+    w.blasts.push(blastCloud(source, 0, { source, born: g.time, until: g.time + 2.35 }));
     for (const b of g.actors) {
         if (!b.hp || b.shield > g.time || (b !== owner && !g.friendly && b.team === p.team)) continue;
         const y = b.y + b.height * 0.48;
@@ -48,15 +51,19 @@ export function blast(g, p) {
         suffer(g, b, owner, loss, false, p);
         if (b.hp < before) strikes.push({ x: b.x, y, z: b.z, id: b.id });
     }
-    if (p.kind === 'mine') return;
-    const destroyed = [];
+    const destroyed = [],
+        crates = [];
     for (const b of w.fragile) {
-        if (b.gone || (p.kind === 'grenade' && b.kind === 'panel')) continue;
+        if (b.gone || (p.kind === 'mine' && !b.fuel) || (p.kind === 'grenade' && b.kind === 'panel')) continue;
         const x = clamp(p.x, b.x0, b.x1),
             z = clamp(p.z, b.z0, b.z1),
             y = clamp(p.y, b.y, b.y + b.h);
-        if (Math.hypot(x - p.x, z - p.z, y - p.y) > range * 0.65 || !endpoint(w, p, x, y, z)) continue;
-        destroyed.push(b);
+        const distance = Math.hypot(x - p.x, z - p.z, y - p.y);
+        if (distance > range * 0.65 || !endpoint(w, p, x, y, z)) continue;
+        if (b.fuel) {
+            if (!b.pending) schedule(g, b, owner, 0.11 + 0.055 * distance);
+        } else if (b.kind === 'crate') crates.push({ b, distance });
+        else destroyed.push(b);
     }
     const opened = breach(w, p);
     if (masonry) {
@@ -64,12 +71,16 @@ export function blast(g, p) {
         masonry.panels = destroyed.filter((b) => b.kind === 'panel').map((b) => b.id);
     }
     breakCover(g, destroyed, opened);
+    for (const { b, distance } of crates) {
+        wearCrate(g, b, owner, p.x, Math.round(2.35 * power * (1 - distance / range)));
+    }
 }
 
 function breakCover(g, destroyed, opened = false) {
     if (!destroyed.length && !opened) return;
     const w = g.world;
     for (const b of destroyed) {
+        if (b.gone) continue;
         b.gone = true;
         w.broken.push(b.id);
         ignite(w, b, g.time);
@@ -77,23 +88,79 @@ function breakCover(g, destroyed, opened = false) {
     rebuild(w);
     for (const b of g.actors) b.way = null;
 }
+// Use the simulation clock for secondary events, including in bot-only play.
+// An object can own at most one pending transition. A direct hit on a hot
+// drum supersedes the queued ignition, and a destroyed drum cannot fire twice.
+function schedule(g, b, owner, delay) {
+    b.pending = true;
+    g.world.reactions.push({ b, owner, due: g.time + delay });
+}
+function detonate(g, b, owner) {
+    breakCover(g, [b]);
+    blast(g, { kind: 'fuel', owner: owner.id, team: owner.team, x: b.x, y: b.y + 0.51, z: b.z });
+}
+
+const wearSteps = [18, 68, 132, 215];
+function wearCrate(g, b, owner, x, power) {
+    b.wear += power;
+    b.stage ??= 0;
+    b.left ??= x < b.x;
+    if (b.pending || b.wear < wearSteps[b.stage]) return;
+    const stage = ++b.stage;
+    const y = [0, 1.16, 0.68, 0.33, 0.05][stage];
+    const center = b.x + (b.left ? -0.6 : 0.6);
+    event(g, 'splinter', owner, '', { x: center, y, z: b.z, stage, cover: b.id });
+    if (stage === wearSteps.length) {
+        breakCover(g, [b]);
+        return;
+    }
+    // Both halves share the same collision box. Remove actual boards from
+    // the hit side first, then the other lid and finally the side walls.
+    function shear(cx, height) {
+        applyCut(g.world, [cx - 0.6, height, b.z0 - 0.055, cx + 0.6, 1.56, b.z1 + 0.055, b.serial, 3]);
+    }
+    shear(center, y);
+    if (stage > 1) shear(2 * b.x - center, stage === 2 ? 1.16 : 0.68);
+    if (b.wear >= wearSteps[stage]) schedule(g, b, owner, 0.12);
+}
+
+function reactions(g) {
+    const queue = g.world.reactions;
+    for (let i = queue.length - 1; i >= 0; i--) {
+        const { b, owner, due } = queue[i];
+        if (due > g.time + 1e-8) continue;
+        queue.splice(i, 1);
+        b.pending = false;
+        if (b.gone) continue;
+        if (b.fuel) detonate(g, b, owner);
+        else wearCrate(g, b, owner, b.x, 0);
+    }
+}
+
 // Only geometry that stopped the shot takes wear. The render event carries a
 // surface normal and an optional cover ID so a later breach can erase its marks.
-export function impactCover(g, hit, contact, dx, dy, dz, power) {
+export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
     // A stationary decal would float in mid-air when the wagon moves.
     if (wall && b.kind === 'convoy') return contact;
+    if (wall && b.fuel) {
+        if (!b.gone) detonate(g, b, owner);
+        return contact;
+    }
     const axis = wall ? hit.axis : 1;
     const facing = -Math.sign([dx, dy, dz][axis]) || 1;
     const surface = wall ? b.kind : 'floor';
     const mark = { surface, axis, facing, cut: chipAt(g.world, wall ? b : null, contact, axis, facing) };
     if (wall && b.id !== undefined) {
         mark.cover = b.id;
-        const strength = b.kind === 'panel' ? 530 : b.kind === 'crate' ? 215 : 125;
-        b.wear += power;
-        mark.wear = Math.min(1, b.wear / strength);
-        if (b.wear >= strength) breakCover(g, [b]);
+        if (b.kind === 'crate') wearCrate(g, b, owner, contact.tx, power);
+        else {
+            const strength = b.kind === 'panel' ? 530 : 125;
+            b.wear += power;
+            mark.wear = Math.min(1, b.wear / strength);
+            if (b.wear >= strength) breakCover(g, [b]);
+        }
     }
     return Object.assign(contact, mark);
 }
@@ -253,7 +320,14 @@ function inspect(g, a, dt) {
     event(g, 'skill', a, engineer ? 'tool' : 'spot');
 }
 export function equipmentTick(g, dt) {
+    if (g.world.reactions.length) reactions(g);
     for (let i = g.shells.length - 1; i >= 0; i--) if (advance(g, g.shells[i], dt)) g.shells.splice(i, 1);
+    const blasts = g.world.blasts;
+    for (let i = blasts.length - 1; i >= 0; i--) {
+        const cloud = blasts[i];
+        if (cloud.until <= g.time) blasts.splice(i, 1);
+        else blastCloud(cloud.source, g.time - cloud.born, cloud);
+    }
     const clouds = g.world.smoke;
     for (let i = clouds.length - 1; i >= 0; i--) {
         const puff = clouds[i];

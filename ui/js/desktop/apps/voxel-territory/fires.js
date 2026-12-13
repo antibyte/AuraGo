@@ -71,8 +71,8 @@ void main(){
     #include <colorspace_fragment>
 }`;
 
-// Three draw calls for the entire district, regardless of the number of fires.
-// Offsets are world-space so the smoke does not follow the camera.
+// Window fires and distant chimneys share batches. Close debris fires use
+// the explosion volume renderer but share lights and sparks with this pass.
 export function conflagration(scene, world, openings, ultra) {
     const clock = { value: 0 },
         mat = new T.Matrix4(),
@@ -141,13 +141,11 @@ export function conflagration(scene, world, openings, ultra) {
             const f = live[i],
                 { x, y, z, nx, nz, size } = f;
             if (f.distance > (ultra ? 89 : 57) ** 2) continue;
-            const age = f.life ? t - f.born : 100;
             const fade = intensity(f, t);
             const seed = Math.abs(Math.sin(x * 14.77 + z * 2.19));
             const energy = size * (0.35 + 0.65 * fade);
-            for (let j = plumeCount - 1; j >= 0; j--) {
+            for (let j = f.life ? -1 : plumeCount - 1; j >= 0; j--) {
                 const q = (j + ((time * 0.93 + seed * 3) % 1)) / plumeCount;
-                if (q * 3.1 > age) continue;
                 const band = Math.floor(time * 0.93 + seed * 3) - j;
                 const wiggle = Math.cos(band * 2.41 + q * 3.45);
                 const reach = size * (1 + q * 3.65);
@@ -166,7 +164,7 @@ export function conflagration(scene, world, openings, ultra) {
                 );
             }
             if (f.steam) continue;
-            for (let j = 0; j < 5; j++) {
+            for (let j = 0; !f.life && j < 5; j++) {
                 const along = (j - 2) * 0.29 * energy;
                 const high = energy * (2.18 + 0.36 * Math.sin(5.8 * time + j * 3.9 + seed) - 0.22 * Math.abs(j - 2));
                 emit(

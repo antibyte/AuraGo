@@ -1,52 +1,249 @@
 import * as T from 'three';
-export function wisps(mesh, layer, clock) {
-    mesh.setColorAt(0, new T.Color(0xffffff));
-    mesh.geometry = new T.PlaneGeometry(layer < 3 ? 2.36 : 1.75, layer < 3 ? 2.21 : 1.82);
-    mesh.material.dispose();
-    mesh.material = new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        defines: { LAYER: layer },
-        uniforms: { clock },
-        vertexShader: `
-    varying vec2 v; varying vec3 hue; varying float seed;
-    void main(){
-       v=uv;
-       seed=fract(float(gl_InstanceID)*.618)*61.;
-       #ifdef USE_INSTANCING_COLOR
-       hue=instanceColor.rgb;
-       #else
-       hue=vec3(.5);
-       #endif
-       vec4 pos=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
-       pos.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-       gl_Position=projectionMatrix*pos;
+import { clamp } from './maps.js';
+import { blastCloud, blastCore, intensity } from './heat.js';
+
+// Rasterize the exit faces of a closed volume. Each instance integrates a
+// different interval of the eye ray, from back to front. Depth-test those
+// intervals against the actual street, even without an HDR depth texture.
+const vertexShader = `
+    varying vec3 eye, exitPoint, extent;
+    varying vec2 projection;
+    flat varying float interval;
+    void main() {
+        mat4 box = modelMatrix * instanceMatrix;
+        extent = vec3(box[0].x, box[1].y, box[2].z);
+        eye = (cameraPosition - box[3].xyz) / extent;
+        exitPoint = position;
+        projection = vec2(projectionMatrix[2].z, projectionMatrix[3].z);
+        interval = float(gl_InstanceID % INTERVALS);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
     }
-   `,
-        fragmentShader: `
-    varying vec2 v; varying vec3 hue; varying float seed;
-    uniform float clock;
-    float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-    float noise(vec2 p){vec2 b=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(b),hash(b+vec2(1.,0.)),u.x),mix(hash(b+vec2(0.,1.)),hash(b+1.),u.x),u.y);}
-    void main(){
-       vec2 p=v-.5;
-       float d=dot(p,p);if(d>.25)discard;
-       vec2 q=floor(p*78.)/78.*4.2+seed-vec2(clock*.14,clock*.75);
-       float n=noise(q)*.486+noise(q*2.35)*.28+noise(q*5.7)*.154+noise(q*14.31)*.08;
-       float shape=1.-smoothstep(.049,.247,d);
-       float body=smoothstep(.22,.96,n+.26-.9*d)*shape;
-       #if LAYER==1
-         vec4 result=vec4((hue+vec3(.143,.086,.04))*(.46+1.04*n),.35*body);
-       #elif LAYER==2
-         vec4 result=vec4((hue*.56+vec3(.073,.064,.057))*(.21+n*n*2.8+v.y*.38),body*.58);
-       #elif LAYER==3
-         vec4 result=vec4(mix(vec3(.38,.063,.01),vec3(3.21,1.04,.155),n*n*1.35),body*.65);
-       #else
-         vec4 result=vec4(mix(vec3(1.84,.37,.036),vec3(4.5,2.54,.927),n*shape)*(.58+.62*hue.r),body*.66);
-       #endif
-       gl_FragColor=result;
-       #include <colorspace_fragment>
+`;
+const fragmentShader = `
+    uniform highp sampler3D field;
+    uniform vec3 seed, haze;
+    uniform vec2 axis;
+    uniform float age, clock, fuel, opacity, flash, fogDensity;
+    uniform bool sustained;
+    varying vec3 eye, exitPoint, extent;
+    varying vec2 projection;
+    flat varying float interval;
+
+    // Evaluate radiance and extinction in a fixed, advected 3D noise field.
+    // The hot front curls outwards while dense, cooler pockets rise through it.
+    vec4 medium(vec3 p) {
+        float rise = p.y * .5 + .5;
+        float speed = sustained ? .53 : .29;
+        vec3 drift = clock * vec3(.064, speed, -.046);
+        vec3 q = p * vec3(.56, sustained ? 1.07 : .61, .56) + seed - drift;
+        float n = texture(field, q).r;
+        vec3 warp = q.zxy * 1.94 + .71 * n - drift.yzx * .68;
+        float curl = texture(field, warp).r;
+        float grain = texture(field, warp.yzx * 2.64 + .71 * curl).r;
+        float billow = (n-.49)*1.48 + (curl-.5)*.81 + (grain-.5)*.41;
+        vec2 lateral = p.xz;
+        float mass, heat;
+        #ifdef DUST
+            float rim = .64 - length(p) + billow*.86;
+            float density = smoothstep(-.13,.36,rim)*(1.-smoothstep(.72,1.,length(p)));
+            vec3 dust = mix(vec3(.089,.067,.048),vec3(.69,.5,.31),n+.18*p.y);
+            dust += vec3(.82,.28,.044)*(1.-smoothstep(0.,.48,age));
+            return vec4(dust,density*opacity);
+        #endif
+        if (sustained) {
+            lateral -= vec2(.37,.13) * rise * rise + (vec2(n,curl)-.5)*(.35+rise*.45);
+            float radial = length(lateral);
+            float column = .30 + .37*rise - radial + billow*.5;
+            mass = smoothstep(-.105,.18,column) * (1.-smoothstep(.38,.99,rise));
+            float flicker = texture(field,p*vec3(2.4,3.8,2.4)+seed-drift*2.7).r;
+            heat = (.35+.09*fuel-rise-radial*.49+billow*.44+.43*(flicker-.5))*2.;
+            mass *= mix(.32,1.,smoothstep(.045,.28,heat)) * (1.-smoothstep(.73,.98,length(p.xz)));
+        } else {
+            // A broad rolling cap, a darker stem and uneven outer lobes.
+            float crown = smoothstep(.17,.79,age);
+            lateral *= 1. + crown * (.28 - .6*rise);
+            float r = length(vec3(lateral, p.y - crown*.11));
+            // Grow offset, overlapping lobes. Their silhouette and the
+            // gaps between them stay fixed in space when the camera orbits.
+            lateral = mat2(axis.x,-axis.y,axis.y,axis.x)*lateral;
+            vec3 w = vec3(lateral.x, p.y, lateral.y) + (vec3(n,curl,grain)-.5)*.27;
+            float open = .69 + .31*smoothstep(.03,.41,age);
+            float lobe = ${blastCore} - length(w);
+            lobe = max(lobe, .295 - length(w-vec3(.49,.16,-.24)*open));
+            lobe = max(lobe, .32 - length(w-vec3(-.43,.04,-.35)*open));
+            lobe = max(lobe, .31 - length(w-vec3(-.19,.47,.14)*open));
+            lobe = max(lobe, .27 - length(w-vec3(.23,-.04,.46)*open));
+            lobe = max(lobe, .23 - length(w-vec3(-.52,-.17,.23)*open));
+            float edge = 1. - smoothstep(.8,1.,length(p));
+            mass = smoothstep(-.052,.178,lobe + .48*billow) * edge;
+            float cooling = smoothstep(.02, .87 + .26*fuel, age);
+            heat = .97 - r*1.23 + billow*.98 + (grain-.5)*.87 - cooling*1.39;
+            heat += .06*fuel - .16*rise + .27*(1.-smoothstep(.04,.18,age));
+        }
+        if (mass < .002) return vec4(0.);
+        float shade = texture(field, q + vec3(.064,.12,-.036)).r;
+        float sky = clamp(.15 + .52*rise + .12*p.x + (n-shade)*1.9 + (curl-.5)*.73, 0., 1.);
+        vec3 soot = mix(vec3(.021,.017,.018),vec3(.31,.26,.217)+haze*.15,sky*sky);
+        soot *= 1. - .64*fuel;
+        vec3 glow = mix(vec3(.85,.049,.004),vec3(3.9,.65,.023),smoothstep(.09,.55,heat));
+        glow = mix(glow,vec3(6.4,3.55,.93),smoothstep(.49,.91,heat));
+        glow += vec3(1.,2.,3.2)*smoothstep(.88,1.25,heat);
+        #ifndef HDR
+            glow = mix(vec3(1.,.085,.002),vec3(1.6,.48,.012),smoothstep(.04,.53,heat));
+            glow = mix(glow,vec3(1.6,1.21,.56),smoothstep(.52,.98,heat));
+        #endif
+        vec3 color = mix(soot, glow * flash, smoothstep(-.12,.26,heat));
+        return vec4(color, mass * opacity * (1.14 + .98*curl));
     }
-   `,
-    });
+
+    void main() {
+        vec3 ray = normalize(exitPoint-eye);
+        vec3 side = cross(eye,ray);
+        float chord = 1. - dot(side,side);
+        if (chord <= 0.) discard;
+        float mid = -dot(eye,ray);
+        float nearT = max(0.,mid-sqrt(chord));
+        float farT = mid+sqrt(chord);
+        if (farT <= nearT) discard;
+        float lengthT = (farT-nearT)/float(INTERVALS);
+        float start = farT - (interval+1.)*lengthT;
+        float viewZ = -(viewMatrix * vec4(ray*extent,0.)).z;
+        float depth = viewZ*(start+.5*lengthT);
+        gl_FragDepth = .5*(1.-projection.x+projection.y/max(.041,depth));
+        float stepT = lengthT / float(SAMPLES);
+        float path = stepT * length(ray*extent);
+        vec3 color = vec3(0.);
+        float transmission = 1.;
+        for(int i=0; i<SAMPLES; i++) {
+            vec4 value = medium(eye+ray*(start+(float(i)+.5)*stepT));
+            float alpha = 1.-exp(-value.a*path);
+            color += transmission*alpha*value.rgb;
+            transmission *= 1.-alpha;
+        }
+        if (transmission > .999) discard;
+        float fog = depth*fogDensity;
+        color = mix(haze, color/(1.-transmission), exp(-fog*fog));
+        gl_FragColor = vec4(color,1.-transmission);
+        #include <colorspace_fragment>
+    }
+`;
+
+export function blastVolumes(scene, world, field, ultra) {
+    const cube = new T.BoxGeometry(2, 2, 2);
+    const pool = [],
+        cloud = {};
+    const haze = new T.Color(world.site.fog);
+    const intervals = ultra ? 8 : 5;
+    const dust = [],
+        matrix = new T.Matrix4();
+    const puffs = ultra ? 13 : 7;
+    const layers = 3;
+    function allocate(dustPass = false) {
+        const material = new T.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: T.BackSide,
+            defines: {
+                INTERVALS: dustPass ? layers : intervals,
+                SAMPLES: dustPass ? 2 : ultra ? 4 : 3,
+                ...(dustPass && { DUST: 1 }),
+                ...(ultra && { HDR: 1 }),
+            },
+            uniforms: {
+                field: { value: field },
+                haze: { value: haze },
+                fogDensity: { value: scene.fog?.density ?? 0.016 },
+                seed: { value: new T.Vector3() },
+                axis: { value: new T.Vector2() },
+                clock: { value: 0 },
+                age: { value: 0 },
+                fuel: { value: 0 },
+                opacity: { value: 1 },
+                flash: { value: 1 },
+                sustained: { value: false },
+            },
+            ...(ultra && {
+                blending: T.CustomBlending,
+                blendSrc: T.SrcAlphaFactor,
+                blendDst: T.OneMinusSrcAlphaFactor,
+                blendSrcAlpha: T.ZeroFactor,
+                blendDstAlpha: T.OneMinusSrcAlphaFactor,
+            }),
+            vertexShader,
+            fragmentShader,
+        });
+        const mesh = new T.InstancedMesh(cube, material, dustPass ? puffs * layers : intervals);
+        mesh.renderOrder = dustPass ? 5 : 6;
+        scene.add(mesh);
+        (dustPass ? dust : pool).push(mesh);
+        return mesh;
+    }
+    return (bursts, fires, t, reduced) => {
+        let used = 0,
+            hazy = 0;
+        function grit(e, age, scale) {
+            const mesh = dust[hazy++] || allocate(true);
+            const u = mesh.material.uniforms;
+            mesh.name = 'Dust jets';
+            mesh.visible = true;
+            mesh.count = puffs * layers;
+            mesh.position.set(e.x, e.y, e.z);
+            u.seed.value.set(e.x * 0.21, e.z * 0.37, e.time % 17);
+            u.opacity.value = 1.32 * (1 - age / 1.74) ** 2;
+            u.age.value = u.clock.value = age;
+            for (let j = 0; j < puffs; j++) {
+                const angle = j * 2.4 + e.x + e.z;
+                const f = ((j * 17) % 13) / 13;
+                const r = scale * (1.84 + 3.63 * f) * (1 - Math.exp(-age * 5.2));
+                const h = age * (0.27 + f * 0.79) + 0.1;
+                const radius = scale * (0.31 + Math.sqrt(age) * (1.76 + f * 0.61));
+                matrix.makeScale(radius, radius * (j % 3 ? 0.47 : 0.82), radius * 0.94);
+                matrix.setPosition(Math.cos(angle) * r, h, Math.sin(angle) * r);
+                for (let n = 0; n < layers; n++) mesh.setMatrixAt(j * layers + n, matrix);
+            }
+            mesh.instanceMatrix.needsUpdate = true;
+            mesh.computeBoundingSphere();
+        }
+        function emit(e, sustained) {
+            const age = Math.max(0, t - (sustained ? e.born : e.time));
+            const fuel = e.code === 'fuel' || !!e.fuel;
+            const mesh = pool[used++] || allocate();
+            const u = mesh.material.uniforms;
+            mesh.name = sustained ? 'Debris fire' : 'Blast volume';
+            mesh.visible = true;
+            mesh.count = intervals;
+            u.seed.value.set(e.x * 0.313, e.z * 0.175, (e.time ?? e.born) % 17);
+            const angle = e.x * 17 + e.z * 7 + (e.time ?? e.born);
+            u.axis.value.set(Math.cos(angle), Math.sin(angle));
+            u.sustained.value = sustained;
+            u.age.value = age;
+            u.fuel.value = +fuel;
+            u.clock.value = reduced ? 0 : sustained ? age : Math.sqrt(age + 0.05);
+            u.flash.value = (reduced ? 0.45 : 1) * (sustained ? 0.7 : 1);
+            if (sustained) {
+                const f = intensity(e, t);
+                const r = e.size * (0.55 + 0.45 * f);
+                const h = r * (1.38 + Math.min(1, age * 0.68) * 1.25);
+                mesh.position.set(e.x, e.y + h * 0.95, e.z);
+                mesh.scale.set(2.06 * r, h, 2.06 * r);
+                u.opacity.value = 1.95 * f;
+            } else {
+                blastCloud(e, age, cloud);
+                if (!reduced && age < 1.74 && e.y < 1.8) grit(e, age, cloud.scale);
+                mesh.position.set(cloud.x, cloud.y, cloud.z);
+                mesh.scale.set(cloud.width, cloud.height, cloud.width * 0.96);
+                u.opacity.value = 1.31 * clamp((3.65 - age) / 2.68, 0, 1) ** 1.8;
+            }
+        }
+        for (const e of bursts) emit(e, false);
+        for (const f of fires) emit(f, true);
+        while (hazy < dust.length) {
+            dust[hazy].count = 0;
+            dust[hazy++].visible = false;
+        }
+        while (used < pool.length) {
+            pool[used].count = 0;
+            pool[used++].visible = false;
+        }
+    };
 }

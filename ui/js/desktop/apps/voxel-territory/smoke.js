@@ -97,13 +97,16 @@ const fragmentShader = `
     }
 `;
 
-export function smokeScreens(scene, site, ultra) {
+export function turbulenceTexture() {
     const field = new T.Data3DTexture(turbulence(), size, size, size);
     field.format = T.RedFormat;
     field.minFilter = field.magFilter = T.LinearFilter;
     field.wrapS = field.wrapT = field.wrapR = T.RepeatWrapping;
     field.needsUpdate = true;
+    return field;
+}
 
+export function smokeScreens(scene, site, ultra, field = turbulenceTexture()) {
     const plane = new T.PlaneGeometry(2, 2);
     const geometry = new T.InstancedBufferGeometry();
     geometry.setIndex(plane.index);

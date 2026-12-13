@@ -172,9 +172,15 @@ export function createAudio(asset, options) {
                     own,
                 );
                 if (blast) {
+                    if (e.code === 'fuel' && dist < 30)
+                        play('foley/metal', gain * 0.55, pan, false, 0.19, 0.61, indoor);
                     play('foley/stone1', gain * 0.83, pan, false, 0.079, 0.69, true);
                     if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true);
                 }
+            } else if (e.type === 'splinter' && dist < 24) {
+                const rate = 0.74 + ((e.cover + e.stage) % 5) * 0.064;
+                const level = e.stage === 4 ? 0.64 : 0.42;
+                play('foley/wood' + (1 + (e.stage % 2)), gain * level, pan, false, 0, rate, indoor);
             } else if (e.type === 'land' && dist < 12) {
                 play('foley/stone2', gain * 0.61, pan, false, 0, 0.68, indoor);
                 if (e.id === s.player) play('foley/hit', 0.49, 0, false, 0.038, 0.74);

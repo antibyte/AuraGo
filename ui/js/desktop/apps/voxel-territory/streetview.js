@@ -166,19 +166,37 @@ export function streetscape(obj, site, land, lit) {
         }
         return;
     }
-    if (model === 'drums') {
-        for (const [u, v, c] of [
-            [-0.431, 0.31, rust],
-            [0.431, 0.31, paint],
-            [0.04, -0.43, 0x446268],
-        ]) {
-            for (const k of [-1, 0, 1]) B(u, 0.5, v + k * 0.25, k ? 0.54 : 0.774, 0.98, 0.257, c);
-            for (const y of [0.054, 0.32, 0.71, 0.972]) {
-                B(u, y, v, 0.819, 0.066, 0.562, iron);
-                B(u, y, v, 0.581, 0.067, 0.799, iron);
+    if (model === 'fuel') {
+        const red = i % 2 ? 0xab3820 : 0x973021;
+        // Stepped drum profile, rolled rims and a recessed lid.
+        for (let j = -4; j <= 4; j++) {
+            const width = [0.745, 0.724, 0.661, 0.538, 0.319][Math.abs(j)];
+            B(0, 0.505, j * 0.082, width, 0.984, 0.082, red, 1 + j * 0.026);
+            B(0, 0.996, j * 0.082, width, 0.012, 0.082, 0x622b21);
+            for (const y of [0.038, 0.279, 0.744, 0.988])
+                B(0, y, j * 0.085, width + 0.026, 0.044, 0.085, y < 0.07 || y > 0.9 ? shade : 0x632820);
+        }
+        B(0.152, 1.011, -0.116, 0.13, 0.026, 0.126, 0x34261e);
+        B(0.152, 1.032, -0.116, 0.092, 0.019, 0.088, 0x948572);
+        B(-0.177, 1.019, 0.096, 0.057, 0.037, 0.055, iron);
+        for (const k of pair) {
+            // Weathered cream bands and flame stencils on the four sides.
+            for (const y of [0.189, 0.844]) {
+                B(0, y, k * 0.354, 0.435, 0.058, 0.048, 0xe6bb83);
+                B(k * 0.36, y, 0, 0.042, 0.058, 0.376, 0xe6bb83);
             }
-            B(u, 0.52, v, 0.789, 0.113, 0.761, ivory);
-            B(u + 0.151, 1.04, v - 0.139, 0.112, 0.066, 0.12, black);
+            for (let j = -3; j <= 3; j++) {
+                const width = 0.277 - 0.069 * Math.abs(j);
+                B(0, 0.526 + j * 0.039, k * 0.373, width, 0.04, 0.018, 0xe9c27b);
+                B(k * 0.378, 0.526 + j * 0.039, 0, 0.02, 0.04, width, 0xe9c27b);
+            }
+            for (let j = 0; j < 5; j++) {
+                const width = [0.065, 0.117, 0.092, 0.048, 0.027][j];
+                const shift = Math.sin(j * 2.98 + 0.6) * 0.016;
+                B(shift, 0.464 + j * 0.033, k * 0.387, width, 0.034, 0.011, black);
+                B(k * 0.392, 0.464 + j * 0.033, shift, 0.011, 0.034, width, black);
+            }
+            for (let j = 0; j < 5; j++) B(0.041 * j - 0.104, 0.8 - j * 0.144, k * 0.373, 0.046, 0.019, 0.013, rust);
         }
         return;
     }

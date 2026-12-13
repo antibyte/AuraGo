@@ -97,11 +97,13 @@ export function makeWorld(index) {
         street,
         fragile,
         broken: [],
+        reactions: [],
         debris: [],
         burning: [],
         cuts: [],
         glass: new Map(),
         smoke: [],
+        blasts: [],
         convoy: null,
         site,
         index,
@@ -244,7 +246,8 @@ function lineClear(w, a, b, sight) {
         dy = (b.hp && !a.human ? focusHeight(b) : b.y + b.height * 0.7) - a.y - a.height * 0.9;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
     if (sight)
-        for (const puff of w.smoke) {
+        for (let i = 0; i < w.smoke.length + w.blasts.length; i++) {
+            const puff = i < w.smoke.length ? w.smoke[i] : w.blasts[i - w.smoke.length];
             const t = clamp(
                 ((puff.x - a.x) * dx + (puff.y - a.y - a.height * 0.9) * dy + (puff.z - a.z) * dz) / (d * d),
                 0,

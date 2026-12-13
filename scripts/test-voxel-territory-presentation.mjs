@@ -13,7 +13,8 @@ import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
 import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
-import { Batch, machinery, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { sootField } from '../ui/js/desktop/apps/voxel-territory/soot.js';
+import { Batch, machinery, masonry, windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
@@ -240,6 +241,41 @@ function falls() {
     rig.dispose();
 }
 
+function smokeStains() {
+    const w = createMatch({ index: 0 }).world;
+    const c = w.fragile.find((b) => b.kind === 'crate');
+    const history = {},
+        material = masonry();
+    const draw = sootField(w, material, history);
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <opaque_fragment>' };
+    material.onBeforeCompile(shader);
+    const field = shader.uniforms.vtSoot.value;
+    const { data, width, height } = field.image;
+    const sample = (x, y, z) =>
+        data[Math.floor(x * 2 + width / 2) + width * (Math.floor(z * 2 + height / 2) + height * Math.floor(y * 2 + 2))];
+    const e = { type: 'blast', x: c.x0 - 0.48, y: 0.68, z: c.z, radius: 5.5 };
+    draw([e], false);
+    assert.ok(sample(c.x0 - 0.25, 0.65, c.z) > 160, 'no surface deposit');
+    assert.equal(sample(c.x1 + 0.1, 0.65, c.z), 0, 'soot through solid cover');
+    assert.ok(sample(c.x0 - 0.25, 4, c.z) > 0, 'missing rising streak');
+    const version = field.version;
+    draw([], false);
+    assert.equal(version, field.version, 'static soot re-uploaded');
+    const upgraded = masonry(true);
+    const replay = sootField(w, upgraded, history);
+    assert.equal(history.soot, data);
+    assert.ok(data.some(Boolean));
+    replay([], true);
+    assert.ok(!data.some(Boolean), 'soot survived reset');
+    let freed = false;
+    field.addEventListener('dispose', () => {
+        freed = true;
+    });
+    material.dispose();
+    upgraded.dispose();
+    assert.ok(freed);
+}
+
 function effects() {
     // Exercise the real world batches and instance pools without a WebGL context.
     const g = createMatch({ index: 1 }),
@@ -247,8 +283,8 @@ function effects() {
         material = new MeshBasicMaterial();
     const history = {};
     const render = highGround(g.world, scene, material, material, [], null, history);
-    const pools = scene.children.filter((m) => m.isInstancedMesh);
-    const count = () => pools.reduce((n, m) => n + m.count, 0);
+    const pools = () => scene.children.filter((m) => m.isInstancedMesh);
+    const count = () => pools().reduce((n, m) => n + m.count, 0);
     const s = snapshot(g);
     const b = g.world.fragile[0];
     const hit = { type: 'shot', surface: b.kind, axis: 0, facing: -1, tx: b.x0, ty: 1, tz: b.z, cover: b.id };
@@ -264,20 +300,32 @@ function effects() {
     assert.equal(count(), baseline, 'floating marks after breach');
     const blast = { type: 'blast', time: 6, x: b.x, y: 0, z: b.z, radius: 5.6 };
     render(s, 6.21, [blast], false);
-    assert.ok(pools.filter((m) => m.count && m.material.transparent && !m.material.depthWrite).length >= 3);
+    const volume = scene.getObjectByName('Blast volume');
+    const dust = scene.getObjectByName('Dust jets');
+    assert.ok(volume?.visible && volume.geometry.type === 'BoxGeometry');
+    assert.ok(volume.material.transparent && volume.material.depthTest && !volume.material.depthWrite);
+    assert.equal(volume.count, volume.material.defines.INTERVALS);
+    assert.ok(volume.count * volume.material.defines.SAMPLES >= 15);
+    assert.ok(volume.material.uniforms.field.value.isData3DTexture);
+    assert.ok(dust.visible && dust.count > 6);
+    const firstHeight = volume.position.y;
     const glow = scene.children.find((m) => m.isPointLight && m.intensity > 0);
     assert.ok(glow);
     const peak = glow.intensity;
     render(s, 6.21, [], false, true);
     assert.ok(glow.intensity < peak, 'reduced effects still at full intensity');
+    assert.ok(!dust.visible && !dust.count);
+    assert.equal(volume.material.uniforms.clock.value, 0);
     render(s, 7.6, [], false);
-    assert.ok(count() > baseline, 'missing smoke');
+    assert.ok(count() > baseline && volume.position.y > firstHeight, 'missing rising smoke');
     const upgraded = new Scene();
     const field = { matter() {} };
     const redraw = highGround(g.world, upgraded, material, material, [], field, history);
     redraw(s, 7.61, [], false);
-    assert.ok(upgraded.children.some((m) => m.isInstancedMesh && m.material.isShaderMaterial && m.count),
-        'lost active smoke on quality change');
+    const replay = upgraded.getObjectByName('Blast volume');
+    assert.ok(replay?.visible && replay.count > volume.count, 'lost active smoke on quality change');
+    assert.ok(Math.abs(replay.position.y - volume.position.y) < 0.1);
+    assert.equal(replay.material.uniforms.age.value, 7.61 - blast.time);
     upgraded.traverse((m) => {
         m.geometry?.dispose();
         if (m.isInstancedMesh) {
@@ -290,7 +338,7 @@ function effects() {
     assert.equal(glow.intensity, 0);
     scene.traverse((m) => m.geometry?.dispose());
     material.dispose();
-    for (const pool of pools) {
+    for (const pool of pools()) {
         pool.dispose();
         pool.material.dispose();
     }
@@ -536,13 +584,13 @@ function climbing() {
 async function sound() {
     const played = [];
     const node = () => ({
-        gain: { setTargetAtTime() {} }, frequency: {}, pan: {}, playbackRate: {}, threshold: {}, ratio: {},
+        gain: { setTargetAtTime() {} }, delayTime: {}, frequency: {}, pan: {}, playbackRate: {}, threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         start() { played.push(this); },
         stop() { this.stopped = true; },
     });
     const context = {
-        createGain: node, createWaveShaper: node, createBiquadFilter: node,
+        createGain: node, createDelay: node, createWaveShaper: node, createBiquadFilter: node,
         createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
         currentTime: 0, destination: {}, state: 'running', async close() {}, decodeAudioData: (data) => data,
     };
@@ -565,6 +613,16 @@ async function sound() {
                 .sort(),
             ['foley/sand1.ogg', 'foley/sand2.ogg'],
         );
+        const debris = [
+            { type: 'splinter', x: 2, z: 1, stage: 1, cover: 3 },
+            { type: 'blast', x: 2, z: 1, code: 'fuel' },
+            { type: 'splinter', x: 40, z: 1, stage: 2, cover: 3 },
+        ];
+        audio.consume(debris, { actors, player: 1 }, world);
+        await new Promise((resolve) => setImmediate(resolve));
+        const cues = played.filter((n) => /wood|metal/.test(n.buffer));
+        assert.deepEqual(cues.map((n) => n.buffer).sort(), ['foley/metal.ogg', 'foley/wood2.ogg']);
+        assert.ok(cues.every((n) => n.playbackRate.value > 0 && n.playbackRate.value < 1));
         const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
         const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];
         audio.consume(events, { actors, player: 1 }, world);
@@ -803,6 +861,7 @@ export async function checkPresentation() {
     locomotion();
     climbing();
     effects();
+    smokeStains();
     smokeScreens();
     await sound();
 }

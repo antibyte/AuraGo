@@ -81,7 +81,23 @@ const plans = [
     ],
 ];
 const models = ['lorry', 'tank', 'tank', 'car', 'car', 'drums', 'drums', 'stall', 'stall', 'cart', 'cart'];
+// Two singles beside cargo and masonry complement the two storage yards.
+// Keep them outside street furniture so each drum can disappear independently.
+const singles = [
+    [[-23, -21.31], [7, 12.31]],
+    [[11.8, -19], [-20.2, 10]],
+    [[15.6, 14.31], [-4.7, 18.7]],
+    [[21.2, 11], [-33.2, -6]],
+    [[-20.4, -8.69], [19.3, 16.7]],
+    [[-12.2, 6], [14.35, -6.31]],
+];
 export function streetPlan(index, box) {
+    function drum(x, z, i) {
+        const part = box(x, z, 0.756, 0.756, 1.04, 'prop');
+        part.fuel = true;
+        part.decor = { x, z, i, model: 'fuel', sign: 1, turn: i % 2 };
+    }
+    for (const [i, [x, z]] of singles[index].entries()) drum(x, z, i);
     return plans[index].map(([x, z, turn], i) => {
         const model = models[i],
             sign = (i + index) % 2 ? -1 : 1;
@@ -113,7 +129,9 @@ export function streetPlan(index, box) {
                 body(1.48, 0.82, 1.14, 0.14, 'vehicle', 1.04);
                 break;
             case 'drums':
-                part = body(0, 1.65, 1.44, 1.07, 'prop');
+                drum(x - 0.43, z + 0.33, i);
+                drum(x + 0.43, z + 0.33, i + 1);
+                drum(x, z - 0.45, i + 2);
                 break;
             case 'cart':
                 part = body(0, 2.12, 1.44, 1.12, 'prop');

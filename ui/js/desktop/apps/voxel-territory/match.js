@@ -347,7 +347,7 @@ export function fire(g, a, spread = 0) {
     const contact = { tx: a.x + range * dx, ty: ey + range * dy, tz: a.z + range * dz };
     if (!victim && range < 85) {
         impact.range = range;
-        impactCover(g, impact, contact, dx, dy, dz, gun.power);
+        impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
     event(g, 'shot', a, zone, { ...contact, slot: a.slot, hit: !!canHit, victim: canHit ? victim.id : undefined });
