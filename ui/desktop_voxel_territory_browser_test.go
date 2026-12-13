@@ -42,8 +42,8 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 window.errors=[];
 window.menuTracks=[];
 window.observerCommands=[];
-// Inject only the displayed casualty state. The live worker keeps simulating,
-// and the rule suite covers its exact surrender, revival and respawn ticks.
+// Inject display fixtures without altering live simulation. The rule tests
+// cover actual cloud lifetime, surrender, revival and respawn ticks.
 window.Worker=class extends Worker {
     postMessage(data,...rest){
         if(data.kind==='start')this.observing=!!data.options.botsOnly;
@@ -56,6 +56,12 @@ window.Worker=class extends Worker {
             if(s.botsOnly && window.endObservation) {
                 s.winner=1;
                 window.endObservation=false;
+            }
+            if(window.screenDistance!=null && s.actors) {
+                const p=s.actors[s.player], d=window.screenDistance;
+                s.smoke=[{x:p.x+d*Math.cos(p.yaw),y:p.y+1.2,z:p.z+d*Math.sin(p.yaw),
+                    born:s.time-3,until:s.time+7,radius:3.8}];
+                window.cloudTick=s.tick;
             }
             if(!window.casualty)return;
             const p=s.actors[s.player], down=window.casualty==='down';
@@ -207,6 +213,14 @@ await start();window.loaded=true;
 	page.MustWait(`()=>vt()?.actors===16&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`)
 	check()
 	shot("play")
+	for i, name := range []string{"smoke", "smoke-inside"} {
+		page.MustEval(`d=>{window.screenDistance=d; window.cloudTick=0}`, 8-8*i)
+		page.Timeout(12 * time.Second).MustWait(`()=>window.cloudTick>0&&vt().tick>=window.cloudTick`)
+		page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))`)
+		shot(name)
+		check()
+	}
+	page.MustEval(`()=>{window.screenDistance=null}`)
 	page.MustEval(`()=>{key("Digit7");key("Digit7",false)}`)
 	page.Timeout(6 * time.Second).MustWait(`()=>vt().player.slot===10 && document.querySelector('.vt-count').textContent.includes('Mine')`)
 	shot("engineer")
@@ -393,6 +407,19 @@ await start();window.loaded=true;
             requestAnimationFrame(sample);
         })`).Str()
 		t.Logf("1080p sample %s", result)
+		page.MustEval(`()=>{window.screenDistance=0;window.cloudTick=0}`)
+		page.Timeout(10 * time.Second).MustWait(`()=>window.cloudTick>0&&vt().tick>=window.cloudTick`)
+		t.Logf("Inside smoke %s", page.MustEval(`()=>new Promise(resolve=>{
+            const first=vt(), start=performance.now();
+            function sample(t){
+                if(t-start<4000)return requestAnimationFrame(sample);
+                window.screenDistance=null;
+                const last=vt();
+                resolve(JSON.stringify({fps:(last.frames-first.frames)*1000/(t-start),graphics:last.graphics}));
+            }
+            requestAnimationFrame(sample);
+        })`).Str())
+		check()
 		// Limit presentation only after the hardware sample. Keep the simulation
 		// and input clocks live while exercising the full Ultra-to-classic switch.
 		page.MustEval(`()=>{window.originalRAF=window.requestAnimationFrame;

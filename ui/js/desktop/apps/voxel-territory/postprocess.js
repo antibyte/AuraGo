@@ -121,7 +121,9 @@ const grade =
  vec3 film(vec3 x){return clamp(x*(2.43*x+.057)/(x*(2.27*x+.57)+.162),0.,1.);}
  vec3 highlight(vec3 x){return max(vec3(0.),x-.71)*smoothstep(.68,1.54,max(x.r,max(x.g,x.b)));}
  void main(){
-    vec3 c=texture2D(col,v).rgb;
+    vec4 scene=texture2D(col,v);
+    vec3 c=scene.rgb;
+    float clarity=scene.a;
     float z=zAt(v);
     float s=0.,occ=0.,rays=0.;
     vec2 delta=texel*1.85;
@@ -131,12 +133,13 @@ const grade =
         occ+=w*a.x;rays+=w*a.y;s+=w;
     }
     occ/=max(.001,s);rays/=max(.001,s);
-    float ao=clamp(1.-2.32*occ,.31,1.);
+    float ao=clamp(1.-2.32*occ*clarity,.31,1.);
     c*=mix(ao,1.,smoothstep(.38,1.2,dot(c,vec3(.25,.65,.1)))*.72);
     vec3 ray=normalize(toWorld*unproject(v,1.));
-    if((wet>0.||quay<100.)&&z<32.)c=pavement(c,unproject(v,z),ray);
+    if(clarity>.005&&(wet>0.||quay<100.)&&z<32.)
+        c=mix(c,pavement(c,unproject(v,z),ray),clarity);
     float glow=pow(max(0.,dot(ray,dir)),5.);
-    c+=rays*haze*humidity*(.29+glow*1.1)*(1.-night*.75);
+    c+=rays*clarity*haze*humidity*(.29+glow*1.1)*(1.-night*.75);
     vec3 bloom=vec3(0.);
     for(int i=0;i<7;i++){
         float a=float(i)*.8976;

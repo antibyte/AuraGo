@@ -1,8 +1,8 @@
 import { dist, wrap, clamp, rank } from './maps.js';
-import { visible, nearest, point, nextStep, floorAt } from './world.js';
+import { visible, nearest, point, nextStep, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
 import { chooseWeapon, useEquipment } from './tactics.js';
-import { station, platformStep, avoid } from './vantage.js';
+import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
 import { sidestepFire } from './heat.js';
 import { wants } from './supplies.js';
@@ -42,7 +42,9 @@ function perceive(g, a) {
         a.lookUntil = g.time + 1.6;
     } else if (g.time > a.lookUntil) {
         // A scout's report changes facing only. Firing still requires a new sighting.
-        const marked = g.actors.find((b) => b.team !== a.team && b.hp && b.mark > g.time && dist(a, b) < 24);
+        const marked = g.actors.find(
+            (b) => b.team !== a.team && b.hp && b.mark > g.time && dist(a, b) < 24 && visible(g.world, a, b),
+        );
         if (marked) {
             a.memory = { x: marked.x, z: marked.z };
             a.lookUntil = g.time + 0.8;
@@ -195,77 +197,123 @@ export function think(g, a) {
             a.showUntil = g.time + 0.45;
         }
     }
-    if (watch && (a.y > 0.05 || dist(a, goal) < 1.1)) return;
+    if (a.crossing || (watch && (a.y >= 3 || dist(a, goal) < 1.25))) return;
     if (a.timeCheck === undefined || a.timeCheck <= g.time) {
         if (Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 && dist(a, pos) > 2) {
             a.stuck++;
             a.way = null;
             // Re-centre on a reachable cell before requesting a fresh path.
-            if (a.stuck > 0)
-                a.recover = point(nearest(g.world, a.x + (g.random() - 0.5) * 3, a.z + (g.random() - 0.5) * 3));
+            const cell = nearest(g.world, a.x + (g.random() - 0.5) * 3, a.z + (g.random() - 0.5) * 3);
+            // A small correction should never trigger a trip up or down a ladder.
+            a.recover = Math.abs(g.world.level[cell] - a.y) < 1 ? point(cell) : null;
         } else a.stuck = 0;
         a.timeCheck = g.time + 1.4;
         a.lastX = a.x;
         a.lastZ = a.z;
     }
 }
+// Arrival and local separation must balance continuously. A full walking
+// speed on one side of a fixed stopping radius makes neighbours reverse
+// every other tick when two bots are assigned the same destination.
+function route(g, a, goal, dt) {
+    const platform = a.perch && platformStep(a, dt);
+    if (platform) return platform;
+    if (!a.way || dist(a, a.way) < 0.25) a.way = nextStep(g.world, a, goal);
+    const k = a.way;
+    const crossing = deckStep(g.world, a, k);
+    if (crossing) return crossing;
+    const speed = (a.target ? 3.65 : 5.7) + a.tempo * 0.9;
+    const last = k.x === goal.x && k.z === goal.z;
+    const distance = dist(a, k);
+    const desired = last ? Math.max(0, (distance - 0.25) * 6) : distance / dt;
+    const m = Math.min(speed, desired) / (distance || 1);
+    return [(k.x - a.x) * m, (k.z - a.z) * m, 0];
+}
+
+function walk(g, a, dx, dz, dt) {
+    // Limit acceleration using the distance actually travelled. A wall
+    // cancels the blocked component so the bot can slide around a corner.
+    const delta = Math.hypot(dx - a.strideX, dz - a.strideZ);
+    const blend = Math.min(1, (dt * 44) / Math.max(delta, 0.01), dt * 18);
+    let vx = a.strideX + (dx - a.strideX) * blend;
+    let vz = a.strideZ + (dz - a.strideZ) * blend;
+    const x = a.x,
+        z = a.z;
+    // At a walkway edge or open shaft, keep the supported component of
+    // motion. A neighbour yielding to another bot must not push it off.
+    if (a.y >= 3 && a.vy === 0) {
+        if (floorAt(g.world, x + vx * dt, z, a.y) < a.y - 0.3) vx = 0;
+        if (floorAt(g.world, x + vx * dt, z + vz * dt, a.y) < a.y - 0.3) vz = 0;
+    }
+    const stop = vx * vx + vz * vz < 0.004;
+    move(g, a, stop ? 0 : vx, stop ? 0 : vz, dt);
+    a.strideX = (a.x - x) / dt;
+    a.strideZ = (a.z - z) / dt;
+}
+
 export function steer(g, a, dt) {
+    // New orders and path recovery can wait until both feet are on a floor.
+    if (a.crossing) {
+        move(g, a, 0, 0, dt, Math.sign(a.crossing.level - a.y));
+        return;
+    }
     if (!a.goal) return;
-    const goal = a.recover || a.goal;
-    // Do not bob up and down when separation nudges a guard past the same waypoint.
-    const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
-    a.height = holding ? 1.15 : 1.75;
-    if (a.recover && dist(a, goal) < 0.55) {
+    if (a.recover && dist(a, a.recover) < 0.55) {
         a.recover = null;
         a.way = null;
     }
+    const goal = a.recover || a.goal;
+    const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
+    a.height = holding ? 1.15 : 1.75;
     a.using =
         (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < 2.9) ||
         (a.job === 'post' && dist(a, g.post) < 2.5) ||
         (dist(a, g.objective) < 4.4 &&
             a.team === g.attack &&
             (g.objective.kind === 'build' ? a.role === 2 : ['evacuate', 'transmit'].includes(g.objective.kind)));
-    let dx = 0,
-        dz = 0,
-        climb = 0;
-    const platform = a.perch && platformStep(a, dt);
-    if (platform) [dx, dz, climb] = platform;
-    else if (dist(a, goal) > 0.52) {
-        if (!a.way || dist(a, a.way) < 0.25) a.way = nextStep(g.world, a, goal);
-        const k = a.way;
-        if (k.y > a.y + 1) climb = 1;
-        const speed = (a.target ? 3.65 : 5.7) + a.tempo * 0.9;
-        const m = Math.min(speed / (dist(a, k) || 0.01), 1 / dt);
-        dx = (k.x - a.x) * m;
-        dz = (k.z - a.z) * m;
-        if (climb && a.y < 3.12) {
-            dx = 0;
-            dz = 0;
-        }
+    let [dx, dz, climb] = route(g, a, goal, dt);
+    if (climb) {
+        a.strideX = a.strideZ = 0;
+        a.headingX = a.headingZ = a.movingUntil = 0;
+        a.timeCheck = g.time + Math.abs(a.crossing.level - a.y) / 3.6 + 1.4;
+        move(g, a, 0, 0, dt, climb);
+        return;
     }
-    if (
-        a.target &&
-        (!a.target.hp || a.target.shield > g.time || (g.tick % 12 === a.id % 12 && !visible(g.world, a, a.target)))
-    )
-        a.target = null;
+    // A sighting belongs to this pose only. Never read a hidden actor's
+    // changing coordinates between decisions, even at point-blank range.
+    if (a.target && (!a.target.hp || a.target.shield > g.time || !visible(g.world, a, a.target))) a.target = null;
     if (!a.target) {
         a.target = null;
-        const m =
-            a.memory && g.time < a.lookUntil
-                ? a.memory
-                : Math.abs(dx) + Math.abs(dz) > 0.1
-                  ? { x: a.x + dx, z: a.z + dz }
-                  : g.objective;
-        a.yaw = wrap(a.yaw + clamp(wrap(Math.atan2(m.z - a.z, m.x - a.x) - a.yaw), -dt * 5, dt * 5));
+        // Only a deliberate stride changes idle facing. Do not turn to track
+        // a few centimetres of crowd separation or alternate at a waypoint.
+        a.headingX += (a.strideX - a.headingX) * 0.32;
+        a.headingZ += (a.strideZ - a.headingZ) * 0.32;
+        if (a.headingX ** 2 + a.headingZ ** 2 > 1.6) a.movingUntil = g.time + 0.22;
+        const focus = a.memory && g.time < a.lookUntil ? a.memory : a.movingUntil > g.time ? null : g.objective;
+        const x = focus ? focus.x - a.x : a.headingX;
+        const z = focus ? focus.z - a.z : a.headingZ;
+        if (x * x + z * z > 0.25) {
+            const turn = wrap(Math.atan2(z, x) - a.yaw);
+            a.yaw = wrap(a.yaw + clamp(turn * 0.45, -dt * 5, dt * 5));
+        }
         a.pitch *= 0.8;
     } else {
         const b = a.target;
         const delta = wrap(Math.atan2(b.z - a.z, b.x - a.x) - a.yaw);
         a.yaw = wrap(a.yaw + clamp(delta, -dt * 5.8, dt * 5.8));
-        const pitch = Math.atan2(b.y + b.height * (b.height < 1 ? 0.42 : 0.62) - a.y - a.height * 0.9, dist(a, b));
+        const eye = a.y + a.height * 0.9;
+        const dy = focusHeight(b) - eye;
+        const pitch = Math.atan2(dy, dist(a, b));
         a.pitch += clamp(pitch - a.pitch, -dt * 4, dt * 4);
         if (Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
-            if (visible(g.world, a, b)) {
+            // The view can lag behind a turn beside a corner. Check the
+            // actual centre line as well as the ray to the intended target.
+            const d = Math.hypot(a.x - b.x, a.z - b.z, dy);
+            const c = Math.cos(a.pitch);
+            if (
+                trace(g.world, a.x, eye, a.z, Math.cos(a.yaw) * c, Math.sin(a.pitch), Math.sin(a.yaw) * c, d) >=
+                d - 0.02
+            ) {
                 let blocked = false;
                 if (g.friendly)
                     for (const peer of g.actors) {
@@ -287,7 +335,7 @@ export function steer(g, a, dt) {
                     dz += Math.cos(a.yaw) * sign * 2.7;
                 } else fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
                 a.next = Math.max(a.next, g.time + 0.21 + g.random() * 0.16);
-            } else a.target = null;
+            }
         }
     }
     // Neighbours yield within doorways; no actor can permanently block a path.
@@ -300,7 +348,7 @@ export function steer(g, a, dt) {
             dz += ((a.z - b.z) * (0.82 - d) * 4) / d;
         }
     }
-    if (!climb && g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
-    if (!climb && a.avoidFire) [dx, dz] = sidestepFire(a, dx, dz);
-    move(g, a, dx, dz, dt, climb);
+    if (g.devices.length) [dx, dz] = avoid(g, a, dx, dz);
+    if (a.avoidFire) [dx, dz] = sidestepFire(a, dx, dz);
+    walk(g, a, dx, dz, dt);
 }

@@ -1,5 +1,6 @@
 import { roles, STEP, rank, random, clamp, dist, wrap, spawns } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible } from './world.js';
+import { placeConvoy } from './convoy.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
 import { think, steer } from './squad.js';
@@ -147,6 +148,14 @@ function spawn(g, a) {
         apex: null,
         topOut: null,
         rungs: null,
+        crossing: null,
+        strideX: 0,
+        strideZ: 0,
+        headingX: 0,
+        headingZ: 0,
+        movingUntil: 0,
+        detour: null,
+        fireDetour: null,
         climbing: false,
         detached: false,
         landingDelay: 0,
@@ -237,6 +246,7 @@ function changeStage(g, n) {
     g.checkpoint = 0;
     const [x, z, kind, path] = g.world.site.route[n];
     g.objective = { x, z, kind, path, part: 1, origin: { x, z } };
+    placeConvoy(g.world, g.objective);
     if (n === 2) {
         g.world.open = true;
         rebuild(g.world);
@@ -618,7 +628,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [10.45, 8.48, 9.15, 10.05, 10.08, 14.4][g.index];
+    const pacing = [10.85, 9.18, 10.05, 10.45, 10.72, 15.15][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -715,6 +725,7 @@ export function step(g, c = {}) {
         } else {
             postTick(g, 0.05);
             objectiveTick(g, 0.05);
+            placeConvoy(g.world, g.objective);
         }
     }
 }

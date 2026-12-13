@@ -71,6 +71,7 @@ export function heatTick(g) {
                     }
                 }
             }
+        if (!a.avoidFire) a.fireDetour = null;
         if (!source || a.shield > g.time || a.burnAt > g.time) continue;
         const loss = Math.round(12 * hottest);
         if (!loss) continue;
@@ -86,6 +87,13 @@ export function sidestepFire(a, dx, dz) {
         z = d ? (a.z - f.z) / d : 0;
     const outward = dx * x + dz * z;
     const push = Math.max(0, Math.min(5, (0.68 + f.size * 1.18 - d) * 6) - outward);
-    const turn = outward < -0.3 ? (dx * z - dz * x > 0 ? 3.8 : -3.8) : 0;
+    if (outward >= -0.3) return [dx + x * push, dz + z * push];
+    if (a.fireDetour?.source !== f) {
+        const goal = a.goal || a;
+        const side = (goal.x - a.x) * z - (goal.z - a.z) * x > 0 ? 1 : -1;
+        a.fireDetour = { source: f, side };
+    }
+    const turn = (a.fireDetour.side * 3.8 - (dx * z - dz * x)) * clamp(-outward * 0.6, 0, 1);
+    a.way = null;
     return [dx + x * push + z * turn, dz + z * push - x * turn];
 }

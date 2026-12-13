@@ -2,6 +2,7 @@ import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
 import { windowRows, posterBay } from './erosion.js';
+import { cargo as wagonParts, placeConvoy } from './convoy.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
 import { random, clamp } from './maps.js';
@@ -677,11 +678,10 @@ export function machinery(w, root, mat, lightMat) {
     }
     for (const k of [-1, 1]) {
         g.box(0, 1.86, k * 4.3, 1.3, 3.72, 0.24, charcoal);
-        cargo.box(0, 0.39, k * 0.75, 2.65, 0.32, 0.26, charcoal);
-        cargo.box(k * 0.88, 0.7, 0, 0.24, 0.42, 1.81, iron);
     }
-    cargo.box(0, 0.65, 0, 2.9, 0.27, 1.87, wood);
-    for (let i = -1; i <= 1; i++) cargo.box(i * 0.83, 1.34, 0, 0.76, 1.15, 1.54, w.index === 4 ? iron : 0xb4804b);
+    const finish = { frame: charcoal, axle: iron, bed: wood, crate: w.index === 4 ? iron : 0xb4804b };
+    for (const part of wagonParts)
+        cargo.box(part.x, part.y + part.h / 2, part.z, part.w, part.h, part.d, finish[part.material]);
     let rotor;
     if (type === 'pump') {
         rotor = new T.Group();
@@ -749,15 +749,11 @@ export function machinery(w, root, mat, lightMat) {
             engine.position.set(x + l, 12.4 + l * 0.18, z + 2);
         }
         if (type === 'forge' || type === 'pump') engine.position.z = gz + (opened ? 8 : 0);
-        moving.visible = !!state.objective.path;
-        if (moving.visible) {
-            moving.position.set(state.objective.x, 0, state.objective.z);
-            moving.rotation.z = state.objective.broken ? 0.075 : 0;
-        }
-        if (moving.visible) {
-            const o = state.objective,
-                stop = o.path[o.part];
-            if (stop) moving.rotation.y = -Math.atan2(stop[1] - o.z, stop[0] - o.x);
+        const pose = placeConvoy(w, state.objective);
+        moving.visible = !!pose;
+        if (pose) {
+            moving.position.set(pose.x, 0, pose.z);
+            moving.rotation.set(0, -pose.yaw, pose.tilt);
         }
     };
 }

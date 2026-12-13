@@ -99,15 +99,18 @@ export function streetPlan(index, box) {
         switch (model) {
             case 'tank':
                 body(0, 5.25, 2.77, 1.48);
-                body(-0.23, 2.52, 2.07, 0.79, 'vehicle', 1.48);
+                body(-0.23, 2.59, 2.08, 0.84, 'vehicle', 1.48);
+                body(-0.77, 0.82, 0.81, 0.14, 'vehicle', 2.32);
                 break;
             case 'lorry':
                 body(0, 5.55, 2.32, 1.41);
-                body(-0.55, 4.32, 2.23, 1.2, 'vehicle', 1.41);
+                body(-0.55, 4.32, 2.23, 1.26, 'vehicle', 1.41);
+                body(2.06, 1.15, 1.59, 0.22, 'vehicle', 1.41);
                 break;
             case 'car':
                 body(0, 3.8, 1.91, 1.04);
-                body(-0.37, 2.28, 1.76, 0.69, 'vehicle', 1.04);
+                body(-0.05, 2.24, 1.61, 0.86, 'vehicle', 1.04);
+                body(1.48, 0.82, 1.14, 0.14, 'vehicle', 1.04);
                 break;
             case 'drums':
                 part = body(0, 1.65, 1.44, 1.07, 'prop');
@@ -117,6 +120,22 @@ export function streetPlan(index, box) {
                 break;
             case 'stall':
                 part = body(0, 2.95, 1.77, 1.07, 'prop');
+                // The produce and canvas disappear with the stall. Preserve
+                // the open sight line between the counter and the awning.
+                body(0, 2.68, 1.14, 0.33, 'awning', 1.07).parent = part;
+                body(0, 3.33, 2.24, 0.42, 'awning', 2.55).parent = part;
+                for (const k of [-1, 1])
+                    for (const s of [-1, 1]) {
+                        box(
+                            x + k * (turn ? 0.74 : 1.4),
+                            z + s * (turn ? 1.4 : 0.74),
+                            0.09,
+                            0.09,
+                            1.8,
+                            'awning',
+                            1,
+                        ).parent = part;
+                    }
                 break;
         }
         const obj = { model, turn, x, z, sign, i };

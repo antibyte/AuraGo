@@ -1,6 +1,6 @@
 import { primary, resupply } from './loadout.js';
 import { rank, dist, clamp } from './maps.js';
-import { floorAt, clear, visible } from './world.js';
+import { floorAt, clear, visible, withinReach } from './world.js';
 import { event, points } from './rules.js';
 
 // Each site has five supply racks, one radio post and two loose first-aid bags.
@@ -233,7 +233,7 @@ export function collect(g) {
                 d = dx * dx + dz * dz;
             if (d >= best || Math.abs(a.y - p.y) > 0.88 || !wants(a, p.kind) || a.pickupAt > g.time) continue;
             if (p.owner === a.id && g.time - p.born < 0.6) continue;
-            if (!visible(g.world, a, p)) continue;
+            if (!withinReach(g.world, a, p)) continue;
             found = a;
             best = d;
         }
@@ -268,7 +268,7 @@ export function postTick(g, dt) {
     for (const a of g.actors) {
         if (!a.hp || !a.using || a.team === p.owner || Math.abs(a.y) > 1 || dist(a, p) > 2.6) continue;
         if (a.role !== 2 && !(p.owner !== -1 && a.role === 4)) continue;
-        if (!visible(g.world, a, p)) continue;
+        if (!withinReach(g.world, a, p)) continue;
         if (worker && a.team !== team) return;
         team = a.team;
         worker = a;

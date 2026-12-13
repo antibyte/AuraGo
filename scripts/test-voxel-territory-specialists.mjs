@@ -6,7 +6,8 @@ import { activate, blast, equipmentTick, mineLimit, known } from '../ui/js/deskt
 import { profile, gear, slots } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 import { heatTick, sidestepFire } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { useEquipment, chooseWeapon } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
-import { think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
+import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { collect, revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 
 function setup(role = 0, index = 0) {
@@ -52,7 +53,15 @@ function kits() {
                 const to = { ...from, z: cloud.z + 1.35 };
                 assert.equal(visible(g.world, from, to), false, 'smoke failed to obscure distant actors');
                 assert.equal(snapshot(g).smoke.length, 1);
-                assert.equal(cloud.until, g.time + 11);
+                assert.equal(cloud.born, g.time);
+                assert.equal(cloud.until, g.time + 10);
+                g.time += 2;
+                equipmentTick(g, 1 / 30);
+                assert.equal(cloud.radius, 3.8);
+                g.time = cloud.until - 1 / 30;
+                equipmentTick(g, 1 / 30);
+                assert.equal(snapshot(g).smoke.length, 1);
+                assert.equal(visible(g.world, from, to), false, 'premature smoke expiry');
                 g.time = cloud.until;
                 equipmentTick(g, 1 / 30);
                 assert.equal(visible(g.world, from, to), true, 'vision did not return');
@@ -231,6 +240,117 @@ function automaticClimbing() {
         }
         assert.equal(g.events.filter((e) => e.type === 'land').length, 0, 'safe ladder descents caused damage');
     }
+}
+function botClimbing() {
+    for (let index = 0; index < 6; index++) {
+        const { g, p, w } = setup(4, index);
+        for (const a of g.actors.slice(1)) a.hp = 0;
+        for (const l of [...w.access, ...w.ladders]) {
+            for (const y of l.levels) {
+                const s = w.structures.find((s) => s.lift === l);
+                const start = { x: l.deck ? l.foot + 1 : l.x - 1.8, z: l.z };
+                const end = l.deck ? { x: l.foot - 3, z: l.z } : { x: l.x + 0.1, z: s.z - 0.4 };
+                Object.assign(p, start, {
+                    human: false,
+                    y: 0,
+                    vy: 0,
+                    apex: 0,
+                    way: null,
+                    strideX: 0,
+                    strideZ: 0,
+                    goal: l.deck ? end : l,
+                    perch: l.deck ? null : { ...end, lift: l, y },
+                });
+                for (const up of [true, false]) {
+                    if (!up) {
+                        if (p.perch) p.perch.returning = true;
+                        p.goal = start;
+                        p.way = null;
+                    }
+                    const target = up ? end : l.deck ? start : { x: l.x - 1.29, z: l.z };
+                    let entries = 0,
+                        grip = 0;
+                    for (let tick = 0; tick < 180; tick++) {
+                        const last = p.y,
+                            attached = p.climbing;
+                        g.time += 1 / 30;
+                        steer(g, p, 1 / 30);
+                        if (!attached && p.climbing) entries++;
+                        if (p.climbing && ++grip === 9) p.way = null;
+                        assert.ok(up ? p.y >= last - 1e-6 : p.y <= last + 1e-6, 'reversed on ladder');
+                        if (
+                            !p.climbing &&
+                            Math.abs(p.y - (up ? y : 0)) < 0.01 &&
+                            Math.hypot(target.x - p.x, target.z - p.z) < 0.4
+                        )
+                            break;
+                    }
+                    const label = JSON.stringify({ index, l, up, y, target, x: p.x, z: p.z, height: p.y, way: p.way });
+                    assert.equal(entries, 1, label);
+                    assert.ok(!p.climbing && !p.crossing && clear(w, p.x, p.z, p.y), label);
+                    assert.ok(Math.abs(floorAt(w, p.x, p.z, p.y) - (up ? y : 0)) < 0.01, label);
+                    assert.ok(Math.hypot(target.x - p.x, target.z - p.z) < 0.4, label);
+                }
+            }
+        }
+        assert.equal(g.events.filter((e) => e.type === 'land').length, 0);
+    }
+}
+function crowdedLanding() {
+    // The foundry flag is on the outside edge of a walkway. A second
+    // bot moving towards it used to push its neighbour over the edge.
+    const { g, p, w } = setup(4, 4);
+    const [x, z] = w.site.flag;
+    const other = g.actors[1];
+    Object.assign(p, { human: false, x: x - 0.12, z: z - 0.23, y: 3.2, goal: { x, z }, job: 'flag' });
+    Object.assign(other, { x: x - 0.45, z: z - 0.48, y: 3.2 });
+    for (let i = 0; i < 90; i++) {
+        steer(g, p, 1 / 30);
+        assert.equal(p.y, 3.2, 'crowd pushed bot off walkway');
+        assert.equal(p.climbing, false);
+    }
+    p.way = null;
+    const ladder = w.ladders[0];
+    p.goal = { x: ladder.foot + 1, z: ladder.z };
+    other.hp = 0;
+    for (let i = 0; i < 90; i++) steer(g, p, 1 / 30);
+    assert.ok(!p.climbing && p.y === 0 && p.hp === p.base, 'failed to leave crowded deck safely');
+}
+
+function steadySteering() {
+    const { g, p } = setup();
+    const friend = g.actors[1];
+    const goal = { x: -51, z: 0 };
+    for (const [i, a] of [p, friend].entries())
+        Object.assign(a, { human: false, x: -54 + i, z: 0, goal, job: 'guard' });
+    for (let frame = 0; frame < 180; frame++) {
+        g.time += 1 / 30;
+        for (const a of [p, friend]) {
+            const { x, z, yaw } = a;
+            steer(g, a, 1 / 30);
+            if (frame > 90) {
+                assert.ok(Math.hypot(a.x - x, a.z - z) < 0.002, 'crowded goal makes bot shuffle');
+                assert.ok(Math.abs(a.yaw - yaw) < 0.002, 'crowded goal makes bot turn');
+            }
+        }
+    }
+    assert.ok(Math.hypot(p.x - friend.x, p.z - friend.z) > 0.5);
+    for (const a of [p, friend]) assert.ok(Math.hypot(a.x - goal.x, a.z - goal.z) < 0.65);
+    friend.hp = 0;
+    const m = { kind: 'mine', marked: true, x: -48, y: 0, z: 0, team: 1 - p.team };
+    g.devices.push(m);
+    p.way = null;
+    p.goal = { x: -44, z: 0 };
+    let side = 0;
+    for (let i = 0; i < 120; i++) {
+        g.time += 1 / 30;
+        steer(g, p, 1 / 30);
+        if (Math.abs(p.x - m.x) < 1.5) {
+            side ||= Math.sign(p.z);
+            assert.ok(side * p.z > 0.5, 'reversed detour');
+        }
+    }
+    assert.ok(side && Math.hypot(p.x - p.goal.x, p.z) < 0.4, 'failed to pass hazard');
 }
 function lettingGo() {
     for (const [which, from] of [
@@ -486,11 +606,127 @@ function equipmentDecisions() {
     assert.equal(fog.g.shells.length,0);
 }
 
+function blockedSight() {
+    // All travelling wagons, including both turns and damaged tilt. Verify
+    // the old position is free as soon as the wagon moves on.
+    for (let index = 0; index < 6; index++) {
+        const { w } = setup(0, index);
+        for (const v of w.street.slice(0, 5)) {
+            const dx = +v.turn,
+                dz = +!v.turn;
+            const a = { x: v.x - dx * 1.6, y: 0, z: v.z - dz * 1.6, height: 1.75 };
+            const b = { ...a, x: v.x + dx * 1.6, z: v.z + dz * 1.6 };
+            assert.equal(visible(w, a, b), false, v.model + ' appears transparent');
+        }
+        const stall = w.fragile.find((b) => b.decor?.model === 'stall');
+        const {
+            x,
+            z,
+            decor: { turn },
+        } = stall;
+        const through = (y) => trace(w, x - 2 * turn, y, z - 2 * !turn, +turn, 0, +!turn, 3.5);
+        assert.ok(through(2.7) < 1.1, 'missing canvas');
+        assert.equal(through(1.7), 3.5, 'closed the opening above the stall');
+        stall.gone = true;
+        assert.equal(through(2.7), 3.5, 'floating canopy after destruction');
+        const path = w.site.route[2][3];
+        if (!path) continue;
+        for (let part = 1; part < path.length; part++) {
+            const [sx, sz] = path[part - 1],
+                [ex, ez] = path[part];
+            const x = (sx + ex) / 2,
+                z = (sz + ez) / 2;
+            const dx = +(sx === ex),
+                dz = +(sz === ez);
+            const a = { x: x - 0.96 * dx, y: 0, z: z - 0.96 * dz, height: 1.75 };
+            const b = { ...a, x: x + 0.96 * dx, z: z + 0.96 * dz };
+            for (const broken of [false, true]) {
+                placeConvoy(w, { x, z, path, part, broken });
+                assert.equal(visible(w, a, b), false);
+                assert.equal(visible(w, b, a), false);
+                const hit = {};
+                assert.ok(trace(w, a.x, 1.46, a.z, dx, 0, dz, 1.92, hit) < 0.4);
+                assert.equal(hit.box.kind, 'convoy', [index, part, broken].join(','));
+                placeConvoy(w, { x: ex, z: ez, path, part, broken });
+                assert.ok(visible(w, a, b), 'stale wagon at ' + [index, part]);
+            }
+        }
+        placeConvoy(w, {});
+        assert.equal(w.convoy, null);
+    }
+
+    // Acquire the actor first, then insert moving cover or smoke before the
+    // next steering tick. No hidden target update is allowed via a scout mark.
+    for (const d of [1.4, 12]) {
+        const { g, p, w } = setup();
+        const b = g.actors[8];
+        for (const other of g.actors) if (other !== p && other !== b) other.hp = 0;
+        Object.assign(p, { human: false, deviceAt: 100, ready: 0 });
+        Object.assign(b, { x: p.x + d, z: p.z, mark: 40 });
+        g.tick = 4;
+        g.time = 1;
+        think(g, p);
+        assert.equal(p.target?.id, b.id);
+        const shots = p.ammo;
+        const cloud = { x: p.x + d / 2, y: 1.25, z: p.z, radius: 3.8, born: 1, until: 11 };
+        if (d > 2) {
+            placeConvoy(w, {
+                x: cloud.x,
+                z: 0,
+                path: [
+                    [-50, -3],
+                    [-50, 3],
+                ],
+                part: 1,
+            });
+            Object.assign(p, { ready: 0, deviceAt: 0 });
+            assert.equal(useEquipment(g, p), false);
+            steer(g, p, 1 / 30);
+            assert.equal(p.target, null);
+            assert.equal(p.ammo, shots);
+            placeConvoy(w, {});
+            p.deviceAt = 100;
+            think(g, p);
+            assert.equal(p.target?.id, b.id);
+        }
+        w.smoke.push(cloud);
+        assert.equal(visible(w, p, b), false);
+        if (d < 2) {
+            p.hp -= 25;
+            const hp = p.hp;
+            g.packs.push({ x: p.x, y: 0, z: p.z, height: 0.24, kind: 'health', ready: 0, owner: -1 });
+            collect(g);
+            assert.ok(p.hp > hp, 'smoke blocked physical contact');
+        }
+        assert.equal(visible(w, b, p), false);
+        const memory = { ...p.memory };
+        b.z += 0.08;
+        Object.assign(p, { ready: 0, deviceAt: 0 });
+        assert.equal(useEquipment(g, p), false);
+        steer(g, p, 1 / 30);
+        assert.equal(p.target, null);
+        assert.equal(p.ammo, shots);
+        assert.equal(g.shells.length, 0);
+        g.time = 5;
+        think(g, p);
+        assert.equal(p.target, null);
+        assert.deepEqual(p.memory, memory, 'unseen mark exposed a moving actor');
+        g.time = 11;
+        equipmentTick(g, 1 / 30);
+        think(g, p);
+        assert.equal(p.target?.id, b.id, 'failed to reacquire after smoke cleared');
+    }
+}
+
 export function checkSpecialists() {
+    blockedSight();
     heatDamage();
     equipmentDecisions();
     materialLoss();
     automaticClimbing();
+    botClimbing();
+    steadySteering();
+    crowdedLanding();
     landings();
     lettingGo();
     radio();

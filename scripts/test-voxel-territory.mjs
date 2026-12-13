@@ -11,7 +11,7 @@ import {
     fire,
 } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { field, nearest, rebuild, clear } from '../ui/js/desktop/apps/voxel-territory/world.js';
-import { sites, rank } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { sites, rank, wrap } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
 function checkContent() {
     const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
@@ -106,11 +106,49 @@ function replay(index, fps) {
     }
     return snapshot(m);
 }
+// Measure simulation poses, independently of display interpolation. Count
+// only repeated reversals on consecutive 30 Hz updates of the same bot.
+function motionProbe(game) {
+    const tracks = game.actors.map(() => ({}));
+    const stats = { samples: 0, repeated: 0, longestClimb: 0 };
+    function sample() {
+        for (let id = game.tick % 4; id < game.actors.length; id += 4) {
+            const a = game.actors[id],
+                t = tracks[id];
+            if (a.hp && t.life === a.life) {
+                const dx = a.x - t.x,
+                    dz = a.z - t.z,
+                    speed = Math.hypot(dx, dz);
+                const yaw = wrap(a.yaw - t.yaw);
+                const reverse = speed > 0.012 && t.speed > 0.012 && dx * t.dx + dz * t.dz < -0.6 * speed * t.speed;
+                t.moves = reverse ? t.moves + 1 : 0;
+                t.turns = yaw * t.turn < -0.0015 ? t.turns + 1 : 0;
+                stats.samples++;
+                if (t.moves >= 3 || t.turns >= 3) stats.repeated++;
+                t.dx = dx;
+                t.dz = dz;
+                t.speed = speed;
+                t.turn = yaw;
+            } else {
+                t.speed = t.turn = t.moves = t.turns = t.climbing = 0;
+            }
+            t.climbing = a.climbing && a.hp ? t.climbing + 1 : 0;
+            stats.longestClimb = Math.max(stats.longestClimb, t.climbing);
+            t.life = a.hp ? a.life : null;
+            t.x = a.x;
+            t.z = a.z;
+            t.yaw = a.yaw;
+        }
+    }
+    return { stats, sample };
+}
 function run(index, seed) {
     const game = createMatch({ index, seed, botsOnly: true, team: seed % 2 });
     const used = new Set();
+    const motion = motionProbe(game);
     while (game.winner === -1) {
         step(game);
+        motion.sample();
         if (game.tick % 120 === 0 || game.winner !== -1) {
             for (const e of game.events) {
                 if (e.type === 'shot') used.add(e.slot === 2 ? 'pistol' : 'primary');
@@ -120,6 +158,7 @@ function run(index, seed) {
         }
     }
     return {
+        motion: motion.stats,
         used: [...used],
         winner: game.winner,
         time: Math.round(game.time),
@@ -196,6 +235,11 @@ if (!isMainThread) {
     );
     if (rounds >= 100) {
         const games = results.flat();
+        console.log('Bot movement at 30 Hz', {
+            samples: games.reduce((n, r) => n + r.motion.samples, 0),
+            repeated: games.reduce((n, r) => n + r.motion.repeated, 0),
+            longestClimb: Math.max(...games.map(r => r.motion.longestClimb)) / 30,
+        });
         const equipment = ['primary', 'pistol', 'grenade', 'launcher', 'mine', 'bomb', 'support', 'smoke', 'satchel'];
         const counts = Object.fromEntries(equipment.map(key => [key, games.filter(g => g.used.includes(key)).length]));
         console.log('Bot matches with each item', counts);

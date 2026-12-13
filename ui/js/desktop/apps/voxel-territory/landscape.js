@@ -209,13 +209,16 @@ export function climbAccess(w, a, climb, dt) {
     }
     const test = (l) =>
         reachable(a, l) && (climb > 0 ? a.y < l.levels.at(-1) - 0.001 : a.y > 0.001 && a.y <= l.levels.at(-1) + 0.15);
-    const ladder = w.access.find(test) || w.ladders.find(test);
-    if (!ladder) {
-        a.rungs = null;
+    const ladder = a.crossing?.ladder || w.access.find(test) || w.ladders.find(test);
+    if (!ladder || !test(ladder)) {
+        a.rungs = a.crossing = null;
         return false;
     }
+    // A bot stays on the same rail through intermediate storeys. The player
+    // can still pause, step off at any floor or release the ladder.
     const next =
-        climb > 0 ? ladder.levels.find((y) => y > a.y + 0.001) : ladder.levels.findLast((y) => y < a.y - 0.001) || 0;
+        a.crossing?.level ??
+        (climb > 0 ? ladder.levels.find((y) => y > a.y + 0.001) : ladder.levels.findLast((y) => y < a.y - 0.001) || 0);
     a.rungs = ladder;
     a.ladderYaw = ladder.deck ? Math.PI : 0;
     a.vy = 0;
@@ -227,6 +230,11 @@ export function climbAccess(w, a, climb, dt) {
         a.y = next;
         a.rungs = null;
         if (!ladder.deck || next > 0) a.x -= ladder.deck ? 0.91 : 1.29;
+        if (a.crossing) {
+            // The foot of a walkway can round to the upper grid cell.
+            if (ladder.deck && next === 0) a.x = ladder.foot;
+            a.crossing = a.way = a.recover = null;
+        }
         a.landingAt = ladder;
         a.landingDelay = 0.48;
         a.lastClimb = climb;

@@ -37,11 +37,11 @@ export function station(g, a, job, goal) {
             (!a.ammo && !a.reserve))
     )
         a.perch.returning = true;
-    if (a.perch?.returning && a.y < 0.03) {
+    if (a.perch?.returning && !a.crossing && a.y < 0.03) {
         a.perch = null;
         a.seekAt = g.time + 20;
     }
-    if (!a.perch && a.y < 0.05) {
+    if (!a.perch && !a.crossing && a.y < 0.05 && a.hp >= 32 && (a.ammo || a.reserve)) {
         let next;
         if ((job === 'assist' || job === 'order') && goal.y >= 3.2) {
             const s = g.world.structures.find((s) =>
@@ -66,22 +66,58 @@ export function station(g, a, job, goal) {
     }
     const p = a.perch;
     if (!p) return null;
-    if (p.rescue && a.y >= p.y - 0.01 && !['assist', 'order'].includes(job)) p.returning = true;
+    // A one-tick lapse in a request must not send a responder straight
+    // back down the shaft. Give them time to reach the waiting teammate.
+    if (p.rescue && !a.crossing && a.y >= p.y - 0.01) {
+        if (job === 'assist' || job === 'order') p.leaveAt = null;
+        else {
+            p.leaveAt ??= g.time + 2.5;
+            if (g.time >= p.leaveAt) p.returning = true;
+        }
+    }
     const ladder = p.lift;
     if (!p.returning && a.y >= p.y - 0.01) return p;
     return ladder;
 }
+function cross(a, ladder, level) {
+    a.crossing = { ladder, level };
+    return [0, 0, Math.sign(level - a.y)];
+}
+
+export function deckStep(w, a, waypoint) {
+    if (Math.abs(waypoint.y - a.y) < 1) return null;
+    // A height discontinuity at the end of a walkway is a ladder edge
+    // in the route graph. Resolve it in either direction, even on half cells.
+    for (const l of w.ladders) {
+        if (waypoint.z !== l.z || Math.abs(a.z - l.z) >= 0.88 || Math.abs(a.x - l.x) >= 1.36) continue;
+        if (waypoint.x === l.foot && a.y > 0) return cross(a, l, 0);
+        if (waypoint.x < l.foot && waypoint.y > a.y) return cross(a, l, l.levels[0]);
+    }
+    return null;
+}
+
 export function platformStep(a, dt) {
     const p = a.perch,
         l = p.lift;
-    if (a.y < 0.02 && dist(l, a) > 1.1) return null;
-    if (dist(l, a) <= 1.365 && Math.abs(l.z - a.z) < 0.87 && (p.returning || a.y < p.y - 0.01))
-        return [0, 0, p.returning ? -1 : 1];
-    let { x, z } = p.returning || a.y < p.y - 0.01 ? l : p;
-    // Leave the open corner by its solid edge before crossing the floor.
-    if (a.y > 0 && z > l.z - 0.88 && x > l.x - 0.88 && Math.abs(a.z - l.z) > 0.85) x = l.x - 1.28;
-    if (a.y > 0 && a.z > l.z - 0.88 && x > l.x - 0.88 && z < l.z - 0.88) x = l.x - 1.28;
-    const speed = Math.min(4 / Math.max(0.05, Math.hypot(x - a.x, z - a.z)), 1 / dt);
+    const climbing = p.returning || a.y < p.y - 0.01;
+    if ((a.y < 3 || a.landingAt !== l) && dist(l, a) > 1.25) return null;
+    if (climbing && Math.abs(a.x - l.x) < 1.35 && Math.abs(l.z - a.z) < 0.87) {
+        if (p.returning && a.y < 0.01) return [0, 0, 0];
+        return cross(a, l, p.returning ? 0 : p.y);
+    }
+    let { x, z } = climbing ? l : p;
+    // Both routes around the open shaft travel via the same solid corner.
+    // Keep a margin for the actor radius, including the walk back to the ladder.
+    if (a.y >= 3) {
+        const east = l.x - 1.05,
+            south = l.z - 1.05;
+        if ((a.z > south && x > east && z <= south) || (a.x > east && z > south && a.z <= south)) {
+            x = l.x - 1.29;
+            z = l.z - 1.29;
+        } else if (climbing || (x > east && z > south)) x = l.x - 1.24;
+    }
+    const distance = Math.hypot(x - a.x, z - a.z);
+    const speed = Math.min(4 / Math.max(0.55, distance), 1 / dt);
     return [(x - a.x) * speed, (z - a.z) * speed, 0];
 }
 export function avoid(g, a, dx, dz) {
@@ -95,7 +131,8 @@ export function avoid(g, a, dx, dz) {
             ) {
                 const x = (a.x - m.x) / d,
                     z = (a.z - m.z) / d;
-                const change = Math.max(0, 5 - dx * x - dz * z);
+                const edge = m.kind === 'bomb' ? 7.3 : 5.5;
+                const change = Math.max(0, Math.min(5, (edge - 0.55 - d) * 9) - dx * x - dz * z);
                 dx += x * change;
                 dz += z * change;
             }
@@ -103,16 +140,32 @@ export function avoid(g, a, dx, dz) {
         }
         if (m.kind !== 'mine' || m.team === a.team || Math.abs(m.y - a.y) > 0.62 || !known(a, m)) continue;
         const d = dist(m, a);
-        if (d > 2.5) continue;
+        if (d > 2.75) continue;
         const x = (a.x - m.x) / (d || 1),
             z = (a.z - m.z) / (d || 1);
         const inward = dx * x + dz * z;
-        if (a.role === 2 && !a.target && d < 1.78) return [0, 0];
-        if (inward >= 0) continue;
-        const side = dx * z - dz * x > 0 ? 1 : -1;
-        const push = clamp(2 - d, 0, 1) * 5 - inward;
-        dx += x * push + side * z * 3;
-        dz += z * push - side * x * 3;
+        if (a.role === 2 && !a.target) {
+            if (d < 1.78) return [0, 0];
+            continue;
+        }
+        // Slow the inward component continuously and commit to one side.
+        // Re-evaluating the tangent against a waypoint inside the hazard
+        // changes its sign every time the bot crosses the waypoint's bearing.
+        const push = clamp((1.8 - d) * 7 - inward, 0, 10);
+        if (!push) continue;
+        const goal = a.recover || a.goal;
+        if (a.detour?.obstacle !== m || a.detour.until < g.time) {
+            const side = (goal.x - a.x) * z - (goal.z - a.z) * x > 0 ? 1 : -1;
+            a.detour = { obstacle: m, side };
+        }
+        a.detour.until = g.time + 1;
+        const side = a.detour.side;
+        const lateral = dx * z - dz * x;
+        const speed = dist(goal, m) > 1.65 ? side * 4 : 0;
+        const turn = (speed - lateral) * clamp((2.75 - d) * 1.7, 0, 1);
+        dx += x * push + z * turn;
+        dz += z * push - x * turn;
+        a.way = null;
     }
     return [dx, dz];
 }

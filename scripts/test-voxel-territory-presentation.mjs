@@ -296,6 +296,55 @@ function effects() {
     }
 }
 
+function smokeScreens() {
+    const g = createMatch({ index: 0 });
+    const snapshotWithClouds = snapshot(g);
+    const cloud = { x: -40, y: 1.2, z: 2, born: 4, until: 14, radius: 3.8 };
+    snapshotWithClouds.smoke = [cloud, { ...cloud, x: -31 }];
+    for (const ultra of [false, true]) {
+        const mat = new MeshBasicMaterial(),
+            scene = new Scene();
+        const render = highGround(g.world, scene, mat, mat, [], ultra ? { matter() {} } : null);
+        const meshes = () => scene.children.filter((m) => m.visible && m.name === 'smoke-screen');
+        const cubes = () => scene.children.reduce((sum, m) => sum + (m.isInstancedMesh ? m.count : 0), 0);
+        render(snapshot(g), 6, [], false);
+        const baseline = cubes();
+        render(snapshotWithClouds, 7, [], false);
+        const [first, second] = meshes();
+        assert.equal(cubes(), baseline, 'smoke added voxel geometry');
+        assert.equal(meshes().length, 2);
+        assert.equal(first.material, second.material);
+        assert.ok(first.geometry.isInstancedBufferGeometry && first.geometry.instanceCount >= 10);
+        assert.ok(first.material.transparent && first.material.depthTest && !first.material.depthWrite);
+        assert.ok(first.material.uniforms.field.value.isData3DTexture);
+        assert.equal(first.scale.x, cloud.radius);
+        assert.equal(first.position.y, cloud.y);
+        assert.equal(first.material.uniforms.clock.value, 7);
+        render(snapshotWithClouds, 9, [], false, true);
+        assert.equal(first.material.uniforms.clock.value, 0);
+        render(snapshotWithClouds, 10, [], true);
+        assert.equal(meshes().length, 0);
+        render(snapshotWithClouds, 13.99, [], false);
+        assert.equal(meshes()[0], first, 'did not reuse the smoke pool');
+        render(snapshotWithClouds, 14, [], false);
+        assert.equal(meshes().length, 0, 'expired cloud still displayed');
+        let freed = false;
+        first.material.uniforms.field.value.addEventListener('dispose', () => {
+            freed = true;
+        });
+        first.material.dispose();
+        assert.ok(freed, 'leaked smoke volume');
+        scene.traverse((m) => {
+            m.geometry?.dispose();
+            if (m.isInstancedMesh) {
+                m.material.dispose();
+                m.dispose();
+            }
+        });
+        mat.dispose();
+    }
+}
+
 function climbing() {
     const game = createMatch({ index: 1, role: 2 });
     const p = snapshot(game).actors[0];
@@ -584,5 +633,6 @@ export async function checkPresentation() {
     falls();
     climbing();
     effects();
+    smokeScreens();
     await sound();
 }

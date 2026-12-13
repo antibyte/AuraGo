@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { streetscape } from './streetview.js';
 import { aftermath } from './aftermath.js';
+import { smokeScreens } from './smoke.js';
 import { Batch } from './scenery.js';
 import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
@@ -241,13 +242,10 @@ function effects(scene, w, ultra, history) {
     }
     const solid = pool(1200),
         lights = pool(1024, true),
-        mist = pool(360);
-    mist.material.transparent = true;
-    mist.material.opacity = 0.66;
-    mist.material.depthWrite = false;
+        smoke = smokeScreens(scene, w.site, ultra);
     const dummy = new T.Object3D(),
         color = new T.Color(),
-        groups = [solid, lights, mist];
+        groups = [solid, lights];
     function voxel(group, x, y, z, w, h, d, c, rotation = 0) {
         if (group.count >= group.instanceMatrix.count) return;
         dummy.position.set(x, y, z);
@@ -288,24 +286,8 @@ function effects(scene, w, ultra, history) {
             }
             for (const m of s.shells)
                 voxel(lights, m.x, m.y, m.z, 0.175, 0.175, 0.175, m.kind === 'launcher' ? 0xffd69c : 0x87845f);
-            for (const p of s.smoke) {
-                for (let i = 0; i < 55; i++) {
-                    const angle = i * 2.39 + t * 0.19,
-                        r = p.radius * Math.sqrt((i + 0.5) / 55);
-                    const h = p.radius * (0.43 + 0.58 * (1 - r / p.radius));
-                    voxel(
-                        mist,
-                        p.x + Math.sin(angle) * r,
-                        p.y + p.radius * 0.48 * Math.sin(i * 53 + t * 0.67),
-                        p.z + Math.cos(angle) * r,
-                        h,
-                        h,
-                        h,
-                        i % 2 ? 0xa4a69e : 0x737875,
-                    );
-                }
-            }
         }
+        smoke(menu ? [] : s.smoke, t, reduced);
         battle(s, t, events, menu, reduced);
         for (const g of groups) {
             g.instanceMatrix.needsUpdate = true;

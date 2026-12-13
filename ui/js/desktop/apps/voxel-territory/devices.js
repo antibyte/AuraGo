@@ -3,7 +3,7 @@ import { chipAt, breach } from './erosion.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, suffer, SENSE } from './rules.js';
 import { gear } from './loadout.js';
-import { floorAt, rebuild, visible, trace, clear } from './world.js';
+import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
 
 export const mineLimit = 10;
 export const mineCount = (g, team) => g.devices.filter((m) => m.kind === 'mine' && m.team === team).length;
@@ -82,6 +82,8 @@ function breakCover(g, destroyed, opened = false) {
 export function impactCover(g, hit, contact, dx, dy, dz, power) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
+    // A stationary decal would float in mid-air when the wagon moves.
+    if (wall && b.kind === 'convoy') return contact;
     const axis = wall ? hit.axis : 1;
     const facing = -Math.sign([dx, dy, dz][axis]) || 1;
     const surface = wall ? b.kind : 'floor';
@@ -163,7 +165,7 @@ export function previewLanding(g, a, kind, pitch) {
 }
 function land(g, p) {
     if (p.kind === 'smoke') {
-        g.world.smoke.push({ x: p.x, y: p.y + 1.2, z: p.z, until: g.time + 11, radius: 0.4 });
+        g.world.smoke.push({ x: p.x, y: p.y + 1.2, z: p.z, born: g.time, until: g.time + 10, radius: 0.4 });
     } else if (p.kind === 'support') {
         if (trace(g.world, p.x, p.y, p.z, 0, 1, 0, 30) < 30) return;
         for (const [i, x] of [-3, 0, 3].entries()) {
@@ -255,8 +257,8 @@ export function equipmentTick(g, dt) {
     const clouds = g.world.smoke;
     for (let i = clouds.length - 1; i >= 0; i--) {
         const puff = clouds[i];
-        if (puff.until <= g.time) clouds.splice(i, 1);
-        else puff.radius = Math.min(3.8, puff.radius + dt * 2, (puff.until - g.time) * 2.5);
+        if (puff.until <= g.time + 1e-8) clouds.splice(i, 1);
+        else puff.radius = Math.min(3.8, 0.4 + (g.time - puff.born) * 2, 0.5 + (puff.until - g.time) * 2.5);
     }
     if (!g.devices.length) {
         for (const a of g.actors)
@@ -279,7 +281,7 @@ export function equipmentTick(g, dt) {
                     b.shield <= g.time &&
                     Math.abs(b.y - m.y) < 0.58 &&
                     dist(b, m) < 1.07 &&
-                    visible(g.world, b, m),
+                    withinReach(g.world, b, m),
             );
         if (m.until > g.time && !contact) continue;
         g.devices.splice(i, 1);

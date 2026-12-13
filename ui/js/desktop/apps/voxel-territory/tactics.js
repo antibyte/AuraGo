@@ -126,6 +126,7 @@ export function useEquipment(g, a) {
     }
     if (g.time < a.deviceAt || a.next > g.time) return false;
     if (target) {
+        if (!visible(g.world, a, target)) return false;
         const d = dist(a, target);
         return ranged(g, a, target, d);
     }

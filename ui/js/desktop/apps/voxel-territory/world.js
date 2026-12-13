@@ -2,6 +2,7 @@ import { solidEntry, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { sites, clamp } from './maps.js';
 
+import { traceConvoy } from './convoy.js';
 import { streetPlan } from './street.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
 // One collision description drives movement, line tests, route planning and the scene.
@@ -57,7 +58,13 @@ export function makeWorld(index) {
     for (const [x, z, length] of site.decks) {
         const start = x - length / 2;
         decks.push({ x, z, length, start });
-        ladders.push({ x: start + length + 0.45, z, deck: true, levels: [ceiling] });
+        ladders.push({
+            x: start + length + 0.45,
+            z,
+            foot: Math.floor(start + length) + 1,
+            deck: true,
+            levels: [ceiling],
+        });
         for (const s of [-1, 1]) box(start + length - 1, z + s * 1.1, 0.35, 0.35, ceiling, 'support');
         box(start + 3, z, 6, 2.8, ceiling, 'stairs');
     }
@@ -65,6 +72,20 @@ export function makeWorld(index) {
     box(gx, gz, 2, 9, 3.8, 'gate');
     const terrain = landscape(index, site, box);
     const street = streetPlan(index, box);
+    // Thin or elevated parts should occlude rays without sealing an
+    // adjacent route cell or changing authored landing clearances.
+    for (const s of [-1, 1]) box(gx, gz + s * 4.82, 0.7, 0.64, 4.7, 'trim');
+    box(gx, gz, 0.54, 10, 0.52, 'trim', 3.97);
+    const rotated = site.landmark[2] === 'light';
+    box(gx, gz, rotated ? 9 : 1.08, rotated ? 1.08 : 9, 3.76, 'raisedGate', 4);
+    for (const a of decks) {
+        const x = a.start + 3 + a.length / 2;
+        box(x, a.z, a.length - 6, 2.8, 0.22, 'trim', 2.98);
+        for (const s of [-1, 1]) {
+            box(x, a.z + s * 1.35, a.length - 6, 0.08, 0.11, 'trim', 3.895);
+            for (let i = 6; i < a.length; i += 2) box(a.start + i, a.z + s * 1.35, 0.1, 0.12, 0.98, 'trim', 3);
+        }
+    }
     const fragile = walls.filter((a) => ['panel', 'crate', 'prop'].includes(a.kind));
     fragile.forEach((b, id) => {
         b.id = id;
@@ -81,6 +102,7 @@ export function makeWorld(index) {
         cuts: [],
         glass: new Map(),
         smoke: [],
+        convoy: null,
         site,
         index,
         walls,
@@ -111,6 +133,9 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
     for (const a of w.bins[cell(x, z)]) {
         if (
             a.gone ||
+            a.parent?.gone ||
+            a.kind === 'trim' ||
+            a.kind === 'raisedGate' ||
             (a.kind === 'hill' && y + 0.295 >= a.h) ||
             (a.kind === 'gate' && w.open) ||
             a.y >= y + h ||
@@ -152,8 +177,8 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
     const ax = 1 / (dx || 1e-10),
         az = 1 / (dz || 1e-10),
         ay = 1 / (dy || 1e-10);
-    const test = (a) => {
-        if (a.gone || (a.kind === 'gate' && w.open)) return;
+    const test = (a, x, y, z, ax, ay, az) => {
+        if (a.gone || a.parent?.gone || (a.kind === 'gate' && w.open) || (a.kind === 'raisedGate' && !w.open)) return;
         const l = (a.x0 - x) * ax,
             r = (a.x1 - x) * ax,
             b = (a.z0 - z) * az,
@@ -172,7 +197,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
         if (lo <= hi) {
             reach = lo;
             if (impact) {
-                impact.box = a;
+                impact.box = a.parent || a;
                 impact.distance = lo;
                 impact.axis =
                     a.holes && impact.innerAxis !== undefined
@@ -195,40 +220,44 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
         for (const a of group)
             if (a.stamp !== stamp) {
                 a.stamp = stamp;
-                test(a);
+                test(a, x, y, z, ax, ay, az);
             }
     }
+    if (w.convoy) traceConvoy(w.convoy, x, y, z, dx, dy, dz, reach, test);
     if (dy < 0) reach = Math.min(reach, -y / dy);
-    if (Math.abs(dy) > 0.0001) {
-        const d = (ceiling - y) / dy;
-        if (d > 0 && d < reach)
-            for (const a of w.decks) {
-                if (x + dx * d > a.start + 6 && x + dx * d < a.start + a.length && Math.abs(z + dz * d - a.z) < 1.4)
-                    reach = d;
-            }
-    }
     return reach;
 }
+// Interactions involving physical contact retain the solid distance check
+// even when smoke prevents seeing a character at arm's length.
+export function withinReach(w, a, b) {
+    return lineClear(w, a, b, false);
+}
 export function visible(w, a, b) {
+    return lineClear(w, a, b, true);
+}
+
+export const focusHeight = (b) => b.y + b.height * (b.height < 1 ? 0.42 : 0.62);
+
+function lineClear(w, a, b, sight) {
     const dx = b.x - a.x,
         dz = b.z - a.z,
-        dy = b.y + b.height * 0.7 - a.y - a.height * 0.9;
+        dy = (b.hp && !a.human ? focusHeight(b) : b.y + b.height * 0.7) - a.y - a.height * 0.9;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
-    for (const puff of w.smoke) {
-        const t = clamp(
-            ((puff.x - a.x) * dx + (puff.y - a.y - a.height * 0.9) * dy + (puff.z - a.z) * dz) / (d * d),
-            0,
-            1,
-        );
-        if (
-            (a.x + dx * t - puff.x) ** 2 +
-                (a.z + dz * t - puff.z) ** 2 +
-                (a.y + a.height * 0.9 + dy * t - puff.y) ** 2 <
-                puff.radius ** 2 &&
-            d > 2.3
-        )
-            return false;
-    }
+    if (sight)
+        for (const puff of w.smoke) {
+            const t = clamp(
+                ((puff.x - a.x) * dx + (puff.y - a.y - a.height * 0.9) * dy + (puff.z - a.z) * dz) / (d * d),
+                0,
+                1,
+            );
+            if (
+                (a.x + dx * t - puff.x) ** 2 +
+                    (a.z + dz * t - puff.z) ** 2 +
+                    (a.y + a.height * 0.9 + dy * t - puff.y) ** 2 <
+                puff.radius ** 2
+            )
+                return false;
+        }
     return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d) >= d - 0.02;
 }
 export function rebuild(w) {
@@ -298,7 +327,7 @@ export function field(w, target) {
 export function nextStep(w, p, target) {
     const costs = field(w, target);
     let i = nearest(w, p.x, p.z);
-    if (costs[i] <= 1) return point(i);
+    if (costs[i] <= 1) return { ...point(i), y: w.level[i] };
     let best = i,
         score = Infinity;
     for (const to of w.links[i]) {

@@ -13,6 +13,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
   builds the static detail. `landview.js` draws structures and reversible break states.
+  `convoy.js` shares wagon geometry, orientation and damaged tilt between
+  rendering and world queries. Keep the moving load out of static route fields.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
   `excavation.js` rebuilds affected mesh pieces. `inscriptions.js` places paper
   posters and enamel signs. `aftermath.js` draws shards, marks and blast effects.
@@ -32,6 +34,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `graphics.js` owns the per-window 60 FPS controller. `lighting.js` projects light
   through static voxels. `postprocess.js` owns HDR targets, depth effects and compositing.
   `vegetation.js` and `plumes.js` supply Ultra foliage and atmospheric effects.
+  `smoke.js` draws depth-tested grenade volumes on every tier. Preserve
+  transmittance in HDR alpha so hidden edges stay hidden after compositing.
   `district.js` and `landmarks.js` supply original procedural street furniture,
   trade signs, distant ridges and site models. `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
@@ -48,7 +52,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Keep rules independent of the renderer, clock and DOM. Use metres, Y up, X/Z map
   coordinates, a seeded random stream, 120 Hz steps and one human plus fifteen bots.
   In self-play and Spectate all sixteen agents use the same rules. Publish snapshots and drain events
-  once per message. Rebuild routes on gate changes and breaches. Never aim through unseen walls.
+  once per message. Rebuild routes on gate changes and breaches.
+- Check bot sight on acquisition and each tracking step. Reject hidden contacts
+  even at close range or when marked. Keep only the last visible location.
+  Smoke lasts ten seconds from impact and blocks sight on both teams. Preserve
+  solid contact checks for pickups, radio work and device contact inside smoke.
+- Blend braking with separation, retain the chosen side of a detour and
+  derive idle turns from sustained actual movement. Finish a bot's ladder
+  traversal on its chosen floor before replanning or changing direction.
 - Every map has three ordered tasks, a secondary flag and two raised walkways.
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
@@ -131,14 +142,17 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair and format transitions. Specialist tests
   cover slots, reloads, team visibility, progressive destruction, automatic climbing,
-  fall damage, revival radio and sight lines. Presentation checks cover facade clearance,
+  bot arrivals, ladder exits in both directions, fall damage, revival radio,
+  wagon sight lines and smoke occlusion. Presentation checks cover facade clearance,
   mesh subtraction, camera cycling, pose interpolation, district geometry, motion settings, fire lifetimes, climbing, falling, revival,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
-  Browser checks exercise the graphics selector and report the active scale and tier
-  with `AURAGO_VT_BENCHMARK=1`.
+  Browser checks exercise the graphics selector and render a smoke screen
+  from outside and inside. With `AURAGO_VT_BENCHMARK=1`, inspect both the
+  standard sample and the separate frame rate inside smoke.
   Check observer input isolation, free flight, both teams and save continuity.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
   Verify actual use of every weapon category across the self-play sample.
+  Inspect the 30 Hz reversal count and longest climb alongside the win rates.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`.
