@@ -6952,7 +6952,13 @@ registration lives in `internal/desktop/types.go`.
   drag placement and device sizing. `homepage-studio-builder.js` owns the
   document, controls, undo, close/logout guards, HTML download/import and
   versioned saves through the Desktop `homepage/studio-page` alias. Preserve
-  edits on conflict. Keep editor-only controls out of the website. Verify
+  edits on conflict. Keep editor-only controls out of the website. Preserve
+  byte-identical serialization of original distributed v1 banners so existing
+  sites reopen. Apply explicit alignment in the shared renderer.
+- The optional image dialog uses the Desktop `homepage/studio-image` alias.
+  Probe availability locally, generate on explicit request only and insert
+  into the selected slot after preview. Keep prompts and gallery URLs out
+  of the page. Abort on cancel, policy revocation and disposal. Verify
   `TestHomepageStudioBuilderLocales` and `TestHomepageStudioBuilderBrowser`.
 - Homepage Studio URL validation and preview sandboxing
   (`safeExternalURL`, `firstPreviewURL`, `homepageStatusPreviewURL`,

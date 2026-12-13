@@ -11,6 +11,7 @@
 .hpb-start:disabled { opacity: .48; }
 .hpb-open > :is(.vd-hp-main,.vd-hp-header) { display:none; }
 .hpb {
+    position: relative;
     grid-row: 1 / -1;
     display: flex;
     flex-direction: column;
@@ -134,7 +135,41 @@
 .hpb-palettes button { font:600 15px Georgia,serif; padding-inline:0; }
 .hpb-row { flex-wrap:wrap; }
 .hpb-row button { flex:auto; font-size:12px; overflow-wrap:anywhere; }
-.hpb-photo { display:grid; gap:7px; }
+.hpb-photo { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; }
+.hpb-photo + .hpb-photo { border-top:1px solid var(--hpb-line); padding-top:12px; }
+.hpb-photo [data-ai] { color:var(--hp-accent); font-weight:600; overflow-wrap:anywhere; }
+.hpb-ai {
+    position:absolute;
+    inset:0;
+    z-index:5;
+    background:rgba(10,15,24,.55);
+    padding:14px;
+    display:flex;
+}
+.hpb-ai section {
+    margin:auto;
+    max-height:100%;
+    width:min(440px,100%);
+    overflow:auto;
+    overscroll-behavior:contain;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding:20px;
+    border-radius:14px;
+    background:var(--hp-surface-strong,#22262e);
+    border:1px solid var(--hpb-line);
+    box-shadow:var(--hp-shadow);
+}
+.hpb-ai section>* { flex:none; overflow-wrap:anywhere; }
+.hpb-ai section>span,.hpb-ai small { color:var(--hp-muted); font-size:12px; }
+.hpb-ai section>span { margin-top:-7px; }
+.hpb-ai label { font-weight:600; }
+.hpb-ai :is(textarea,input) { width:100%; display:block; margin-top:6px; font-weight:400; }
+.hpb-ai img { width:100%; height:auto; max-height:230px; object-fit:contain; border-radius:6px; }
+.hpb-ai .hpb-row { margin-top:4px; justify-content:flex-end; gap:8px; }
+.hpb-ai button { flex:0 1 auto; padding:8px 14px; }
+.hpb-ai :is([data-generate],[data-insert]) { border-color:var(--hp-accent-ring); background:var(--hp-accent-soft); font-weight:650; }
 .hpb-link { display:grid; gap:8px; padding-block:8px; border-block-start:1px solid var(--hpb-line); }
 .hpb-link select { flex:1; }
 .hpb-photo input::file-selector-button { cursor:pointer; max-width:100%; }

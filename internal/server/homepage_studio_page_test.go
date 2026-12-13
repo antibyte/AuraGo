@@ -148,8 +148,17 @@ func TestHomepageStudioPageRenderer(t *testing.T) {
         page.title = 'Kunst & Natur';
         page.blocks[0].title = '</template><img onerror=alert(1)> & "hello"';
         const image = page.blocks.find(b => b.type === 'image');
+        const banner = B.makeBlock('banner', label);
+        const row = page.blocks.find(b => b.type === 'thirds');
+        row.cols[0].push(banner);
+        const original = B.serialize(page);
+        assert.ok(original.includes('<div class="line"><h2>'));
+        assert.equal(B.serialize(B.parse(original)), original);
+        banner.align = 'center';
+        banner.stacked = true;
         image.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvWAAAAAElFTkSuQmCC';
         const html=B.serialize(page);
+        assert.ok(html.includes('align-content:center') && html.includes('text-align:center;--align:center;'));
         assert.equal(html.split(image.src).length,2);
         assert.deepEqual(B.parse(html),page);
         assert.ok(!html.includes('<img onerror') && !html.includes('contenteditable'));

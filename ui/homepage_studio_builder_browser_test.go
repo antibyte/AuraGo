@@ -26,6 +26,11 @@ func TestHomepageStudioBuilderLocales(t *testing.T) {
 			if len(keys) < 80 {
 				t.Fatal("missing visual editor locale")
 			}
+			for _, key := range strings.Fields("spread ai aiPrompt aiNotice aiGenerate aiInsert aiWorking aiLimit aiFailed") {
+				if dict["homepage_studio.builder_"+key] == "" {
+					t.Errorf("missing builder translation for %s", key)
+				}
+			}
 		}
 		for _, k := range keys {
 			if strings.TrimSpace(dict[k]) == "" {
@@ -68,6 +73,18 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	}
 	page.MustEval(`data=>{window.lang=JSON.parse(data);window.errors=[];addEventListener('error',e=>errors.push(e.message))}`, string(mustReadUIFile(t, "lang/desktop/de.json")))
 	mount := strings.Replace(homepageStudioSmokeMount, "const api = async path => {", `const api = async (path,options) => {
+        if(path==='/api/desktop/integrations/homepage/studio-image'){
+            if(!options.method) return {ready:!!window.aiReady};
+            const body=JSON.parse(options.body);
+            if(options.method!=='POST'||Object.keys(body).join()!=='prompt') throw Error('image request');
+            window.requests.push(body.prompt);
+            if(body.prompt==='limit') throw {status:429};
+            if(body.prompt==='wait'){
+                window.pending=options.signal;
+                await new Promise(resolve=>window.release=resolve);
+            }
+            return {url:'/files/generated_images/generated.png'};
+        }
         if(path.includes('/studio-page')){
             if(options.method==='POST'){
                 const payload=JSON.parse(options.body);
@@ -94,7 +111,54 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	}
 	page.MustElement("[data-hp-builder]").MustClick()
 	page.MustWait(`()=>!!document.querySelector('.hpb-stage.is-empty')`)
+	page.MustEval(`()=>{window.requests=[]}`)
 	shot("builder-empty")
+	// Match a narrow orange banner beside a taller quotation in a three-column row.
+	page.MustSetViewport(1536, 850, 1, false)
+	page.MustEval(`()=>{
+        const q=s=>document.querySelector('.hpb '+s), board=q('.hpb-paper').shadowRoot;
+        const tile=k=>q('[data-type="'+k+'"]').click();
+        tile('thirds');q('[data-column="0.0"]').click();tile('banner');
+        board.querySelector('.thirds').click();q('[data-column="0.1"]').click();tile('quote');
+        board.querySelector('.banner').click();
+        const radius=q('[data-key=radius]');
+        radius.value='32';radius.dispatchEvent(new Event('input',{bubbles:true}));
+    }`)
+	if !page.MustHas(".hpb [data-align=center]") {
+		t.Fatal("banner has no centering control")
+	}
+	page.MustElement(".hpb [data-align=center]").MustClick()
+	checkBanner := func() {
+		t.Helper()
+		if !page.MustEval(`()=>{
+            const banner=document.querySelector('.hpb-paper').shadowRoot.querySelector('.banner');
+            const rect=el=>el.getBoundingClientRect(), box=rect(banner), slot=rect(banner.parentElement);
+            return ['h2','.cta'].every(key=>{
+                const child=rect(banner.querySelector(key));
+                return Math.abs(child.left+child.width/2-box.left-box.width/2)<1 && child.width<=box.width;
+            }) && Math.abs(box.top+box.height/2-slot.top-slot.height/2)<1;
+        }`).Bool() {
+			t.Fatal("banner, title or action is off center")
+		}
+	}
+	checkBanner()
+	shot("builder-banner")
+	page.MustEval(`()=>document.querySelector('.hpb [data-do=preview]').click()`)
+	checkBanner()
+	page.MustEval(`()=>{
+        const q=s=>document.querySelector('.hpb '+s);
+        q('[data-do=preview]').click();
+        q('[data-do=undo]').click();
+        if(!q('.hpb-paper').shadowRoot.querySelector('.banner .line')) throw Error('undo banner');
+        q('[data-do=redo]').click();
+    }`)
+	checkBanner()
+	page.MustEval(`()=>{
+        const undo=()=>document.querySelector('.hpb [data-do=undo]');
+        for(let i=0;i<8&&!undo().disabled;i++) undo().click();
+    }`)
+	page.MustSetViewport(1240, 760, 1, false)
+	page.MustWait(`()=>!!document.querySelector('.hpb-stage.is-empty')`)
 	coords := page.MustEval(`()=>{
         window.q=s=>document.querySelector('.hpb '+s);
         window.events=[];
@@ -115,6 +179,7 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
         const assert=(test,msg)=>{if(!test)throw new Error(msg+' '+errors.join(','))};
         const tile=k=>q('[data-type="'+k+'"]').click();
         const set=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+        assert(!q('[data-ai]:not([hidden])')&&q('[data-image]'),'upload without image provider');
         const text=block('h1 [data-field]');
         text.focus();text.textContent="Mein Atelier";text.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}));
         assert(q('[data-key=title]').value==='Mein Atelier','inline');
@@ -144,6 +209,7 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
         assert(receipt?.revision===actions.inspect().revision&&!actions.inspect().dirty,'session save');
         assert(doc.html.includes('Mein Atelier')&&doc.html.includes('Unterwegs')&&!doc.html.includes('data-grip'),'save');
         op('close');await new Promise(r=>setTimeout(r,50));
+        window.aiReady=true;
         document.querySelector('[data-hp-builder]').click();
         await new Promise(r=>setTimeout(r,80));
         window.board=q('.hpb-paper').shadowRoot;
@@ -200,6 +266,9 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
         const ctx=c.getContext('2d');
         ctx.fillStyle='#cc5622';ctx.fillRect(0,0,36,24);
         const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+        const realFetch=window.fetch;
+        window.fetch=(url,options)=>url==='/files/generated_images/generated.png'
+            ? Promise.resolve(new Response(blob)) : realFetch(url,options);
         pick(q('[data-image="2"]'),new File([blob],'studio.png',{type:'image/png'}));
     }`)
 	page.MustWait(`()=>block('.gallery img')?.naturalWidth===36`)
@@ -215,11 +284,47 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	if imported.Get("alt").Str() != "Druckprobe" || imported.Get("site").Str() != "0" || imported.Get("embedded").Int() != 1 || len(imported.Get("errors").Arr()) != 0 {
 		t.Fatalf("standalone page import: %s", imported.JSON("", "  "))
 	}
+	page.MustEval(`()=>{
+        block('.gallery').click();op('props');
+        if(document.querySelectorAll('.hpb [data-ai]:not([hidden])').length!==3 || requests.length) throw Error('configuration');
+        q('[data-ai="3"]').click();
+        if(!q('[data-generate]').disabled) throw Error('empty prompt');
+        window.generate=prompt=>{
+            const el=q('[data-prompt]');
+            el.value=prompt;el.dispatchEvent(new Event('input',{bubbles:true}));
+            q('[data-generate]').click();
+        };
+        generate('limit');
+    }`)
+	page.MustWait(`()=>q('.hpb-ai [role=status]').textContent===lang['homepage_studio.builder_aiLimit']`)
+	page.MustEval(`()=>generate('  forest  ')`)
+	page.MustWait(`()=>!q('[data-insert]').hidden && q('.hpb-ai img').naturalWidth===36`)
+	if !page.MustEval(`()=>requests.join(',')==='limit,forest' && !block('.gallery img:nth-child(3)') &&
+        q('.hpb-ai section').getBoundingClientRect().right<=390 && q('.hpb-work').inert`).Bool() {
+		t.Fatal("generation should prepare a local preview only")
+	}
+	shot("builder-image-preview")
+	page.MustEval(`()=>{
+        q('[data-alt]').value='Wald';q('[data-insert]').click();
+        if(block('.gallery img:nth-child(3)')?.alt!=='Wald'||block('.gallery img:nth-child(2)')?.alt!=='Druckprobe') throw Error('wrong gallery slot');
+        op('undo');if(block('.gallery img:nth-child(3)')) throw Error('undo image');
+        op('redo');op('save');
+    }`)
+	page.MustWait(`()=>!actions.inspect().dirty && doc.html.includes('Wald')`)
+	if !page.MustEval(`()=>doc.html.split('data:image/').length===3 && !doc.html.includes('forest') &&
+        !doc.html.includes('/files/') && !doc.html.includes('data-ai') && !errors.length`).Bool() {
+		t.Fatal("export must contain only embedded images and public alt text")
+	}
 	if !page.MustEval(`()=>{
+        q('[data-ai=""]').click();generate('wait');
         document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}));
-        op('preview');return !block('[contenteditable]')&&q('[data-do=save]').disabled;
+        release();
+        op('preview');return pending.aborted && !q('.hpb-ai') && !block('[contenteditable]')&&q('[data-do=save]').disabled;
     }`).Bool() {
 		t.Fatal("read-only state")
+	}
+	if !page.MustEval(`()=>!block('.gallery img:first-child') && !actions.inspect().dirty && !errors.length`).Bool() {
+		t.Fatal("late image applied after revocation")
 	}
 	if !page.MustEval(`()=>{HomepageStudioApp.dispose('test-window');return !window.actions&&!window.guard&&!document.querySelector('.hpb')}`).Bool() {
 		t.Fatal("builder cleanup")

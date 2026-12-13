@@ -260,7 +260,14 @@
                 case 'stat': body = `<strong class="number">${field('value')}</strong>${text()}`; break;
                 case 'faq': body = `<details${edit ? ' open' : ''}><summary>${field('title')}</summary>${text()}</details>`; break;
                 case 'button': body = action(); break;
-                case 'banner': body = `<div class="line">${title()}${action()}</div>`; break;
+                case 'banner': {
+                    // Keep the original distributed layout byte-for-byte for v1 imports.
+                    const layout = b.stacked || b.align !== 'left'
+                        ? 'class="stack" style="padding-inline:min(6cqw,26px)"'
+                        : 'class="line"';
+                    body = `<div ${layout}>${title()}${action()}</div>`;
+                    break;
+                }
                 case 'contact':
                 case 'feature':
                 case 'price':
@@ -277,7 +284,8 @@
                 case 'thirds':
                     body = `<div class="grid" style="--cols:${b.cols.length}">` + b.cols.map((col, i) => {
                         const slot = keyOf(path, i);
-                        return `<div class="col"${edit ? ` data-slot="${slot}"` : ''}>${list(col, slot)}</div>`;
+                        const center = col.length === 1 && col[0].type === 'banner' && col[0].align === 'center';
+                        return `<div class="col"${center ? ' style="align-content:center"' : ''}${edit ? ` data-slot="${slot}"` : ''}>${list(col, slot)}</div>`;
                     }).join('') + '</div>';
                     break;
                 case 'divider': body = '<hr>'; break;
@@ -324,5 +332,5 @@ ${marker}${model}${end}`;
     }
 
     window.HomepageStudioBlocks = { groups, types, palettes, fonts, filename, validLink, safeAnchor, columns, keyOf,
-        esc, locate, makeBlock, newPage, styles, render, serialize, parse };
+        esc, locate, makeBlock, newPage, buttonInk, styles, render, serialize, parse };
 })();

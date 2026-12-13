@@ -140,6 +140,20 @@ blocks, or use the arrow buttons. Click the text on the page to edit it.
 The properties panel changes spacing, colors, links and images. Select the
 page settings to change the title, description, palette, font and width.
 
+Select a banner and choose **Center** under **Layout** to center its title
+and button. A centered banner alone in a column also sits halfway down the
+row when another column is taller. **Space apart** restores the original
+side-by-side layout.
+
+If image generation is configured, select a hero, image, image-and-text
+block or gallery slot and choose **Create with AI**. Describe the image and
+click **Generate image**. Only this action sends the description to the
+configured provider. Charges may apply. The image and prompt are saved in
+the gallery. Review the preview, enter the public alternative text and
+choose **Insert image**. Cancel or undo leaves the gallery copy intact.
+The website embeds the compressed image and its alternative text. It
+contains no gallery link or prompt. File uploads work independently.
+
 Use Preview and the device controls to check the layout. Use Ctrl+Z to undo,
 Ctrl+Shift+Z to redo and Ctrl+S to save. The first save creates a managed
 site with an `index.html`. Use **New subpage** to add a named HTML file.

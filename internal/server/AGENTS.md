@@ -1031,6 +1031,12 @@ Server-owned HTTP and cross-component integration contracts.
   builder file validation, version checks and journaled writes. Never pass
   a client-supplied project directory to this endpoint. Verify
   `TestHomepageStudioPage` and `TestHomepageStudioPageRenderer`.
+- `GET /api/homepage/studio-image` reports local readiness only. Its POST
+  accepts a prompt from a writable Desktop admin and uses the saved image
+  provider and defaults directly, independently of project storage and chat.
+  Preserve budget checks, daily and monthly limits, request cancellation
+  and gated gallery publication. Return only the local image URL. Verify
+  `TestHomepageStudioImage`.
 - `buildHomepageStudioAgentContext` directs site implementation and frontend
   changes to activate `modern-web-guidance` and apply its relevant local guides.
   Skill-reference reads use `file_reader_advanced`; project files retain the
