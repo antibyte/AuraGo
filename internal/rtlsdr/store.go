@@ -3,6 +3,7 @@ package rtlsdr
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	_ "modernc.org/sqlite"
 	"os"
@@ -38,12 +39,63 @@ func openStore(directory string) (*sql.DB, State, error) {
 	return db, s, nil
 }
 
+// Only evict empty failure notices. The ledger can lag a finalized file or
+// a recoverable partial after a failed write, so Bytes alone is insufficient.
+const emptyHistoryLimit = 500
+
+func (s *Service) retainedRecordings() []Recording {
+	rows := s.state.Recordings
+	if len(rows) <= emptyHistoryLimit {
+		return rows
+	}
+	var drop []int
+	empty := 0
+	for i := len(rows) - 1; i >= 0; i-- {
+		r := &rows[i]
+		if (r.Status != "missed" && r.Status != "failed") || r.Bytes != 0 || len(r.Segments) != 0 {
+			continue
+		}
+		empty++
+		if empty <= emptyHistoryLimit || !validID(r.ID) || r.ID == s.active || s.finishing[r.ID] || s.transcribing[r.ID] != nil {
+			continue
+		}
+		if s.noRecordingFile(r.ID) {
+			drop = append(drop, i)
+		}
+	}
+	if len(drop) == 0 {
+		return rows
+	}
+	// Preserve the original slice until SQLite accepts the new state.
+	kept := make([]Recording, 0, len(rows)-len(drop))
+	start := 0
+	for i := len(drop) - 1; i >= 0; i-- {
+		kept = append(kept, rows[start:drop[i]]...)
+		start = drop[i] + 1
+	}
+	return append(kept, rows[start:]...)
+}
+
+func (s *Service) noRecordingFile(id string) bool {
+	for _, suffix := range []string{"", ".part", ".deleting"} {
+		if _, err := os.Lstat(s.audioPath(id) + suffix); !errors.Is(err, os.ErrNotExist) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Service) saveLocked() error {
-	data, err := json.Marshal(s.state)
+	next := s.state
+	next.Recordings = s.retainedRecordings()
+	data, err := json.Marshal(next)
 	if err != nil {
 		return err
 	}
 	_, err = s.db.Exec("INSERT INTO receiver_state(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", data)
+	if err == nil {
+		s.state.Recordings = next.Recordings
+	}
 	return err
 }
 

@@ -25,7 +25,7 @@ const RuntimeImage = "ghcr.io/antibyte/aurago-rtl-sdr:4@sha256:9cfd37d5151c373c6
 type Device struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
-	Serial        string `json:"serial"`
+	Serial        string `json:"-"`
 	Node          string `json:"-"`
 	Vendor        string `json:"vendor"`
 	Product       string `json:"product"`
@@ -170,11 +170,10 @@ func (m *Manager) ensure(ctx context.Context, audioOnly bool) (err error) {
 	if audioOnly {
 		selected = nil
 	}
-	key, deviceID, serial := RuntimeImage, "", ""
+	key, deviceID := RuntimeImage, ""
 	if selected != nil {
 		key = selected.ID + "|" + selected.Node + "|" + strconv.Itoa(selected.Group) + "|" + RuntimeImage
 		deviceID = selected.ID
-		serial = selected.Serial
 		m.stateMu.Lock()
 		m.deviceID, m.deviceNode = selected.ID, selected.Node
 		m.stateMu.Unlock()
@@ -233,21 +232,11 @@ func (m *Manager) ensure(ctx context.Context, audioOnly bool) (err error) {
 		if err = m.allowed(); err != nil {
 			return err
 		}
-		body := map[string]any{"Image": RuntimeImage, "User": fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), "Labels": map[string]string{"aurago.managed": "rtl-sdr", "io.aurago.rtl-sdr.owner": m.directory, "io.aurago.rtl-sdr.device": key}, "Env": []string{"RTL_SDR_SERIAL=" + serial}, "HostConfig": map[string]any{
-			"NetworkMode": "none", "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "SecurityOpt": []string{"no-new-privileges:true"},
-			"Binds": []string{dockerutil.FormatBindMount(dataPath, "/data", "ro"), dockerutil.FormatBindMount(runPath, "/run/aurago-rtlsdr", "rw")}, "Tmpfs": map[string]string{"/tmp": "rw,nosuid,nodev,size=268435456,mode=1777"},
-			"Memory": int64(1536 << 20), "PidsLimit": 256, "RestartPolicy": map[string]string{"Name": "no"}, "LogConfig": map[string]any{"Type": "json-file", "Config": map[string]string{"max-size": "2m", "max-file": "2"}},
-		}}
-		if selected != nil {
-			host := body["HostConfig"].(map[string]any)
-			host["GroupAdd"] = []string{strconv.Itoa(selected.Group)}
-			host["Devices"] = []any{map[string]string{"PathOnHost": selected.Node, "PathInContainer": selected.Node, "CgroupPermissions": "rw"}}
-		}
-		if _, err = client.DoJSON(ctx, "POST", "containers/create?name="+m.name, body, nil); err != nil {
-			return errors.New("sdr_container_failed")
-		}
-		if _, err = client.DoJSON(ctx, "POST", "containers/"+m.name+"/start", nil, nil); err != nil {
-			return errors.New("sdr_container_failed")
+		if err = m.createContainer(ctx, client, receiverContainer{
+			device: selected, key: key, dataPath: dataPath, runPath: runPath,
+			uid: os.Getuid(), gid: os.Getgid(),
+		}); err != nil {
+			return err
 		}
 	}
 	deadline := time.NewTimer(20 * time.Second)
@@ -271,6 +260,45 @@ func (m *Manager) ensure(ctx context.Context, audioOnly bool) (err error) {
 		}
 	}
 }
+
+type receiverContainer struct {
+	device                 *Device
+	key, dataPath, runPath string
+	uid, gid               int
+}
+
+func (m *Manager) createContainer(ctx context.Context, client *dockerutil.Client, spec receiverContainer) error {
+	if spec.uid <= 0 {
+		return errors.New("sdr_service_user")
+	}
+	host := map[string]any{
+		"NetworkMode": "none", "ReadonlyRootfs": true,
+		"CapDrop": []string{"ALL"}, "SecurityOpt": []string{"no-new-privileges:true"},
+		"Binds":  []string{dockerutil.FormatBindMount(spec.dataPath, "/data", "ro"), dockerutil.FormatBindMount(spec.runPath, "/run/aurago-rtlsdr", "rw")},
+		"Tmpfs":  map[string]string{"/tmp": "rw,nosuid,nodev,size=268435456,mode=1777"},
+		"Memory": int64(1536 << 20), "PidsLimit": 256, "RestartPolicy": map[string]string{"Name": "no"},
+		"LogConfig": map[string]any{"Type": "json-file", "Config": map[string]string{"max-size": "2m", "max-file": "2"}},
+	}
+	serial := ""
+	if d := spec.device; d != nil {
+		serial = d.Serial
+		host["GroupAdd"] = []string{strconv.Itoa(d.Group)}
+		host["Devices"] = []any{map[string]string{"PathOnHost": d.Node, "PathInContainer": d.Node, "CgroupPermissions": "rw"}}
+	}
+	body := map[string]any{
+		"Image": RuntimeImage, "User": fmt.Sprintf("%d:%d", spec.uid, spec.gid),
+		"Labels": map[string]string{"aurago.managed": "rtl-sdr", "io.aurago.rtl-sdr.owner": m.directory, "io.aurago.rtl-sdr.device": spec.key},
+		"Env":    []string{"RTL_SDR_SERIAL=" + serial}, "HostConfig": host,
+	}
+	if _, err := client.DoJSON(ctx, "POST", "containers/create?name="+m.name, body, nil); err != nil {
+		return errors.New("sdr_container_failed")
+	}
+	if _, err := client.DoJSON(ctx, "POST", "containers/"+m.name+"/start", nil, nil); err != nil {
+		return errors.New("sdr_container_failed")
+	}
+	return nil
+}
+
 func runtimeError(err error) string {
 	switch err.Error() {
 	case "sdr_linux_required", "sdr_device_missing", "sdr_device_unavailable", "sdr_usb_permissions", "sdr_docker_disabled", "sdr_docker_unavailable", "sdr_container_conflict", "sdr_container_failed", "sdr_worker_unavailable", "sdr_image_unavailable", "sdr_service_user", "sdr_local_docker_required", "sdr_data_mount_required":

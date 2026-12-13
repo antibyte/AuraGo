@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "Διόρθωση (ppm)",
   "rtlSdr.squelch": "Φίμωση θορύβου",
   "rtlSdr.stereo": "Στερεοφωνικό",
-  "rtlSdr.apply": "Εφαρμογή",
   "rtlSdr.setup": "Ρύθμιση δέκτη",
   "rtlSdr.setup_hint": "Επιλέξτε τον δέκτη USB στον διακομιστή Linux. Το AuraGo προετοιμάζει αυτόματα το λογισμικό. Το Docker πρέπει να είναι ενεργό.",
   "rtlSdr.device": "Δέκτης USB",

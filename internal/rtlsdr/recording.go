@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"os"
 	"sort"
 	"strings"
@@ -217,7 +218,11 @@ func (s *Service) capture(ctx context.Context, cancel context.CancelFunc, r Reco
 	manual := s.manualStop
 	lost := s.deviceLost
 	s.mu.Unlock()
-	_ = s.updateRecording(r.ID, func(v *Recording) { v.Bytes = size; v.Seconds = info.Seconds })
+	// Account for finalized audio before another job can claim the receiver.
+	// A database failure cannot roll back bytes already written to disk.
+	if saveErr := s.saveCapture(r.ID, func(v *Recording) { v.Bytes = size; v.Seconds = info.Seconds }); err == nil {
+		err = saveErr
+	}
 	// Probing partial audio and running ASR must not retain the receiver lease.
 	s.releaseReceiver()
 	if size > 4 && info.Seconds <= 0 {
@@ -251,7 +256,7 @@ func (s *Service) capture(ctx context.Context, cancel context.CancelFunc, r Reco
 		status = "partial"
 		code = "sdr_signal_gaps"
 	}
-	_ = s.updateRecording(r.ID, func(v *Recording) {
+	saveErr := s.saveCapture(r.ID, func(v *Recording) {
 		v.Status = status
 		v.Error = code
 		v.Bytes = size
@@ -261,8 +266,11 @@ func (s *Service) capture(ctx context.Context, cancel context.CancelFunc, r Reco
 			v.ASRError = "sdr_asr_unavailable"
 		}
 	})
-	if s.opts.Issue != nil && !manual && (ctx.Err() == nil || lost) {
-		s.opts.Issue("capture", err == nil && info.Gaps == 0)
+	if s.opts.Issue != nil && (saveErr != nil || (!manual && (ctx.Err() == nil || lost))) {
+		s.opts.Issue("capture", saveErr == nil && err == nil && info.Gaps == 0)
+	}
+	if saveErr != nil {
+		return
 	}
 	r, _ = s.Recording(r.ID)
 	if size > 4 && s.opts.Register != nil {
@@ -279,6 +287,29 @@ func (s *Service) capture(ctx context.Context, cancel context.CancelFunc, r Reco
 		s.mu.Unlock()
 		s.transcribe(asrCtx, r.ID, recognizer, status, r.Agent)
 	}
+}
+
+// Unlike edits to a pending job, finalized files remain real even if the
+// store is full. Keep them accessible and counted until the next save/restart.
+func (s *Service) saveCapture(id string, change func(*Recording)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.state.Recordings {
+		r := &s.state.Recordings[i]
+		if r.ID != id {
+			continue
+		}
+		change(r)
+		if err := s.saveLocked(); err != nil {
+			r.Status, r.Error = "failed", "sdr_capture_failed"
+			if r.Bytes > 0 {
+				r.Status = "partial"
+			}
+			return err
+		}
+		return nil
+	}
+	return ErrNotFound
 }
 
 func (s *Service) releaseReceiver() {
@@ -360,8 +391,48 @@ func (s *Service) transcribe(ctx context.Context, id string, tr Transcriber, pre
 	if previous == "transcribing" {
 		previous = "complete"
 	}
-	_ = s.updateRecording(id, func(v *Recording) { v.Status = "transcribing"; v.ASRError = "" })
-	r, _ := s.Recording(id)
+	err := s.updateRecording(id, func(v *Recording) { v.Status = "transcribing"; v.ASRError = "" })
+	failed := err != nil || !s.transcribeSegments(ctx, id, tr, agent)
+	// Publish terminal state and free reservations together, even on storage
+	// failure. Never let a late callback clear a newer retry's reservations.
+	s.mu.Lock()
+	for i := range s.state.Recordings {
+		r := &s.state.Recordings[i]
+		if r.ID != id {
+			continue
+		}
+		r.Status = previous
+		if failed {
+			r.ASRError = "sdr_asr_failed"
+		}
+		if err := s.saveLocked(); err != nil {
+			// Keep the job retryable in memory even if storage stays unavailable.
+			r.ASRError = "sdr_asr_failed"
+			if !failed {
+				// The successful result could not be committed. Persist the
+				// failure if possible, without replaying any provider calls.
+				if e := s.saveLocked(); e != nil {
+					slog.Warn("RTL-SDR could not persist transcription failure", "error", e)
+				}
+			}
+			failed = true
+		}
+		break
+	}
+	delete(s.transcribing, id)
+	delete(s.asrAgents, id)
+	delete(s.finishing, id)
+	s.mu.Unlock()
+	if s.opts.Issue != nil {
+		s.opts.Issue("transcription", !failed)
+	}
+}
+
+func (s *Service) transcribeSegments(ctx context.Context, id string, tr Transcriber, agent bool) bool {
+	r, err := s.Recording(id)
+	if err != nil {
+		return false
+	}
 	failed := false
 	duration := r.Seconds
 	if duration <= 0 {
@@ -370,10 +441,8 @@ func (s *Service) transcribe(ctx context.Context, id string, tr Transcriber, pre
 		}); ok {
 			duration, _ = probe.AudioSeconds(ctx, id)
 		}
-		if duration <= 0 {
-			failed = true
-		} else {
-			_ = s.updateRecording(id, func(v *Recording) { v.Seconds = duration })
+		if duration <= 0 || s.updateRecording(id, func(v *Recording) { v.Seconds = duration }) != nil {
+			return false
 		}
 	}
 	for offset := 0.0; offset < duration; offset += 60 {
@@ -412,7 +481,7 @@ func (s *Service) transcribe(ctx context.Context, id string, tr Transcriber, pre
 			segment.Error = "sdr_asr_failed"
 			failed = true
 		}
-		_ = s.updateRecording(id, func(v *Recording) {
+		if saveErr := s.updateRecording(id, func(v *Recording) {
 			for i, old := range v.Segments {
 				if old.Start == offset {
 					v.Segments = append(v.Segments[:i], v.Segments[i+1:]...)
@@ -421,23 +490,12 @@ func (s *Service) transcribe(ctx context.Context, id string, tr Transcriber, pre
 			}
 			v.Segments = append(v.Segments, segment)
 			sort.Slice(v.Segments, func(i, j int) bool { return v.Segments[i].Start < v.Segments[j].Start })
-		})
+		}); saveErr != nil {
+			return false
+		}
 		if errors.Is(err, io.EOF) {
 			break
 		}
 	}
-	_ = s.updateRecording(id, func(v *Recording) {
-		v.Status = previous
-		if failed {
-			v.ASRError = "sdr_asr_failed"
-		}
-		// Release reservations under the same lock as the terminal state,
-		// before issue callbacks can delay an immediate retry.
-		delete(s.transcribing, id)
-		delete(s.asrAgents, id)
-		delete(s.finishing, id)
-	})
-	if s.opts.Issue != nil {
-		s.opts.Issue("transcription", !failed)
-	}
+	return !failed
 }

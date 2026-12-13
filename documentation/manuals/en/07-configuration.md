@@ -1143,7 +1143,7 @@ The following blocks can also be configured through the Web UI or additionally i
 | `cyd` | Cheap Yellow Display (wall display with overlay) | `cyd:`<br>`  enabled: false`<br>`  poll_seconds: 5`<br>`  overlay_ttl_seconds: 30`<br>`  allow_agent_control: true` |
 | `cyd_creator` | CYD Creator: build and ship firmware ([chapter 25](25-cyd-creator.md)) | `cyd_creator:`<br>`  enabled: false`<br>`  build_timeout_seconds: 300`<br>`  memory_mb: 2048`<br>`  cpu_cores: 2`<br>`  ota:`<br>`    enabled: true` |
 | `ruview` | RuView Wi-Fi sensing, experimental ([chapter 30](30-ruview.md)) | `ruview:`<br>`  enabled: false`<br>`  readonly: true`<br>`  agent_access: false`<br>`  mode: docker`<br>`  source: esp32` |
-| `rtl_sdr` | RTL-SDR dongle and recordings | `rtl_sdr:`<br>`  enabled: false`<br>`  read_only: false`<br>`  allow_agent: false`<br>`  quota_gb: 10` |
+| `rtl_sdr` | RTL-SDR dongle and recordings. Leave the USB port ID empty to select the only connected receiver. | `rtl_sdr:`<br>`  enabled: false`<br>`  read_only: false`<br>`  allow_agent: false`<br>`  device: ""`<br>`  quota_gb: 10` |
 | `video_studio` | Video Studio ([chapter 26](26-video-studio.md)) | `video_studio:`<br>`  enabled: false`<br>`  readonly: false`<br>`  max_asset_size_mb: 4096`<br>`  render_timeout_seconds: 7200`<br>`  plan:`<br>`    enabled: true` |
 | `svg_generator` | SVG generator with a local model | `svg_generator:`<br>`  enabled: false` |
 | `aura_saga` | AuraSaga: AI storyteller and narrator | `aura_saga:`<br>`  ai:`<br>`    enabled: true`<br>`    max_calls_per_day: 400`<br>`  narrator:`<br>`    enabled: true`<br>`    cache_mb: 200` |

@@ -12,9 +12,11 @@ import (
 )
 
 func rtlSDRError(w http.ResponseWriter, err error) {
-	status := http.StatusBadRequest
+	status := http.StatusInternalServerError
 	code := "sdr_request_failed"
 	switch {
+	case errors.Is(err, rtlsdr.ErrInvalid):
+		status = http.StatusBadRequest
 	case errors.Is(err, rtlsdr.ErrNotFound):
 		status = 404
 		code = rtlsdr.ErrNotFound.Error()
@@ -32,6 +34,14 @@ func rtlSDRError(w http.ResponseWriter, err error) {
 	}
 	if strings.HasPrefix(err.Error(), "sdr_") && !strings.ContainsAny(err.Error(), " :/\\\r\n") {
 		code = err.Error()
+	}
+	switch code {
+	case "sdr_linux_required", "sdr_docker_disabled", "sdr_service_user", "sdr_local_docker_required",
+		"sdr_device_missing", "sdr_device_unavailable", "sdr_usb_permissions", "sdr_docker_unavailable",
+		"sdr_container_failed", "sdr_worker_unavailable", "sdr_image_unavailable", "sdr_data_mount_required":
+		status = http.StatusServiceUnavailable
+	case "sdr_container_conflict":
+		status = http.StatusConflict
 	}
 	radioJSON(w, status, map[string]string{"error": code})
 }
@@ -324,10 +334,10 @@ func (s *Server) handleRTLSDRConfig(w http.ResponseWriter, r *http.Request) {
 			next.RTLSDR.Device = *patch.Device
 		}
 		if patch.QuotaGB != nil {
-			if *patch.QuotaGB < 1 || *patch.QuotaGB > 1000 {
-				return rtlsdr.ErrInvalid
-			}
 			next.RTLSDR.QuotaGB = *patch.QuotaGB
+		}
+		if err := next.RTLSDR.Validate(); err != nil {
+			return rtlsdr.ErrInvalid
 		}
 		if next.RTLSDR.Enabled && (!next.Docker.Enabled || next.Docker.ReadOnly) {
 			return errors.New("sdr_docker_disabled")

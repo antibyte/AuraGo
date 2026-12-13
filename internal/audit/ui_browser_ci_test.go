@@ -45,22 +45,31 @@ func TestUIBrowserCIShardsCoverEveryTest(t *testing.T) {
 	if !usesSelectors {
 		t.Fatal("UI test command does not apply both matrix selectors")
 	}
-	// TestDesktopHomeDashLiveHABrowser lives in internal/server, outside the ./ui shard walk: exactly one shard must run it by name, and the HomeDash
-	// designer's wall-clock perf budget is only logged on the shared runner.
-	liveHA := 0
-	for _, step := range job.Steps {
-		if strings.Contains(step.Run, "go test ./internal/server") && strings.Contains(step.Run, "^TestDesktopHomeDashLiveHABrowser$") {
-			liveHA++
-			if !strings.HasPrefix(step.If, "matrix.name == ") {
-				t.Errorf("the HomeDash live HA browser step must run in one named shard, got if %q", step.If)
+	// Server-backed browser fixtures sit outside the ./ui shard walk.
+	serverTests := topLevelGoTestNames(t, "internal/server")
+	for _, name := range []string{"TestDesktopHomeDashLiveHABrowser", "TestRTLSDRDesktopBrowser"} {
+		if !slices.Contains(serverTests, name) {
+			t.Errorf("%s disappeared from internal/server", name)
+		}
+		runs := 0
+		for _, step := range job.Steps {
+			if !strings.Contains(step.Run, "go test ./internal/server ") || !strings.Contains(step.Run, "-run '^"+name+"$'") {
+				continue
+			}
+			matched := false
+			for _, shard := range job.Strategy.Matrix.Include {
+				if step.If == "matrix.name == '"+shard.Name+"'" {
+					runs++
+					matched = true
+				}
+			}
+			if !matched {
+				t.Errorf("%s needs an existing named shard, got if %q", name, step.If)
 			}
 		}
-	}
-	if liveHA != 1 {
-		t.Errorf("the ui-browser job runs the HomeDash live HA browser test in %d steps, want exactly 1", liveHA)
-	}
-	if !slices.Contains(topLevelGoTestNames(t, "internal/server"), "TestDesktopHomeDashLiveHABrowser") {
-		t.Error("TestDesktopHomeDashLiveHABrowser disappeared from internal/server; update the CI step")
+		if runs != 1 {
+			t.Errorf("ui-browser selects %s %d times, want exactly once", name, runs)
+		}
 	}
 	if job.Env["HOMEDASH_M4_PERF"] != "log" {
 		t.Error("the ui-browser job must set HOMEDASH_M4_PERF=log (the D11 budget is wall-clock sensitive on a shared runner)")

@@ -1605,7 +1605,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `rtlSdr.`; the built-in app name uses `desktop.app_rtl_sdr`. Keep both in all
   16 desktop locales. The panel and scope modules receive translated text and
   never call `t()` themselves; the static i18n checker resolves the app-local
-  prefix for `rtl-sdr.js` only.
+  prefix for `t` in `rtl-sdr.js` and `tr` in `rtl-sdr-runtime.js`.
 - The receive view is a graphite receiver front panel: station memory, display
   (status indicators, seven-segment frequency, station text, signal meter, band
   scope with waterfall), tuning column and key strip. It fits the default
@@ -1623,7 +1623,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - The singleton runtime owns the desktop mini control. Windows report their
   visibility through `RTLSDRRuntime.present(id, visible)`; the mini control
   shows only while listening without a visible receiver window.
-- Verify with `TestRTLSDRTranslations`,
+- Renew the lease independently of state polling delays. Retry one transient
+  failure on the next poll. Ignore stale responses after retuning or stopping,
+  release abandoned leases and send a keepalive Stop on page exit.
+- Verify with `TestRTLSDRRuntimeHeartbeat`, `TestRTLSDRTranslations`,
   `TestFrontend_StaticI18nKeysExistInEnglishBundle` and the opt-in
   `TestRTLSDRDesktopBrowser` (`AURAGO_RUN_BROWSER_SMOKE=1`). Its
   `AURAGO_RTLSDR_SCREENSHOT` path also receives `-fruity` and `-compact` views.

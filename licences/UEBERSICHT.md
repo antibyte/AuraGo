@@ -101,6 +101,8 @@ Diese Einträge binden enger als MIT.
 | OliveTin, RomM, MinIO, Garage, Velxio | AGPL-3.0 | Store- oder Sidecar-Images. Änderungen an diesen Programmen bleiben AGPL, und Nutzer des laufenden Dienstes bekommen dessen Quellcode. |
 | SDRangel 7.27.2 | GPL-3.0 | Im RTL-SDR-Image zusammengesetzt. Hinweise bleiben im Image. |
 | welle.io 2.7, rtl-sdr-blog 1.4.0 | GPL-2.0 | Ebenfalls im RTL-SDR-Image. Text: `texts/GPL-2.0-only.txt`. |
+| [FFTW 3](https://github.com/FFTW/fftw3/blob/master/kernel/alloc.c), [libusb 1.0](https://github.com/libusb/libusb/blob/master/libusb/core.c) | GPL-2.0-or-later, LGPL-2.1-or-later | Das RTL-SDR-Image installiert die Ubuntu-Pakete `libfftw3-dev` und `libusb-1.0-0-dev`. Die Lizenzhinweise der Pakete stehen unter `/usr/share/doc/`. |
+| [Qt 5](https://doc.qt.io/archives/qt-5.15/licensing.html), [Boost](https://www.boost.org/LICENSE_1_0.txt) | Qt je nach Modul LGPL oder GPL, Boost BSL-1.0 | Build- und Laufzeitabhängigkeiten im RTL-SDR-Image. Maßgeblich sind die Hinweise der jeweiligen Ubuntu-Pakete. |
 | OpenSCAD | GPL-2.0 plus CGAL-Ausnahme | Store- und Desktop-Laufzeit, Digest in `internal/desktopstore/catalog.go`. Die Ausnahme steht in `texts/OpenSCAD-CGAL-exception.txt`. |
 | QuakeJS / ioquake3 | GPL-2.0 für die Engine | Spieldaten sind Werke von id Software und keine Open-Source-Lizenz. |
 | noVNC, Diago, go-sql-driver/mysql, chromem-go | MPL-2.0 | Dateiweise Copyleft. Text: `texts/MPL-2.0.txt`. |
@@ -236,7 +238,7 @@ Quelle: `internal/desktopstore/catalog.go`.
 | Ansible 14.4.0 | Sidecar `Dockerfile.ansible` | GPL-3.0-or-later |
 | ACE-Step | Laufzeit-Image | Quellcode Apache-2.0. Modellgewichte folgen ihrer Model Card und liegen nicht im Quellbaum. |
 | sanoTTS 0.6.0 | Wheel in `internal/sanotts/runtime/` | MIT, Copyright Ampixa. espeak-ng ist GPL-3.0 und wird getrennt installiert. |
-| RTL-SDR-Image | SDRangel, welle.io, rtl-sdr-blog | GPL-3.0, GPL-2.0, GPL-2.0 |
+| RTL-SDR-Image | SDRangel, welle.io, rtl-sdr-blog, FFTW, libusb, Qt und Boost | Siehe Sonderfälle. ODR-DabMod, ODR-DabMux und ODR-AudioEnc gehören ausschließlich zum unveröffentlichten Test-Image für die IQ-Prüfung. |
 | Caddy | Security-Proxy | Apache-2.0 |
 | cloudflared 2026.10.0 | Optionaler Tunnel | Apache-2.0 |
 | llama.cpp | Embedding- und lokale Modell-Sidecars; Chibi-Sensei-Testchat (nativer Laufzeitprozess) | MIT |

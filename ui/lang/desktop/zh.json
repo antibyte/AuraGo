@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "校正（ppm）",
   "rtlSdr.squelch": "静噪",
   "rtlSdr.stereo": "立体声",
-  "rtlSdr.apply": "应用",
   "rtlSdr.setup": "设置接收器",
   "rtlSdr.setup_hint": "选择连接到 Linux 服务器的 USB 接收器。AuraGo 会自动准备接收软件。请先启用 Docker。",
   "rtlSdr.device": "USB 接收器",

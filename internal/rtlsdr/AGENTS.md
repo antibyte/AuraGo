@@ -16,6 +16,10 @@ Keep the AuraGo binary CGO-free. `runtime/` must not expose any network port.
 - Open streams inherit their exact lease context. Stop, expiry, disablement and shutdown cancel the request and close its body even when another listener keeps the receiver running. Reusing a client ID creates a new lease; late heartbeats cannot revive an expired one. Unknown Stop IDs return not-found and do not stop the receiver.
 - Record lossless PCM before the shared MP3 encoder and before browser controls.
   Preserve partial files and gap counts. Never delete recordings to free quota.
+- Keep the latest 500 empty missed/failed notices separately from the audio
+  byte quota. Retain all jobs with audio, recoverable files or transcript
+  segments. Publish pruning and missed-slot claims only after a successful save.
+  Keep finalized audio accessible and counted on storage failure.
 - `receiver.OUTPUT` calibrates every analog mode's level for live audio,
   recordings and ASR alike. SDRangel's BFM and AM sinks convert to 16 bit
   without clamping: keep their demodulator volume low enough never to wrap and
@@ -28,9 +32,15 @@ Keep the AuraGo binary CGO-free. `runtime/` must not expose any network port.
   state lock before issue callbacks. Immediate retries may queue while notification
   finishes; old workers must not clear a newer retry's reservation. Verify
   `TestRTLSDRTerminalASRAllowsRetryBeforeIssueCallbackReturns`.
+- Stop ASR on a failed segment save, report the failure and reuse committed
+  segments on retry. Verify `TestRTLSDRTranscriptionSaveFailureAndRetry`,
+  `TestRTLSDRCaptureSaveFailureKeepsAudio`, `TestRTLSDRMissedSlotRollbackAndRetry`
+  and `TestRTLSDREmptyHistoryRetention`.
 - Containers are non-root, have no network, a read-only root filesystem, and
   only the selected enumerated USB node. Never grant privileged mode or mount
   the Docker socket into the receiver. Recreate that mapping after USB hotplug.
+  Keep serials internal to device selection and worker setup. Verify
+  `TestRTLSDRContainerRequests` and `TestRTLSDRWorkerCaptureTrailers`.
 - Linux is the supported native host. Other builds keep the app available but
   report `sdr_linux_required` for receiver setup. Browser clients are portable.
 

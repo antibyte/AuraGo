@@ -269,6 +269,9 @@ jobs:
       - name: Run HomeDash live Home Assistant browser test
         if: matrix.name == 'Desktop H-R'
         run: go test ./internal/server -v -p 1 -count=1 -timeout=15m -run '^TestDesktopHomeDashLiveHABrowser$'
+      - name: Run RTL-SDR receiver browser test
+        if: matrix.name == 'Desktop S-Z'
+        run: go test ./internal/server -v -p 1 -count=1 -timeout=15m -run '^TestRTLSDRDesktopBrowser$'
 
   go-race:
     name: Go race tests (${{ matrix.name }})

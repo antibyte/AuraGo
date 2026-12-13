@@ -41,6 +41,7 @@ type Service struct {
 	announced    map[string]time.Time
 	recovering   bool
 	lastRecovery time.Time
+	missedError  bool
 	asrMu        sync.Mutex
 }
 
@@ -557,6 +558,7 @@ func (s *Service) tick() {
 	}
 	var due *Schedule
 	notify := false
+	savedMissed, failedMissed := false, false
 	for id, slot := range s.announced {
 		if now.After(slot) {
 			delete(s.announced, id)
@@ -576,9 +578,16 @@ func (s *Service) tick() {
 			continue
 		}
 		if slot.Before(now.Add(-3 * time.Second)) {
+			last := v.LastSlot
 			v.LastSlot = now.Add(-3 * time.Second)
 			s.state.Recordings = append(s.state.Recordings, Recording{ID: newID(), Name: v.Name, Tuning: v.Tuning, Start: slot, Status: "missed", Error: "sdr_missed", ScheduleID: v.ID, Created: now, Segments: []Segment{}})
-			_ = s.saveLocked()
+			if err := s.saveLocked(); err != nil {
+				v.LastSlot = last
+				s.state.Recordings = s.state.Recordings[:len(s.state.Recordings)-1]
+				failedMissed = true
+			} else {
+				savedMissed = true
+			}
 			continue
 		}
 		if due == nil || slot.Before(due.Start) {
@@ -601,7 +610,15 @@ func (s *Service) tick() {
 			go s.recoverLive(backend)
 		}
 	}
+	// Retry on the next tick, but notify only when storage health changes.
+	reportMissed := (failedMissed || savedMissed) && failedMissed != s.missedError
+	if reportMissed {
+		s.missedError = failedMissed
+	}
 	s.mu.Unlock()
+	if reportMissed && s.opts.Issue != nil {
+		s.opts.Issue("missed_slot", !failedMissed)
+	}
 	if notify && s.opts.NotifyUpcoming != nil {
 		s.opts.NotifyUpcoming()
 	}

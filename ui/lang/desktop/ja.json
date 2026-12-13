@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "補正（ppm）",
   "rtlSdr.squelch": "スケルチ",
   "rtlSdr.stereo": "ステレオ",
-  "rtlSdr.apply": "適用",
   "rtlSdr.setup": "受信機を設定",
   "rtlSdr.setup_hint": "Linuxサーバーに接続したUSB受信機を選択してください。AuraGoが受信ソフトウェアを自動で準備します。Dockerを有効にしてください。",
   "rtlSdr.device": "USB受信機",

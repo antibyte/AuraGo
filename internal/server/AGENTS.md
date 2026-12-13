@@ -6,6 +6,13 @@ Server-owned HTTP and cross-component integration contracts.
 
 ## Ownership
 
+- RTL-SDR configuration uses admin-only `PUT /api/desktop/rtl-sdr/config`.
+  Reuse `RTLSDRConfig.Validate` for quota bounds including zero (10 GB default).
+  Check enumerated devices and receiver activity before publishing the atomic
+  configuration change. Keep USB serials out of device JSON and return stable
+  `sdr_*` codes with 503 for unavailable runtime prerequisites. Verify
+  `TestRTLSDRConfigTransaction` and `TestRTLSDRRuntimeErrors`.
+
 - The OpenAI-compatible Chat endpoint rejects an oversized required native schema set before SSE admission and
   history persistence with HTTP 413, `tool_schema_budget_exceeded`, and a
   localized message. A schema overflow discovered during an admitted turn uses

@@ -8470,7 +8470,6 @@
   "rtlSdr.ppm": "Correction (ppm)",
   "rtlSdr.squelch": "Squelch",
   "rtlSdr.stereo": "Stereo",
-  "rtlSdr.apply": "Apply",
   "rtlSdr.setup": "Set up your receiver",
   "rtlSdr.setup_hint": "Choose the USB receiver connected to your Linux server. AuraGo prepares the radio software automatically. Docker must be enabled.",
   "rtlSdr.device": "USB receiver",

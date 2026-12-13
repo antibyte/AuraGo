@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "Korrigering (ppm)",
   "rtlSdr.squelch": "Brusspärr",
   "rtlSdr.stereo": "Stereo",
-  "rtlSdr.apply": "Verkställ",
   "rtlSdr.setup": "Konfigurera mottagaren",
   "rtlSdr.setup_hint": "Välj USB-mottagaren på din Linux-server. AuraGo förbereder programvaran automatiskt. Docker måste vara aktiverat.",
   "rtlSdr.device": "USB-mottagare",

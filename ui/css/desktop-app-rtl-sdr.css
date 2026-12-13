@@ -325,7 +325,6 @@
 .sdr-mini button:hover { background: rgba(255, 255, 255, .08); }
 .sdr-mini button:focus-visible { outline: 2px solid #86f3df; outline-offset: 2px; }
 
-body[data-theme="fruity"] .sdr-key { border-radius: 7px; }
 .vd-window[data-app-id="rtl-sdr"] > .vd-window-content { background: #15171a; }
 
 @keyframes sdr-blink { 50% { opacity: .35; } }

@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "Korekce (ppm)",
   "rtlSdr.squelch": "Šumová brána",
   "rtlSdr.stereo": "Stereo",
-  "rtlSdr.apply": "Použít",
   "rtlSdr.setup": "Nastavit přijímač",
   "rtlSdr.setup_hint": "Vyberte USB přijímač na svém linuxovém serveru. AuraGo připraví software automaticky. Docker musí být zapnutý.",
   "rtlSdr.device": "USB přijímač",

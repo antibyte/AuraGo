@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "सुधार (ppm)",
   "rtlSdr.squelch": "शोर अवरोध",
   "rtlSdr.stereo": "स्टीरियो",
-  "rtlSdr.apply": "लागू करें",
   "rtlSdr.setup": "रिसीवर सेट अप करें",
   "rtlSdr.setup_hint": "अपने Linux सर्वर से जुड़ा USB रिसीवर चुनें। AuraGo सॉफ़्टवेयर अपने आप तैयार करेगा। Docker चालू होना चाहिए।",
   "rtlSdr.device": "USB रिसीवर",

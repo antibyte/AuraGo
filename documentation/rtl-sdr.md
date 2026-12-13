@@ -47,7 +47,7 @@ rtl_sdr:
   read_only: false
   allow_agent: false
   device: ""        # Auto-select only when exactly one dongle is present.
-  quota_gb: 10
+  quota_gb: 10      # 1–1000 GB. Zero restores the 10 GB default.
 ```
 
 Radio and Desktop read-only settings, Docker permissions and agent access are
@@ -82,6 +82,10 @@ quality come from the ensemble; scanning can take several minutes.
 
 One dongle receives one station at a time. Multiple browser listeners share that
 station. Volume and mute are local to each browser and never change recordings.
+Closing the receiver window keeps playback in the desktop mini control. A
+temporary heartbeat failure is retried once on the next two-second poll.
+Stop and page exit release the listener. If the browser loses connectivity,
+the lease expires 35 seconds after its last successful renewal.
 Same-mode analog tuning keeps the decoder and audio sink alive. Changing to or
 from DAB+ fully releases the previous receive chain.
 
@@ -97,6 +101,8 @@ restores their previous station afterward if a live lease remains. The typed
 scheduler needs no LLM or open browser. Slots are claimed durably before execution;
 a restart marks an interrupted capture and never silently replays it. Missed slots
 are shown as missed instead of recording an unrelated later programme.
+The history keeps the newest 500 missed or failed attempts without audio or
+transcripts. The limit never removes audio, recoverable files or transcripts.
 
 Audio is stored as FLAC under the configured data directory's `rtl-sdr/` folder
 and registered in the media library. The app offers playback, download, transcript
@@ -113,6 +119,9 @@ ASR uses one frozen existing route per job and converts audio to mono PCM16 at
 not individual words. Silence/no speech and failed chunks stay visible. Retry
 transcription reuses saved audio, preserves successful chunks, and does not claim
 the receiver. A retry can run after the USB device has been removed.
+If saving a segment fails, transcription stops. Restore writable storage and
+retry to resume from the missing segments. A completed recording can have a
+failed transcription.
 
 ## Agent and API
 
@@ -127,11 +136,19 @@ For example, ask the agent to record a known station daily at noon for ten minut
 and transcribe it. The agent must first obtain the actual frequency or DAB service
 ID; a programme title alone does not identify a receivable station.
 
-The authenticated API is under `/api/desktop/rtl-sdr/`: `state`, `devices`,
-`receiver`, `config`, `setup`, `tune`, `heartbeat`, `stop`, `stream`, `scan`,
-`favorites`, `recordings` and `schedules`. Recording IDs expose the `audio` and
-`transcribe` subroutes, `POST /api/desktop/rtl-sdr/recordings/{id}/stop` and
-`DELETE /api/desktop/rtl-sdr/recordings/{id}`. All native SDR/audio ports stay
+All routes below use the authenticated prefix `/api/desktop/rtl-sdr/`.
+
+| Method | Routes |
+| --- | --- |
+| GET | `state`, `devices`, `receiver`, `stream`, `recordings/{id}`, `recordings/{id}/audio` |
+| HEAD | `recordings/{id}/audio` |
+| PUT | `config` (administrator) |
+| POST | `setup` (administrator), `tune`, `heartbeat`, `stop`, `scan`, `favorites`, `recordings`, `schedules`, `recordings/{id}/stop`, `recordings/{id}/transcribe` |
+| DELETE | `scan`, `favorites/{id}`, `recordings/{id}`, `schedules/{id}` |
+
+Device selection uses the USB port ID. Serial numbers stay on the server.
+Unavailable runtime prerequisites return HTTP 503 with a stable `sdr_*` error
+code. All native SDR/audio ports stay
 internal; browser traffic uses AuraGo's normal authenticated origin. Transcription
 failures never prevent downloading an available recording.
 

@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "Correctie (ppm)",
   "rtlSdr.squelch": "Ruisonderdrukking",
   "rtlSdr.stereo": "Stereo",
-  "rtlSdr.apply": "Toepassen",
   "rtlSdr.setup": "Ontvanger instellen",
   "rtlSdr.setup_hint": "Kies de USB-ontvanger op je Linux-server. AuraGo bereidt de software automatisch voor. Docker moet ingeschakeld zijn.",
   "rtlSdr.device": "USB-ontvanger",

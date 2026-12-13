@@ -7123,7 +7123,6 @@
   "rtlSdr.ppm": "Correção (ppm)",
   "rtlSdr.squelch": "Silenciador",
   "rtlSdr.stereo": "Estéreo",
-  "rtlSdr.apply": "Aplicar",
   "rtlSdr.setup": "Configurar o recetor",
   "rtlSdr.setup_hint": "Escolha o recetor USB ligado ao servidor Linux. O AuraGo prepara o software automaticamente. O Docker deve estar ativo.",
   "rtlSdr.device": "Recetor USB",
