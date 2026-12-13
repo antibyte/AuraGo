@@ -133,7 +133,18 @@ before initialization; they never become newly agent-created history.
 ### Build a website without the agent
 
 Open **Page builder** in the Homepage Studio toolbar. Start with a blank
-canvas or choose Portfolio or Services. Drag a block to the insertion line
+canvas, choose Portfolio or Services, or select **Explore 20 templates**.
+You can reopen **Templates** from the block library. Search by topic or
+filter by one of six categories. Select a thumbnail to preview the full
+page on desktop or phone. Browsing leaves your draft untouched.
+
+Select **Use template** and confirm before replacing existing content.
+Undo restores the previous page in one step. The images are bundled with
+the editor and embedded in the exported page. No AI provider is needed.
+Edit the blocks and change the sample contact links, dates and prices
+before publishing.
+
+Drag a block to the insertion line
 or click its tile. For a multi-column layout, drop content into a column or
 select its numbered slot and click the next block. Use the handle to reorder
 blocks, or use the arrow buttons. Click the text on the page to edit it.
@@ -152,8 +163,10 @@ pages in the same editor window. **Paste style** keeps the destination
 content. Ctrl+C, Ctrl+V and Ctrl+Shift+V work outside text fields.
 
 Expand **Typography** to choose a heading level, type size and spacing.
-Use **Image** for cropping and focal point, or as a background with adjustable
-shading on a hero or split section. **Spacing and borders** includes column
+Use **Image** to crop and adjust the horizontal and vertical focal points.
+Check the phone preview to keep the subject visible in a narrow crop.
+Hero and split sections can use the image as a background with adjustable
+shading. **Spacing and borders** includes column
 proportions, gaps, vertical alignment, inset, border and shadow. Use
 **Mobile and tablet** to change size, padding, visibility and stacking.
 Phone rules apply up to 640 pixels of page width and tablet rules up to 960.

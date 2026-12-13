@@ -166,7 +166,7 @@
     }
 
     const limits = {
-        gap: [0, 96], ratio: [20, 80], inset: [0, 160], border: [0, 12], focal: [0, 100],
+        gap: [0, 96], ratio: [20, 80], inset: [0, 160], border: [0, 12], focal: [0, 100], focalX: [0, 100],
         shade: [10, 90], headingSize: [12, 144], lineHeight: [100, 220], tracking: [-6, 16],
         mobilePad: [0, 120], tabletPad: [0, 160], mobileSize: [12, 96], tabletSize: [12, 120]
     };
@@ -396,7 +396,8 @@
             if (d.stack === 'reverse') rules.mobile += grid + '>:last-child{order:-1}' + grid + '>:first-child{order:1}';
             const aspect = { square: '1', portrait: '4/5', wide: '16/9', landscape: '3/2' }[d.crop];
             if (aspect) css += picture + '{aspect-ratio:' + aspect + ';height:auto}';
-            if (d.focal != null) css += picture + '{object-position:center ' + d.focal + '%}';
+            if (d.focalX != null) css += picture + '{object-position:' + d.focalX + '% ' + (d.focal ?? 50) + '%}';
+            else if (d.focal != null) css += picture + '{object-position:center ' + d.focal + '%}';
             if (d.layout === 'cover') {
                 const shade = d.shade ?? 45;
                 const dim = 'rgb(0 0 0 / ' + shade + '%)';

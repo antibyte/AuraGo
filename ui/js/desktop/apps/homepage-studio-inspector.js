@@ -42,7 +42,7 @@
             ('href' in b && !['nav','footer'].includes(b.type) ? select('cta', 'button') : ''));
         if (image) out += section('image', (split ? select('layout') +
             `<div data-shade${d.layout === 'cover' ? '' : ' hidden'}>${slider('shade',45,'shade','%')}</div>` : '') +
-            select('crop') + slider('focal', 50, 'focal', '%'));
+            select('crop') + slider('focalX', 50, 'focalX', '%') + slider('focal', 50, 'focal', '%'));
         out += section('spacing', (b.cols || split || b.type === 'gallery' || 'href' in b && !['nav','footer','button'].includes(b.type) ? slider('gap', 20) : '') +
             (b.type === 'columns' || split ? slider('ratio', 50, 'ratio', '%') : '') + (b.cols ? select('valign') : '') +
             slider('inset', 24) + slider('border', 0) +

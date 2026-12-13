@@ -889,6 +889,8 @@
                 '/js/desktop/apps/homepage-studio-canvas.js',
                 '/js/desktop/apps/homepage-studio-inspector.js',
                 '/js/desktop/apps/homepage-studio-workspace.js',
+                '/js/desktop/apps/homepage-studio-templates.js',
+                '/js/desktop/apps/homepage-studio-gallery.js',
                 '/js/desktop/apps/homepage-studio-builder.js',
                 '/js/desktop/apps/homepage-studio.js'
             ]

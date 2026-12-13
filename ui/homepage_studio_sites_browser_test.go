@@ -132,19 +132,7 @@ func TestHomepageStudioSitesBrowser(t *testing.T) {
 			page := browser.MustPage(server.URL).Timeout(90 * time.Second)
 			defer page.MustClose()
 			page.MustSetViewport(1520, 930, 1, false)
-			for _, name := range []string{"blocks", "canvas", "inspector", "workspace", "builder"} {
-				if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio-"+name+".js")); err != nil {
-					t.Fatal(err)
-				}
-			}
-			for _, name := range []string{"", "-builder"} {
-				if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, "css/desktop-app-homepage-studio"+name+".css"))); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := page.AddStyleTag("", `:root{color-scheme:dark;--vd-text:#edf1f8;--vd-accent:#98dcff;--vd-theme-border:#ffffff29;--vd-theme-muted:#b1bfd8;--vd-theme-control-bg:#141e31;--vd-theme-control-hover:#1e304c;--vd-theme-accent-soft:#3269aa55;--vd-theme-accent-border:#80baff88;--vd-theme-app-bg:#101827;--vd-theme-chrome-bg:#1e2d44;--vd-theme-panel-bg:#17243a;--vd-theme-panel-bg-strong:#253957}#hp-host{width:100vw;height:100vh;display:block}#hp-host>.vd-hp-header-actions{display:none}`); err != nil {
-				t.Fatal(err)
-			}
+			loadHomepageStudioEditor(t, page)
 			page.MustEval(homepageStudioSitesSetup, string(mustReadUIFile(t, "lang/desktop/de.json")), site.second, dir != "")
 			write := func(name string, data []byte) {
 				if dir == "" {

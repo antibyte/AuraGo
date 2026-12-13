@@ -37,7 +37,7 @@
         let undo = [], redo = [], group = '', lastInput = 0;
         let shell, canvas, lifetime, busy = false, lock = !!readonly;
         let imageReady = false, imageJob = null;
-        let clipboard, refreshPanel, hideFormat;
+        let clipboard, refreshPanel, hideFormat, dismissGallery;
         let reports = new Map();
         const names = () => [...new Set([name, ...pages])];
         function sidebar() {
@@ -635,10 +635,29 @@
                 default: mutate(key);
             }
         }
+        function templates(trigger) {
+            if (dismissGallery || lock || state.preview || busy) return;
+            hideFormat();
+            const expected = revision();
+            dismissGallery = window.HomepageStudioGallery.open({
+                shell, trigger, label, lang, signal:lifetime.signal, occupied:!!state.page.blocks.length || dirty(),
+                done() { dismissGallery = null; },
+                apply(page) {
+                    if (lock || busy || state.preview || expected !== revision()) return;
+                    if (shell.dataset.panel) panel(shell.dataset.panel);
+                    q('.hpb-new').hidden = true;
+                    commit(() => { state.page = page; state.path = state.slot = ''; });
+                    q('.hpb-stage').scrollTop = 0;
+                    q('.hpb-props').scrollTop = 0;
+                    q('[data-do=undo]').focus({ preventScroll:true });
+                }
+            });
+        }
         function click(e) {
             const el = e.target.closest('button');
             if (!el || el.disabled || busy) return;
             const data = el.dataset;
+            if ('gallery' in data) { templates(el); return; }
             if ('ai' in data) { openImage(el); return; }
             if (data.unset) commit(() => { delete selected().design[data.unset]; });
             if ('do' in data) act(data.do);
@@ -722,6 +741,7 @@
                 <div class="hpb-work">
                     <div class="hpb-small">${button('blocks','▦','blocks',true)}${button('props','⚙','props',true)}</div>
                     <aside class="hpb-library">
+                        <button type="button" class="hpb-gallery" data-gallery><span aria-hidden="true">▦</span>${esc(label('tpl_gallery'))}</button>
                         <div class="hpb-tabs"></div>
                         <h3></h3>
                         <input type="search" data-search placeholder="${esc(label('search'))}" aria-label="${esc(label('search'))}">
@@ -734,6 +754,7 @@
                         <div class="hpb-empty">
                             <div class="hpb-empty-art" aria-hidden="true"><div></div><i></i><i></i><i></i></div>
                             <h2>${esc(label('hint'))}</h2>
+                            <button type="button" class="hpb-gallery" data-gallery><span aria-hidden="true">▦</span>${esc(label('tpl_browse'))} →</button>
                             <div class="hpb-templates">
                                 <button type="button" data-layout="portfolio"><span></span>${esc(label('portfolio'))}</button>
                                 <button type="button" data-layout="service"><span></span>${esc(label('service'))}</button>
@@ -806,6 +827,7 @@
             lock = e.detail.readonly;
             launch.disabled = lock;
             if (shell) {
+                dismissGallery?.();
                 if (lock) dismissImage();
                 else checkImages();
                 state.preview = lock;
