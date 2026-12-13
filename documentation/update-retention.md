@@ -75,11 +75,19 @@ the verified recovery procedure below. Do not delete transaction backups to
 force another update. Curl retry semantics are documented in the
 [curl manual](https://curl.se/docs/manpage.html#--retry).
 
-All updater Go commands use `.aurago-update/go-cache`. After the build/update,
-the cache is cleared if it exceeds 4 GiB. This is a post-build threshold, not a
-hard quota during compilation. Existing user-wide Go caches, module caches and
-Docker caches are not changed. A free-space preflight budgets the selected
-backup data plus build/staging headroom before the service is stopped.
+Before a source build, `update.sh` reads the target `go.mod`, `go.sum` and
+local module manifests under `third_party/` into its temporary work directory.
+For a divergent checkout these files come from the previewed merge. A rebuild
+without incoming changes uses the current commit. With `GOWORK=off`, Go selects
+the target toolchain and downloads the required modules before service shutdown.
+If either step fails, the running service stays up. Check DNS, `GOPROXY` and
+`GOTOOLCHAIN` for the account running the update, then retry.
+
+The build cache is `.aurago-update/go-cache`. After the build or update, the
+updater clears it if it exceeds 4 GiB. This threshold applies after compilation.
+Go retains downloaded toolchains and modules in its normal module cache.
+Cleanup leaves user-wide Go and Docker caches intact. A free-space preflight
+budgets the selected backup data plus build and staging space before shutdown.
 
 ## Administrative preview and cleanup
 

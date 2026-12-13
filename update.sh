@@ -2186,6 +2186,23 @@ merge_source_commits() {
         merge --no-ff --no-edit --no-verify "$@"
 }
 
+# Copy only module metadata. Never check out a candidate over the running service
+# or run candidate source code to find its toolchain and dependencies.
+stage_source_go_manifests() {
+    local repo="$1" tree="$2" dest="$UPDATE_WORK/go-preflight" name
+    mkdir -p "$dest" || return 1
+    git -C "$repo" ls-tree -rz --name-only "$tree" -- go.mod go.sum third_party > "$UPDATE_WORK/go-paths" || return 1
+    while IFS= read -r -d '' name; do
+        case "$name" in
+            go.mod|go.sum|third_party/*/go.mod|third_party/*/go.sum)
+                if [[ "$name" == */* ]]; then mkdir -p "$dest/${name%/*}" || return 1; fi
+                git -C "$repo" cat-file blob "$tree:$name" > "$dest/$name" || return 1
+                ;;
+        esac
+    done < "$UPDATE_WORK/go-paths"
+    [ -s "$dest/go.mod" ]
+}
+
 preflight_legacy_source_merge() (
     # Do not let an inherited GIT_DIR, GIT_INDEX_FILE or similar setting
     # redirect a command in the scratch clone back to the installation.
@@ -2195,6 +2212,12 @@ preflight_legacy_source_merge() (
     git -c core.hooksPath=/dev/null clone --shared --no-checkout --quiet -- "$DIR" "$preview" || return 2
     git -C "$preview" -c core.hooksPath=/dev/null checkout --detach --quiet "$GIT_REVIEWED_HEAD" || return 2
     if merge_source_commits "$preview" --no-commit "$GIT_REVIEWED_ORIGIN"; then
+        # The merged tree exists only inside this scratch clone.
+        if ${GO_FOUND:-false}; then
+            local tree
+            tree="$(git -C "$preview" write-tree)" || return 2
+            stage_source_go_manifests "$preview" "$tree" || return 2
+        fi
         rm -rf -- "$preview" || return 2
         return 0
     fi
@@ -2204,6 +2227,7 @@ preflight_legacy_source_merge() (
 )
 
 preflight_source_merge() {
+    GIT_BUILD_TREE="$GIT_REVIEWED_ORIGIN"
     if [ "$GIT_LOCAL_AHEAD" -eq 0 ] || [ "$GIT_REMOTE_AHEAD" -eq 0 ] || $FORCE_RESET; then
         return 0
     fi
@@ -2216,6 +2240,7 @@ preflight_source_merge() {
         *) die "Could not find a merge base for the source update. AuraGo was not stopped." ;;
     esac
     if output="$(git -C "$DIR" merge-tree --write-tree --name-only "$GIT_REVIEWED_HEAD" "$GIT_REVIEWED_ORIGIN" 2>&1)"; then
+        GIT_BUILD_TREE="${output%%$'\n'*}"
         return 0
     else
         rc=$?
@@ -2541,12 +2566,9 @@ for _godir in /usr/local/go/bin "$HOME/go/bin" /usr/local/bin; do
 done
 unset _godir
 GO_FOUND=false
-if command -v go >/dev/null 2>&1; then
-    GO_VERSION=$(go version | awk '{print $3}' | sed 's/go//')
+if ! $BINARY_ONLY && command -v go >/dev/null 2>&1; then
     GO_FOUND=true
 fi
-# Binary installations consume release pairs even when Go happens to be present.
-if $BINARY_ONLY; then GO_FOUND=false; fi
 
 # ── Check current vs available version ────────────────────────────────
 section "Checking for updates"
@@ -2590,6 +2612,7 @@ else
     reviewed_refs="$(git -C "$DIR" rev-parse HEAD refs/remotes/origin/main)" || die "Could not identify the source revisions."
     GIT_REVIEWED_HEAD="${reviewed_refs%%$'\n'*}"
     GIT_REVIEWED_ORIGIN="${reviewed_refs##*$'\n'}"
+    GIT_BUILD_TREE="$GIT_REVIEWED_HEAD"
     if ! refresh_git_relationship "$GIT_REVIEWED_HEAD" "$GIT_REVIEWED_ORIGIN"; then
         die "Could not compare the local checkout with origin/main."
     fi
@@ -2631,6 +2654,21 @@ else
         prepare_untracked_merge_collisions "$GIT_REVIEWED_ORIGIN" true || die "An untracked file conflicts with the incoming update. AuraGo was not stopped."
     fi
     confirm "Proceed with update?" || { info "Update cancelled."; exit 0; }
+fi
+
+# Resolve Go in the target module, not the still-running checkout. A toolchain
+# or proxy outage must be discovered while the previous service is available.
+if $GO_FOUND; then
+    export GOWORK=off
+    if [ ! -f "$UPDATE_WORK/go-preflight/go.mod" ]; then
+        stage_source_go_manifests "$DIR" "$GIT_BUILD_TREE" || die "Could not read the target Go module files. AuraGo was not stopped."
+    fi
+    info "Checking the Go toolchain required by the update..."
+    GO_VERSION="$(cd "$UPDATE_WORK/go-preflight" && go env GOVERSION)" ||
+        die "Target Go toolchain unavailable. Check DNS, GOPROXY and GOTOOLCHAIN, then retry. AuraGo was not stopped."
+    GO_VERSION="${GO_VERSION#go}"
+    (cd "$UPDATE_WORK/go-preflight" && tui_run "Preparing Go $GO_VERSION dependencies" go mod download) ||
+        die "Go dependencies unavailable. Check the module cache, DNS and GOPROXY, then retry. AuraGo was not stopped."
 fi
 
 # Release preflight for source checkouts without Go. Binary installations have

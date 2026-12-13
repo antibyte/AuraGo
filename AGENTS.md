@@ -174,6 +174,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 
 ### Dependencies, catalogs and delivery
 
+- `update.sh` checks the reviewed target's Go toolchain and downloads modules before service shutdown. Preserve merged module metadata, including local replacements in `third_party/`, for current and legacy Git. Keep binary-only and no-op paths independent of Go. Verify `TestUpdaterGoPreflight` and `TestUpdaterGitPreflightBeforeShutdown`.
 - Update Go/npm/vendor assets/Python locks/Rust TUI together: stable releases, documented security/upstream bounds. Exceptions/rebuild checks: `documentation/dependencies.md`; version `tools/aurago-tui/Cargo.lock`, test `--locked`.
 - Registry: `go run scripts/generate_model_registry.go --write` from `https://models.dev/api.json` to `internal/llm/model_registry_data.go`, then `--check`. Catalog: `go run scripts/sync_ohmypi_catalog.go --write`, then `--check`; take `src/models.json` and compiled `src/compat/rules.json` from the same `@oh-my-pi/pi-catalog` npm tarball. LLMs only; preserve explicit `supportsTools`; mark model-only providers catalog-only; test catalog/registry/server.
 - Treat `config.yaml` carefully; align install/update scripts and Dockerfiles with system/dependency changes. AuraGo manages its Docker containers; do not assume manual user management.
