@@ -4,7 +4,8 @@ Import entities
 Import audio
 
 Public Dim hero, reticle As Sprite2D
-Dim haloSolar, haloVoid, haloCyan, orbImg As Integer
+Public Dim haloSolar, haloVoid As Integer
+Dim targetImg, haloCyan, orbImg As Integer
 Dim orbs(9) As Sprite2D
 Dim orbPath(9) As SpritePath
 Dim orbActive(9) As Boolean
@@ -16,28 +17,45 @@ Dim trailY(19) As Double
 Dim orbNext As Integer
 
 Function MakeShipSheet() As Integer
-    Dim img As Integer = CreateImage(256, 48)
-    Dim f, x, y, c As Integer
-    Dim dx As Double
+    Dim img As Integer = CreateImage(320, 68)
+    Dim f, x, y, d, c, u As Integer
     For f = 0 To 3
-        For y = 0 To 47
-            For x = 0 To 63
+        For y = 0 To 67
+            For x = 0 To 79
+                d = Abs(x-39)
                 c = -1
-                dx = x - 31.5
-                If y >= 10 AndAlso y <= 39 AndAlso Abs(dx) < (y - 6) * 0.72 Then c = RGB(36, 62, 104)
-                If y >= 14 AndAlso y <= 37 AndAlso Abs(dx) < (y - 11) * 0.56 Then c = RGB(96, 195, 240)
-                If Abs(dx) < 5.2 - (36 - y) * 0.08 AndAlso y >= 6 AndAlso y <= 38 Then c = RGB(226, 246, 255)
-                If y >= 22 AndAlso y <= 37 AndAlso Abs(Abs(dx) - (y - 10) * 0.62) < 1.5 Then c = RGB(255, 200, 75)
-                If Abs(dx) < 3.0 AndAlso y >= 14 AndAlso y <= 25 Then c = RGB(14, 42, 76)
-                If Abs(dx) < 1.6 AndAlso y >= 15 AndAlso y <= 22 Then c = RGB(110, 248, 255)
-                If y > 37 AndAlso y < 44 + (f Mod 3) * 2 AndAlso Abs(dx) < 4.5 - (y - 37) * 0.45 Then
-                    If (f + y) Mod 2 = 0 Then c = RGB(255, 235, 140) Else c = RGB(80, 235, 255)
+                ' Swept, layered wings and outriggers.
+                u = y - CInt(d*0.82)
+                If d <= 37 AndAlso u >= 16 AndAlso u <= 41 - d*0.53 Then
+                    c = &H121B45
+                    If u < 33 - d*0.32 Then c = &H547AB0
+                    If u < 22 Then c = &HC2EBFF
+                    If u = 16 Then c = &HFFFFFF
+                    If d >= 24 AndAlso d < 29 Then c = &HFF5720
                 End If
-                If c >= 0 Then SetPixel img, f * 64 + x, y, c
+                If d >= 34 AndAlso d <= 36 AndAlso y >= 36 AndAlso y <= 53 Then c = &H70CFFF
+                If d < 2 + y*0.29 AndAlso d < 11 AndAlso y >= 3 AndAlso y < 53 Then
+                    c = &H35587B
+                    If d <= 0.21*y Then c = &H99B0DD
+                    If d <= 0.15*y Then c = &HF1FFFF
+                    If d < 5 AndAlso y > 15 AndAlso y < 37 Then c = &HFF601F
+                    If d < 4 AndAlso y > 14 AndAlso y < 32 Then c = &H081333
+                    If d < 3 AndAlso y > 15 AndAlso y < 23 Then c = &H10BAEB
+                    If y > 38 AndAlso y Mod 4 < 2 Then c = &H34345C
+                End If
+                If Abs(d-15) < 6 AndAlso y >= 19 + Abs(d-15)*3 AndAlso y <= 54 Then
+                    c = &H1D3056
+                    If y < 49 AndAlso Abs(d-15) <= 4 Then c = &HA5BED9
+                    If y < 47 AndAlso Abs(d-15) <= 2 Then c = &HFFFFFF
+                    If y > 34 AndAlso y < 39 Then c = &HFF5925
+                    If y >= 52 Then c = &H69DEFF
+                End If
+                If y > 54 AndAlso y < 64 + (f Mod 3)*2 AndAlso Abs(d-15) < 5-(y-54)*0.32 Then c = &HFAFFFF
+                If c >= 0 Then SetPixel img, f*80+x, y, c
             Next
         Next
     Next
-    SetFrames img, 64, 48
+    SetFrames img, 80, 68
     Return img
 End Function
 
@@ -57,8 +75,8 @@ Function MakeOrbSheet() As Integer
                     If r <= 7.2 Then c = RGB(255, 230, 120)
                     If r <= 3.6 Then c = RGB(255, 255, 235)
                 Else
-                    If r <= 10.5 Then c = RGB(190, 48, 255)
-                    If r <= 7.4 AndAlso r >= 4.2 Then c = RGB(255, 82, 224)
+                    If Abs(u)+Abs(v) < 12 Then c = &H0876E7
+                    If Abs(u)+Abs(v) < 9 Then c = &H36F4FF
                     If r <= 3.2 Then c = RGB(240, 225, 255)
                 End If
                 If c >= 0 Then SetPixel img, f * 24 + x, y, c
@@ -100,16 +118,26 @@ Public Sub InitSprites()
     Dim shipImg As Integer = MakeShipSheet()
     orbImg = MakeOrbSheet()
     haloSolar = MakeHaloImg(RGB(255, 185, 55))
-    haloVoid = MakeHaloImg(RGB(255, 65, 220))
+    haloVoid = MakeHaloImg(&H20BEFF)
     haloCyan = MakeHaloImg(RGB(70, 235, 255))
     hero = New Sprite2D(shipImg, shipX, shipY)
-    hero.Zoom(1.18)
+    hero.Zoom(1.22)
     hero.Play(0, 3, 18)
-    reticle = New Sprite2D(MakeReticleImg(), aimX, aimY)
+    targetImg = MakeReticleImg()
+    reticle = New Sprite2D(targetImg, aimX, aimY)
     reticle.Zoom(1.15)
     For i = 0 To MAX_ORBS - 1
         orbs(i) = New Sprite2D(orbImg, -100, -100)
         orbs(i).Zoom(1.15)
+        orbActive(i) = False
+    Next
+    ResetSprites
+End Sub
+
+Public Sub ResetSprites()
+    Dim i As Integer
+    orbNext = 0
+    For i = 0 To MAX_ORBS - 1
         orbActive(i) = False
     Next
     For i = 0 To 19
@@ -151,7 +179,7 @@ Public Sub UpdateSprites(stepDt As Double)
         trailPhase(i) = trailPhase(i - 1)
     Next
     trailX(0) = shipX
-    trailY(0) = shipY + 22.0
+    trailY(0) = shipY + 28.0
     trailPhase(0) = phase
 
     bank = ClampD(shipVX / 480.0, -0.35, 0.35)
@@ -208,15 +236,14 @@ Public Sub DrawSprites2D()
     Dim rad As Double
     SetBlend 1
     For i = 0 To 18
-        SetAlpha QA((19 - i) / 28.0)
-        If trailPhase(i) = 0 Then
-            DrawSprite haloSolar, CInt(trailX(i)), CInt(trailY(i) + i * 3), 0, Q(0.85 - i * 0.036)
-        Else
-            DrawSprite haloVoid, CInt(trailX(i)), CInt(trailY(i) + i * 3), 0, Q(0.85 - i * 0.036)
-        End If
+        SetAlpha QA((19 - i) / 22.0)
+        If trailPhase(i) = 0 Then col = haloSolar Else col = haloVoid
+        rad = Q(0.85 - i*0.036)
+        DrawSprite col, CInt(trailX(i)-18), CInt(trailY(i)+i*4), 0, rad
+        DrawSprite col, CInt(trailX(i)+18), CInt(trailY(i)+i*4), 0, rad
     Next
-    SetAlpha QA(0.65 + CInt(lvlBass * 10) * 0.03)
-    DrawSprite haloCyan, CInt(shipX), CInt(shipY + 18), 0, Q(1.3 + CInt(lvlBass * 10) * 0.05)
+    SetAlpha 0.66
+    DrawSprite haloCyan, CInt(shipX), CInt(shipY), 0, 1.55
 
     If phaseFlash > 0.02 Then
         rad = 36.0 + (1.0 - phaseFlash) * 520.0
@@ -236,24 +263,11 @@ Public Sub DrawSprites2D()
     SetBlend 0
     SetAlpha 1
 
-    For i = 0 To MAX_GATES - 1
-        If gOnScreen(i) AndAlso Not gPassed(i) Then
-            SetAlpha 0.65
-            Rect CInt(gSX(i) - 18), CInt(gSY(i) - 18), 36, 36, PhasePrimary(gPhase(i)), False
-            SetAlpha 1
-        End If
-    Next
-    For i = 0 To MAX_ENEMIES - 1
-        If eAlive(i) AndAlso eOnScreen(i) Then
-            col = PhasePrimary(ePhase(i))
-            Circle CInt(eSX(i)), CInt(eSY(i)), 16, col, False
-            If i = lockIdx Then
-                LineWidth 2.0
-                Circle CInt(eSX(i)), CInt(eSY(i)), 24, RGB(120, 255, 255), False
-                LineWidth 1.0
-            End If
-        End If
-    Next
+    If lockIdx >= 0 AndAlso eAlive(lockIdx) Then
+        SetAlpha 0.85
+        DrawSprite targetImg, CInt(eSX(lockIdx)), CInt(eSY(lockIdx)), 0, Q(1.32 + Sin(t*5)*0.08)
+        SetAlpha 1
+    End If
     For i = 0 To MAX_ORBS - 1
         If orbActive(i) Then
             SetBlend 1
@@ -264,10 +278,14 @@ Public Sub DrawSprites2D()
             orbs(i).Draw()
         End If
     Next
-    If invulnT <= 0 OrElse (CInt(invulnT * 18) Mod 2 = 0) Then hero.Draw()
-    If mode = 1 Then reticle.Draw()
+    If invulnT > 0 Then SetAlpha QA(0.8 + 0.19 * Sin(t*30))
+    hero.Draw()
+    SetAlpha 1
+    Circle shipX, shipY-2, 6, PhasePrimary(phase)
+    Circle shipX, shipY-2, 2.5, &HFFFFFF
+    If mode = 1 AndAlso lockIdx < 0 Then reticle.Draw()
     If hitFlash > 0.02 Then
-        SetAlpha QA(hitFlash * 0.32)
+        SetAlpha QA(hitFlash * 0.115)
         Rect 0, 0, SW, SH, RGB(255, 40, 75)
         SetAlpha 1
     End If

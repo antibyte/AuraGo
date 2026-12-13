@@ -1,37 +1,64 @@
-' Phase Rift — world.bas: procedural 3D trench mesh, PBR textures, arches, sky, lights, cameras & Rapier deck.
+' Phase Rift • camera-relative skies, basalt spires and a streaming causeway.
 Import state
 
-Public Const SEG_LEN = 60.0
-Public Const NUM_SEGS = 3
-Public Const NUM_ARCHES = 12
-Public Const ARCH_SPACING = 15.0
-
-Public Dim cam, stars, floorE, shipPivot, shipCore, shipLight, pulseLight, sunLight, hemiLight As Integer
-Public Dim scrollZ As Double
-Dim trench(2) As Integer
-Dim archPivot(11) As Integer
-Dim archRing(11) As Integer
-Dim archZ(11) As Double
-Dim shipWingL, shipWingR As Integer
+Public Dim cam, floorE As Integer
+Dim cover, model, dawn, umbra, glow As Integer
+Dim jet(1), flare As Integer
+Dim deck(3), rail(3), pylons(3), markers(3) As Integer
+Dim scrollZ As Double
 Dim lastLookPhase As Integer = -1
+Const SPAN = 48.0
 
-Function MakeCircuitTex() As Integer
-    Dim img As Integer = CreateImage(128, 128)
-    Dim x, y, c As Integer
-    For y = 0 To 127
-        For x = 0 To 127
-            c = RGB(14, 18, 32)
-            If x = 0 OrElse x = 127 OrElse y Mod 32 = 0 Then c = RGB(48, 150, 210)
-            If (x >= 24 AndAlso x <= 26) OrElse (x >= 101 AndAlso x <= 103) Then c = RGB(80, 220, 255)
-            If (x = 63 OrElse x = 64) AndAlso (y Mod 16 < 10) Then c = RGB(255, 190, 90)
-            SetPixel img, x, y, c
+Public Sub BuildTitle()
+    cam = CreateCamera(53.13)
+    CameraRange cam, 0.1, 350
+    WorldExposure 1.08
+    cover = LoadMesh("assets/cover.glb")
+    PositionEntity cover, 0, 0, -18
+    ScaleEntity cover, 32.01, 18.01, 1
+    model = LoadMesh("assets/starling.glb")
+    ScaleEntity model, 0.51, 0.51, 0.51
+    Dim i, x, y As Integer
+    Dim k As Double
+    For i = 0 To 1
+        jet(i) = CreatePivot()
+        EntityParent jet(i), model, False
+        PositionEntity jet(i), -4.5, 0, (i*2-1)*1.25
+    Next
+    flare = CreateImage(96,96)
+    For y = 0 To 95
+        For x = 0 To 95
+            k = 1 - Sqr((x-47.5)^2 + (y-47.5)^2) / 47.5
+            If k > 0 Then SetPixel flare,x,y,MixCol(0,&H26CFFF,k*k*k)
         Next
     Next
-    Dim tex As Integer = CreateTexture(img)
-    TextureRepeat tex, 1.0, 4.0
-    FreeImage img
-    Return tex
-End Function
+End Sub
+
+Public Sub FlyTitle()
+    Dim i, x, y As Integer
+    PositionEntity model, Q(3.5 + 0.12 * Sin(t * 0.75)), Q(0.64 + 0.12 * Sin(t * 1.4)), -8
+    RotateEntity model, Q(28 + 7 * Sin(t * 0.9)), Q(21 + 4 * Cos(t * 0.7)), Q(20 + Sin(t) * 3)
+    RenderWorld cam
+    SetBlend 1
+    For i = 0 To 1
+        CameraProject cam, EntityX(jet(i),True), EntityY(jet(i),True), EntityZ(jet(i),True)
+        x = CInt(ProjectedX()) : y = CInt(ProjectedY())
+        SetAlpha QA(0.55+0.38*lvlBass)
+        DrawSprite flare,x,y,0,3.8
+        SetAlpha 0.96
+        DrawSprite flare,x,y,0,Q(1.3+0.23*Sin(t*21))
+        Line x-39,y,x+62,y,&H68DDFF
+        Circle x,y,4,&HDCFFFF
+    Next
+    SetAlpha 1
+    SetBlend 0
+End Sub
+
+Public Sub CloseTitle()
+    FreeImage flare
+    FreeEntity cover
+    FreeEntity model
+End Sub
 
 Sub AddQuad(m As Integer, x0 As Double, y0 As Double, z0 As Double, x1 As Double, y1 As Double, z1 As Double, x2 As Double, y2 As Double, z2 As Double, x3 As Double, y3 As Double, z3 As Double, col As Integer)
     Dim a As Integer = AddVertex(m, x0, y0, z0, 0, 0)
@@ -44,228 +71,198 @@ Sub AddQuad(m As Integer, x0 As Double, y0 As Double, z0 As Double, x1 As Double
     VertexColor m, d, col
     AddTriangle m, a, b, c
     AddTriangle m, a, c, d
+    If y1 <> y0 OrElse y2 <> y0 Then
+        ' Separate normals for the reverse face. Reusing the front vertices
+        ' here would cancel their normals during the mesh build.
+        a = AddVertex(m, x0, y0, z0, 0, 0)
+        b = AddVertex(m, x1, y1, z1, 1, 0)
+        c = AddVertex(m, x2, y2, z2, 1, 1)
+        d = AddVertex(m, x3, y3, z3, 0, 1)
+        VertexColor m, a, col
+        VertexColor m, b, col
+        VertexColor m, c, col
+        VertexColor m, d, col
+        AddTriangle m, c, b, a
+        AddTriangle m, d, c, a
+    End If
 End Sub
 
-Function BuildTrenchSegment(tex As Integer) As Integer
-    Dim m As Integer = CreateMesh()
-    Dim cFloor As Integer = RGB(120, 140, 180)
-    Dim cWall As Integer = RGB(160, 185, 225)
-    Dim cRim As Integer = RGB(255, 200, 120)
-    AddQuad m, -5.5, 0, 0, 5.5, 0, 0, 5.5, 0, -SEG_LEN, -5.5, 0, -SEG_LEN, cFloor
-    AddQuad m, -8.5, 5.5, 0, -5.5, 0, 0, -5.5, 0, -SEG_LEN, -8.5, 5.5, -SEG_LEN, cWall
-    AddQuad m, 5.5, 0, 0, 8.5, 5.5, 0, 8.5, 5.5, -SEG_LEN, 5.5, 0, -SEG_LEN, cWall
-    AddQuad m, -14.0, 5.5, 0, -8.5, 5.5, 0, -8.5, 5.5, -SEG_LEN, -14.0, 5.5, -SEG_LEN, cRim
-    AddQuad m, 8.5, 5.5, 0, 14.0, 5.5, 0, 14.0, 5.5, -SEG_LEN, 8.5, 5.5, -SEG_LEN, cRim
-    EntityTexture m, tex
-    EntityTexture m, tex, "emissive"
-    EntityEmissive m, RGB(70, 130, 190), 0.75
-    EntityPBR m, 0.35, 0.35
-    EntityShadow m, False, True
-    EntityPickable m, False
-    Return m
-End Function
-
-Sub MakePost(parent As Integer, px As Double, py As Double, sx As Double, sy As Double, sz As Double)
-    Dim p As Integer = CreateCube()
-    ScaleEntity p, sx, sy, sz
-    PositionEntity p, px, py, 0
-    EntityColor p, RGB(44, 62, 92)
-    EntityPBR p, 0.7, 0.25
-    EntityParent p, parent, False
+' One draw per material per segment. The rail, deck, rock and light geometry
+' are separate so a phase change needs no new texture or geometry uploads.
+Sub RoadStrip(m As Integer, x As Double, y As Double, w As Double, z As Double, d As Double, col As Integer)
+    AddQuad m, x, y, z, x+w, y, z, x+w, y, z-d, x, y, z-d, col
 End Sub
 
-Sub BuildArches()
-    Dim i As Integer
-    For i = 0 To NUM_ARCHES - 1
-        archZ(i) = -12.0 - i * ARCH_SPACING
-        archPivot(i) = CreatePivot()
-        PositionEntity archPivot(i), 0, 0, Q(archZ(i))
-        MakePost archPivot(i), -7.2, 3.6, 0.45, 7.2, 0.45
-        MakePost archPivot(i), 7.2, 3.6, 0.45, 7.2, 0.45
-        MakePost archPivot(i), 0.0, 7.3, 14.8, 0.4, 0.45
-        archRing(i) = CreateTorus(0.08, 24)
-        ScaleEntity archRing(i), 11.5, 8.5, 1.0
-        PositionEntity archRing(i), 0, 3.8, 0
-        EntityColor archRing(i), RGB(80, 220, 255)
-        EntityEmissive archRing(i), RGB(80, 220, 255), 1.8
-        EntityParent archRing(i), archPivot(i), False
-        EntityPickable archRing(i), False
+Sub BuildSector()
+    Dim m, r, p, a, i, j, s As Integer
+    Dim x, y, z, dx, tip, w As Double
+    m = CreateMesh()
+    r = CreateMesh()
+    p = CreateMesh()
+    a = CreateMesh()
+    RoadStrip m, -12, 0, 24, 0, SPAN, &H202554
+    For i = 0 To 11
+        RoadStrip m, -11, 0.02, 22, -i*4, 0.055, &H414B88
     Next
-End Sub
-
-Sub BuildStars()
-    Dim i, col As Integer
-    Dim sx, sy, sz, rad, ang As Double
-    stars = CreatePoints(2.2)
-    For i = 0 To 2399
-        ang = NextRandom(6283) / 1000.0
-        rad = 55.0 + NextRandom(110)
-        sx = Cos(ang) * rad
-        sz = Sin(ang) * rad
-        sy = 8.0 + NextRandom(85)
-        If i Mod 7 = 0 Then
-            col = RGB(255, 200, 130)
-        ElseIf i Mod 3 = 0 Then
-            col = RGB(120, 230, 255)
-        Else
-            col = RGB(195, 165, 255)
-        End If
-        AddPoint stars, Q(sx), Q(sy), Q(sz), col
+    For s = -1 To 1 Step 2
+        RoadStrip m, 4.2*s, 0.01, 0.06, 0, SPAN, &H4C5587
+        RoadStrip m, 9.5*s, 0.01, 0.12, 0, SPAN, &H6175A6
+        RoadStrip r, 10.1*s, 0.04, 0.22, 0, SPAN, &HFFFFFF
+        RoadStrip r, 10.6*s, 0.04, 0.05, 0, SPAN, &HFFFFFF
+        AddQuad m, 11*s, 0, 0, 14*s, 2.8, 0, 14*s, 2.8, -SPAN, 11*s, 0, -SPAN, &H414979
+        For i = 0 To 11
+            z = -i * 4
+            RoadStrip m, 6.7*s, 0.018, 0.65, z-0.25, 3.6, &H34365B
+            RoadStrip m, 6.9*s, 0.026, 0.12, z-0.35, 2.8, &H67669B
+            RoadStrip a, 8.44*s, 0.032, 0.06, z-0.1, 0.5, &HFFFFFF
+            RoadStrip m, 8.8*s, 0.026, 0.1, z, 4, &H686B9C
+            RoadStrip m, 1.8*s, 0.02, 0.08, z, 1.5, &H435782
+            RoadStrip r, 9*s, 0.03, 0.14, z, 1.9, &HFFFFFF
+            AddQuad a, 11.6*s, 0.6, z, 12.8*s, 1.74, z - 0.7, 12.8*s, 1.74, z - 0.92, 11.6*s, 0.6, z - 0.22, &HFFFFFF
+        Next
+        For i = 0 To 7
+            z = -i * 6
+            x = s * (19 + NextRandom(10))
+            y = 5 + NextRandom(12)
+            w = 4 + NextRandom(4)
+            tip = x + s * y * 0.32
+            ' Silhouette, lit edge, then the narrow facet facing the road.
+            AddQuad p, x-w, -2, z, x+w, -2, z, tip+w*0.5, y*0.68, z-2, tip, y, z-2, &H30336C
+            dx = x - s*w
+            AddQuad p, dx, -2, z-5, dx, -2, z, tip, y, z-2, tip-s*0.55, y-0.8, z-4, &H4C518F
+            AddQuad a, dx, -2, z+0.02, dx+0.12, -2, z+0.02, tip+0.12, y, z-1.98, tip, y, z-1.98, &HFFFFFF
+        Next
+        For j = 0 To 2
+            z = -16*j
+            x = s*13.7
+            AddQuad p, x, 0, z, x+1.6*s, 0, z, x+3*s, 7.8, z, x+1.4*s, 7, z, &H454976
+            AddQuad r, x+0.4*s, 2, z+0.05, x+0.8*s, 2, z+0.05, x+1.6*s, 6, z+0.05, x+1.2*s, 6, z+0.05, &HFFFFFF
+        Next
     Next
-End Sub
-
-Sub BuildWingman()
-    shipPivot = CreatePivot()
-    PositionEntity shipPivot, 0, 2.6, -6.0
-    shipCore = CreateCone(12)
-    ScaleEntity shipCore, 0.65, 1.8, 0.45
-    RotateEntity shipCore, -90, 0, 0
-    EntityColor shipCore, RGB(220, 240, 255)
-    EntityPBR shipCore, 0.65, 0.22
-    EntityEmissive shipCore, RGB(60, 220, 255), 1.4
-    EntityShadow shipCore, True, False
-    EntityParent shipCore, shipPivot, False
-
-    shipWingL = CreateCube()
-    ScaleEntity shipWingL, 1.8, 0.1, 0.7
-    PositionEntity shipWingL, -0.75, 0, 0.25
-    RotateEntity shipWingL, 0, 20, -10
-    EntityColor shipWingL, RGB(42, 64, 98)
-    EntityPBR shipWingL, 0.75, 0.3
-    EntityParent shipWingL, shipPivot, False
-
-    shipWingR = CreateCube()
-    ScaleEntity shipWingR, 1.8, 0.1, 0.7
-    PositionEntity shipWingR, 0.75, 0, 0.25
-    RotateEntity shipWingR, 0, -20, 10
-    EntityColor shipWingR, RGB(42, 64, 98)
-    EntityPBR shipWingR, 0.75, 0.3
-    EntityParent shipWingR, shipPivot, False
+    EntityPBR m, 0.12, 0.74
+    deck(0) = m : rail(0) = r : pylons(0) = p : markers(0) = a
+    For i = 1 To 3
+        deck(i) = CopyEntity(m)
+        rail(i) = CopyEntity(r)
+        pylons(i) = CopyEntity(p)
+        markers(i) = CopyEntity(a)
+    Next
+    For i = 0 To 3
+        EntityPickable deck(i), False
+        EntityPickable rail(i), False
+        EntityPickable pylons(i), False
+        EntityPickable markers(i), False
+    Next
 End Sub
 
 Public Sub ApplyPhaseLook()
-    Dim i As Integer
-    Dim wire As Boolean = (phase = 1)
-    Dim prim As Integer = PhasePrimary(phase)
-    Dim acc As Integer = PhaseAccent(phase)
+    Dim i, accent As Integer
     If phase = 0 Then
-        WorldSky RGB(6, 12, 34), RGB(26, 48, 92), RGB(12, 16, 36)
-        WorldFogDensity RGB(20, 36, 74), 0.012
-        WorldBloom 0.95, 0.55, 0.85
-        LightColor sunLight, RGB(255, 220, 175), 2.1
-        LightColor hemiLight, RGB(105, 180, 255), 1.2, RGB(28, 22, 46)
+        ShowEntity dawn : HideEntity umbra
+        accent = &HFF5341
     Else
-        WorldSky RGB(14, 4, 28), RGB(64, 18, 88), RGB(18, 6, 32)
-        WorldFogDensity RGB(42, 12, 66), 0.015
-        WorldBloom 1.25, 0.65, 0.75
-        LightColor sunLight, RGB(215, 140, 255), 1.9
-        LightColor hemiLight, RGB(255, 95, 215), 1.2, RGB(20, 8, 42)
+        ShowEntity umbra : HideEntity dawn
+        accent = &H0099FF
     End If
-    EntityEmissive shipCore, acc, 1.5
-    LightColor shipLight, acc, 8.0
-    LightColor pulseLight, prim, 6.0
-    For i = 0 To NUM_SEGS - 1
-        EntityWireframe trench(i), wire
-        EntityEmissive trench(i), acc, 0.75
+    For i = 0 To 3
+        EntityColor rail(i), &H07091A
+        EntityEmissive rail(i), PhasePrimary(phase), 1.45
+        EntityColor markers(i), &H141332
+        EntityEmissive markers(i), accent, 0.56
     Next
-    For i = 0 To NUM_ARCHES - 1
-        EntityWireframe archRing(i), wire
-        EntityColor archRing(i), prim
-    Next
+    LightColor glow, accent, 54
     lastLookPhase = phase
+End Sub
+
+Public Sub ResetCourse()
+    scrollZ = 0
+    ApplyPhaseLook
 End Sub
 
 Public Sub CycleCamera()
     camMode = (camMode + 1) Mod 3
     If camMode = 0 Then
         CameraOrtho cam, 0
-        CameraFOV cam, 62
+        CameraFOV cam, 53.13
     ElseIf camMode = 1 Then
         CameraOrtho cam, 0
-        CameraFOV cam, 74
+        CameraFOV cam, 68
     Else
-        CameraOrtho cam, 24
+        CameraOrtho cam, 25
     End If
 End Sub
 
+Function SkyPlate(path As String) As Integer
+    Dim e As Integer = LoadMesh(path)
+    EntityParent e, cam, False
+    EntityPickable e, False
+    PositionEntity e, 0, 0, -240
+    Return e
+End Function
+
 Public Sub BuildWorld()
-    Dim i, tex As Integer
-    WorldClearColor RGB(6, 10, 26)
-    WorldEnvironment 1.25
-    WorldExposure 1.05
-    WorldShadows True
-    PhysicsGravity 0, -18.0, 0
-    sunLight = CreateLight("directional", RGB(255, 220, 175), 2.1)
-    RotateEntity sunLight, -42, 145, 0
-    LightShadow sunLight, True, 1024, 36
-    hemiLight = CreateLight("hemisphere", RGB(105, 180, 255), 1.2)
-    shipLight = CreateLight("point", RGB(66, 240, 255), 8.0)
-    LightRange shipLight, 18.0
-    pulseLight = CreateLight("point", RGB(255, 194, 68), 6.0)
-    LightRange pulseLight, 28.0
-
-    tex = MakeCircuitTex()
-    trench(0) = BuildTrenchSegment(tex)
-    For i = 1 To NUM_SEGS - 1
-        trench(i) = CopyEntity(trench(0))
-    Next
-    For i = 0 To NUM_SEGS - 1
-        PositionEntity trench(i), 0, 0, Q(-i * SEG_LEN)
-    Next
-
+    Dim sun, fill As Integer
+    WorldClearColor &H050823
+    WorldEnvironment 0.24
+    WorldBloom 0.44, 0.32, 0.86
+    PhysicsGravity 0, -18, 0
+    sun = CreateLight("directional", &HFFF2DE, 1.6)
+    RotateEntity sun, -35, 122, 0
+    fill = CreateLight("hemisphere", &HB6C6FF, 1.35)
+    LightColor fill, &HB6C6FF, 1.35, &H7A6EA5
+    glow = CreateLight("point", &HFF5430, 32)
+    LightRange glow, 14
+    dawn = SkyPlate("assets/dawn.glb")
+    umbra = SkyPlate("assets/umbra.glb")
+    BuildSector
     floorE = CreatePlane(1)
-    ScaleEntity floorE, 26.0, 1.0, 200.0
-    PositionEntity floorE, 0, -0.05, -80.0
+    ScaleEntity floorE, 26, 1, 200
+    PositionEntity floorE, 0, -0.05, -80
     HideEntity floorE
     AddBody floorE, "static", "box"
     BodyMaterial floorE, 0.45, 0.65
     bodyCount += 1
-
-    BuildArches
-    BuildStars
-    BuildWingman
-    cam = CreateCamera(62)
-    CameraRange cam, 0.5, 220.0
     SoundListener cam
-    ApplyPhaseLook
 End Sub
 
 Public Sub UpdateWorld(stepDt As Double)
     Dim i As Integer
-    Dim zOff, glowPow, sx, sy, cx, cy, cz, lx, ly, lz As Double
+    Dim sx, sy, cx, cy, cz, z, h, focal, dy, slope, rise As Double
     If phase <> lastLookPhase Then ApplyPhaseLook
     scrollZ += speed * stepDt
-    zOff = scrollZ - Int(scrollZ / SEG_LEN) * SEG_LEN
-    For i = 0 To NUM_SEGS - 1
-        PositionEntity trench(i), 0, 0, Q(zOff - i * SEG_LEN)
+    If scrollZ >= SPAN Then scrollZ -= SPAN
+    For i = 0 To 3
+        z = Q(scrollZ + 10 - i * SPAN)
+        PositionEntity deck(i), 0, 0, z
+        PositionEntity rail(i), 0, 0, z
+        PositionEntity markers(i), 0, 0, z
+        PositionEntity pylons(i), 0, 0, z
     Next
-    glowPow = 1.4 + CInt(lvlBass * 20) * 0.12 + phaseFlash * 1.4
-    For i = 0 To NUM_ARCHES - 1
-        archZ(i) += speed * stepDt
-        If archZ(i) > 12.0 Then archZ(i) -= NUM_ARCHES * ARCH_SPACING
-        PositionEntity archPivot(i), 0, 0, Q(archZ(i))
-        EntityEmissive archRing(i), PhasePrimary(phase), Q(glowPow)
-    Next
-    RotateEntity stars, 0, Q(t * 2.4), Q(Sin(t * 0.25) * 4.0)
-    shipWorldX = ClampD((shipX - 640.0) / 100.0, -4.6, 4.6)
-    shipWorldY = ClampD(1.1 + (660.0 - shipY) / 115.0, 0.9, 5.6)
-    PositionEntity shipPivot, Q(shipWorldX), Q(shipWorldY), -6.5
-    RotateEntity shipPivot, Q(ClampD(-shipVY * 0.03, -18.0, 18.0)), Q(ClampD(-shipVX * 0.025, -20.0, 20.0)), Q(ClampD(-shipVX * 0.06, -34.0, 34.0))
-    PositionEntity shipLight, Q(shipWorldX), Q(shipWorldY + 0.6), -6.5
-    PositionEntity pulseLight, Q(shipWorldX * 0.4), Q(4.8 + Sin(t * 2.0) * 0.8), Q(-22.0 + phaseFlash * 8.0)
-
-    sx = Sin(t * 37.0) * shake * 0.28
-    sy = Cos(t * 43.0) * shake * 0.22
-    If camMode = 0 Then
-        cx = shipWorldX * 0.55 + sx : cy = 3.8 + (shipWorldY - 2.6) * 0.35 + sy : cz = 2.6
-        lx = shipWorldX * 0.45 : ly = 2.6 + (shipWorldY - 2.6) * 0.4 : lz = -32.0
-    ElseIf camMode = 1 Then
-        cx = shipWorldX * 0.85 + sx : cy = shipWorldY + 0.85 + sy : cz = -3.4
-        lx = shipWorldX * 0.6 : ly = shipWorldY * 0.8 + 0.8 : lz = -40.0
-    Else
-        cx = 11.5 + shipWorldX * 0.3 + sx : cy = 15.5 + sy : cz = 7.5
-        lx = 0.0 : ly = 1.8 : lz = -22.0
+    sx = Sin(t * 37) * shake * 0.14
+    sy = Cos(t * 43) * shake * 0.1
+    cx = (shipX - 640) * 0.0022
+    cy = 6.3 : cz = 3.5 : h = 240.2 : focal = 720
+    If camMode = 1 Then
+        cy = 4.1 : cz = -0.35 : h = 324 : focal = 533.72
     End If
-    PositionEntity cam, Q(cx), Q(cy), Q(cz)
-    LookAt cam, Q(lx), Q(ly), Q(lz)
+    ' Inverse projection at the -6.5 m flight plane: the sprite, gate test
+    ' and the origin of each 3D shot now share the same position.
+    If camMode = 2 Then
+        h = 25.02
+        PositionEntity cam, Q(cx+sx), Q(22+sy), 12
+        LookAt cam, Q(cx), 2.5, -12.75
+        shipWorldX = cx + (shipX-640)*25/720
+        shipWorldY = 22 - (18.5*19.5 + (shipY-360)*25/720*31.51) / 24.75
+    Else
+        slope = (shipY-360)/focal
+        rise = 90/focal
+        dy = (cz+6.5) * (slope+rise) / (1.0-slope*rise)
+        shipWorldX = cx + (shipX-640) * ((cz+6.5) + dy*rise) / (focal*Sqr(1+rise*rise))
+        shipWorldY = cy-dy
+        PositionEntity cam, Q(cx+sx), Q(cy+sy), cz
+        LookAt cam, Q(cx), Q(cy-rise*40), cz-40
+    End If
+    ScaleEntity dawn, Q(h*SW/SH), h, 1
+    ScaleEntity umbra, Q(h*SW/SH), h, 1
+    PositionEntity glow, Q(shipWorldX), 1.65, -7.5
 End Sub

@@ -11,8 +11,8 @@ Public Const MAX_ORBS = 10
 Public Const MAX_POPUPS = 12
 
 Public Dim rng As Integer = 73917
-Public Dim mode As Integer ' 0=Title/Attract, 1=Play, 2=Pause, 3=GameOver
-Public Dim phase As Integer ' 0=Solar (Amber/Cyan), 1=Void (Magenta/Violet)
+Public Dim mode As Integer ' 0=Title, 1=Play, 2=Pause, 3=GameOver
+Public Dim phase As Integer ' 0=Solar (gold), 1=Void (cyan)
 Public Dim score, bestScore, combo, mult, wave, kills, grazes, gatesHit As Integer
 Public Dim shield, maxShield As Integer
 Public Dim resonance, speed, t, dt, comboT, phaseFlash, phaseCD, hitFlash, shake, overdriveT As Double
@@ -56,13 +56,13 @@ Public Function ClampD(v As Double, lo As Double, hi As Double) As Double
 End Function
 
 Public Function PhasePrimary(p As Integer) As Integer
-    If p = 0 Then Return RGB(255, 194, 68)
-    Return RGB(255, 58, 210)
+    If p = 0 Then Return RGB(255, 171, 53)
+    Return RGB(37, 235, 255)
 End Function
 
 Public Function PhaseAccent(p As Integer) As Integer
-    If p = 0 Then Return RGB(66, 240, 255)
-    Return RGB(158, 108, 255)
+    If p = 0 Then Return RGB(255, 230, 160)
+    Return RGB(162, 202, 255)
 End Function
 
 Public Function MixCol(c1 As Integer, c2 As Integer, f As Double) As Integer
@@ -93,9 +93,18 @@ Public Sub BumpCombo(amount As Integer)
 End Sub
 
 Public Sub SpawnPopup(x As Double, y As Double, txt As String, col As Integer)
+    Dim i, j As Integer
+    ' Put fresh labels above the flight path and lift overlapping messages.
+    x = ClampD(x, 100, SW-100)
+    If Abs(x-shipX) < 115 AndAlso Abs(y-shipY) < 78 Then y = shipY-77
+    For j = 0 To 3
+        For i = 0 To MAX_POPUPS - 1
+            If popLife(i) > 0.18 AndAlso Abs(x-popX(i)) < 166 AndAlso Abs(y-popY(i)) < 22 Then y = popY(i)-23
+        Next
+    Next
     popText(popHead) = txt
     popX(popHead) = x
-    popY(popHead) = y
+    popY(popHead) = Max(110,y)
     popLife(popHead) = 0.95
     popCol(popHead) = col
     popHead = (popHead + 1) Mod MAX_POPUPS
@@ -104,6 +113,8 @@ End Sub
 Public Sub ResetGameState()
     Dim i As Integer
     ResetRNG
+    popHead = 0
+    t = 0
     phase = 0
     score = 0
     combo = 0
@@ -130,7 +141,7 @@ Public Sub ResetGameState()
     aimX = 640
     aimY = 280
     shipWorldX = 0
-    shipWorldY = 2.6
+    shipWorldY = 2.43
     fireCD = 0
     invulnT = 1.0
     For i = 0 To MAX_POPUPS - 1

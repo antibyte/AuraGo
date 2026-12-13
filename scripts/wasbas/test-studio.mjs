@@ -29,6 +29,9 @@ assert.ok(Math.abs(score.duration - (32 * 0.6 + 32 * 60 / 110)) < 0.001);
 assert.ok(score.events.some(e => e.status === 153));
 const song = await R.decodeMod(asset('coppertide/assets/copper-bars.mod'));
 assert.ok(Math.abs(song.duration - 61.44) < 0.01);
+const periapsis = await R.decodeMod(asset('phaserift/assets/periapsis.mod'));
+// Twelve patterns of four 4/4 bars at 120 BPM. Allow tracker sample rounding.
+assert.ok(Math.abs(periapsis.duration - 96) < 0.01);
 await assert.rejects(() => R.decodeMod(smf));
 await assert.rejects(() => R.decodeMod(new Uint8Array(4096)));
 

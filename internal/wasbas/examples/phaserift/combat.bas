@@ -6,6 +6,30 @@ Import audio
 
 Dim spawnTimer As Double = 0.4
 
+Public Sub ResetFlight()
+    Dim i As Integer
+    For i = 0 To MAX_ENEMIES - 1
+        eAlive(i) = False
+        eOnScreen(i) = False
+        HideEntity ePivot(i)
+    Next
+    For i = 0 To MAX_GATES - 1
+        ResetGate i, -64 - i * 42
+    Next
+    For i = 0 To MAX_BOLTS - 1
+        bLife(i) = 0
+        HideEntity bEnt(i)
+    Next
+    For i = 0 To MAX_SHARDS - 1
+        shLife(i) = 0
+        HideEntity shEnt(i)
+        PositionEntity shEnt(i), 0, -15 - i, -10
+        SetVelocity shEnt(i), 0, 0, 0
+    Next
+    spawnTimer = 0.3
+    reqOrbCount = 0 : bNext = 0 : shNext = 0
+End Sub
+
 Public Sub FireBolt()
     Dim b As Integer = bNext
     Dim aimWX, aimWY, dx, dy, dz, invLen As Double
@@ -14,7 +38,7 @@ Public Sub FireBolt()
     bPhase(b) = phase
     bX(b) = shipWorldX
     bY(b) = shipWorldY
-    bZ(b) = -7.4
+    bZ(b) = -6.65
     If lockIdx >= 0 AndAlso eAlive(lockIdx) Then
         dx = eX(lockIdx) - bX(b)
         dy = eY(lockIdx) - bY(b)
@@ -31,7 +55,7 @@ Public Sub FireBolt()
     bVY(b) = dy * invLen
     bVZ(b) = dz * invLen
     EntityColor bEnt(b), PhaseAccent(phase)
-    EntityEmissive bEnt(b), PhaseAccent(phase), 2.8
+    EntityEmissive bEnt(b), PhasePrimary(phase), 2.1
     PositionEntity bEnt(b), Q(bX(b)), Q(bY(b)), Q(bZ(b))
     ShowEntity bEnt(b)
     Dim pan As Double = (shipX - 640.0) / 640.0
@@ -61,6 +85,8 @@ Public Sub TriggerOverdrive()
         End If
     Next
     If Not hitAny Then AddScore 150
+    wave = 1 + kills \ 6
+    speed = Min(52.0, 32.0 + (wave - 1) * 2.2)
 End Sub
 
 Sub KillEnemy(i As Integer)
@@ -106,6 +132,7 @@ End Sub
 Public Sub UpdateEntities(stepDt As Double)
     Dim i, j, picked, activeCount As Integer
     Dim dx, dy, dz, sx, sy As Double
+    Dim nearest As Double = 150 * 150
     reqOrbCount = 0
 
     spawnTimer -= stepDt
@@ -115,8 +142,8 @@ Public Sub UpdateEntities(stepDt As Double)
     If spawnTimer <= 0 AndAlso activeCount < Min(MAX_ENEMIES, 3 + wave) Then
         For i = 0 To MAX_ENEMIES - 1
             If Not eAlive(i) Then
-                SpawnEnemy i, -110.0 - NextRandom(35)
-                spawnTimer = Max(0.45, 1.35 - wave * 0.08)
+                SpawnEnemy i, -79.0 - NextRandom(26)
+                spawnTimer = Max(0.52, 1.05 - wave * 0.07)
                 Exit For
             End If
         Next
@@ -124,13 +151,14 @@ Public Sub UpdateEntities(stepDt As Double)
 
     For i = 0 To MAX_GATES - 1
         gZ(i) += speed * stepDt
+        If gZ(i) > 8.0 Then ResetGate i, gZ(i) - MAX_GATES * 42.0
         PositionEntity gEnt(i), Q(gX(i)), Q(gY(i)), Q(gZ(i))
-        RotateEntity gEnt(i), 0, 0, Q(t * (45.0 + i * 12.0))
-        If Not gPassed(i) AndAlso gZ(i) >= -6.8 AndAlso gZ(i) <= -5.2 Then
+        PositionEntity gInner(i), Q(gX(i)), Q(gY(i)), Q(gZ(i))
+        If Not gPassed(i) AndAlso gZ(i) >= -6.5 Then
+            gPassed(i) = True
             dx = shipWorldX - gX(i)
             dy = shipWorldY - gY(i)
-            If dx * dx + dy * dy < 6.8 Then
-                gPassed(i) = True
+            If (gPhase(i) = 0 AndAlso dx*dx+dy*dy <= 6.9) OrElse (gPhase(i) = 1 AndAlso Abs(dx)+Abs(dy) <= 3.46) Then
                 If gPhase(i) = phase Then
                     gatesHit += 1
                     BumpCombo 2
@@ -146,11 +174,14 @@ Public Sub UpdateEntities(stepDt As Double)
                 End If
             End If
         End If
-        If gZ(i) > 8.0 Then ResetGate i, gZ(i) - MAX_GATES * 42.0
+        If gZ(i) > -5.3 Then
+            HideEntity gInner(i)
+            HideEntity gEnt(i)
+        End If
         CameraProject cam, Q(gX(i)), Q(gY(i)), Q(gZ(i))
         gSX(i) = ProjectedX()
         gSY(i) = ProjectedY()
-        gOnScreen(i) = gSX(i) >= 0 AndAlso gSX(i) <= SW AndAlso gSY(i) >= 0 AndAlso gSY(i) <= SH
+        gOnScreen(i) = gZ(i) > -42 AndAlso Not gPassed(i) AndAlso gSX(i) >= 0 AndAlso gSX(i) <= SW AndAlso gSY(i) >= 0 AndAlso gSY(i) <= SH
     Next
 
     picked = CameraPick(cam, aimX, aimY)
@@ -160,9 +191,9 @@ Public Sub UpdateEntities(stepDt As Double)
             eZ(i) += speed * 0.55 * stepDt
             eX(i) += Sin(t * 1.8 + i * 1.7) * stepDt * 1.8
             PositionEntity ePivot(i), Q(eX(i)), Q(eY(i)), Q(eZ(i))
+            RotateEntity ePivot(i), 0, 0, Q(18 * Sin(t*1.8 + i*1.7))
             RotateEntity eCore(i), Q(t * 60.0 + i * 25.0), Q(t * 95.0), 0
-            RotateEntity eRing(i), Q(t * 45.0), Q(t * 80.0 + i * 40.0), 0
-            If picked = eCore(i) Then lockIdx = i
+            RotateEntity eRing(i), Q(Sin(t*3)*16), 0, Q(t*35+i*40)
 
             CameraProject cam, Q(eX(i)), Q(eY(i)), Q(eZ(i))
             sx = ProjectedX()
@@ -170,6 +201,13 @@ Public Sub UpdateEntities(stepDt As Double)
             eSX(i) = sx
             eSY(i) = sy
             eOnScreen(i) = sx >= 20 AndAlso sx <= SW - 20 AndAlso sy >= 20 AndAlso sy <= SH - 40
+
+            dx = sx - aimX : dy = sy - aimY
+            If eOnScreen(i) AndAlso eZ(i) < -9 AndAlso (IsDrone(picked,i) OrElse dx*dx + dy*dy < nearest) Then
+                nearest = dx*dx + dy*dy
+                If IsDrone(picked,i) Then nearest = -1
+                lockIdx = i
+            End If
 
             eFireT(i) -= stepDt
             If eFireT(i) <= 0 AndAlso eZ(i) < -16.0 AndAlso eZ(i) > -95.0 Then
@@ -184,7 +222,7 @@ Public Sub UpdateEntities(stepDt As Double)
                     reqOrbCount += 1
                 End If
             End If
-            If eZ(i) > -2.0 Then
+            If eZ(i) > -6.0 Then
                 eAlive(i) = False
                 HideEntity ePivot(i)
             End If

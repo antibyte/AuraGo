@@ -1,170 +1,125 @@
-' Phase Rift — audio.bas: 8-channel adaptive Synthwave, Bfxr 2D/3D SFX, SoundLevel FFT and speech.
+' Phase Rift • Periapsis, an original ten-channel loop. ModRow follows
+' the audio clock, independent of the graphics frame rate.
 Import state
 
-Dim sndLaser, sndBoom, sndSpark, sndWarp, sndPower, sndChime, sndHurt, sndCoin As Integer
-Dim stepClock As Double
-Dim stepIdx, barIdx As Integer
-
-Dim bassSolar() As Integer = {36, 36, 48, 36, 39, 39, 51, 39, 41, 41, 53, 41, 43, 43, 55, 43}
-Dim bassVoid() As Integer = {36, 43, 36, 48, 38, 45, 38, 50, 39, 46, 39, 51, 43, 50, 43, 55}
-Dim leadNotes() As Integer = {72, 75, 79, 82, 84, 79, 75, 74}
-Dim padRoots() As Integer = {48, 51, 53, 55}
+Dim song, sndBoom, sndSpark, sndHurt, sndWarp As Integer
+Dim nextImpact As Double
+Public Dim beat As Double
 
 Public Sub InitAudio()
-    SynthPatch 1, "bass"
-    SynthEnvelope 1, 4, 150, 0.35, 90
-    SynthFilter 1, "lowpass", 1150, 3.2
-    SynthPatch 2, "kick"
-    SynthPatch 3, "snare"
-    SynthPatch 4, "hat"
-    SynthPatch 5, "lead"
-    SynthEnvelope 5, 8, 220, 0.42, 240
-    SynthEffect 5, "delay", 0.32, 234
-    SynthEffect 5, "chorus", 0.28, 0.8
-    SynthPatch 6, "pad"
-    SynthEnvelope 6, 140, 400, 0.65, 600
-    SynthEffect 6, "phaser", 0.36, 0.4
-    SynthPatch 7, "glass"
-    SynthEffect 7, "reverb", 0.38
-    SynthPatch 8, "pluck"
-    SynthEffect 8, "autopan", 0.65, 0.35
-    SynthEffect 0, "reverb", 0.22
-
-    sndLaser = Bfxr("laser")
+    song = LoadMod("assets/periapsis.mod")
+    LoopSound song, 1.88
+    SynthPatch 1, "pluck"
+    SynthEnvelope 1, 3, 70, 0.06, 65
+    SynthFilter 1, "lowpass", 1400, 0.65
+    SynthPatch 2, "glass"
+    SynthEnvelope 2, 6, 160, 0.15, 290
+    SynthEffect 2, "delay", 0.18, 250
+    SynthPatch 3, "bass"
+    SynthEnvelope 3, 2, 100, 0.08, 65
+    SynthFilter 3, "lowpass", 630, 1.2
     sndBoom = Bfxr("boom")
     sndSpark = Bfxr("spark")
-    sndWarp = Bfxr("warp")
-    sndPower = Bfxr("powerup")
-    sndChime = Bfxr("chime")
     sndHurt = Bfxr("hurt")
-    sndCoin = Bfxr("coin")
+    sndWarp = Bfxr("warp")
 End Sub
 
-Public Sub ApplyPhaseAudio()
-    If phase = 0 Then
-        SynthFilter 1, "lowpass", 1150, 3.2
-        SynthEffect 0, "reverb", 0.22
+Public Sub ToggleAudio()
+    muted = Not muted
+    If muted Then
+        StopSound song
+        StopSound sndBoom
+        StopSound sndSpark
+        StopSound sndHurt
+        StopSound sndWarp
+        SynthStop
+        StopSpeech
     Else
-        SynthFilter 1, "lowpass", 520, 4.4
-        SynthEffect 0, "reverb", 0.42
+        LoopSound song, 1.88
     End If
 End Sub
 
 Public Sub Announce(msg As String)
-    If mode = 1 AndAlso voiceOn AndAlso Not muted Then Speak msg, "en-US", 1.12, 1.05, 0.65
+    If voiceOn AndAlso Not muted Then Speak msg, "en-US", 1.08, 1, 0.5
 End Sub
 
 Public Sub PlayPhaseShiftSfx()
     If muted Then Exit Sub
-    PlaySound sndWarp, 0.52, 0.0, 1.0 + phase * 0.24
-    SynthNote 7, 72 + phase * 5, 220, 0.34, -0.35
-    SynthNote 7, 79 + phase * 5, 260, 0.28, 0.35, 70
+    Dim a As Integer = 69 + phase * 7
+    PlaySound sndWarp, 0.075, 0, 0.7 + phase * 0.22
+    SynthNote 2, a, 140, 0.24, -0.32
+    SynthNote 2, 145 - a, 210, 0.19, 0.32, 75
 End Sub
 
 Public Sub PlayFireSfx(pan As Double)
     If muted Then Exit Sub
-    PlaySound sndLaser, 0.24, ClampD(pan, -1.0, 1.0), 1.05 + phase * 0.16
+    SynthNote 1, 57 + phase * 7, 42, 0.14, pan * 0.7
+    SynthNote 3, 45, 50, 0.12, pan * 0.5
 End Sub
 
 Public Sub PlayEnemyHitSfx(ent As Integer, killed As Boolean)
     If muted Then Exit Sub
     If killed Then
-        EmitSound sndBoom, ent, 1.15, 0.92 + (phase * 0.18)
-        SynthNote 7, 84 + (combo Mod 5), 180, 0.24, 0.0
+        EmitSound sndBoom, ent, 0.58, 0.81
+        SynthNote 3, 33, 155, 0.25
     Else
-        EmitSound sndSpark, ent, 0.65, 1.2
+        EmitSound sndSpark, ent, 0.24, 0.78
     End If
 End Sub
 
 Public Sub PlayGateSfx(ent As Integer, matched As Boolean)
     If muted Then Exit Sub
     If matched Then
-        EmitSound sndPower, ent, 1.1, 1.0 + phase * 0.15
-        SynthNote 7, 79, 240, 0.32, -0.3
-        SynthNote 7, 86, 260, 0.32, 0.3, 60
+        SynthNote 2, 69, 150, 0.2, -0.3
+        SynthNote 2, 76, 195, 0.19, 0.3, 64
+        SynthNote 2, 81, 200, 0.16, 0, 135
     Else
-        EmitSound sndSpark, ent, 0.5, 0.72
+        EmitSound sndSpark, ent, 0.24, 0.64
     End If
 End Sub
 
 Public Sub PlayGrazeSfx(pan As Double)
-    If muted Then Exit Sub
-    PlaySound sndCoin, 0.26, ClampD(pan, -1.0, 1.0), 1.45
+    If Not muted Then SynthNote 1, 76, 42, 0.12, pan
 End Sub
 
 Public Sub PlayAbsorbSfx(pan As Double)
-    If muted Then Exit Sub
-    PlaySound sndChime, 0.36, ClampD(pan, -1.0, 1.0), 1.15 + phase * 0.15
+    If Not muted Then SynthNote 2, 69 + phase * 7, 165, 0.2, pan
 End Sub
 
 Public Sub PlayHurtSfx()
-    If muted Then Exit Sub
-    PlaySound sndHurt, 0.65, 0.0, 0.92
+    If Not muted Then PlaySound sndHurt, 0.28, 0, 0.73
 End Sub
 
 Public Sub PlayOverdriveSfx()
     If muted Then Exit Sub
-    PlaySound sndPower, 0.72, 0.0, 1.28
-    PlaySound sndBoom, 0.56, 0.0, 0.72
-    SynthNote 5, 84, 520, 0.45, 0.0
-    SynthNote 6, 60, 900, 0.4, 0.0
+    PlaySound sndBoom, 0.33, 0, 0.72
+    SynthNote 2, 57, 300, 0.29, -0.4
+    SynthNote 2, 64, 370, 0.24, 0.4, 76
+    SynthNote 2, 69, 430, 0.21, 0, 155
 End Sub
 
 Public Sub PlayShardBounceSfx(ent As Integer, impactSpeed As Double)
-    If muted Then Exit Sub
-    EmitSound sndChime, ent, Min(0.7, 0.12 + impactSpeed * 0.08), 1.35 + (ent Mod 5) * 0.12
+    If muted OrElse nextImpact > 0 Then Exit Sub
+    nextImpact = 0.16
+    EmitSound sndSpark, ent, Min(0.14, impactSpeed * 0.012), 0.8
 End Sub
 
 Public Sub UpdateAudio(stepDt As Double)
-    Dim s, r, bassNote As Integer
-    Dim seqGain As Double = 1.0
-    If mode = 0 Then seqGain = 0.55
-    If mode = 2 OrElse mode = 3 Then seqGain = 0.25
-
+    nextImpact -= stepDt
+    beat = 0
+    If Not muted Then beat = 1.0 - (Max(0, ModRow(song)) Mod 4) * 0.25
     lvlRms += (SoundLevel(0) - lvlRms) * Min(1.0, stepDt * 14.0)
     lvlBass += (SoundLevel(1) - lvlBass) * Min(1.0, stepDt * 14.0)
     lvlMid += (SoundLevel(2) - lvlMid) * Min(1.0, stepDt * 12.0)
     lvlAir += (SoundLevel(3) - lvlAir) * Min(1.0, stepDt * 16.0)
-
-    If muted Then Exit Sub
-    stepClock -= stepDt
-    If stepClock <= 0 Then
-        stepClock += 0.1171875 ' 128 BPM 16th-note pulse
-        s = stepIdx Mod 16
-        r = padRoots(barIdx Mod 4)
-
-        If s Mod 4 = 0 Then SynthNote 2, 35, 190, 0.58 * seqGain
-        If s = 4 OrElse s = 12 Then SynthNote 3, 52, 150, 0.3 * seqGain, -0.15
-        If s Mod 2 = 1 Then SynthNote 4, 87, 45, 0.22 * seqGain, 0.35
-
-        If phase = 0 Then bassNote = bassSolar(s) Else bassNote = bassVoid(s)
-        SynthNote 1, bassNote, 105, 0.42 * seqGain
-
-        If s = 0 Then
-            SynthNote 6, r, 1600, 0.24 * seqGain, -0.3
-            SynthNote 6, r + 7 + phase * 3, 1600, 0.2 * seqGain, 0.3
-        End If
-        If s Mod 2 = 0 Then
-            SynthNote 8, r + 24 + ((s * 3 + barIdx) Mod 4) * 2, 95, 0.18 * seqGain
-        End If
-        If (mode = 1 OrElse mode = 0) AndAlso combo >= 2 AndAlso (s = 2 OrElse s = 6 OrElse s = 10 OrElse s = 14) Then
-            SynthNote 5, leadNotes((s + barIdx) Mod 8) + phase * 3, 170, 0.24 * seqGain
-        End If
-
-        stepIdx += 1
-        If stepIdx Mod 16 = 0 Then barIdx += 1
-    End If
 End Sub
 
 Public Sub StopAllAudio()
     SynthStop
     StopSpeech
-    FreeSound sndLaser
+    FreeSound song
     FreeSound sndBoom
-    FreeSound sndSpark
     FreeSound sndWarp
-    FreeSound sndPower
-    FreeSound sndChime
+    FreeSound sndSpark
     FreeSound sndHurt
-    FreeSound sndCoin
 End Sub

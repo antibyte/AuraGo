@@ -1,5 +1,5 @@
-' Phase Rift — dual-dimension 2D+3D arcade shooter with Sprite2D, SpritePath, 3D PBR/Bloom,
-' Rapier physics debris, CameraPick/Project, CameraOrtho, SIMD128 ribbon, 8-ch Synthwave & Bfxr.
+' Phase Rift • fly the divide. Space or right click swaps polarity.
+' Original score: Periapsis. Original models and sky in assets/.
 Import state
 Import world
 Import entities
@@ -13,7 +13,7 @@ Dim cpuRing(63) As Integer
 Dim frmRing(63) As Integer
 Dim cpuHist(99) As Integer
 Dim frmHist(99) As Integer
-Dim mouseSteer As Boolean
+Dim mouseSteer, touchShift, touchNova, padShift, padNova As Boolean
 
 Sub Sample(cpu As Integer, frm As Integer)
     Dim j As Integer = ringAt Mod 64
@@ -52,26 +52,19 @@ Sub TogglePhase()
     phase = 1 - phase
     phaseFlash = 1.0
     phaseCD = 0.22
-    ApplyPhaseAudio
     PlayPhaseShiftSfx
 End Sub
 
-Sub UpdateAttract(stepDt As Double)
-    Dim targetX, targetY As Double
-    targetX = 640.0 + Sin(t * 0.95) * 330.0
-    targetY = 515.0 + Cos(t * 1.45) * 58.0
-    shipVX = (targetX - shipX) * 4.5
-    shipVY = (targetY - shipY) * 4.5
-    shipX += shipVX * stepDt
-    shipY += shipVY * stepDt
-    aimX = 640.0 + Sin(t * 1.25) * 260.0
-    aimY = 250.0 + Cos(t * 0.85) * 75.0
-    fireCD -= stepDt
-    If fireCD <= 0 Then
-        fireCD = 0.28
-        FireBolt
-    End If
-    If CInt(t * 2) Mod 14 = 13 AndAlso phaseCD <= 0 Then TogglePhase
+Sub NewFlight()
+    mode = 1
+    mouseSteer = False
+    lastMX = MouseX() : lastMY = MouseY()
+    touchShift = False : touchNova = False
+    ResetGameState
+    ResetFlight
+    ResetSprites
+    ResetCourse
+    Announce "Phase Rift engaged"
 End Sub
 
 Sub UpdatePlay(stepDt As Double)
@@ -121,9 +114,13 @@ Sub UpdatePlay(stepDt As Double)
     shipX = ClampD(shipX + shipVX * stepDt, 68.0, SW - 68.0)
     shipY = ClampD(shipY + shipVY * stepDt, 260.0, 632.0)
 
-    If KeyHit(KEY_SPACE) OrElse MouseHit(2) OrElse (JoyCount() > 0 AndAlso JoyDown(1, 1)) Then TogglePhase
-    If KeyHit(KEY_E) OrElse KeyHit(KEY_SHIFT) OrElse (JoyCount() > 0 AndAlso JoyDown(2, 1)) Then TriggerOverdrive
+    If KeyHit(KEY_SPACE) OrElse MouseHit(2) OrElse (TouchCount() >= 2 AndAlso Not touchShift) OrElse (JoyCount() > 0 AndAlso JoyDown(1, 1) AndAlso Not padShift) Then TogglePhase
+    If KeyHit(KEY_E) OrElse (TouchCount() >= 3 AndAlso Not touchNova) OrElse KeyHit(KEY_SHIFT) OrElse (JoyCount() > 0 AndAlso JoyDown(2, 1) AndAlso Not padNova) Then TriggerOverdrive
 
+    padShift = JoyCount() > 0 AndAlso JoyDown(1, 1)
+    padNova = JoyCount() > 0 AndAlso JoyDown(2, 1)
+    touchShift = TouchCount() >= 2
+    touchNova = TouchCount() >= 3
     fireCD -= stepDt
     If (KeyDown(KEY_J) OrElse KeyDown(KEY_Z) OrElse MouseDown(1) OrElse TouchCount() > 0 OrElse (JoyCount() > 0 AndAlso JoyDown(0, 1))) AndAlso fireCD <= 0 Then
         fireCD = 0.14
@@ -137,9 +134,26 @@ simdFlag = SIMDActive()
 LoadBest
 ResetGameState
 InitAudio
+BuildTitle
+Do
+    If KeyHit(KEY_ESCAPE) Then
+        StopAllAudio
+        End
+    End If
+    If KeyHit(KEY_M) Then ToggleAudio
+    If KeyHit(KEY_SPACE) OrElse MouseHit(1) OrElse TouchCount() > 0 OrElse (JoyCount() > 0 AndAlso JoyDown(0, 1)) Then Exit Do
+    dt = Min(0.05, DeltaTime())
+    t += dt
+    UpdateAudio dt
+    FlyTitle
+    DrawTitleOverlay
+    Flip
+Loop
+CloseTitle
 BuildWorld
 InitEntities
 InitSprites
+NewFlight
 
 Do
     If KeyHit(KEY_ESCAPE) Then Exit Do
@@ -149,39 +163,20 @@ Do
 
     dt = Min(0.05, DeltaTime())
     If KeyHit(KEY_F) Then hud = Not hud
-    If KeyHit(KEY_C) Then CycleCamera
-    If KeyHit(KEY_M) Then
-        muted = Not muted
-        If muted Then SynthStop
-    End If
+    If KeyHit(KEY_C) AndAlso mode = 1 Then CycleCamera
+    If KeyHit(KEY_M) Then ToggleAudio
     If KeyHit(KEY_V) Then
         voiceOn = Not voiceOn
         If voiceOn Then Announce "Voice Online" Else StopSpeech
     End If
 
-    If mode = 0 Then
-        If KeyHit(KEY_SPACE) OrElse MouseHit(1) OrElse TouchCount() > 0 Then
-            mode = 1
-            ResetGameState
-            Announce "Phase Rift Engaged"
-        End If
-    ElseIf mode = 1 Then
-        If KeyHit(KEY_P) Then mode = 2
-        If KeyHit(KEY_R) Then ResetGameState
-    ElseIf mode = 2 Then
-        If KeyHit(KEY_P) Then mode = 1
-        If KeyHit(KEY_R) Then
-            mode = 1
-            ResetGameState
-        End If
-    ElseIf mode = 3 Then
-        If KeyHit(KEY_R) OrElse KeyHit(KEY_SPACE) OrElse MouseHit(1) Then
-            mode = 1
-            ResetGameState
-        End If
+    If KeyHit(KEY_R) OrElse (mode = 3 AndAlso (KeyHit(KEY_SPACE) OrElse MouseHit(1) OrElse TouchCount() > 0)) Then
+        NewFlight
+    ElseIf mode <> 3 AndAlso KeyHit(KEY_P) Then
+        mode = 3 - mode
     End If
 
-    If mode <> 2 Then
+    If mode = 1 Then
         t += dt
         phaseFlash = Max(0.0, phaseFlash - dt * 2.2)
         phaseCD = Max(0.0, phaseCD - dt)
@@ -197,31 +192,24 @@ Do
             End If
         End If
 
-        If mode = 0 Then
-            UpdateAttract dt
-        ElseIf mode = 1 Then
-            UpdatePlay dt
-        End If
-
+        UpdatePlay dt
         UpdateWorld dt
         UpdateEntities dt
         UpdateSprites dt
     End If
 
     UpdateAudio dt
-    SolveRibbon t, Min(1.0, 0.25 + lvlBass * 0.7 + phaseFlash * 0.4)
-
     RenderWorld cam
-    DrawRibbon
+    DrawFlightLights
     DrawSprites2D
-    DrawPopups dt
+    If mode = 1 Then DrawPopups dt
     DrawHUD Tenths(cpuSum, Min(ringAt, 64)), Quantile(frmHist, 95), Quantile(frmHist, 50)
-    If mode = 0 Then
-        DrawTitleOverlay
-    ElseIf mode = 2 OrElse mode = 3 Then
-        DrawStateOverlay
+    If mode = 2 OrElse mode = 3 Then DrawStateOverlay
+    If hud Then
+        SolveRibbon t, Min(1.0, 0.25 + lvlBass * 0.7 + phaseFlash * 0.4)
+        DrawRibbon
+        DrawSpectrum
     End If
-    DrawSpectrum
     t1 = Millisecs()
     Flip
 Loop

@@ -4,6 +4,7 @@ Import world
 Import audio
 
 Public Dim ePivot(7), eCore(7), eRing(7), ePhase(7), eKind(7), eHP(7) As Integer
+Dim eShell(7) As Integer
 Public Dim eX(7), eY(7), eZ(7), eFireT(7), eSX(7), eSY(7) As Double
 Public Dim eAlive(7), eOnScreen(7) As Boolean
 
@@ -22,6 +23,10 @@ Public Dim shEnt(19), shNext As Integer
 Public Dim shLife(19) As Double
 Dim emSolar, emVoid As Integer
 
+Public Function IsDrone(hit As Integer, idx As Integer) As Boolean
+    Return hit = eCore(idx) OrElse hit = eShell(idx) OrElse hit = eRing(idx)
+End Function
+
 Public Sub EmitBurstAt(p As Integer, x As Double, y As Double, z As Double, count As Integer)
     Dim em As Integer = emSolar
     If p = 1 Then em = emVoid
@@ -39,7 +44,7 @@ Public Sub BurstShards(x As Double, y As Double, z As Double, p As Integer, coun
         PositionEntity s, Q(x + (NextRandom(100) - 50) / 100.0), Q(y + NextRandom(60) / 100.0), Q(z)
         RotateEntity s, NextRandom(360), NextRandom(360), NextRandom(360)
         EntityColor s, PhasePrimary(p)
-        EntityEmissive s, PhaseAccent(p), 1.8
+        EntityEmissive s, PhasePrimary(p), 0.74
         ShowEntity s
         vx = (NextRandom(140) - 70) / 10.0
         vy = 3.5 + NextRandom(80) / 10.0
@@ -54,30 +59,57 @@ Public Sub SpawnEnemy(idx As Integer, zPos As Double)
     eKind(idx) = NextRandom(3)
     ePhase(idx) = NextRandom(2)
     eHP(idx) = 2 + Min(3, wave \ 3)
-    eX(idx) = (NextRandom(700) - 350) / 100.0
+    eX(idx) = (NextRandom(1350) - 675) / 100.0
     eY(idx) = 1.6 + NextRandom(340) / 100.0
     eZ(idx) = zPos
     eFireT(idx) = 0.8 + NextRandom(120) / 100.0
-    EntityColor eCore(idx), PhasePrimary(ePhase(idx))
-    EntityEmissive eCore(idx), PhasePrimary(ePhase(idx)), 1.6
-    EntityColor eRing(idx), PhaseAccent(ePhase(idx))
-    EntityEmissive eRing(idx), PhaseAccent(ePhase(idx)), 2.2
-    EntityWireframe eRing(idx), ePhase(idx) = 1
+    EntityColor eCore(idx), &H261932
+    EntityEmissive eCore(idx), PhasePrimary(ePhase(idx)), 1.3
+    EntityColor eRing(idx), &H090E1B
+    EntityEmissive eRing(idx), PhasePrimary(ePhase(idx)), 1.15
     ShowEntity ePivot(idx)
 End Sub
 
 Public Sub ResetGate(idx As Integer, zPos As Double)
     gPhase(idx) = (idx + NextRandom(2)) Mod 2
-    gX(idx) = (NextRandom(560) - 280) / 100.0
-    gY(idx) = 1.8 + NextRandom(240) / 100.0
+    gX(idx) = (NextRandom(940) - 470) / 100.0
+    gY(idx) = 3.48 + NextRandom(126) / 100.0
     gZ(idx) = zPos
     gPassed(idx) = False
-    EntityColor gEnt(idx), PhasePrimary(gPhase(idx))
-    EntityEmissive gEnt(idx), PhasePrimary(gPhase(idx)), 2.0
-    EntityColor gInner(idx), PhaseAccent(gPhase(idx))
-    EntityEmissive gInner(idx), PhaseAccent(gPhase(idx)), 1.4
-    EntityWireframe gEnt(idx), gPhase(idx) = 1
+    If gPhase(idx) = 0 Then
+        ShowEntity gEnt(idx) : HideEntity gInner(idx)
+    Else
+        HideEntity gEnt(idx) : ShowEntity gInner(idx)
+    End If
 End Sub
+
+' Twin swept blades surrounding a floating phase core.
+Function DroneMesh() As Integer
+    Dim m As Integer = CreateMesh()
+    Dim side, a, b, c, d As Integer
+    For side = -1 To 1 Step 2
+        a = AddVertex(m, 0.42*side, 0.55, -0.5)
+        b = AddVertex(m, 2.45*side, 0.92, 0.1)
+        c = AddVertex(m, 0.74*side, -0.62, 0)
+        d = AddVertex(m, 0.86*side, 0.06, 0.8)
+        VertexColor m, a, &HECFAFF
+        VertexColor m, b, &H76C7FF
+        VertexColor m, c, &H15152F
+        VertexColor m, d, &H575B8A
+        If side < 0 Then
+            AddTriangle m,a,b,d
+            AddTriangle m,b,c,d
+            AddTriangle m,c,b,a
+            AddTriangle m,a,d,c
+        Else
+            AddTriangle m,d,b,a
+            AddTriangle m,d,c,b
+            AddTriangle m,a,b,c
+            AddTriangle m,c,d,a
+        End If
+    Next
+    Return m
+End Function
 
 Public Sub InitEntities()
     Dim i As Integer
@@ -89,10 +121,12 @@ Public Sub InitEntities()
     emVoid = CreateEmitter(600, 0)
     EmitterRate emVoid, 0, 0.85
     EmitterMotion emVoid, 12.0, 180.0, 0, -6.0, 0
-    EmitterLook emVoid, RGB(255, 70, 220), RGB(140, 90, 255), 0.38, 0.04
+    EmitterLook emVoid, &H44F6FF, &H295FFF, 0.38, 0.04
 
     For i = 0 To MAX_ENEMIES - 1
         ePivot(i) = CreatePivot()
+        If i = 0 Then eShell(i) = DroneMesh() Else eShell(i) = CopyEntity(eShell(0))
+        EntityParent eShell(i), ePivot(i), False
         If i Mod 3 = 0 Then
             eCore(i) = CreateCone(8)
         ElseIf i Mod 3 = 1 Then
@@ -100,35 +134,36 @@ Public Sub InitEntities()
         Else
             eCore(i) = CreateSphere(10)
         End If
-        ScaleEntity eCore(i), 1.05, 1.05, 1.05
+        ScaleEntity eCore(i), 1.12, 1.12, 1.12
+        PositionEntity eCore(i), 0, 0, 0.32
         EntityFlat eCore(i), True
         EntityPBR eCore(i), 0.5, 0.25
         EntityPickable eCore(i), True
         EntityParent eCore(i), ePivot(i), False
 
-        eRing(i) = CreateTorus(0.14, 18)
-        ScaleEntity eRing(i), 1.85, 1.85, 1.85
+        eRing(i) = CreateTorus(0.055, 6)
+        ScaleEntity eRing(i), 2.1, 2.1, 0.8
         EntityPBR eRing(i), 0.7, 0.2
         EntityParent eRing(i), ePivot(i), False
         HideEntity ePivot(i)
     Next
 
     For i = 0 To MAX_GATES - 1
-        gEnt(i) = CreateTorus(0.12, 24)
-        ScaleEntity gEnt(i), 3.4, 3.4, 1.0
-        EntityPBR gEnt(i), 0.6, 0.2
+        gEnt(i) = CreateTorus(0.034, 36)
+        ScaleEntity gEnt(i), 5.4, 5.4, 1
+        EntityColor gEnt(i), &H2C0900
+        EntityEmissive gEnt(i), &HFF7409, 1.72
         EntityPickable gEnt(i), False
-        gInner(i) = CreateCylinder(18)
-        ScaleEntity gInner(i), 2.7, 0.08, 2.7
-        RotateEntity gInner(i), 90, 0, 0
-        EntityAlpha gInner(i), 0.26
-        EntityParent gInner(i), gEnt(i), False
-        ResetGate i, -45.0 - i * 42.0
+        gInner(i) = CreateTorus(0.035, 4)
+        ScaleEntity gInner(i), 7.1, 7.1, 1
+        EntityColor gInner(i), &H00283E
+        EntityEmissive gInner(i), &H05DCFF, 1.45
+        EntityPickable gInner(i), False
     Next
 
     For i = 0 To MAX_BOLTS - 1
         bEnt(i) = CreateCylinder(8)
-        ScaleEntity bEnt(i), 0.14, 1.6, 0.14
+        ScaleEntity bEnt(i), 0.095, 2.4, 0.095
         RotateEntity bEnt(i), 90, 0, 0
         EntityEmissive bEnt(i), RGB(80, 240, 255), 2.6
         EntityPickable bEnt(i), False
