@@ -64,7 +64,7 @@ End Sub
 
 Sub DecideLive_Click()
     If Not HostCan("decisions") Then Exit Sub
-    Dim options As String = "[{""id"":""light"",""label"":""Light coat"",""value"":1},{""id"":""warm"",""label"":""Warm coat"",""value"":2}]"
+    Dim options As String = "[{""id"":""light"",""label"":""Light coat""},{""id"":""warm"",""label"":""Warm coat""}]"
     Dim question As String = "{""id"":""coat"",""type"":""choice"",""instructions"":""Choose a coat for the temperature in Celsius."",""options"":" & options & "}"
     Dim dataText As String = "{""state"":{""temperature"":" & GuiGet("Weather", "Value") & "},""questions"":[" & question & "]}"
     Dim answer As String = FinishJob(Decide(dataText))

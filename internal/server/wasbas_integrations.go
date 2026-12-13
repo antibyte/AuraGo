@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"aurago/internal/agent"
+	"aurago/internal/decisions"
 	"aurago/internal/office"
 	"aurago/internal/security"
 	"aurago/internal/tools"
@@ -65,6 +66,9 @@ func (s *Server) wasbasIntegration(ctx context.Context, run *wasbasRun, store wb
 		}
 		result, e := s.evaluateDecisions(ctx, req)
 		if e != nil {
+			if decisions.ErrorCode(e) == decisions.CodeInvalidRequest {
+				return invalid
+			}
 			return failed
 		}
 		return wbapp.JSON(map[string]any{"answers": result.Answers, "calibration": result.Calibration})

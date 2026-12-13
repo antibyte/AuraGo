@@ -1,11 +1,13 @@
 package server
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"testing"
 	"time"
 
+	"aurago/internal/decisions"
 	"github.com/go-rod/rod"
 )
 
@@ -29,6 +31,28 @@ func wbDemoWait(t *testing.T, frame *rod.Page, name, want string) {
 	}
 }
 
+// Exercise the real WasBas bridge and Decisions validation without running a model.
+type wbDemoDecisions struct {
+	fakeDecisions
+	t *testing.T
+}
+
+func (d *wbDemoDecisions) Evaluate(_ context.Context, r decisions.Request) (decisions.Response, error) {
+	state, ok := r.State.(map[string]any)
+	if !ok || state["temperature"] != float64(16) || len(r.Questions) != 1 {
+		d.t.Errorf("unexpected Decision Lab request: %+v", r)
+	} else if q := r.Questions[0]; q.ID != "coat" || q.Type != "choice" || len(q.Options) != 2 ||
+		q.Options[0] != (decisions.Option{ID: "light", Label: "Light coat"}) ||
+		q.Options[1] != (decisions.Option{ID: "warm", Label: "Warm coat"}) {
+		d.t.Errorf("unexpected Decision Lab question: %+v", q)
+	}
+	// Deliberately disagree with the local rule at 16 °C.
+	return decisions.Response{Calibration: "uncalibrated", Answers: map[string]decisions.Answer{
+		"coat": {Type: "choice", Decision: "warm", Choice: "Warm coat", Confidence: 0.75,
+			Probabilities: map[string]float64{"light": 0.25, "warm": 0.75}},
+	}}, nil
+}
+
 func TestWasBasApplicationGalleryBrowser(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("requires Chrome")
@@ -44,6 +68,8 @@ func TestWasBasApplicationGalleryBrowser(t *testing.T) {
 	s.Cfg.Tools.OfficeWorkbook.ReadOnly = false
 	s.Cfg.Tools.DocumentCreator.Enabled = true
 	s.Cfg.Tools.DocumentCreator.Backend = "maroto"
+	s.Cfg.Decisions.Enabled = true
+	s.Decisions = &wbDemoDecisions{fakeDecisions: fakeDecisions{status: decisions.Status{Enabled: true, Ready: true}}, t: t}
 	page := wbnbPage(t, s)
 	page.MustEval(`()=>{
         window.demoOps=[];
@@ -78,8 +104,18 @@ func TestWasBasApplicationGalleryBrowser(t *testing.T) {
 			wait("Reply", "three things")
 		case "decisions":
 			wait("Result", "Light coat")
-			frame.MustEval(`()=>{const e=document.querySelector('[data-control=Weather]');e.value='4';e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))}`)
+			setTemperature := func(degrees int) {
+				frame.MustEval(`value=>{const e=document.querySelector('[data-control=Weather]');e.value=value;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))}`, degrees)
+			}
+			setTemperature(4)
 			wait("Result", "Warm coat")
+			setTemperature(16)
+			wait("Temp", "16 °C")
+			wait("Result", "Light coat")
+			click("DecideLive")
+			wait("Status", "Model decision")
+			wait("Result", "Warm coat")
+			wait("Result", `"confidence":0.75`)
 		case "livechat":
 			click("SendText")
 			wait("Log", "Local  /  You: Hello from WasBas!")

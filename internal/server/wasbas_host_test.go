@@ -1,12 +1,34 @@
 package server
 
 import (
-	"aurago/internal/wbapp"
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"aurago/internal/decisions"
+	"aurago/internal/wbapp"
 )
+
+func TestWasBasDecisionsErrors(t *testing.T) {
+	s, _, _ := testDesktopPermissionServer(t)
+	configureDesktopAppsHandlerTest(t, s)
+	s.Cfg.Decisions.Enabled = true
+	fake := &fakeDecisions{status: decisions.Status{Enabled: true, Ready: true}, err: errors.New("private provider details")}
+	s.Decisions = fake
+	run := &wasbasRun{dir: t.TempDir()}
+	ask := func(kind string) wbapp.Reply {
+		input := `{"state":{"temperature":16},"questions":[{"id":"coat","type":"` + kind + `","options":[{"id":"light","label":"Light coat","value":1},{"id":"warm","label":"Warm coat","value":2}]}]}`
+		return s.wasbasDo(t.Context(), run, wbapp.Request{Op: "decide", Args: []string{input}}, nil)
+	}
+	if r := ask("choice"); r.Error != "invalid_input" || r.Value != "" || fake.calls != 0 {
+		t.Errorf("invalid choice: %+v, provider calls = %d", r, fake.calls)
+	}
+	if r := ask("score"); r.Error != "provider_failed" || r.Value != "" || fake.calls != 1 {
+		t.Errorf("valid score: %+v, provider calls = %d", r, fake.calls)
+	}
+}
 
 func TestWasBasDocumentGrants(t *testing.T) {
 	s, _, _ := testDesktopPermissionServer(t)
