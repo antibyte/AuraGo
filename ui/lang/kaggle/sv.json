@@ -413,5 +413,9 @@
   "kaggle.project": "Projekt",
   "kaggle.active_jobs_count": "{0} aktiva jobb",
   "kaggle.open_on_kaggle": "Öppna på Kaggle",
+  "kaggle.stop_kernel": "Stoppa kärnan",
+  "kaggle.delete_local": "Ta bort lokal fil",
+  "kaggle.version_changed": "Det gick inte att bekräfta anteckningsbokens version. Läs in resultaten igen.",
+  "kaggle.cell_timed_out": "Tidsgränsen för cellen har nåtts.",
   "kaggle.clear_output": "Rensa utdata"
 }

@@ -413,5 +413,9 @@
   "kaggle.project": "Projeto",
   "kaggle.active_jobs_count": "{0} tarefas ativas",
   "kaggle.open_on_kaggle": "Abrir no Kaggle",
+  "kaggle.stop_kernel": "Parar núcleo",
+  "kaggle.delete_local": "Excluir arquivo local",
+  "kaggle.version_changed": "Não foi possível verificar a versão do notebook. Recarregue as saídas.",
+  "kaggle.cell_timed_out": "O tempo limite da célula foi atingido.",
   "kaggle.clear_output": "Limpar saída"
 }

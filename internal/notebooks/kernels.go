@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 	"sync"
 	"time"
 
@@ -56,16 +57,18 @@ type SessionSnapshot struct {
 	Cell      string `json:"cell_id,omitempty"`
 }
 type Kernels struct {
-	storage     *kaggle.Service
-	documents   *Documents
-	runtime     Runtime
-	ctx         context.Context
-	cancel      context.CancelFunc
-	mu          sync.Mutex
-	sessions    map[string]*Session
-	wg          sync.WaitGroup
-	recovery    sync.Once
-	recoveryErr error
+	storage    *kaggle.Service
+	documents  *Documents
+	runtime    Runtime
+	ctx        context.Context
+	cancel     context.CancelFunc
+	mu         sync.Mutex
+	sessions   map[string]*Session
+	projectMu  sync.Mutex
+	wg         sync.WaitGroup
+	recoveryMu sync.Mutex
+	recovered  bool
+	retryAfter time.Time
 }
 
 func NewKernels(parent context.Context, storage *kaggle.Service, documents *Documents, runtime Runtime) *Kernels {
@@ -115,7 +118,23 @@ func (k *Kernels) List() []SessionSnapshot {
 	}
 	return out
 }
+
+// DeleteProjectFile serializes removal with session admission, including the
+// interval between validating a saved notebook and registering its session.
+func (k *Kernels) DeleteProjectFile(project, name, stamp string) error {
+	k.projectMu.Lock()
+	defer k.projectMu.Unlock()
+	for _, session := range k.List() {
+		if session.Project == project && strings.EqualFold(session.File, name) && session.Status != "stopped" && session.Status != "error" {
+			return errors.New("stop the notebook kernel before deleting its file")
+		}
+	}
+	return k.storage.DeleteFileVersion(project, name, stamp)
+}
+
 func (k *Kernels) Start(project, file string, files []string, internet bool) (SessionSnapshot, error) {
+	k.projectMu.Lock()
+	defer k.projectMu.Unlock()
 	if err := k.permission(internet); err != nil {
 		return SessionSnapshot{}, err
 	}
@@ -140,6 +159,31 @@ func (k *Kernels) Start(project, file string, files []string, internet bool) (Se
 	go k.start(ctx, s)
 	return snapshotSession(s), nil
 }
+
+// Recovery must finish before the first container is created. A temporary
+// Docker failure must not poison subsequent explicit starts.
+func (k *Kernels) recoverContainers(ctx context.Context) error {
+	k.recoveryMu.Lock()
+	defer k.recoveryMu.Unlock()
+	if k.recovered {
+		return nil
+	}
+	if delay := time.Until(k.retryAfter); delay > 0 {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(delay):
+		}
+	}
+	if err := k.runtime.Cleanup(ctx); err != nil {
+		k.retryAfter = time.Now().Add(500 * time.Millisecond)
+		return err
+	}
+	k.recovered = true
+	k.storage.Store.Emit(k.ctx, "kernel_state_lost", map[string]string{"reason": "backend_restart"})
+	return nil
+}
+
 func (k *Kernels) start(ctx context.Context, s *Session) {
 	defer k.wg.Done()
 	failed := true
@@ -148,13 +192,8 @@ func (k *Kernels) start(ctx context.Context, s *Session) {
 			k.Stop(s.ID, "runtime_start_failed")
 		}
 	}()
-	// Cleanup only once, before this manager creates its first container.
-	k.recovery.Do(func() {
-		k.recoveryErr = k.runtime.Cleanup(k.ctx)
-		k.storage.Store.Emit(k.ctx, "kernel_state_lost", map[string]string{"reason": "backend_restart"})
-	})
-	if k.recoveryErr != nil {
-		k.setError(s, k.recoveryErr)
+	if err := k.recoverContainers(ctx); err != nil {
+		k.setError(s, err)
 		return
 	}
 	if err := k.runtime.EnsureImage(ctx); err != nil {
@@ -218,6 +257,12 @@ func (k *Kernels) start(ctx context.Context, s *Session) {
 			if exec == "" || exec != s.Execution {
 				k.mu.Unlock()
 				continue
+			}
+			// Protocol 1 can omit both fields on an oversized frame. The
+			// verified execution already binds them to this session.
+			if kind == "truncated" {
+				event["cell_id"] = s.Cell
+				event["revision"] = s.Revision
 			}
 			if kind == "done" || kind == "completion" || kind == "error" {
 				s.Status = "idle"

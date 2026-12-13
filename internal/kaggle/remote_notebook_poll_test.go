@@ -66,6 +66,8 @@ func newNotebookPollService(t *testing.T) (*Service, *notebookPollFixture) {
 			f.idReqs++
 			f.mu.Unlock()
 			io.WriteString(w, `{"active":true,"username":"owner"}`)
+		case strings.HasSuffix(r.URL.Path, "GetKernel"):
+			io.WriteString(w, `{"metadata":{"currentVersionNumber":1}}`)
 		case strings.HasSuffix(r.URL.Path, "GetKernelSessionStatus"):
 			f.mu.Lock()
 			f.params = p

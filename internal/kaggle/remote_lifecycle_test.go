@@ -70,7 +70,11 @@ func TestKaggleRemoteNotebookLifecycleAndPinnedOutput(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "DownloadDataset"):
 			io.WriteString(w, "n\n40\n")
 		case strings.HasSuffix(r.URL.Path, "GetKernel"):
-			w.WriteHeader(404)
+			if saves.Load() == 0 {
+				w.WriteHeader(404)
+				return
+			}
+			io.WriteString(w, `{"metadata":{"currentVersionNumber":7}}`)
 		case strings.HasSuffix(r.URL.Path, "SaveKernel"):
 			saves.Add(1)
 			if p["kernelExecutionType"] != "SAVE_AND_RUN_ALL" || p["isPrivate"] != true || p["enableGpu"] != false || p["enableInternet"] != false || p["sessionTimeoutSeconds"] != float64(3600) {
@@ -189,6 +193,9 @@ func TestKaggleBenchmarkCancellationUsesSDKWrapperAndDoesNotReplay(t *testing.T)
 	good, _, err := Decode(op, []byte(`{"runIds":{"ids":[9007199254740993]},"includeActive":true}`))
 	if err != nil || s.ownedCancellation(ctx, op, good, "owner") != nil {
 		t.Fatal("own cancellation denied", err)
+	}
+	if _, err := s.cancelTracked(ctx, c, op, good, "owner"); err != nil || cancellations.Load() != 1 {
+		t.Fatal("catalog replayed uncertain cancellation", err)
 	}
 	bad, _, _ := Decode(op, []byte(`{"runIds":{"ids":[9007199254740993,456]},"includeActive":true}`))
 	if s.ownedCancellation(ctx, op, bad, "owner") == nil {

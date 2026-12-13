@@ -24,6 +24,8 @@ Manage the shared Kaggle workspace, durable jobs and **local** stateful Python k
 
 Local execution needs integration activation, non-read-only mode, local runtime and local execution grants, plus global Python, Docker and filesystem writes. Internet additionally needs the local internet grant and global network permission. Credentials never enter the kernel. The runtime uses one isolated, unprivileged CPU container per session, no host mounts or HTTP port, and only selected input files. Use `kaggle_notebooks.save_kernel` to execute a complete version on Kaggle.
 
+For imported notebooks, use the returned `cell_ids` in document order when present. Reserve every explicit cell ID first. A missing ID uses `cell-N` for its zero-based index N. On collision append the first free suffix `-1`, `-2` and so on. A cell can report an error output or a timeout before `done`. Check the outputs before continuing to another cell. After a gap, inspect session state without rerunning code.
+
 Closing a Desktop window only detaches its observer. Idle expiry, revocation or backend shutdown stops the session. Reconnect never reruns code. Output is bounded and untrusted; correlate notebook revision, cell ID and execution ID. Preserve the original MIME bundles while keeping HTML sanitized and JavaScript/widgets inert.
 
 Defaults: one session, 2 CPU cores, 4 GiB RAM, 15-minute idle timeout and 30-minute cell deadline. Projects have a 10 GiB total budget and 2 GiB transfer limit. Use the current `status` rather than assuming defaults.

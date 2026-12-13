@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/chibisensei"
 	"aurago/internal/kaggle"
 	"aurago/internal/notebooks"
 	"aurago/internal/security"
@@ -148,7 +149,13 @@ func (s *Server) handleKaggle(w http.ResponseWriter, r *http.Request) {
 	var result any
 	switch {
 	case path == "status" && r.Method == "GET":
+		cursor, cursorErr := b.Platform.Store.LatestEventID(r.Context())
+		if cursorErr != nil {
+			kaggleFailure(w, cursorErr)
+			return
+		}
 		status := b.Platform.Status()
+		status["event_cursor"] = cursor
 		status["can_resolve_unknown"] = s.kaggleCanResolveUnknown(r)
 		result = status
 	case path == "capabilities" && r.Method == "GET":
@@ -341,6 +348,43 @@ func (s *Server) kaggleProject(w http.ResponseWriter, r *http.Request, b *kaggle
 		}
 	}
 	if parts[2] == "files" {
+		if r.Method == http.MethodDelete {
+			if !checkDesktopOperation(s, w, r, desktopWrite) {
+				return
+			}
+			snap := s.kaggleSnapshot()
+			if !snap.Config.Enabled || snap.Config.ReadOnly || !snap.Access.Write {
+				kaggleJSON(w, 403, map[string]string{"error": "project file deletion is disabled"})
+				return
+			}
+			projects, err := b.Platform.Store.Projects(r.Context())
+			if err != nil {
+				kaggleFailure(w, err)
+				return
+			}
+			allowed := false
+			for _, p := range projects {
+				if p.ID == project && p.Title != chibisensei.KaggleProjectTitle {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				kaggleJSON(w, 403, map[string]string{"error": "project is unavailable or managed by another app"})
+				return
+			}
+			tag := r.Header.Get("If-Match")
+			if len(tag) < 3 || tag[0] != '"' || tag[len(tag)-1] != '"' {
+				kaggleJSON(w, 428, map[string]string{"error": "refresh the file list before deleting"})
+				return
+			}
+			if err := b.Kernels.DeleteProjectFile(project, name, tag[1:len(tag)-1]); err != nil {
+				kaggleFailure(w, err)
+				return
+			}
+			kaggleJSON(w, 200, map[string]bool{"deleted": true})
+			return
+		}
 		if r.Method == "GET" {
 			f, err := b.Platform.OpenFile(project, name)
 			if err != nil {

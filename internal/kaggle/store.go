@@ -124,7 +124,15 @@ func (s *Store) admit(ctx context.Context, j Job) (Job, bool, error) {
 	return got, n == 1, nil
 }
 func (s *Store) update(ctx context.Context, id, status string, progress int64, result json.RawMessage, message string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE jobs SET status=?,progress=?,result=?,error=?,updated=? WHERE id=?`, status, progress, result, message, time.Now().UTC().Format(time.RFC3339Nano), id)
+	// A stale poll cannot undo a cancellation claim or resurrect a finished run.
+	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET status=?,progress=?,result=?,error=?,updated=? WHERE id=?
+ AND NOT (?='remote_running' AND status='cancel_requested')
+ AND NOT (? IN ('remote_running','cancel_requested') AND status IN ('completed','failed','cancelled','unknown','resolved_unknown'))`, status, progress, result, message, time.Now().UTC().Format(time.RFC3339Nano), id, status, status)
+	if err == nil {
+		if n, e := res.RowsAffected(); e == nil && n == 0 {
+			return nil
+		}
+	}
 	if err == nil {
 		if j, e := s.Get(ctx, id); e == nil {
 			_, err = s.Emit(ctx, "job", j)
@@ -164,6 +172,14 @@ func (s *Store) Emit(ctx context.Context, kind string, data any) (int64, error) 
 	_, _ = s.db.ExecContext(ctx, `DELETE FROM events WHERE id < ? OR id IN (SELECT id FROM (SELECT id,SUM(length(data)) OVER (ORDER BY id DESC) AS bytes FROM events) WHERE bytes > 67108864)`, id-10000)
 	return id, err
 }
+
+// LatestEventID lets the desktop take a snapshot and replay only changes since its start.
+func (s *Store) LatestEventID(ctx context.Context) (int64, error) {
+	var cursor int64
+	err := s.db.QueryRowContext(ctx, "SELECT COALESCE(MAX(id),0) FROM events").Scan(&cursor)
+	return cursor, err
+}
+
 func (s *Store) Events(ctx context.Context, after int64) ([]Event, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id,kind,data FROM events WHERE id>? ORDER BY id LIMIT 100`, after)
 	if err != nil {

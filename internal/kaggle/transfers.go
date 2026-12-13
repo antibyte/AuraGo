@@ -79,6 +79,18 @@ func (s *Service) OpenFile(project, name string) (*os.File, error) {
 // directories and invalid names are refused. It applies no policy gate: it is in-process cleanup
 // for callers that apply their own gates, with no HTTP route and no agent operation.
 func (s *Service) RemoveFile(project, name string) error {
+	return s.removeFile(project, name, "")
+}
+
+// DeleteFileVersion removes only the regular file seen in the desktop listing.
+func (s *Service) DeleteFileVersion(project, name, expected string) error {
+	if expected == "" {
+		return ErrFileConflict
+	}
+	return s.removeFile(project, name, expected)
+}
+
+func (s *Service) removeFile(project, name, expected string) error {
 	if !validFile(name) {
 		return errors.New("invalid project filename")
 	}
@@ -91,6 +103,9 @@ func (s *Service) RemoveFile(project, name string) error {
 	defer r.Close()
 	info, err := r.Lstat(name)
 	if errors.Is(err, os.ErrNotExist) {
+		if expected != "" {
+			return ErrFileConflict
+		}
 		return nil
 	}
 	if err != nil {
@@ -99,7 +114,16 @@ func (s *Service) RemoveFile(project, name string) error {
 	if !info.Mode().IsRegular() {
 		return errors.New("project file must be a regular file")
 	}
-	if err := r.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if expected != "" {
+		snap := s.current()
+		if !snap.Config.Enabled || snap.Config.ReadOnly || !snap.Access.Write {
+			return errors.New("project file deletion is disabled")
+		}
+		if fileStamp(info) != expected {
+			return ErrFileConflict
+		}
+	}
+	if err := r.Remove(name); err != nil && (expected != "" || !errors.Is(err, os.ErrNotExist)) {
 		return err
 	}
 	return nil
@@ -109,7 +133,12 @@ type File struct {
 	Name     string    `json:"name"`
 	Size     int64     `json:"size"`
 	Modified time.Time `json:"modified"`
+	Stamp    string    `json:"stamp"`
 }
+
+// Avoid hashing large transfers when listing files. Managed writes are
+// serialized and replace the whole file, preserving subsecond timestamps.
+func fileStamp(i fs.FileInfo) string { return fmt.Sprintf("%x-%x", i.ModTime().UnixNano(), i.Size()) }
 
 func (s *Service) Files(project string) ([]File, error) {
 	r, err := s.projectRoot(project)
@@ -133,7 +162,7 @@ func (s *Service) Files(project string) ([]File, error) {
 		}
 		i, err := e.Info()
 		if err == nil && i.Mode().IsRegular() {
-			out = append(out, File{e.Name(), i.Size(), i.ModTime()})
+			out = append(out, File{e.Name(), i.Size(), i.ModTime(), fileStamp(i)})
 		}
 	}
 	return out, nil
@@ -224,6 +253,7 @@ func (s *Service) WriteFileVersion(ctx context.Context, project, name, expected 
 		return 0, err
 	}
 	defer r.Close()
+	var replacedBytes int64
 	if expected != "" {
 		info, statErr := r.Lstat(name)
 		if expected == "*" {
@@ -247,6 +277,7 @@ func (s *Service) WriteFileVersion(ctx context.Context, project, name, expected 
 			if hex.EncodeToString(hash.Sum(nil)) != expected {
 				return 0, ErrFileConflict
 			}
+			replacedBytes = info.Size()
 		}
 	}
 	if info, e := r.Lstat(name); e == nil && !info.Mode().IsRegular() {
@@ -258,7 +289,7 @@ func (s *Service) WriteFileVersion(ctx context.Context, project, name, expected 
 	}
 	c := s.current().Config
 	limit := int64(c.MaxTransferMB) << 20
-	remaining := (int64(c.MaxStorageMB) << 20) - used
+	remaining := (int64(c.MaxStorageMB) << 20) - used + replacedBytes
 	if remaining < limit {
 		limit = remaining
 	}

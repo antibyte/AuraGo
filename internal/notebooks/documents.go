@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -23,6 +25,7 @@ var ErrConflict = errors.New("notebook revision changed; reload or save a copy")
 type Document struct {
 	Content  json.RawMessage `json:"content"`
 	Revision string          `json:"revision"`
+	CellIDs  []string        `json:"cell_ids,omitempty"`
 }
 type Documents struct {
 	storage *kaggle.Service
@@ -31,35 +34,136 @@ type Documents struct {
 
 func NewDocuments(storage *kaggle.Service) *Documents { return &Documents{storage: storage} }
 func revision(b []byte) string                        { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
-func Validate(b []byte) error {
-	if len(b) > MaxNotebookBytes {
-		return errors.New("notebook exceeds 16 MiB")
-	}
-	var n struct {
-		Format   int               `json:"nbformat"`
-		Cells    []json.RawMessage `json:"cells"`
-		Metadata json.RawMessage   `json:"metadata"`
-	}
-	if json.Unmarshal(b, &n) != nil || n.Format != 4 || n.Cells == nil || len(n.Cells) > 10000 {
-		return errors.New("expected an nbformat 4 notebook with at most 10000 cells")
-	}
-	ids := map[string]bool{}
-	for _, raw := range n.Cells {
-		var c map[string]json.RawMessage
-		if json.Unmarshal(raw, &c) != nil {
-			return errors.New("invalid notebook cell")
-		}
-		var id string
-		json.Unmarshal(c["id"], &id)
-		if id != "" {
-			if ids[id] {
-				return errors.New("duplicate notebook cell ID")
-			}
-			ids[id] = true
-		}
-	}
-	return nil
+
+// notebookCells reads only fields the editor interprets. Preserve all other
+// fields in the original document, including future cell types and MIME data.
+type notebookCell struct {
+	ID        string          `json:"id"`
+	Kind      string          `json:"cell_type"`
+	Source    json.RawMessage `json:"source"`
+	Outputs   json.RawMessage `json:"outputs"`
+	generated bool
 }
+
+var validCellID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
+
+func notebookCells(b []byte) ([]notebookCell, error) {
+	if len(b) > MaxNotebookBytes {
+		return nil, errors.New("notebook exceeds 16 MiB")
+	}
+	// JSON object keys in nbformat and JavaScript are case-sensitive. Decode
+	// by exact name so unknown fields such as "Source" cannot replace "source".
+	var root map[string]json.RawMessage
+	var format int
+	var rawCells []map[string]json.RawMessage
+	var metadata map[string]json.RawMessage
+	if json.Unmarshal(b, &root) != nil || json.Unmarshal(root["nbformat"], &format) != nil || format != 4 ||
+		json.Unmarshal(root["cells"], &rawCells) != nil || rawCells == nil || len(rawCells) > 10000 ||
+		(root["metadata"] != nil && json.Unmarshal(root["metadata"], &metadata) != nil) {
+		return nil, errors.New("expected an nbformat 4 notebook with at most 10000 cells")
+	}
+	cells := make([]notebookCell, len(rawCells))
+	ids := make(map[string]bool, len(cells))
+	for i, raw := range rawCells {
+		c := &cells[i]
+		c.Source, c.Outputs = raw["source"], raw["outputs"]
+		if json.Unmarshal(raw["cell_type"], &c.Kind) != nil || (raw["id"] != nil && json.Unmarshal(raw["id"], &c.ID) != nil) {
+			return nil, fmt.Errorf("invalid notebook cell %d", i+1)
+		}
+		if c.Kind == "" {
+			return nil, fmt.Errorf("invalid notebook cell %d", i+1)
+		}
+		if c.ID != "" {
+			if !validCellID.MatchString(c.ID) || ids[c.ID] {
+				return nil, errors.New("invalid or duplicate notebook cell ID")
+			}
+			ids[c.ID] = true
+		}
+		if c.Kind == "code" || c.Kind == "markdown" || c.Kind == "raw" || c.Source != nil {
+			if _, err := cellText(c.Source); err != nil {
+				return nil, fmt.Errorf("cell %d: %w", i+1, err)
+			}
+		}
+		if c.Outputs != nil {
+			var outputs []map[string]json.RawMessage
+			if json.Unmarshal(c.Outputs, &outputs) != nil || outputs == nil {
+				return nil, fmt.Errorf("invalid outputs in cell %d", i+1)
+			}
+			for _, out := range outputs {
+				var kind string
+				if json.Unmarshal(out["output_type"], &kind) != nil || kind == "" {
+					return nil, fmt.Errorf("invalid output in cell %d", i+1)
+				}
+				if kind == "error" && out["traceback"] != nil {
+					var trace []string
+					if json.Unmarshal(out["traceback"], &trace) != nil {
+						return nil, fmt.Errorf("invalid traceback in cell %d", i+1)
+					}
+				}
+			}
+		}
+	}
+	// Keep the suffix order in sync with the editor for older imported notebooks.
+	for i, c := range cells {
+		if c.ID != "" {
+			continue
+		}
+		base := "cell-" + strconv.Itoa(i)
+		id := base
+		for suffix := 1; ids[id]; suffix++ {
+			id = base + "-" + strconv.Itoa(suffix)
+		}
+		cells[i].ID = id
+		cells[i].generated = true
+		ids[id] = true
+	}
+	return cells, nil
+}
+
+func cellText(b json.RawMessage) (string, error) {
+	var s string
+	if len(b) > 0 && b[0] == '"' && json.Unmarshal(b, &s) == nil {
+		return s, nil
+	}
+	var lines []*string
+	if json.Unmarshal(b, &lines) != nil || lines == nil {
+		return "", errors.New("invalid cell source")
+	}
+	var text strings.Builder
+	for _, line := range lines {
+		if line == nil {
+			return "", errors.New("invalid source line")
+		}
+		text.WriteString(*line)
+	}
+	return text.String(), nil
+}
+
+func Validate(b []byte) error {
+	_, err := notebookCells(b)
+	return err
+}
+
+// Keep the bytes and revision intact. For legacy notebooks expose the same
+// IDs to both clients, including the native tool that has no JavaScript.
+func parseDocument(content json.RawMessage) (Document, error) {
+	cells, err := notebookCells(content)
+	if err != nil {
+		return Document{}, err
+	}
+	doc := Document{Content: content, Revision: revision(content)}
+	for _, cell := range cells {
+		if cell.generated {
+			doc.CellIDs = make([]string, len(cells))
+			for i, entry := range cells {
+				doc.CellIDs[i] = entry.ID
+			}
+			break
+		}
+	}
+	return doc, nil
+}
+
 func (d *Documents) Load(project, file string) (Document, error) {
 	if !strings.HasSuffix(strings.ToLower(file), ".ipynb") {
 		return Document{}, errors.New("notebook filename must end with .ipynb")
@@ -73,10 +177,7 @@ func (d *Documents) Load(project, file string) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
-	if err = Validate(b); err != nil {
-		return Document{}, err
-	}
-	return Document{b, revision(b)}, nil
+	return parseDocument(b)
 }
 func (d *Documents) Save(ctx context.Context, project, file, expected string, content json.RawMessage) (Document, error) {
 	d.mu.Lock()
@@ -84,7 +185,8 @@ func (d *Documents) Save(ctx context.Context, project, file, expected string, co
 	if err := d.storage.RequireWrite(); err != nil {
 		return Document{}, err
 	}
-	if err := Validate(content); err != nil {
+	doc, err := parseDocument(content)
+	if err != nil {
 		return Document{}, err
 	}
 	if expected == "" {
@@ -105,38 +207,21 @@ func (d *Documents) Save(ctx context.Context, project, file, expected string, co
 	if err != nil {
 		return Document{}, err
 	}
-	return Document{content, revision(content)}, nil
+	return doc, nil
 }
 
 func CellSource(doc Document, cellID string) (string, error) {
-	var n struct {
-		Cells []map[string]json.RawMessage `json:"cells"`
+	cells, err := notebookCells(doc.Content)
+	if err != nil {
+		return "", err
 	}
-	if json.Unmarshal(doc.Content, &n) != nil {
-		return "", errors.New("invalid notebook")
-	}
-	for i, c := range n.Cells {
-		var id, kind string
-		json.Unmarshal(c["id"], &id)
-		json.Unmarshal(c["cell_type"], &kind)
-		if id == "" {
-			id = fmt.Sprintf("cell-%d", i)
+	for _, cell := range cells {
+		if cell.ID == cellID {
+			if cell.Kind != "code" {
+				return "", errors.New("only code cells can execute")
+			}
+			return cellText(cell.Source)
 		}
-		if id != cellID {
-			continue
-		}
-		if kind != "code" {
-			return "", errors.New("only code cells can execute")
-		}
-		var source string
-		if json.Unmarshal(c["source"], &source) == nil {
-			return source, nil
-		}
-		var lines []string
-		if json.Unmarshal(c["source"], &lines) != nil {
-			return "", errors.New("invalid cell source")
-		}
-		return strings.Join(lines, ""), nil
 	}
 	return "", errors.New("cell no longer exists")
 }

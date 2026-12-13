@@ -413,5 +413,9 @@
   "kaggle.project": "项目",
   "kaggle.active_jobs_count": "{0} 个活动任务",
   "kaggle.open_on_kaggle": "在 Kaggle 上打开",
+  "kaggle.stop_kernel": "停止内核",
+  "kaggle.delete_local": "删除本地文件",
+  "kaggle.version_changed": "无法确认笔记本版本。请重新加载输出。",
+  "kaggle.cell_timed_out": "单元格运行超时。",
   "kaggle.clear_output": "清除输出"
 }

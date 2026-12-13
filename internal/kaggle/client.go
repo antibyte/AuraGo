@@ -138,6 +138,14 @@ func (c *Client) Call(ctx context.Context, op Operation, body any) (json.RawMess
 	}
 	var outcome map[string]json.RawMessage
 	if json.Unmarshal(b, &outcome) == nil {
+		if op.Name == "update_dataset_metadata" {
+			if raw := outcome["errors"]; len(raw) > 0 {
+				var messages []string
+				if json.Unmarshal(raw, &messages) != nil || len(messages) > 0 {
+					return nil, errors.New("Kaggle rejected dataset metadata. Check the submitted fields.")
+				}
+			}
+		}
 		for _, key := range []string{"error", "errorMessage"} {
 			if v := outcome[key]; len(v) > 0 && string(v) != "null" && string(v) != `""` {
 				return nil, errors.New("Kaggle rejected the requested operation")

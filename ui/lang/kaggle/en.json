@@ -413,5 +413,9 @@
   "kaggle.project": "Project",
   "kaggle.active_jobs_count": "{0} active jobs",
   "kaggle.open_on_kaggle": "Open on Kaggle",
+  "kaggle.stop_kernel": "Stop kernel",
+  "kaggle.delete_local": "Delete local file",
+  "kaggle.version_changed": "Could not verify the notebook version. Reload the outputs.",
+  "kaggle.cell_timed_out": "The cell timed out.",
   "kaggle.clear_output": "Clear output"
 }

@@ -413,5 +413,9 @@
   "kaggle.project": "Projet",
   "kaggle.active_jobs_count": "{0} tâches actives",
   "kaggle.open_on_kaggle": "Ouvrir sur Kaggle",
+  "kaggle.stop_kernel": "Arrêter le noyau",
+  "kaggle.delete_local": "Supprimer le fichier local",
+  "kaggle.version_changed": "Impossible de vérifier la version du carnet. Recharge les sorties.",
+  "kaggle.cell_timed_out": "Le délai de la cellule a expiré.",
   "kaggle.clear_output": "Effacer la sortie"
 }

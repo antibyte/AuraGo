@@ -18,6 +18,27 @@
         const t = key => ctx.t('kaggle.' + key);
         let disposed = false, active = 'overview', generation = 0, editor = null, status = {}, catalog = [], defs = {}, projects = [], selectedProject = '', eventSource, jobFilter = 'all', liveState = false, searchInput = null, jobCountTimer = null;
         const requests = new Set();
+        let jobRows = new Map(), pendingSnapshot = null, snapshotEvents = [], resync = false, recovering = false;
+        const stamp = job => (job.updated || '').replace(/Z$/, '').padEnd(29, '0');
+        function mergeJob(job) {
+            const previous = jobRows.get(job.id);
+            if (!previous || !job.updated || stamp(previous) <= stamp(job)) jobRows.set(job.id, job);
+        }
+        function recentJobs() {
+            const rows = [...jobRows.values()].sort((a, b) => String(b.created || '').localeCompare(a.created || ''));
+            for (const job of rows.slice(200)) if (!activeStates.includes(job.status) && job.status !== 'unknown') jobRows.delete(job.id);
+            return rows.filter(job => jobRows.has(job.id));
+        }
+        function fetchJobs() {
+            if (pendingSnapshot) return pendingSnapshot;
+            snapshotEvents = [];
+            pendingSnapshot = api('/jobs').then(rows => {
+                jobRows = new Map(rows.map(job => [job.id, job]));
+                snapshotEvents.forEach(mergeJob);
+                return recentJobs();
+            }).finally(() => { pendingSnapshot = null; snapshotEvents = []; });
+            return pendingSnapshot;
+        }
         const scrollMemory = new Map(), navCounts = new Map();
         host.classList.add('kg-host');
         const root = document.createElement('section'); root.className = 'kg-app'; host.replaceChildren(root);
@@ -98,9 +119,48 @@
             entry.badge.textContent = running ? String(running) : '';
             entry.spoken.textContent = running ? t('active_jobs_count').replace('{0}', String(running)) : '';
         }
-        function scheduleJobCount() {
+        function scheduleJobCount(refresh = false) {
+            resync ||= refresh;
             if (jobCountTimer || disposed) return;
-            jobCountTimer = setTimeout(async () => { jobCountTimer = null; if (disposed) return; try { const all = await api('/jobs'); if (!disposed) syncJobCount(all.filter(job => activeStates.includes(job.status)).length); } catch (_) {} }, 400);
+            jobCountTimer = setTimeout(async () => {
+                try {
+                    if (resync) {
+                        resync = false;
+                        const epoch = generation;
+                        const [next] = await Promise.all([api('/status'), fetchJobs()]);
+                        if (disposed) return;
+                        if (epoch === generation) { status = next; syncNavStatus(); }
+                    }
+                    if (disposed) return;
+                    const rows = recentJobs();
+                    const count = rows.filter(job => activeStates.includes(job.status)).length;
+                    syncJobCount(count);
+                    const stat = panel.querySelector('[data-active-jobs] strong');
+                    if (stat) stat.textContent = String(count);
+                    if (active === 'jobs' && !panel.hasAttribute('aria-busy')) drawJobs(generation, rows);
+                } catch (err) { if (!disposed) error(err); }
+                finally { jobCountTimer = null; if (resync) scheduleJobCount(); }
+            }, 120);
+        }
+        function connectJobs(cursor) {
+            if (disposed || eventSource) return;
+            eventSource = new EventSource('/api/kaggle/events?after=' + (Number(cursor) || 0));
+            eventSource.addEventListener('job', event => {
+                if (disposed) return;
+                let job;
+                try { job = JSON.parse(event.data); } catch (_) {}
+                if (!job?.id || !job.status) { scheduleJobCount(true); return; }
+                if (pendingSnapshot) snapshotEvents.push(job);
+                mergeJob(job); scheduleJobCount();
+            });
+            eventSource.addEventListener('reset', () => scheduleJobCount(true));
+            const live = connected => {
+                liveState = connected;
+                const indicator = panel.querySelector('.kg-live-chip');
+                if (indicator) indicator.dataset.tone = connected ? 'ok' : 'warn';
+            };
+            eventSource.onopen = () => { live(true); if (recovering) scheduleJobCount(true); recovering = false; };
+            eventSource.onerror = () => { live(false); recovering = true; };
         }
         function unavailable(op) {
             const policy = status.policy || {}, access = status.access || {};
@@ -119,15 +179,16 @@
             if (!policy['allow_' + grant] && !(op.operation === 'save_kernel' && policy.allow_create)) return t('allow_' + grant) + ': ' + t('disabled');
             return access.write ? '' : t('policy_help');
         }
-        async function navigate(domain, focus = true) {
+        async function navigate(domain, focus = true, preset = null) {
             const epoch = ++generation;
             if (active) scrollMemory.set(active, main.scrollTop);
             active = domain; disposeEditor(); panel.replaceChildren(); message(''); nav.querySelectorAll('button[data-domain]').forEach(b => b.setAttribute('aria-current', b.dataset.domain === domain ? 'page' : 'false'));
             panel.setAttribute('aria-busy', 'true');
             showLoading(panel);
             try {
-                status = await api('/status'); if (disposed || epoch !== generation) return; syncNavStatus();
-                if (domain === 'overview') await overview(epoch); else if (domain === 'jobs') await jobs(epoch); else await resources(domain, epoch);
+                const next = await api('/status'); if (disposed || epoch !== generation) return;
+                status = next; syncNavStatus(); connectJobs(status.event_cursor);
+                if (domain === 'overview') await overview(epoch); else if (domain === 'jobs') await jobs(epoch); else await resources(domain, epoch, preset);
                 if (disposed || epoch !== generation) return;
                 announce(t(domain));
                 main.scrollTop = scrollMemory.get(domain) || 0;
@@ -137,14 +198,14 @@
         }
         function focusPanel() { const heading = panel.querySelector('h2'); if (heading) heading.focus({ preventScroll: true }); }
         async function overview(epoch) {
-            const [next, allProjects, allJobs] = await Promise.all([api('/status'), api('/projects'), api('/jobs')]); if (disposed || epoch !== generation) return;
-            status = next; projects = allProjects; syncNavStatus(); panel.replaceChildren();
+            const [allProjects, allJobs] = await Promise.all([api('/projects'), fetchJobs()]); if (disposed || epoch !== generation) return;
+            projects = allProjects; panel.replaceChildren();
             title(panel, 'overview');
             const stats = document.createElement('div'); stats.className = 'kg-stats'; panel.append(stats);
             const tile = (label, value, action) => { const card = document.createElement(action ? 'button' : 'div'); card.className = 'kg-stat'; if (action) { card.type = 'button'; card.classList.add('kg-stat-action'); card.addEventListener('click', action); } text(card, t(label), 'small'); const strong = document.createElement('strong'); strong.textContent = value; card.append(strong); stats.append(card); return card; };
             const activeJobs = allJobs.filter(job => activeStates.includes(job.status));
             syncJobCount(activeJobs.length);
-            tile('active_jobs', String(activeJobs.length), () => navigate('jobs'));
+            tile('active_jobs', String(activeJobs.length), () => navigate('jobs')).dataset.activeJobs = 'true';
             tile('connection', !status.enabled ? t('disabled') : status.configured ? t('configured') : t('credentials_missing'));
             tile('permissions', status.read_only ? t('read_only') : t('granted'));
             const used = Number(status.storage_bytes) || 0, max = Number(status.max_storage_bytes) || 0;
@@ -197,6 +258,15 @@
                 if (file.name.toLowerCase().endsWith('.ipynb')) button(rowActions, 'open', () => openNotebook(project, file.name), 'primary');
                 if (/\.(txt|log|csv|tsv|json|md)$/i.test(file.name)) button(rowActions, 'details', async () => { const preview = await api('/runtime', { method: 'POST', body: { operation: 'read_file', project_id: project, file: file.name } }); details(file.name, preview); });
                 const link = document.createElement('a'); link.href = '/api/kaggle/projects/' + project + '/files/' + encodeURIComponent(file.name); link.download = file.name; link.textContent = t('export'); rowActions.append(link);
+                if (file.stamp && titleText.textContent !== 'Chibi Sensei') {
+                    const remove = button(rowActions, 'delete_local', async () => {
+                        if (!await confirmAction('delete_local', titleText.textContent + ' / ' + file.name)) return;
+                        if (!target.isConnected || project !== selectedProject) return;
+                        await api('/projects/' + project + '/files/' + encodeURIComponent(file.name), { method: 'DELETE', headers: { 'If-Match': '"' + file.stamp + '"' } });
+                        if (target.isConnected && project === selectedProject) await navigate('overview');
+                    }, 'danger');
+                    blockButton(remove, status.read_only ? t('read_only') : unavailable({ grant: 'write' }));
+                }
                 row.append(main, rowActions); list.append(row);
             }
         }
@@ -206,7 +276,7 @@
             nav.querySelectorAll('button[data-domain]').forEach(b => b.setAttribute('aria-current', b.dataset.domain === active ? 'page' : 'false'));
             showLoading(panel);
             try {
-                const next = await window.KaggleNotebook(panel, { api, t, project, projectTitle: projects.find(p => p.id === project)?.title || project, file, windowId, notify: message, selectFiles, unavailable, isClosed: () => disposed || epoch !== generation, remote: (doc, revision) => remoteNotebook(project, file, doc, revision), exit: () => navigate(returnDomain) });
+                const next = await window.KaggleNotebook(panel, { api, t, events: eventSource, project, projectTitle: projects.find(p => p.id === project)?.title || project, file, windowId, notify: message, selectFiles, unavailable, isClosed: () => disposed || epoch !== generation, remote: (doc, revision) => remoteNotebook(project, file, doc, revision), exit: () => navigate(returnDomain) });
                 if (disposed || epoch !== generation) next.dispose(); else editor = next;
             } catch (err) { if (disposed || epoch !== generation) return; panel.replaceChildren(); errorState(panel, err, () => openNotebook(project, file).catch(error)); error(err); }
         }
@@ -215,10 +285,23 @@
             status = await api('/status'); const reason = unavailable({ grant: 'execute' }); if (reason) throw Error(reason);
             const values = await formDialog(t('kaggle_run'), { slug: { type: 'string' }, newTitle: { type: 'string' }, datasetDataSources: { type: 'array', items: { type: 'string' } }, competitionDataSources: { type: 'array', items: { type: 'string' } }, modelDataSources: { type: 'array', items: { type: 'string' } } }, {}, t('remote_hint'));
             if (!values) return;
-            const result = await api('/operations', { method: 'POST', body: { domain: 'notebooks', operation: 'save_kernel', parameters: { ...values, text: JSON.stringify(doc), kernelType: 'notebook', language: 'python', kernelExecutionType: 'SAVE_AND_RUN_ALL', isPrivate: true, enableGpu: false, enableTpu: false, enableInternet: false } } });
-            message(t('job_created') + ': ' + result.job.id, 'success'); announce(t('job_created'));
+            const result = await api('/operations', { method: 'POST', body: { id: requestID(), domain: 'notebooks', operation: 'save_kernel', parameters: { ...values, text: JSON.stringify(doc), kernelType: 'notebook', language: 'python', kernelExecutionType: 'SAVE_AND_RUN_ALL', isPrivate: true, enableGpu: false, enableTpu: false, enableInternet: false } } });
+            reportJob(result.job);
         }
-        async function resources(domain, epoch) {
+        function reportJob(job) {
+            if (['unknown', 'failed'].includes(job.status)) { message(job.error || t('state_' + job.status), 'error'); return; }
+            message(t('job_created') + ': ' + job.id, 'success'); announce(t('job_created'));
+        }
+        function requestID() { return crypto.randomUUID().replaceAll('-', ''); }
+        function confirmAction(key, resource) {
+            return new Promise(resolve => {
+                const dialog = modal(t(key));
+                text(dialog.body, resource, 'strong');
+                button(dialog.actions, key, () => { dialog.close(); resolve(true); }, 'danger');
+                dialog.cancel = () => resolve(false);
+            });
+        }
+        async function resources(domain, epoch, preset) {
             panel.replaceChildren();
             title(panel, domain); if (!status.enabled) { emptyState(panel, t('enable_first')); return; }
             const controls = document.createElement('div'); controls.className = 'kg-toolbar'; panel.append(controls);
@@ -226,10 +309,10 @@
             const search = document.createElement('input'); search.type = 'search'; search.placeholder = t('search'); search.setAttribute('aria-label', t('search')); search.setAttribute('aria-keyshortcuts', '/');
             searchInput = search;
             const clearSearch = document.createElement('button'); clearSearch.type = 'button'; clearSearch.className = 'kg-search-clear'; clearSearch.textContent = '×'; clearSearch.setAttribute('aria-label', t('clear_search')); clearSearch.title = t('clear_search'); clearSearch.hidden = true;
-            clearSearch.addEventListener('click', () => { search.value = ''; clearSearch.hidden = true; search.focus(); });
-            search.addEventListener('input', () => { clearSearch.hidden = !search.value; });
+            clearSearch.addEventListener('click', () => { search.value = ''; clearSearch.hidden = true; invalidate(); search.focus(); });
+            search.addEventListener('input', () => { clearSearch.hidden = !search.value; invalidate(); });
             searchWrap.append(search, clearSearch); controls.append(searchWrap);
-            const items = catalog.filter(op => op.domain === domain); const chooser = select(controls, items.map(op => [op.operation, t('verb_' + verb(op.operation)) + ' · ' + op.operation]), listOperations[domain]); chooser.setAttribute('aria-label', t('operation'));
+            const items = catalog.filter(op => op.domain === domain); const chooser = select(controls, items.map(op => [op.operation, t('verb_' + verb(op.operation)) + ' · ' + op.operation]), preset?.operation || listOperations[domain]); chooser.setAttribute('aria-label', t('operation'));
             let readForm;
             let executeButton;
             let refreshButton;
@@ -239,7 +322,16 @@
             const hint = document.createElement('p'); hint.className = 'kg-hint'; hint.textContent = t('api_fields_hint'); hint.hidden = true;
             panel.append(reason, filters, hint);
             const searchField = domain === 'forums' ? 'searchQuery' : domain === 'benchmarks' ? 'regexFilter' : 'search';
+            let query = null, sequence = 0, pending = false;
+            const invalidate = () => {
+                sequence++; query = null; pending = false;
+                executeButton.removeAttribute('aria-busy');
+                refreshButton.hidden = true; blockButton(refreshButton, t('resources_hint'));
+                output.replaceChildren(); output.dataset.shown = '0'; output.removeAttribute('aria-busy');
+                message('');
+            };
             const drawForm = () => {
+                invalidate();
                 const op = items.find(o => o.operation === chooser.value); if (!op) return;
                 fields.replaceChildren(); const properties = { ...op.schema.properties };
                 const supports = !!properties[searchField];
@@ -250,48 +342,125 @@
                 const extended = Object.keys(properties);
                 filters.hidden = !extended.length;
                 filters.open = extended.length > 0 && op.operation !== listOperations[domain];
-                readForm = schemaFields(fields, properties, {}, 0);
+                readForm = schemaFields(fields, properties, preset?.parameters || {}, 0);
                 const why = unavailable(op); reason.textContent = why; reason.hidden = !why;
                 hint.hidden = !extended.length;
-                if (executeButton) blockButton(executeButton, why);
+                blockButton(executeButton, why);
+                executeButton.textContent = op.grant === 'delete' ? t('verb_delete') + ' · ' + op.operation : t('execute');
+                executeButton.classList.toggle('kg-btn-danger', op.grant === 'delete');
             };
-            chooser.addEventListener('change', drawForm);
+            chooser.addEventListener('change', () => { preset = null; drawForm(); });
+            fields.addEventListener('input', () => { preset = null; invalidate(); });
+            fields.addEventListener('change', () => { preset = null; invalidate(); });
             const output = document.createElement('div'); output.className = 'kg-results'; panel.append(output);
-            const execute = async (pageToken, append) => {
-                status = await api('/status'); const op = items.find(o => o.operation === chooser.value); const why = unavailable(op); if (why) { drawForm(); throw Error(why); }
-                const parameters = readForm(); if (search.value && op.schema.properties[searchField]) parameters[searchField] = search.value; if (pageToken) parameters.pageToken = pageToken;
-                let transfer = {};
-                if (op.grant === 'download' || op.operation.includes('upload')) { transfer = await formDialog(t('destination'), { project_id: { type: 'string', enum: projects.map(p => p.id) }, file: { type: 'string' } }); if (!transfer) return; }
-                message(t('loading'));
-                const loader = showLoading(output); output.setAttribute('aria-busy', 'true');
-                let result;
-                try { result = await api('/operations', { method: 'POST', body: { domain, operation: op.operation, parameters, ...transfer } }); }
-                finally { loader.remove(); output.setAttribute('aria-busy', 'false'); }
-                if (disposed || epoch !== generation) return;
-                if (result.job) { message(t('job_created') + ': ' + result.job.id, 'success'); announce(t('job_created')); return; }
-                message(''); renderResults(output, result.data, domain, append, token => execute(token, true)); if (refreshButton) { refreshButton.hidden = false; refreshButton.disabled = false; }
+            const execute = async (previous = null, page = null) => {
+                if (pending || disposed || epoch !== generation) return;
+                const op = previous?.op || items.find(o => o.operation === chooser.value);
+                if (!op || op.operation !== chooser.value || (previous && (previous !== query || op.grant !== 'read'))) return;
+                const parameters = previous ? { ...previous.parameters } : readForm();
+                if (!previous && search.value && op.schema.properties[searchField]) parameters[searchField] = search.value;
+                const numeric = op.operation === 'list_competition_topics';
+                if (numeric) parameters.page = page || 1;
+                else if (page) parameters.pageToken = page;
+                const snapshot = previous || { op, parameters: { ...parameters }, version: preset?.version };
+                const sequenceID = ++sequence;
+                const current = () => !disposed && epoch === generation && sequence === sequenceID && chooser.value === op.operation;
+                pending = true;
+                let loader;
+                try {
+                    const next = await api('/status');
+                    if (!current()) return;
+                    status = next; syncNavStatus();
+                    const why = unavailable(op); blockButton(executeButton, why);
+                    if (why) throw Error(why);
+                    let transfer = {};
+                    if (op.grant === 'delete' || op.grant === 'publish' || op.grant === 'submit' || parameters.body?.deleteOldVersions) {
+                        const key = parameters.body?.deleteOldVersions ? 'verb_delete' : 'verb_' + op.grant;
+                        if (!await confirmAction(key, op.operation + ' · ' + JSON.stringify(parameters)) || !current()) return;
+                    }
+                    if (op.grant === 'download' || op.operation.includes('upload')) {
+                        transfer = await formDialog(t('destination'), destinationFields(), { project_id: selectedProject });
+                        if (!transfer || !current()) return;
+                    }
+                    message(t('loading'));
+                    loader = showLoading(output); output.setAttribute('aria-busy', 'true');
+                    const request = { domain, operation: op.operation, parameters, ...transfer };
+                    if (op.grant !== 'read') request.id = requestID();
+                    const versioned = op.operation === 'list_kernel_session_output' && parameters.userName && parameters.kernelSlug && !parameters.versionLabel;
+                    const version = versioned ? await latestVersion(parameters).catch(() => null) : null;
+                    if (!current()) return;
+                    if (snapshot.version && version !== Number(snapshot.version)) throw Error(t('version_changed'));
+                    const result = await api('/operations', { method: 'POST', body: request });
+                    if (!current()) return;
+                    if (result.job) { reportJob(result.job); return; }
+                    if (op.grant !== 'read') return;
+                    if (version && await latestVersion(parameters).catch(() => null) !== version) throw Error(t('version_changed'));
+                    if (!current()) return;
+                    message('');
+                    if (version) snapshot.version = version;
+                    query = snapshot;
+                    renderResults(output, result.data, snapshot, !!page, token => execute(snapshot, token), parameters.page);
+                    refreshButton.hidden = false; blockButton(refreshButton, '');
+                } catch (err) {
+                    if (current()) error(err);
+                } finally {
+                    loader?.remove();
+                    if (current()) { pending = false; output.setAttribute('aria-busy', 'false'); }
+                }
             };
             executeButton = button(controls, 'execute', () => execute(), 'primary');
-            refreshButton = button(controls, 'refresh', () => execute(), 'quiet'); refreshButton.hidden = true;
-            drawForm(); search.addEventListener('keydown', event => { if (event.key === 'Enter' && !executeButton.disabled) execute().catch(error); else if (event.key === 'Escape' && search.value) { event.preventDefault(); search.value = ''; clearSearch.hidden = true; } });
-            if (!output.childElementCount) emptyState(output, t('resources_hint'));
+            refreshButton = button(controls, 'refresh', () => query && execute(query), 'quiet');
+            drawForm();
+            search.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && !executeButton.disabled) executeButton.click();
+                else if (event.key === 'Escape' && search.value) { event.preventDefault(); search.value = ''; clearSearch.hidden = true; invalidate(); }
+            });
+            if (preset) await execute();
+            else emptyState(output, t('resources_hint'));
+        }
+        function destinationFields() {
+            if (!projects.length) throw Error(t('no_projects'));
+            return { project_id: { type: 'string', enum: projects.map(p => p.id), minLength: 1 }, file: { type: 'string', minLength: 1 } };
+        }
+        async function latestVersion({ userName, kernelSlug }) {
+            const result = await api('/operations', { method: 'POST', body: { domain: 'notebooks', operation: 'get_kernel', parameters: { userName, kernelSlug } } });
+            const version = Number(result.data?.metadata?.currentVersionNumber);
+            return Number.isSafeInteger(version) && version > 0 ? version : null;
+        }
+        async function downloadOutput({ parameters, version }, filePath) {
+            const op = { grant: 'download' };
+            const fields = destinationFields();
+            if (!version) fields.versionNumber = { type: 'integer', minLength: 1 };
+            const name = filePath.split('/').pop();
+            const job = await formDialog(t('verb_download'), fields, { project_id: selectedProject, file: name },
+                filePath + ' · ' + t('version') + ' ' + (version || parameters.versionLabel || ''), async values => {
+                    const { project_id, file } = values;
+                    const versionNumber = Number(version || values.versionNumber);
+                    if (!Number.isSafeInteger(versionNumber) || versionNumber <= 0) throw Error(t('version') + ' · ' + t('required'));
+                    status = await api('/status');
+                    const why = unavailable(op);
+                    if (why) throw Error(why);
+                    const result = await api('/operations', { method: 'POST', body: {
+                        id: requestID(), domain: 'notebooks', operation: 'download_kernel_output', project_id, file,
+                        parameters: { ownerSlug: parameters.userName, kernelSlug: parameters.kernelSlug, filePath, versionNumber }
+                    } });
+                    return result.job;
+                });
+            if (job) reportJob(job);
         }
         function referenceOf(item) {
             if (!item || typeof item !== 'object') return '';
-            if (item.ref) return String(item.ref);
-            if (item.author && item.slug) return String(item.author) + '/' + String(item.slug);
-            return item.slug || item.name || item.id || '';
+            if (item.fileName) return String(item.fileName);
+            if (typeof item.ref === 'string') return item.ref.replace(/^\/?(?:code|datasets|models|competitions)\//, '').replace(/^\//, '');
+            if (item.slug && typeof item.slug === 'object') return [item.slug.ownerSlug, item.slug.taskSlug || item.slug.modelSlug].filter(Boolean).join('/');
+            if (item.author && item.slug) return item.author + '/' + item.slug;
+            return String(item.slug || item.name || item.id || '');
         }
-        // The public page of a resource, so a listed entry can be opened on Kaggle itself.
         function siteOf(domain, item) {
-            const path = sitePaths[domain]; if (!path) return '';
-            const reference = String(referenceOf(item) || '');
-            if (!reference || /^https?:/i.test(reference)) return '';
-            const parts = reference.split('/').filter(Boolean);
-            if (!parts.length) return '';
-            if (domain === 'competitions') return 'https://www.kaggle.com/competitions/' + encodeURIComponent(parts[0]);
-            if (parts.length < 2) return '';
-            return 'https://www.kaggle.com/' + path + '/' + encodeURIComponent(parts[0]) + '/' + encodeURIComponent(parts[1]);
+            const path = sitePaths[domain], reference = referenceOf(item);
+            if (!path) return '';
+            const valid = domain === 'competitions' ? /^[a-zA-Z0-9_-]+$/ : /^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/;
+            return valid.test(reference) ? 'https://www.kaggle.com/' + path + '/' + reference : '';
         }
         async function copyReference(value, source) {
             try {
@@ -301,9 +470,27 @@
                 message(t('copied') + ': ' + value, 'success');
             } catch (_) { message(t('error'), 'error'); }
         }
-        function renderResults(parent, data, domain, append, next) {
-            const list = Array.isArray(data) ? data : Object.values(data || {}).find(Array.isArray);
-            if (!list) { if (!append) { parent.replaceChildren(); parent.dataset.shown = '0'; } detailsInto(parent, data); return; }
+        function renderResults(parent, data, snapshot, append, next, page) {
+            const { domain, operation } = snapshot.op;
+            const fields = {
+                list_datasets: 'datasets', list_dataset_files: 'datasetFiles', list_models: 'models',
+                list_model_instances: 'instances', list_model_instance_versions: 'versionList', list_model_instance_version_files: 'files',
+                list_kernels: 'kernels', list_kernel_files: 'files', list_kernel_session_output: 'files',
+                list_competitions: 'competitions', list_submissions: 'submissions', list_team_public_submissions: 'submissions',
+                get_leaderboard: 'submissions', list_data_files: 'files', list_competition_pages: 'pages', list_competition_topics: 'topics',
+                list_topic_messages: 'messages', list_benchmark_tasks: 'tasks', list_benchmark_task_runs: 'runs',
+                get_benchmark_leaderboard: 'rows', list_benchmark_models: 'benchmarkModels', list_forums: 'forums',
+                list_topics: 'topics', list_dataset_topics: 'topics', list_model_topics: 'topics', list_benchmark_topics: 'topics',
+                list_kernel_topics: 'topics', list_comments: 'comments'
+            };
+            const key = fields[operation];
+            const list = Array.isArray(data) ? data : key && (data?.[key] || data?.items);
+            if (!append) { parent.replaceChildren(); parent.dataset.shown = '0'; }
+            if (!Array.isArray(list)) { detailsInto(parent, data); return; }
+            if (!append && !Array.isArray(data)) {
+                const meta = Object.fromEntries(Object.entries(data).filter(([field]) => ![key, 'items', 'pageToken', 'nextPageToken'].includes(field)));
+                if (Object.keys(meta).length) detailsInto(parent, meta);
+            }
             let head = parent.querySelector('.kg-results-head'), listBox = parent.querySelector('.kg-results-list'), pager = parent.querySelector('.kg-pager');
             if (!head || !listBox || !pager) {
                 parent.querySelectorAll('.kg-empty').forEach(el => el.remove());
@@ -319,24 +506,29 @@
             head.replaceChildren(headLabel, headCount);
             pager.replaceChildren();
             if (!shown) { const empty = document.createElement('div'); empty.className = 'kg-empty'; text(empty, t('no_results')); listBox.append(empty); return; }
-            for (const item of list) {
+            for (const value of list) {
+                const item = value && typeof value === 'object' ? value : { name: String(value) };
                 const row = document.createElement('div'); row.className = 'kg-resource';
                 const main = document.createElement('div'); main.className = 'kg-resource-main';
-                text(main, item.title || item.name || item.ref || item.slug || item.id || '—', 'strong');
+                text(main, item.title || item.name || item.fileName || referenceOf(item) || item.message || item.text || t('details'), 'strong');
                 const description = item.subtitle || item.description || item.url || ''; if (description) text(main, String(description).slice(0, 220), 'small');
                 const reference = referenceOf(item);
                 if (reference) { const ref = document.createElement('code'); ref.className = 'kg-reference'; ref.textContent = reference; main.append(ref); }
                 const rowActions = document.createElement('div'); rowActions.className = 'kg-resource-actions';
                 if (reference) button(rowActions, 'copy', event => copyReference(reference, event.currentTarget), 'quiet');
-                const site = siteOf(domain, item);
+                const site = listOperations[domain] === operation ? siteOf(domain, item) : '';
                 if (site) { const link = document.createElement('a'); link.className = 'kg-link-button'; link.href = site; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = t('open_on_kaggle'); link.title = t('open_on_kaggle'); rowActions.append(link); }
                 button(rowActions, 'details', () => details(t(domain), item));
-                if (domain === 'notebooks') button(rowActions, 'import_notebook', () => importNotebook(item));
+                if (operation === 'list_kernels') button(rowActions, 'import_notebook', () => importNotebook(item));
+                if (operation === 'list_kernel_session_output' && item.fileName && snapshot.parameters.userName && snapshot.parameters.kernelSlug) {
+                    blockButton(button(rowActions, 'verb_download', () => downloadOutput(snapshot, item.fileName)), unavailable({ grant: 'download' }));
+                }
                 row.append(main, rowActions); listBox.append(row);
             }
-            const token = data?.nextPageToken || data?.pageToken; if (token && next) button(pager, 'next', () => next(token));
+            const token = operation === 'list_competition_topics' ? (list.length && shown < Number(data.totalCount) ? page + 1 : null) : data?.nextPageToken || data?.pageToken;
+            if (token && next) button(pager, 'next', () => next(token));
         }
-        async function importNotebook(item) { const ref = item.ref || (item.author && item.slug ? item.author + '/' + item.slug : ''); const values = await formDialog(t('import_notebook'), { userName: { type: 'string' }, kernelSlug: { type: 'string' }, project_id: { type: 'string', enum: projects.map(p => p.id) }, fileName: { type: 'string' } }, { userName: ref.split('/')[0] || '', kernelSlug: ref.split('/')[1] || '', fileName: (ref.split('/')[1] || 'notebook') + '.ipynb' }); if (!values) return; const { project_id, fileName, ...parameters } = values; const result = await api('/operations', { method: 'POST', body: { domain: 'notebooks', operation: 'get_kernel', parameters } }); const content = JSON.parse(result.data.blob.source); await api('/projects/' + project_id + '/notebooks/' + encodeURIComponent(fileName), { method: 'PUT', headers: { 'If-None-Match': '*' }, body: content }); await openNotebook(project_id, fileName); }
+        async function importNotebook(item) { const ref = referenceOf(item); const values = await formDialog(t('import_notebook'), { userName: { type: 'string' }, kernelSlug: { type: 'string' }, project_id: { type: 'string', enum: projects.map(p => p.id) }, fileName: { type: 'string' } }, { userName: ref.split('/')[0] || '', kernelSlug: ref.split('/')[1] || '', fileName: (ref.split('/')[1] || 'notebook') + '.ipynb' }); if (!values) return; const { project_id, fileName, ...parameters } = values; const result = await api('/operations', { method: 'POST', body: { domain: 'notebooks', operation: 'get_kernel', parameters } }); const content = JSON.parse(result.data.blob.source); await api('/projects/' + project_id + '/notebooks/' + encodeURIComponent(fileName), { method: 'PUT', headers: { 'If-None-Match': '*' }, body: content }); await openNotebook(project_id, fileName); }
         function detailsInto(parent, data) { if (!data || typeof data !== 'object') { text(parent, String(data ?? '')); return; } const list = document.createElement('dl'); list.className = 'kg-details'; for (const [key, value] of Object.entries(data)) { text(list, fieldLabel(key), 'dt'); const term = document.createElement('dd'); if (value && typeof value === 'object') { const pre = document.createElement('pre'); pre.textContent = JSON.stringify(value, null, 2); term.append(pre); } else term.textContent = String(value ?? ''); list.append(term); } parent.append(list); }
         function details(name, data) { const d = modal(name); detailsInto(d.body, data); button(d.actions, 'close', d.close, 'primary'); }
         function cancelUnavailable(job) {
@@ -361,16 +553,19 @@
             check.focus();
         }
         async function jobs(epoch) {
-            const [all, current] = await Promise.all([api('/jobs'), api('/status')]);
-            if (disposed || epoch !== generation) return;
-            status = current; panel.replaceChildren(); title(panel, 'jobs');
+            const all = await fetchJobs();
+            if (!disposed && epoch === generation) drawJobs(epoch, all);
+        }
+        function drawJobs(epoch, all) {
+            const scroll = main.scrollTop;
+            panel.replaceChildren(); title(panel, 'jobs');
             const filters = document.createElement('div'); filters.className = 'kg-toolbar'; panel.append(filters);
             const counts = { all: all.length, active: 0, failed: 0 };
             for (const job of all) { if (activeStates.includes(job.status)) counts.active++; if (job.status === 'failed') counts.failed++; }
             syncJobCount(counts.active);
             for (const key of ['all', 'active', 'state_failed']) {
                 const filter = key === 'state_failed' ? 'failed' : key;
-                const chipButton = button(filters, key, () => { jobFilter = filter; jobs(epoch).catch(error); }, 'quiet');
+                const chipButton = button(filters, key, () => { jobFilter = filter; drawJobs(epoch, recentJobs()); }, 'quiet');
                 chipButton.setAttribute('aria-pressed', jobFilter === filter ? 'true' : 'false');
                 const badge = document.createElement('span'); badge.className = 'kg-chip-count'; badge.textContent = String(counts[filter]); chipButton.append(badge);
             }
@@ -406,12 +601,19 @@
                 }
                 if (job.status === 'unknown' && status.can_resolve_unknown) button(rowActions, 'resolve_unknown', () => resolveUnknown(job, epoch));
                 if (cancelOnSite) {
-                    const link = document.createElement('a'); const ref = job.result?.ref;
+                    const link = document.createElement('a'); const ref = referenceOf(job.result);
                     link.href = typeof ref === 'string' && /^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(ref) ? 'https://www.kaggle.com/code/' + ref : 'https://www.kaggle.com/code';
                     link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = t('cancel_on_site'); link.title = t('cancel_on_site'); rowActions.append(link);
                 }
+                if (job.operation === 'save_kernel' && job.status === 'completed' && job.result?.versionNumber) {
+                    const [userName, kernelSlug] = referenceOf(job.result).split('/');
+                    if (userName && kernelSlug) button(rowActions, 'cell_output', () => navigate('notebooks', true, {
+                        operation: 'list_kernel_session_output', parameters: { userName, kernelSlug }, version: job.result.versionNumber
+                    }));
+                }
                 row.append(main, rowActions); list.append(row);
             }
+            main.scrollTop = scroll;
         }
         function fieldLabel(key) { return fieldWords[key] ? t(fieldWords[key]) : key; }
         function schemaFields(parent, properties, initial, depth) {
@@ -435,8 +637,15 @@
             const dialog = document.createElement('dialog'); dialog.className = 'kg-dialog'; dialog.setAttribute('aria-label', name); const hostWidth = host.clientWidth || host.getBoundingClientRect().width; if (hostWidth) dialog.style.setProperty('--kg-host-width', hostWidth + 'px'); const heading = document.createElement('h2'); heading.textContent = name; dialog.append(heading); const body = document.createElement('div'); body.className = 'kg-dialog-body'; dialog.append(body); const feedback = document.createElement('p'); feedback.className = 'kg-error'; feedback.setAttribute('role', 'alert'); dialog.append(feedback); const actions = document.createElement('div'); actions.className = 'kg-toolbar'; dialog.append(actions); root.append(dialog); const result = { body, actions, cancel: null, close() { dialog.close(); dialog.remove(); if (returnFocus?.isConnected) returnFocus.focus(); } }; dialog.addEventListener('cancel', event => { event.preventDefault(); result.cancel?.(); result.close(); }); button(actions, 'cancel', () => { result.cancel?.(); result.close(); }); dialog.showModal(); return result;
         }
         function formDialog(name, properties, initial = {}, hint = '', submit) { return new Promise(resolve => { const dialog = modal(name); if (hint) text(dialog.body, hint); const read = schemaFields(dialog.body, properties, initial, 0); button(dialog.actions, 'continue', async () => { const values = read(); const result = submit ? await submit(values) : values; if (!dialog.body.isConnected) return; dialog.close(); resolve(result); }, 'primary'); dialog.cancel = () => resolve(null); dialog.body.querySelector('input,select,textarea')?.focus(); }); }
-        (async () => { try { const [capabilities, next, allProjects] = await Promise.all([api('/capabilities'), api('/status'), api('/projects')]); if (disposed) return; catalog = capabilities.operations; defs = capabilities.definitions; status = next; projects = allProjects; syncNavStatus(); await navigate('overview', false); eventSource = new EventSource('/api/kaggle/events'); eventSource.addEventListener('job', () => { scheduleJobCount(); if (active === 'jobs') jobs(generation).catch(error); }); eventSource.onopen = () => { liveState = true; }; eventSource.onerror = () => { liveState = false; }; } catch (err) { error(err); } })();
-        instances.set(windowId, { dispose() { disposed = true; generation++; disposeEditor(); eventSource?.close(); requests.forEach(c => c.abort()); root.querySelectorAll('dialog').forEach(d => d.dispatchEvent(new Event('cancel'))); host.classList.remove('kg-host'); } });
+        (async () => {
+            try {
+                const capabilities = await api('/capabilities');
+                if (disposed) return;
+                catalog = capabilities.operations; defs = capabilities.definitions;
+                await navigate('overview', false);
+            } catch (err) { error(err); }
+        })();
+        instances.set(windowId, { dispose() { disposed = true; generation++; clearTimeout(jobCountTimer); disposeEditor(); eventSource?.close(); requests.forEach(c => c.abort()); root.querySelectorAll('dialog').forEach(d => d.dispatchEvent(new Event('cancel'))); host.classList.remove('kg-host'); } });
     }
     function dispose(id) { instances.get(id)?.dispose(); instances.delete(id); }
     window.KaggleApp = { render, dispose };

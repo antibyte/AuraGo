@@ -52,14 +52,16 @@ func (s *Service) pollRemote() {
 	if err != nil {
 		return
 	}
-	active := false
+	tracked := jobs[:0]
 	for _, j := range jobs {
+		if s.reconcileReceipt(ctx, j) {
+			continue
+		}
 		if j.Status == "remote_running" || j.Status == "cancel_requested" {
-			active = true
-			break
+			tracked = append(tracked, j)
 		}
 	}
-	if !active {
+	if len(tracked) == 0 {
 		return
 	}
 	snap, c, err := s.client()
@@ -70,8 +72,8 @@ func (s *Service) pollRemote() {
 	if err != nil {
 		return
 	}
-	for _, j := range jobs {
-		if j.Account != account || j.Status != "remote_running" && j.Status != "cancel_requested" {
+	for _, j := range tracked {
+		if j.Account != account {
 			continue
 		}
 		if j.Domain == "benchmarks" && j.Status == "remote_running" {
@@ -89,11 +91,8 @@ func (s *Service) pollRemote() {
 			continue
 		}
 		if j.Domain == "notebooks" {
-			owner, slug, ok := notebookRef(stringValue(r, "ref"))
-			if !ok {
-				owner, slug, ok = notebookRef(stringValue(p, "slug"))
-			}
-			if !ok || r["versionNumber"] == nil {
+			owner, slug, version, ok := notebookReceipt(p, r)
+			if !ok || j.Operation != "save_kernel" {
 				continue
 			}
 			op, _ := Lookup("notebooks", "get_kernel_session_status")
@@ -111,6 +110,9 @@ func (s *Service) pollRemote() {
 			}
 			state := strings.ToUpper(stringValue(response, "status"))
 			status := remoteState(state)
+			if status != "" && !s.verifyNotebookVersion(ctx, c, j, owner, slug, version, snap.Config.RemoteTimeoutMinutes) {
+				continue
+			}
 			r["remote_status"] = state
 			// Any answered status read ends a run of "not found" answers.
 			delete(r, notFoundCountKey)
@@ -333,44 +335,128 @@ func (s *Service) cancelRemote(ctx context.Context, j Job) error {
 	if account != j.Account {
 		return errors.New("job belongs to another Kaggle account")
 	}
+	_, err = s.sendCancellation(ctx, c, j, true)
+	return err
+}
+
+func (s *Service) sendCancellation(ctx context.Context, c *Client, j Job, includeActive bool) (json.RawMessage, error) {
 	var r map[string]any
 	decodeResponse(j.Result, &r)
 	var op Operation
 	var params map[string]any
 	if j.Domain == "notebooks" {
 		if r["kernelSessionId"] == nil {
-			return errors.New("Kaggle did not return a verifiable session ID; cancel this run on Kaggle")
+			return nil, errors.New("Kaggle did not return a verifiable session ID; cancel this run on Kaggle")
 		}
 		op, _ = Lookup("notebooks", "cancel_kernel_session")
 		params = map[string]any{"kernelSessionId": r["kernelSessionId"]}
 	} else if j.Domain == "benchmarks" {
 		ids := benchmarkRunIDs(r)
 		if len(ids) == 0 {
-			return errors.New("Kaggle did not return run IDs")
+			return nil, errors.New("Kaggle did not return run IDs")
 		}
 		values := []any{}
 		for id := range ids {
 			values = append(values, json.Number(id))
 		}
 		op, _ = Lookup("benchmarks", "api_cancel_benchmark_task_runs")
-		params = map[string]any{"runIds": map[string]any{"ids": values}, "includeActive": true}
+		params = map[string]any{"runIds": map[string]any{"ids": values}, "includeActive": includeActive}
 	} else {
-		return errors.New("job does not support remote cancellation")
+		return nil, errors.New("job does not support remote cancellation")
 	}
 	raw, _ := json.Marshal(params)
 	_, typed, err := Decode(op, raw)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	claimed, err := s.Store.claimCancellation(ctx, j.ID)
-	if err != nil || !claimed {
-		return err
+	if err != nil {
+		return nil, err
 	}
-	if _, err = c.Call(ctx, op, typed); err != nil {
+	if !claimed {
+		current, err := s.Store.Get(ctx, j.ID)
+		if err != nil {
+			return nil, err
+		}
+		if current.Status != "cancel_requested" {
+			return nil, errors.New("job is not active")
+		}
+		return json.RawMessage(`{"alreadyRequested":true}`), nil
+	}
+	response, err := c.Call(ctx, op, typed)
+	if err != nil {
 		final, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer done()
 		_ = s.Store.update(final, j.ID, "cancel_requested", j.Progress, j.Result, PublicError(err))
-		return err
 	}
-	return s.Store.update(ctx, j.ID, "cancel_requested", j.Progress, j.Result, "")
+	return response, err
+}
+
+// Keep the catalog acknowledgement separate from each original run. The same
+// durable claim also protects Jobs, runtime cancellation and the timeout path.
+func (s *Service) cancelTracked(ctx context.Context, c *Client, op Operation, p map[string]any, account string) (json.RawMessage, error) {
+	jobs, err := s.Store.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	wanted := map[string]bool{}
+	if op.Name == "cancel_kernel_session" {
+		wanted[fmt.Sprint(p["kernelSessionId"])] = true
+	} else {
+		wrapper, _ := p["runIds"].(map[string]any)
+		ids, _ := wrapper["ids"].([]any)
+		for _, id := range ids {
+			wanted[fmt.Sprint(id)] = true
+		}
+	}
+	var targets []Job
+	for _, job := range jobs {
+		if job.Account != account {
+			continue
+		}
+		var result map[string]any
+		if decodeResponse(job.Result, &result) != nil {
+			continue
+		}
+		var ids map[string]bool
+		switch {
+		case job.Operation == "save_kernel" && op.Name == "cancel_kernel_session" && result["kernelSessionId"] != nil:
+			ids = map[string]bool{fmt.Sprint(result["kernelSessionId"]): true}
+		case job.Operation == "batch_schedule_benchmark_task_runs" && op.Name == "api_cancel_benchmark_task_runs":
+			ids = benchmarkRunIDs(result)
+		default:
+			continue
+		}
+		matched := 0
+		for id := range ids {
+			if wanted[id] {
+				matched++
+			}
+		}
+		if matched == 0 {
+			continue
+		}
+		if matched != len(ids) {
+			return nil, errors.New("cancellation must identify the complete tracked run")
+		}
+		for id := range ids {
+			delete(wanted, id)
+		}
+		targets = append(targets, job)
+	}
+	if len(wanted) != 0 || len(targets) == 0 {
+		return nil, errors.New("untracked cancellation")
+	}
+	var results []json.RawMessage
+	for _, target := range targets {
+		response, err := s.sendCancellation(ctx, c, target, boolValue(p, "includeActive"))
+		if err != nil {
+			return nil, err
+		}
+		results = append(results, response)
+	}
+	if len(results) == 1 {
+		return results[0], nil
+	}
+	return json.Marshal(map[string]any{"acknowledgements": results})
 }

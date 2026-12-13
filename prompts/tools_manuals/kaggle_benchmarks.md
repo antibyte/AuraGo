@@ -35,6 +35,6 @@ Use this optional native tool for Kaggle benchmarks. Discover its current schema
 
 Integration activation, current global gates and operation grants apply equally to the agent and Desktop. Read-only blocks remote mutations and execution. Downloads require the download grant and filesystem writes. Writes require the authenticated owner or an explicitly allowed owner. Creating public resources or changing existing public resources also requires publication permission. New resources default to private where supported. Granted work needs no additional per-operation confirmation.
 
-Schedule exactly one task and one model version per durable job. Inspect quota and run status before scheduling. Task deletion and benchmark agent execution are not exposed. Cancellation applies only to tracked account-owned runs; poll until the remote terminal state is confirmed.
+Schedule exactly one task and one model version per durable job. Inspect quota and run status before scheduling. Task deletion and benchmark agent execution are not exposed. Cancellation applies only to tracked account-owned runs. A cancellation command and the original run have separate receipts. Check the original run for a confirmed terminal state. Never retry a lost cancellation through another interface.
 
 See `documentation/kaggle.md` for setup, lifecycle, storage and runtime details.

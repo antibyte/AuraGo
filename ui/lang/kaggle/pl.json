@@ -413,5 +413,9 @@
   "kaggle.project": "Projekt",
   "kaggle.active_jobs_count": "{0} aktywnych zadań",
   "kaggle.open_on_kaggle": "Otwórz na Kaggle",
+  "kaggle.stop_kernel": "Zatrzymaj jądro",
+  "kaggle.delete_local": "Usuń plik lokalny",
+  "kaggle.version_changed": "Nie udało się potwierdzić wersji notatnika. Wczytaj ponownie wyniki.",
+  "kaggle.cell_timed_out": "Upłynął limit czasu komórki.",
   "kaggle.clear_output": "Wyczyść wynik"
 }

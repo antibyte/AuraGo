@@ -79,6 +79,9 @@ func NewService(parent context.Context, dataDir string, current func() Snapshot,
 		return nil, err
 	}
 	for _, j := range jobs {
+		if s.reconcileReceipt(ctx, j) {
+			continue
+		}
 		if j.Status == "queued" || j.Status == "running" {
 			s.Store.update(ctx, j.ID, "unknown", j.Progress, j.Result, "AuraGo restarted; no mutation was replayed")
 		}
@@ -114,7 +117,15 @@ func (s *Service) Test(ctx context.Context) (map[string]any, error) {
 func (s *Service) Status() map[string]any {
 	snap := s.current()
 	used, _ := s.storageBytes()
-	return map[string]any{"enabled": snap.Config.Enabled, "read_only": snap.Config.ReadOnly, "auth_mode": snap.Config.AuthMode, "configured": snap.Config.Token != "" || snap.Config.LegacyKey != "", "storage_bytes": used, "max_storage_bytes": int64(snap.Config.MaxStorageMB) << 20, "local": snap.Config.Local, "policy": snap.Config, "access": map[string]bool{"network": snap.Access.Network, "write": snap.Access.Write, "python": snap.Access.Python, "docker": snap.Access.Docker}}
+	c := snap.Config
+	configured := c.AuthMode == "token" && strings.TrimSpace(c.Token) != "" ||
+		c.AuthMode == "legacy" && strings.TrimSpace(c.Username) != "" && strings.TrimSpace(c.LegacyKey) != ""
+	return map[string]any{
+		"enabled": c.Enabled, "read_only": c.ReadOnly, "auth_mode": c.AuthMode, "configured": configured,
+		"storage_bytes": used, "max_storage_bytes": int64(c.MaxStorageMB) << 20,
+		"local": c.Local, "policy": c,
+		"access": map[string]bool{"network": snap.Access.Network, "write": snap.Access.Write, "python": snap.Access.Python, "docker": snap.Access.Docker},
+	}
 }
 
 func (s *Service) Execute(ctx context.Context, request Request, access Access) (Result, error) {
@@ -122,7 +133,7 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 	if err != nil {
 		return Result{}, err
 	}
-	params, _, err := Decode(op, request.Parameters)
+	params, typed, err := Decode(op, request.Parameters)
 	if err != nil {
 		return Result{}, err
 	}
@@ -138,7 +149,6 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 		return Result{}, errors.New("Kaggle is disabled or network access is denied")
 	}
 	if op.Grant == "read" {
-		_, typed, _ := Decode(op, request.Parameters)
 		b, e := c.Call(ctx, op, typed)
 		return Result{Data: cleanOutput(b)}, e
 	}
@@ -210,6 +220,13 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 	if !fresh {
 		return Result{Job: &j}, nil
 	}
+	if op.Name == "save_kernel" {
+		if err = s.reserveNotebookSlug(ctx, j, params); err != nil {
+			_ = s.Store.update(ctx, j.ID, "failed", 0, nil, err.Error())
+			j.Status, j.Error = "failed", err.Error()
+			return Result{Job: &j}, nil
+		}
+	}
 	if op.Grant == "execute" || op.Name == "save_kernel" && stringValue(params, "kernelExecutionType") == "SAVE_AND_RUN_ALL" {
 		if err := s.checkComputeSlots(ctx, snap.Config); err != nil {
 			s.Store.update(ctx, j.ID, "failed", 0, nil, err.Error())
@@ -274,6 +291,8 @@ func (s *Service) run(ctx context.Context, j Job, req Request, op Operation, par
 			}
 			if err == nil {
 				switch {
+				case op.Grant == "cancel":
+					data, err = s.cancelTracked(ctx, c, op, params, j.Account)
 				case op.Grant == "download":
 					data, err = s.download(ctx, c, op, params, req, check)
 				case strings.Contains(op.Name, "upload"):
@@ -311,8 +330,12 @@ func (s *Service) run(ctx context.Context, j Job, req Request, op Operation, par
 	if err == nil && op.Name == "batch_schedule_benchmark_task_runs" {
 		status, message = benchmarkAcceptance(data)
 	}
-	if err == nil && op.Grant == "cancel" {
-		status = "cancel_requested"
+	if status == "remote_running" && op.Name == "save_kernel" {
+		var result map[string]any
+		_ = decodeResponse(data, &result)
+		if _, _, _, ok := notebookReceipt(params, result); !ok {
+			status, message = "unknown", unverifiedNotebook
+		}
 	}
 	finalCtx, cancel := context.WithTimeout(context.WithoutCancel(s.ctx), 5*time.Second)
 	defer cancel()

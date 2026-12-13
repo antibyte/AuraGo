@@ -413,5 +413,9 @@
   "kaggle.project": "プロジェクト",
   "kaggle.active_jobs_count": "{0} 件の実行中ジョブ",
   "kaggle.open_on_kaggle": "Kaggle で開く",
+  "kaggle.stop_kernel": "カーネルを停止",
+  "kaggle.delete_local": "ローカルファイルを削除",
+  "kaggle.version_changed": "ノートブックのバージョンを確認できませんでした。出力を再読み込みしてください。",
+  "kaggle.cell_timed_out": "セルの実行がタイムアウトしました。",
   "kaggle.clear_output": "出力を消去"
 }

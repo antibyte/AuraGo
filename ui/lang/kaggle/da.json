@@ -413,5 +413,9 @@
   "kaggle.project": "Projekt",
   "kaggle.active_jobs_count": "{0} aktive opgaver",
   "kaggle.open_on_kaggle": "Åbn på Kaggle",
+  "kaggle.stop_kernel": "Stop kerne",
+  "kaggle.delete_local": "Slet lokal fil",
+  "kaggle.version_changed": "Notebookversionen kunne ikke bekræftes. Hent output igen.",
+  "kaggle.cell_timed_out": "Cellens tidsgrænse er nået.",
   "kaggle.clear_output": "Ryd output"
 }

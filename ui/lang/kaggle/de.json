@@ -413,5 +413,9 @@
   "kaggle.project": "Projekt",
   "kaggle.active_jobs_count": "{0} aktive Aufträge",
   "kaggle.open_on_kaggle": "Auf Kaggle öffnen",
+  "kaggle.stop_kernel": "Kernel stoppen",
+  "kaggle.delete_local": "Lokale Datei löschen",
+  "kaggle.version_changed": "Die Notebook-Version ließ sich nicht bestätigen. Lade die Ausgaben erneut.",
+  "kaggle.cell_timed_out": "Die Zeit für diese Zelle ist abgelaufen.",
   "kaggle.clear_output": "Ausgabe leeren"
 }

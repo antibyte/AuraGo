@@ -54,6 +54,8 @@ func (kaggleBrowserRuntime) Attach(ctx context.Context, _ string) (io.ReadWriteC
 			}
 			event := map[string]any{"protocol": 1, "kind": "output", "execution_id": m["execution_id"], "revision": m["revision"], "cell_id": m["cell_id"], "output_type": "stream", "content": map[string]any{"name": "stdout", "text": "42\n"}}
 			enc.Encode(event)
+			// A protocol-v1 oversize frame retains only the execution ID.
+			enc.Encode(map[string]any{"protocol": 1, "kind": "truncated", "execution_id": m["execution_id"]})
 			event["kind"] = "done"
 			delete(event, "content")
 			enc.Encode(event)
@@ -241,6 +243,7 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelector('#a .kg-state').textContent===I18N['kaggle.kernel_ready']`)
 	page.MustElement(`#a [data-action="run_cell"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('#a .kg-outputs').textContent.includes('42')`)
+	page.MustWait(`()=>document.querySelector('#a .kg-outputs').textContent.includes(I18N['kaggle.output_limited'])`)
 	page.MustElement(`#a [data-action="restart"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('#a .kg-state').textContent.includes(I18N['kaggle.state_lost'])&&document.querySelector('#a .kg-state').textContent.includes(I18N['kaggle.kernel_ready'])`)
 	page.MustElement(`#a [data-action="run_cell"]`).MustClick()

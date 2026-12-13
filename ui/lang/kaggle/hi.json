@@ -413,5 +413,9 @@
   "kaggle.project": "प्रोजेक्ट",
   "kaggle.active_jobs_count": "{0} सक्रिय कार्य",
   "kaggle.open_on_kaggle": "Kaggle पर खोलें",
+  "kaggle.stop_kernel": "कर्नेल रोकें",
+  "kaggle.delete_local": "स्थानीय फ़ाइल मिटाएँ",
+  "kaggle.version_changed": "नोटबुक के संस्करण की पुष्टि नहीं हो सकी। आउटपुट फिर से लोड करें।",
+  "kaggle.cell_timed_out": "सेल की समय सीमा समाप्त हो गई।",
   "kaggle.clear_output": "आउटपुट साफ़ करें"
 }

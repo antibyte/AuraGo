@@ -413,5 +413,9 @@
   "kaggle.project": "Έργο",
   "kaggle.active_jobs_count": "{0} ενεργές εργασίες",
   "kaggle.open_on_kaggle": "Άνοιγμα στο Kaggle",
+  "kaggle.stop_kernel": "Διακοπή πυρήνα",
+  "kaggle.delete_local": "Διαγραφή τοπικού αρχείου",
+  "kaggle.version_changed": "Δεν ήταν δυνατή η επαλήθευση της έκδοσης του σημειωματαρίου. Φόρτωσε ξανά τα αποτελέσματα.",
+  "kaggle.cell_timed_out": "Έληξε το χρονικό όριο του κελιού.",
   "kaggle.clear_output": "Καθαρισμός αποτελεσμάτων"
 }

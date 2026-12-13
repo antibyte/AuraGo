@@ -413,5 +413,9 @@
   "kaggle.project": "Projekt",
   "kaggle.active_jobs_count": "{0} aktivních úloh",
   "kaggle.open_on_kaggle": "Otevřít na Kaggle",
+  "kaggle.stop_kernel": "Zastavit jádro",
+  "kaggle.delete_local": "Smazat místní soubor",
+  "kaggle.version_changed": "Verzi sešitu nelze ověřit. Znovu načti výstupy.",
+  "kaggle.cell_timed_out": "Časový limit buňky vypršel.",
   "kaggle.clear_output": "Vymazat výstup"
 }
