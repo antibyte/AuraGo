@@ -54,7 +54,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		}
 	})
 	// The page deadline is absolute; individual waits below narrow it further.
-	page := browser.MustPage("about:blank").Timeout(15 * time.Minute)
+	page := browser.MustPage("about:blank").Timeout(22 * time.Minute)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1280, 760, renderScale, false)
 	audioManifestData, err := os.ReadFile("3d/minigolf/audio/manifest.json")

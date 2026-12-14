@@ -232,8 +232,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.
   The software browser smoke checks full-size quality selection before running
-  interactions at 820×570 on Low. Surveys, benchmarks and native pointer checks
-  keep their full graphics settings.
+  interactions at 820×570 on Low. Halve the WebGL canvas dimensions and scale
+  it back to the full viewport, leaving the HUD at native size. Start a fresh
+  match after the smoke views so gameplay cannot advance past the input checks.
+  Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.

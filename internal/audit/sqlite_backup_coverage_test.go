@@ -76,6 +76,10 @@ func TestSQLiteOpensAreBackedUpOrExcluded(t *testing.T) {
 			for _, re := range []*regexp.Regexp{sqliteLiteralJoin, sqliteNamedConst} {
 				for _, m := range re.FindAllStringSubmatch(string(data), -1) {
 					name := m[1]
+					// The standalone wasbas-server owns its own .wasbas-state directory outside AuraGo backups.
+					if name == "accounts.sqlite" && path == filepath.Join(repo, "internal", "wbserver", "accounts.go") {
+						continue
+					}
 					if covered[name] {
 						continue
 					}

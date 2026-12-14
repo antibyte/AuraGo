@@ -156,7 +156,12 @@ func TestDesktopCodeStudioDiffTabPreservesSource(t *testing.T) {
             return fetchBefore(url,opts);
         };
         try {
-            app.command('toggleGitPanel',[],id);await csWait(()=>target.root.querySelector('[data-git-file="main.go"]'));
+            // Startup schedules a Git refresh. Opening the panel also refreshes
+            // the active diff, so let both status reads finish before counting.
+            await csWait(()=>target.gitIsRepo===true&&!target.gitRefreshTimer);
+            const before=target.gitChanges;
+            app.command('toggleGitPanel',[],id);
+            await csWait(()=>target.gitChanges!==before&&target.root.querySelector('[data-git-file="main.go"]'));
             target.root.querySelector('[data-git-file="main.go"]').click();
             await csWait(()=>target.openTabs.at(-1)?.kind==='diff'&&!target.openTabs.at(-1).loading);
             const diff=target.openTabs.at(-1),blocked=await app.saveCurrentFile(id)===false;

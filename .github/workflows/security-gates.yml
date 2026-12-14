@@ -143,6 +143,9 @@ jobs:
       - name: Check Desktop module structure before Go tests
         run: go test ./ui -p 1 -run '^TestVirtualDesktop(FirstPartyJSFilesStayBelowLineBudget|JSUsesSemanticChunkNames)$' -count=1
 
+      - name: Install locked WasBas dependencies
+        run: npm ci --no-audit --no-fund
+
       - name: Run the WasBas Node harness
         run: node scripts/test-wasbas.mjs
 
@@ -200,7 +203,10 @@ jobs:
             skip: '^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)'
           - name: Desktop S-Z
             run: '^TestDesktop[S-Z]'
-            skip: '^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)'
+            skip: '^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)|^TestDesktopVoxelTerritoryBrowser$'
+          - name: Voxel Territory
+            run: '^TestDesktopVoxelTerritoryBrowser$'
+            skip: '^$'
           - name: Populated config
             run: '^TestConfigRefreshPopulatedBrowser$'
             skip: '^$'

@@ -90,6 +90,7 @@ func TestUIBrowserCIShardsCoverEveryTest(t *testing.T) {
 		"TestPinballAudioRender":                     "Pinball",
 		"TestDesktopPinballSurvey":                   "Pinball",
 		"TestDesktopOrbitPosterBrowser":              "Orbit",
+		"TestDesktopVoxelTerritoryBrowser":           "Voxel Territory",
 	}
 	var selections []selection
 	for _, shard := range job.Strategy.Matrix.Include {
