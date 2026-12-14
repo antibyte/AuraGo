@@ -134,6 +134,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 
 | Fläche | Fremdprojekt | Lizenz |
 | --- | --- | --- |
+| WasBas-Export für Windows | Microsoft.Web.WebView2 1.0.4370.26 (statischer Loader), zlib 1.4 | BSD-3-Clause, Zlib. Hinweise im Systemmenü der EXE und in `THIRD_PARTY_NOTICES.md`. |
 | Schach | chess.js 1.4.0, cm-chessboard 8.15.8, Stockfish 19.0.2 | BSD-2-Clause, MIT, GPL-3.0 |
 | Terminal, Code Studio, Retro-Net | xterm.js 6, Fit- und WebGL-Addon | MIT |
 | Webamp | webamp 2.3.1 | MIT |
@@ -422,6 +423,7 @@ enthält Platzhalter für Jahr und Namen. Die konkreten Zeilen ersetzen diese Pl
 | `Unlicense.txt` | yt-dlp und robust-predicates |
 | `PostgreSQL.txt` | PostgreSQL und pgvector |
 | `Zlib.txt` | Zlib-Anteil von pako |
+| `WebView2-LICENSE.txt`, `WebView2-NOTICE.txt`, `wasbas-zlib-LICENSE.txt` | Statischer WebView2-Loader und zlib im Windows-Starter für WasBas |
 | `SSPL-1.0.txt` | eine der beiden Redis-Lizenzen |
 | `Redis-7.4.txt` | RSALv2 und SSPL, wie sie Redis 7.4 beilegt |
 | `n8n-Sustainable-Use.md` | n8n |

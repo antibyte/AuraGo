@@ -90,6 +90,10 @@ recrypted standard mod, SHA-256 6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fd
 It is shipped by the project owner's decision of 2026-11-20, with provenance as
 documented in OpenRB-338 `assets/README.md`. The panel images are not displayed.
 
+## WasBas native exports
+
+The Windows app templates embed the static loader from [Microsoft.Web.WebView2 1.0.4370.26](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) and the decompression subset of zlib 1.4 from [libz-sys 1.1.33](https://crates.io/crates/libz-sys/1.1.33). The EXE includes the upstream [WebView2 license](texts/WebView2-LICENSE.txt), [SDK notices](texts/WebView2-NOTICE.txt) and [zlib license](texts/wasbas-zlib-LICENSE.txt) in its WasBas system menu item. The other targets use system libraries. Browser engines are supplied by the device.
+
 ## WasBas music and sound
 
 WasBas packages the same libopenmpt engine listed below for MOD playback.

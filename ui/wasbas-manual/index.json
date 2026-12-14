@@ -129,6 +129,10 @@
       "chapter": "ide",
       "title": "Exporting a browser app"
     },
+    "ide--exporting-a-desktop-or-android-app": {
+      "chapter": "ide",
+      "title": "Exporting a desktop or Android app"
+    },
     "ide--using-http-websockets-and-structured-data": {
       "chapter": "ide",
       "title": "Using HTTP, WebSockets and structured data"

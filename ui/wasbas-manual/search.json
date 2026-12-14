@@ -143,7 +143,7 @@
       "kind": "section",
       "title": "The toolbar",
       "text": "Each button of the toolbar does one thing. Some buttons have a shortcut key, which is shown in the tooltip when you point at the button. Run builds the project and starts the program. Its shortcut is F5. The button is off when the project has no .bas file. Stop ends a running program. Its shortcut…",
-      "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else export downloads application can try without saving latest edits handbook opens f1 preview header shows status ready building while on waiting for input waits to type line press enter sleeping pauses moment purpose"
+      "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else export downloads an html app for device or server package unsaved edits included handbook opens f1 preview header shows status ready building while on waiting input waits to type line press enter sleeping pauses moment purpose"
     },
     {
       "id": "ide--projects-and-files",
@@ -255,7 +255,15 @@
       "kind": "section",
       "title": "Exporting a browser app",
       "text": "Open a project, then click Export. WasBas takes a copy of the current text of all open project files, including unsaved edits. Your project stays as it was. Enter a file name. Review the files listed under Files to include. Leave sounds, models and other files that the program loads selected. Clear…",
-      "words": "checkboxes for private or unused can be up 16 mib selection total 64 download html compiler builds release version even if you are testing in another profile build fails check problems correct code try again downloaded with webassembly garbage collection wasmgc starts on its own see sound hint inside use restart stop full screen top bar microphone button appears only programs read levels one includes runtime offline share without installing aurago compatible choose simd automatically when receiving supports contains compiled keep basic future anyone embedded constants existing saved games stay each empty store settings may limit local storage access opened from disk"
+      "words": "checkboxes for private or unused can be up 16 mib selection total 64 choose standalone html download compiler always builds release version if build fails check problems correct code try again downloaded in with webassembly garbage collection wasmgc starts on its own you see sound hint inside use restart stop full screen top bar microphone button appears only programs read levels one includes runtime offline share without installing aurago compatible simd automatically when receiving supports contains compiled keep basic future anyone embedded constants existing saved games stay each empty store settings may limit local storage access opened from disk"
+    },
+    {
+      "id": "ide--exporting-a-desktop-or-android-app",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Exporting a desktop or Android app",
+      "text": "Select Desktop or Android app in Export, choose the target system and review the file list. Use AMD64 for Intel or AMD machines and ARM64 for Apple silicon and other 64-bit ARM machines. Android uses one APK for all supported processors. Click Download. You need administrator access and desktop wri…",
+      "words": "write permission aurago computer running can any windows opens exe directly with microsoft edge webview2 linux gtk 3 webkitgtk 4 1 extract zip open single executable if extractor lost its permissions mark as properties macos wkwebview application finder webview install on device control each has new id signing key it installs alongside earlier copies starts empty storage an up to date wasmgc support own window without browser toolbar expand bottom status line restart stop enable microphone levels compressed player loads into memory may store profiles caches saved games disk apps work backend format projects that server jobs these are local builds warn about unidentified publisher public distribution your release process"
     },
     {
       "id": "ide--using-http-websockets-and-structured-data",
@@ -7582,7 +7590,7 @@
       "chapter": "host-release",
       "kind": "chapter",
       "title": "Deployment",
-      "text": "Export a browser app or a two-file backend and verify its first start.",
+      "text": "Choose an offline player or a two-file backend and verify the server's first start.",
       "words": ""
     },
     {

@@ -1,10 +1,10 @@
 ---
 id: host-release
 title: Deployment
-summary: Export a browser app or a two-file backend and verify its first start.
+summary: Choose an offline player or a two-file backend and verify the server's first start.
 ---
 
-Choose Standalone HTML for offline use. The application includes selected assets, browser storage, graphics and local speech. Host jobs without a provider fail cleanly. The separate browser network permission remains in force.
+For offline use, choose Standalone HTML or Desktop or Android app. Both formats include selected assets and use browser storage. The latter opens in the system WebView. Host jobs without a provider fail cleanly. The separate browser network permission remains in force.
 
 For an application with a backend select Windows, Linux or macOS and AMD64 or ARM64. AuraGo verifies the release binary against the digest built into the signed release. A missing verified binary stops export. Review every selected asset. Anything embedded in client code or assets can be read by a user, including string constants.
 

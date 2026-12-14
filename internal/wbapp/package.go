@@ -29,7 +29,36 @@ type manifest struct {
 }
 
 func Digest(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
+
+type pagePayload struct {
+	Backend bool              `json:"backend"`
+	Native  bool              `json:"native"`
+	Assets  map[string][]byte `json:"assets"`
+	Scalar  struct {
+		Wasm    []byte   `json:"wasm_b64"`
+		Imports []string `json:"imports"`
+	} `json:"scalar"`
+}
+
 func checkPage(page []byte) (map[string][]byte, error) {
+	payload, err := parsePage(page, false)
+	if err != nil {
+		return nil, err
+	}
+	return payload.Assets, nil
+}
+
+// NativeImports checks the offline player envelope and asset budgets. The page
+// remains untrusted application content, never a source of host privileges.
+func NativeImports(page []byte) ([]string, error) {
+	payload, err := parsePage(page, true)
+	if err != nil || !bytes.HasPrefix(payload.Scalar.Wasm, []byte("\x00asm\x01\x00\x00\x00")) {
+		return nil, denied
+	}
+	return payload.Scalar.Imports, nil
+}
+
+func parsePage(page []byte, native bool) (*pagePayload, error) {
 	if len(page) == 0 || len(page) > MaxPage {
 		return nil, denied
 	}
@@ -41,11 +70,8 @@ func checkPage(page []byte) (map[string][]byte, error) {
 	if !ok {
 		return nil, denied
 	}
-	var payload struct {
-		Backend bool              `json:"backend"`
-		Assets  map[string][]byte `json:"assets"`
-	}
-	if json.Unmarshal(raw, &payload) != nil || !payload.Backend || len(payload.Assets) > 4096 {
+	var payload pagePayload
+	if json.Unmarshal(raw, &payload) != nil || payload.Backend == native || payload.Native != native || len(payload.Assets) > 4096 {
 		return nil, denied
 	}
 	n := 0
@@ -62,7 +88,7 @@ func checkPage(page []byte) (map[string][]byte, error) {
 	if payload.Assets == nil {
 		payload.Assets = map[string][]byte{}
 	}
-	return payload.Assets, nil
+	return &payload, nil
 }
 func zipEntry(w *zip.Writer, name string, mode os.FileMode, b []byte, method uint16) error {
 	h := &zip.FileHeader{Name: name, Method: method}

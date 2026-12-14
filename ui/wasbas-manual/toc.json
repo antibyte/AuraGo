@@ -178,6 +178,11 @@
               "level": 2
             },
             {
+              "id": "ide--exporting-a-desktop-or-android-app",
+              "title": "Exporting a desktop or Android app",
+              "level": 2
+            },
+            {
               "id": "ide--using-http-websockets-and-structured-data",
               "title": "Using HTTP, WebSockets and structured data",
               "level": 2
@@ -4982,7 +4987,7 @@
           "id": "host-release",
           "label": "49",
           "title": "Deployment",
-          "summary": "Export a browser app or a two-file backend and verify its first start.",
+          "summary": "Choose an offline player or a two-file backend and verify the server's first start.",
           "file": "chapters/host-release.html",
           "sections": [
             {

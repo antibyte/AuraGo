@@ -395,6 +395,10 @@ Not third-party, listed for completeness:
 
 ---
 
+### WasBas native exports
+
+The embedded Windows launcher templates carry the [Microsoft.Web.WebView2 1.0.4370.26](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) static loader (BSD-3-Clause) and the [zlib 1.4](https://www.zlib.net/) decompressor (Zlib). See [the notices](THIRD_PARTY_NOTICES.md#wasbas-native-exports). The WebView engines are system dependencies.
+
 ## 8. On-demand / optional runtimes
 
 Documented in `THIRD_PARTY_NOTICES.md`. **Not** embedded in the default source tree/binary. The embedding runtime is downloaded when `embeddings.provider` is `local-granite`; a Wikipedia edition is downloaded only when an administrator installs one under Local Wikipedia; the Network Cameras person detector downloads its D-FINE model and its ONNX Runtime when a detector starts for the first time; the Pixel image editor downloads its two AI background-removal models (ISNet general-use and BiRefNet general lite) only when a user clicks "Download model" in the Cutout panel. All are verified by size + SHA-256.

@@ -227,6 +227,14 @@
       const size = fitFontSize(element.clientWidth - 2 * PAD_PX, element.clientHeight - 2 * PAD_PX, cols, rows, ref.cellW / REF_FONT_PX, ref.cellH / REF_FONT_PX);
       grid.style.fontSize = size + 'px';
       probe.style.fontSize = size + 'px';
+      // Some WebViews round monospace advances or enforce a minimum font
+      // size. Recheck the actual cell at the chosen size before centering.
+      if (doc.documentElement.hasAttribute('data-wb-native')) {
+        const cell = measure();
+        const scale = Math.min(1, (element.clientWidth - 2 * PAD_PX) / (cols * cell.cellW),
+          (element.clientHeight - 2 * PAD_PX) / (rows * cell.cellH));
+        grid.style.transform = scale > 0 && scale < 1 ? 'scale(' + scale + ')' : '';
+      }
     }
 
     function rebuild(width, height) {

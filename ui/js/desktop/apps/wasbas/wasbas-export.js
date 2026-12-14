@@ -1,4 +1,4 @@
-// Build an offline HTML application from a snapshot of the editor. Program strings are always data.
+// Build a standalone player from a snapshot of the editor. Program strings are always data.
 (function () {
     'use strict';
     const IDE = window.WasBasIDE;
@@ -78,6 +78,29 @@
         return (/^(?:con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name) ? '_' : '') + (name || 'WasBas') + '.html';
     }
 
+    function appName(value) {
+        const stem = filename(value.replace(/\.(?:zip|apk|exe|app)$/i, '')).slice(0, -5)
+            .replace(/^\.+/, '').trim();
+        const encoder = new TextEncoder();
+        let name = '';
+        // Match the native launchers' UTF-16 and UTF-8 limits without splitting a pair.
+        let bytes = 0;
+        for (const char of stem) {
+            if (char.length === 1 && /[\ud800-\udfff]/.test(char)) continue;
+            bytes += encoder.encode(char).length;
+            if (name.length + char.length > 100 || bytes > 220) break;
+            name += char;
+        }
+        return name.replace(/[. ]+$/, '') || 'WasBas';
+    }
+
+    function nativeTarget(target) {
+        if (target.startsWith('windows_')) return ['.exe', 'EXE · Microsoft Edge WebView2'];
+        if (target.startsWith('linux_')) return ['.zip', 'ZIP · GTK 3 + WebKitGTK 4.1'];
+        if (target.startsWith('darwin_')) return ['.zip', 'ZIP · .app · WKWebView'];
+        return ['.apk', 'APK · Android System WebView'];
+    }
+
     function inline(text) {
         return '<script>' + text.replace(/<\/script/gi, '<\\/script') + '\n</script>';
     }
@@ -89,7 +112,7 @@
     }
 
     // Mirror the runner's import families. A 2D app must not carry Three.js or Rapier.
-    async function runtime(imports, signal) {
+    async function runtime(imports, signal, native) {
         const data = imports.some(name => name.startsWith('wb_data.'));
         const net = imports.some(name => name.startsWith('wb_net.'));
         const forms = imports.some(name => name.startsWith('wb_gui.'));
@@ -143,7 +166,7 @@
             vendor.length ? source(VENDOR + 'LICENSES.txt') : '',
             net ? script('transport', 'runtime') : ''
         ]);
-        const doc = '<!doctype html><html data-wb-parent="*"><head><meta charset="utf-8">' +
+        const doc = '<!doctype html><html data-wb-parent="*"' + (native ? ' data-wb-native' : '') + '><head><meta charset="utf-8">' +
             '<meta http-equiv="Content-Security-Policy" content="' + POLICY + '"><style>' + css +
             '</style>' + scripts.join('') + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
         return { doc, bridge, player, style, licenses, transport };
@@ -169,15 +192,18 @@
         function button(id, action) {
             return '<button id="' + id + '"' + (id === 'mic' ? ' hidden' : '') + '>' + esc(labels['wasbas.toolbar.' + action]) + '</button>';
         }
+        const controls = '<nav>' + button('mic', 'mic') + button('restart', 'restart') +
+            button('stop', 'stop') + button('full', 'fullscreen') + (data.backend ? button('logout', 'logout') : '') + '</nav>';
+        const toolbar = data.native
+            ? '<details><summary><span id="status"></span></summary>' + controls + '</details>'
+            : '<header><strong>' + esc(title) + '</strong><span id="status"></span>' + controls + '</header>';
         return new Blob([
             '<!doctype html><html lang="', esc(lang), '"><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta http-equiv="Content-Security-Policy" content="', policy, '">',
-            '<title>', esc(title), '</title><style>', resources.style, '</style></head><body>',
+            '<title>', esc(title), '</title><style>', resources.style, '</style></head><body', data.native ? ' class="native"' : '', '>',
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
-            '<header><strong>', esc(title), '</strong><span id="status"></span><nav>',
-            button('mic', 'mic'), button('restart', 'restart'), button('stop', 'stop'), button('full', 'fullscreen'), data.backend ? button('logout', 'logout') : '',
-            '</nav></header><div role="status" id="notice"></div><main id="stage"></main>',
+            toolbar, '<div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
             inline(resources.bridge), inline(resources.player), '</body></html>'
         ], { type: 'text/html;charset=utf-8' });
@@ -225,13 +251,14 @@
             dialog.setAttribute('aria-label', t(prefix + 'title'));
             dialog.innerHTML = '<form><h2>' + esc(t(prefix + 'title')) + '</h2><p>' + esc(t(prefix + 'description')) + '</p>' +
                 '<label class="wb-export-name">' + esc(t(prefix + 'name')) + '<input data-wb="filename" maxlength="105" required></label>' +
-                '<label class="wb-export-name">' + word('type') + '<select data-wb="type"><option value="html">Standalone HTML</option>' +
+                '<label class="wb-export-name">' + word('type') + '<select data-wb="type"><option value="html">' + word('html') + '</option>' +
+                '<option value="native">' + word('native') + '</option>' +
                 '<option value="backend">' + word('backend') + '</option></select></label>' +
                 '<label class="wb-export-name" data-wb="target-row" hidden>' + word('target') +
                 '<select data-wb="target">' + ['windows', 'linux', 'darwin'].flatMap(os => ['amd64','arm64'].map(cpu =>
                     '<option value="' + os + '_' + cpu + '">' + ({ windows:'Windows', linux:'Linux', darwin:'macOS' })[os] +
                     ' · ' + cpu.toUpperCase() + '</option>')).join('') + '</select></label>' +
-                '<p data-wb="grants" hidden></p>' +
+                '<p data-wb="requirements" hidden></p><p data-wb="grants" hidden></p>' +
                 '<fieldset hidden><legend>' + word('assets') + '</legend><div class="wb-asset-list"></div></fieldset>' +
                 (install ? '<p data-update hidden>' + esc(t('wasbas.install.replace')) + '</p>' +
                     '<label data-review class="wb-agent-consent" hidden><input type="checkbox"><span>' +
@@ -245,9 +272,18 @@
             const mode = find('[data-wb="type"]');
             const target = find('[data-wb="target"]');
             const grants = find('[data-wb="grants"]');
-            mode.onchange = () => {
+            const requirements = find('[data-wb="requirements"]');
+            const android = new Option('Android · APK', 'android');
+            mode.onchange = target.onchange = () => {
                 const backend = mode.value === 'backend';
-                find('[data-wb="target-row"]').hidden = !backend;
+                const native = mode.value === 'native';
+                if (native && !android.parentNode) target.add(android);
+                if (!native) android.remove();
+                find('[data-wb="target-row"]').hidden = !backend && !native;
+                requirements.hidden = !native;
+                const [ext, engine] = nativeTarget(target.value);
+                requirements.textContent = native ? engine + ' · WasmGC. ' +
+                    t('wasbas.export.' + (target.value === 'android' ? 'android' : 'system')) : '';
                 const {requested,unavailable} = requestedServices(files,backend);
                 grants.hidden = !backend && !unavailable.length;
                 grants.textContent = [
@@ -255,7 +291,7 @@
                     requested.join(' · '),
                     unavailable.length ? t('wasbas.rt.73') + ' · ' + unavailable.join(', ') : ''
                 ].filter(Boolean).join(' ');
-                name.value = filename(name.value.replace(/\.zip$/i,'')).replace(/\.html$/, backend ? '.zip' : '.html');
+                name.value = appName(name.value) + (native ? ext : backend ? '.zip' : '.html');
             };
             if (install) {
                 mode.closest('label').hidden = true;
@@ -410,10 +446,11 @@
             find('form').onsubmit = async event => {
                 event.preventDefault();
                 if (submit.disabled) return;
-                submit.disabled = name.disabled = find('fieldset').disabled = true;
+                submit.disabled = mode.disabled = target.disabled = name.disabled = find('fieldset').disabled = true;
                 setStatus(t('wasbas.run.building'));
                 try {
                     const backend = mode.value === 'backend';
+                    const native = mode.value === 'native';
                     const platform = target.value;
                     const selected = assets.filter(item => item.box.checked);
                     if (selected.some(item => item.size > 16 * MiB) || selected.reduce((sum, item) => sum + item.size, 0) > 64 * MiB) {
@@ -425,23 +462,36 @@
                     if (!vector) return;
                     const simd = scalar.wasm_b64 === vector.wasm_b64 ? null : vector;
                     setStatus(t('wasbas.run.loading'));
-                    const resources = await runtime(scalar.imports.concat(vector.imports), signal);
+                    const resources = await runtime(scalar.imports.concat(vector.imports), signal, native);
                     const encoded = await encodeAssets(root, selected, signal, t);
                     signal.throwIfAborted();
                     const link = document.createElement('a');
-                    link.download = filename(name.value.replace(/\.zip$/i,''));
-                    let file = application(link.download.slice(0, -5), lang, { scalar, simd, assets: encoded, ...(backend ? {backend:true} : {}) }, resources, t, esc);
-                    if (backend) {
+                    const title = appName(name.value);
+                    link.download = title + (native ? nativeTarget(platform)[0] : backend ? '.zip' : '.html');
+                    let file = application(title, lang, { scalar, simd, assets: encoded,
+                        ...(backend ? {backend:true} : native ? {native:true} : {}) }, resources, t, esc);
+                    if (native) {
+                        const res = await fetch('/api/wasbas/export?format=native&target=' + encodeURIComponent(platform), {
+                            method: 'POST', signal, body: file, credentials: 'same-origin', redirect: 'error',
+                            headers: { 'X-WasBas-Name': encodeURIComponent(title) }
+                        });
+                        if (!res.ok) throw new Error(res.status === 403 ? t('wasbas.export.denied') : 'HTTP ' + res.status);
+                        file = await res.blob();
+                        const length = res.headers.get('Content-Length');
+                        if (!file.size || (length && !res.headers.has('Content-Encoding') && file.size !== Number(length))) {
+                            throw new Error(t('wasbas.run.network_error'));
+                        }
+                    } else if (backend) {
                         const form = new FormData();
                         form.append('files', JSON.stringify(files));
                         form.append('page', file, 'index.html');
                         const res = await fetch('/api/wasbas/export?target=' + platform, { method:'POST', signal, body:form });
                         if (!res.ok) throw new Error((await res.json()).error || 'export_failed');
                         file = await res.blob();
-                        link.download = link.download.replace(/\.html$/, '.zip');
                         setStatus('app.wbpack · SHA-256 ' + res.headers.get('X-WasBas-SHA256'));
                         mode.onchange();
                     }
+                    signal.throwIfAborted();
                     const url = URL.createObjectURL(file);
                     try {
                         link.href = url;
@@ -450,12 +500,12 @@
                         setTimeout(() => URL.revokeObjectURL(url), 30000);
                     }
                     if (!backend) close();
-                    else submit.disabled = name.disabled = find('fieldset').disabled = false;
                     onSuccess(link.download);
                 } catch (err) {
                     if (signal.aborted) return;
-                    submit.disabled = name.disabled = find('fieldset').disabled = false;
                     failed(err);
+                } finally {
+                    submit.disabled = mode.disabled = target.disabled = name.disabled = find('fieldset').disabled = false;
                 }
             };
         }

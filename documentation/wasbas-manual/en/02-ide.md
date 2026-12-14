@@ -70,7 +70,7 @@ point at the button.
   when formatting works.
 - **Save** writes every changed file of the project. Its shortcut is Ctrl+S. Section "Projects and files" explains
   what happens when a file changed somewhere else.
-- **Export** downloads a browser application. You can try it without saving your latest edits first.
+- **Export** downloads an HTML file, an app for your device or a server package. Unsaved edits are included.
 - **Handbook** opens this handbook. Section "The handbook and F1" below describes the handbook buttons.
 
 The preview header shows the run status.
@@ -316,7 +316,7 @@ keeps your procedures. The IDE refuses to overwrite a manually modified generate
 2. Enter a file name. Review the files listed under **Files to include**. Leave sounds, models and other files
    that the program loads selected. Clear the checkboxes for private or unused files. A file can be up to
    16 MiB and the selection can total up to 64 MiB.
-3. Click **Download HTML**. The compiler builds a Release version, even if you are testing in another profile.
+3. Choose **Standalone HTML** and click **Download**. The compiler always builds a Release version.
    If a build fails, check **Problems**, correct the code and try again.
 4. Open the downloaded HTML file in a browser with WebAssembly garbage collection (WasmGC).
    It starts on its own. If you see a sound hint, click inside the program. Use Restart, Stop or Full screen
@@ -329,6 +329,28 @@ embedded files and program constants.
 
 Existing saved games stay in AuraGo. Each export starts with its own empty store in the browser.
 Browser settings may limit local storage or microphone access for a file opened from disk.
+
+## Exporting a desktop or Android app
+
+Select **Desktop or Android app** in **Export**, choose the target system and review the file list.
+Use AMD64 for Intel or AMD machines and ARM64 for Apple silicon and other 64-bit ARM machines.
+Android uses one APK for all supported processors. Click **Download**. You need administrator
+access and desktop write permission in AuraGo. The computer running AuraGo can export for any target.
+
+- **Windows** opens the EXE directly with Microsoft Edge WebView2.
+- **Linux** uses GTK 3 and WebKitGTK 4.1. Extract the ZIP and open the single executable.
+  If the extractor lost its permissions, mark the file as executable in its properties.
+- **macOS** uses WKWebView. Extract the ZIP and open the application in Finder.
+- **Android** uses Android System WebView. Install the APK on a device you control. Each export
+  has a new app ID and signing key. It installs alongside earlier copies and starts with empty storage.
+
+Use an up-to-date system WebView with WasmGC support. The app opens in its own window without
+a browser toolbar. Expand the bottom status line to restart, stop or enable microphone levels.
+The compressed player loads into memory. The system may store WebView profiles, caches and saved
+games on disk. Apps work without AuraGo. Use the backend format for projects that need server jobs.
+
+These are local builds. Windows and macOS may warn about the unidentified publisher.
+For public distribution, use your own signing and release process.
 
 ## Using HTTP, WebSockets and structured data
 

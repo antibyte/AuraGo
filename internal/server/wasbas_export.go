@@ -111,6 +111,10 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 			return
 		}
 		target := r.URL.Query().Get("target")
+		if r.URL.Query().Get("format") == "native" {
+			serveWasBasNative(w, r, target)
+			return
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, wbapp.MaxPage+wasbasProjectBodyLimit+4096)
 		reader, e := r.MultipartReader()
 		if !wbTarget.MatchString(target) || e != nil {

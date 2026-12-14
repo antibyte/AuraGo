@@ -32,11 +32,26 @@ The designer writes a marked BASIC block in the entry file. Keep your own proced
 
 ## Standalone browser applications
 
-**Export** compiles the current in-memory project with the Release profile and downloads one offline HTML file. The editor uses the existing build and project asset endpoints. It requests a portable scalar build and, after a successful SIMD128 probe, a SIMD build. Only distinct modules are kept. The standalone player probes again when choosing a module. A browser with WasmGC is required.
+**Export → Standalone HTML** compiles the current in-memory project with the Release profile and downloads one offline HTML file. The editor uses the existing build and project asset endpoints. It requests a portable scalar build and, after a successful SIMD128 probe, a SIMD build. Only distinct modules are kept. The standalone player probes again when choosing a module. A browser with WasmGC is required.
 
 The export includes the sandboxed runtime and selected visible files from the project's `assets/` directory, up to 16 MiB per file and 64 MiB total. Gallery previews supply their bundled assets. Three.js and Rapier and their notices are included according to module imports. Source buffers, debug maps, desktop settings and previous program saves are excluded. Anyone who receives the HTML file can extract its bytecode, constants and assets.
 
 The parent creates an opaque sandbox with a local runner document. It handles restart, stop, full screen and opt-in microphone levels. The application stores new saves in browser storage under a random key per export. Local-file storage, microphone access and audio activation depend on browser settings. No AuraGo service is needed to play a downloaded program.
+
+## Native app export
+
+Select **Export → Desktop or Android app** and the destination device. Administrator access and Desktop write permission are required. The server packages the same offline player in memory with a fixed, prebuilt WebView host. Every AuraGo platform can export all targets without internet access, installed development tools or release downloads. Expand the application's bottom status line for playback and microphone controls.
+
+| Target | Download | Runtime |
+| --- | --- | --- |
+| Windows AMD64 or ARM64 | One EXE | Microsoft Edge WebView2 Runtime |
+| Linux AMD64 or ARM64 | ZIP with one executable | glibc 2.28+, GTK 3, WebKitGTK 4.1 and zlib |
+| macOS Intel or Apple silicon | ZIP with one .app bundle | WKWebView |
+| Android | One universal APK | Android 8+ with current Android System WebView |
+
+All four require a WebView with WasmGC support. Extract ZIPs before launching. Desktop hosts inflate the zlib payload into memory. Android streams the compressed HTML asset from the APK. No RAM disk, local HTTP listener, extracted web directory or bundled browser is required. System WebView profiles, caches and new saves can persist on disk. Network commands retain the player's per-run review and are subject to platform restrictions. On Android only network and microphone imports add their corresponding manifest permissions.
+
+Windows packages have no publisher signature. The macOS launcher is not notarized. Local APKs use a fresh package ID and one-time signing key, so another export installs separately. Use a developer-controlled signing process for distribution and updates. Projects that depend on server modules still need **Application with backend**. Host sources, build inputs and verification are in [the native export guide](../internal/wbapp/native/AGENTS.md).
 
 ## Network and documents
 
